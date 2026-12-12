@@ -60,6 +60,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 .ToArray();
             ValidateItems(items, width, height);
 
+            // Issue #28 sibling: no forced zh-CN. A culture map key names the culture of its item; plain text and the empty screen
+            // help text use the optional screen culture. Without it the empty help text takes the culture chosen for the first
+            // item text given as a culture map (same PreferredCulture choice), and plain texts keep the previous zh-CN form: the
+            // fixtures hold no culture-less MultilingualTextItem that TIA is known to accept, and the builder has no project language.
+            var screenCulture = ScreenCulture(screen) ?? LegacyCulture;
+            var helpCulture = ScreenCulture(screen) ?? items.Select(item => ExtractText(item["Text"] ?? item["text"]).Culture)
+                .FirstOrDefault(culture => culture != null) ?? LegacyCulture;
             var id = new ClassicIdAllocator();
             return new XDocument(
                 new XDeclaration("1.0", "utf-8", null),
@@ -84,7 +91,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                             new XElement("MultilingualText",
                                 new XAttribute("ID", id.Next()),
                                 new XAttribute("CompositionName", "HelpText"),
-                                BuildMultilingualTextItems(id, "")),
+                                BuildMultilingualTextItems(id, "", helpCulture)),
                             new XElement("Hmi.Screen.ScreenLayer",
                                 new XAttribute("ID", id.Next()),
                                 new XAttribute("CompositionName", "Layers"),
@@ -93,7 +100,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                                     new XElement("Name", ""),
                                     new XElement("VisibleES", "true")),
                                 new XElement("ObjectList",
-                                    items.Select(item => BuildItem(id, item))))))));
+                                    items.Select(item => BuildItem(id, item, screenCulture))))))));
         }
 
         public static JsonObject AnalyzeXml(string xml)
@@ -170,7 +177,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return result;
         }
 
-        private static XElement BuildItem(ClassicIdAllocator id, JsonObject item)
+        private static XElement BuildItem(ClassicIdAllocator id, JsonObject item, string screenCulture)
         {
             var type = NormalizeItemType(GetString(item, "Type", "type", "Text"));
             var elementName = type switch
@@ -183,7 +190,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             };
 
             var name = GetString(item, "Name", "name", elementName.Split('.').Last() + "_" + id.Peek());
-            var text = ExtractText(item["Text"] ?? item["text"]);
+            var (text, textCulture) = ExtractText(item["Text"] ?? item["text"]);
+            var culture = textCulture ?? screenCulture;
             // V21 Classic HMI 各控件接受的属性子集严格不同。这里采用最小公共子集 + 类型扩展原则：
             //   通用：BackColor / BorderColor / BorderWidth / Width / Height / Left / Top / ObjectName
             //   Button / IOField：再加 Enabled / ForeColor / TabIndex / Visible
@@ -228,16 +236,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
             // Font composition 只对 Button / TextField / IOField 有效；Rectangle 是几何图形不带字体。
             if (elementName != "Hmi.Screen.Rectangle")
             {
-                objList.Add(BuildFont(id, GetPropertyInt(item, "FontSize", 14)));
+                objList.Add(BuildFont(id, GetPropertyInt(item, "FontSize", 14), culture));
             }
             if (elementName == "Hmi.Screen.Button")
             {
-                objList.Add(BuildMultilingualText(id, "TextOff", text));
-                objList.Add(BuildMultilingualText(id, "TextOn", text));
+                objList.Add(BuildMultilingualText(id, "TextOff", text, culture));
+                objList.Add(BuildMultilingualText(id, "TextOn", text, culture));
             }
             else if (elementName == "Hmi.Screen.TextField")
             {
-                objList.Add(BuildMultilingualText(id, "Text", text));
+                objList.Add(BuildMultilingualText(id, "Text", text, culture));
             }
             // IOField / Rectangle 不加 Text composition；交给 ProcessValue 动态绑定 / 静态颜色
             var pv = BuildProcessValueDynamic(id, item);
@@ -314,7 +322,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
         }
 
-        private static XElement BuildFont(ClassicIdAllocator id, int fontSize)
+        private static XElement BuildFont(ClassicIdAllocator id, int fontSize, string culture)
         {
             return new XElement("Hmi.Globalization.MultiLingualFont",
                 new XAttribute("ID", id.Next()),
@@ -324,24 +332,21 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         new XAttribute("ID", id.Next()),
                         new XAttribute("CompositionName", "Items"),
                         new XElement("AttributeList",
-                            new XElement("Culture", "zh-CN"),
+                            new XElement("Culture", culture),
                             new XElement("FontFamily", "宋体"),
                             new XElement("FontSize", Math.Max(8, fontSize)),
                             new XElement("FontStyle", "Regular")))));
         }
 
-        private static XElement BuildMultilingualText(ClassicIdAllocator id, string compositionName, string text)
+        private static XElement BuildMultilingualText(ClassicIdAllocator id, string compositionName, string text, string culture)
         {
             return new XElement("MultilingualText",
                 new XAttribute("ID", id.Next()),
                 new XAttribute("CompositionName", compositionName),
-                BuildMultilingualTextItems(id, text));
+                BuildMultilingualTextItems(id, text, culture));
         }
-        // 兼容老调用签名（默认 Text composition）
-        private static XElement BuildMultilingualText(ClassicIdAllocator id, string text)
-            => BuildMultilingualText(id, "Text", text);
 
-        private static XElement BuildMultilingualTextItems(ClassicIdAllocator id, string text)
+        private static XElement BuildMultilingualTextItems(ClassicIdAllocator id, string text, string culture)
         {
             // V21 Classic HMI 期望非空文字内容用 <body><p>...</p></body> HTML 包装；空字符串则保持空 Text。
             var safe = text ?? "";
@@ -361,7 +366,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     new XAttribute("ID", id.Next()),
                     new XAttribute("CompositionName", "Items"),
                     new XElement("AttributeList",
-                        new XElement("Culture", "zh-CN"),
+                        new XElement("Culture", culture),
                         textElement)));
         }
 
@@ -407,14 +412,32 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return r + ", " + g + ", " + b;
         }
 
-        private static string ExtractText(JsonNode? node)
+        // (text, culture): a culture map yields the chosen key's culture (HmiTemplateDesignJsonBuilder.PreferredCulture, issue #28);
+        // plain text yields no culture.
+        private static (string Text, string? Culture) ExtractText(JsonNode? node)
         {
-            if (node == null) return "";
-            if (node is JsonValue) return node.ToString();
+            if (node == null) return ("", null);
             if (node is JsonObject obj)
-                return obj["zh-CN"]?.ToString() ?? obj["zh"]?.ToString() ?? obj.FirstOrDefault().Value?.ToString() ?? "";
-            return node.ToString();
+            {
+                var (key, culture) = HmiTemplateDesignJsonBuilder.PreferredCulture(obj);
+                return key == null ? ("", null) : (obj[key]?.ToString() ?? "", culture);
+            }
+            return (node.ToString(), null);
         }
+
+        // Optional design input Screen.culture (for example "en-US"); null when absent.
+        private static string? ScreenCulture(JsonObject screen)
+        {
+            var culture = GetString(screen, "Culture", "culture", "").Trim();
+            if (culture.Length == 0) return null;
+            try { return System.Globalization.CultureInfo.GetCultureInfo(culture).Name; }
+            catch (System.Globalization.CultureNotFoundException error)
+            {
+                throw new ArgumentException("Classic HMI screen culture '" + culture + "' is not a culture name (for example en-US).", error);
+            }
+        }
+
+        private const string LegacyCulture = "zh-CN";
 
         private static string GetItemTag(JsonObject item)
         {

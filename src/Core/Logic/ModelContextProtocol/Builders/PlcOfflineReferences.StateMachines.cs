@@ -35,7 +35,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["notCovered"] = new JsonArray("IF/ELSIF step chains",
                     "Writes from other blocks, IN_OUT/output parameters, HMI, OPC UA, PEEK/POKE or block moves can cause false noExit/noEntry results.",
                     "LAD/FBD/STL/GRAPH (GRAPH is the native sequence language)", "symbolic constant values not resolved",
-                    "start value of the state variable not read; the lowest step is assumed to be the start") };
+                    "start value of the state variable not read; the lowest step is assumed to be the start",
+                    "A computed state target (for example `#state := #state + 10`) can reach any state, so noEntry is not proof of a dead step "
+                        + "when unresolvedTransitions > 0.") };
 
             bool ReadFile((string Path, string Id) file)
             {

@@ -451,11 +451,9 @@ namespace TiaMcp.Adapters
                 : $"'{raw}' has several installed versions; pass the exact version.") + $" Installed types: {listed}.");
         }
 
-        // One spelling statement shared by the refusals; the tool descriptions (ModulesTools.cs, ToolMetadata.Parameters.cs) repeat it.
-        internal const string OrderNumberExactSpelling = "the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), "
-            + "or a full TypeIdentifier";
-        internal const string OrderNumberSpelling = OrderNumberExactSpelling + "; a number that differs only in spaces or in catalog "
-            + "wildcard positions is answered with the matching TypeIdentifiers";
+        // One spelling statement shared by the refusals and device creation (DeviceCreationRules); the tool descriptions repeat it.
+        internal const string OrderNumberExactSpelling = DeviceCreationRules.OrderNumberExactSpelling;
+        internal const string OrderNumberSpelling = DeviceCreationRules.OrderNumberSpelling;
 
         // Same catalog entry point as ProbeCatalogForOrderNumber (TiaPortal.HardwareCatalog.Find per filter); read-only.
         // null = the catalog could not be searched (the attempts line records why).

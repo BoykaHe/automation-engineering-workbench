@@ -180,7 +180,38 @@ namespace TiaMcp.Logic.Runtime
             // Open Pipe reports BOOL as "TRUE"/"FALSE" or "1"/"0"; treat those as equivalent to a JSON bool.
             if (bool.TryParse(rs, out rb) && (@as == "1" || @as == "0")) return rb == (@as == "1");
             if (bool.TryParse(@as, out ab) && (rs == "1" || rs == "0")) return ab == (rs == "1");
-            return string.Equals(rs, @as, StringComparison.Ordinal);
+            if (string.Equals(rs, @as, StringComparison.Ordinal)) return true;
+            // Same rule as the PLCSIM Advanced readback (#27): only after the comparisons above, a requested 16# literal is read with
+            // the write helpers and compared with an integer actual (JSON integer or integer text). REAL actuals stay unequal.
+            return TryIntegerActual(a, out var actualInteger) && TryHexRequested(rs, actualInteger < 0, out var requestedInteger)
+                && actualInteger == requestedInteger;
+        }
+
+        private static bool TryIntegerActual(JsonValue value, out decimal integer)
+        {
+            integer = 0;
+            string text;
+            if (value.TryGetValue<string>(out var s)) text = s.Trim();
+            else if (value.GetValueKind() == JsonValueKind.Number) text = value.ToJsonString();
+            else return false;
+            return decimal.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out integer);
+        }
+
+        // A negative actual is a signed type: the literal is read as its two's-complement long, as PLCSIM does for signed actuals.
+        private static bool TryHexRequested(string text, bool signed, out decimal integer)
+        {
+            integer = 0;
+            if (!text.StartsWith("16#", StringComparison.OrdinalIgnoreCase)) return false;
+            try
+            {
+                integer = signed ? PlcSimAdvancedLogic.ParseLong(text, "integer") : PlcSimAdvancedLogic.ParseULong(text, "integer");
+                return true;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is FormatException || ex is OverflowException)
+            {
+                /* swallow(parse-fallback): text the write helpers refuse is not a 16# literal and stays unequal */
+                return false;
+            }
         }
 
         private static string ScalarText(JsonValue v)

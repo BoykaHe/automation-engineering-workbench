@@ -16,8 +16,12 @@ public sealed class SourceLineNumberConverter : IValueConverter
 
 public sealed class ProjectSourceLine : TextBlock
 {
+    // Issue #24: the comment forms of OfflineAnalysisLogic.StripComments for one line ("//", "(* *)", "/* */"; an opener without its
+    // closer runs to the end of the line) and SCL strings with '$' escapes and doubled quotes. Each line is coloured alone, so a
+    // comment that spans lines is coloured only on the line of its opener.
     private static readonly Regex Tokens = new(
-        """(?<Comment>//.*)|(?<String>'(?:\$'|[^'])*'|"(?:\$"|[^"])*")|(?<Variable>#[\w]+)|(?<Number>\b(?:\d+#[\da-f_]+|\d+(?:\.\d+)?)\b)|""" +
+        """(?<Comment>//.*|\(\*.*?(?:\*\)|$)|/\*.*?(?:\*/|$))|(?<String>'(?:\$.|''|[^'$])*'|"(?:""|[^"])*")|(?<Variable>#[\w]+)|""" +
+        @"(?<Number>\b(?:\d+#[\da-f_]+|\d+(?:\.\d+)?)\b)|" +
         @"(?<Keyword>\b(?:FUNCTION(?:_BLOCK)?|END_FUNCTION(?:_BLOCK)?|VAR(?:_INPUT|_OUTPUT|_IN_OUT|_TEMP|_STAT|_CONSTANT)?|END_VAR|" +
         @"BEGIN|END_IF|IF|ELSIF|THEN|ELSE|CASE|OF|END_CASE|FOR|TO|DO|END_FOR|WHILE|END_WHILE|RETURN|AND|OR|NOT|TRUE|FALSE|BOOL|REAL|INT|DINT|TIME)\b)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

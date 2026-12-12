@@ -37564,7 +37564,7 @@
           "validation": "Offline fixture comparison; native blockPath export NOT RUN.",
           "resultReading": [
             "interfaceGaps reads from the library block to this block: missing, extra, typeDiffers, directionDiffers, defaultDiffers and returnDiffers rows, with counts for each kind.",
-            "metrics.delta is this block minus the library block; stateMachines lists deadSteps (states never entered) and deadEnds (states never left) per CASE selector, and findings gives the dead-end lines.",
+            "metrics.delta is this block minus the library block; stateMachines lists deadSteps (states never entered) and deadEnds (states never left) per CASE selector, and findings gives the dead-end lines. When a selector has computed targets (for example #state := #state + 10), deadSteps is empty and an info finding compare-dead-step-unknown is reported instead.",
             "optimizations are hints with style-guide domain tags: basis library items come from the comparison, basis guideline items from the plc-core profile (SIOS 81318674); none of them is a verdict.",
             "notRun names each part that was skipped and why, for example no line diff or library metrics when the library type is a globalLibrary or masterCopy without a source."
           ],
@@ -55069,7 +55069,7 @@
           "validation": "Offline fixture comparison; native blockPath export NOT RUN.",
           "resultReading": [
             "interfaceGaps reads from the library block to this block: missing, extra, typeDiffers, directionDiffers, defaultDiffers and returnDiffers rows, with counts for each kind.",
-            "metrics.delta is this block minus the library block; stateMachines lists deadSteps (states never entered) and deadEnds (states never left) per CASE selector, and findings gives the dead-end lines.",
+            "metrics.delta is this block minus the library block; stateMachines lists deadSteps (states never entered) and deadEnds (states never left) per CASE selector, and findings gives the dead-end lines. When a selector has computed targets (for example #state := #state + 10), deadSteps is empty and an info finding compare-dead-step-unknown is reported instead.",
             "optimizations are hints with style-guide domain tags: basis library items come from the comparison, basis guideline items from the plc-core profile (SIOS 81318674); none of them is a verdict.",
             "notRun names each part that was skipped and why, for example no line diff or library metrics when the library type is a globalLibrary or masterCopy without a source."
           ],

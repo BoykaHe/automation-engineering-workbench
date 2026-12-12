@@ -16,6 +16,53 @@ public static class DeviceCreationRules
     public const string NoCatalogRow = "No catalog row matches the selection. Run SearchHardwareCatalog and copy the article number and version "
         + "from the same row, preserving spaces.";
 
+    // Issue #30: one spelling statement for an article number, shared by PlugDeviceItem (HardwareModules.cs) and device creation.
+    // The tool descriptions (ModulesTools.cs, HardwareDevicesTools.cs, ToolMetadata.Parameters.cs) repeat it as literal text.
+    public const string OrderNumberExactSpelling = "the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), "
+        + "or a full TypeIdentifier";
+    public const string OrderNumberSpelling = OrderNumberExactSpelling + "; a number that differs only in spaces or in catalog "
+        + "wildcard positions is answered with the matching TypeIdentifiers";
+
+    // Issue #30: catalog article numbers carry lower-case 'x' for positions the catalog leaves open (PM240-2
+    // '6SL3210-1PE21-1ULx'); such a position accepts any letter or digit of the requested number. Upper-case 'X' is a literal
+    // ('6ES7 221-3BD30-0XB0'). Spaces are ignored on both sides; every other position, '-' included, must agree ignoring case.
+    public static bool ArticleNumberMatches(string catalogArticle, string requested)
+    {
+        string catalog = (catalogArticle ?? "").Replace(" ", "");
+        string wanted = (requested ?? "").Replace(" ", "");
+        if (catalog.Length == 0 || catalog.Length != wanted.Length) return false;
+        for (int i = 0; i < catalog.Length; i++)
+        {
+            if (char.ToUpperInvariant(catalog[i]) == char.ToUpperInvariant(wanted[i])) continue;
+            if (catalog[i] == 'x' && char.IsLetterOrDigit(wanted[i])) continue;
+            return false;
+        }
+        return true;
+    }
+
+    // The candidates are only listed in a refusal (the first CandidateListLimit, then "; ..."); the caller passes one back as the
+    // exact TypeIdentifier (no guessed type).
+    public static List<string> WildcardCandidates(IEnumerable<(string? Article, string? TypeIdentifier)> rows, string requested)
+        => rows.Where(row => !string.IsNullOrWhiteSpace(row.TypeIdentifier) && ArticleNumberMatches(row.Article ?? "", requested))
+            .Select(row => row.TypeIdentifier!).Distinct(StringComparer.Ordinal).OrderBy(type => type, StringComparer.Ordinal).ToList();
+
+    // Filters of the read-only search behind the wildcard candidates, built as the native SearchHardwareCatalog builds them for the
+    // space-free article number: the whole number, then its tokens of three or more characters. Used on a refusal path only.
+    public static IReadOnlyList<string> WildcardSearchFilters(string requested)
+    {
+        var raw = (requested ?? string.Empty).Replace(" ", "").Trim();
+        var tokens = raw.Split(new[] { ' ', '\t', ',', ';', '/', '\\', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+        return new[] { raw }.Concat(tokens.Where(token => token.Length >= 3)).Where(filter => filter.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Refusal sentence for the wildcard candidates of a device creation; empty when there are none. The sentence names no parameter,
+    // so the compatibility aliases (CreateDevice, CreateHardwareCatalogDevice) forward it unchanged.
+    public static string WildcardCandidateText(IReadOnlyList<string> candidates)
+        => candidates == null || candidates.Count == 0 ? ""
+            : " Catalog entries whose article number matches (catalog 'x' = any letter or digit): " + List(candidates)
+                + "; pass one of these TypeIdentifiers with version empty.";
+
     public static string AmbiguousCatalogRows(string identifierParameter, string? versionParameter)
         => "Several catalog rows match the selection. Choose the desired variant in SearchHardwareCatalog and pass the exact typeIdentifier "
             + "from that same row in " + identifierParameter + (versionParameter == null ? "." : " with an empty " + versionParameter + ".");
@@ -69,9 +116,7 @@ public static class DeviceCreationRules
         var order = (orderNumber ?? string.Empty).Trim();
         var requestedVersion = (version ?? string.Empty).Trim();
         if (order.Length == 0)
-            throw new AdapterPreconditionException(orderParameter
-                    + " is required: the exact article number (with its spaces, e.g. '6ES7 513-1AM03-0AB0') or the full TypeIdentifier from the hardware " +
-                    "catalog. No family default device is created.",
+            throw new AdapterPreconditionException(orderParameter + " is required: " + OrderNumberSpelling + ". No family default device is created.",
                     orderParameter);
         if (IsFullTypeIdentifier(order))
         {
@@ -152,6 +197,17 @@ public static class DeviceCreationRules
             .Distinct(StringComparer.Ordinal).ToList();
         if (rows.Count == 0) return " The hardware catalog has no entry for '" + filter + "'; search it with SearchHardwareCatalog.";
         return " Hardware-catalog candidates for '" + filter + "': " + List(rows) + ". Choose one exact TypeIdentifier and call again.";
+    }
+
+    // TIA refused CreateWithItem: the exact catalog rows for the filter, then (issue #30) the wildcard matches among the rows of the
+    // space-free article number search that the exact rows did not already name. wildcardRows null = the catalog was not searchable.
+    public static string CatalogRefusalCandidates(string filter, IReadOnlyList<string?> exactTypeIdentifiers,
+        IEnumerable<(string? Article, string? TypeIdentifier)>? wildcardRows)
+    {
+        var exact = exactTypeIdentifiers ?? Array.Empty<string?>();
+        var wildcard = wildcardRows == null ? new List<string>()
+            : WildcardCandidates(wildcardRows, filter).Where(candidate => !exact.Contains(candidate)).ToList();
+        return CandidateText(filter, exact) + WildcardCandidateText(wildcard);
     }
 
     public static string NoCatalogText(string typeIdentifier)

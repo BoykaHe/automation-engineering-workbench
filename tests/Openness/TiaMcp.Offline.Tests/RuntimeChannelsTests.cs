@@ -78,6 +78,16 @@ namespace TiaMcp.Offline.Tests
             check(RuntimeChannelsLogic.ValuesMatch(N("\"MC001\""), N("\"MC001\"")), "string matches string");
             check(!RuntimeChannelsLogic.ValuesMatch(N("\"MC001\""), N("\"mc001\"")), "string comparison is case-sensitive");
             check(!RuntimeChannelsLogic.ValuesMatch(N("1"), null), "missing readback never verifies");
+            // #27 sibling: a requested 16# literal verifies against an integer readback (JSON number or integer text) only.
+            check(RuntimeChannelsLogic.ValuesMatch(N("\"16#FF\""), N("255")), "16# literal matches integer readback");
+            check(RuntimeChannelsLogic.ValuesMatch(N("\"16#ff\""), N("\"255\"")), "lower-case 16# literal matches Open Pipe integer text");
+            check(!RuntimeChannelsLogic.ValuesMatch(N("\"16#FF\""), N("254")), "16# literal mismatch detected");
+            check(!RuntimeChannelsLogic.ValuesMatch(N("\"16#FF\""), N("255.5")), "16# literal never matches a REAL readback");
+            check(RuntimeChannelsLogic.ValuesMatch(N("\"16#02_31\""), N("561")) && !RuntimeChannelsLogic.ValuesMatch(N("\"16#FFFF\""), N("-1")),
+                "16# literal follows the write helpers ('_' separators, no sign reinterpretation)");
+            check(RuntimeChannelsLogic.ValuesMatch(N("\"abc\""), N("\"abc\"")) && !RuntimeChannelsLogic.ValuesMatch(N("\"abc\""), N("2748")),
+                "non-hex text stays an ordinal comparison");
+            check(RuntimeChannelsLogic.ValuesMatch(N("\"10\""), N("10")), "decimal text keeps the numeric comparison");
             check(RuntimeChannelsLogic.ToJsonNode(7)!.ToJsonString() == "7" && RuntimeChannelsLogic.ToJsonNode(true)!.ToJsonString() == "true"
                 && RuntimeChannelsLogic.ToJsonNode("s")!.ToJsonString() == "\"s\"" && RuntimeChannelsLogic.ToJsonNode(null) == null, "CLR scalars convert to JSON nodes");
             check(RuntimeChannelsLogic.ToJsonNode(new object(), o => "{\"a\":1}")!["a"]!.ToString() == "1", "complex values go through the supplied serializer");

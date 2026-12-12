@@ -30,7 +30,11 @@ namespace TiaMcp.Adapters
     }
     public class FakePath {public string FullName=@"C:\Test\Test.ap19";}
     public class FakePortal {public FakeCatalog HardwareCatalog=new();}
-    public class FakeCatalog {public List<PlcHardwareCatalogCandidate> Rows=new();public int Calls;public IEnumerable<Siemens.Engineering.HW.HardwareCatalog.CatalogEntry> Find(string q){Calls++;return Rows.Select(row=>new Siemens.Engineering.HW.HardwareCatalog.CatalogEntry(row));}}
+    // Matches: the rows a Find filter returns (default every row); Filters records each Find filter in order.
+    public class FakeCatalog {public List<PlcHardwareCatalogCandidate> Rows=new();public int Calls;public List<string> Filters=new();
+        public Func<string,PlcHardwareCatalogCandidate,bool>? Matches;
+        public IEnumerable<Siemens.Engineering.HW.HardwareCatalog.CatalogEntry> Find(string q){Calls++;Filters.Add(q);
+            return Rows.Where(row=>Matches==null||Matches(q,row)).Select(row=>new Siemens.Engineering.HW.HardwareCatalog.CatalogEntry(row));}}
     public class FakeLifecycle {public bool IsLocalSession=true;public int? ProcessId=42;}
     internal static class PlcLifecyclePolicy {internal static void RequireLocalSessionExecution(bool local,bool unused){if(!local)throw new InvalidOperationException("local required");}}
     public sealed partial class AdapterRoot

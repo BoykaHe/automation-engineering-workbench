@@ -168,7 +168,11 @@ internal sealed class HostOptions
             }
             else
             {
+                // TiaPortalLocation is not release-specific: a path naming another major version (Portal V18 carries PublicAPI\V17) is
+                // treated as unset, as in the shared installation lookup (OpennessEnvironment.NamesRelease).
                 location = Environment.GetEnvironmentVariable("TiaPortalLocation") ?? "";
+                if (!TiaMcp.Shared.OpennessEnvironment.NamesRelease(location, TiaMcp.Shared.OpennessEnvironment.EnvironmentSource,
+                        version.MajorVersion)) location = "";
                 if (!string.IsNullOrWhiteSpace(location)) apiSource = "environment";
             }
             api = version.FindApiDirectory(location) ?? "";

@@ -91,46 +91,30 @@ namespace TiaOpenness.Gui.Configuration
         }
 
         /// <summary>
-        /// 自动探测 Portal V{version} 安装根目录，顺序与引擎 Engineering.GetTiaPortalInstallPath 一致：
-        /// TiaPortalLocation 环境变量（须指向该版本）→ 注册表 HKLM\SOFTWARE\Siemens\Automation\_InstalledSW\TIAP{version}\TIA_Opns\Path
-        /// → 默认安装目录。返回 (路径, 来源)；找不到返回 (null, 说明)。只读，不抛异常。
+        /// 自动探测 Portal V{version} 安装根目录，与引擎 Engineering.GetTiaPortalInstallPath 和服务就绪检查共用一个查找顺序
+        /// （TiaMcp.Shared.OpennessEnvironment.InstallCandidates，issue #31）：TiaPortalLocation 环境变量 → 注册表
+        /// HKLM\SOFTWARE\Siemens\Automation\_InstalledSW\TIAP{version}\{TIA_Opns,Global}\Path → 默认安装目录 → V16–V21 的小版本更新
+        /// 注册表项和目录（高版本优先）。候选目录必须含该版本自己的 Openness API 标识（TiaVersionDescriptor.HasOwnApi）。
+        /// 返回 (路径, 来源)；找不到返回 (null, 说明)。只读，不抛异常。
         /// </summary>
         public static KeyValuePair<string?, string> DetectTia(int version) { return DetectTia(version.ToString(CultureInfo.InvariantCulture)); }
         public static KeyValuePair<string?, string> DetectTia(string releaseKey)
+            => DetectTia(releaseKey, TiaMcp.Shared.OpennessEnvironment.InstallMachine.Current());
+
+        internal static KeyValuePair<string?, string> DetectTia(string releaseKey, TiaMcp.Shared.OpennessEnvironment.InstallMachine machine)
         {
             var descriptor = TiaVersionCatalog.RequireRunnable(releaseKey);
             int version = descriptor.MajorVersion;
-            string? env = Environment.GetEnvironmentVariable("TiaPortalLocation");
-            if (!string.IsNullOrWhiteSpace(env) && Directory.Exists(env) && PathMatchesVersion(env, version) && HasOpenness(env, releaseKey))
-                return new KeyValuePair<string?, string>(env, Loc.Current["Config.TiaEnvironmentSource"]);
-            try
+            foreach (var candidate in TiaMcp.Shared.OpennessEnvironment.InstallCandidates(descriptor.Key, version, descriptor.InstallFolder, machine))
             {
-                string? regPath = TiaMcp.Shared.OpennessEnvironment
-                    .InstalledPath(Microsoft.Win32.RegistryView.Registry64, releaseKey == "15.1" ? "15_1" : version.ToString(CultureInfo.InvariantCulture),
-                        "TIA_Opns");
-                if (!string.IsNullOrWhiteSpace(regPath) && Directory.Exists(regPath) && HasOpenness(regPath, releaseKey))
-                    return new KeyValuePair<string?, string>(regPath, Loc.Current.T("Config.TiaRegistrySource", version));
-            }
-            catch (Exception) /* swallow(env-probe): failed registry detection falls through to the default Siemens installation directories */ { }
-            foreach (var root in new[] {
-                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) })
-            {
-                if (string.IsNullOrEmpty(root)) continue;
-                string candidate = Path.Combine(root, "Siemens", "Automation", descriptor.InstallFolder);
-                if (Directory.Exists(candidate) && HasOpenness(candidate, releaseKey)) return new KeyValuePair<string?,
-                    string>(candidate, Loc.Current["Config.TiaDefaultSource"]);
+                if (!TiaMcp.Shared.OpennessEnvironment.NamesRelease(candidate.Key, candidate.Value, version) || !descriptor.HasOwnApi(candidate.Key))
+                    continue;
+                string source = candidate.Value == TiaMcp.Shared.OpennessEnvironment.EnvironmentSource ? Loc.Current["Config.TiaEnvironmentSource"]
+                    : candidate.Value == TiaMcp.Shared.OpennessEnvironment.RegistrySource ? Loc.Current.T("Config.TiaRegistrySource", version)
+                    : Loc.Current["Config.TiaDefaultSource"];
+                return new KeyValuePair<string?, string>(candidate.Key, source);
             }
             return new KeyValuePair<string?, string>(null, Loc.Current.T("Config.TiaNotFound", version));
-        }
-
-        private static bool PathMatchesVersion(string path, int version)
-        {
-            return TiaMcp.Shared.OpennessEnvironment.PathMatchesVersion(path, version);
-        }
-
-        private static bool HasOpenness(string path, string version)
-        {
-            try { ValidateTia(path, version); return true; } catch (Exception) /* swallow(env-probe): a candidate that fails Openness validation is rejected by automatic installation discovery */ { return false; }
         }
 
         public static void ValidateTia(string path, int version) { ValidateTia(path, version.ToString(CultureInfo.InvariantCulture)); }

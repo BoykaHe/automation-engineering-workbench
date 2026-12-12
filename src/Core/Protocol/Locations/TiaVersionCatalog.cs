@@ -38,6 +38,54 @@ namespace TiaMcp.Versioning
             return identity != null && identity.Version != null && identity.Version == new Version(ApiVersion)
                 && string.Equals(identity.Name, Path.GetFileNameWithoutExtension(ApiAssembly), StringComparison.Ordinal);
         }
+        // The identity rule applied to a found API directory (readiness, doctor, runtime resolver, Workbench detection). Reading the
+        // identity does not load the assembly; only a file whose identity cannot be read falls back to the release named by its folder.
+        public bool MatchesApiDirectory(string apiDirectory)
+        {
+            try { return MatchesApiAssembly(AssemblyName.GetAssemblyName(Path.Combine(apiDirectory, ApiAssembly))); }
+            catch (Exception ex) when (ex is BadImageFormatException || ex is IOException)
+            {
+                /* swallow(env-probe): an unreadable identity leaves the folder name as the only release evidence. */
+                string? folderRelease = ApiFolderRelease(apiDirectory);
+                return folderRelease == null || folderRelease == Key;
+            }
+        }
+
+        // An installation root for this release: it holds this release's own Openness API (FindApiDirectory, then MatchesApiDirectory).
+        // The accept rule of the runtime assembly resolver and the Workbench detection for OpennessEnvironment.InstallCandidates.
+        public bool HasOwnApi(string? root)
+        {
+            if (root == null || string.IsNullOrWhiteSpace(root)) return false;
+            try
+            {
+                var apiDirectory = FindApiDirectory(root);
+                return apiDirectory != null && MatchesApiDirectory(apiDirectory);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is UnauthorizedAccessException
+                || ex is System.Security.SecurityException)
+            {
+                /* swallow(env-probe): an unusable install path is not evidence of this release's installation. */
+                return false;
+            }
+        }
+
+        private static string? ApiFolderRelease(string apiDirectory)
+        {
+            var segments = apiDirectory.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = segments.Length - 1; i >= 0; i--)
+            {
+                var segment = segments[i];
+                foreach (var release in TiaVersionCatalog.All)
+                {
+                    if (string.Equals(segment, release.ApiFolder, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(segment, "V" + release.MajorVersion, StringComparison.OrdinalIgnoreCase)
+                        || (release.Key == "15.1" && string.Equals(segment, "V15_1", StringComparison.OrdinalIgnoreCase)))
+                        return release.Key;
+                }
+            }
+            return null;
+        }
+
         public string? FindApiDirectory(string root)
         {
             if (string.IsNullOrWhiteSpace(root)) return null;

@@ -42,7 +42,7 @@ An MCP server and Windows desktop Workbench for Siemens TIA Portal Openness acro
 
 ¹ `RunPlcCompanionTool` runs a third-party tool that selects its own hosts; it always needs Workbench approval and is refused while an online-target list exists.
 
-² `SeedProjectFromReference` with `overwrite=true` does not recheck the state of the PLC types and blocks it replaces yet; its plan hash covers the arguments, the reference files and the bound project.
+² `SeedProjectFromReference` with `overwrite=true` does not recheck the state of the PLC types and blocks it replaces yet; its plan hash covers the arguments, the reference files and the bound project. The HMI imports `ImportHmiScreen`, `ImportHmiTagTable`, `ImportHmiConnection`, `ImportHmiScreensFromDirectory` and `ImportHmiTagTablesFromDirectory` and the Unified imports (`ExchangeUnifiedTags`, `ExchangeUnifiedScriptModules`, `ImportUnifiedOpcUaAlarms`, `ImportUnifiedEngineeringList`) with `overwrite=true` bind the plan hash to the arguments and the bound project only; they do not recheck the state of the target they replace.
 
 ## Desktop Workbench and getting started
 

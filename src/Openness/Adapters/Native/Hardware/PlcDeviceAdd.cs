@@ -66,10 +66,11 @@ namespace TiaMcp.Adapters
                 if(lifecycle.ProcessId!=request.ProcessId || !object.Equals(Project(),project) || !object.Equals(Portal(),portal))
                     throw new InvalidOperationException("Project/process/session identity changed.");
             };
-            Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog=()=>portal.HardwareCatalog.Find(preferredMlfb)
+            Func<string,IEnumerable<PlcHardwareCatalogCandidate>> find=filter=>portal.HardwareCatalog.Find(filter)
                 .Select(entry=>new PlcHardwareCatalogCandidate {
                     TypeIdentifier=NativeHardware.TypeIdentifier(entry),ArticleNumber=NativeHardware.ArticleNumber(entry),Version=NativeHardware.Version(entry)
                 });
+            Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog=()=>find(preferredMlfb);
             object? ungroupedRoot=null;
             Func<IEnumerable<PlcDeviceAddItem>> inventory=()=> {
                 // Complete root, grouped and ungrouped device inventory; no software/online reads.
@@ -118,7 +119,7 @@ namespace TiaMcp.Adapters
                     Name=createdName,Identity=DeviceAddIdentity(created),ParentIdentity=DeviceAddIdentity(parent!),ParentVerified=object.Equals(parent,project)
                         || object.Equals(parent,ungroupedRoot)
                 };
-            });
+            }, find);
             return result;
 #else
             throw new NotSupportedException("This build has no verified typed hardware catalog selection API.");

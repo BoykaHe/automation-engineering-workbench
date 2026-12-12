@@ -140,6 +140,134 @@ public sealed class OpennessApiIdentityTests : IDisposable
         Assert.NotEqual("environment", TiaInstallRoot.Find("20").Source);
     }
 
+    // The shared candidate order (OpennessEnvironment.InstallCandidates) that readiness, the runtime resolver and the Workbench walk.
+    [Fact]
+    public void Shared_enumeration_lists_the_candidates_in_lookup_order_and_reads_update_keys_last()
+    {
+        string root = Path.Combine(scratch, "program-files");
+        string update = Directory.CreateDirectory(Path.Combine(root, "Siemens", "Automation", "Portal V21.1")).FullName;
+        var keysRead = 0;
+        var machine = new TiaMcp.Shared.OpennessEnvironment.InstallMachine(@"E:\Env", key => key switch {
+            "TIAP21" => new[] { (string?)@"R:\Exact", null },
+            "TIAP21_2" => new[] { (string?)@"R:\Update2" },
+            "TIAP21.1" => new[] { (string?)@"R:\Update1" },
+            _ => new string?[] { @"R:\Wrong" } }, () => { keysRead++; return new[] { "TIAP21.1", "TIAP20.1", "TIAP21_2", "TIAP21" }; }, new[] { root });
+        var candidates = TiaMcp.Shared.OpennessEnvironment.InstallCandidates("21", 21, "Portal V21", machine).ToList();
+        Assert.Equal(new (string?, string)[] {
+            (@"E:\Env", "environment"), (@"R:\Exact", "registry"), (null, "registry"),
+            (Path.Combine(root, "Siemens", "Automation", "Portal V21"), "default-folder"),
+            (@"R:\Update2", "registry"), (@"R:\Update1", "registry"), (update, "default-folder") },
+            candidates.Select(c => (c.Key, c.Value)));
+        keysRead = 0;
+        Assert.Equal(@"E:\Env", TiaMcp.Shared.OpennessEnvironment.InstallCandidates("21", 21, "Portal V21", machine).First().Key);
+        Assert.Equal(0, keysRead);
+        // V15.1 reads TIAP15_1 and its own folder only: no minor-update key or folder.
+        Assert.Equal(new (string?, string)[] { (@"E:\Env", "environment"), (@"R:\Wrong", "registry"),
+            (Path.Combine(root, "Siemens", "Automation", "Portal V15_1"), "default-folder") },
+            TiaMcp.Shared.OpennessEnvironment.InstallCandidates("15.1", 15, "Portal V15_1", machine).Select(c => (c.Key, c.Value)));
+    }
+
+    // TiaPortalLocation naming a newer installation (Portal V18 ships PublicAPI\V17 with the original 17.0.0.0 identity) is never a
+    // candidate for V17: the exact V17 installation from the registry wins in readiness, the runtime resolver and the shared order.
+    [Fact]
+    public void Environment_naming_a_newer_installation_with_an_older_compatibility_api_is_not_a_candidate()
+    {
+        var v17 = TiaVersionCatalog.Get("17");
+        string newer = Path.Combine(scratch, "Portal V18");
+        EmitApi(Path.Combine(newer, "PublicAPI", "V17", "net48"), "Siemens.Engineering", "17.0.0.0");
+        string exact = Path.Combine(scratch, "Portal V17");
+        EmitApi(Path.Combine(exact, "PublicAPI", "V17", "net48"), "Siemens.Engineering", "17.0.0.0");
+        Assert.True(v17.HasOwnApi(newer));
+        IReadOnlyList<string?> Paths(string key) => key == "TIAP17" ? new[] { (string?)exact } : Array.Empty<string?>();
+        var machine = new TiaMcp.Shared.OpennessEnvironment.InstallMachine(newer, Paths, Array.Empty<string>, Array.Empty<string>());
+        Assert.Equal(exact, TiaMcp.Logic.Siemens.Engineering.FindInstallPath(null, 17, machine));
+        // Readiness (FoundationPassiveDiagnostics.FindTiaInstallation) applies the same environment rule before the API identity.
+        Assert.Equal(new FoundationPassiveDiagnostics.InstallationLocation(exact, "registry"), TiaInstallRoot.Find(v17,
+            (path, source) => TiaMcp.Shared.OpennessEnvironment.NamesRelease(path, source, 17) && path != null && v17.HasOwnApi(path) ? path : null,
+            new TiaInstallRoot.MachineView(newer, Paths, Array.Empty<string>, Array.Empty<string>())));
+        Assert.False(TiaMcp.Shared.OpennessEnvironment.NamesRelease(newer, "environment", 17));
+        // Only the environment candidate is checked; a path naming the same major (including a minor update) or no version passes.
+        Assert.True(TiaMcp.Shared.OpennessEnvironment.NamesRelease(newer, "registry", 17));
+        foreach (string location in new[] { exact, Path.Combine(scratch, "Portal V17.1"), Path.Combine(scratch, "custom") })
+            Assert.True(TiaMcp.Shared.OpennessEnvironment.NamesRelease(location, "environment", 17), location);
+        var sameMajor = new TiaMcp.Shared.OpennessEnvironment.InstallMachine(exact, _ => Array.Empty<string?>(), Array.Empty<string>,
+            Array.Empty<string>());
+        Assert.Equal(exact, TiaMcp.Logic.Siemens.Engineering.FindInstallPath(null, 17, sameMajor));
+    }
+
+    // The readiness lookup itself, through the process-wide TiaPortalLocation (this collection runs alone): Portal V18 carrying a
+    // V17 compatibility API is not the V17 installation.
+    [Fact]
+    public void Readiness_lookup_does_not_take_tia_portal_location_naming_a_newer_installation()
+    {
+        string newer = Path.Combine(scratch, "Portal V18");
+        EmitApi(Path.Combine(newer, "PublicAPI", "V17", "net48"), "Siemens.Engineering", "17.0.0.0");
+        Environment.SetEnvironmentVariable("TiaPortalLocation", newer);
+        Assert.NotEqual(newer, FoundationPassiveDiagnostics.FindTiaInstallation("17").Path);
+    }
+
+    // The host's API directory from TiaPortalLocation (no --public-api, no --tia-portal-location) follows the same rule: Portal V18 is
+    // not used as the V17 API directory; Portal V17 is.
+    [Fact]
+    public void Host_options_ignore_tia_portal_location_naming_another_major_version()
+    {
+        string newer = Path.Combine(scratch, "Portal V18");
+        EmitApi(Path.Combine(newer, "PublicAPI", "V17", "net48"), "Siemens.Engineering", "17.0.0.0");
+        string exact = Path.Combine(scratch, "Portal V17");
+        string exactApi = Path.Combine(exact, "PublicAPI", "V17", "net48");
+        EmitApi(exactApi, "Siemens.Engineering", "17.0.0.0");
+        Environment.SetEnvironmentVariable("TiaPortalLocation", newer);
+        var options = HostOptions.Parse(new[] { "--release-key", "17" }, AppContext.BaseDirectory);
+        Assert.False(options.ApiDirectory.StartsWith(newer, StringComparison.OrdinalIgnoreCase), options.ApiDirectory);
+        Assert.NotEqual("environment", options.ApiDirectorySource);
+        Environment.SetEnvironmentVariable("TiaPortalLocation", exact);
+        options = HostOptions.Parse(new[] { "--release-key", "17" }, AppContext.BaseDirectory);
+        Assert.Equal(exactApi, options.ApiDirectory);
+        Assert.Equal("environment", options.ApiDirectorySource);
+    }
+
+    // The runtime assembly resolver (Engineering) uses the same lookup with the API identity rule: a V21.1-only machine serves V21
+    // through the PublicAPI\V21 compatibility API, never through its native 21.1.0.0 API, and never for another release.
+    [Fact]
+    public void Runtime_resolver_finds_a_v21_1_installation_by_its_minor_update_key_and_api_identity()
+    {
+        string compatible = Path.Combine(scratch, "Portal V21.1");
+        CopyCompatibilityApi(compatible);
+        string native = Path.Combine(scratch, "Portal V21_2");
+        EmitApi(ApiDirectory(native), "Siemens.Engineering.Base", "21.1.0.0");
+        TiaMcp.Shared.OpennessEnvironment.InstallMachine Machine(string key, string path) => new(null,
+            name => name == key ? new[] { (string?)path } : Array.Empty<string?>(), () => new[] { key }, Array.Empty<string>());
+        Assert.Equal(compatible, TiaMcp.Logic.Siemens.Engineering.FindInstallPath(null, 21, Machine("TIAP21_1", compatible)));
+        Assert.Null(TiaMcp.Logic.Siemens.Engineering.FindInstallPath(null, 21, Machine("TIAP21_2", native)));
+        Assert.Null(TiaMcp.Logic.Siemens.Engineering.FindInstallPath(null, 20, Machine("TIAP21_1", compatible)));
+        // The explicit --tia-portal-location stays unconditional.
+        Assert.Equal(native, TiaMcp.Logic.Siemens.Engineering.FindInstallPath(native, 21, Machine("TIAP21_1", compatible)));
+    }
+
+    // Fails before issue #31's identity rule reached the runtime resolver: TiaPortalLocation naming V21 with only the native V21.1 API
+    // in PublicAPI\V21 was taken as the V21 installation.
+    [Fact]
+    public void Runtime_probe_refuses_a_v21_folder_whose_api_is_the_native_v21_1_identity()
+    {
+        string install = Path.Combine(scratch, "Portal V21.1");
+        EmitApi(ApiDirectory(install), "Siemens.Engineering.Base", "21.1.0.0");
+        int previousMajor = TiaMcp.Logic.Siemens.Engineering.TiaMajorVersion;
+        string? previousOverride = TiaMcp.Logic.Siemens.Engineering.TiaPortalLocationOverride;
+        try
+        {
+            TiaMcp.Logic.Siemens.Engineering.TiaMajorVersion = 21;
+            TiaMcp.Logic.Siemens.Engineering.TiaPortalLocationOverride = null;
+            Environment.SetEnvironmentVariable("TiaPortalLocation", install);
+            var probe = TiaMcp.Logic.Siemens.Engineering.ProbeOpennessAssemblies();
+            Assert.NotEqual(install, probe.InstallPath);
+        }
+        finally
+        {
+            TiaMcp.Logic.Siemens.Engineering.TiaMajorVersion = previousMajor;
+            TiaMcp.Logic.Siemens.Engineering.TiaPortalLocationOverride = previousOverride;
+        }
+    }
+
     private static string? Existing(string? path, string source) => path != null && Directory.Exists(path) ? path : null;
 
     private static AssemblyName Identity(string file, string version) => new(Path.GetFileNameWithoutExtension(file)) { Version = new Version(version) };

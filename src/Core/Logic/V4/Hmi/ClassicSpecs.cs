@@ -33,15 +33,18 @@ namespace TiaMcp.Logic.V4.Hmi
         public int? Height { get; }
         public string? BackColor { get; }
         public int? Number { get; }
+        // Culture of plain texts, fonts and the screen help text (for example "en-US"); a {culture:text} map names its own culture.
+        public string? Culture { get; }
 
         public ClassicScreen(string name, int? width = null, int? height = null, string? backColor = null,
-            int? number = null)
+            int? number = null, string? culture = null)
         {
             Name = name;
             Width = width;
             Height = height;
             BackColor = backColor;
             Number = number;
+            Culture = culture;
             Validate();
         }
 
@@ -50,6 +53,7 @@ namespace TiaMcp.Logic.V4.Hmi
             V4Validation.Require(Name != null, "Screen name is required.");
             V4Validation.Require((Width ?? 640) >= 320 && (Height ?? 480) >= 240, "Classic screen must be at least 320x240.");
             HmiRules.ClassicColor(BackColor);
+            if (Culture != null) HmiRules.TextRequest("", Culture, null);
         }
     }
 

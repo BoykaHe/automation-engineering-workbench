@@ -322,7 +322,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 " SP1–V17 retain the exact native device creation route with the same preview/hash/project contract. Native " +
                 "behaviorPolicy=current; V4 native acceptance is pending.")]
         public CallToolResult CreateDeviceV4(
-            [Description("Exact catalog article number or full OrderNumber TypeIdentifier, passed unchanged to preferredMlfb.")] string orderNumber,
+            [Description("orderNumber: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
+                "a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers. Passed " +
+                "unchanged to preferredMlfb.")] string orderNumber,
             [Description("Exact catalog version; empty for a full TypeIdentifier, passed unchanged to preferredVersion.")] string version,
             string deviceName,
             [Description("family: descriptive device family label (default S7-1500); does not select the device.")] string family = "S7-1500",
@@ -345,8 +347,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }, write: true, current: true), expectedPlanHash, expectedProjectFile);
 
         public ResponseMessage AddDevice(
-            [Description("orderNumber: MLFB/order number from the TIA hardware catalog, e.g. '6ES7211-1BE40-0XB0' or '6ES7 " +
-                "211-1BE40-0XB0'")] string orderNumber,
+            [Description("orderNumber: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
+                "a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers")] string orderNumber,
             [Description("version: exact catalog device version; empty only when orderNumber is a full TypeIdentifier; no default or retry")] string version,
             [Description("deviceName: name in project tree")] string deviceName)
         {
@@ -377,8 +379,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "family is a label only. When TIA refuses, the unchanged device inventory is verified and the typed refusal lists the hardware-catalog " +
                 "candidates (V18+). For third-party/GSD devices use CreateGsdDevice. Native behaviorPolicy=current; V4 native acceptance is pending.")]
         public CallToolResult CreateHardwareDeviceV4(
-            [Description("preferredMlfb: exact article number with its spaces (e.g. '6ES7 211-1BE40-0XB0') or a full TypeIdentifier; required, used " +
-                "verbatim")] string preferredMlfb,
+            [Description("preferredMlfb: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
+                "a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers; required, " +
+                "used verbatim")] string preferredMlfb,
             [Description("preferredVersion: exact catalog version (e.g. 'V4.7'); empty only with a full TypeIdentifier or a single installed " +
                 "version")] string preferredVersion,
             [Description("deviceName: name of the new device and its head item")] string deviceName,
@@ -389,7 +392,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }, write: true, current: true);
 
         public ResponseDeviceProbe AddDeviceWithFallback(
-            [Description("preferredMlfb: exact installed catalog article number or full OrderNumber TypeIdentifier; no family fallback")] string preferredMlfb,
+            [Description("preferredMlfb: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
+                "a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers; no family " +
+                "fallback")] string preferredMlfb,
             [Description("preferredVersion: exact version from the same catalog row; empty only with a full TypeIdentifier; no " +
                 "probes")] string preferredVersion,
             [Description("deviceName: name in project tree")] string deviceName,

@@ -236,7 +236,7 @@ namespace TiaMcp.Logic.Runtime
             => !(value is float f && (float.IsInfinity(f) || float.IsNaN(f)))
                 && !(value is double d && (double.IsInfinity(d) || double.IsNaN(d)));
 
-        private static long ParseLong(string text, string type)
+        internal static long ParseLong(string text, string type)
         {
             if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)) return v;
             if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && Math.Abs(d - Math.Round(d)) < 1e-9) return (long)Math
@@ -245,7 +245,7 @@ namespace TiaMcp.Logic.Runtime
             throw new ArgumentException(type + " value expected, got '" + text + "'.");
         }
 
-        private static ulong ParseULong(string text, string type)
+        internal static ulong ParseULong(string text, string type)
         {
             if (ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)) return v;
             if (text.StartsWith("16#", StringComparison.OrdinalIgnoreCase)) return Convert.ToUInt64(text.Substring(3).Replace("_", ""), 16);

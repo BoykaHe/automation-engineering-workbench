@@ -42,7 +42,7 @@
 
 ¹ `RunPlcCompanionTool` 运行自行选择主机的第三方工具；它始终需要工作台审批，配置在线目标白名单时被拒绝。
 
-² `SeedProjectFromReference` 在 `overwrite=true` 时暂不复核被替换的 PLC 类型和块的状态；其计划哈希只覆盖参数、参考文件和绑定的工程。
+² `SeedProjectFromReference` 在 `overwrite=true` 时暂不复核被替换的 PLC 类型和块的状态；其计划哈希只覆盖参数、参考文件和绑定的工程。HMI 导入 `ImportHmiScreen`、`ImportHmiTagTable`、`ImportHmiConnection`、`ImportHmiScreensFromDirectory`、`ImportHmiTagTablesFromDirectory` 和 Unified 导入（`ExchangeUnifiedTags`、`ExchangeUnifiedScriptModules`、`ImportUnifiedOpcUaAlarms`、`ImportUnifiedEngineeringList`）在 `overwrite=true` 时，计划哈希只绑定参数和绑定的工程，不复核被替换目标的状态。
 
 ## 桌面工作台与快速开始
 

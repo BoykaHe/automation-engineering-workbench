@@ -52,7 +52,7 @@
   "hardwareProfile": {
     "preferredPlc": {
       "family": "S7-1200",
-      "mlfb": "6ES7211-1BE40-0XB0",
+      "mlfb": "6ES7 211-1BE40-0XB0",
       "version": "V4.7",
       "tool": "AddDeviceWithFallback"
     },

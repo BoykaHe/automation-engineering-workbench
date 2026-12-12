@@ -145,6 +145,36 @@ public sealed class DeviceCreationEnvelopeTests
         }
     }
 
+    // Issue #30: a spaceless number that only differs from a catalog row in spaces is refused with that row's TypeIdentifier.
+    [Theory, InlineData("CreateDevice", false), InlineData("CreateDevice", true), InlineData("CreateHardwareDevice", false)]
+    public async Task No_row_refusal_lists_the_row_that_differs_only_in_spaces(string tool, bool viaBridge)
+    {
+        using var fixture = new Fixture("21");
+        string article = tool == "CreateDevice" ? "orderNumber" : "preferredMlfb";
+        fixture.Worker.Rows = [Row("6ES7 211-1BE40-0XB0", "V4.7")];
+        var body = await fixture.Call(tool, new JsonObject { [article] = "6ES7211-1BE40-0XB0",
+            [tool == "CreateDevice" ? "version" : "preferredVersion"] = "V4.7", ["deviceName"] = "PLC_2" }, viaBridge);
+        Refused(body, "INVALID_ARGUMENT");
+        Assert.Equal("/" + article, (string?)body["error"]?["details"]?["parameter"]);
+        Assert.Equal(DeviceCreationRules.NoCatalogRow + " Catalog entries whose article number matches (catalog 'x' = any letter or digit): "
+            + "OrderNumber:6ES7 211-1BE40-0XB0/V4.7; pass one of these TypeIdentifiers with version empty.", (string?)body["error"]?["message"]);
+    }
+
+    [Theory, InlineData(""), InlineData(" Catalog entries whose article number matches (catalog 'x' = any letter or digit): OrderNumber:A/-; "
+        + "pass one of these TypeIdentifiers with version empty.")]
+    public void Catalog_alias_rewrites_the_no_row_sentence_and_keeps_the_candidates(string candidates)
+    {
+        var error = new JsonObject { ["message"] = DeviceCreationRules.NoCatalogRow + candidates, ["details"] = new JsonObject() };
+        Engine.CompatibilityTools.Forwarder.ProjectCatalogRefusal(error, catalog: true);
+        Assert.Equal("No catalog row matches the selection. Run SearchHardwareCatalog and pass the exact typeIdentifier in keyword." + candidates,
+            (string?)error["message"]);
+        Assert.Equal("/keyword", (string?)error["details"]?["parameter"]);
+
+        var device = new JsonObject { ["message"] = DeviceCreationRules.NoCatalogRow + candidates, ["details"] = new JsonObject() };
+        Engine.CompatibilityTools.Forwarder.ProjectCatalogRefusal(device, catalog: false);
+        Assert.Equal(DeviceCreationRules.NoCatalogRow + candidates, (string?)device["message"]);
+    }
+
     private static PlcHardwareCatalogCandidate Row(string number, string version, string suffix = "") =>
         new() { ArticleNumber = number, Version = version, TypeIdentifier = "OrderNumber:" + number + "/" + version + suffix };
 

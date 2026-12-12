@@ -116,6 +116,14 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return type;
         }
 
+        // Same preference as before (zh-CN, zh, then the first entry); the chosen key becomes the item culture, except the neutral
+        // "zh", which TIA lists only as zh-CN. Shared with ClassicHmiScreenXmlBuilder.
+        internal static (string? Key, string? Culture) PreferredCulture(JsonObject obj)
+        {
+            var chosen = obj["zh-CN"] != null ? "zh-CN" : obj["zh"] != null ? "zh" : obj.FirstOrDefault().Key;
+            return (chosen, chosen == null ? null : chosen == "zh" ? "zh-CN" : chosen);
+        }
+
         private static string ExtractTemplateText(JsonNode? node, out string? culture)
         {
             culture = null;
@@ -127,11 +135,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
             if (node is JsonObject obj)
             {
-                // Same preference as before (zh-CN, zh, then the first entry); the chosen key becomes the item culture,
-                // except the neutral "zh", which TIA lists only as zh-CN.
-                var chosen = obj["zh-CN"] != null ? "zh-CN" : obj["zh"] != null ? "zh" : obj.FirstOrDefault().Key;
+                var (chosen, chosenCulture) = PreferredCulture(obj);
                 if (chosen == null) return "";
-                culture = chosen == "zh" ? "zh-CN" : chosen;
+                culture = chosenCulture;
                 return StripHtmlText(obj[chosen]?.ToString() ?? "");
             }
 

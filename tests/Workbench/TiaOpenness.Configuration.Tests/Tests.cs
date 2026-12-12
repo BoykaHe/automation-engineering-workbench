@@ -20,6 +20,52 @@ namespace TiaOpenness.Gui.Configuration
         private static int passed;
         // Each check is one theory row (ConfigurationPageChecks); a failed row no longer stops the sequence.
         private static Action<bool, string> record = (condition, name) => { if (!condition) throw new Exception("FAIL: " + name); };
+        // Issue #31 in the Workbench: the shared installation lookup (OpennessEnvironment.InstallCandidates) with the API identity rule.
+        // The V21 compatibility API a V21.1 installation ships is the OpennessCompatibilityApi fixture (Siemens.Engineering.Base 21.0.0.0,
+        // file version 2101.0.147.1); the native V21.1 API (21.1.0.0) is emitted. No Siemens binary is copied.
+        private static void MinorUpdateDetection(string root)
+        {
+            string compatible = Path.Combine(root, "Portal V21.1");
+            string compatibleApi = Directory.CreateDirectory(Path.Combine(compatible, "PublicAPI", "V21", "net48")).FullName;
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "openness-compatibility-api", "Siemens.Engineering.Base.dll"),
+                Path.Combine(compatibleApi, "Siemens.Engineering.Base.dll"));
+            string native = Path.Combine(root, "Portal V21_2");
+            string nativeApi = Directory.CreateDirectory(Path.Combine(native, "PublicAPI", "V21", "net48")).FullName;
+            var builder = new System.Reflection.Emit.PersistedAssemblyBuilder(
+                new System.Reflection.AssemblyName("Siemens.Engineering.Base") { Version = new Version(21, 1, 0, 0) }, typeof(object).Assembly);
+            builder.DefineDynamicModule("Siemens.Engineering.Base");
+            builder.Save(Path.Combine(nativeApi, "Siemens.Engineering.Base.dll"));
+            TiaMcp.Shared.OpennessEnvironment.InstallMachine Machine(string key, string path) => new(null,
+                name => name == key ? new[] { (string?)path } : Array.Empty<string?>(), () => new[] { key }, Array.Empty<string>());
+
+            var found = ConfigCore.DetectTia("21", Machine("TIAP21_1", compatible));
+            Assert(found.Key == compatible, "a V21.1-only machine (registry TIAP21_1) is detected for V21 through its 21.0.0.0 compatibility API");
+            Assert(found.Value == Loc.Current.T("Config.TiaRegistrySource", 21), "the minor-update registry key is reported as the registry source");
+            Assert(ConfigCore.DetectTia("21", Machine("TIAP21_2", native)).Key == null,
+                "a folder holding only the native 21.1.0.0 API is not detected for V21");
+            Assert(ConfigCore.DetectTia("20", Machine("TIAP21_1", compatible)).Key == null, "a V21.1 installation is never detected for V20");
+
+            // TiaPortalLocation names a newer installation carrying a V17 compatibility API: the exact V17 installation in the registry wins.
+            string newer = Path.Combine(root, "Portal V18");
+            string exact = Path.Combine(root, "Portal V17");
+            foreach (var install in new[] { newer, exact })
+            {
+                string api = Directory.CreateDirectory(Path.Combine(install, "PublicAPI", "V17", "net48")).FullName;
+                var v17 = new System.Reflection.Emit.PersistedAssemblyBuilder(
+                    new System.Reflection.AssemblyName("Siemens.Engineering") { Version = new Version(17, 0, 0, 0) }, typeof(object).Assembly);
+                v17.DefineDynamicModule("Siemens.Engineering");
+                v17.Save(Path.Combine(api, "Siemens.Engineering.dll"));
+            }
+            var environment = new TiaMcp.Shared.OpennessEnvironment.InstallMachine(newer,
+                name => name == "TIAP17" ? new[] { (string?)exact } : Array.Empty<string?>(), () => Array.Empty<string>(), Array.Empty<string>());
+            Assert(ConfigCore.DetectTia("17", environment).Key == exact,
+                "TiaPortalLocation naming Portal V18 is not taken for V17; the registry's V17 installation is detected");
+
+            // Fails before the identity rule reached the Workbench: TiaPortalLocation naming V21 with only the native API was accepted.
+            Environment.SetEnvironmentVariable("TiaPortalLocation", native);
+            Assert(ConfigCore.DetectTia(21).Key != native, "TiaPortalLocation with only the native 21.1.0.0 API is not detected for V21");
+        }
+
         private static void Assert(bool condition, string name)
         {
             record(condition, name);
@@ -565,7 +611,12 @@ namespace TiaOpenness.Gui.Configuration
                     Directory.CreateDirectory(Path.Combine(fakeRoot, "PublicAPI", "V21", "net48"));
                     File.WriteAllText(Path.Combine(fakeRoot, "PublicAPI", "V21", "net48", "Siemens.Engineering.Base.dll"), "stub");
                     Assert(ConfigCore.DetectTia(21).Key == fakeRoot, "env var with a V21 PublicAPI is detected first");
+                    // The V21 path also carries a PublicAPI\V20 folder (newer installations ship older APIs); the path's own version still
+                    // keeps it out of V20.
+                    Directory.CreateDirectory(Path.Combine(fakeRoot, "PublicAPI", "V20"));
+                    File.WriteAllText(Path.Combine(fakeRoot, "PublicAPI", "V20", "Siemens.Engineering.dll"), "stub");
                     Assert(ConfigCore.DetectTia(20).Key != fakeRoot, "a V21 path is never reported for V20");
+                    MinorUpdateDetection(Path.Combine(temp, "minor-update"));
                 }
                 finally { Environment.SetEnvironmentVariable("TiaPortalLocation", savedLocation); }
                 string sampleArg = "test spaces % ! & * \\\"中文";

@@ -3642,7 +3642,7 @@
         "orderNumber": {
           "type": "string",
           "default": null,
-          "description": "Exact catalog article number or full OrderNumber TypeIdentifier, passed unchanged to preferredMlfb."
+          "description": "orderNumber: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers. Passed unchanged to preferredMlfb."
         },
         "version": {
           "type": "string",
@@ -7323,7 +7323,7 @@
         "orderNumber": {
           "type": "string",
           "default": null,
-          "description": "orderNumber: MLFB of the module, e.g. '6ES7221-3BD30-0XB0' (with or without the space). A full 'OrderNumber:.../V1.1' type identifier is also accepted"
+          "description": "orderNumber: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers"
         },
         "version": {
           "type": "string",

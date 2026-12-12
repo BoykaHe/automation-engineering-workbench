@@ -148,7 +148,7 @@ internal static class CompatibilityTools
                 Content = new[] { new TextContentBlock { Text = projected.ToJsonString() } } };
         }
 
-        private static void ProjectCatalogRefusal(JsonNode error, bool catalog)
+        internal static void ProjectCatalogRefusal(JsonNode error, bool catalog)
         {
             string identifier = catalog ? "keyword" : "orderNumber";
             var details = error["details"]!;
@@ -157,8 +157,10 @@ internal static class CompatibilityTools
             string? message = (string?)error["message"];
             if (message == DeviceCreationRules.AmbiguousCatalogRows("preferredMlfb", "preferredVersion"))
                 error["message"] = DeviceCreationRules.AmbiguousCatalogRows(identifier, catalog ? null : "version");
-            else if (catalog && message == DeviceCreationRules.NoCatalogRow)
-                error["message"] = "No catalog row matches the selection. Run SearchHardwareCatalog and pass the exact typeIdentifier in keyword.";
+            else if (catalog && message != null && message.StartsWith(DeviceCreationRules.NoCatalogRow, StringComparison.Ordinal))
+                // The issue #30 candidate sentence that may follow names no parameter and is kept.
+                error["message"] = "No catalog row matches the selection. Run SearchHardwareCatalog and pass the exact typeIdentifier in keyword."
+                    + message.Substring(DeviceCreationRules.NoCatalogRow.Length);
         }
     }
     internal sealed class ActionForwarder : McpServerTool

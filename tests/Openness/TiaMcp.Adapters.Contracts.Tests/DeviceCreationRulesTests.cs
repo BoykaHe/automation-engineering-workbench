@@ -133,6 +133,39 @@ public sealed class DeviceCreationRulesTests
         Assert.Contains("no HardwareCatalog API (V18+)", DeviceCreationRules.NoCatalogText("OrderNumber:6ES7 513-1AM03-0AB0/V3.0"), StringComparison.Ordinal);
     }
 
+    // Issue #30 on device creation: the wildcard rows of the space-free search (real-format PM240-2 rows from the V21 catalog of the
+    // issue report) that the exact Find did not already list are named after the exact candidates; none is created.
+    [Fact]
+    public void A_tia_refusal_adds_the_wildcard_catalog_matches_that_the_exact_rows_did_not_list()
+    {
+        const string pm240 = "OrderNumber:6SL3210-1PE21-1ULx/-";
+        var rows = new (string?, string?)[]
+        {
+            ("6SL3210-1PE21-8ULx", "OrderNumber:6SL3210-1PE21-8ULx/-"),
+            ("6SL3210-1PE21-1ULx", pm240),
+            ("6SL3210-1PE22-7ULx", "OrderNumber:6SL3210-1PE22-7ULx/-"),
+        };
+        var candidates = DeviceCreationRules.CatalogRefusalCandidates("6SL3210-1PE21-1UL0", Array.Empty<string?>(), rows);
+        Assert.Equal(" The hardware catalog has no entry for '6SL3210-1PE21-1UL0'; search it with SearchHardwareCatalog. Catalog entries whose "
+            + "article number matches (catalog 'x' = any letter or digit): " + pm240 + "; pass one of these TypeIdentifiers with version empty.",
+            candidates);
+        var cause = new InvalidOperationException("Invalid TypeIdentifier");
+        var refusal = DeviceCreationRules.TiaRefusal("OrderNumber:6SL3210-1PE21-1UL0", "Drive", cause.Message, candidates, "orderNumber/version", cause);
+        Assert.Contains(pm240, refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("8ULx", refusal.Message, StringComparison.Ordinal);
+
+        // Already listed by the exact Find: not repeated. Catalog not searchable: the exact text alone.
+        Assert.Equal(DeviceCreationRules.CandidateText("6SL3210-1PE21-1UL0", new[] { pm240 }),
+            DeviceCreationRules.CatalogRefusalCandidates("6SL3210-1PE21-1UL0", new[] { pm240 }, rows));
+        Assert.Equal(DeviceCreationRules.CandidateText("6SL3210-1PE21-1UL0", Array.Empty<string?>()),
+            DeviceCreationRules.CatalogRefusalCandidates("6SL3210-1PE21-1UL0", Array.Empty<string?>(), null));
+
+        // A number that differs only in spaces lists the spaced row.
+        Assert.Contains("OrderNumber:6ES7 211-1BE40-0XB0/V4.7", DeviceCreationRules.CatalogRefusalCandidates("6ES7211-1BE40-0XB0",
+            Array.Empty<string?>(), new (string?, string?)[] { ("6ES7 211-1BE40-0XB0", "OrderNumber:6ES7 211-1BE40-0XB0/V4.7") }),
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Only_an_unchanged_inventory_proves_a_refusal()
     {

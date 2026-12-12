@@ -85,7 +85,8 @@ internal static class FoundationPassiveDiagnostics
     internal static InstallationLocation FindTiaInstallation(string releaseKey)
     {
         var release = TiaVersionCatalog.Get(releaseKey);
-        return TiaInstallRoot.Find(release, (root, _) => ExactApiPath(release, root));
+        return TiaInstallRoot.Find(release, (root, source) => TiaMcp.Shared.OpennessEnvironment.NamesRelease(root, source, release.MajorVersion)
+            ? ExactApiPath(release, root) : null);
     }
 
     private static string? ExactApiPath(TiaVersionDescriptor release, string? root)
@@ -126,36 +127,9 @@ internal static class FoundationPassiveDiagnostics
         }
     }
 
-    private static bool ApiMatchesRelease(TiaVersionDescriptor release, string apiDirectory)
-    {
-        // The doctor's identity rule (TiaVersionDescriptor.MatchesApiAssembly), never the file version: a V21.1 installation's V21
-        // compatibility API is 21.0.0.0 with file version 2101. Reading the identity does not load the assembly; only a file whose
-        // identity cannot be read falls back to the release named by its folder.
-        try { return release.MatchesApiAssembly(AssemblyName.GetAssemblyName(Path.Combine(apiDirectory, release.ApiAssembly))); }
-        catch (Exception ex) when (ex is BadImageFormatException or IOException)
-        {
-            /* swallow(env-probe): an unreadable identity leaves the folder name as the only release evidence. */
-            string? folderRelease = ApiFolderRelease(apiDirectory);
-            return folderRelease == null || folderRelease == release.Key;
-        }
-    }
-
-    private static string? ApiFolderRelease(string apiDirectory)
-    {
-        var segments = apiDirectory.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
-        for (int i = segments.Length - 1; i >= 0; i--)
-        {
-            var segment = segments[i];
-            foreach (var release in TiaVersionCatalog.All)
-            {
-                if (string.Equals(segment, release.ApiFolder, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(segment, "V" + release.MajorVersion, StringComparison.OrdinalIgnoreCase)
-                    || (release.Key == "15.1" && string.Equals(segment, "V15_1", StringComparison.OrdinalIgnoreCase)))
-                    return release.Key;
-            }
-        }
-        return null;
-    }
+    // The doctor's identity rule (TiaVersionDescriptor.MatchesApiAssembly), never the file version: a V21.1 installation's V21
+    // compatibility API is 21.0.0.0 with file version 2101. Shared with the runtime resolver and the Workbench detection.
+    private static bool ApiMatchesRelease(TiaVersionDescriptor release, string apiDirectory) => release.MatchesApiDirectory(apiDirectory);
 
     private static bool CurrentUserInOpennessGroup()
     {

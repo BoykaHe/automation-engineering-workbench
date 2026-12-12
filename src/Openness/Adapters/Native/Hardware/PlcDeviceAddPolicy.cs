@@ -49,7 +49,8 @@ namespace TiaMcp.Adapters
         {
             if(string.IsNullOrWhiteSpace(s) || s.Length>maximum || s.Any(char.IsControl)) throw new ArgumentException(error);
         }
-        private static PlcHardwareCatalogCandidate Select(PlcDeviceAddRequest r,Func<IEnumerable<PlcHardwareCatalogCandidate>> read)
+        private static PlcHardwareCatalogCandidate Select(PlcDeviceAddRequest r,Func<IEnumerable<PlcHardwareCatalogCandidate>> read,
+            Func<string,IEnumerable<PlcHardwareCatalogCandidate>>? search)
         {
             var rows=read().Take(1001).ToArray();
             if(rows.Length>1000 || rows.Any(x=>x==null)) throw new InvalidOperationException("Incomplete or oversized catalog selection.");
@@ -63,7 +64,8 @@ namespace TiaMcp.Adapters
                 : x.ArticleNumber==r.PreferredMlfb && x.Version==r.PreferredVersion).ToArray();
             if(matched.Length!=1)
                 throw AdapterPreconditionException.InvalidArguments(
-                    matched.Length == 0 ? DeviceCreationRules.NoCatalogRow : DeviceCreationRules.AmbiguousCatalogRows("preferredMlfb", "preferredVersion"),
+                    matched.Length == 0 ? DeviceCreationRules.NoCatalogRow + NoRowCandidates(r, rows, search)
+                        : DeviceCreationRules.AmbiguousCatalogRows("preferredMlfb", "preferredVersion"),
                     "preferredMlfb/preferredVersion");
             var chosen=matched[0];
             if(!chosen.TypeIdentifier!.StartsWith("OrderNumber:",StringComparison.Ordinal))
@@ -74,6 +76,30 @@ namespace TiaMcp.Adapters
                 throw AdapterPreconditionException.InvalidArguments("Exact creation does not support this catalog variant.", "preferredMlfb/preferredVersion");
             DeviceCreationRules.RequireUnifiedPanelVersion(chosen.TypeIdentifier!, "", int.Parse(r.Release, System.Globalization.CultureInfo.InvariantCulture));
             return chosen;
+        }
+        // Issue #30: catalog rows whose article number matches apart from spaces or catalog 'x' positions are named in the refusal;
+        // none is selected. The exact Find of the caller's text rarely returns such a row, so on this refusal only the read-only
+        // token search of the native SearchHardwareCatalog (DeviceCreationRules.WildcardSearchFilters) adds its rows. A full
+        // TypeIdentifier is compared exactly and gets no wildcard candidates.
+        private static string NoRowCandidates(PlcDeviceAddRequest r,PlcHardwareCatalogCandidate[] rows,
+            Func<string,IEnumerable<PlcHardwareCatalogCandidate>>? search)
+        {
+            if(r.PreferredMlfb.StartsWith("OrderNumber:",StringComparison.Ordinal)) return "";
+            var pool=rows.ToList();
+            if(search!=null)
+            {
+                try
+                {
+                    foreach(var filter in DeviceCreationRules.WildcardSearchFilters(r.PreferredMlfb))
+                        pool.AddRange((search(filter)??Enumerable.Empty<PlcHardwareCatalogCandidate>()).Where(x=>x!=null).Take(1000));
+                }
+                catch(Exception error) when (error is not OutOfMemoryException)
+                {
+                    /* swallow(probe-optional): an unsearchable catalog keeps the candidates of the rows already read. */
+                }
+            }
+            return DeviceCreationRules.WildcardCandidateText(DeviceCreationRules.WildcardCandidates(
+                pool.Select(x=>(x.ArticleNumber,x.TypeIdentifier)),r.PreferredMlfb));
         }
         private static PlcDeviceAddItem[] Snapshot(Func<IEnumerable<PlcDeviceAddItem>> read)
         {
@@ -131,8 +157,15 @@ namespace TiaMcp.Adapters
         internal static PlcDeviceAddResult Run<T>(PlcDeviceAddRequest r, Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog,
             Func<IEnumerable<PlcDeviceAddItem>> inventory, Action check, Func<string, string, T> create, Func<T, PlcDeviceAddItem>? describe)
             where T : class
+            => Run(r, catalog, inventory, check, create, describe, null);
+
+        // search: the read-only catalog Find per filter, used only for the candidates of a "no catalog row" refusal.
+        internal static PlcDeviceAddResult Run<T>(PlcDeviceAddRequest r, Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog,
+            Func<IEnumerable<PlcDeviceAddItem>> inventory, Action check, Func<string, string, T> create, Func<T, PlcDeviceAddItem>? describe,
+            Func<string, IEnumerable<PlcHardwareCatalogCandidate>>? search)
+            where T : class
         {
-            try { return RunChecked(r,catalog,inventory,check,create,describe); }
+            try { return RunChecked(r,catalog,inventory,check,create,describe,search); }
             catch(Exception error) when (error is ArgumentException argument && error is not AdapterPreconditionException)
             { throw new AdapterPreconditionException(argument.Message,argument.ParamName??"arguments",true,error); }
             catch(InvalidOperationException error) when (error is not AdapterPreconditionException)
@@ -142,13 +175,14 @@ namespace TiaMcp.Adapters
             }
         }
         private static PlcDeviceAddResult RunChecked<T>(PlcDeviceAddRequest r,Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog,
-                Func<IEnumerable<PlcDeviceAddItem>> inventory,Action check,Func<string,string,T> create, Func<T, PlcDeviceAddItem>? describe) where T : class
+                Func<IEnumerable<PlcDeviceAddItem>> inventory,Action check,Func<string,string,T> create, Func<T, PlcDeviceAddItem>? describe,
+                Func<string,IEnumerable<PlcHardwareCatalogCandidate>>? search) where T : class
         {
             ValidateOptions(r); Text(r.RootIdentity,128,"Explicit project root identity required.");
             if(r.ProcessId<=0) throw new ArgumentException("Explicit attached process required.");
             MutationIdentityPolicy.AbsoluteFile(r.Project);
             if(!r.DryRun) MutationIdentityPolicy.RequireSameProject(r.ExpectedProject,r.Project);
-            check(); var selected=Select(r,catalog); var before=Snapshot(inventory);
+            check(); var selected=Select(r,catalog,search); var before=Snapshot(inventory);
             RequireFreeName(r,before);
             var hash=Hash(r,selected,before);
             var result=new PlcDeviceAddResult {
@@ -161,7 +195,7 @@ namespace TiaMcp.Adapters
                 throw new AdapterPreconditionException("Reviewed device selection or project inventory changed; preview again and use the new " +
                 "expectedPlanHash.",
                     "expectedPlanHash");
-            check(); var freshSelection=Select(r,catalog); var freshInventory=Snapshot(inventory); RequireFreeName(r,freshInventory);
+            check(); var freshSelection=Select(r,catalog,search); var freshInventory=Snapshot(inventory); RequireFreeName(r,freshInventory);
             if(Hash(r,freshSelection,freshInventory)!=hash)
                 throw new AdapterPreconditionException("Device selection or inventory changed before creation; preview again.", "expectedPlanHash", false);
             check(); result.Attempted=true;

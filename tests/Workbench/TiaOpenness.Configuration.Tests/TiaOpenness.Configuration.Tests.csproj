@@ -18,4 +18,17 @@
     <Compile Include="../../Shared/CheckTheory.cs" Link="Shared/CheckTheory.cs" />
     <Compile Include="../../Shared/XunitDefaults.cs" Link="Shared/XunitDefaults.cs" />
   </ItemGroup>
+  <!-- The V21 compatibility API identity a V21.1 installation ships (21.0.0.0, file version 2101.0.147.1) for the installation detection
+       checks; the same fixture as TiaMcp.FoundationHost.Tests. -->
+  <ItemGroup>
+    <ProjectReference Include="../../TestFixtures/OpennessCompatibilityApi/OpennessCompatibilityApi.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="OpennessCompatibilityApiDll" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;DefineConstants" />
+  </ItemGroup>
+  <Target Name="CopyOpennessCompatibilityApi" AfterTargets="Build">
+    <Error Condition="'@(OpennessCompatibilityApiDll->Count())' != '1' or !Exists('@(OpennessCompatibilityApiDll)')" Text="Missing Openness compatibility API fixture from this build." />
+    <Copy SourceFiles="@(OpennessCompatibilityApiDll)" DestinationFolder="$(TargetDir)openness-compatibility-api" SkipUnchangedFiles="true">
+      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
 </Project>

@@ -306,6 +306,26 @@ public sealed partial class ProjectPageInteractionTests
         });
     }
 
+    // Issue #24: block comments and '$' escapes are coloured as StripComments reads one line.
+    [Theory]
+    [InlineData("a := 1; (* IF x THEN *)", "(* IF x THEN *)", "Comment", null)]
+    [InlineData("s := '$$'; IF", "'$$'", "String", "IF")]
+    [InlineData("/* c */", "/* c */", "Comment", null)]
+    [InlineData("x := 1; (* open", "(* open", "Comment", null)]
+    [InlineData("s := 'it''s' + \"a\"\"b\"; IF", "'it''s'", "String", "IF")]
+    public void SCL_block_comments_and_dollar_escapes_are_coloured_whole(string source, string token, string category, string? keyword)
+    {
+        wpf.Run(() =>
+        {
+            var line = new ProjectSourceLine { SourceText = source, LanguageName = "SCL" };
+            var runs = line.Inlines.OfType<System.Windows.Documents.Run>().ToArray();
+            Assert.Equal(source, string.Concat(runs.Select(run => run.Text)));
+            Assert.Same(line.FindResource("Primer.syntax" + category), runs.Single(run => run.Text == token).Foreground);
+            if (keyword != null) Assert.Same(line.FindResource("Primer.syntaxKeyword"), runs.Single(run => run.Text == keyword).Foreground);
+            else Assert.DoesNotContain(runs, run => run.Text is "IF" or "THEN");
+        });
+    }
+
     [Fact]
     public void Tree_keyboard_and_mouse_select_blocks_without_exporting()
     {

@@ -19,30 +19,15 @@ namespace TiaMcp.Adapters.Hardware
             return types;
         }
 
-        // Issue #30: catalog article numbers carry lower-case 'x' for positions the catalog leaves open (PM240-2
-        // '6SL3210-1PE21-1ULx'); such a position accepts any letter or digit of the requested number. Upper-case 'X' is a literal
-        // ('6ES7 221-3BD30-0XB0'). Spaces are ignored on both sides; every other position, '-' included, must agree ignoring case.
+        // Issue #30: the rule lives in DeviceCreationRules so device creation (PlcDeviceAddPolicy, HardwareCatalogCandidates) and
+        // PlugDeviceItem list the same candidates.
         internal static bool ArticleNumberMatches(string catalogArticle, string requested)
-        {
-            string catalog = (catalogArticle ?? "").Replace(" ", "");
-            string wanted = (requested ?? "").Replace(" ", "");
-            if (catalog.Length == 0 || catalog.Length != wanted.Length) return false;
-            for (int i = 0; i < catalog.Length; i++)
-            {
-                if (char.ToUpperInvariant(catalog[i]) == char.ToUpperInvariant(wanted[i])) continue;
-                if (catalog[i] == 'x' && char.IsLetterOrDigit(wanted[i])) continue;
-                return false;
-            }
-            return true;
-        }
+            => DeviceCreationRules.ArticleNumberMatches(catalogArticle, requested);
 
-        internal const int WildcardCandidateLimit = 12;
+        internal const int WildcardCandidateLimit = DeviceCreationRules.CandidateListLimit;
 
-        // The candidates are only listed in the refusal (the first WildcardCandidateLimit, then "; ..."); the caller passes one back as
-        // the exact TypeIdentifier (no guessed type).
         internal static List<string> WildcardCandidates(IEnumerable<(string? Article, string? TypeIdentifier)> rows, string requested)
-            => rows.Where(row => !string.IsNullOrWhiteSpace(row.TypeIdentifier) && ArticleNumberMatches(row.Article ?? "", requested))
-                .Select(row => row.TypeIdentifier!).Distinct(StringComparer.Ordinal).OrderBy(type => type, StringComparer.Ordinal).ToList();
+            => DeviceCreationRules.WildcardCandidates(rows, requested);
 
         private static void RequireName(string value, string parameter, int max = 256)
             {

@@ -153,9 +153,12 @@ namespace TiaMcp.Logic.Siemens
 
             if (string.IsNullOrEmpty(installPath))
             {
+                var probed = TiaMcp.Versioning.TiaVersionCatalog.All.SingleOrDefault(v => v.MajorVersion == TiaMajorVersion);
+                string registryKey = probed?.Key == "15.1" ? "15_1" : TiaMajorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 return (false, null, null,
-                    $"no TIA Portal V{TiaMajorVersion} install path (registry TIAP{TiaMajorVersion}\\TIA_Opns / Global in both views, " +
-                    "explicit CLI path and matching TiaPortalLocation env var checked)");
+                    $"no TIA Portal {probed?.DisplayName ?? "V" + TiaMajorVersion} install path with its own Openness API (explicit CLI path, " +
+                    $"TiaPortalLocation, registry TIAP{registryKey}\\TIA_Opns / Global in both views, default folder, minor-update keys and " +
+                    "folders checked)");
             }
 
             var release = SelectedRelease;
@@ -173,47 +176,29 @@ namespace TiaMcp.Logic.Siemens
         }
 
         private static string? GetTiaPortalInstallPath()
+            => FindInstallPath(TiaPortalLocationOverride, TiaMajorVersion, TiaMcp.Shared.OpennessEnvironment.InstallMachine.Current());
+
+        internal static string? FindInstallPath(string? overridePath, int majorVersion, TiaMcp.Shared.OpennessEnvironment.InstallMachine machine)
         {
             // 1. Explicit CLI override (--tia-portal-location). Highest priority — needed when TIA
             //    is installed at a non-default location (e.g. D:\app\TIA20\Portal V20) and the
             //    registry/env var path is wrong or absent.
-            if (!string.IsNullOrWhiteSpace(TiaPortalLocationOverride) && Directory.Exists(TiaPortalLocationOverride))
+            if (!string.IsNullOrWhiteSpace(overridePath) && Directory.Exists(overridePath))
             {
-                return TiaPortalLocationOverride;
+                return overridePath;
             }
 
-            // 2. env var (Cursor MCP env or user env) is version-agnostic and may point at another install.
-            //    Only trust it when its path names the required version (or names no version), so a V21 path
-            //    cannot hijack V20 assembly resolution ("Could not find DLL ... for version 20").
-            var env = Environment.GetEnvironmentVariable("TiaPortalLocation");
-            bool envUsable = !string.IsNullOrWhiteSpace(env) && Directory.Exists(env);
-            if (envUsable && PathMatchesVersion(env!, TiaMajorVersion))
-            {
-                return env;
-            }
-
-            // 3. Version-specific registry entry — authoritative on multi-version machines.
-            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
-            {
-              try
-              {
-                foreach (var section in new[] { "TIA_Opns", "Global" })
-                {
-                    var regPath = TiaMcp.Shared.OpennessEnvironment.InstalledPath(view, TiaMajorVersion, section);
-                    if (!string.IsNullOrWhiteSpace(regPath) && Directory.Exists(regPath)) return regPath;
-                }
-              }
-              catch (System.Security.SecurityException) /* swallow(env-probe): registry security restrictions leave the other installation view available for probing */ { }
-              catch (UnauthorizedAccessException) /* swallow(env-probe): registry access denial leaves the other installation view available for probing */ { }
-            }
+            // 2. The shared installation lookup (issue #31, TiaMcp.Shared.OpennessEnvironment.InstallCandidates): TiaPortalLocation,
+            //    the TIAP<ver> registry key, the default folder, then the V16-V21 minor-update keys and folders. A candidate is used
+            //    only when it holds this release's own Openness API identity, so a V21 path cannot hijack V20 assembly resolution
+            //    and a V21.1 installation serves V21 only through its PublicAPI\V21 compatibility API.
+            var release = TiaMcp.Versioning.TiaVersionCatalog.All.SingleOrDefault(v => v.MajorVersion == majorVersion);
+            if (release == null) return null;
+            foreach (var candidate in TiaMcp.Shared.OpennessEnvironment.InstallCandidates(release.Key, release.MajorVersion,
+                         release.InstallFolder, machine))
+                if (TiaMcp.Shared.OpennessEnvironment.NamesRelease(candidate.Key, candidate.Value, release.MajorVersion)
+                    && release.HasOwnApi(candidate.Key)) return candidate.Key;
             return null; // A path explicitly naming another version is not a fallback.
-        }
-
-        /// <summary>True when the path names no version at all, or names exactly V{version}.</summary>
-        private static bool PathMatchesVersion(string path, int version)
-        {
-            var named = EngineeringAssemblyIdentity.PathVersion(path);
-            return !named.HasValue || named.Value == version;
         }
 
         private static string? FindAssemblyRecursive(string directory, string fileName, IEnumerable<string> excludedTiaMajorVersions)

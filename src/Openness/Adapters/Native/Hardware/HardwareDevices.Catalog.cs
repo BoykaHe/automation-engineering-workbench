@@ -71,20 +71,38 @@ namespace TiaMcp.Adapters
 #if PLC_HARDWARE_CATALOG
             var filter = DeviceCreationRules.CatalogFilter(typeIdentifier);
             if (filter.Length == 0 || portal == null) return " No hardware-catalog candidates were listed (no article number in the request).";
+            List<string?> listed;
             try
             {
-                return DeviceCreationRules
-                    .CandidateText(filter, portal.HardwareCatalog.Find(filter).Select(TiaMcp.Adapters.Hardware.HardwarePrimitives.TypeIdentifier)
-                    .Take(DeviceCreationRules.CandidateListLimit + 1).ToList());
+                listed = portal.HardwareCatalog.Find(filter).Select(TiaMcp.Adapters.Hardware.HardwarePrimitives.TypeIdentifier)
+                    .Take(DeviceCreationRules.CandidateListLimit + 1).ToList();
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
                 return " Hardware-catalog candidates could not be read: " + ShortExceptionMessage(error) + ".";
             }
+            return DeviceCreationRules.CatalogRefusalCandidates(filter, listed, CatalogWildcardRows(filter));
 #else
             return DeviceCreationRules.NoCatalogText(typeIdentifier);
 #endif
         }
+
+#if PLC_HARDWARE_CATALOG
+        // Issue #30 on the device-creation refusal: the same read-only catalog search as PlugDeviceItem's CatalogWildcardCandidates
+        // (HardwareCatalog.Find per filter of the space-free article number), run only after TIA refused. null = not searchable.
+        private List<(string? Article, string? TypeIdentifier)>? CatalogWildcardRows(string filter)
+        {
+            try
+            {
+                return (HardwareLegacySearchHardwareCatalog(NormalizeOrderNumber(filter), 100) ?? new List<HardwareCatalogEntry>())
+                    .Select(row => (row.ArticleNumber, row.TypeIdentifier)).ToList();
+            }
+            catch (Exception) /* swallow(probe-optional): an unavailable catalog keeps the candidate text of the exact Find. */
+            {
+                return null;
+            }
+        }
+#endif
 
         public List<GsdMatch> HardwareLegacySearchInstalledGsdDevices(string keyword, int limit = 50)
             => FindGsdMatches(keyword, limit, null);
