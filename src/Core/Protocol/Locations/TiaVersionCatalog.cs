@@ -38,7 +38,7 @@ namespace TiaMcp.Versioning
             return identity != null && identity.Version != null && identity.Version == new Version(ApiVersion)
                 && string.Equals(identity.Name, Path.GetFileNameWithoutExtension(ApiAssembly), StringComparison.Ordinal);
         }
-        public string FindApiDirectory(string root)
+        public string? FindApiDirectory(string root)
         {
             if (string.IsNullOrWhiteSpace(root)) return null;
             var folder = Path.Combine(root, "PublicAPI", ApiFolder);
@@ -122,7 +122,7 @@ namespace TiaMcp.Versioning
             var direct = Entries.FirstOrDefault(v => string.Equals(v.Key, raw, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(v.DisplayName, raw, StringComparison.OrdinalIgnoreCase));
             if (direct != null) return direct;
-            Version parsed;
+            Version? parsed;
             if (Version.TryParse(raw.TrimStart('V', 'v'), out parsed))
             {
                 var match = Entries.FirstOrDefault(v => {

@@ -59,7 +59,7 @@ internal sealed class FakeProjectClient : IProjectClient, IVersionControlClient
     public sealed record Invocation(string Name, object?[] Arguments);
     public List<Invocation> Calls { get; } = [];
     public bool IsRunning { get; private set; }
-    public bool IsMock { get; private set; }
+    public bool IsDemo { get; private set; }
     public bool Disposed { get; private set; }
     public bool VcSupported { get; set; } = true;
     public bool CanRead => true;
@@ -75,11 +75,11 @@ internal sealed class FakeProjectClient : IProjectClient, IVersionControlClient
     public List<BlockInfo> Blocks { get; } = [new() { Name = "Main", Path = "Main", Kind = BlockKind.OB, IsConsistent = true }];
     public List<WorkspaceInfo> Workspaces { get; } = [new() { Name = "git", RootPath = @"D:\workspace" }];
     public List<MappedObjectInfo> StatusItems { get; } = [];
-    public event EventHandler<BridgeLogEventArgs>? Log;
+    public event EventHandler<ProjectLogEventArgs>? Log;
     public event EventHandler<ProgressEventArgs>? Progress;
     public event EventHandler? Exited;
 
-    public void EmitLog(string line) => Log?.Invoke(this, new BridgeLogEventArgs { Line = line });
+    public void EmitLog(string line) => Log?.Invoke(this, new ProjectLogEventArgs { Line = line });
     public void EmitProgress(ProgressPayload progress) => Progress?.Invoke(this, new ProgressEventArgs { Progress = progress });
     public void Exit() { IsRunning = false; Exited?.Invoke(this, EventArgs.Empty); }
     private void Record(string name, params object?[] arguments) => Calls.Add(new(name, arguments));
@@ -89,11 +89,11 @@ internal sealed class FakeProjectClient : IProjectClient, IVersionControlClient
         return Task.FromResult(value);
     }
 
-    public void Start(bool forceMock, string opennessVersion)
+    public void AttachSession(bool demo, string opennessVersion)
     {
-        Record("Start", forceMock, opennessVersion);
+        Record("AttachSession", demo, opennessVersion);
         IsRunning = true;
-        IsMock = forceMock;
+        IsDemo = demo;
     }
     public IReadOnlyList<PortalProcessInfo> Processes { get; set; } = [];
     public Dictionary<int, ProjectLeaseState> ProcessLeases { get; } = [];

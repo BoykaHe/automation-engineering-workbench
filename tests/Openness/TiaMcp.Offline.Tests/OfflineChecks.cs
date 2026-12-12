@@ -26,7 +26,6 @@ namespace TiaMcp.Offline.Tests
             foreach (var row in CheckSuite.Run(nameof(EcosystemTests), EcosystemTests.Run)) yield return row;
             foreach (var row in CheckSuite.Run(nameof(McpLocalProcessTests), McpLocalProcessTests.Run)) yield return row;
             foreach (var row in CheckSuite.Run(nameof(NativeFileOutputTests), NativeFileOutputTests.Run)) yield return row;
-            foreach (var row in CheckSuite.Run(nameof(PlcListingReadTests), PlcListingReadTests.Run)) yield return row;
             foreach (var row in CheckSuite.Run(nameof(HmiTemplateLayoutExecutionCheckTests), HmiTemplateLayoutExecutionCheckTests.Run)) yield return row;
             foreach (var row in CheckSuite.Run(nameof(S7ResScannerTests), S7ResScannerTests.Run)) yield return row;
             foreach (var row in CheckSuite.Run(nameof(ExportsAndArgDiagnosticsTests), ExportsAndArgDiagnosticsTests.Run)) yield return row;

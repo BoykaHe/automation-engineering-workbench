@@ -20,11 +20,11 @@ public sealed record ProjectBlockLogic(string Readable, string? NetworkXml = nul
 public interface IProjectClient : IDisposable
 {
     public bool IsRunning { get; }
-    public bool IsMock { get; }
-    public event EventHandler<BridgeLogEventArgs> Log;
+    public bool IsDemo { get; }
+    public event EventHandler<ProjectLogEventArgs> Log;
     public event EventHandler<ProgressEventArgs> Progress;
     public event EventHandler Exited;
-    public void Start(bool forceMock, string opennessVersion);
+    public void AttachSession(bool demo, string opennessVersion);
     public Task<IReadOnlyList<ProjectProcessObservation>> ListProcessesAsync() => Task.FromResult<IReadOnlyList<ProjectProcessObservation>>([]);
     public Task<SessionState> ConnectAsync(bool withUserInterface, int? processId = null);
     public Task<SessionState> DisconnectAsync();

@@ -148,12 +148,12 @@ public sealed class WorkbenchViewModelTests(WpfContext wpf)
             model.Session.Headless = true;
             model.Session.ProjectPath = @"D:\Requested.ap15_1";
             Execute(attach ? model.Session.Connect : model.Session.OpenProject);
-            var expected = new List<string> { "Start", "Connect" };
+            var expected = new List<string> { "AttachSession", "Connect" };
             if (!attach) expected.Add("OpenProject");
             // Loading the project reads devices and blocks only; version control is read on demand.
             expected.AddRange(["Devices", "Blocks"]);
             Assert.Equal(expected, client.Calls.Select(c => c.Name));
-            Call(client.Calls[0], "Start", false, "15.1");
+            Call(client.Calls[0], "AttachSession", false, "15.1");
             Call(client.Calls[1], "Connect", false);
             if (!attach) Call(client.Calls[2], "OpenProject", @"D:\Requested.ap15_1");
             Assert.Equal(attach ? @"D:\Attached.ap21" : @"D:\Requested.ap15_1", model.Session.ProjectPath);
@@ -366,7 +366,7 @@ public sealed class WorkbenchViewModelTests(WpfContext wpf)
             await wpf.Run(() => model.ApplyStartupAsync(["--mock", "--project", @"D:\fixture\Line.ap21", "--tab", "vc"]));
             wpf.Run(() =>
             {
-                Assert.True(model.Session.UseMock);
+                Assert.True(model.Session.UseDemo);
                 Assert.True(model.Session.IsConnected);
                 Assert.True(model.IsVcTab);
                 Assert.Equal(@"D:\fixture\Line.ap21", model.Session.ProjectPath);

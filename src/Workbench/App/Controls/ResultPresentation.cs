@@ -126,7 +126,7 @@ public sealed class ResultPresentation : INotifyPropertyChanged, IDisposable
     public IReadOnlyList<LogRow> LogTail => LogRows.TakeLast(12).ToArray();
     public bool HasCompile => Errors != "—";
     public bool HasInspection => InspectionTime.Length > 0;
-    public string ProjectKind => model.Session.UseMock ? Loc.Current["Toolbar.Mock"] : Loc.Current["Pages.RealProject"];
+    public string ProjectKind => model.Session.UseDemo ? Loc.Current["Toolbar.Mock"] : Loc.Current["Pages.RealProject"];
     public string BlocksSubtitle => model.Session.ProjectName + " · " + model.Engineering.SelectedDevice?.Name + Loc.Current["Common.SoftwareSuffix"];
     public string SelectedSummary => HasProject ? Loc.Current.T("Pages.Selected", model.Engineering.Blocks.Count(b => b.Selected)) : Loc
         .Current["Pages.NotRun"];

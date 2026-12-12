@@ -27,8 +27,8 @@ public sealed partial class McpProjectClient : IProjectClient
     public string LastEnvelope { get; private set; } = "";
     public event EventHandler? ResultChanged;
     public bool IsRunning => Session.SessionKey != null;
-    public bool IsMock => false;
-    public event EventHandler<BridgeLogEventArgs>? Log;
+    public bool IsDemo => false;
+    public event EventHandler<ProjectLogEventArgs>? Log;
     public event EventHandler<ProgressEventArgs>? Progress { add { } remove { } }
     public event EventHandler? Exited;
     public McpProjectClient(IMcpSessionClient session) { Session = session; session.Detached += OnDetached; }
@@ -38,9 +38,9 @@ public sealed partial class McpProjectClient : IProjectClient
         LostTransport = args is SessionTransportLostEventArgs;
         Exited?.Invoke(this, args);
     }
-    public void Start(bool forceMock, string opennessVersion)
+    public void AttachSession(bool demo, string opennessVersion)
     {
-        if (forceMock) throw new InvalidOperationException(Loc.Current["Session.StartDemo"]);
+        if (demo) throw new InvalidOperationException(Loc.Current["Session.StartDemo"]);
         if (!IsRunning) throw new InvalidOperationException("Select and attach an MCP session first.");
     }
     internal async Task<JsonObject> Read(string tool, Dictionary<string, object?>? arguments = null, CancellationToken token = default)

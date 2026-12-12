@@ -97,7 +97,7 @@ public sealed class PortalProcessPickerTests(WpfContext wpf)
             Assert.False(model.Session.Connect.IsRunning);
             Assert.False(model.Activity.Busy);
             Assert.False(model.Session.IsConnected);
-            Assert.Equal(new[] { "Start", "Connect" }, client.Calls.Select(c => c.Name));
+            Assert.Equal(new[] { "AttachSession", "Connect" }, client.Calls.Select(c => c.Name));
             Assert.Same(processes, Assert.Single(dialogs.ProcessRequests));
             var notice = Assert.Single(messages);
             Assert.Equal(ToastKind.Warning, notice.Kind);

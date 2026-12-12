@@ -556,7 +556,7 @@ public class MainWindowTests(WpfContext wpf)
             Assert.Equal(Loc.Current["Badge.NoVersion"], model.Session.OpennessBadge);
             Assert.Equal(string.Empty, model.Session.ModeLabel);
 
-            model.Session.UseMock = true;
+            model.Session.UseDemo = true;
             Assert.Equal(Loc.Current["Status.MockMode"], model.Session.ModeLabel);
         });
     }

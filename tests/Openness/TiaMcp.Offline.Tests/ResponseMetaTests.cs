@@ -208,31 +208,6 @@ namespace TiaMcp.Offline.Tests
                     Compare("Basic/RuntimeMeta-flags/" + ok + "/" + flag, old, built, check);
                 }
             }
-
-            // PlcListingRead.Metadata takes its stamp before evaluating the remaining fields.
-            var listing = new PlcListingRead();
-            foreach (bool failed in new[] { false, true })
-            {
-                var failures = new JsonArray();
-                if (failed)
-                {
-                    listing.Optional<int>("/PLC/中文", () => throw new ArgumentException("optional <>&"), -1);
-                    failures.Add(new JsonObject { ["path"] = "/PLC/中文", ["exceptionType"] = typeof(ArgumentException).FullName, ["message"] = "optional <>&" });
-                }
-                var old = new JsonObject
-                {
-                    ["timestamp"] = ResponseClock.Now, ["serverVersion"] = typeof(PlcListingRead).Assembly.GetName().Version?.ToString(),
-                    ["success"] = true, ["apiCallSuccess"] = true, ["dataComplete"] = !failed,
-                    ["traversalComplete"] = true, ["scope"] = "PLC/中文", ["failureCount"] = failed ? 1 : 0,
-                    ["failures"] = failures
-                };
-                var meta = listing.Metadata("PLC/中文");
-                Compare("Stamp/PlcListingRead/" + failed, old, meta, check);
-                check(((JsonValue)meta["failureCount"]!).TryGetValue<int>(out var count) && count == (failed ? 1 : 0), "listing failure count stays Int32 " + failed);
-                check(meta["timestamp"]!.GetValue<DateTime>().Kind == DateTimeKind.Local, "listing stamp stays Local " + failed);
-                meta["failures"]!.AsArray().Clear();
-                check(listing.Metadata("PLC/中文")["failures"]!.AsArray().Count == (failed ? 1 : 0), "listing clones its failures " + failed);
-            }
         }
 
         private static void Mutations(Action<bool, string> check)

@@ -10,7 +10,7 @@ public class ProgressEventArgs : EventArgs
 }
 
 /// <summary>Raised for every diagnostic line a project client writes to the activity log.</summary>
-public class BridgeLogEventArgs : EventArgs
+public class ProjectLogEventArgs : EventArgs
 {
     public required string Line { get; init; }
 }

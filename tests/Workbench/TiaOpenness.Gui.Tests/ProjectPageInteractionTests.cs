@@ -475,7 +475,7 @@ public sealed partial class ProjectPageInteractionTests(WpfContext wpf)
                 model.Session.ProjectPath = path;
                 UnifiedDesktopTests.ClickControl((Button)ProjectPageTestSupport.Find(window, "ConnectButton"));
                 Assert.True(model.Session.IsConnected);
-                Assert.Equal("Start", client.Calls[0].Name);
+                Assert.Equal("AttachSession", client.Calls[0].Name);
                 Assert.Equal("Connect", client.Calls[1].Name);
                 Assert.Equal(path.Length > 0, client.Calls.Any(call => call.Name == "OpenProject"));
                 if (path.Length > 0) Assert.Equal(path, client.Calls.Single(call => call.Name == "OpenProject").Arguments[0]);

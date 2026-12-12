@@ -45,14 +45,14 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogs;
     private readonly WorkbenchActivity _activity;
     private readonly Func<string, string?, Task> _loadProject;
-    private bool _started;
+    private bool _sessionStarted;
     private string _selectedReleaseKey;
     private bool _serviceOwnsRelease;
     private string _projectPath = string.Empty;
     private string _projectName = string.Empty;
     private string _openProjectFile = string.Empty;
     private string? _opennessVersion;
-    private bool _useMock;
+    private bool _useDemo;
     private bool _headless;
     private bool _isConnected;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
@@ -86,7 +86,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
         set { if (Set(ref _serviceOwnsRelease, value)) Raise(nameof(CanSelectRelease)); }
     }
 
-    public bool CanSelectRelease => (_client is McpProjectClient ? !_client.IsRunning : !_started) && !_activity.Busy && !ServiceOwnsRelease;
+    public bool CanSelectRelease => (_client is McpProjectClient ? !_client.IsRunning : !_sessionStarted) && !_activity.Busy && !ServiceOwnsRelease;
 
     public string ProjectFilePlaceholder => Loc.Current.T("Project.FilePlaceholder",
         SelectedReleaseKey switch { "14sp1" => "14", "15.1" => "15_1", _ => SelectedReleaseKey });
@@ -233,10 +233,10 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             } }
     }
 
-    public bool UseMock
+    public bool UseDemo
     {
-        get => _useMock;
-        set { if (Set(ref _useMock, value)) Raise(nameof(ModeLabel)); }
+        get => _useDemo;
+        set { if (Set(ref _useDemo, value)) Raise(nameof(ModeLabel)); }
     }
 
     public bool Headless
@@ -254,7 +254,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     {
         get
         {
-            if (UseMock) return Loc.Current["Status.MockMode"];
+            if (UseDemo) return Loc.Current["Status.MockMode"];
             return Headless ? Loc.Current["Status.HeadlessMode"] : string.Empty;
         }
     }
@@ -391,14 +391,14 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     /// </summary>
     public void EnsureSession()
     {
-        if (_started && _client.IsRunning)
+        if (_sessionStarted && _client.IsRunning)
         {
-            if (UseMock != _client.IsMock) throw new InvalidOperationException(Loc.Current["Session.RestartMode"]);
+            if (UseDemo != _client.IsDemo) throw new InvalidOperationException(Loc.Current["Session.RestartMode"]);
             return;
         }
 
-        _client.Start(forceMock: UseMock, opennessVersion: SelectedReleaseKey);
-        _started = true;
+        _client.AttachSession(demo: UseDemo, opennessVersion: SelectedReleaseKey);
+        _sessionStarted = true;
         Raise(nameof(CanSelectRelease));
         if (_client is McpProjectClient project) _activity.AppendLocalized("Session.Attached", project.Session.SessionKey);
     }
@@ -413,13 +413,13 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     {
         if (_client is McpProjectClient && args.Any(a => string.Equals(a, "--mock", StringComparison.OrdinalIgnoreCase)))
         { _activity.Append("--mock: select an offline operator fixture session for demonstrations."); return; }
-        if (args.Any(a => string.Equals(a, "--mock", StringComparison.OrdinalIgnoreCase))) UseMock = true;
+        if (args.Any(a => string.Equals(a, "--mock", StringComparison.OrdinalIgnoreCase))) UseDemo = true;
         var index = Array.FindIndex(args, a => string.Equals(a, "--project", StringComparison.OrdinalIgnoreCase));
         if (index >= 0 && index + 1 < args.Length) ProjectPath = args[index + 1];
-        else if (UseMock) ProjectPath = System.IO.Path
+        else if (UseDemo) ProjectPath = System.IO.Path
             .Combine(TiaMcp.Core.Protocol.Locations.DataLocations.Current.TempDirectory, "TiaOpennessStudioMock", "Line.ap21");
 
-        if (!UseMock) return;
+        if (!UseDemo) return;
         await ConnectAsync();
         if (ProjectPath.Length > 0) await OpenProjectAsync();
     }

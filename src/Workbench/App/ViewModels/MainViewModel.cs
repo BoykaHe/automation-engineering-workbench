@@ -193,7 +193,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         if (e.PropertyName == nameof(WorkbenchActivity.Busy)) { Raise(nameof(Busy)); VersionControl.RefreshCommands(); }
     }
 
-    private void OnClientLog(object? sender, BridgeLogEventArgs e) => Activity.Append("MCP: " + e.Line);
+    private void OnClientLog(object? sender, ProjectLogEventArgs e) => Activity.Append("MCP: " + e.Line);
     private void OnBridgeProgress(object? sender, ProgressEventArgs e) => Activity.OnProgress(e.Progress);
 
     /// <summary>Applies the initial view, then lets the session handle mock/project startup.</summary>
