@@ -35787,6 +35787,33 @@
           "identifier": "compile-include:df9eff60e2e80029276129308262f1b18d2e8bb4026db9a755a39bb9c13be189"
         }
       ]
+    },
+    {
+      "task": "ARCH-6D",
+      "maintainerDate": "2026-12-05",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-05 \u6279\u51C6\u5168\u65B0\u67B6\u6784\u84DD\u56FE\u91CD\u6784 (ADR 0056) and plan row ARCH-6D (path tables and documentation after the stage 6 layout), applied under the standing approval of 2026-12-03. The four fixture-changed findings are developer README files under tests/ (Preflight fixtures, Harness, Offline.Tests, Offline.Fixtures) whose folder, project and output-path text was updated to the stage 6 layout; no test data or assertion changed. Verified by independent review.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/Preflight/README.md",
+          "kind": "fixture-changed",
+          "identifier": "2d9500941d94da68a5102ca2df43b66e693970021097a41806962ce0516b897b-\u003E930d16dcc3e5addbd6f47b1424136fe498d46d83ac8f5e9d19fe9cfbe28cfb8c"
+        },
+        {
+          "path": "tests/Host/TiaMcp.Harness/README.md",
+          "kind": "fixture-changed",
+          "identifier": "a6a8e00f5f5257f98cdb91ccf36ea693c404078bcaa8511538dc81cdaa12f573-\u003Ede72b894d8260d818ad0c86ffaee2e16d075cbcb2d2e65260b969d5d089383f5"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/README.md",
+          "kind": "fixture-changed",
+          "identifier": "843b1ae9f1054617de6114ec3b69bd32cc5c0c65966b421e124a7541babb3f98-\u003Ef7043c33d37033f07c51cf53de38e2f884a3bfb1dc415ea7ef719430d27f3ce6"
+        },
+        {
+          "path": "tests/TestFixtures/TiaMcp.Offline.Fixtures/README.md",
+          "kind": "fixture-changed",
+          "identifier": "4a507fb4f0ca58b8741b0962439e16c77408aef97cf18e05e7a3dcc9bdbfcab1-\u003E8e3bf5836de7b6250f05f0c3eaaad5b36fcfdc4fdc03bfd2dc76687703fc9c45"
+        }
+      ]
     }
   ]
 }
