@@ -4,7 +4,7 @@ Openness/Adapters/Native/Session/AdapterRoot.cs|throw new InvalidOperationExcept
 Openness/Adapters/Policy/PlcLifecyclePolicy.cs|release == "20" || release == "21" ? System.Threading.ApartmentState.MTA
 Openness/Adapters/Policy/PlcLifecyclePolicy.cs|throw new InvalidOperationException(release == "20" || release == "21"
 Openness/PlcWorker/Program.cs|if (options.ReleaseKey != "20" && options.ReleaseKey != "21") return Run(options)
-Host/ToolPipeline/ReleaseCatalogData.cs|DeclaredPortReleases = TiaMcp.Adapters.Contracts.ReleaseRange.Since("20")
+Host/Pipeline/ReleaseCatalogData.cs|DeclaredPortReleases = TiaMcp.Adapters.Contracts.ReleaseRange.Since("20")
 # Exact SDK identities in the API table.
 Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs|public const string SplitAssemblyRelease = "21";
 Openness/Adapters.Contracts/Releases/OpennessApi.cs|public const string DeviceEditorEmptyViewGuardRelease = "20";
@@ -71,7 +71,7 @@ Host/FoundationHost/PlcCrossReferenceAnalysis.cs|string release = "21"
 Host/FoundationHost/FamilyToolContract.cs|string release = "21"
 Workbench/App/Configuration/ClientProfiles.cs|string releaseKey = "21"
 Workbench/App/Configuration/ConfigCore.cs|string version = "21"
-Host/ToolPipeline/ToolHostPipeline.cs|static string ReleaseKey = "21";
+Host/Pipeline/ToolHostPipeline.cs|static string ReleaseKey = "21";
 
 # These 80 numeric version comparisons predate LOW-E. Migrate them to the capability table in 4.1.
 # Each row permits one occurrence. Remove its row when the comparison is migrated.

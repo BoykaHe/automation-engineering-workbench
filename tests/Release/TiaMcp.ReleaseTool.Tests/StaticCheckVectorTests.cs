@@ -99,7 +99,7 @@ public sealed class StaticCheckVectorTests
     [InlineData("src/Openness/Adapters/Diagnostics/NativeCallDiagnostics.Journal.cs")]
     [InlineData("src/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs")]
     [InlineData("src/Openness/Adapters/Native/Session/SessionProcessIdentity.cs")]
-    [InlineData("src/Openness/Adapters/Session/WorkerSessionCallbacks.cs")]
+    [InlineData("src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs")]
     public void DeadReferenceCheckScansTheFilesMovedOutOfShared(string path)
     {
         Assert.True(File.Exists(Path.Combine(Root, path)), path);

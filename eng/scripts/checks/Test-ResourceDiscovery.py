@@ -217,7 +217,7 @@ def stdio_reader_failure_self_test():
 
 def prompt_requirements(root):
     """Derive dependencies from the prompt source, including shared rules and forwarding methods."""
-    source = (root / 'src/Host/ToolPipeline/ModelContextProtocol/McpPrompts.cs').read_text(encoding='utf-8-sig')
+    source = (root / 'src/Host/Pipeline/ModelContextProtocol/McpPrompts.cs').read_text(encoding='utf-8-sig')
     universe = set()
     for path in (root / 'manifest/contracts/v4/baseline').glob('*.json'):
         universe.update(tool['name'] for tool in json.loads(path.read_text(encoding='utf-8'))['tools'])

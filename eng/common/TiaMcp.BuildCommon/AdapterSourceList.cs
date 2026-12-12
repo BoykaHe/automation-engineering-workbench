@@ -13,10 +13,11 @@ public sealed class AdapterSourceList
     public IReadOnlyDictionary<string, string> Sources => sources;
 
     // Repository folders and files this list reads; every one exists in the checkout (AdapterSourceListTests pins that).
-    public const string PipelineRoot = "src/Host/ToolPipeline";
+    public const string PipelineRoot = "src/Host/Pipeline";
     public const string SharedRoot = "src/Core/Shared";
-    // src/Host also holds FoundationHost and ToolPipeline; only the pipeline and tool sources belong to this list.
-    public static readonly string[] HostTrees = ["src/Host/Pipeline", "src/Host/Tools"];
+    // src/Host also holds FoundationHost and the ToolPipeline project file; only the pipeline (PipelineRoot, which holds the former
+    // src/Host/ToolPipeline sources since ARCH-TAIL-2b) and the tool sources belong to this list.
+    public static readonly string[] HostTrees = ["src/Host/Tools"];
     public static readonly string[] PolicyFiles = ["src/Openness/Adapters/Policy/CrossReferenceTreeReader.cs",
         "src/Openness/Adapters/Policy/OpennessReleaseContract.cs"];
     public static IEnumerable<string> ListedRoots => [PipelineRoot, SharedRoot, .. HostTrees, .. PolicyFiles];

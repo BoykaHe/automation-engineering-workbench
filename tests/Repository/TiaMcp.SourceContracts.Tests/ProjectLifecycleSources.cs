@@ -12,7 +12,7 @@ public sealed class ProjectLifecycleSources
 {
     private static readonly string Root = Repository.FindRoot(AppContext.BaseDirectory);
     private static string Native(string file) => File.ReadAllText(Path.Combine(Root, "src", "Openness", "Adapters", "Native", file));
-    private const string GuardsFile = "src/Openness/Adapters/Native/Session/PortalSessionGuards.cs";
+    private const string GuardsFile = "src/Openness/Adapters/Native/Session/AdapterRoot.PortalSession.cs";
 
     private static IEnumerable<(string Relative, string Source)> AdapterSources()
         => new[] { Path.Combine(Root, "src", "Openness", "Adapters", "Native"), Path.Combine(Root, "src", "Openness", "Adapters", "Session") }
@@ -35,7 +35,7 @@ public sealed class ProjectLifecycleSources
         var handles = HandleSetterFiles(AdapterSources());
         Assert.Empty(handles);
         Assert.Empty(bindings);
-        // ARCH-4D-5d: the engine root file PortalSessionGuards.cs (ShutdownPortal) cleared the handles through the removed engine
+        // ARCH-4D-5d: the engine root file AdapterRoot.PortalSession.cs (ShutdownPortal) cleared the handles through the removed engine
         // forwarders; it now clears them through the context, and only ever to null.
         var guardsWrites = Regex.Matches(File.ReadAllText(Path.Combine(Root, GuardsFile)), @"\b(?:SetPortal|SetProject)\([^)]*\)")
             .Select(match => match.Value).ToArray();
@@ -53,7 +53,7 @@ public sealed class ProjectLifecycleSources
             + " = value; }", ports, StringComparison.Ordinal);
         Assert.Contains("private IPlcBindingView lifecycle => domains.Context.Binding;", ports, StringComparison.Ordinal);
         Assert.Contains("internal bool WorkerStartedPortal { get => workerStartedPortal; set => workerStartedPortal = value; }",
-            Native("Session/PortalSessionGuards.cs"), StringComparison.Ordinal);
+            Native("Session/AdapterRoot.PortalSession.cs"), StringComparison.Ordinal);
     }
 
     // ARCH-4C-5 (plan Q1): the four host-callback receivers stay engine members; the worker wires the lifecycle callbacks on the
@@ -95,15 +95,19 @@ public sealed class ProjectLifecycleSources
     // The session-handle setters of OpennessSessionContext (ARCH-TAIL-1a: the multiuser local session is a session handle too).
     private const string HandleSetter = @"\b(?:SetPortal|SetProject|SetLocalSession)\(";
 
-    // The adapter files outside the engine partials, the context itself, the lifecycle facade and PortalSessionGuards.cs that call a
-    // session-handle setter.
+    // The adapter files outside the engine's lifecycle partials, the context itself, the lifecycle facade and AdapterRoot.PortalSession.cs
+    // that call a session-handle setter. ARCH-TAIL-1k renamed every engine partial to AdapterRoot.<responsibility>.cs; the exempt
+    // partials stay the five that carried the AdapterRoot prefix before, so the renamed ones are still scanned.
+    private static readonly string[] LifecyclePartials = { "AdapterRoot.cs", "AdapterRoot.CloseProject.cs", "AdapterRoot.Project.cs",
+        "AdapterRoot.ProjectLifecycle.cs", "AdapterRoot.ProjectSelection.cs" };
+
     private static List<string> HandleSetterFiles(IEnumerable<(string Relative, string Source)> sources)
     {
         var handles = new List<string>();
         foreach (var (relative, source) in sources)
         {
             string name = Path.GetFileName(relative);
-            if (Regex.IsMatch(source, HandleSetter) && !name.StartsWith("AdapterRoot", StringComparison.Ordinal)
+            if (Regex.IsMatch(source, HandleSetter) && !LifecyclePartials.Contains(name, StringComparer.Ordinal)
                 && name != "OpennessSessionContext.cs" && !name.StartsWith("ProjectLifecycleOperations", StringComparison.Ordinal)
                 && relative != GuardsFile)
                 handles.Add(relative);
@@ -127,7 +131,7 @@ public sealed class ProjectLifecycleSources
     [Fact]
     public void Worker_project_handle_is_cleared_with_the_binding()
     {
-        string callbacks = File.ReadAllText(Path.Combine(Root, "src", "Openness", "Adapters", "Session", "WorkerSessionCallbacks.cs"));
+        string callbacks = File.ReadAllText(Path.Combine(Root, "src", "Openness", "Adapters", "Session", "AdapterRoot.WorkerSession.cs"));
         Assert.Contains("_workerBinding = null;\n            if (sessionContext.Project == null) { _workerProject = null; return; }",
             AdapterSourceList.BlockAfter(callbacks.Replace("\r\n", "\n", StringComparison.Ordinal), "private void CaptureWorkerSessionBinding()"),
             StringComparison.Ordinal);

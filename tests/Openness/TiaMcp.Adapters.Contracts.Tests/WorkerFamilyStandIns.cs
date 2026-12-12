@@ -138,7 +138,7 @@ namespace TiaMcp.Adapters
             public SoftwareContainer(object software) => Software = software;
         }
     }
-    // ARCH-4D-5b (recipe R3): the device lookups the linked WorkerFamilyCallbacks.cs and the moved hardware files call live on the
+    // ARCH-4D-5b (recipe R3): the device lookups the linked AdapterRoot.WorkerFamilyCallbacks.cs and the moved hardware files call live on the
     // hardware device facade, as in production; they moved here from the engine stand-in above (class header rename) and record into
     // its fixture state.
     public sealed partial class HardwareDeviceOperations
@@ -152,7 +152,7 @@ namespace TiaMcp.Adapters
     }
     // Stand-in for the HMI facade (ARCH-4C-3 moved HmiWorker.cs, UnifiedHmiWorker.cs, UnifiedWorker*.cs and UnifiedHmiHardware.cs into
     // HmiOperations; this project links none of them). It holds the members that moved off the engine stand-in, which the linked
-    // WorkerFamilyCallbacks.cs, WorkerSessionCallbacks.cs, AdapterRoot.ProjectSelection.cs and the linked per-request sessions
+    // AdapterRoot.WorkerFamilyCallbacks.cs, AdapterRoot.WorkerSession.cs, AdapterRoot.ProjectSelection.cs and the linked per-request sessions
     // reach through domains.Hmi.
     public sealed partial class HmiOperations
     {
@@ -192,14 +192,14 @@ namespace TiaMcp.Adapters
         internal MigrationPages UnifiedPages => throw new NotSupportedException();
     }
     // Stand-in for the Teamcenter half of the version-control facade (src/Openness/Adapters/Native/Collaboration/VersionControlOperations.Teamcenter.cs, not linked
-    // here): the session-reset observer that the linked WorkerFamilyCallbacks.cs registers drops the cached Teamcenter adapter.
+    // here): the session-reset observer that the linked AdapterRoot.WorkerFamilyCallbacks.cs registers drops the cached Teamcenter adapter.
     public sealed partial class VersionControlOperations
     {
         internal object? teamcenter;
         internal void ResetTeamcenter() => teamcenter = null;
     }
     // Stand-in for the SiVArc/Startdrive/DCC facade (ARCH-4C-4 moved OptionalWorker.cs into OptionalEngineeringOperations; this project
-    // does not link it). OptionalLibraryKind moved here from the engine stand-in, which the linked WorkerFamilyCallbacks.cs now
+    // does not link it). OptionalLibraryKind moved here from the engine stand-in, which the linked AdapterRoot.WorkerFamilyCallbacks.cs now
     // qualifies; the helpers are reached only through the per-request sessions (not linked here), and no test here calls them.
     public sealed partial class OptionalEngineeringOperations
     {

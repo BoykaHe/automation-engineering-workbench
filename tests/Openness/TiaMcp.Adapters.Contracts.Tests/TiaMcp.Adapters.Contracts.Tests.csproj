@@ -36,7 +36,8 @@
     <Compile Include="../../../src/Openness/PlcWorker/ProjectTextProbe.cs" />
     <Compile Include="../../../src/Core/Logic/Exchange/TableFile.cs" />
     <Compile Include="../../../src/Core/Logic/Exchange/TableFile.Xlsx.cs" />
-    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/WorkerFamilyCallbacks.cs" Link="Engineering/WorkerFamilyCallbacks.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs"
+             Link="Engineering/AdapterRoot.WorkerFamilyCallbacks.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringWriteJournal.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/HmiContentTokenPolicy.cs" Link="Hmi/HmiContentTokenPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/ClassicHmiLogic.cs" Link="Hmi/ClassicHmiLogic.cs" />
@@ -89,7 +90,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Hardware/HardwareGroupOperations.cs" Link="Hardware/HardwareGroupOperations.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hardware/HardwareScalarEvidence.cs" Link="Hardware/HardwareScalarEvidence.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Security/SecurityDeepAdapter.cs" Link="Security/SecurityDeepAdapter.cs" />
-    <Compile Include="../../../src/Openness/Adapters/Native/Session/PortalDialogHandlers.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Session/AdapterRoot.PortalDialogs.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Security/SecuritySession.cs" Link="Security/SecuritySession.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Security/SecurityRules.cs" Link="Security/SecurityRules.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/HmiValues.cs" Link="Hmi/HmiValues.cs" />
@@ -97,11 +98,11 @@
     <Compile Include="../../../src/Core/Logic/ModelContextProtocol/Builders/S7ResScanner.cs" Link="S7ResScanner.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs" Link="Session/SessionCallbackPrimitives.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/SessionProcessIdentity.cs" Link="Session/SessionProcessIdentity.cs" />
-    <Compile Include="../../../src/Openness/Adapters/Session/WorkerSessionCallbacks.cs" Link="Session/WorkerSessionCallbacks.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs" Link="Session/AdapterRoot.WorkerSession.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/ProjectLifecycleOperations.cs" Link="Session/ProjectLifecycleOperations.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/AdapterRoot.ProjectLifecycle.cs" Link="Session/AdapterRoot.ProjectLifecycle.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/PlcDisconnectPolicy.cs" Link="Session/PlcDisconnectPolicy.cs" />
-    <Compile Include="../../../src/Openness/Adapters/Native/Session/PlcSecondaryProjects.cs" Link="Session/PlcSecondaryProjects.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Session/AdapterRoot.SecondaryProjects.cs" Link="Session/AdapterRoot.SecondaryProjects.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/AdapterRoot.CloseProject.cs" Link="Session/AdapterRoot.CloseProject.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/AdapterRoot.ProjectSelection.cs" Link="Session/AdapterRoot.ProjectSelection.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/OpennessSessionContext.cs" Link="Session/OpennessSessionContext.cs" />

@@ -9,7 +9,7 @@ namespace TiaMcp.Adapters
     // HardwareDeviceTree.cs, HardwareObjectLocation.cs, HardwareLegacyWrites.cs, .Scalars.cs, PlcDeviceAdd.cs and
     // PlcHardwareCatalog.cs into HardwareDeviceOperations; this project links HardwareModules.cs, HardwareLegacyWrites.cs and
     // .Scalars.cs). The shims answer from the engine stand-in as before, whose members they reach became internal (access only).
-    // The host callback that the linked WorkerFamilyCallbacks.cs sets moved here from the engine stand-in (class header rename).
+    // The host callback that the linked AdapterRoot.WorkerFamilyCallbacks.cs sets moved here from the engine stand-in (class header rename).
     // ARCH-4D-5b moved HardwareServices.cs, HardwareAddressing.cs, HardwareAddressingSteps.cs and HardwareAml.cs (all linked here)
     // into the facade as well: HardwareProjectMissing, HardwareLegacyDevice, HardwareLegacyItem and the other stand-ins only they
     // call now live on this class with their bodies (HardwareWriteNativeStandIns.cs, WorkerFamilyStandIns.cs), and the shims below

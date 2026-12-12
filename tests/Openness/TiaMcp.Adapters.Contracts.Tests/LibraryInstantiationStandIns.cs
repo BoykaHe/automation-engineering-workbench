@@ -125,7 +125,7 @@ namespace TiaMcp.Adapters
         private Siemens.Engineering.Project Project() => sessionContext.Project!;
     }
     // Stand-in ports for the linked library partials (ARCH-4C-2 moved them into LibraryOperations): the engine members they call,
-    // answered by the engine stand-in as before, plus the host callbacks that the linked WorkerFamilyCallbacks.cs sets.
+    // answered by the engine stand-in as before, plus the host callbacks that the linked AdapterRoot.WorkerFamilyCallbacks.cs sets.
     public sealed partial class LibraryOperations
     {
         private readonly AdapterDomains domains;

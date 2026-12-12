@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../eng/msbuild/Version.props" />
+  <PropertyGroup>
+    <AssemblyName>TiaMcp.ToolPipeline</AssemblyName>
+    <RootNamespace>TiaMcp.ToolPipeline</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <DefineConstants>$(DefineConstants);TOOL_PIPELINE_HOST</DefineConstants>
+    <!-- ARCH-TAIL-2b: the project sits in src/Host next to FoundationHost; it compiles only its two explicit roots, never a default glob. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Logic/TiaMcp.Logic.csproj" />
+    <ProjectReference Include="../Channels/OnlineChannels/TiaMcp.OnlineChannels.csproj" />
+    <PackageReference Include="Sharp7" />
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- The former src/Host/ToolPipeline sources compile first, in their former (sorted path) order: McpServer is partial across them
+         and Pipeline/*.cs, and its static field initializers run in compile order. Then every other file of the two roots. -->
+    <Compile Include="Pipeline/CanonicalParameterTool.cs" />
+    <Compile Include="Pipeline/CredentialScope.cs" />
+    <Compile Include="Pipeline/DeclaredToolCache.cs" />
+    <Compile Include="Pipeline/FoundationCatalog.cs" />
+    <Compile Include="Pipeline/HostReadiness.cs" />
+    <Compile Include="Pipeline/LateCalls.cs" />
+    <Compile Include="Pipeline/ModelContextProtocol/**/*.cs" />
+    <Compile Include="Pipeline/PresetProjectGuard.cs" />
+    <Compile Include="Pipeline/ReleaseCatalogData.cs" />
+    <Compile Include="Pipeline/SessionExportStore.cs" />
+    <Compile Include="Pipeline/SharedToolCatalog.cs" />
+    <Compile Include="Pipeline/Siemens/**/*.cs" />
+    <Compile Include="Pipeline/ToolHostPipeline.cs" />
+    <Compile Include="Pipeline/UnknownSettlement.cs" />
+    <Compile Include="Pipeline/UnsettledCalls.cs" />
+    <Compile Include="Pipeline/WorkerToolInvoker.cs" />
+    <Compile Include="Pipeline/WriteDigest.cs" />
+    <Compile Include="Pipeline/**/*.cs;Tools/**/*.cs" Exclude="@(Compile)" />
+    <Compile Include="../Core/Shared/EnvironmentDoctor.cs" Link="ToolPipeline/EnvironmentDoctor.cs" />
+    <Compile Include="../Core/Shared/UnifiedHmiPropertyPolicy.cs" Link="ToolPipeline/UnifiedHmiPropertyPolicy.cs" />
+    <Compile Include="../Core/Shared/InvocationJournal.cs" Link="Shared/InvocationJournal.cs" />
+    <Compile Include="../Core/Shared/CallJournalPayload.cs" Link="Shared/CallJournalPayload.cs" />
+    <EmbeddedResource Include="../../content/reference/v21-ecosystem.json" LogicalName="TiaMcp.V21Ecosystem.json" />
+  </ItemGroup>
+</Project>

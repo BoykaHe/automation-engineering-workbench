@@ -146,19 +146,19 @@ public sealed class EngineDomainSplitSources
     public void Engine_is_declared_only_in_its_root_and_forwarder_files()
     {
         string[] root = {
-            "src/Openness/Adapters/Native/Engineering/WorkerFamilyCallbacks.cs",
-            "src/Openness/Adapters/Native/Session/BindingSnapshotAdapter.cs",
-            "src/Openness/Adapters/Native/Session/NativeCrashProbeAdapter.cs",
+            "src/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs",
+            "src/Openness/Adapters/Native/Session/AdapterRoot.BindingSnapshot.cs",
+            "src/Openness/Adapters/Native/Session/AdapterRoot.CrashProbes.cs",
             "src/Openness/Adapters/Native/Session/AdapterRoot.CloseProject.cs",
             "src/Openness/Adapters/Native/Session/AdapterRoot.Project.cs",
             "src/Openness/Adapters/Native/Session/AdapterRoot.ProjectLifecycle.cs",
             "src/Openness/Adapters/Native/Session/AdapterRoot.ProjectSelection.cs",
             "src/Openness/Adapters/Native/Session/AdapterRoot.cs",
-            "src/Openness/Adapters/Native/Session/PlcRuntimeQueries.cs",
-            "src/Openness/Adapters/Native/Session/PlcSecondaryProjects.cs",
-            "src/Openness/Adapters/Native/Session/PortalDialogHandlers.cs",
-            "src/Openness/Adapters/Native/Session/PortalSessionGuards.cs",
-            "src/Openness/Adapters/Session/WorkerSessionCallbacks.cs",
+            "src/Openness/Adapters/Native/Session/AdapterRoot.RuntimeQueries.cs",
+            "src/Openness/Adapters/Native/Session/AdapterRoot.SecondaryProjects.cs",
+            "src/Openness/Adapters/Native/Session/AdapterRoot.PortalDialogs.cs",
+            "src/Openness/Adapters/Native/Session/AdapterRoot.PortalSession.cs",
+            "src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs",
         };
         var declaring = Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => Regex.IsMatch(File.ReadAllText(file), @"\bpartial\s+class\s+AdapterRoot\b"))
@@ -389,32 +389,40 @@ public sealed class EngineDomainSplitSources
     // context and by each remaining holder named below, field by field. A holder is a field or an auto-property whose type is,
     // or wraps (nullable, array, generic argument such as Lazy<>, Func<> or List<>), TiaPortal, Project, ProjectBase, LocalSession
     // or a using alias of one. Every #if branch counts: the directive lines are dropped before the file is parsed. A file whose
-    // alternative branches do not parse together (for example two signatures of one method) is parsed once per adapter
-    // release with that release's defines from the checked eng/release/baselines/tia-feature-expectations.json instead; a file
-    // that parses neither way fails the contract rather than being skipped.
+    // alternative branches do not parse together (for example two signatures of one method) is parsed once per release with that
+    // release's defines of its project (the adapter or, since ARCH-TAIL-1k, the PLC worker, which hosts the engine) from the checked
+    // eng/release/baselines/tia-feature-expectations.json instead; a file that parses neither way fails the contract rather than
+    // being skipped. ARCH-TAIL-1k reviewed the list: each entry below is still needed for the reason given beside it.
     [Fact]
     public void Only_the_session_context_and_engine_root_files_hold_a_session_handle_field()
     {
         string[] allowed = {
+            // The session context owns the three handles; every other reader goes through it (ARCH-4A-1).
             "src/Openness/Adapters/Native/Session/OpennessSessionContext.cs: portal",
             "src/Openness/Adapters/Native/Session/OpennessSessionContext.cs: project",
             "src/Openness/Adapters/Native/Session/OpennessSessionContext.cs: localSession",
-            // The engine root's portal-event subscription (released when the portal is replaced or disposed).
-            "src/Openness/Adapters/Native/Session/PortalSessionGuards.cs: observedPortal",
+            // The engine root's portal-event subscription: ReleasePortalEvents must unsubscribe the exact TiaPortal it subscribed to
+            // after the context already holds the replacement (or null), so the context's handle cannot stand in for it.
+            "src/Openness/Adapters/Native/Session/AdapterRoot.PortalSession.cs: observedPortal",
             // The public borrowed-project entry point PlcServices.Over(Func<ProjectBase>) keeps its one caller-supplied getter; its seven
             // surfaces read the project through this facade per access (ARCH-4D-5c; the harness AdapterIntegrationChecks pins Over).
             "src/Openness/Adapters/Native/Plc/PlcServices.cs: project",
         };
         var holders = new List<string>();
         var unparsed = new List<string>();
-        foreach (string file in SourceFiles(Path.Combine(Root, "src", "Openness", "Adapters")).Where(file => file.EndsWith(".cs", StringComparison.Ordinal)))
-        {
-            string relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
-            holders.AddRange(SessionHandleHolders(File.ReadAllText(file), AdapterReleaseDefines.Value, out var errors)
-                .Select(name => relative + ": " + name));
-            unparsed.AddRange(errors.Select(error => relative + ": " + error));
-        }
+        foreach (var (folder, defines) in new[] { (Path.Combine(Root, "src", "Openness", "Adapters"), AdapterReleaseDefines.Value),
+            (Path.Combine(Root, "src", "Openness", "PlcWorker"), PlcWorkerReleaseDefines.Value) })
+            foreach (string file in SourceFiles(folder).Where(file => file.EndsWith(".cs", StringComparison.Ordinal)))
+            {
+                string relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
+                holders.AddRange(SessionHandleHolders(File.ReadAllText(file), defines, out var errors)
+                    .Select(name => relative + ": " + name));
+                unparsed.AddRange(errors.Select(error => relative + ": " + error));
+            }
         Assert.Equal(8, AdapterReleaseDefines.Value.Length);
+        Assert.Equal(8, PlcWorkerReleaseDefines.Value.Length);
+        Assert.Contains(SourceFiles(Path.Combine(Root, "src", "Openness", "PlcWorker")),
+            file => file.EndsWith("Program.cs", StringComparison.Ordinal));
         Assert.True(unparsed.Count == 0, "Sources that parse neither with every #if branch nor per release:\n" + string.Join("\n", unparsed));
         Assert.Contains("src/Openness/Adapters/Native/Session/OpennessSessionContext.cs: portal", holders);
         Assert.Equal(allowed.Order(StringComparer.Ordinal), holders.Order(StringComparer.Ordinal));
@@ -479,10 +487,14 @@ public sealed class EngineDomainSplitSources
         Assert.NotEmpty(errors);
     }
 
-    private static readonly Lazy<string[][]> AdapterReleaseDefines = new(() => System.Text.Json.Nodes.JsonNode.Parse(
+    private static readonly Lazy<string[][]> AdapterReleaseDefines = new(() => ReleaseDefines("src/Openness/Adapters/TiaMcp.Adapter.csproj"));
+
+    private static readonly Lazy<string[][]> PlcWorkerReleaseDefines = new(() => ReleaseDefines("src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj"));
+
+    private static string[][] ReleaseDefines(string project) => System.Text.Json.Nodes.JsonNode.Parse(
             File.ReadAllText(Path.Combine(Root, "eng", "release", "baselines", "tia-feature-expectations.json")))!.AsArray()
-        .Where(row => (string)row!["project"]! == "src/Openness/Adapters/TiaMcp.Adapter.csproj")
-        .Select(row => row!["defineConstants"]!.AsArray().Select(define => (string)define!).ToArray()).ToArray());
+        .Where(row => (string)row!["project"]! == project)
+        .Select(row => row!["defineConstants"]!.AsArray().Select(define => (string)define!).ToArray()).ToArray();
 
     private static readonly string[] SessionHandleTypes = { "TiaPortal", "Project", "ProjectBase", "LocalSession" };
 
@@ -655,7 +667,7 @@ public sealed class EngineDomainSplitSources
     [Fact]
     public void Session_reset_observers_forget_the_engineering_transaction_and_the_teamcenter_adapter()
     {
-        string callbacks = Native("Engineering/WorkerFamilyCallbacks.cs").Replace("\r\n", "\n", StringComparison.Ordinal);
+        string callbacks = Native("Engineering/AdapterRoot.WorkerFamilyCallbacks.cs").Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("domains.Hmi.unifiedPages = null; }));\n#endif\n"
             + "                // ARCH-TAIL-1a: the Teamcenter adapter ends with the session; the open engineering transaction scope only with its portal.\n"
             + "                sessionContext.AddObserver(new SessionResetObserver(domains.VersionControl.ResetTeamcenter));\n"
@@ -677,7 +689,7 @@ public sealed class EngineDomainSplitSources
         Assert.Single(Regex.Matches(context, @"\bportal = "));
         foreach (var (file, method) in new[] { ("Session/AdapterRoot.cs", "public void InvalidateSharedSession()"),
             ("Session/AdapterRoot.cs", "private PlcDisconnectResult DisconnectCore(bool userRequested)"),
-            ("Session/PortalSessionGuards.cs", "sessionContext.ResetObservers();\n            sessionContext.SetPortal(null);") })
+            ("Session/AdapterRoot.PortalSession.cs", "sessionContext.ResetObservers();\n            sessionContext.SetPortal(null);") })
         {
             string source = Native(file).Replace("\r\n", "\n", StringComparison.Ordinal);
             Assert.Contains("sessionContext.SetPortal(null);", method.Contains('\n') ? method : AdapterSourceList.BlockAfter(source, method),
@@ -775,7 +787,7 @@ public sealed class EngineDomainSplitSources
     [Fact]
     public void Engine_sivarc_probe_keeps_its_binding_word_for_word()
     {
-        string source = Native("Session/NativeCrashProbeAdapter.cs").Replace("\r\n", "\n", StringComparison.Ordinal);
+        string source = Native("Session/AdapterRoot.CrashProbes.cs").Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Matches(@"\bpublic\s+sealed\s+partial\s+class\s+AdapterRoot\b", source);
         Assert.Equal("60546e1d36d6f613658cb5f7d51050f2f7aa693ee288ed2a9747c60f3ae937d2", SivarcProbeHash(source));
         string method = SivarcProbeMethod(source);

@@ -48,7 +48,7 @@ public sealed class ProgressTests
             var task = (Task)method.Invoke(null, values)!;
             Assert.True(WorkerProgressShim.Wait(task));
             return ChannelResponse.Success("{}");
-        }, foundation ? ChannelProfile.Foundation : ChannelProfile.Engine);
+        }, foundation ? ChannelProfile.Worker : ChannelProfile.Engine);
         server.WriteHello();
         var invoke = Encoding.UTF8.GetBytes(("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"engine.invoke\",\"params\":{},\"bindingEpoch\":0}").Replace("engine.invoke", foundation ? "adapter.FixtureProgress" : "engine.invoke", StringComparison.Ordinal));
         if (foundation && enabled)
@@ -79,7 +79,7 @@ public sealed class ProgressTests
         var server = new ChannelServer(input, output, identity, () => new(0, false), request => {
             foreach (int percent in new[] { 33, 66, 100 }) request.ReportProgress(percent, null);
             return ChannelResponse.Success("{}");
-        }, ChannelProfile.Foundation);
+        }, ChannelProfile.Worker);
         server.WriteHello();
         server.Handle(Encoding.UTF8.GetBytes("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"adapter.FixtureProgress\",\"params\":{},\"bindingEpoch\":0}"));
         var frames = Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(s => JsonDocument.Parse(s).RootElement.Clone()).ToArray();

@@ -29,7 +29,9 @@ namespace TiaMcp.WorkerChannel
 
     public enum ChannelOutcome { RejectedBeforeNative, ReadFailed, Unknown }
     public enum BindingChange { None, Advance, MayAdvance }
-    public enum ChannelProfile { Foundation, Studio, Engine }
+    // Local behaviour switch of one channel end, never serialised, logged or persisted (ARCH-TAIL-1k renamed Foundation and Studio):
+    // Worker is the PLC worker protocol (adapter.<operation>), Workbench the raw-RPC bridge shape, Engine the engine.<operation> namespace.
+    public enum ChannelProfile { Worker, Workbench, Engine }
 
     public sealed class ChannelLimitException : IOException
     {

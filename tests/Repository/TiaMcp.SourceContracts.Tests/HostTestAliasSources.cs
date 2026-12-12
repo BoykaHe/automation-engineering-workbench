@@ -54,10 +54,26 @@ public sealed class HostTestAliasSources
         var tests = Compiled(HostTests);
         Assert.NotEmpty(tests);
         Assert.DoesNotContain(tests, path => path.StartsWith("src/Host/FoundationHost/", StringComparison.Ordinal));
-        var host = Compiled("src/Host/FoundationHost/TiaMcp.FoundationHost.csproj").Concat(Compiled("src/Host/ToolPipeline/TiaMcp.ToolPipeline.csproj"))
+        var host = Compiled("src/Host/FoundationHost/TiaMcp.FoundationHost.csproj").Concat(Compiled("src/Host/TiaMcp.ToolPipeline.csproj"))
             .Where(path => !path.Split('/').SkipLast(1).Any(part => part == ProjectOutputs.IntermediateFolder))
             .ToHashSet(StringComparer.Ordinal);
         Assert.DoesNotContain(tests, host.Contains);
+    }
+
+    // ARCH-TAIL-2b: the ToolPipeline project file sits in src/Host beside FoundationHost. It compiles its two roots (Pipeline, Tools)
+    // and the named src/Core/Shared links only: no FoundationHost source, nothing else under src/Host, and its former folder is gone.
+    [Fact]
+    public void The_tool_pipeline_compiles_only_its_two_roots_and_the_shared_links()
+    {
+        Assert.False(Directory.Exists(Path.Combine(Root, "src/Host/ToolPipeline")));
+        var compiled = Compiled("src/Host/TiaMcp.ToolPipeline.csproj");
+        Assert.Contains("src/Host/Pipeline/ToolHostPipeline.cs", compiled);
+        Assert.Contains("src/Host/Tools/Plc/PlcOfflineTools.cs", compiled);
+        Assert.Empty(compiled.Where(path => !path.StartsWith("src/Host/Pipeline/", StringComparison.Ordinal)
+            && !path.StartsWith("src/Host/Tools/", StringComparison.Ordinal) && !path.StartsWith("src/Core/Shared/", StringComparison.Ordinal)
+            && !path.Split('/').SkipLast(1).Any(part => part == ProjectOutputs.IntermediateFolder)));
+        Assert.Equal(4, compiled.Count(path => path.StartsWith("src/Core/Shared/", StringComparison.Ordinal)));
+        Assert.Equal(compiled.Length, compiled.Distinct(StringComparer.Ordinal).Count());
     }
 
     [Fact]

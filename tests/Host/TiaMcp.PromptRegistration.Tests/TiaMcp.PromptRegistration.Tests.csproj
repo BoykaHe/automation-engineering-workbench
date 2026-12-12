@@ -3,7 +3,7 @@
   <PropertyGroup>
     <RootNamespace>TiaMcp.PromptRegistration.Tests</RootNamespace><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../src/Host/ToolPipeline/ModelContextProtocol/McpPrompts.cs" Link="McpPrompts.cs" />
+    <Compile Include="../../../src/Host/Pipeline/ModelContextProtocol/McpPrompts.cs" Link="McpPrompts.cs" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="ModelContextProtocol" />
     <ProjectReference Include="../../TestFixtures/PromptRegistration/Fixture/Fixture.csproj" ReferenceOutputAssembly="false" />

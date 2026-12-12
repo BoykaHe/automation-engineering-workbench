@@ -20,7 +20,7 @@ public sealed class CrashProbeSources
     [Fact]
     public void Sivarc_probe_bindings_never_enumerate_a_definition_composition()
     {
-        string adapter = Between(Read("src/Openness/Adapters/Native/Session/NativeCrashProbeAdapter.cs"), "ReadProbeSivarc(", "ExecuteProbeMasterCopy(");
+        string adapter = Between(Read("src/Openness/Adapters/Native/Session/AdapterRoot.CrashProbes.cs"), "ReadProbeSivarc(", "ExecuteProbeMasterCopy(");
         string logic = Read("src/Openness/Adapters/Native/Session/NativeCrashProbes.cs");
         foreach (var source in new[] { adapter, logic })
             foreach (var member in new[] { "GetEnumerator", "IEnumerable", "Items(", ".Cast<", "PlcGroupOperations.Find" })
@@ -42,7 +42,7 @@ public sealed class CrashProbeSources
     [Fact]
     public void Master_copy_probe_acquires_no_exclusive_access()
     {
-        string adapter = Between(Read("src/Openness/Adapters/Native/Session/NativeCrashProbeAdapter.cs"), "ExecuteProbeMasterCopy(",
+        string adapter = Between(Read("src/Openness/Adapters/Native/Session/AdapterRoot.CrashProbes.cs"), "ExecuteProbeMasterCopy(",
             "ExportProbeAlarmTextLists(");
         foreach (var member in new[] { "ExclusiveAccess", "EditAccess", "Transaction" })
             Assert.DoesNotContain(member, adapter, StringComparison.Ordinal);

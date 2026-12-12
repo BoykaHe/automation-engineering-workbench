@@ -14,7 +14,7 @@
     <Reference Include="System.Drawing" />
     <ProjectReference Include="../../../src/Openness/Adapters.Contracts/TiaMcp.Adapters.Contracts.csproj" />
     <Compile Include="../TiaMcp.PlcWorker.FaultFixture/EngineeringExceptions.cs" />
-    <Compile Include="../../../src/Openness/Adapters/Native/Session/PortalSessionGuards.Refusals.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Session/OpennessRefusalMapping.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcB5Adapter.Imports.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcB5Evidence.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcSdBlockSnapshot.cs" />

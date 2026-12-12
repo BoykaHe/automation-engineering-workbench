@@ -12,7 +12,7 @@
     <CustomAdditionalCompileInputs Include="$(ArtifactsPath)/bin/NativeCallWeaver/release/NativeCallWeaver.dll" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="System.Text.Json" />
-    <Compile Include="../../../src/Host/ToolPipeline/ModelContextProtocol/InvocationJournal.cs" Link="InvocationJournal.cs" />
+    <Compile Include="../../../src/Host/Pipeline/ModelContextProtocol/InvocationJournal.cs" Link="InvocationJournal.cs" />
     <Compile Include="../../../src/Openness/Adapters/Diagnostics/NativeCallDiagnostics.Journal.cs" Link="NativeCallDiagnostics.cs" />
   </ItemGroup>
   <Target Name="InstrumentFixture" AfterTargets="CoreCompile">

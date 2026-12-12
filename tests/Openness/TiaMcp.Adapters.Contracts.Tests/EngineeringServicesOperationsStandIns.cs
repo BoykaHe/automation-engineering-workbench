@@ -5,8 +5,8 @@ using TiaMcp.Adapters.Contracts;
 namespace TiaMcp.Adapters
 {
     // Stand-in for the engineering-services facade (src/Openness/Adapters/Native/Engineering/EngineeringServicesOperations.cs and the four other
-    // files moved in ARCH-4C-1). The host callbacks and lookup paths that the linked WorkerFamilyCallbacks.cs sets, the transaction
-    // flag and ambient access that the linked HardwareNetworkPrimitives.cs and WorkerSessionCallbacks.cs read, moved here from the
+    // files moved in ARCH-4C-1). The host callbacks and lookup paths that the linked AdapterRoot.WorkerFamilyCallbacks.cs sets, the transaction
+    // flag and ambient access that the linked HardwareNetworkPrimitives.cs and AdapterRoot.WorkerSession.cs read, moved here from the
     // engine stand-ins; the members the linked engine forwarders reach and these tests never call throw.
     public sealed partial class EngineeringServicesOperations
     {
@@ -18,7 +18,7 @@ namespace TiaMcp.Adapters
         public Func<string?>? EngineeringReflectionLookupPaths { get; set; }
         internal string? reflectionLookupPaths;
         // The transaction scope as src/Openness/Adapters/Native/Engineering/EngineeringTransaction.cs keeps it: an id while a scope is open; the
-        // dispose call needs that id. The portal observer that the linked WorkerFamilyCallbacks.cs registers forgets the scope (the real
+        // dispose call needs that id. The portal observer that the linked AdapterRoot.WorkerFamilyCallbacks.cs registers forgets the scope (the real
         // body drops the three scope fields).
         private string? engineeringTransactionId;
         public bool HasEngineeringTransaction { get => engineeringTransactionId != null; set => engineeringTransactionId = value ? "fixture" : null; }

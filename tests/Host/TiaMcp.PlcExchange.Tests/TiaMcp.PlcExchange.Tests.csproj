@@ -12,7 +12,7 @@
     </ProjectReference>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../src/Host/ToolPipeline/TiaMcp.ToolPipeline.csproj" GlobalPropertiesToRemove="EngineRelease;OutputPath;_CommandLineDefinedOutputPath;IntermediateOutputPath;ArtifactsPath" />
+    <ProjectReference Include="../../../src/Host/TiaMcp.ToolPipeline.csproj" GlobalPropertiesToRemove="EngineRelease;OutputPath;_CommandLineDefinedOutputPath;IntermediateOutputPath;ArtifactsPath" />
     <!-- The host-registered tools (LegacyHostToolRegistry) are the successor subject of the engine reflection rows. -->
     <ProjectReference Include="../../../src/Host/FoundationHost/TiaMcp.FoundationHost.csproj" GlobalPropertiesToRemove="EngineRelease;OutputPath;_CommandLineDefinedOutputPath;IntermediateOutputPath;ArtifactsPath" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">

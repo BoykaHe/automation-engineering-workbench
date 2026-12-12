@@ -14,6 +14,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.Logic.Generation.Ordering;
 using TiaMcp.Shared;
 using TiaMcpServer.ModelContextProtocol;
 

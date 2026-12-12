@@ -8,7 +8,7 @@ Native implementations live in [Native](Native), API-independent DTOs and interf
 
 ## Layout
 
-[Native](Native) and [Policy](Policy) hold allowlisted sources only: each file is exactly one `AdapterSource` item in the group of its folder, and the eight domain primitives carry `Primitive="true"`; `AdapterSourceClosureTests`, `ReadOnlySourceContracts` and `AdapterProjectSources` enforce this. [Session](Session) holds `WorkerSessionCallbacks.cs`, also an `AdapterSource` item; [Diagnostics](Diagnostics) holds engine parts that the adapter build compiles through explicit, ordered `Compile` items in [Adapter.Sources.props](build/Adapter.Sources.props). Namespaces and type names in these parts stay as they are, because the native-call weaver keys on them.
+[Native](Native) and [Policy](Policy) hold allowlisted sources only: each file is exactly one `AdapterSource` item in the group of its folder, and the eight domain primitives carry `Primitive="true"`; `AdapterSourceClosureTests`, `ReadOnlySourceContracts` and `AdapterProjectSources` enforce this. [Session](Session) holds `AdapterRoot.WorkerSession.cs`, also an `AdapterSource` item; [Diagnostics](Diagnostics) holds engine parts that the adapter build compiles through explicit, ordered `Compile` items in [Adapter.Sources.props](build/Adapter.Sources.props). Namespaces and type names in these parts stay as they are, because the native-call weaver keys on them.
 
 ## Build and validation
 

@@ -47,7 +47,7 @@ public sealed class ReadOnlySourceContracts
     [Fact]
     public void Legacy_editor_binding_check_uses_the_shared_project_requirement()
     {
-        var source = Read("src/Host/ToolPipeline/ModelContextProtocol/Tools/McpServer.SerializedCalls.cs");
+        var source = Read("src/Host/Pipeline/ModelContextProtocol/Tools/McpServer.SerializedCalls.cs");
         var validation = AdapterSourceList.BlockAfter(source, "private static void ValidateReadyRuntimeTool(");
         Contains(validation, "PreflightLogic.NeedsProject(", "portal.VerifyBinding(name)");
         Contains(AdapterSourceList.BlockAfter(source, "static partial void ValidateRuntimeBinding("), "ValidateRuntimeTool(method.Name,");
@@ -203,7 +203,7 @@ public sealed class ReadOnlySourceContracts
     {
         var program = Read("src/Host/FoundationHost/SharedReleaseHost.cs");
         var registration = Sources.TypeText("McpPromptRegistration");
-        var pipeline = Read("src/Host/ToolPipeline/ToolHostPipeline.cs");
+        var pipeline = Read("src/Host/Pipeline/ToolHostPipeline.cs");
         Excludes(Sources.AllText(), "WithPromptsFromAssembly(", "WithToolsFromAssembly failed:");
         // P8-stab-3: HTTP registers the same handlers by release key before any session catalog exists.
         Count(program, "pipeline.RegisterHandlers(mcp);", 1); Count(program, "ToolHostPipeline.RegisterHandlers(mcp, options.ReleaseKey);", 1);
@@ -229,7 +229,7 @@ public sealed class ReadOnlySourceContracts
     public void PromptRecipesUseV4AdmissionApprovalAndRegisteredToolNames()
     {
         var entry = Sources.Sources.Single(p => Path.GetFileName(p.Key) == "McpPrompts.cs");
-        Assert.Equal(Path.GetFullPath(Path.Combine(Root, "src/Host/ToolPipeline/ModelContextProtocol/McpPrompts.cs")), entry.Key);
+        Assert.Equal(Path.GetFullPath(Path.Combine(Root, "src/Host/Pipeline/ModelContextProtocol/McpPrompts.cs")), entry.Key);
         var source = entry.Value;
         Contains(source, "private static string WithV4Rules", "ListPortalProcessProjects", "ConnectPortal with that row's processId, then AttachOpenProject", "schemaVersion 4 envelope", "OUTCOME_UNKNOWN", "D1 native behavior remains current", "L5 is NOT RUN", "Do not save or close a project unless the user explicitly requested that action", "Workbench approval before dispatch", "data/logs/audit", "tia audit verify");
         Excludes(source, "EnsureOpennessUserGroup", "fbBlockJson", "designJson", "ConnectPortal — attach to a running", "meta.success / meta.operationSuccess", "SaveProject — save any pending changes first", "ConnectProject");
@@ -261,7 +261,7 @@ public sealed class ReadOnlySourceContracts
     public void SessionAuditFixesKeepTheirExactShape()
     {
         var engine = Read("src/Openness/Adapters/Native/Session/AdapterRoot.cs");
-        var guards = Read("src/Openness/Adapters/Native/Session/PortalSessionGuards.cs");
+        var guards = Read("src/Openness/Adapters/Native/Session/AdapterRoot.PortalSession.cs");
         var lifecycle = Read("src/Openness/Adapters/Native/Session/ProjectLifecycleOperations.cs");
         // F5: the primary-project precheck runs before the native Open/Create.
         foreach (var entry in new[] { "public PlcMutationResult OpenProject(", "public PlcMutationResult CreateProject(" })
@@ -282,7 +282,7 @@ public sealed class ReadOnlySourceContracts
         Excludes(guards + engine + lifecycle, "WriteLine(password", "umacPassword +", "+ umacPassword", "password +", "UmacPassword +");
         // F17: confirmations are refused by default, notifications logged, Disposed marks the session lost.
         Contains(guards, "connection.Confirmation += OnPortalConfirmation;");
-        var confirmation = AdapterSourceList.BlockAfter(Read("src/Openness/Adapters/Native/Session/PortalDialogHandlers.cs"),
+        var confirmation = AdapterSourceList.BlockAfter(Read("src/Openness/Adapters/Native/Session/AdapterRoot.PortalDialogs.cs"),
             "private void OnPortalConfirmation(object? sender, ConfirmationEventArgs e)");
         Contains(confirmation, "PortalDialogPolicy.RefusingChoice(offered)", "e.IsHandled = true;", "[\"answer\"] = refusal ?? \"unanswered\"");
         Excludes(confirmation, "ConfirmationResult.Yes", "ConfirmationResult.Ok", "ConfirmationResult.YesToAll");
@@ -308,7 +308,7 @@ public sealed class ReadOnlySourceContracts
             Excludes(source, "#if PLC_SAFETY\nusing EngineeringProject", "#if PLC_SAFETY\n                localSession", "#if PLC_SAFETY\n            localSession");
         }
         // F15: the exclusive-access text names the running tool.
-        foreach (var file in new[] { "src/Openness/Adapters/Session/WorkerSessionCallbacks.cs",
+        foreach (var file in new[] { "src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs",
             "src/Openness/Adapters/Native/Hardware/HardwareNetworkPrimitives.cs", "src/Openness/Adapters/Native/Hardware/HardwareAddressingSteps.cs" })
         { var source = Read(file); Excludes(source, "MCP: verifying a precise HMI operation"); Contains(source, "ExclusiveAccess(ExclusiveAccessText())"); }
         // RunHardwareAddressStep lives in EngineeringSteps; it takes no exclusive access itself, so only the stale text is excluded there.
@@ -338,7 +338,7 @@ public sealed class ReadOnlySourceContracts
         int native = attach.IndexOf("process.Attach()", StringComparison.Ordinal);
         Assert.True(find >= 0 && find < native, "Attach looks up the requested process id before the native attach");
         Excludes(attach, "GetProcesses(", "new TiaPortal(", "TiaPortal.GetProcess(");
-        var lookup = AdapterSourceList.BlockAfter(Read("src/Openness/Adapters/Native/Session/PortalSessionGuards.cs"),
+        var lookup = AdapterSourceList.BlockAfter(Read("src/Openness/Adapters/Native/Session/AdapterRoot.PortalSession.cs"),
             "private static TiaPortalProcess FindProcess(int processId)");
         Contains(lookup, "process = TiaPortal.GetProcess(processId, ProcessLookupTimeout);",
             "return process ?? throw new AdapterPreconditionException(");
@@ -418,7 +418,7 @@ public sealed class ReadOnlySourceContracts
         Excludes(connection, "TryInferPlcFamily", "_session.CurrentProject.Devices", "foreach (var device in");
         Contains(Read("src/Openness/Adapters/Native/Hmi/HmiSession.cs"),
             "internal SoftwareContainer? GetSoftwareContainer(string path) => session.GetSoftwareContainer(path);");
-        Contains(Read("src/Openness/Adapters/Native/Engineering/WorkerFamilyCallbacks.cs"),
+        Contains(Read("src/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs"),
             "ResolveEngineeringSoftwareContainer = path => session.ReadContainer(path);");
         var organisation = Read("src/Openness/Adapters/Native/Plc/PlcSessionPort.cs");
         Contains(organisation,

@@ -154,7 +154,7 @@
 | 宿主入口、选项、传输 | `src/Host/FoundationHost/Program.cs`、`HostOptions.cs`、`SharedReleaseHost.cs` |
 | 会话对象、人与 AI 归属、会话视图 | `src/Host/FoundationHost/HostSession.cs`、`SharedSessionState.cs`、`src/Core/Security/ActorScope.cs` |
 | 工具注册与准入、结果映射 | `src/Host/FoundationHost/FoundationPassiveDiagnostics.cs`（`LegacyHostToolRegistry`）、`FoundationV4Tool.cs`、`FoundationV4Result.cs`、`FamilyToolContract.cs`、`src/Core/Logic/V4/HostBehavior.cs`、`src/Core/Shared/SessionBehavior.cs` |
-| 桥接、批次、导出句柄 | `src/Host/ToolPipeline/ToolHostPipeline.cs`、`src/Host/Pipeline/McpServer.{ToolBridge,Batch,Exports}.cs` |
+| 桥接、批次、导出句柄 | `src/Host/Pipeline/ToolHostPipeline.cs`、`src/Host/Pipeline/McpServer.{ToolBridge,Batch,Exports}.cs` |
 | Openness 通道 | `src/Host/Pipeline/ToolDispatchLanes.cs` |
 | worker 客户端与 job object | `src/Host/FoundationHost/WorkerClient.cs`、`WorkerJob.cs` |
 | worker 协议 | `src/Channels/WorkerChannel/` |
@@ -176,7 +176,7 @@
 
 | 项目 | 现状 | 计划 |
 |---|---|---|
-| 引擎残留 | 引擎程序已删除，宿主以退出码 64 拒绝 `--engine-*`；Q2/Q3 已删除 `src/Engine` 残余源码、宿主引擎客户端和死条件分支；worker 协议的 `ChannelProfile.Engine` 仍在；共享工具流程目录已改为 `src/Host/ToolPipeline` | 后续精简（[开发计划](../plan/plan.md)） |
+| 引擎残留 | 引擎程序已删除，宿主以退出码 64 拒绝 `--engine-*`；Q2/Q3 已删除 `src/Engine` 残余源码、宿主引擎客户端和死条件分支；worker 协议的 `ChannelProfile.Engine` 仍在；共享工具流程工程已改为 `src/Host/TiaMcp.ToolPipeline.csproj`（源码在 `src/Host/Pipeline` 与 `src/Host/Tools`） | 后续精简（[开发计划](../plan/plan.md)） |
 | Studio 桥接与 Studio 适配器 | 已删除：桥接、客户端与 8 个 Studio Openness 工程（ARCH-2B-1），交付包不再含 `runtime/studio/bridge/`，更新时由更新器清除；Studio Core 内桥接残留、`TiaSharedAdapterPaths` 开关和 `BundleLayout` 桥接路径（ARCH-2B-2）；Foundation 适配器中的 Studio 原生源码随 ARCH-4（P8-21f） | ARCH-4（P8-21f） |
 | 八版对外呈现 | 八版默认精简目录、共用服务器说明，公开档案名统一为 `plc-foundation`；工具集合按各版能力提供 | P8-04n1 已合并（N1-PORT）；行为路由统一仍见 UNIFY-1 |
 | 一项功能一个实现 | V21 上部分重复的旧工具失败 | DES-2 |
@@ -211,7 +211,7 @@ runtime/v<发布键>/        （八个发布键相同）
 - 宿主用 EXE 旁的 `release-key.txt` 选择并核对发布键（`--release-key <发布键>` 须与之一致），从 `BundleLayout` 定位 `worker/TiaMcp.PlcWorker.<发布键>.exe`；显式 `--worker-exe` 选择开发 worker。宿主自己生成工具目录，交付包不含引擎程序与 `tool-catalog.json`。
 - 宿主支持 stdio 与带鉴权的 HTTP、`--catalog`、`--public-api`、`--release-key` 和 `--profile`（默认 `lite`，也可用 `TIA_MCP_PROFILE`；八版均有 lite 档，展示名称统一为 `plc-foundation`）。`--offline` 显式禁用原生 worker 调用；正常启动不附着 TIA，worker 在第一次调用原生工具时启动。
 - `CallTool` 是 MCP 工具，不是命令行动词。八版宿主的命令行动词为 `doctor`、`audit verify`、`schema`、`version`、`config`、`install-plc-tools` 和 `help`。
-- 审批请求、审计和调用日志的 host 标记沿用原值：`FoundationV4Tool` 执行的工具为 `foundation`，`src/Host/ToolPipeline` 的宿主流程（桥接、批次及其审批路径）为 `engine`，八版相同（`src/Host/ToolPipeline/ReleaseCatalogData.cs`）。
+- 审批请求、审计和调用日志的 host 标记沿用原值：`FoundationV4Tool` 执行的工具为 `foundation`，`TiaMcp.ToolPipeline`（`src/Host/TiaMcp.ToolPipeline.csproj`）的宿主流程（桥接、批次及其审批路径）为 `engine`，八版相同（`src/Host/Pipeline/ReleaseCatalogData.cs`）。
 
 工具数量由以下目录块生成。
 
@@ -825,7 +825,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 - V14 SP1 的外部源生成返回 void，不能用清单观测伪造原生的生成对象列表；源导入、生成、编译和保存是分开的操作。
 - VCI 在 V14 SP1 与 V15.1 不可用；V16–V19 用旧的工作区映射 API，V20/V21 用新的映射对象 API。SDK 签名本身不证明导出导入往返完整。
 
-绑定快照：`BindingSnapshotContract`、`BindingSnapshotProcessSource` 与 `BindingSnapshotAdapter` 是已测试的观测原语，但 worker 生命周期派发尚未调用它们，附着仍只凭 PID；Siemens 的 `AcquisitionTime` 只是诊断快照时间，不是进程创建时间。接入时 MUST 在所属线程上用 Begin/Complete 包住实际的附着、绑定和解绑，附着前取得进程启动锚点，每次生命周期转换（包括同路径重新绑定）都递增纪元，结果未知或中断时使会话故障；未知或弱观测不得转成“未绑定”成功；DTO 转换在对应 worker 中进行，只用观测到的状态，不用请求提供的身份。
+绑定快照：`BindingSnapshotContract`、`BindingSnapshotProcessSource` 与 `AdapterRoot.BindingSnapshot.cs` 是已测试的观测原语，但 worker 生命周期派发尚未调用它们，附着仍只凭 PID；Siemens 的 `AcquisitionTime` 只是诊断快照时间，不是进程创建时间。接入时 MUST 在所属线程上用 Begin/Complete 包住实际的附着、绑定和解绑，附着前取得进程启动锚点，每次生命周期转换（包括同路径重新绑定）都递增纪元，结果未知或中断时使会话故障；未知或弱观测不得转成“未绑定”成功；DTO 转换在对应 worker 中进行，只用观测到的状态，不用请求提供的身份。
 
 ## 8 生成框架
 

@@ -35,7 +35,7 @@
   </ItemGroup>
   <ItemGroup Label="Engineering">
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringWriteJournal.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/WorkerFamilyCallbacks.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringEvidence.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringFileOutput.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringTransaction.cs" />
@@ -402,14 +402,14 @@
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/ProjectPortalInfo.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PortalProductProbe.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/NativeCrashProbes.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/NativeCrashProbeAdapter.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.CrashProbes.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/ProjectAutomationContext.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/ProjectMultiuserAdapter.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/ProjectArchive.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/BindingSnapshotContract.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/BindingSnapshotProcessSource.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/BindingSnapshotAdapter.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PlcRuntimeQueries.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.BindingSnapshot.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.RuntimeQueries.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/MutationIdentityPolicy.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/OpennessSessionContext.cs" />
@@ -417,12 +417,12 @@
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterDomains.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.Project.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.CloseProject.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PlcSecondaryProjects.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.SecondaryProjects.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.ProjectSelection.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PlcDisconnectPolicy.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PortalSessionGuards.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PortalSessionGuards.Refusals.cs" />
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/PortalDialogHandlers.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.PortalSession.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/OpennessRefusalMapping.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/AdapterRoot.PortalDialogs.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/OpennessAdapter.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs" Primitive="true" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Session/SessionProcessIdentity.cs" Primitive="true" />
@@ -452,7 +452,7 @@
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Policy/PlcSoftwareReadPolicy.cs" />
   </ItemGroup>
   <ItemGroup Label="Adapters/Session">
-    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Session/WorkerSessionCallbacks.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs" />
   </ItemGroup>
   <ItemGroup Label="Other source roots">
     <AdapterSource Include="$(AdapterSourceRoot)/Core/Logic/Siemens/DownloadPromptPolicy.cs" />

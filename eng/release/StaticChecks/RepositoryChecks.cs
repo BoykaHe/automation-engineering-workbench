@@ -48,7 +48,9 @@ internal static class RepositoryChecks
         ("src/OnlineChannels", "src/Channels/OnlineChannels"), ("src/Updater", "src/Tooling/Updater"),
         ("src/Tools/PluginLauncher", "src/Tooling/PluginLauncher"), ("src/Tools/WriteGuard", "src/Tooling/WriteGuard"),
         ("src/Adapters", "src/Openness/Adapters"), ("src/Adapters.Contracts", "src/Openness/Adapters.Contracts"),
-        ("src/PlcWorker", "src/Openness/PlcWorker"), ("src/FoundationHost", "src/Host/FoundationHost"), ("src/ToolPipeline", "src/Host/ToolPipeline"),
+        ("src/PlcWorker", "src/Openness/PlcWorker"), ("src/FoundationHost", "src/Host/FoundationHost"),
+        // ARCH-TAIL-2b: the ToolPipeline project file moved to src/Host and its own sources into src/Host/Pipeline.
+        ("src/ToolPipeline/TiaMcp.ToolPipeline.csproj", "src/Host/TiaMcp.ToolPipeline.csproj"), ("src/ToolPipeline", "src/Host/Pipeline"),
         ("tests/FoundationHost/TiaMcp.Engine.DiagnosticMembership.Tests", "tests/Openness/TiaMcp.DiagnosticMembership.Tests"),
         ("tests/FoundationHost/TiaMcp.Engine.PromptRegistration.Tests", "tests/Host/TiaMcp.PromptRegistration.Tests"),
         ("tests/FoundationHost/TiaMcp.Engine.VersionPolicy.Tests", "tests/Host/TiaMcp.VersionPolicy.Tests"),

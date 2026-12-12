@@ -384,7 +384,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 | CS-20 | 不用 `#region`（S-15） | 38 处，引擎 33 处 | 4.0 后；引擎部分已随 `src/Engine` 删除（Q2） |
 | CS-22 | 不出现连续空行 | 209 处 | 4.0 后格式化提交 |
 | CS-24 | 总是写访问修饰符 | 约 22 处，多在 native-call-weaver | 与下一次必要的织入器改动合并（改动会改变织入器指纹，须重新织入全部产物） |
-| CS-30 | 命名空间根（N-07） | 已完成，织入器固定的 `InvocationJournal`、`NativeCallDiagnostics` 除外（D-B0）；出现在 MCP 错误文本中的 `TiaMcpServer.Siemens.PortalException` 保留原名（D-B1）。其余已按“程序集根 + 原后缀”迁入 `TiaMcp.*`（ARCH-6B-1a、6B-1b；`src/Host` 与 `src/Host/ToolPipeline` 为 `TiaMcp.ToolPipeline.*`），`HistoricalNamespaceSources` 固定 | `src/Workbench` 的 `TiaOpenness.*` 是有意偏差 |
+| CS-30 | 命名空间根（N-07） | 已完成，织入器固定的 `InvocationJournal`、`NativeCallDiagnostics` 除外（D-B0）；出现在 MCP 错误文本中的 `TiaMcpServer.Siemens.PortalException` 保留原名（D-B1）。其余已按“程序集根 + 原后缀”迁入 `TiaMcp.*`（ARCH-6B-1a、6B-1b；`src/Host/Pipeline` 与 `src/Host/Tools` 为 `TiaMcp.ToolPipeline.*`），`HistoricalNamespaceSources` 固定 | `src/Workbench` 的 `TiaOpenness.*` 是有意偏差 |
 | CS-31 | 可变静态状态（U-24） | 多会话宿主中 32 个：进程级钩子、环境诊断状态、桥接目录 | 4.0 后改为一次性初始化或注入 |
 | CS-32 | 默认 `internal`、`sealed`（T-03） | 公共类型 1,251 个，未密封的公共类 238 个，多为旧响应 POCO | 4.0 后随旧族移除处理；契约 DTO 密封；工作台按 WPF 需要保留 |
 | CS-33 | 不暴露公共实例字段 | 对外可见类型上 244 个，12 个文件 | 4.0 后逐类型附契约与序列化行为测试结果 |

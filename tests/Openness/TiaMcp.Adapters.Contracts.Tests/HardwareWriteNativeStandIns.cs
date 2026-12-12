@@ -295,7 +295,7 @@ namespace Siemens.Engineering.Cax
 }
 namespace TiaMcp.Adapters
 {
-    // ARCH-4C-5: top level like the production UmacLogin (PortalSessionGuards.cs), because the linked ProjectLifecycleOperations
+    // ARCH-4C-5: top level like the production UmacLogin (AdapterRoot.PortalSession.cs), because the linked ProjectLifecycleOperations
     // now builds it outside the engine.
     internal sealed class UmacLogin : IDisposable
     {

@@ -46,7 +46,7 @@ public sealed class PlcObjectPathResolverSources
         string source = Method("src/Openness/Adapters/Native/Plc/PlcSessionPort.cs", "GetPlcBlockGroupPath");
         Assert.Contains("return PlcObjectPath.Format(names);", source, StringComparison.Ordinal);
         string callbacks = SourceFamily.Read(Path.Combine(Repository.FindRoot(AppContext.BaseDirectory),
-            "src/Openness/Adapters/Native/Engineering/WorkerFamilyCallbacks.cs"));
+            "src/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs"));
         Assert.Contains("EngineeringBlockGroupPath = group => session.GetPlcBlockGroupPath((PlcBlockGroup)group);", callbacks, StringComparison.Ordinal);
     }
 }

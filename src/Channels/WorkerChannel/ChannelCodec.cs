@@ -16,7 +16,7 @@ namespace TiaMcp.WorkerChannel
         internal static bool ValidIdentity(string text) => TiaMcp.Shared.WorkerRequestIdentity.IsValid(text);
 
         internal static bool ValidMethod(string method, ChannelProfile profile) =>
-            profile == ChannelProfile.Studio ? !string.IsNullOrWhiteSpace(method) :
+            profile == ChannelProfile.Workbench ? !string.IsNullOrWhiteSpace(method) :
             profile == ChannelProfile.Engine ? (method.StartsWith("engine.", StringComparison.Ordinal) && method.Length > 7)
                 || (method.StartsWith("adapter.", StringComparison.Ordinal) && method.Length > 8) :
             method.StartsWith("adapter.", StringComparison.Ordinal) && method.Length > 8;
@@ -117,7 +117,7 @@ namespace TiaMcp.WorkerChannel
                 w.WriteStartObject("error"); w.WriteNumber("code", failure.Code); w.WriteString("message", failure.Message);
                 w.WriteStartObject("data"); w.WriteString("outcome", failure.Outcome.ToString());
                 Raw(w, "evidence", failure.EvidenceJson, ResponseLimit);
-                if (profile == ChannelProfile.Studio) Raw(w, "rpc", failure.RpcErrorJson ?? "null", ResponseLimit);
+                if (profile == ChannelProfile.Workbench) Raw(w, "rpc", failure.RpcErrorJson ?? "null", ResponseLimit);
                 w.WriteEndObject(); w.WriteEndObject();
             }
             if (elapsed != null) w.WriteNumber("workerElapsedMs", elapsed.ElapsedMilliseconds);
@@ -132,7 +132,7 @@ namespace TiaMcp.WorkerChannel
             int code = failure.GetProperty("code").GetInt32();
             if (code != -32602 && code != -32603) throw new IOException("Malformed worker error code.");
             var data = failure.GetProperty("data");
-            Fields(data, profile == ChannelProfile.Studio ? new[] { "outcome", "evidence", "rpc" } : new[] { "outcome", "evidence" });
+            Fields(data, profile == ChannelProfile.Workbench ? new[] { "outcome", "evidence", "rpc" } : new[] { "outcome", "evidence" });
             string outcome = Text(data, "outcome");
             if (outcome != "RejectedBeforeNative" && outcome != "ReadFailed" && outcome != "Unknown")
                 throw new IOException("Malformed worker failure classification.");
@@ -140,7 +140,7 @@ namespace TiaMcp.WorkerChannel
             if (evidence.ValueKind != JsonValueKind.Object && evidence.ValueKind != JsonValueKind.Null)
                 throw new IOException("Malformed worker failure evidence.");
             string? rpc = null;
-            if (profile == ChannelProfile.Studio)
+            if (profile == ChannelProfile.Workbench)
             {
                 var original = data.GetProperty("rpc");
                 Fields(original, "code", "message", "data");

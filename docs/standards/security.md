@@ -200,7 +200,7 @@
 - `TraceTagCauseLive` 的 `channel=plcsimAdvanced`、其他 PLCSIM Advanced 工具与 Unified Open Pipe 都没有 PLC 地址，不读取此列表。此限制不改变通道的认证、TLS、写入确认、审批或原生调用顺序。
 - `RunPlcCompanionTool mode=run` 运行的第三方工具自行选择主机，无法逐主机约束：它属于在线写入，即使关闭写入审批也必须经工作台人工批准（`WriteApprovalPolicy.AlwaysConfirmed`）；白名单文件存在时被拒绝（见风险表）。文件不存在时不检查其目标地址。
 - OPC UA 使用 Workstation.UaClient 3.2.3 的字符串 URL 构造入口；该入口保留请求的完整 URL，只从 discovery 回复复制安全与身份元数据。离线 UA TCP 协议夹具返回不同主机、端口和路径的 EndpointUrl，核对库入口及实际工具的两次 HEL 仍连接原地址，替代监听器没有收到连接；`OpcUaEndpointAuthorityTests` 守住此依赖行为。
-- 实现：`src/Openness/Adapters.Contracts/Online/OnlineTargetPolicy.cs`、`src/Core/Protocol/Settings/OnlineTargetSettings.cs`、`src/Host/ToolPipeline/WorkerToolInvoker.cs`、`src/Host/FoundationHost/FamilyToolContract.cs`。测试：`RuntimeOnlineTargetPolicyTests`、`RuntimeOnlineTargetAdmissionTests`；注入 S7、Web API、OPC UA 客户端工厂，拒绝路径不创建客户端或打开套接字。工作台编辑路径复用 SEC-14 的 `SafetySettingsService` 和 `SettingsView.Safety.cs`，不改变运行时准入规则。实机验收仍为 **NOT RUN**，见[真机台账](../reference/real-machine-ledger.md)。
+- 实现：`src/Openness/Adapters.Contracts/Online/OnlineTargetPolicy.cs`、`src/Core/Protocol/Settings/OnlineTargetSettings.cs`、`src/Host/Pipeline/WorkerToolInvoker.cs`、`src/Host/FoundationHost/FamilyToolContract.cs`。测试：`RuntimeOnlineTargetPolicyTests`、`RuntimeOnlineTargetAdmissionTests`；注入 S7、Web API、OPC UA 客户端工厂，拒绝路径不创建客户端或打开套接字。工作台编辑路径复用 SEC-14 的 `SafetySettingsService` 和 `SettingsView.Safety.cs`，不改变运行时准入规则。实机验收仍为 **NOT RUN**，见[真机台账](../reference/real-machine-ledger.md)。
 ### SEC-16 工作台凭据引用
 
 - 31 个指定凭据参数支持 `workbench:<名称>`。工作台在审批卡上以密码框收集请求列出的值。即使关闭写入审批，解析引用的每次调用（含读取）仍须人工确认。预览及审批预检派发空字符串并附警告。预检中的原生认证失败、可能由空密码引起的原生失败或引用字段校验失败会显示脱敏警告；显式禁止执行、无关参数及前置条件错误仍会拒绝调用。
@@ -213,7 +213,7 @@
 - 八版 `GetApprovalStatus` 为 L0/Diagnostics/READ 的宿主工具，不进入 Openness 通道，审批等待期间仍可读取。仅人工工作台可决定审批，此工具不接受审批或设置修改参数。
 - 状态板以宿主审批会话对象为弱引用键，记录当前 pending 和最近 16 个审批结果；仅保留请求 ID、工具、风险、风险动作、期限及开始/结束时间，不保留参数、工程路径或机密值。共享管线与 Foundation 直接审批写入同一状态板；其他会话不可见。普通审批关闭而直接执行的写入不保留为 recent，避免挤出人工决定；审批和在线计划路径在缺少活动会话时仍拒绝，只有此状态工具允许返回空状态板。
 - 返回普通审批开关、等待时间和在线写入计划有效期，另明确返回不能通过普通开关关闭的物理在线写入审批规则。白名单只返回格式化条目。
-- 实现：`src/Core/Shared/ApprovalStatusBoard.cs`、`src/Host/Pipeline/McpServer.Worker.cs`、`src/Host/ToolPipeline/ModelContextProtocol/Tools/McpServer.Approval.cs`、`src/Host/FoundationHost/FoundationV4Tool.cs`。设置编辑器：`src/Workbench/App/Services/SafetySettingsService.cs`、`src/Workbench/App/Pages/Settings/SettingsView.Safety.cs`。测试：`ApprovalStatusTests`、`SafetySettingsServiceTests`、`SafetySettingsViewTests`。
+- 实现：`src/Core/Shared/ApprovalStatusBoard.cs`、`src/Host/Pipeline/McpServer.Worker.cs`、`src/Host/Pipeline/ModelContextProtocol/Tools/McpServer.Approval.cs`、`src/Host/FoundationHost/FoundationV4Tool.cs`。设置编辑器：`src/Workbench/App/Services/SafetySettingsService.cs`、`src/Workbench/App/Pages/Settings/SettingsView.Safety.cs`。测试：`ApprovalStatusTests`、`SafetySettingsServiceTests`、`SafetySettingsViewTests`。
 
 ### SEC-18 AI 调用的输入文件只用本地路径
 

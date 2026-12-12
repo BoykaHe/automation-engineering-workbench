@@ -22,7 +22,7 @@ namespace TiaMcp.WorkerChannel
         public bool Poisoned => Volatile.Read(ref faulted) != 0;
 
         public ChannelServer(Stream input, Stream output, ChannelIdentity identity, Func<ChannelBinding> observe,
-            Func<ChannelRequest, ChannelResponse> dispatch, ChannelProfile profile = ChannelProfile.Foundation)
+            Func<ChannelRequest, ChannelResponse> dispatch, ChannelProfile profile = ChannelProfile.Worker)
         { this.input = input; this.output = output; this.identity = identity; this.observe = observe; this.dispatch = dispatch; this.profile = profile; }
 
         public void Run()
@@ -53,7 +53,7 @@ namespace TiaMcp.WorkerChannel
 
         public void Handle(byte[] bytes)
         {
-            var elapsed = profile == ChannelProfile.Studio ? null : Stopwatch.StartNew();
+            var elapsed = profile == ChannelProfile.Workbench ? null : Stopwatch.StartNew();
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) throw Fault(new IOException("Concurrent worker dispatch."));
             try
             {
@@ -62,7 +62,7 @@ namespace TiaMcp.WorkerChannel
                 using (var document = ChannelCodec.Parse(bytes, ChannelCodec.RequestLimit))
                 {
                     var root = document.RootElement;
-                    ChannelCodec.Fields(root, profile != ChannelProfile.Studio
+                    ChannelCodec.Fields(root, profile != ChannelProfile.Workbench
                         ? new[] { "jsonrpc", "id", "method", "params", "bindingEpoch", "requestId", "toolName", "unsettledRequests" }
                         : new[] { "jsonrpc", "id", "method", "params", "bindingEpoch" }); ChannelCodec.Version(root);
                     long id = ChannelCodec.Number(root, "id");
@@ -104,7 +104,7 @@ namespace TiaMcp.WorkerChannel
                             if (!active || lastId != id || owner != Thread.CurrentThread.ManagedThreadId || percent < 0 || percent > 100
                                     || ++progress > ChannelCodec.ProgressLimit)
                                 throw new IOException("Late, invalid or cross-thread worker progress.");
-                            if (payload != null && profile == ChannelProfile.Foundation) throw new IOException("Unexpected worker progress payload.");
+                            if (payload != null && profile == ChannelProfile.Worker) throw new IOException("Unexpected worker progress payload.");
                             Emit(ChannelCodec.Progress(id, progress, percent, payload));
                         }
                         catch (Exception ex) { throw Fault(ex); }
@@ -126,9 +126,9 @@ namespace TiaMcp.WorkerChannel
                     byte[] reply;
                     byte[] Reply(ChannelResponse value) => ChannelCodec.Reply(id, before.Epoch, after.Epoch, value, profile, elapsed);
                     try { reply = Reply(response); }
-                    catch (ChannelLimitException) when (profile != ChannelProfile.Studio && response.Spill != null) /* swallow(native-fallback): persist the complete result before emitting a bounded spill descriptor */
+                    catch (ChannelLimitException) when (profile != ChannelProfile.Workbench && response.Spill != null) /* swallow(native-fallback): persist the complete result before emitting a bounded spill descriptor */
                     { reply = Reply(ChannelResponse.Success(response.Spill())); }
-                    catch (ChannelLimitException) when (profile != ChannelProfile.Studio && response.OversizedResultJson != null) /* swallow(native-fallback): use the bounded worker refusal before emitting any response bytes */
+                    catch (ChannelLimitException) when (profile != ChannelProfile.Workbench && response.OversizedResultJson != null) /* swallow(native-fallback): use the bounded worker refusal before emitting any response bytes */
                     { reply = Reply(ChannelResponse.Success(response.OversizedResultJson)); }
                     Emit(reply);
                 }

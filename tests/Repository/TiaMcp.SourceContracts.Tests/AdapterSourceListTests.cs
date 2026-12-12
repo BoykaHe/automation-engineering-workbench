@@ -16,7 +16,7 @@ public sealed class AdapterSourceListTests : IDisposable
     public void Dispose() => scratch.Dispose();
     private string Add(string relative, string text)
     {
-        var path = Path.Combine(scratch.DirectoryPath, "src/Host/ToolPipeline", relative);
+        var path = Path.Combine(scratch.DirectoryPath, "src/Host/Pipeline", relative);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text, new UTF8Encoding(true));
         return path;
@@ -27,9 +27,9 @@ public sealed class AdapterSourceListTests : IDisposable
     public void MemberSurvivesMoveAndPreservesUtf8()
     {
         var before = Sources().Member("Read", signature: "string text");
-        var moved = Path.Combine(scratch.DirectoryPath, "src/Host/ToolPipeline/ModelContextProtocol/Tools/Renamed.cs");
+        var moved = Path.Combine(scratch.DirectoryPath, "src/Host/Pipeline/ModelContextProtocol/Tools/Renamed.cs");
         Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
-        File.Move(Path.Combine(scratch.DirectoryPath, "src/Host/ToolPipeline/Original.cs"), moved);
+        File.Move(Path.Combine(scratch.DirectoryPath, "src/Host/Pipeline/Original.cs"), moved);
         Assert.Equal(before, Sources().Member("Read", signature: "string text"));
         Assert.EndsWith("return text;\n    }", before);
         Add("Utf8.cs", "class Utf8 { public string Label() => \"中文\"; }");
@@ -108,7 +108,8 @@ public sealed class AdapterSourceListTests : IDisposable
     {
         var root = Repository.FindRoot(AppContext.BaseDirectory);
         var listed = AdapterSourceList.ListedRoots.ToArray();
-        Assert.Equal(6, listed.Length);
+        // ARCH-TAIL-2b: the former src/Host/ToolPipeline root is now the pipeline root src/Host/Pipeline (one root fewer).
+        Assert.Equal(5, listed.Length);
         Assert.Empty(listed.Where(path => !Directory.Exists(Path.Combine(root, path)) && !File.Exists(Path.Combine(root, path))));
         Assert.All(listed.Where(path => !path.EndsWith(".cs", StringComparison.Ordinal)),
             path => Assert.True(Directory.Exists(Path.Combine(root, path)), path));

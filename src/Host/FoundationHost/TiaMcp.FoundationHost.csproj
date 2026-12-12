@@ -23,7 +23,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../ToolPipeline/TiaMcp.ToolPipeline.csproj" />
+    <ProjectReference Include="../TiaMcp.ToolPipeline.csproj" />
     <ProjectReference Include="../../Core/Logic/TiaMcp.Logic.csproj" GlobalPropertiesToRemove="BaseIntermediateOutputPath;MSBuildProjectExtensionsPath" />
   </ItemGroup>
   <ItemGroup>

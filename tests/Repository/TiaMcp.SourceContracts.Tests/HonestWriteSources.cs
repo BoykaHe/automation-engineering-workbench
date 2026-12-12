@@ -177,7 +177,7 @@ public sealed class HonestWriteSources
         Assert.Contains("if (requiresProject && HardwareProjectMissing()) { meta[\"mayHaveChanged\"] = false;", boundary, StringComparison.Ordinal);
         Assert.Contains("meta[\"mayHaveChanged\"] = false; return action(meta);", boundary, StringComparison.Ordinal);
         Assert.Contains("meta[\"mayHaveChanged\"] = false; reply.Message = action(meta);", boundary, StringComparison.Ordinal);
-        string callbacks = Read("src/Openness/Adapters/Native/Engineering/WorkerFamilyCallbacks.cs");
+        string callbacks = Read("src/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs");
         Assert.Contains("EngineeringStep = (tool, action) => domains.Steps.RunHmiStepCore(tool, action, true);", callbacks, StringComparison.Ordinal);
         Assert.Contains("EngineeringCredentialRules.TryRecordRefusal(error, meta)", Read("src/Openness/Adapters/Native/Hmi/HmiEngineeringSteps.cs"),
             StringComparison.Ordinal);

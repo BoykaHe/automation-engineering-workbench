@@ -282,7 +282,7 @@ public sealed class PackageMapTests
         using var tree = new StaticTree();
         tree.Write(PackageMap.MapPath, Map(("content/templates/", "templates/")));
         foreach (var path in new[] { "src/Openness/Adapters/Native/Plc/PlcBlockPrimitives.cs", "src/Openness/Adapters.Contracts/Releases/OpennessApi.cs",
-                     "src/Openness/PlcWorker/Program.cs", "src/Host/FoundationHost/Program.cs", "src/Host/ToolPipeline/SharedToolCatalog.cs" })
+                     "src/Openness/PlcWorker/Program.cs", "src/Host/FoundationHost/Program.cs", "src/Host/Pipeline/SharedToolCatalog.cs" })
             tree.Write(path, "fixture");
         var archived = tree.Write("docs/archive/development/old.md", "fixture");
         var developer = tree.Write("docs/standards/x.md", "fixture");

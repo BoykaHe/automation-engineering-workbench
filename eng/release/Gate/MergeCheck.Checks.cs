@@ -68,7 +68,7 @@ internal static partial class MergeCheck
         string? transportFallback)
     {
         bool transport = plan.Wide || changes.Any(path =>
-            new[] { "src/Host/FoundationHost", "src/Host/ToolPipeline", "src/Channels/WorkerChannel", "src/Openness/PlcWorker", "src/Core/Shared", "src/Host",
+            new[] { "src/Host/FoundationHost", "src/Host/Pipeline", "src/Channels/WorkerChannel", "src/Openness/PlcWorker", "src/Core/Shared", "src/Host",
                 "eng/msbuild",
                 "src/Openness/Adapters/Diagnostics", "src/Openness/Adapters/Session",
                     "tests/TestFixtures/TiaMcp.WorkerChannel.TransportFixture" }.Any(dir => Under(path, dir))
@@ -79,7 +79,7 @@ internal static partial class MergeCheck
                 or "src/Openness/Adapters/Native/Session/SessionProcessIdentity.cs");
         bool worker = WorkerChange(plan.Wide, changes);
         bool approval = all || changes.Any(path =>
-            new[] { "src/Host/FoundationHost", "src/Host/ToolPipeline", "src/Channels/WorkerChannel", "src/Openness/PlcWorker", "src/Openness/Adapters",
+            new[] { "src/Host/FoundationHost", "src/Host/Pipeline", "src/Channels/WorkerChannel", "src/Openness/PlcWorker", "src/Openness/Adapters",
                 "src/Openness/Adapters.Contracts", "src/Core/Shared", "src/Host", "eng/msbuild" }.Any(dir => Under(path, dir))
             || CoreInput(path)
             || FormerSharedSources.Contains(path)
@@ -157,7 +157,7 @@ internal static partial class MergeCheck
 
     // Worker inputs select the worker checks and the adapter-diagnostics and harness suites (both read the eight-release table).
     internal static bool WorkerChange(bool wide, string[] changes) => wide || changes.Any(path =>
-        new[] { "src/Openness/PlcWorker", "src/Channels/WorkerChannel", "src/Openness/Adapters", "src/Openness/Adapters.Contracts", "src/Host/ToolPipeline",
+        new[] { "src/Openness/PlcWorker", "src/Channels/WorkerChannel", "src/Openness/Adapters", "src/Openness/Adapters.Contracts", "src/Host/Pipeline",
             "src/Host/FoundationHost",
             "src/Core/Shared", "src/Host", "eng/msbuild", "content/reference/tool-catalog", "content/reference/tool-examples",
                 "eng/native-call-weaver",

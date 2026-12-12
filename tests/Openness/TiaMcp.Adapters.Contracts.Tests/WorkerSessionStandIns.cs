@@ -106,7 +106,7 @@ namespace TiaMcp.Adapters {
             public void RequireBound() { }
             public bool PortalLost => false;
         }
-        // P8-81c stand-ins for PortalSessionGuards.cs (Siemens-typed, not linked here).
+        // P8-81c stand-ins for AdapterRoot.PortalSession.cs (Siemens-typed, not linked here).
         private bool workerStartedPortal;
         public bool WorkerStartedPortal { get => workerStartedPortal; set => workerStartedPortal = value; }
         internal void ObservePortal(Siemens.Engineering.TiaPortal connection) { }

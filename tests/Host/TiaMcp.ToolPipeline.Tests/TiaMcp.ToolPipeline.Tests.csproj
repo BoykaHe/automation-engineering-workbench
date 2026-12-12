@@ -15,7 +15,7 @@
     <ProjectReference Include="../../../src/Host/FoundationHost/TiaMcp.FoundationHost.csproj" />
     <Compile Include="../../../src/Openness/PlcWorker/WorkerProjectScaffold.cs" Link="WorkerProjectScaffold.cs" />
     <Compile Include="../../Openness/TiaMcp.Adapters.Contracts.Tests/ScaffoldWorkerFake.cs" Link="ScaffoldWorkerFake.cs" />
-    <ProjectReference Include="../../../src/Host/ToolPipeline/TiaMcp.ToolPipeline.csproj" />
+    <ProjectReference Include="../../../src/Host/TiaMcp.ToolPipeline.csproj" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcWatchPolicy.cs" Link="PlcWatchPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hardware/HardwarePath.cs" Link="HardwarePath.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Libraries/LibraryPolicy.cs" Link="LibraryPolicy.cs" />

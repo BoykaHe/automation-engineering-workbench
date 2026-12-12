@@ -49,7 +49,7 @@
                       GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;DefineConstants" />
     <ProjectReference Include="../../TestFixtures/TiaMcp.PlcWorker.FaultFixture/TiaMcp.PlcWorker.FaultFixture.csproj" ReferenceOutputAssembly="false" AdditionalProperties="TiaMcpPlcWorkerSdkFixture=true" />
     <ProjectReference Include="../../../src/Host/FoundationHost/TiaMcp.FoundationHost.csproj" GlobalPropertiesToRemove="DefineConstants" />
-    <ProjectReference Include="../../../src/Host/ToolPipeline/TiaMcp.ToolPipeline.csproj" GlobalPropertiesToRemove="DefineConstants" />
+    <ProjectReference Include="../../../src/Host/TiaMcp.ToolPipeline.csproj" GlobalPropertiesToRemove="DefineConstants" />
     <ProjectReference Include="../../TestFixtures/TiaMcp.Offline.Fixtures/TiaMcp.Offline.Fixtures.csproj" Aliases="offlinefixture" />
     <Compile Include="../../TestFixtures/TiaMcp.Offline.Fixtures/BehaviorParityCases.cs" Link="BehaviorParityCases.cs" />
   </ItemGroup>

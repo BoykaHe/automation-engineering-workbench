@@ -59,9 +59,9 @@ internal static class CatalogGenerator
                 .SetEquals(Strings(Read(root, "manifest/history/contracts-v3/baseline/21.json")["liteTools"])), "Frozen engine lite rosters differ");
         Require(Source(root, "src/Core/Logic/ModelContextProtocol/ToolUsageCatalog.cs").Contains("JsonObject Examples(", StringComparison.Ordinal)
                 && Source(root, "src/Core/Logic/ModelContextProtocol/ToolRecipes.cs").Contains("ToolUsageCatalog.Sequences(", StringComparison.Ordinal)
-                && Source(root, "src/Host/ToolPipeline/ModelContextProtocol/Tools/ToolUsageTools.cs").Contains("ToolUsageCatalog.Examples(",
+                && Source(root, "src/Host/Pipeline/ModelContextProtocol/Tools/ToolUsageTools.cs").Contains("ToolUsageCatalog.Examples(",
                     StringComparison.Ordinal)
-                && Source(root, "src/Host/ToolPipeline/ModelContextProtocol/Tools/ToolUsageTools.cs").Contains("exampleId", StringComparison.Ordinal),
+                && Source(root, "src/Host/Pipeline/ModelContextProtocol/Tools/ToolUsageTools.cs").Contains("exampleId", StringComparison.Ordinal),
                 "Guide merge proof differs");
         var calls = Read(root, "content/reference/tool-examples/calls.json")["profiles"]!; var sourceExamples =
             Read(root, "content/reference/tool-catalog/EngineSourceExamples.json");

@@ -22,7 +22,7 @@ public sealed class BridgeChannelTests
             retained = request.ReportProgress;
             request.ReportProgress(50, "{\"operation\":\"导出\",\"current\":1,\"total\":2,\"message\":\"块\"}");
             return ChannelResponse.Error(new ChannelFailureException("故障", -32603, ChannelOutcome.ReadFailed, rpcErrorJson: rpc));
-        }, ChannelProfile.Studio);
+        }, ChannelProfile.Workbench);
         server.WriteHello();
         server.Handle(Encoding.UTF8.GetBytes("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tag.list\",\"params\":{},\"bindingEpoch\":0}"));
         var frames = Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(JObject.Parse).ToArray();

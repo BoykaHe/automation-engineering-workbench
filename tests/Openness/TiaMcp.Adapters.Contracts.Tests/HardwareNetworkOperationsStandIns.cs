@@ -8,7 +8,7 @@ namespace TiaMcp.Adapters
     // Stand-in port shims of the hardware network facade (ARCH-4D-4 moved HardwareNetwork.cs, .MappingRules.cs, .TransferAreas.cs,
     // HardwareNetworkLegacy.cs, .Connect.cs, .Probes.cs, .Read.cs and HardwareNetworkPrimitives.cs into HardwareNetworkOperations;
     // this project links all of them except HardwareNetworkLegacy.cs and .Probes.cs). The shims answer from the engine stand-in as
-    // before. The two host callbacks that the linked WorkerFamilyCallbacks.cs sets and ConnectHardwareNodes moved here from the
+    // before. The two host callbacks that the linked AdapterRoot.WorkerFamilyCallbacks.cs sets and ConnectHardwareNodes moved here from the
     // engine stand-in (class header rename).
     public sealed partial class HardwareNetworkOperations
     {

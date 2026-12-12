@@ -89,8 +89,8 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcCrossReferencePolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcFoundationPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcGroupOperations.cs" />
-    <Compile Include="../../../src/Host/ToolPipeline/Siemens/ProjectSecurityLogic.cs" />
-    <Compile Include="../../../src/Host/ToolPipeline/Siemens/SecurityDeepLogic.cs" />
+    <Compile Include="../../../src/Host/Pipeline/Siemens/ProjectSecurityLogic.cs" />
+    <Compile Include="../../../src/Host/Pipeline/Siemens/SecurityDeepLogic.cs" />
     <Compile Include="../../../src/Core/Logic/Siemens/StartdriveLogic.cs" />
     <Compile Include="../../../src/Channels/OnlineChannels/Simulation/PlcSimAdvancedChannel.cs" />
     <Compile Include="../../../src/Channels/OnlineChannels/Simulation/PlcSimAdvancedAdapter.cs" />

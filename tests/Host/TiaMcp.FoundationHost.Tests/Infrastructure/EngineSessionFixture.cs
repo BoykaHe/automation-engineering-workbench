@@ -213,7 +213,7 @@ internal static class EngineSessionFixture
                     ?["outcome"] == "unknown";
             lease?.CompleteRequest(uncertain);
             return response;
-        }, ChannelProfile.Foundation);
+        }, ChannelProfile.Worker);
         try { server.Run(); }
         finally
         {

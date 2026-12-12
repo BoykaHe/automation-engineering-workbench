@@ -897,7 +897,7 @@ public sealed partial class MergeCheckTests
 
     [Theory]
     [InlineData("src/Host/FoundationHost/StdioFrameTransport.cs")]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs")]
     [InlineData("src/Channels/WorkerChannel/Channel.cs")]
     [InlineData("src/Openness/PlcWorker/Program.cs")]
     [InlineData("src/Core/Shared/ProgressHeartbeat.cs")]
@@ -907,7 +907,7 @@ public sealed partial class MergeCheckTests
     [InlineData("eng/scripts/checks/Test-ResourceDiscovery.py")]
     [InlineData("eng/scripts/checks/Test-StdioFraming.py")]
     [InlineData("src/Openness/Adapters/Diagnostics/NativeCallDiagnostics.cs")]
-    [InlineData("src/Openness/Adapters/Session/WorkerSessionCallbacks.cs")]
+    [InlineData("src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs")]
     [InlineData("src/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs")]
     [InlineData("src/Openness/Adapters/Native/Session/SessionProcessIdentity.cs")]
     public void TransportInputsSelectTheRealStdioFramingJob(string path)
@@ -988,13 +988,13 @@ public sealed partial class MergeCheckTests
     [InlineData("src/Openness/Adapters/Policy/PlcLifecyclePolicy.cs", true, true, false)]
     [InlineData("src/Openness/Adapters/build/Adapter.Common.props", true, true, false)]
     [InlineData("src/Openness/Adapters/Diagnostics/NativeCallDiagnostics.cs", true, true, true)]
-    [InlineData("src/Openness/Adapters/Session/WorkerSessionCallbacks.cs", true, true, true)]
+    [InlineData("src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs", true, true, true)]
     [InlineData("src/Openness/Adapters.Contracts/Releases/OpennessApi.cs", true, false, false)]
     [InlineData("src/Openness/PlcWorker/Program.cs", true, false, true)]
     [InlineData("src/Openness/PlcWorker/Directory.Build.props", true, false, true)]
     [InlineData("src/Host/FoundationHost/FoundationTools.cs", false, false, true)]
     [InlineData("src/Host/FoundationHost/StdioFrameTransport.cs", false, false, true)]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", false, false, true)]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", false, false, true)]
     [InlineData("src/Host/Pipeline/McpServer.Worker.cs", false, false, true)]
     [InlineData("src/Host/Tools/Plc/PlcOfflineTools.cs", false, false, true)]
     public void OpennessAndHostFoldersSelectWhatTheirFormerFoldersSelected(string path, bool adapterInputs, bool nativeDiagnostics, bool transport)

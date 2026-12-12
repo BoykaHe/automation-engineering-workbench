@@ -218,11 +218,11 @@ The foundation-api and adapter-contracts minimums remain unchanged.
 
 ### Step D move inventory
 
-Paths are relative to `TiaMcp.Adapters/`; original basenames are unchanged.
+Paths are relative to `TiaMcp.Adapters/`; original basenames are unchanged, except the `AdapterRoot` partials that ARCH-TAIL-1k renamed to `AdapterRoot.<responsibility>.cs`.
 
 | Source | Destination |
 |---|---|
-| `BindingSnapshotAdapter.cs` | [Native/Session/BindingSnapshotAdapter.cs](../Adapters/Native/Session/BindingSnapshotAdapter.cs) |
+| `BindingSnapshotAdapter.cs` | [Native/Session/AdapterRoot.BindingSnapshot.cs](../Adapters/Native/Session/AdapterRoot.BindingSnapshot.cs) |
 | `BindingSnapshotContract.cs` | [Native/Session/BindingSnapshotContract.cs](../Adapters/Native/Session/BindingSnapshotContract.cs) |
 | `BindingSnapshotProcessSource.cs` | [Native/Session/BindingSnapshotProcessSource.cs](../Adapters/Native/Session/BindingSnapshotProcessSource.cs) |
 | `MutationIdentityPolicy.cs` | [Native/Session/MutationIdentityPolicy.cs](../Adapters/Native/Session/MutationIdentityPolicy.cs) |
@@ -260,7 +260,7 @@ Paths are relative to `TiaMcp.Adapters/`; original basenames are unchanged.
 | `PlcOfflinePolicy.cs` | [Native/Plc/PlcOfflinePolicy.cs](../Adapters/Native/Plc/PlcOfflinePolicy.cs) |
 | `PlcReadContracts.cs` | [Native/Plc/PlcReadContracts.cs](../Adapters/Native/Plc/PlcNativeReadContracts.cs) |
 | `PlcReadPathPolicy.cs` | [Native/Plc/PlcReadPathPolicy.cs](../Adapters/Native/Plc/PlcReadPathPolicy.cs) |
-| `PlcRuntimeQueries.cs` | [Native/Session/PlcRuntimeQueries.cs](../Adapters/Native/Session/PlcRuntimeQueries.cs) |
+| `PlcRuntimeQueries.cs` | [Native/Session/AdapterRoot.RuntimeQueries.cs](../Adapters/Native/Session/AdapterRoot.RuntimeQueries.cs) |
 | `PlcRuntimeQueryPolicy.cs` | [Policy/PlcRuntimeQueryPolicy.cs](../Adapters/Policy/PlcRuntimeQueryPolicy.cs) |
 | `PlcSoftwareRead.cs` | [Native/Plc/PlcSoftwareRead.cs](../Adapters/Native/Plc/PlcNativeSoftwareRead.cs) |
 | `PlcSoftwareReadPolicy.cs` | [Policy/PlcSoftwareReadPolicy.cs](../Adapters/Policy/PlcSoftwareReadPolicy.cs) |

@@ -13,7 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../../src/Core/Shared/InvocationJournal.cs" Link="Journal/InvocationJournal.Shared.cs" />
-    <Compile Include="../../../src/Host/ToolPipeline/ModelContextProtocol/InvocationJournal.cs" Link="Journal/InvocationJournal.cs" />
+    <Compile Include="../../../src/Host/Pipeline/ModelContextProtocol/InvocationJournal.cs" Link="Journal/InvocationJournal.cs" />
     <Compile Include="../../../src/Core/Logic/ModelContextProtocol/PortalFailureClassifier.cs" Link="Journal/PortalFailureClassifier.cs" />
     <Compile Include="../../../src/Core/Shared/ProcessLossPolicy.cs" Link="Shared/ProcessLossPolicy.cs" />
   </ItemGroup>

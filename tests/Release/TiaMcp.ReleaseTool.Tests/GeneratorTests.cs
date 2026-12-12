@@ -757,7 +757,7 @@ public sealed class GeneratorTests
             "src/Core/Logic/Siemens/ToolVersionPolicy.cs", "src/Core/Logic/ModelContextProtocol/ToolMetadata.Classifications.cs",
                 "src/Host/Tools/Plc/PlcOfflineTools.cs",
             "src/Host/Tools/Plc/OfflineAnalysisTools.LibraryCompare.cs",
-            "src/Host/ToolPipeline/SharedToolCatalog.cs", "content/reference/tool-catalog/*.json", "manifest/history/contracts-v3/baseline/*.json"))
+            "src/Host/Pipeline/SharedToolCatalog.cs", "content/reference/tool-catalog/*.json", "manifest/history/contracts-v3/baseline/*.json"))
             tree.Copy(file);
 
         const string manifestPath = "manifest/tools-list.json";

@@ -23,9 +23,9 @@ public sealed class HistoricalNamespaceSources
         ["src/Openness/Adapters/Diagnostics/NativeCallDiagnostics.Journal.cs"] =
             ("TiaMcpServer.ModelContextProtocol", ["NativeCallDiagnostics"], "D-B0 weaver constant"),
         ["src/Core/Shared/InvocationJournal.cs"] = ("TiaMcpServer.ModelContextProtocol", ["InvocationJournal"], "D-B0 weaver constant"),
-        ["src/Host/ToolPipeline/ModelContextProtocol/InvocationJournal.cs"] =
+        ["src/Host/Pipeline/ModelContextProtocol/InvocationJournal.cs"] =
             ("TiaMcpServer.ModelContextProtocol", ["InvocationJournal"], "D-B0 weaver constant"),
-        ["src/Host/ToolPipeline/ModelContextProtocol/Tools/McpServer.SerializedCalls.cs"] =
+        ["src/Host/Pipeline/ModelContextProtocol/Tools/McpServer.SerializedCalls.cs"] =
             ("TiaMcpServer.ModelContextProtocol", ["InvocationJournal"], "D-B0 weaver constant (the InvocationJournal part has its own block)"),
         ["src/Openness/Adapters.Contracts/Legacy/PortalException.cs"] =
             ("TiaMcpServer.Siemens", ["PortalException"], "D-B1: the full name is MCP error text (response-bytes-v20/v21.txt)"),
@@ -192,7 +192,7 @@ public sealed class HistoricalNamespaceSources
         ["EngineWorker"] = (["src/Core/Logic/CliOptions.cs", "src/Core/Logic/CliOptions.Parse.cs"],
             "CliOptions.EngineWorker is the parsed `--engine-worker` flag; the member keeps the spelling of the CLI option it carries"),
         ["EngineServices"] = (["src/Host/Pipeline/McpServer.Batch.cs", "src/Host/Pipeline/McpServer.Maintenance.cs", "src/Host/Pipeline/ToolDispatchLanes.cs",
-                "src/Host/ToolPipeline/ModelContextProtocol/Tools/McpServer.SerializedCalls.cs"],
+                "src/Host/Pipeline/ModelContextProtocol/Tools/McpServer.SerializedCalls.cs"],
             "the frozen offlinefixture oracle (tests/TestFixtures/TiaMcp.Offline.Fixtures/Oracle/EngineServices.cs, oracle-sources.json) declares it; "
             + "the product build compiles these uses out (#if !TOOL_PIPELINE_HOST)"),
         ["EngineRouter"] = (["src/Host/Pipeline/McpServer.ToolBridge.cs"],
@@ -348,12 +348,12 @@ public sealed class HistoricalNamespaceSources
     }
 
     [Theory]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", "ToolHostPipeline")]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", "HostConfiguration")]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", "HostSessionContext")]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", "IHostWorker")]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", "IHostWorkerProgress")]
-    [InlineData("src/Host/ToolPipeline/ToolHostPipeline.cs", "HostWorkerReply")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", "ToolHostPipeline")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", "HostConfiguration")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", "HostSessionContext")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", "IHostWorker")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", "IHostWorkerProgress")]
+    [InlineData("src/Host/Pipeline/ToolHostPipeline.cs", "HostWorkerReply")]
     [InlineData("src/Host/FoundationHost/FamilyToolContract.cs", "FamilyToolContract")]
     [InlineData("src/Host/FoundationHost/FamilyToolContract.cs", "FamilyServices")]
     [InlineData("src/Host/Pipeline/FamilyToolDeclarations.cs", "FamilyToolDeclarations")]

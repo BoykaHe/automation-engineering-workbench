@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using TiaMcp.Shared;
+using TiaMcp.Logic.Generation.Ordering;
 
 namespace TiaMcp.FoundationHost;
 

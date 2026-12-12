@@ -27,7 +27,7 @@ namespace TiaMcp.WorkerChannel
         public bool Poisoned { get { lock (gate) return poisoned; } }
         public bool CanDisconnect { get { lock (gate) return verified && !poisoned && !disposed && pending == null; } }
         public bool CanCallIndependentRuntime {
-            get { lock (gate) return profile != ChannelProfile.Studio && verified && !poisoned && !disposed && pending == null; } }
+            get { lock (gate) return profile != ChannelProfile.Workbench && verified && !poisoned && !disposed && pending == null; } }
         public bool InFlight { get { lock (gate) return pending?.Dispatched == true && !pending.Replied; } }
         public bool CallRunning { get { lock (gate) return pending?.Running == true; } }
 
@@ -38,7 +38,7 @@ namespace TiaMcp.WorkerChannel
         public void Invalidate(Exception cause) { Poison(cause); }
 
         public ChannelClient(Stream workerOutput, Stream workerInput, ChannelIdentity expected,
-            ChannelProfile profile = ChannelProfile.Foundation, Action<string>? progress = null)
+            ChannelProfile profile = ChannelProfile.Worker, Action<string>? progress = null)
         {
             input = workerOutput; output = workerInput; identity = expected;
             this.profile = profile; this.progress = progress;
@@ -77,12 +77,12 @@ namespace TiaMcp.WorkerChannel
                     "{\"exceptionType\":\"AdapterPreconditionException\",\"condition\":\"worker-call-running\"}");
                 if (!verified) throw Poison(new IOException("Worker hello has not been verified."));
                 if (pending != null) throw Poison(new IOException("Concurrent worker call; session stopped."));
-                if (!ChannelCodec.ValidMethod(method, profile)) throw new ArgumentException(profile == ChannelProfile.Foundation
+                if (!ChannelCodec.ValidMethod(method, profile)) throw new ArgumentException(profile == ChannelProfile.Worker
                     ? "Worker method must use adapter.<operation>." : profile == ChannelProfile.Engine ? "Worker method must use engine.<operation>."
                         : "Invalid Studio method.");
-                if (correlationId != null && (profile == ChannelProfile.Studio || !ChannelCodec.ValidIdentity(correlationId)))
+                if (correlationId != null && (profile == ChannelProfile.Workbench || !ChannelCodec.ValidIdentity(correlationId)))
                     throw new ArgumentException("Correlation is a bounded worker request identity.");
-                if (toolName != null && (correlationId == null || profile == ChannelProfile.Studio || !ChannelCodec.ValidIdentity(toolName)))
+                if (toolName != null && (correlationId == null || profile == ChannelProfile.Workbench || !ChannelCodec.ValidIdentity(toolName)))
                     throw new ArgumentException("Tool name requires a bounded worker request identity.");
                 try { bytes = ChannelCodec.Request(checked(sequence + 1), method, argumentsJson, epoch, correlationId, toolName,
                     UnsettledRequests?.Invoke()); }
@@ -102,12 +102,12 @@ namespace TiaMcp.WorkerChannel
                 var response = await Bounded(exchange, timeout, token, firstAttach).ConfigureAwait(false);
                 lock (gate)
                 {
-                    if (profile == ChannelProfile.Studio || response.Failure?.Outcome != ChannelOutcome.Unknown) RequireUsable(method);
+                    if (profile == ChannelProfile.Workbench || response.Failure?.Outcome != ChannelOutcome.Unknown) RequireUsable(method);
                 }
                 if (response.Failure != null) throw response.Failure;
                 return response.ResultJson;
             }
-            catch (TimeoutException error) when (drainOnTimeout && profile == ChannelProfile.Foundation && BeginDrain(call))
+            catch (TimeoutException error) when (drainOnTimeout && profile == ChannelProfile.Worker && BeginDrain(call))
             {
                 draining = true;
                 throw new ChannelCallRunningException(Reply(exchange, call), error.Message.Replace("Worker timed out; native outcome is unknown.",
@@ -192,7 +192,7 @@ namespace TiaMcp.WorkerChannel
                                     ChannelCodec.Version(root);
                                     ChannelCodec.Fields(root, "jsonrpc", "method", "params");
                                     var notification = root.GetProperty("params");
-                                    ChannelCodec.Fields(notification, profile != ChannelProfile.Foundation
+                                    ChannelCodec.Fields(notification, profile != ChannelProfile.Worker
                                         ? new[] { "requestId", "sequence", "percent", "payload" } : new[] { "requestId", "sequence", "percent" });
                                     if (ChannelCodec.Number(notification, "requestId") != pending.Id
                                         || ChannelCodec.Number(notification, "sequence") != pending.Progress + 1
@@ -215,7 +215,7 @@ namespace TiaMcp.WorkerChannel
                             else
                             {
                                 ChannelCodec.Version(root);
-                                ChannelCodec.Fields(root, profile == ChannelProfile.Studio
+                                ChannelCodec.Fields(root, profile == ChannelProfile.Workbench
                                     ? new[] { "jsonrpc", "id", "bindingEpochBefore", "bindingEpochAfter", "result", "error" }
                                     : new[] { "jsonrpc", "id", "bindingEpochBefore", "bindingEpochAfter", "result", "error", "workerElapsedMs" });
                                 if (pending == null || pending.Replied || ChannelCodec.Number(root, "id") != pending.Id)
@@ -237,7 +237,7 @@ namespace TiaMcp.WorkerChannel
                                 pending.Replied = true;
                                 epoch = after;
                                 pending.Completion.TrySetResult(response);
-                                if (profile != ChannelProfile.Studio && response.Failure?.Outcome == ChannelOutcome.Unknown)
+                                if (profile != ChannelProfile.Workbench && response.Failure?.Outcome == ChannelOutcome.Unknown)
                                 {
                                     unknown = true;
                                     lastFault ??= new IOException("Worker reported an unknown native outcome.");
