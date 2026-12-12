@@ -33,13 +33,22 @@ internal static class DomainShapeProgram
             string path = Path.Combine(directory, name.Name + ".dll");
             if (File.Exists(path)) return LoadFromAssemblyPath(path);
 
-            // Only the installed shared frameworks may supply a missing dependency.
-            var framework = Default.LoadFromAssemblyName(name);
-            var sharedRoot = Directory.GetParent(Path.GetDirectoryName(typeof(object).Assembly.Location)!)!.Parent!.FullName;
-            if (!framework.Location.StartsWith(sharedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new FileNotFoundException("Missing bundle dependency: " + path, path);
-            return framework;
+            // Only the shared frameworks this process runs on may supply a missing dependency, as for the bundle's own host.
+            // The helper's app-local package copies win the default context when they are newer than the installed
+            // framework, so the framework file is located directly and loaded here; the whole framework set then
+            // binds inside this context (only CoreLib stays shared, as the runtime requires).
+            string? framework = FrameworkDirectories.Select(folder => Path.Combine(folder, name.Name + ".dll")).FirstOrDefault(File.Exists);
+            if (framework == null) throw new FileNotFoundException("Missing bundle dependency: " + path, path);
+            return LoadFromAssemblyPath(framework);
         }
+
+        private static readonly string SharedRoot = Directory.GetParent(Path.GetDirectoryName(typeof(object).Assembly.Location)!)!.Parent!.FullName;
+
+        // The host lists the app's deps file and one per resolved shared framework (Microsoft.NETCore.App, Microsoft.AspNetCore.App).
+        private static readonly string[] FrameworkDirectories = (AppContext.GetData("APP_CONTEXT_DEPS_FILES") as string
+                ?? throw new InvalidOperationException("The host did not set APP_CONTEXT_DEPS_FILES; the shared framework folders are unknown."))
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(file => Path.GetDirectoryName(Path.GetFullPath(file))!)
+            .Where(folder => folder.StartsWith(SharedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 
     private static int Run(string[] args)
