@@ -581,6 +581,8 @@ public sealed class McpPanelTests(WpfContext wpf)
             if (bound)
             {
                 Assert.Contains(host.Calls, call => call.Name == "ListVersionControlWorkspaces");
+                // The command's own load and the shared-state notice of the same binding read the workspaces once.
+                Assert.Equal(1, host.Calls.Count(call => call.Name == "ListVersionControlWorkspaces"));
                 Assert.DoesNotContain(host.Calls, call => call.Name == "GetVersionControlStatus");
             }
             else Assert.DoesNotContain(host.Calls, call => call.Name.Contains("VersionControl"));

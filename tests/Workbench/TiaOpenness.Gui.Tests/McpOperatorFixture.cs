@@ -43,6 +43,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal string? ReturnedKey;
     internal int ExecutedWrites;
     internal IMcpServer? Server;
+    private readonly List<IMcpServer> servers = [];
     internal FakeOwnedHost? Owner;
     internal ProcessStartInfo? Start;
     internal McpOperatorFixture(string release = "19")
@@ -72,8 +73,15 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             catch (IOException) when (attempt < 100) { Thread.Sleep(10); }
         }
     }
-    internal McpSessionClient Client(FakeOwnedHost? owner = null, HostLifecycleTiming? timing = null) => new(RepositoryRoot, Root, Connect, start =>
-    { Start = start; return Owner = owner ?? new FakeOwnedHost(Host.Pid); }, timing);
+    internal McpSessionClient Client(FakeOwnedHost? owner = null, HostLifecycleTiming? timing = null)
+    {
+        var created = new McpSessionClient(RepositoryRoot, Root, Connect, start =>
+        { Start = start; return Owner = owner ?? new FakeOwnedHost(Host.Pid); }, timing);
+        lock (clients) clients.Add(created);
+        return created;
+    }
+    // Every client handed out; a binding notice is awaited in each one attached to this session before the call replies.
+    private readonly List<McpSessionClient> clients = [];
     private Task<Stream> Connect(OperatorHost host, CancellationToken token)
     {
         var left = new Pipe(); var right = new Pipe();
@@ -108,7 +116,9 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 await using var server = McpServerFactory.Create(new StreamServerTransport(stream, stream, "fixture"), new McpServerOptions {
                     ServerInfo = new() { Name = "operator fixture", Version = "1" }, Capabilities = new() { Tools = new() { ToolCollection = tools } } });
                 Server = server;
-                await server.RunAsync(stopping.Token);
+                lock (servers) servers.Add(server);
+                try { await server.RunAsync(stopping.Token); }
+                finally { lock (servers) servers.Remove(server); }
             }
             catch (Exception error) when (error is IOException or OperationCanceledException or ObjectDisposedException)
             { System.Diagnostics.Trace.TraceInformation("Fixture connection ended: {0}", error.GetType().Name); }
@@ -118,8 +128,52 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     {
         change(state); state["revision"] = (long)state["revision"]! + 1; Publish();
         if (Server != null) await Server.SendNotificationAsync(OperatorProtocol.SessionStateNotification, state.DeepClone(), cancellationToken: stopping.Token);
+        // Every attached client hears the notice, not only the last connection.
+        IMcpServer[] others; lock (servers) others = servers.Where(server => server != Server).ToArray();
+        foreach (var other in others)
+        {
+            // A connection that closed meanwhile must not fail the notice for the others.
+            try { await other.SendNotificationAsync(OperatorProtocol.SessionStateNotification, state.DeepClone(), cancellationToken: stopping.Token); }
+            catch (Exception error) when (error is IOException or ObjectDisposedException)
+            { System.Diagnostics.Trace.TraceInformation("Fixture notice skipped a closed connection: {0}", error.GetType().Name); }
+        }
     }
     internal JsonObject Snapshot() => (JsonObject)state.DeepClone();
+    // The worker reports the project file as the file system spells it, whatever spelling opened it.
+    private static string WorkerSpelling(string path)
+    {
+        string absolute = TiaMcp.Adapters.Contracts.ProjectFileIdentity.AbsoluteFile(path.Replace('/', '\\'));
+        return new[] { @"D:\fixture\Line.ap19", @"D:\fixture\Other.ap19" }
+            .FirstOrDefault(known => string.Equals(known, absolute, StringComparison.OrdinalIgnoreCase)) ?? absolute;
+    }
+    // DeferBindingNotice holds the notice of an attach or open until the test releases it, so the host replies before it notifies.
+    internal bool DeferBindingNotice;
+    // A spelling of the opened file that no lexical rule maps to the typed one, such as an 8.3 alias.
+    internal string? OpenedFileAlias;
+    // A second workspace listed after "git", for selection tests.
+    internal string? SecondWorkspace;
+    private Action<JsonObject>? deferredBinding;
+    private async Task Rebind(Action<JsonObject> change, CancellationToken token)
+    {
+        if (DeferBindingNotice) { deferredBinding = change; return; }
+        await Notify(change);
+        // Notice before reply: wait until every client attached to this session holds the notice, the calling one included,
+        // so the test does not depend on the order in which the SDK dispatches the notification and the reply.
+        long expected = (long)state["revision"]!;
+        var limit = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (true)
+        {
+            McpSessionClient[] lagging;
+            lock (clients) lagging = clients.Where(client => client.SessionKey == Key && !(client.State?["revision"] is JsonValue applied
+                && applied.TryGetValue<long>(out long revision) && revision >= expected)).ToArray();
+            if (lagging.Length == 0) return;
+            if (DateTime.UtcNow > limit)
+                throw new TimeoutException($"{lagging.Length} client(s) of session {Key} did not apply binding revision {expected}.");
+            await Task.Delay(5, token);
+        }
+    }
+    internal Task ReleaseBindingNotice() => Notify(Interlocked.Exchange(ref deferredBinding, null)
+        ?? throw new InvalidOperationException("No binding notice is held."));
     internal void BindProject()
     {
         state["binding"] = new JsonObject { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 1 };
@@ -154,6 +208,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             apply = (bool?)arguments["dryRun"] == false || (string?)arguments["mode"] == "apply";
         if (apply && schema["properties"]?["expectedPlanHash"] != null && (string?)arguments["expectedPlanHash"] != new string('a', 64))
             throw new InvalidDataException("The apply request did not preserve the reviewed plan hash.");
+        if (Refused.Contains(name)) return Envelope(name, new(), "PRECONDITION_FAILED");
         if (apply)
         {
             if (GenerationRunActive) return Envelope(name, new(), "PRECONDITION_FAILED", "generation-run-active");
@@ -166,7 +221,6 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             ExecutedWrites++;
         }
         if (preview && RejectPreview) return Envelope(name, new(), "PRECONDITION_FAILED");
-        if (Refused.Contains(name)) return Envelope(name, new(), "PRECONDITION_FAILED");
         JsonObject data = name switch
         {
             "ImportPlcBlock" or "ImportPlcType" or "ImportPlcTagTable" when preview => new() {
@@ -185,8 +239,9 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 ["name"] = "Main", ["typeName"] = "OB", ["programmingLanguage"] = "LAD" }), ["groups"] = new JsonArray() },
             "GetPlcBlockInfo" => Block(),
             "CompilePlcSoftware" => new() { ["state"] = "Success", ["errorCount"] = 0, ["warningCount"] = 0 },
-            "ListVersionControlWorkspaces" => new() { ["evidence"] = new JsonObject { ["workspaces"] = new JsonArray(new JsonObject {
-                ["name"] = "git", ["rootPath"] = Root, ["mappedObjectCount"] = 1, ["language"] = "en-US" }) } },
+            "ListVersionControlWorkspaces" => new() { ["evidence"] = new JsonObject { ["workspaces"] = new JsonArray(new[] { "git", SecondWorkspace }
+                .OfType<string>().Select(workspace => (JsonNode)new JsonObject {
+                    ["name"] = workspace, ["rootPath"] = Root, ["mappedObjectCount"] = 1, ["language"] = "en-US" }).ToArray()) } },
             "GetVersionControlStatus" when VciUnknownRows => new() { ["evidence"] = new JsonObject { ["total"] = 14, ["differing"] = 0,
                 ["objects"] = new JsonArray(Enumerable.Range(1, 14).Select(i => (JsonNode)new JsonObject { ["name"] = "Table" + i,
                     ["compareState"] = "Unknown" }).ToArray()) } },
@@ -226,12 +281,12 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 ["files"] = new JsonArray(new JsonObject { ["path"] = file }) } } });
         }
         if (name == "AttachOpenProject")
-            await Notify(s => s["binding"] = new JsonObject { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 1 });
+            await Rebind(s => s["binding"] = new JsonObject { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 1 }, token);
         // Opening rebinds the session to the opened file, as the host does.
         if (name == "OpenProject" && apply)
-            await Notify(s => s["binding"] = new JsonObject { ["processId"] = 123,
-                ["projectFile"] = (string?)(arguments["projectPath"] ?? arguments["path"]),
-                ["bindingEpoch"] = ((long?)s["binding"]?["bindingEpoch"] ?? 0) + 1 });
+            await Rebind(s => s["binding"] = new JsonObject { ["processId"] = 123,
+                ["projectFile"] = OpenedFileAlias ?? WorkerSpelling((string)(arguments["projectPath"] ?? arguments["path"])!),
+                ["bindingEpoch"] = long.Parse(s["binding"]?["bindingEpoch"]?.ToString() ?? "0") + 1 }, token);
         if (name == "DisconnectPortal")
             await Notify(s => { s["worker"]!["state"] = "disconnected"; s["endedBy"] = "workbench"; s["endReason"] = "disconnect"; });
         if (name == "ListPlcBlocks" && PageBlocks)

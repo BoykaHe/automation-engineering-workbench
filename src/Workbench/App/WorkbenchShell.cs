@@ -376,6 +376,7 @@ public partial class MainWindow
         if (page == "VersionControl") _model.IsVcTab = true;
         else if (page == "Log") _model.IsLogTab = true;
         else if (page == "Engineering") _model.IsBlocksTab = true;
+        else _model.ShowOtherPage();
         QueueControlSnapshot();
         CurrentRail.IsChecked = true;
         UpdateShell();

@@ -648,6 +648,10 @@ public sealed class VciPanelTests(WpfContext wpf)
             await Settle(model, () => model.Session.OpenProjectFile == @"D:\fixture\Other.ap19" && VciCalls(host, "GetVersionControlStatus") == 2);
             wpf.Run(() => { Assert.True(model.VersionControl.VcSupported); Assert.Single(model.VersionControl.VcStatusItems); });
 
+            // Each compare selects its first row, whose diff lists the workspaces again outside the busy state: wait for
+            // those (two loads and two diffs) so the count below is final.
+            await Settle(model, () => VciCalls(host, "ListVersionControlWorkspaces") == 4);
+
             // Closing the project clears the page without asking the worker again.
             int vciCalls; lock (host.Calls) vciCalls = host.Calls.Count(call => call.Name.Contains("VersionControl"));
             await host.Notify(s => s["binding"] = null);
@@ -683,6 +687,9 @@ public sealed class VciPanelTests(WpfContext wpf)
                 Assert.Contains("fixture refusal", model.Activity.Log);
             });
 
+            // The diff of each compare's first row lists the workspaces outside the busy state: wait for both loads and diffs.
+            await Settle(model, () => VciCalls(host, "ListVersionControlWorkspaces") == 4);
+
             // C fails both reads: nothing of B stays on screen.
             host.Refused.Add("ListVersionControlWorkspaces");
             int lists = VciCalls(host, "ListVersionControlWorkspaces");
@@ -699,12 +706,15 @@ public sealed class VciPanelTests(WpfContext wpf)
         finally { wpf.Run(model.Dispose); }
     }
 
-    [Fact]
-    public async Task Attaching_from_the_workbench_loads_version_control_once_and_no_project_reads_nothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Attaching_from_the_workbench_loads_version_control_once_and_no_project_reads_nothing(bool replyBeforeNotice)
     {
-        await using var host = new McpOperatorFixture();
+        await using var host = new McpOperatorFixture { DeferBindingNotice = replyBeforeNotice };
         await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
         MainViewModel model = wpf.Run(() => new MainViewModel(new McpProjectClient(client), new FakeDialogService()));
+        int clears = 0;
         try
         {
             wpf.Run(() =>
@@ -719,12 +729,24 @@ public sealed class VciPanelTests(WpfContext wpf)
                 model.Session.ProjectPath = @"D:\fixture\Line.ap19";
                 Assert.True(model.Session.Connect.CanExecute(null)); model.Session.Connect.Execute(null);
             });
-            // The attach loads the project, and the shared-state notice of the same binding follows it.
+            await Settle(model, () => !model.Session.Connect.IsRunning && model.Engineering.SelectedDevice != null);
+            wpf.Run(() => model.Engineering.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(EngineeringViewModel.SelectedDevice) && model.Engineering.SelectedDevice is null) clears++;
+            });
+            // Notice before reply: the attach itself reads version control and the notice of the same binding adds nothing.
+            // Reply before notice: the attach has no readable binding yet, so the notice reads it, keeping the project page.
+            if (replyBeforeNotice)
+            {
+                Assert.Equal(0, VciCalls(host, "ListVersionControlWorkspaces"));
+                await host.ReleaseBindingNotice();
+            }
             await Settle(model, () => !model.Session.Connect.IsRunning && model.VersionControl.Workspaces.Count == 1);
             await Settle(model, () => true);
             Assert.Equal(1, VciCalls(host, "ListVersionControlWorkspaces"));
             wpf.Run(() =>
             {
+                Assert.Equal(0, clears);
                 Assert.Equal(@"D:\fixture\Line.ap19", model.Session.OpenProjectFile);
                 Assert.True(model.VersionControl.VcSupported); Assert.Equal("git", Assert.Single(model.VersionControl.Workspaces).Name);
                 Assert.False(model.VersionControl.HasStatus);
@@ -758,6 +780,268 @@ public sealed class VciPanelTests(WpfContext wpf)
             await Settle(model, () => model.VersionControl.Workspaces.Count == 1);
             wpf.Run(() => Assert.True(model.VersionControlPageVisible));
             Assert.Equal(1, VciCalls(host, "ListVersionControlWorkspaces"));
+        }
+        finally { wpf.Run(model.Dispose); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_host_that_replies_before_it_notifies_keeps_the_project_page_and_reads_version_control_once_more(bool otherFile)
+    {
+        await using var host = new McpOperatorFixture(); host.BindProject();
+        await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
+        MainViewModel model = wpf.Run(() => new MainViewModel(new McpProjectClient(client), new FakeDialogService()));
+        int clears = 0;
+        try
+        {
+            wpf.Run(() =>
+            {
+                model.IsVcTab = otherFile;
+                WpfContext.Complete(model.Session.ApplySharedStateAsync(host.Snapshot()));
+                Assert.NotNull(model.Engineering.SelectedDevice);
+                // Only a page clear empties the device selection; a reload replaces it.
+                model.Engineering.PropertyChanged += (_, change) =>
+                {
+                    if (change.PropertyName == nameof(EngineeringViewModel.SelectedDevice) && model.Engineering.SelectedDevice is null) clears++;
+                };
+            });
+            // On the version-control page the bound project is compared, and the diff of its first row lists the workspaces again.
+            if (otherFile) await Settle(model, () => VciCalls(host, "GetVersionControlStatus") == 1 && VciCalls(host, "ListVersionControlWorkspaces") == 2);
+            int lists = VciCalls(host, "ListVersionControlWorkspaces");
+
+            if (otherFile)
+            {
+                // Opening another file while Line is bound: the host replies first, so the session still names Line. The pages
+                // drop Line, but no version-control call is made against it; the notice of the opened file does the read.
+                int vciCalls; lock (host.Calls) vciCalls = host.Calls.Count(call => call.Name.Contains("VersionControl"));
+                host.DeferBindingNotice = true;
+                wpf.Run(() =>
+                {
+                    model.Session.ProjectPath = @"D:\fixture\Other.ap19";
+                    Assert.True(model.Session.OpenProject.CanExecute(null)); model.Session.OpenProject.Execute(null);
+                });
+                await Settle(model, () => !model.Session.OpenProject.IsRunning);
+                lock (host.Calls) Assert.Equal(vciCalls, host.Calls.Count(call => call.Name.Contains("VersionControl")));
+                Assert.Equal(1, clears);
+
+                await host.ReleaseBindingNotice();
+                // One read and one compare for Other; its first row's diff lists the workspaces once more.
+                await Settle(model, () => VciCalls(host, "GetVersionControlStatus") == 2 && VciCalls(host, "ListVersionControlWorkspaces") == lists + 2);
+                await Settle(model, () => true);
+                wpf.Run(() =>
+                {
+                    Assert.Equal(1, clears); Assert.Equal(@"D:\fixture\Other.ap19", model.Session.OpenProjectFile);
+                    Assert.Equal("git", Assert.Single(model.VersionControl.Workspaces).Name); Assert.True(model.VersionControl.HasStatus);
+                    Assert.DoesNotContain("fixture refusal", model.Activity.Log);
+                });
+                Assert.Equal(lists + 2, VciCalls(host, "ListVersionControlWorkspaces"));
+                Assert.Equal(2, VciCalls(host, "GetVersionControlStatus"));
+                return;
+            }
+
+            // Reopening the bound file: the host replies first, so the open loads with the old epoch.
+            host.DeferBindingNotice = true;
+            wpf.Run(() => { Assert.True(model.Session.OpenProject.CanExecute(null)); model.Session.OpenProject.Execute(null); });
+            await Settle(model, () => !model.Session.OpenProject.IsRunning);
+            Assert.Equal(lists, VciCalls(host, "ListVersionControlWorkspaces"));
+
+            // The notice of epoch 2 for the same file follows: the project page stays, version control is read once more.
+            await host.ReleaseBindingNotice();
+            await Settle(model, () => VciCalls(host, "ListVersionControlWorkspaces") == lists + 1);
+            await Settle(model, () => true);
+            wpf.Run(() =>
+            {
+                Assert.Equal(0, clears); Assert.NotNull(model.Engineering.SelectedDevice);
+                Assert.Equal("git", Assert.Single(model.VersionControl.Workspaces).Name);
+            });
+            Assert.Equal(lists + 1, VciCalls(host, "ListVersionControlWorkspaces"));
+            Assert.Equal(0, VciCalls(host, "GetVersionControlStatus"));
+        }
+        finally { wpf.Run(model.Dispose); }
+    }
+
+    [Fact]
+    public async Task Pages_outside_the_project_views_defer_the_compare_until_version_control_is_shown_again()
+    {
+        await using var host = new McpOperatorFixture(); host.BindProject();
+        await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
+        MainViewModel? model = null; MainWindow? window = null;
+        wpf.Run(() =>
+        {
+            model = new MainViewModel(new McpProjectClient(client), new FakeDialogService());
+            window = new MainWindow(model, false, new ApprovalServiceStub(), new FeaturePageFixtures.Diagnostics());
+            WpfContext.ShowWindow(window);
+            WpfContext.Complete(model.Session.ApplySharedStateAsync(host.Snapshot()));
+            window.Navigate("VersionControl");
+        });
+        try
+        {
+            await Settle(model!, () => model!.VersionControl.HasStatus);
+            Assert.Equal(1, VciCalls(host, "GetVersionControlStatus"));
+
+            // Audit is shown: none of the project views counts as visible, and a rebind waits with its compare.
+            wpf.Run(() =>
+            {
+                window!.Navigate("Audit");
+                Assert.False(model!.IsVcTab); Assert.False(model.IsBlocksTab); Assert.False(model.IsLogTab);
+            });
+            await Rebind(host, @"D:\fixture\Other.ap19", 2);
+            await Settle(model!, () => model!.Session.OpenProjectFile == @"D:\fixture\Other.ap19" && model.VersionControl.Workspaces.Count == 1);
+            await Settle(model!, () => true);
+            Assert.Equal(1, VciCalls(host, "GetVersionControlStatus"));
+
+            // Back on version control: the deferred compare runs once.
+            wpf.Run(() => window!.Navigate("VersionControl"));
+            await Settle(model!, () => model!.VersionControl.HasStatus);
+            wpf.Run(() => { window!.Navigate("Audit"); window.Navigate("VersionControl"); });
+            await Settle(model!, () => true);
+            Assert.Equal(2, VciCalls(host, "GetVersionControlStatus"));
+        }
+        finally { wpf.Run(() => window!.Close()); }
+    }
+
+    [Fact]
+    public async Task A_rebind_keeps_the_pages_and_workspace_only_within_the_same_TIA_process()
+    {
+        await using var host = new McpOperatorFixture { SecondWorkspace = "second" }; host.BindProject();
+        await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
+        MainViewModel model = wpf.Run(() => new MainViewModel(new McpProjectClient(client), new FakeDialogService()));
+        int clears = 0;
+        try
+        {
+            wpf.Run(() =>
+            {
+                WpfContext.Complete(model.Session.ApplySharedStateAsync(host.Snapshot()));
+                Assert.Equal(new[] { "git", "second" }, model.VersionControl.Workspaces.Select(w => w.Name));
+                model.VersionControl.SelectedWorkspace = model.VersionControl.Workspaces[1];
+                model.Engineering.PropertyChanged += (_, change) =>
+                {
+                    if (change.PropertyName == nameof(EngineeringViewModel.SelectedDevice) && model.Engineering.SelectedDevice is null) clears++;
+                };
+            });
+            int lists = VciCalls(host, "ListVersionControlWorkspaces");
+
+            // Same process, new epoch: the project page stays and the chosen workspace is selected again.
+            await host.Notify(s => s["binding"] = new JsonObject { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 2 });
+            await Settle(model, () => VciCalls(host, "ListVersionControlWorkspaces") == lists + 1);
+            await Settle(model, () => true);
+            wpf.Run(() => { Assert.Equal(0, clears); Assert.Equal("second", model.VersionControl.SelectedWorkspace?.Name); });
+
+            // The same file in another TIA process is another project: both pages are cleared and the first workspace selected.
+            await host.Notify(s => s["binding"] = new JsonObject { ["processId"] = 456, ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 3 });
+            await Settle(model, () => VciCalls(host, "ListVersionControlWorkspaces") == lists + 2);
+            await Settle(model, () => true);
+            wpf.Run(() =>
+            {
+                Assert.Equal(1, clears); Assert.NotNull(model.Engineering.SelectedDevice);
+                Assert.Equal("git", model.VersionControl.SelectedWorkspace?.Name);
+            });
+        }
+        finally { wpf.Run(model.Dispose); }
+    }
+
+    [Theory]
+    [InlineData(false, @"d:/fixture/sub/../OTHER.ap19")]
+    [InlineData(true, @"d:/fixture/sub/../OTHER.ap19")]
+    [InlineData(false, @"D:\FIXTURE\Other.ap19")]
+    [InlineData(true, @"D:\FIXTURE\Other.ap19")]
+    public async Task Opening_a_file_by_another_spelling_loads_version_control_once(bool replyBeforeNotice, string typed)
+    {
+        await using var host = new McpOperatorFixture(); host.BindProject();
+        await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
+        MainViewModel model = wpf.Run(() => new MainViewModel(new McpProjectClient(client), new FakeDialogService()));
+        int clears = 0;
+        try
+        {
+            wpf.Run(() =>
+            {
+                model.IsVcTab = true;
+                WpfContext.Complete(model.Session.ApplySharedStateAsync(host.Snapshot()));
+                model.Engineering.PropertyChanged += (_, change) =>
+                {
+                    if (change.PropertyName == nameof(EngineeringViewModel.SelectedDevice) && model.Engineering.SelectedDevice is null) clears++;
+                };
+            });
+            // Line is compared on the page; the diff of its first row lists the workspaces again.
+            await Settle(model, () => VciCalls(host, "GetVersionControlStatus") == 1 && VciCalls(host, "ListVersionControlWorkspaces") == 2);
+
+            // The worker reports D:\fixture\Other.ap19 whatever spelling opened it; the open and the notice name one project.
+            host.DeferBindingNotice = replyBeforeNotice;
+            wpf.Run(() =>
+            {
+                model.Session.ProjectPath = typed;
+                Assert.True(model.Session.OpenProject.CanExecute(null)); model.Session.OpenProject.Execute(null);
+            });
+            await Settle(model, () => !model.Session.OpenProject.IsRunning);
+            if (replyBeforeNotice)
+            {
+                Assert.Equal(1, VciCalls(host, "GetVersionControlStatus"));
+                await host.ReleaseBindingNotice();
+            }
+            // One read and one compare for Other, and the diff of its first row.
+            await Settle(model, () => VciCalls(host, "GetVersionControlStatus") == 2 && VciCalls(host, "ListVersionControlWorkspaces") == 4);
+            await Settle(model, () => true);
+            wpf.Run(() =>
+            {
+                Assert.Equal(1, clears); Assert.NotNull(model.Engineering.SelectedDevice);
+                Assert.Equal("git", Assert.Single(model.VersionControl.Workspaces).Name); Assert.True(model.VersionControl.HasStatus);
+                Assert.DoesNotContain("fixture refusal", model.Activity.Log);
+            });
+            Assert.Equal(2, VciCalls(host, "GetVersionControlStatus"));
+            Assert.Equal(4, VciCalls(host, "ListVersionControlWorkspaces"));
+        }
+        finally { wpf.Run(model.Dispose); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Opening_a_file_the_host_names_by_an_alias_adopts_the_host_file_and_loads_version_control_once(bool replyBeforeNotice)
+    {
+        const string alias = @"D:\FIXTU~1\OTHER~1.AP1";
+        await using var host = new McpOperatorFixture { OpenedFileAlias = alias }; host.BindProject();
+        await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
+        MainViewModel model = wpf.Run(() => new MainViewModel(new McpProjectClient(client), new FakeDialogService()));
+        int clears = 0;
+        try
+        {
+            wpf.Run(() =>
+            {
+                model.IsVcTab = true;
+                WpfContext.Complete(model.Session.ApplySharedStateAsync(host.Snapshot()));
+                model.Engineering.PropertyChanged += (_, change) =>
+                {
+                    if (change.PropertyName == nameof(EngineeringViewModel.SelectedDevice) && model.Engineering.SelectedDevice is null) clears++;
+                };
+            });
+            // Line is compared on the page; the diff of its first row lists the workspaces again.
+            await Settle(model, () => VciCalls(host, "GetVersionControlStatus") == 1 && VciCalls(host, "ListVersionControlWorkspaces") == 2);
+
+            // The worker names the opened file by a spelling no lexical rule maps to the typed one.
+            host.DeferBindingNotice = replyBeforeNotice;
+            wpf.Run(() =>
+            {
+                model.Session.ProjectPath = @"D:\fixture\Other.ap19";
+                Assert.True(model.Session.OpenProject.CanExecute(null)); model.Session.OpenProject.Execute(null);
+            });
+            await Settle(model, () => !model.Session.OpenProject.IsRunning);
+            if (replyBeforeNotice)
+            {
+                Assert.Equal(1, VciCalls(host, "GetVersionControlStatus"));
+                await host.ReleaseBindingNotice();
+            }
+            // One read and one compare for the opened file, and the diff of its first row.
+            await Settle(model, () => VciCalls(host, "GetVersionControlStatus") == 2 && VciCalls(host, "ListVersionControlWorkspaces") == 4);
+            await Settle(model, () => true);
+            wpf.Run(() =>
+            {
+                Assert.InRange(clears, 0, 1); Assert.Equal(alias, model.Session.OpenProjectFile);
+                Assert.Equal("git", Assert.Single(model.VersionControl.Workspaces).Name); Assert.True(model.VersionControl.HasStatus);
+                Assert.DoesNotContain("fixture refusal", model.Activity.Log);
+            });
+            Assert.Equal(2, VciCalls(host, "GetVersionControlStatus"));
+            Assert.Equal(4, VciCalls(host, "ListVersionControlWorkspaces"));
         }
         finally { wpf.Run(model.Dispose); }
     }

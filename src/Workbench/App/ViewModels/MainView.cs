@@ -6,5 +6,7 @@ public enum MainView
     Blocks,
     VersionControl,
     Log,
+    /// <summary>A page outside the project views, such as Audit or Approvals.</summary>
+    Other,
 }
 

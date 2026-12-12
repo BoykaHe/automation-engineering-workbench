@@ -47,6 +47,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         Activity.PropertyChanged += OnActivityChanged;
         _client.Log += OnClientLog;
         _client.Progress += OnBridgeProgress;
+        _versionControlVisible = VersionControlPageVisible;
     }
 
     public McpSessionPanel? Panel { get; }
@@ -131,14 +132,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         set { if (value) View = MainView.Log; }
     }
 
+    /// <summary>A page outside the project views is shown, so none of them counts as visible.</summary>
+    internal void ShowOtherPage() => View = MainView.Other;
+
     internal Task RefreshDeviceTreeAsync() => Busy || !Session.IsConnected || Session.ProjectName.Length == 0
         ? Task.CompletedTask : Activity.Guarded("Project.ReloadTree", () => Engineering.LoadDevicesAsync(Session.ProjectName));
 
-    /// <param name="binding">The session's key for the bound project; null without a shared MCP binding.</param>
-    private async Task LoadProjectAsync(string projectName, string? binding)
+    /// <param name="binding">The session's binding of the project; null without a shared MCP binding.</param>
+    private async Task LoadProjectAsync(string projectName, SessionViewModel.ProjectBinding? binding)
     {
-        // Another binding drops the previous project's pages first, so a failed device read cannot leave them on screen.
-        if (binding != _projectBinding)
+        // Another project drops the previous one's pages first, so a failed device read cannot leave them on screen.
+        // A new epoch of the same session, process and file keeps them and only re-reads version control. The host's
+        // binding that follows a provisional one of the same process is that same open, whatever spelling the UI used,
+        // so it takes over without a second clear.
+        bool confirmsProvisional = _projectBinding is { Provisional: true } && binding is { Provisional: false }
+            && binding.Process == _projectBinding.Process;
+        if (binding?.Project != _projectBinding?.Project && !confirmsProvisional)
         {
             Engineering.ClearPresentation();
             VersionControl.ClearPresentation();
@@ -149,20 +158,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         finally { await LoadVersionControlAsync(); }
     }
 
-    private string? _projectBinding;
-    private string? _versionControlBinding;
+    private SessionViewModel.ProjectBinding? _projectBinding;
+    private bool _versionControlVisible;
+    private SessionViewModel.ProjectBinding? _versionControlBinding;
 
     /// <summary>
-    /// Reads version-control support and workspaces once per bound project, so the page needs no Refresh. The status
+    /// Reads version-control support and workspaces once per binding, so the page needs no Refresh. The status
     /// compare reads every mapped object, so it waits until the page is shown. The UI open and the shared-state notice
-    /// that follows it name the same binding and read it only once.
+    /// that follows it name the same binding and read it only once; a newer epoch reads it once more.
     /// </summary>
     private async Task LoadVersionControlAsync()
     {
-        if (_projectBinding is null || _projectBinding == _versionControlBinding || !VersionControlPageVisible
+        // A provisional binding may still have the previous project's file in the session, so its read would target that.
+        if (_projectBinding is null or { Provisional: true } || _projectBinding == _versionControlBinding || !VersionControlPageVisible
             || !VersionControl.CanRead) return;
+        bool sameProject = _versionControlBinding?.Project == _projectBinding.Project;
         _versionControlBinding = _projectBinding;
-        await VersionControl.LoadForProjectAsync();
+        await VersionControl.LoadForProjectAsync(sameProject);
         if (IsVcTab) await VersionControl.EnsureStatusAsync();
     }
 
@@ -184,7 +196,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
             Raise(nameof(VersionControlPageVisible));
             Raise(nameof(ShowVersionControlReleaseNote));
             VersionControl.RefreshCommands();
-            if (VersionControlPageVisible) _ = LoadVersionControlAsync();
+            // Only a release that gains version control loads it; every shared-state apply raises these names.
+            bool visible = VersionControlPageVisible;
+            if (visible && !_versionControlVisible) _ = LoadVersionControlAsync();
+            _versionControlVisible = visible;
         }
     }
 

@@ -44,7 +44,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     private readonly IProjectClient _client;
     private readonly IDialogService _dialogs;
     private readonly WorkbenchActivity _activity;
-    private readonly Func<string, string?, Task> _loadProject;
+    private readonly Func<string, ProjectBinding?, Task> _loadProject;
     private bool _sessionStarted;
     private string _selectedReleaseKey;
     private bool _serviceOwnsRelease;
@@ -59,7 +59,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     private bool _disposed;
 
     public SessionViewModel(IProjectClient client, IDialogService dialogs, WorkbenchActivity activity,
-        Func<string, string?, Task> loadProject)
+        Func<string, ProjectBinding?, Task> loadProject)
     {
         _client = client;
         _selectedReleaseKey = (client as McpProjectClient)?.Session.State?["releaseKey"]?.ToString() ?? TiaOpenness.Core.Environment.WorkbenchReleaseSelection
@@ -156,7 +156,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
         Processes = [];
         Raise(nameof(Processes)); Raise(nameof(HasProcesses)); Raise(nameof(ProcessScanAvailable));
     }
-    private string? _loadedSharedBinding;
+    private ProjectBinding? _loadedSharedBinding;
     public async Task ApplySharedStateAsync(JsonObject? state)
     {
         if (_client is not McpProjectClient project) return;
@@ -180,7 +180,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
         OpenProjectFile = file;
         if (file.Length == 0) { ProjectName = ""; _loadedSharedBinding = null; return; }
         ProjectPath = file; ProjectName = System.IO.Path.GetFileNameWithoutExtension(file);
-        string binding = BindingKey(state, file)!;
+        var binding = BindingKey(state["binding"]?["processId"]?.ToString(), state["binding"]?["bindingEpoch"]?.ToString(), file)!;
         if (_loadedSharedBinding == binding) return;
         _loadedSharedBinding = binding;
         try { await _loadProject(ProjectName, binding); }
@@ -192,15 +192,65 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Names one binding of the shared project: session, binding epoch and file. Null without a shared MCP session.
-    /// The UI paths pass the session's latest state; the shared-state path passes the state it applied.
+    /// One binding of the shared project. The project is the session, TIA process and file, so a TIA restart or another
+    /// process is a new project; the epoch counts the rebinds of one project. A provisional binding is one the UI named
+    /// before the session state did: its pages load, but version control waits for the host's notice.
     /// </summary>
-    private string? BindingKey(JsonObject? state, string file) => _client is McpProjectClient project
-        ? project.Session.SessionKey + ":" + state?["binding"]?["bindingEpoch"] + ":" + file : null;
+    public sealed record ProjectBinding(string Process, string File, string? Epoch, bool Provisional = false)
+    {
+        /// <summary>The session, TIA process and file.</summary>
+        public string Project => Process + ":" + File;
+    }
 
-    /// <summary>The key of the project bound now, from the session's latest state; the UI open and attach load with it.</summary>
-    internal string? BoundProjectKey => ProjectName.Length == 0 ? null
-        : BindingKey((_client as McpProjectClient)?.Session.State, OpenProjectFile);
+    /// <summary>Names one binding of the shared project. Null without a shared MCP session.</summary>
+    private ProjectBinding? BindingKey(string? processId, string? epoch, string file) => _client is McpProjectClient project
+        ? new(project.Session.SessionKey + ":" + processId, ProjectFileKey(file), epoch) : null;
+
+    /// <summary>
+    /// One spelling per project file, as the host's write digest compares them: the absolute Windows path with one
+    /// separator, no dot segments and upper case. A path the identity rules reject keeps its own upper-case spelling.
+    /// </summary>
+    internal static string ProjectFileKey(string? file)
+    {
+        if (string.IsNullOrEmpty(file)) return string.Empty;
+        try { return TiaMcp.Adapters.Contracts.ProjectFileIdentity.AbsoluteFile(System.IO.Path.GetFullPath(file)).ToUpperInvariant(); }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
+        { /* swallow(parse-fallback): an unparsable path still names itself, it just matches no other spelling. */
+            return file.ToUpperInvariant(); }
+    }
+
+    /// <summary>The process and epoch of the session's binding, taken before an open or attach call.</summary>
+    private (string? Process, string? Epoch) BindingMark()
+    {
+        var bound = (_client as McpProjectClient)?.Session.State?["binding"];
+        return (bound?["processId"]?.ToString(), bound?["bindingEpoch"]?.ToString());
+    }
+
+    /// <summary>
+    /// The binding the UI open and attach load with after the reply. If the session state already names this TIA process
+    /// with a binding newer than the one before the call, the host's notice has arrived: its file and binding are adopted,
+    /// whatever spelling was typed, and the shared-state path sees that binding as loaded. Otherwise the process and file
+    /// come from the call; the epoch only when the state names that file, else the binding stays provisional until the
+    /// notice arrives.
+    /// </summary>
+    private ProjectBinding? ReplyBinding((string? Process, string? Epoch) before)
+    {
+        if (ProjectName.Length == 0) return null;
+        var bound = (_client as McpProjectClient)?.Session.State?["binding"];
+        string process = ProcessId.ToString();
+        string? epoch = bound?["bindingEpoch"]?.ToString();
+        string? boundFile = (string?)bound?["projectFile"];
+        if (bound?["processId"]?.ToString() == process && !string.IsNullOrEmpty(boundFile) && epoch != null
+            && (before.Process != process || before.Epoch != epoch))
+        {
+            OpenProjectFile = ProjectPath = boundFile;
+            ProjectName = System.IO.Path.GetFileNameWithoutExtension(boundFile);
+            return _loadedSharedBinding = BindingKey(process, epoch, boundFile);
+        }
+        bool current = bound?["processId"]?.ToString() == process && ProjectFileKey(boundFile) == ProjectFileKey(OpenProjectFile);
+        var binding = BindingKey(process, current ? epoch : null, OpenProjectFile);
+        return current || binding is null ? binding : binding with { Provisional = true };
+    }
 
     /// <summary>
     /// The pill beside the product name. Before a session exists there is nothing truthful to
@@ -322,6 +372,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     private async Task<bool> ConnectCoreAsync(bool adoptOpenProject, int? processId = null)
     {
         EnsureSession();
+        var before = BindingMark();
         if (_client is McpProjectClient project) project.ExpectedProjectFile = ProjectPath;
         SessionState state;
         int? selectedPid = processId;
@@ -348,7 +399,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             OpenProjectFile = ProjectPath = state.OpenProject.Path ?? string.Empty;
             ProjectName = state.OpenProject.Name ?? string.Empty;
             _activity.AppendLocalized("Log.Attached", state.OpenProject.Name);
-            await _loadProject(ProjectName, BoundProjectKey);
+            await _loadProject(ProjectName, ReplyBinding(before));
         }
         else if (adoptOpenProject && selectedPid.HasValue)
         {
@@ -377,12 +428,13 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             _activity.SetStatus("Status.OpeningProject", kind: null);
         }
 
+        var before = BindingMark();
         var project = await _client.OpenProjectAsync(ProjectPath);
         OpenProjectFile = project.Path ?? ProjectPath;
         ProjectName = project.Name ?? string.Empty;
         _activity.AppendLocalized("Log.Opened", project.Name, project.Path);
         _activity.SetStatus("Status.ProjectOpen", ToastKind.Success, project.Name);
-        await _loadProject(ProjectName, BoundProjectKey);
+        await _loadProject(ProjectName, ReplyBinding(before));
     });
 
     /// <summary>

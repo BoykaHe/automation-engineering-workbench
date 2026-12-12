@@ -298,12 +298,14 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Loads support and workspaces for a newly bound project, without a toast and without the status compare, which
-    /// <see cref="EnsureStatusAsync"/> runs once the page is shown. The previous project's workspaces and any refresh
-    /// still reading them are dropped first.
+    /// <see cref="EnsureStatusAsync"/> runs once the page is shown. Any refresh still reading the previous binding is
+    /// superseded. Another project drops the previous workspaces first; a rebind of the same project keeps the
+    /// selected workspace, which the read selects again by name.
     /// </summary>
-    internal Task LoadForProjectAsync()
+    internal Task LoadForProjectAsync(bool sameProject = false)
     {
-        ClearPresentation();
+        if (sameProject) { _projectGeneration++; _refresh = null; }
+        else ClearPresentation();
         return RefreshWorkspaceAsync(requested: false, compare: false);
     }
 
@@ -313,7 +315,8 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
     /// <summary>Runs the status compare a project load deferred, once, after any refresh still reading.</summary>
     internal async Task EnsureStatusAsync()
     {
-        if (_refresh is { } refresh) await refresh;
+        // A refresh can start while another is awaited, so wait until none is running.
+        while (_refresh is { IsCompleted: false } refresh) await refresh;
         if (!_statusPending || SelectedWorkspace is null || !_client.CanRead) return;
         _statusPending = false;
         await CompareWorkspaceAsync(requested: false);
