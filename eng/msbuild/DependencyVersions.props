@@ -2,6 +2,6 @@
   <PropertyGroup>
     <TiaMcpDependencyVersionsImported>true</TiaMcpDependencyVersionsImported>
     <!-- Keep .NET packages aligned with the runtime in eng/bundled-dotnet.json. -->
-    <TiaMcpDotnetPackageVersion>10.0.12</TiaMcpDotnetPackageVersion>
+    <TiaMcpDotnetPackageVersion>10.0.16</TiaMcpDotnetPackageVersion>
   </PropertyGroup>
 </Project>

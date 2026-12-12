@@ -24,7 +24,7 @@
 - `eng/msbuild/Version.props`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` 和 `CHANGELOG.md` 最新版本条目一致；日期为有效 ISO 日期；`docs/releases/v<版本>.md` 含中英文两节。预发布还须核对生成的未验收清单。
 - .NET SDK 与依赖缓存可用；八版 Siemens PublicAPI 在 `sdk/`，或由 `-PublicApiRoot` 指向其父目录。可用 `-NuGetConfig` 指定已有的离线配置。
 - 解码器使用固定 CPython，必要时由 `-Python` 或 `TIA_MCP_DECODER_PYTHON` 指定；PLC Tools 伴随 Python 的依赖导入检查通过。伴随解释器按 `-CompanionPython`、`TIA_MCP_PLC_TOOLS_PYTHON`、已有的 `TiaMcp_Output/ecosystem-python/Scripts/python.exe` 解析。
-- 本机已有校验过的随包 .NET 压缩包缓存 `bin-build/cache/dotnet-10.0.12/`；SDK、缓存、密钥和私人项目均不随包分发。
+- 本机已有校验过的随包 .NET 压缩包缓存 `bin-build/cache/dotnet-10.0.16/`；SDK、缓存、密钥和私人项目均不随包分发。
 - GitHub 凭据能上传草稿、推送 master 和创建标签。上传和公开按 `-Token`、`GITHUB_TOKEN`、Git Credential Manager 的顺序取令牌；不要把令牌写进文档或命令历史。
 - 仓库为 `asckye/automation-engineering-workbench`。旧名（`asckye/` 下以产品旧名 TIA Portal Openness MCP 命名、单词以下划线连接的仓库名）永不再用于新仓库、复刻或改名，3.3 和 beta 更新器经 GitHub 的重定向读取发布（[ADR 0039](../standards/decisions/0039-repository-rename-never-reuse-old-name.md)）。
 

@@ -1,7 +1,7 @@
 {
   "description": "Microsoft .NET runtime shipped in runtime/dotnet; every .NET 10 apphost in the bundle searches ../dotnet first.",
-  "version": "10.0.12",
-  "releaseDate": "2026-09-08",
+  "version": "10.0.16",
+  "releaseDate": "2026-12-08",
   "rid": "win-x64",
   "target": "runtime/dotnet",
   "frameworks": [
@@ -12,14 +12,14 @@
   "metadata": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json",
   "archives": [
     {
-      "name": "aspnetcore-runtime-10.0.12-win-x64.zip",
-      "url": "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.12/aspnetcore-runtime-10.0.12-win-x64.zip",
-      "sha512": "b6958736bd42eff9c78a27a489d43eb0a39c6201039070ecb76a93cb96c519f07c86fa8b62034c6dd1a82a4c8ad0bd781e052008a7ec4cc48f9f792227d9c7ac"
+      "name": "aspnetcore-runtime-10.0.16-win-x64.zip",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.16/aspnetcore-runtime-10.0.16-win-x64.zip",
+      "sha512": "f269067d5c062825b6fde8a098fe04454827dc33f61a553214526b436199d717dd800e601e4c357deb49662614ce30a1cc7e809b6d12ee0e6c8bacf94beb6c8f"
     },
     {
-      "name": "windowsdesktop-runtime-10.0.12-win-x64.zip",
-      "url": "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.12/windowsdesktop-runtime-10.0.12-win-x64.zip",
-      "sha512": "8b79f679c348aa08a10ee4e1ca75be54b135ae951b7328400fea8499f9eb8450ccb18f9f708af6182b2bcd88fcca719aa282939e907b017422f519de8dd42534"
+      "name": "windowsdesktop-runtime-10.0.16-win-x64.zip",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.zip",
+      "sha512": "081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76"
     }
   ]
 }
