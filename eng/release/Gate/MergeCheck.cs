@@ -134,7 +134,9 @@ internal static partial class MergeCheck
         var prerequisites = docsOnly ? new Prerequisites("", "", null) : RequirePrerequisites(root, options, git);
         var (api, python, nuget) = prerequisites;
         if (!docsOnly) options = Options.Parse([.. options.Arguments(), "-Python=" + python], new HashSet<string>());
-        var output = Path.Combine(root, "bin-build/merge-check");
+        // -Quick stops after the build: it keeps its own output so the last gate run's logs and evidence stay in place.
+        bool quick = options.Has("Quick");
+        var output = Path.Combine(root, quick ? QuickOutput : "bin-build/merge-check");
         var transportFallback = docsOnly ? null : TransportFallbackPath(root, git);
         var catalog = DotnetSuites.LoadCatalog(Path.Combine(root, "tests/test-suites.json"), root);
         DerivedSuiteGates.IncludeApprovedSubsets(catalog);
@@ -160,6 +162,8 @@ internal static partial class MergeCheck
         plan.Checks.Add(new("wrap-long-lines", dotnet,
             [typeof(Program).Assembly.Location, "wrap-long-lines", "-Check", "-Base", options.Get("Base", "master")]));
         Console.Write(Describe(plan, table));
+        if (quick) Console.WriteLine("Quick check: build-free checks, the build and " + string.Join(", ", QuickChecks)
+            + " only; no suite runs and the run is not recorded as a gate run.");
         if (File.Exists(transportFallback) && plan.Checks.Any(job => job.Name.StartsWith("foundation-transport", StringComparison.Ordinal)))
             Console.WriteLine("Transport release concurrency is capped at 4 by " + transportFallback
                 + ". After maintainer review, delete this marker to restore the cap of 8.");
@@ -272,6 +276,7 @@ internal static partial class MergeCheck
         {
             Console.Write(EarlyStop(stopped, output));
             File.WriteAllText(Path.Combine(output, "timeline.tsv"), Timeline(timings));
+            if (quick) return QuickSummary(timings, total.Elapsed.TotalSeconds);
             Timed("test-trends", () => MergeTrends(root, output, git, timings));
             Console.Write(Summary(timings, total.Elapsed.TotalSeconds));
             MergeCheckRuns.Append(root, options, plan, timings, total.Elapsed.TotalSeconds, output, git, started);
@@ -292,6 +297,17 @@ internal static partial class MergeCheck
             var result = process(executable, arguments, root, checkEnvironment);
             return CheckResult(job.Name, result, output, transportFallback);
         });
+        if (quick)
+        {
+            // No suite, pre-suite or post-suite job, no test trend and no scorecard row: -Quick replaces nothing in the gate.
+            var after = plan.Checks.Where(job => QuickChecks.Contains(job.Name)).Select(job => (job.Name, (Func<PipelineResult>)(() =>
+            {
+                var result = Check(job); return new PipelineResult(job.Name, result.ExitCode, result.StandardOutput, result.StandardError);
+            }))).ToArray();
+            if (after.Length != 0) ParallelPipeline.Run(after, Path.Combine(output, "quick"), parallelism, continueOnFailure: true);
+            File.WriteAllText(Path.Combine(output, "timeline.tsv"), Timeline(timings));
+            return QuickSummary(timings, total.Elapsed.TotalSeconds);
+        }
         var preSuite = UpdaterCompanionChecks(plan).Select(job => (job.Name, (Func<PipelineResult>)(() =>
         {
             var result = Check(job); return new(job.Name, result.ExitCode, result.StandardOutput, result.StandardError);
@@ -315,7 +331,8 @@ internal static partial class MergeCheck
         }))).ToList();
         var suites = new JsonObject();
         foreach (var name in plan.Suites.Keys
-            .Where(name => !plan.Derived.ContainsKey(name) && name is not ("foundation-api" or "updater" or "workbench-gui")))
+            .Where(name => !plan.Derived.ContainsKey(name) && name is not ("foundation-api" or "updater" or "workbench-gui")
+                && !PooledShardSuites.Contains(name)))
             suites[name] = catalog[name]!.DeepClone();
         var priority = new List<(string Name, Func<PipelineResult> Run)>();
         if (plan.Suites.ContainsKey("foundation-api")) priority.Add(("foundation-api", () =>
@@ -344,6 +361,56 @@ internal static partial class MergeCheck
             return Timed(name, () => process(exe, args, cwd, env));
         };
         var postSuite = new List<(string Name, Func<PipelineResult> Run)>();
+        // The registered suite environment of ReleaseSuiteStage, applied to each shard process.
+        void SuiteEnvironment(IDictionary<string, string?> env)
+        {
+            ConfigureTests(env);
+            env["RestoreConfigFile"] = nuget;
+            env["TIA_MCP_OFFLINE_NUGET_CONFIG"] = nuget;
+            env["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+            env["MSBUILDDISABLENODEREUSE"] = "1";
+            env["TIA_MCP_PRODUCTION_RELEASE"] = null;
+            env["TIA_MCP_BUILD_CACHE_DISABLED"] = null;
+        }
+        foreach (var name in PooledShardSuites.Where(plan.Suites.ContainsKey))
+        {
+            // The ordinary shards join the suite pool; each sensitive lane is one pool job that keeps its shards serial,
+            // as PlainShards.RunLanes does. One merge over every shard TRX applies the registered gate after the pool.
+            var shardOptions = Options.Parse(["-Suite=" + name, "-MaxParallelism=" + parallelism.ToString(CultureInfo.InvariantCulture),
+                "-NoBuild", "-Dotnet=" + dotnet, "-ResultsDirectory=" + Path.Combine(suiteOutput, name),
+                "-TimingHistory=" + TimingHistory(root, git)], Program.BooleanOptions);
+            // suite-<name> keeps the meaning of the unsharded job (scorecard suite-seconds, trend timing): the wall span from
+            // the first shard start to the end of the merge.
+            double firstStart = double.MaxValue;
+            var spanGate = new object();
+            var shards = PlainShards.Plan(root, shardOptions, catalog, name, (exe, args, cwd, env) =>
+            {
+                SuiteEnvironment(env!);
+                lock (spanGate) firstStart = Math.Min(firstStart, total.Elapsed.TotalSeconds);
+                return Timed(name + "-shard-" + env!["TIA_MCP_TEST_SHARD_INDEX"], () => process(exe, args, cwd, env));
+            });
+            var rows = new ConcurrentBag<PipelineResult>();
+            priority.AddRange(shards.Ordinary.Select(job => (job.Name, (Func<PipelineResult>)(() =>
+            {
+                var row = job.Run(); rows.Add(row); return row;
+            }))));
+            foreach (var (lane, jobs) in new[] { ("sensitive-0", shards.SensitiveZero), ("sensitive-1", shards.SensitiveOne) })
+                if (jobs.Length != 0) priority.Add((name + "-" + lane, () =>
+                {
+                    var serial = jobs.Select(job => job.Run()).ToArray();
+                    foreach (var row in serial) rows.Add(row);
+                    return new(name + "-" + lane, serial.Any(row => row.ExitCode != 0) ? 1 : 0, "",
+                        string.Join('\n', serial.Select(row => row.StandardError)));
+                }));
+            postSuite.Add((name, () =>
+            {
+                var result = Timed(name, () => PlainShards.Finish(shards, rows));
+                double end = total.Elapsed.TotalSeconds, start;
+                lock (spanGate) start = Math.Min(firstStart, end);
+                timings.Add(new("suite-" + name, end - start, result, start, end));
+                return new(name, result.ExitCode, result.StandardOutput, result.StandardError);
+            }));
+        }
         if (plan.Suites.ContainsKey("workbench-gui"))
         {
             // One shard plan: the layout shards run in the suite pool, the input shard stays a post-suite job, and one merge
@@ -354,13 +421,7 @@ internal static partial class MergeCheck
                 "-TimingHistory=" + TimingHistory(root, git)], Program.BooleanOptions);
             var gui = PlainShards.Plan(root, guiOptions, catalog, "workbench-gui", (exe, args, cwd, env) =>
             {
-                ConfigureTests(env!);
-                env!["RestoreConfigFile"] = nuget;
-                env["TIA_MCP_OFFLINE_NUGET_CONFIG"] = nuget;
-                env["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
-                env["MSBUILDDISABLENODEREUSE"] = "1";
-                env["TIA_MCP_PRODUCTION_RELEASE"] = null;
-                env["TIA_MCP_BUILD_CACHE_DISABLED"] = null;
+                SuiteEnvironment(env!);
                 ReleaseSuiteStage.ConfigureStudio(env!, api);
                 return Timed("workbench-gui-shard-" + env!["TIA_MCP_TEST_SHARD_INDEX"], () => process(exe, args, cwd, env));
             });
@@ -395,6 +456,23 @@ internal static partial class MergeCheck
         Timed("test-trends", () => MergeTrends(root, output, git, timings));
         Console.Write(Summary(timings, total.Elapsed.TotalSeconds));
         MergeCheckRuns.Append(root, options, plan, timings, total.Elapsed.TotalSeconds, output, git, started);
+        return timings.Any(row => row.Result.ExitCode != 0) ? 1 : 0;
+    }
+
+    internal const string QuickOutput = "bin-build/merge-check-quick";
+
+    // Long single-process suites whose shards share the suite pool (the GATE-SPEED-1 evidence: release-tool 442 s,
+    // tool-pipeline 258 s as one job each). Their merged TRX keeps the registered minimumPassed and maximumSkipped.
+    internal static readonly string[] PooledShardSuites = ["release-tool", "tool-pipeline"];
+
+    // After the build, -Quick runs only these checks: the analyzer warnings of the changed files read the build's own reports,
+    // and the proxy-identity stand-in compiles its inputs itself. Neither needs a suite build.
+    internal static readonly string[] QuickChecks = ["check-analyzer-warnings", "proxy-identity"];
+
+    private static int QuickSummary(IEnumerable<Timing> timings, double seconds)
+    {
+        Console.Write(Summary(timings, seconds));
+        Console.WriteLine("Quick check only: no suite ran; this run is not a merge gate and is not recorded in " + MergeCheckRuns.RelativePath + ".");
         return timings.Any(row => row.Result.ExitCode != 0) ? 1 : 0;
     }
 

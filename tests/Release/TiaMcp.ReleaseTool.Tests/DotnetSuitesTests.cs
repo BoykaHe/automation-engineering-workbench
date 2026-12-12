@@ -294,4 +294,53 @@ public class DotnetSuitesTests
             });
         Assert.Equal(0, result.ExitCode);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PublicApiRootOptionReachesEveryShardProcess(bool sdk)
+    {
+        using var tree = new StaticTree();
+        tree.Write("fixture.csproj", "<Project />");
+        // A minimum of 100 or more lets the plan use the requested shard count; without timing history that is two processes.
+        var suite = new JsonObject { ["project"] = "fixture.csproj", ["arguments"] = new JsonArray(),
+            ["minimumPassed"] = 100, ["maximumSkipped"] = 0, ["publicApiRoot"] = sdk };
+        var catalog = tree.Write("catalog.json", new JsonObject { ["fixture"] = suite }.ToJsonString());
+        var options = Options.Parse(["-Suite", "fixture", "-Shards", "2", "-NoBuild", "-PublicApiRoot", "option-sdk", "-Catalog", catalog,
+            "-ResultsDirectory", tree.Root, "-TimingHistory", Path.Combine(tree.Root, "history")], Program.BooleanOptions);
+        var shards = new System.Collections.Concurrent.ConcurrentBag<(string? Index, string? Api, bool Property)>();
+        var result = DotnetSuites.Run(tree.Root, options, null, (_, arguments, _, env) =>
+        {
+            var args = arguments.ToArray();
+            Assert.Equal("test", args[0]);
+            string? index = env!["TIA_MCP_TEST_SHARD_INDEX"];
+            shards.Add((index, env["TIA_MCP_TEST_PUBLIC_API_ROOT"], args.Contains("-p:TiaPublicApiRoot=option-sdk")));
+            WriteShardTrx(Path.Combine(args[Array.IndexOf(args, "--results-directory") + 1], "fixture.trx"), "Shard" + index, 50);
+            return new CommandResult(0, "", "");
+        });
+        Assert.True(result.ExitCode == 0, result.StandardError);
+        Assert.Equal(new[] { "0", "1" }, shards.Select(shard => shard.Index).Order(StringComparer.Ordinal));
+        Assert.All(shards, shard =>
+        {
+            Assert.Equal("option-sdk", shard.Api);
+            Assert.Equal(sdk, shard.Property);
+        });
+        Assert.Contains("fixture: 100 passed", result.StandardOutput);
+    }
+
+    private static void WriteShardTrx(string path, string className, int rows)
+    {
+        XNamespace ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+        var ids = Enumerable.Range(0, rows).Select(_ => Guid.NewGuid().ToString()).ToArray();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        new XDocument(new XElement(ns + "TestRun",
+            new XElement(ns + "TestDefinitions", ids.Select((id, i) => new XElement(ns + "UnitTest", new XAttribute("id", id),
+                new XElement(ns + "TestMethod", new XAttribute("className", className), new XAttribute("name", "Test" + i))))),
+            new XElement(ns + "Results", ids.Select((id, i) => new XElement(ns + "UnitTestResult", new XAttribute("testId", id),
+                new XAttribute("executionId", Guid.NewGuid()), new XAttribute("testName", className + ".Test" + i),
+                new XAttribute("outcome", "Passed")))),
+            new XElement(ns + "ResultSummary", new XAttribute("outcome", "Completed"), new XElement(ns + "Counters",
+                new XAttribute("total", rows), new XAttribute("executed", rows), new XAttribute("passed", rows),
+                new XAttribute("failed", 0), new XAttribute("notExecuted", 0))))).Save(path);
+    }
 }

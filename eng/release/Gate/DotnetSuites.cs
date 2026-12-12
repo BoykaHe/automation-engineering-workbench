@@ -280,7 +280,13 @@ internal static class DotnetSuites
             var args = options.Arguments().ToList();
             foreach (var name in names.Except(options.All("Suite"), StringComparer.Ordinal)) args.Add("-Suite=" + name);
             var shardOptions = Options.Parse(args.ToArray(), new HashSet<string>());
-            var fast = PlainShards.Run(root, shardOptions, catalog, process);
+            // Each shard process inherits -PublicApiRoot as the unsharded test process does, also for suites without publicApiRoot.
+            SuiteProcess? shardProcess = options.Get("PublicApiRoot") is not { } inherited ? process : (exe, arguments, cwd, env) =>
+            {
+                env!["TIA_MCP_TEST_PUBLIC_API_ROOT"] ??= inherited;
+                return (process ?? RunProcess)(exe, arguments, cwd, env);
+            };
+            var fast = PlainShards.Run(root, shardOptions, catalog, shardProcess);
             return fast with { StandardOutput = output + fast.StandardOutput };
         }
         var arguments = options.All("DotnetArg").Concat(options.Has("NoRestore") ? new[] { "--no-restore" } : []).ToArray();

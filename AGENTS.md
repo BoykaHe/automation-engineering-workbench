@@ -30,7 +30,7 @@
 
 ### 验证
 
-- 实现代理不运行注册套件、`merge-check`、`prepare` 或解决方案构建；只运行改动涉及的测试类和 Debug 项目构建，报告通过、失败与阻塞数。主导代理在主机运行其余检查，以 `dotnet run --project eng/release -- merge-check` 为合并门；发布前提前 `prepare`，维护者确认后 `publish-prepared`，没有 nightly。
+- 实现代理不运行注册套件、完整 `merge-check`、`prepare` 或解决方案构建；只运行改动涉及的测试类和 Debug 项目构建，报告通过、失败与阻塞数。唯一例外：交回前运行一次 `dotnet run --project eng/release -- merge-check -Quick -MaxParallelism 4 -PublicApiRoot <主 checkout>\sdk`，事先按 [validation.md](docs/manuals/validation.md) 的 `-Quick` 一段设置 `TIA_MCP_DECODER_PYTHON`（解码器 Python）。它会构建受影响项目和八版发布表，只有这一条命令可以做这类构建；它不跑套件、不算合并门，也不代替主机检查。主导代理在主机运行其余检查，以 `dotnet run --project eng/release -- merge-check` 为合并门；发布前提前 `prepare`，维护者确认后 `publish-prepared`，没有 nightly。
 - 替换代码路径时补对等测试；新命令至少真实运行一次；夹具使用真实格式的数据。
 - 主机套件以 `tests/test-suites.json` 为准，用 `dotnet run --project eng/release -- test-suites -Suite <name>` 执行并检查 trx 最低通过数和最大跳过数；沙箱用 `dotnet test <csproj> -c Debug --filter <测试类>`。未注册的控制台工程用 `dotnet run --project <csproj> -c Debug`，`dotnet test` 不执行其断言。
 - 文档变更和删除、移动或新增文件的任务都要运行 `dotnet run --project eng/release -- check-repository -NoBinaries`，核对链接、路径和交付必需文件。
