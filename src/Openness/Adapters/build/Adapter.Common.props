@@ -1,5 +1,7 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)../../../../eng/msbuild/ReproducibleBuild.props" Condition="'$(TiaReproducibleBuildImported)' != 'true'" />
+  <!-- The adapter skips Directory.Build.props, so it imports the repository analyzers itself (ARCH-TAIL-1g). -->
+  <Import Project="$(MSBuildThisFileDirectory)../../../../eng/msbuild/CodeAnalysis.props" Condition="'$(TiaMcpCodeAnalysisImported)' != 'true'" />
   <!-- Product FileVersion/InformationalVersion from the release property the hosts use (Version.props);
        the binding identity stays AssemblyVersion 1.0.0.0. -->
   <Import Project="$(MSBuildThisFileDirectory)../../../../eng/msbuild/Version.props" />

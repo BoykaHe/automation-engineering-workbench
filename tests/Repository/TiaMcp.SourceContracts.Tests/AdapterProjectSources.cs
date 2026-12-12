@@ -50,6 +50,27 @@ public sealed class AdapterProjectSources
         Assert.Equal("21", (string?)properties["TiaReleaseKey"]);
     }
 
+    // ARCH-TAIL-1g: the adapter skips Directory.Build.props, so it imports the repository analyzers itself; merge-check and prepare
+    // then collect its analyzer reports like every other product project's.
+    [Theory]
+    [InlineData("14sp1")]
+    [InlineData("21")]
+    public void The_adapter_project_runs_the_repository_analyzers(string key)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true,
+            UseShellExecute = false, WorkingDirectory = Root };
+        foreach (var argument in new[] { "msbuild", Path.Combine(Root, Project), "-nologo", "-nodeReuse:false", "-p:TiaReleaseKey=" + key,
+            "-getProperty:TiaMcpCodeAnalysisImported", "-getProperty:EnableNETAnalyzers", "-getProperty:EnforceCodeStyleInBuild",
+            "-getProperty:TiaSecurityAnalysisProfile" }) start.ArgumentList.Add(argument);
+        var process = ProcessDeadline.Capture(start, 120000);
+        Assert.True(process.ExitCode == 0, Project + " evaluation failed: " + process.StandardError);
+        var properties = JsonNode.Parse(process.StandardOutput)!["Properties"]!;
+        Assert.Equal("true", (string?)properties["TiaMcpCodeAnalysisImported"]);
+        Assert.Equal("true", (string?)properties["EnableNETAnalyzers"]);
+        Assert.Equal("true", (string?)properties["EnforceCodeStyleInBuild"]);
+        Assert.Equal("merge", (string?)properties["TiaSecurityAnalysisProfile"]);
+    }
+
     // ARCH-4E-3: the shared-native relay files are folded into the adapter's one source list, grouped by domain (Q9: explicit files).
     private const string Sources = "src/Openness/Adapters/build/Adapter.Sources.props";
 

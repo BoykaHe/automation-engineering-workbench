@@ -34,7 +34,7 @@
   },
   "release-tool": {
     "project": "tests/Release/TiaMcp.ReleaseTool.Tests/TiaMcp.ReleaseTool.Tests.csproj",
-    "minimumPassed": 895,
+    "minimumPassed": 902,
     "maximumSkipped": 0,
     "arguments": []
   },
@@ -248,7 +248,7 @@
   },
   "source-contracts": {
     "project": "tests/Repository/TiaMcp.SourceContracts.Tests/TiaMcp.SourceContracts.Tests.csproj",
-    "minimumPassed": 615,
+    "minimumPassed": 617,
     "maximumSkipped": 0,
     "arguments": []
   },

@@ -9,7 +9,7 @@
     <ProjectReference Include="../TiaMcp.NativeWrites.Fixture/TiaMcp.NativeWrites.Fixture.csproj" Aliases="nativewrites" />
     <ProjectReference Include="../../../src/Channels/WorkerChannel/TiaMcp.WorkerChannel.csproj" GlobalPropertiesToRemove="TiaMcpPlcWorkerSdkFixture" />
     <ProjectReference Include="../../../src/Openness/Adapters.Contracts/TiaMcp.Adapters.Contracts.csproj" />
-    <ProjectReference Include="../../../src/Channels/OnlineChannels/Simulation/TiaMcp.PlcSimAdvanced.csproj" Aliases="plcsim" GlobalPropertiesToRemove="TiaMcpPlcWorkerSdkFixture" />
+    <ProjectReference Include="../../../src/Channels/OnlineChannels/Simulation/TiaMcp.PlcSimAdvanced.csproj" GlobalPropertiesToRemove="TiaMcpPlcWorkerSdkFixture" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" PrivateAssets="all" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/HmiExchangeAdapter.Batch.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Reflection/OpennessReflection.cs" />

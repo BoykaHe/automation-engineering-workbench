@@ -1,6 +1,3 @@
-#if NETFRAMEWORK
-extern alias plcsim;
-#endif
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -84,7 +81,7 @@ namespace TiaMcp.PlcWorker
                 (typeof(HardwareNetworkOperations), () => engine.HardwareNetwork, false),
                 (typeof(HardwareDeviceOperations), () => engine.HardwareDevice, false),
                 (probe.GetType(), () => probe, false),
-                (typeof(plcsim::TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter), () => PlcSimAdvancedWorkerModule.Adapter, true) }));
+                (typeof(TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter), () => PlcSimAdvancedWorkerModule.Adapter, true) }));
         }
         internal ChannelBinding Observe()
         {

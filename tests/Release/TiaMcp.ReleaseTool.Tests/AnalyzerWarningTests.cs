@@ -525,6 +525,112 @@ public sealed class AnalyzerWarningTests
         Assert.All(groups.Skip(1), group => Assert.Single(group));
     }
 
+    // -RecaptureContexts: one report per compilation context (project and compile symbols) for the same CA2201 fixture warning.
+    private static string ContextReport(StaticTree tree, string project, string defines, string path, string framework = "net10.0",
+        string? report = null)
+    {
+        var reports = Directory.CreateDirectory(Path.Combine(tree.Root, "reports")).FullName;
+        var name = report ?? Path.GetFileNameWithoutExtension(project);
+        foreach (var stale in Directory.GetFiles(reports, name + ".*")) File.Delete(stale);
+        var full = tree.Write(path, OldNamespace);
+        var start = OldNamespace.IndexOf("new System.Exception", StringComparison.Ordinal);
+        var line = OldNamespace[..start].Count(c => c == '\n') + 1; var column = start - OldNamespace.LastIndexOf('\n', start);
+        var results = new[] { new { ruleId = "CA2201", level = "warning", message = new { text = "Fixture warning" },
+            locations = new[] { new { physicalLocation = new { artifactLocation = new { uri = new Uri(full).AbsoluteUri },
+                region = new { startLine = line, startColumn = column, endLine = line, endColumn = column + "new System.Exception".Length } } } } } };
+        tree.Write("reports/" + name + ".sarif", JsonSerializer.Serialize(new { version = "2.1.0", runs = new[] { new { results } } }));
+        tree.Write("reports/" + name + ".inputs", "context|" + Path.Combine(tree.Root, project) + "|" + framework + "|" + defines + "\n"
+            + full + "|" + FileHash.Sha256(full) + "\n");
+        return reports;
+    }
+
+    private static string[] Contexts(string baseline) => Entries(baseline).Single().Contexts!;
+
+    [Fact]
+    public void RecaptureContextsRewritesOnlyTheNamedProjectsContextsAndIsIdempotent()
+    {
+        using var tree = new StaticTree();
+        ContextReport(tree, "A.csproj", "NET,OLD", "src/C.cs");
+        var (run, baseline) = RemapFixture(tree, ContextReport(tree, "B.csproj", "NET", "src/C.cs"));
+        var before = Entries(baseline).Single();
+        Assert.Equal(new[] { "ordinary|A.csproj|net10.0|NET,OLD", "ordinary|B.csproj|net10.0|NET" }, before.Contexts);
+        // A changes its compile symbols: the warning is still reviewed, but A's recorded context is stale.
+        ContextReport(tree, "A.csproj", "NET,NEW", "src/C.cs");
+        Assert.Equal(0, run(["-RecaptureContexts", "A.csproj"]));
+        var after = Entries(baseline).Single();
+        Assert.Equal(new[] { "ordinary|A.csproj|net10.0|NET,NEW", "ordinary|B.csproj|net10.0|NET" }, after.Contexts);
+        Assert.Equal(before with { Contexts = null }, after with { Contexts = null });
+        Assert.Equal(before.Fingerprint, after.Fingerprint);
+        var bytes = File.ReadAllBytes(baseline);
+        Assert.Equal(0, run(["-RecaptureContexts", "A.csproj"]));
+        Assert.Equal(bytes, File.ReadAllBytes(baseline));
+        Assert.Equal(0, run(["-Check", "-Complete"]));
+    }
+
+    [Fact]
+    public void RecaptureContextsRefusesAProjectThisCaptureDidNotBuild()
+    {
+        using var tree = new StaticTree();
+        var (run, baseline) = RemapFixture(tree, ContextReport(tree, "A.csproj", "NET", "src/C.cs"));
+        var bytes = File.ReadAllBytes(baseline);
+        Assert.Equal(1, run(["-RecaptureContexts", "Missing.csproj"]));
+        Assert.Equal(1, run(["-RecaptureContexts", "A.csproj", "-RecaptureContexts", "Missing.csproj"]));
+        Assert.Equal(bytes, File.ReadAllBytes(baseline));
+    }
+
+    [Fact]
+    public void RecaptureContextsDropsOnlyExplicitlyDeadProjectsAndKeepsOtherContexts()
+    {
+        using var tree = new StaticTree();
+        ContextReport(tree, "Gone.csproj", "NET", "src/C.cs");
+        ContextReport(tree, "B.csproj", "NET", "src/C.cs");
+        var (run, baseline) = RemapFixture(tree, ContextReport(tree, "A.csproj", "NET", "src/C.cs"));
+        foreach (var report in Directory.GetFiles(Path.Combine(tree.Root, "reports"), "Gone.*")) File.Delete(report);
+        var bytes = File.ReadAllBytes(baseline);
+        // B was built in this capture, so it is not dead; a dead project cannot also be recaptured.
+        Assert.Equal(1, run(["-RecaptureContexts", "A.csproj", "-DropDeadContexts", "B.csproj"]));
+        Assert.NotEqual(0, run(["-DropDeadContexts", "Gone.csproj"]));
+        Assert.Equal(bytes, File.ReadAllBytes(baseline));
+        // Without the drop the unbuilt Gone context is kept unchanged; with it, it is removed and reported.
+        Assert.Equal(0, run(["-RecaptureContexts", "A.csproj"]));
+        Assert.Contains("ordinary|Gone.csproj|net10.0|NET", Contexts(baseline));
+        Assert.Equal(0, run(["-RecaptureContexts", "A.csproj", "-DropDeadContexts", "Gone.csproj"]));
+        Assert.Equal(new[] { "ordinary|A.csproj|net10.0|NET", "ordinary|B.csproj|net10.0|NET" }, Contexts(baseline));
+        Assert.Single(Entries(baseline));
+    }
+
+    [Theory]
+    [InlineData("net10.0", "K2,NET")]
+    [InlineData("net48", "K1,NET")]
+    public void RecaptureContextsRefusesAPartlyBuiltProjectUnlessTheMissingContextIsRetired(string framework, string defines)
+    {
+        using var tree = new StaticTree();
+        // The baseline records A with two contexts: two release keys (K1, K2), or two framework pivots.
+        ContextReport(tree, "A.csproj", "K1,NET", "src/C.cs", report: "A-1");
+        var (run, baseline) = RemapFixture(tree, ContextReport(tree, "A.csproj", defines, "src/C.cs", framework, report: "A-2"));
+        var missing = "ordinary|A.csproj|" + framework + "|" + defines;
+        Assert.Contains(missing, Contexts(baseline));
+        // This run builds A for one of them only.
+        foreach (var report in Directory.GetFiles(Path.Combine(tree.Root, "reports"), "A-2.*")) File.Delete(report);
+        var bytes = File.ReadAllBytes(baseline);
+        Assert.Equal(1, run(["-RecaptureContexts", "A.csproj"]));
+        Assert.Equal(1, run(["-RecaptureContexts", "A.csproj", "-DropContext", "ordinary|A.csproj|net10.0|K9,NET"]));
+        Assert.Equal(bytes, File.ReadAllBytes(baseline));
+        Assert.Equal(0, run(["-RecaptureContexts", "A.csproj", "-DropContext", missing]));
+        Assert.Equal(new[] { "ordinary|A.csproj|net10.0|K1,NET" }, Contexts(baseline));
+    }
+
+    [Fact]
+    public void RecaptureContextsRefusesAnUnreviewedWarning()
+    {
+        using var tree = new StaticTree();
+        var (run, baseline) = RemapFixture(tree, ContextReport(tree, "A.csproj", "NET", "src/C.cs"));
+        var bytes = File.ReadAllBytes(baseline);
+        ContextReport(tree, "B.csproj", "NET", "src/D.cs");
+        Assert.Equal(1, run(["-RecaptureContexts", "B.csproj"]));
+        Assert.Equal(bytes, File.ReadAllBytes(baseline));
+    }
+
     // -Remap: one report directory holding a CA2201 warning on "new System.Exception" in each given (path, source).
     private static string RemapReports(StaticTree tree, string suffix, params (string Path, string Source)[] files)
     {

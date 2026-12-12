@@ -78,14 +78,12 @@ public sealed class TestAliasSources
     }
 
     // ARCH-5D-4: the remaining aliases are fixture families (one test process needs two builds of the same type names, which is what
-    // extern alias is for) plus the product alias plcsim. The set only shrinks: a new alias needs the maintainer's approval.
+    // extern alias is for). ARCH-TAIL-1f removed the plcsim alias: TiaMcp.PlcSimAdvanced exposes no type that the worker also sees.
+    // The set only shrinks: a new alias needs the maintainer's approval.
     private static readonly string[] AllowedAliasDeclarations =
     [
         // PlcWorker.FaultFixture builds the worker slice against two stand-in builds.
         "tests/TestFixtures/TiaMcp.PlcWorker.FaultFixture/TiaMcp.PlcWorker.FaultFixture.csproj|nativewrites|TiaMcp.NativeWrites.Fixture",
-        "tests/TestFixtures/TiaMcp.PlcWorker.FaultFixture/TiaMcp.PlcWorker.FaultFixture.csproj|plcsim|TiaMcp.PlcSimAdvanced",
-        // Product: TiaMcp.PlcSimAdvanced recompiles ResponseMeta and related types that the worker also compiles (ARCH-TAIL-1).
-        "src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj|plcsim|TiaMcp.PlcSimAdvanced",
         // One test talks to several builds of the engine slice that each define the same types.
         "tests/Openness/TiaMcp.Adapters.Contracts.Tests/TiaMcp.Adapters.Contracts.Tests.csproj|caxfixture|TiaMcp.CaxTransfer.Fixture",
         "tests/Openness/TiaMcp.Adapters.Contracts.Tests/TiaMcp.Adapters.Contracts.Tests.csproj|legacycax|TiaMcp.CaxLegacy.Fixture",
@@ -102,11 +100,12 @@ public sealed class TestAliasSources
         "tests/Host/TiaMcp.FoundationHost.Tests/TiaMcp.FoundationHost.Tests.csproj|validationfixture|TiaMcp.UnifiedWorker.Fixture",
     ];
 
-    // Ratchet: source files per alias measured on 2026-12-10 (34 test files, 2 product files). A count may fall, never rise.
+    // Ratchet: source files per alias measured on 2026-12-10 (34 test files; the 2 product plcsim files lost the alias in ARCH-TAIL-1f).
+    // A count may fall, never rise.
     private static readonly Dictionary<string, int> MaximumAliasFiles = new(StringComparer.Ordinal)
     {
         ["adaptertests"] = 19, ["caxfixture"] = 1, ["offlinefixture"] = 3, ["legacycax"] = 1, ["nativewrites"] = 2,
-        ["plcpathfixture"] = 9, ["plcsim"] = 2, ["unifiedworkerfixture"] = 1, ["validationfixture"] = 2, ["vciSdk"] = 1,
+        ["plcpathfixture"] = 9, ["unifiedworkerfixture"] = 1, ["validationfixture"] = 2, ["vciSdk"] = 1,
     };
 
     // Directories that hold test sources without a project of their own: linked helpers and the root of a project family.

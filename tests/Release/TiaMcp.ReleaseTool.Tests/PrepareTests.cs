@@ -386,6 +386,47 @@ public sealed class PrepareTests
     }
 
     [Fact]
+    public void PublicApiPropsTakesEachSdkFolderFromItsReleaseMatrixRow()
+    {
+        // ARCH-TAIL-1f: TiaPublicApi.props keeps no release -> SDK folder map of its own; it reads the selected TiaRelease row.
+        const string props = "eng/msbuild/TiaPublicApi.props";
+        Assert.DoesNotContain("_PublicAPI", File.ReadAllText(Path.Combine(StaticCheckVectorTests.Root, props)), StringComparison.Ordinal);
+        using var tree = new StaticTree();
+        tree.Copy(TiaReleaseMatrix.MatrixPath); tree.Copy(props);
+        // A folder moved in the matrix reaches the props without any other edit; commented-out rows before the real one (and for an
+        // unknown key) never match.
+        var matrix = Path.Combine(tree.Root, TiaReleaseMatrix.MatrixPath);
+        const string commented = "<!-- <TiaRelease Include=\"16\" PublicApi=\"Commented/V16\" /> -->\n"
+            + "    <!-- <TiaRelease Include=\"13\" PublicApi=\"Commented/V13\" /> -->\n    <TiaRelease Include=\"16\"";
+        File.WriteAllText(matrix, File.ReadAllText(matrix).Replace("PublicApi=\"TIA_V16_PublicAPI/V16\"", "PublicApi=\"Moved/V16 SDK\"",
+            StringComparison.Ordinal).Replace("<TiaRelease Include=\"16\"", commented, StringComparison.Ordinal));
+        Assert.Contains("Commented/V16", File.ReadAllText(matrix), StringComparison.Ordinal);
+        var releases = TiaReleaseMatrix.Releases(tree.Root);
+        Assert.Contains(releases, row => row.Key == "16" && row.PublicApi == "Moved/V16 SDK");
+        var sdk = Path.Combine(tree.Root, "sdk") + Path.DirectorySeparatorChar;
+        // "15x1" proves the key is matched literally (15.1 must not match it); an unknown key selects no folder.
+        foreach (var key in releases.Select(row => row.Key).Append("15x1").Append("13"))
+        {
+            var result = ProcessRunner.Run(Environment.GetEnvironmentVariable("DOTNET_EXE") ?? "dotnet", ["msbuild", Path.Combine(tree.Root, props),
+                "-nologo", "-nodeReuse:false", "-p:TiaPublicApiReleaseKey=" + key, "-p:TiaPublicApiRoot=" + sdk,
+                "-getProperty:TiaConventionalPublicApiDirectory"], tree.Root, timeoutMilliseconds: 60_000);
+            Assert.True(result.ExitCode == 0, result.StandardOutput + result.StandardError);
+            var row = releases.SingleOrDefault(release => release.Key == key);
+            Assert.Equal(row == null ? "" : Path.GetFullPath(Path.Combine(sdk, row.PublicApi)), result.StandardOutput.Trim());
+        }
+        // A key without a row fails the build with a message naming the missing row, before the SDK directory check.
+        foreach (var key in new[] { "15x1", "13" })
+        {
+            var result = ProcessRunner.Run(Environment.GetEnvironmentVariable("DOTNET_EXE") ?? "dotnet", ["msbuild", Path.Combine(tree.Root, props),
+                "-nologo", "-nodeReuse:false", "-t:RequireTiaPublicApiDirectory", "-p:TiaPublicApiReleaseKey=" + key,
+                "-p:TiaPublicApiRoot=" + sdk], tree.Root, timeoutMilliseconds: 60_000);
+            Assert.NotEqual(0, result.ExitCode);
+            Assert.Contains("No TiaRelease row for key '" + key + "' in eng/msbuild/TiaReleases.props.", result.StandardOutput + result.StandardError,
+                StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void PrepareTraversalStepsStopAtTheFirstFailingRow()
     {
         var context = Context(StaticCheckVectorTests.Root) with { MaxParallelism = 5 };

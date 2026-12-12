@@ -1,4 +1,3 @@
-extern alias plcsim;
 using System;
 using System.Reflection;
 using System.Text.Json;
@@ -12,7 +11,7 @@ namespace TiaMcp.PlcWorker;
 internal static class PlcSimAdvancedWorkerModule
 {
     internal const string Operation = "adapter.runtime-channels.ExecutePlcSimAdvanced";
-    internal static readonly plcsim::TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter Adapter = new plcsim::TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter();
+    internal static readonly TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter Adapter = new TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter();
     internal static ChannelResponse Dispatch(ChannelRequest request)
     {
         bool entered = false, readOnly = false;
@@ -20,7 +19,7 @@ internal static class PlcSimAdvancedWorkerModule
         {
             if (request.Method != Operation) throw new NotSupportedException("Unknown PLCSIM Advanced module operation.");
             var values = WorkerJson.ParseArguments(request.ArgumentsJson);
-            var method = typeof(plcsim::TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter).GetMethod("ExecutePlcSimAdvanced")!;
+            var method = typeof(TiaMcp.PlcWorker.Runtime.PlcSimAdvancedAdapter).GetMethod("ExecutePlcSimAdvanced")!;
             var arguments = WorkerJson.Arguments(method.GetParameters(), values);
             var input = (JsonObject)arguments[0]!;
             readOnly = WorkerOperations.IsSimulatorRead(input) || (bool?)input["arguments"]?["dryRun"] == true;
@@ -43,7 +42,7 @@ internal static class PlcSimAdvancedWorkerModule
                 meta["error"] = cause.Message;
                 meta["mayHaveChanged"] = true;
                 meta["outcomeUnknown"] = true;
-                return ChannelResponse.Success(WorkerJson.Serialize(new plcsim::TiaMcp.PlcWorker.Runtime.PlcSimAdvancedReport {
+                return ChannelResponse.Success(WorkerJson.Serialize(new TiaMcp.PlcWorker.Runtime.PlcSimAdvancedReport {
                     Ok = false, Message = "PLCSIM Advanced operation outcome is unknown: " + cause.Message,
                     Data = new JsonObject(), Meta = meta
                 }));

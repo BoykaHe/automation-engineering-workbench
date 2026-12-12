@@ -87,6 +87,8 @@ dotnet run --project eng/release -- check-loosening -Base master -RecordApproval
 
 分析器基线仍只减不增。首次启用一组新规则时，维护者可使用 `check-analyzer-warnings -InitializeRules <逗号分隔规则> -ReviewData <审查文件> -Base <ref>`，并传入对应的 `-DiagnosticsDirectory`；命令拒绝基线已有的规则、原来已启用的规则、曾初始化的规则及未审查的新增项。初始化成功后在同一基线文件的 `initializedRules` 中记录规则；零行规则也记录，后续缩减基线保留该历史，删除初始化记录会触发审查。发布专属规则只接受包含物理 src 的 release 报告，不能用 merge 报告初始化；每条审查行都要求对应源文件的匹配 profile。`-UpdateBaseline -Complete`、`-Initialize` 和禁止 `-AllowGrowth` 的原有语义保留。本次不自动记录新警告。
 
+工程改变编译符号或首次运行分析器后，已审查条目记录的编译上下文会过时。用 `check-analyzer-warnings -RecaptureContexts <仓库相对工程路径>`（可重复）配合本轮 `-DiagnosticsDirectory`，只按本轮报告重写所列工程的 `contexts`：每个条目中这些工程的旧上下文换成本轮对该指纹观察到的上下文，其他工程的上下文逐字保留；条目数、规则、路径、成员、锚点、消息、指纹和审查理由都不变（`-Remap` 改路径和名字，`-Initialize`/`-InitializeRules` 记录新条目，三者互斥）。所列工程在本轮没有报告、只构建了一部分（按目标框架计，本轮构建的不同上下文少于基线为该工程记录的上下文，例如缺一个发布键或一个框架）、所列工程中有未审查的警告、或条目会失去全部上下文时拒绝并不写基线；确已退役的上下文用 `-DropContext <基线中的完整上下文>` 逐条点名后不再计入，点名的上下文必须是基线为所列工程记录过的。已不存在且本轮未构建的工程用 `-DropDeadContexts <工程路径>` 显式删除其上下文并逐条报告；仍存在或本轮已构建的工程不能按失效删除。命令输出每个改动条目的 `RECAPTURE`/`DEAD` 行和汇总；重复运行结果不变。
+
 维护者批准定点移除 STALE 时，可在 `-UpdateBaseline -Complete` 后重复指定 `-UpdatePath <仓库相对源码路径>`。所选源码必须有完整编译上下文，未选路径的条目原样保留；全部已收集报告中的 NEW 仍会阻止更新。`-UpdatePath` 只用于基线维护，不能用于 `-Check`；无此选项时仍要求全仓基线覆盖。如果所选路径已写回，但其余路径仍有可确认的 STALE，命令会列出这些行并以 1 退出。合并门在受影响的项目构建后读取本轮编译回执，只把实际编译的变更源码作为 `-CheckPath` 传入；对这些路径要求相应的基线编译上下文。所有已收集的警告继续参与比较。
 
 漏洞扫描运行当前解决方案的 `dotnet list ... package --vulnerable --include-transitive --format json --output-version 1 --source https://api.nuget.org/v3/index.json`，清除继承的离线恢复配置，要求返回源包含该 URL。项目只有 `path`、没有 `frameworks` 是有效的干净结果。未批准的 High/Critical 退出 1；Low/Moderate 只报告。网络、恢复、超时或无效报告写 `not run: <首条错误>` 并退出 2，不能报告为通过；缓存可返回有效咨询数据，不强制证明实时联网。单次上限 300 秒。
@@ -142,7 +144,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `operator-host` | 68 | 0 |
 | `generation-planning` | 260 | 0 |
 | `generation-model` | 329 | 0 |
-| `release-tool` | 895 | 0 |
+| `release-tool` | 902 | 0 |
 | `offline` | 5,162 | 0 |
 | `version-policy` | 10 | 0 |
 | `write-guard` | 8 | 0 |
@@ -165,7 +167,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `shared-pipeline` | 6 | 0 |
 | `worker-robustness` | 570 | 0 |
 | `shared-lifecycle` | 6 | 0 |
-| `source-contracts` | 615 | 0 |
+| `source-contracts` | 617 | 0 |
 | `workbench-control-protocol` | 114 | 0 |
 | `workbench-control` | 182 | 0 |
 | `workbench-control-host` | 98 | 0 |

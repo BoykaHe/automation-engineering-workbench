@@ -4,16 +4,20 @@
     <!-- Local, never committed SDK copies live in <repo>/sdk; the repository root remains a fallback. -->
     <TiaPublicApiRoot Condition="'$(TiaPublicApiRoot)' == '' and Exists('$(MSBuildThisFileDirectory)../../sdk')">$(MSBuildThisFileDirectory)../../sdk/</TiaPublicApiRoot>
     <TiaPublicApiRoot Condition="'$(TiaPublicApiRoot)' == ''">$(MSBuildThisFileDirectory)../../</TiaPublicApiRoot>
-    <_TiaPublicApiRelativePath Condition="'$(TiaPublicApiReleaseKey)' == '14sp1'">TIA_V14SP1_PublicAPI/V14 SP1</_TiaPublicApiRelativePath>
-    <_TiaPublicApiRelativePath Condition="'$(TiaPublicApiReleaseKey)' == '15.1'">TIA_V15.1_PublicAPI/V15.1</_TiaPublicApiRelativePath>
-    <_TiaPublicApiRelativePath Condition="'$(TiaPublicApiReleaseKey)' == '16' or '$(TiaPublicApiReleaseKey)' == '17' or '$(TiaPublicApiReleaseKey)' == '18' or '$(TiaPublicApiReleaseKey)' == '19' or '$(TiaPublicApiReleaseKey)' == '20'">TIA_V$(TiaPublicApiReleaseKey)_PublicAPI/V$(TiaPublicApiReleaseKey)</_TiaPublicApiRelativePath>
-    <_TiaPublicApiRelativePath Condition="'$(TiaPublicApiReleaseKey)' == '21'">TIA_V21_PublicAPI/V21/net48</_TiaPublicApiRelativePath>
+    <!-- The SDK folder is the PublicApi of the release's TiaRelease row in TiaReleases.props, the one release table that
+         TiaReleases.proj and the release tool (TiaReleaseMatrix) also read. Properties cannot read items during evaluation,
+         so the row is matched in the file text with XML comments removed (a commented-out row never matches); a key without a row
+         leaves the folder empty and RequireTiaPublicApiDirectory names the missing row. -->
+    <_TiaReleaseMatrixText Condition="'$(TiaPublicApiReleaseKey)' != ''">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)TiaReleases.props')), '&lt;!--[\s\S]*?--&gt;', ''))</_TiaReleaseMatrixText>
+    <_TiaReleaseRowPattern Condition="'$(TiaPublicApiReleaseKey)' != ''">&lt;TiaRelease Include="$([System.Text.RegularExpressions.Regex]::Escape('$(TiaPublicApiReleaseKey)'))" PublicApi="([^"]*)"</_TiaReleaseRowPattern>
+    <_TiaPublicApiRelativePath Condition="'$(TiaPublicApiReleaseKey)' != ''">$([System.Text.RegularExpressions.Regex]::Match('$(_TiaReleaseMatrixText)', '$(_TiaReleaseRowPattern)').Groups[1].Value)</_TiaPublicApiRelativePath>
     <TiaConventionalPublicApiDirectory Condition="'$(_TiaPublicApiRelativePath)' != ''">$([System.IO.Path]::GetFullPath('$(TiaPublicApiRoot)/$(_TiaPublicApiRelativePath)'))</TiaConventionalPublicApiDirectory>
     <SiemensEngineeringDirectory Condition="'$(SiemensEngineeringDirectory)' == '' and Exists('$(TiaConventionalPublicApiDirectory)')">$(TiaConventionalPublicApiDirectory)</SiemensEngineeringDirectory>
     <_TiaPublicApiCoreAssembly Condition="'$(TiaPublicApiReleaseKey)' != '21'">Siemens.Engineering.dll</_TiaPublicApiCoreAssembly>
     <_TiaPublicApiCoreAssembly Condition="'$(TiaPublicApiReleaseKey)' == '21'">Siemens.Engineering.Base.dll</_TiaPublicApiCoreAssembly>
   </PropertyGroup>
   <Target Name="RequireTiaPublicApiDirectory" BeforeTargets="PrepareForBuild;ResolveReferences;ValidateAdapterInputs">
+    <Error Condition="'$(TiaPublicApiReleaseKey)' != '' and '$(_TiaPublicApiRelativePath)' == ''" Text="No TiaRelease row for key '$(TiaPublicApiReleaseKey)' in eng/msbuild/TiaReleases.props." />
     <Error Condition="!Exists('$(SiemensEngineeringDirectory)/$(_TiaPublicApiCoreAssembly)')" Text="PublicAPI $(TiaPublicApiReleaseKey) requires $(_TiaPublicApiCoreAssembly). Set -p:SiemensEngineeringDirectory=&lt;absolute matching SDK directory&gt; or provide '$(TiaConventionalPublicApiDirectory)' (root: TiaPublicApiRoot). Selected directory: '$(SiemensEngineeringDirectory)'." />
   </Target>
 </Project>

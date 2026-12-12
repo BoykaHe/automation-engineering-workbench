@@ -379,9 +379,13 @@ internal static partial class AnalyzerWarnings
         try
         {
             var remap = options.Get("Remap");
-            var modes = new[] { "Check", "UpdateBaseline", "Initialize", "InitializeRules" }.Count(options.Has) + (remap != null ? 1 : 0);
+            var recapture = options.All("RecaptureContexts").Count != 0;
+            var modes = new[] { "Check", "UpdateBaseline", "Initialize", "InitializeRules" }.Count(options.Has) + (remap != null ? 1 : 0)
+                + (recapture ? 1 : 0);
             if (modes > 1 || options.Get("Capture") != null && modes != 0)
-                throw new ReleaseException("Analyzer check, capture, initialization, update and remap modes are mutually exclusive", 64);
+                throw new ReleaseException("Analyzer check, capture, initialization, update, remap and recapture modes are mutually exclusive", 64);
+            if ((options.All("DropDeadContexts").Count != 0 || options.All("DropContext").Count != 0) && !recapture)
+                throw new ReleaseException("-DropDeadContexts and -DropContext require -RecaptureContexts", 64);
             var updatePaths = options.All("UpdatePath").Select(path => RepositoryPath(root, path)).ToHashSet(StringComparer.Ordinal);
             if (updatePaths.Count != 0 && !options.Has("UpdateBaseline"))
                 throw new ReleaseException("-UpdatePath requires -UpdateBaseline -Complete", 64);
@@ -416,6 +420,7 @@ internal static partial class AnalyzerWarnings
             var baselineDocument = ReadDocument(path);
             var baseline = baselineDocument.Entries;
             if (remap != null) return RunRemap(root, path, baselineDocument, current, remap);
+            if (recapture) return RunRecaptureContexts(root, path, baselineDocument, current, options);
             if (options.Get("InitializeRules") is { } ruleList)
             {
                 var review = options.Get("ReviewData") ?? throw new ReleaseException("-InitializeRules requires -ReviewData", 64);
