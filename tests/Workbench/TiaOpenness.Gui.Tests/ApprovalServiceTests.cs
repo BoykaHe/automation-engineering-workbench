@@ -202,6 +202,8 @@ public sealed class ApprovalServiceTests
             var call = ApprovalClient.Wait(request, new ApprovalSettings(true, 120), CancellationToken.None, pipe, audit);
             var row = await arrived.Task.WaitAsync(TestDeadlines.Hang);
             Assert.Equal(new[] { "admin" }, row.CredentialReferences);
+            var remembered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            service.Credentials.NamesChanged += () => remembered.TrySetResult();
             Assert.False(service.Approve(row.Id));
             Assert.True(service.Approve(row.Id, new System.Collections.Generic.Dictionary<string, string> { ["admin"] = value }, remember));
             var result = await call.WaitAsync(TestDeadlines.Hang);
@@ -209,6 +211,9 @@ public sealed class ApprovalServiceTests
             Assert.True(result.Credentials?.Count == 1 && result.Credentials["admin"] == value);
             result.ClearCredentials();
             Assert.Null(result.Credentials);
+            // The Workbench remembers an opted-in credential only after its answer was written to the pipe, and the host can read
+            // that answer first: wait for the store's own notice rather than for the host's reply.
+            if (remember) await remembered.Task.WaitAsync(TestDeadlines.Hang);
             Assert.Equal(remember, service.Credentials.TryGet("admin", out var saved));
             if (remember)
             {
@@ -275,8 +280,11 @@ public sealed class ApprovalServiceTests
         using var client = new System.IO.Pipes.NamedPipeClientStream(".", pipe, System.IO.Pipes.PipeDirection.InOut,
             System.IO.Pipes.PipeOptions.Asynchronous);
         var granted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         service.NewRequest += (_, row) =>
         {
+            // The service has read the whole request; the host disappears only after its own write returned, never mid-flush.
+            Assert.True(written.Task.Wait(TestDeadlines.Hang));
             client.Dispose();
             granted.SetResult(service.Approve(row.Id, new System.Collections.Generic.Dictionary<string, string> { ["test"] = "fixture-value" }, true));
         };
@@ -284,6 +292,7 @@ public sealed class ApprovalServiceTests
         await client.ConnectAsync(timeout.Token);
         await ApprovalFrames.Write(client, PendingApproval.Create("foundation", "21", "GetPlcWebVars",
             """{"password":"workbench:test"}""", null, 120), timeout.Token);
+        written.SetResult();
         Assert.True(await granted.Task.WaitAsync(TestDeadlines.Hang));
         await Eventually(service, () => service.Requests.SingleOrDefault()?.State == ApprovalState.Disconnected);
         Assert.Empty(service.Credentials.Names);

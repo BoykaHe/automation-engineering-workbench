@@ -60,7 +60,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
         Publish();
     }
     // Publish like HostRegistration (temporary file, then replace). The client polls this file, so a replace can meet its
-    // short read; retry that sharing violation briefly instead of failing the test on the fixture's own timing.
+    // short read; retry that sharing violation briefly instead of failing the test on the fixture's own timing. As in
+    // HostRegistration, MoveFileEx reports a destination the reader still holds open as access denied (error 5) as well.
     private void Publish()
     {
         var json = new JsonObject { ["version"] = 1, ["releaseKey"] = Host.ReleaseKey, ["pid"] = Host.Pid, ["startTicks"] = Host.StartTicks,
@@ -70,7 +71,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
         for (int attempt = 0; ; attempt++)
         {
             try { File.Move(temporary, Host.RegistrationPath, overwrite: true); return; }
-            catch (IOException) when (attempt < 100) { Thread.Sleep(10); }
+            catch (Exception error) when ((error is IOException || error is UnauthorizedAccessException && (error.HResult & 0xffff) == 5)
+                && attempt < 100) { Thread.Sleep(10); }
         }
     }
     internal McpSessionClient Client(FakeOwnedHost? owner = null, HostLifecycleTiming? timing = null)
