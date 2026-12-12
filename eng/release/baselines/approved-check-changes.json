@@ -35418,6 +35418,93 @@
           "identifier": "TiaOpenness.Gui.Tests.McpPanelTests/Page_commands_use_the_shared_session_and_preserve_the_V4_result( string action ):eaeb1ec43ee17610948ef0ca4e0f8cd4e5a3e8441a6bc191c88b03258ede7847:1"
         }
       ]
+    },
+    {
+      "task": "ARCH-TAIL-B4B",
+      "maintainerDate": "2026-12-08",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-08 \u6279\u51C6 plan row ARCH-TAIL-2 (TAIL-2a, TAIL-2c) and the 2026-12-11 cleanup audit items (CLEANUP-GAPS-AUDIT-2026-12-11 sections 4 and 7: test-only Logic code and bridge-era names), applied under the standing approval of 2026-12-03. Findings: baseline-grown = one reviewed CA2219 entry relocated by check-analyzer-warnings -Remap after GenerationExecutionTools.cs was split (same rule, member and anchor); OfflineChecks rows, PlcListingReadTests.cs and the PlcListingRead block of ResponseMetaTests removed together with src/Core/Logic/Siemens/PlcListingRead.cs, an internal type with no production caller (shared ResponseMeta behaviour stays covered by the other ResponseMetaTests rows); six GUI test assertions follow the Workbench renames (Start-\u003EAttachSession, UseMock-\u003EUseDemo, BridgeLogEventArgs-\u003EProjectLogEventArgs) with identical bodies. Splits are pure member moves (ToolPipeline byte-identical, Logic differs only by the removed type); TiaVersionCatalog gains only a nullable annotation (woven call sites equal on all eight releases). Verified by independent review.",
+      "items": [
+        {
+          "path": "eng/release/baselines/analyzer-warnings-baseline.json",
+          "kind": "baseline-grown",
+          "identifier": "/entries:04b0f96827515f0f55d53f7fb688324058523a259b7e27133afea904c2729dc9:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/OfflineChecks.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.OfflineChecks/Rows( ):993aa011da1d96d6217c17aa1799ee94a0afc2bbddeaecd194aa22083538e76f:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/OfflineChecks.cs",
+          "kind": "assertion-removed",
+          "identifier": "data-row:634768dae1474506e4bf7d341890542b09987d7e6aea5d446c02e37581a56954:44"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/PlcListingReadTests.cs",
+          "kind": "check-file-deleted",
+          "identifier": "file:743465f991d1f8116c50e52105817d5cee2f9e0a34330ce32ba1edc55fd6ca4c"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/ResponseMetaTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.ResponseMetaTests/ExecutorFactories( Action \u003C bool , string \u003E check ):1bce74ba1efa13736a484ff4d4c8db411c3943a2e5cbc0f6cbda81fd78d2e3e2:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/ResponseMetaTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.ResponseMetaTests/ExecutorFactories( Action \u003C bool , string \u003E check ):2565f5b2d629dda47d27787df4d59b491269a2432ce18c71513e14a479cddde2:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/ResponseMetaTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.ResponseMetaTests/ExecutorFactories( Action \u003C bool , string \u003E check ):5338198d0a36af37e7c90e65916ac9857e82d1ca235f2134e0e9a79a8438d10c:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/ResponseMetaTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.ResponseMetaTests/ExecutorFactories( Action \u003C bool , string \u003E check ):6b9c1b45de0f31eb2fc399130fb1e5b737dc31ce40132e2dd9c2149cefc7c577:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/ResponseMetaTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.ResponseMetaTests/ExecutorFactories( Action \u003C bool , string \u003E check ):c67233e7ac90311c8d4e7c5ab42d9493a35d3c54756b2db5dcbd696a8813d0d8:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/ResponseMetaTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.ResponseMetaTests/ExecutorFactories( Action \u003C bool , string \u003E check ):f38e4f5598159641134362de24c9ad943f536a8bc2a0da6bc214662a4350befc:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/PortalProcessPickerTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.PortalProcessPickerTests/Cancelling_connect_or_implicit_connect_does_not_open_a_project_or_retry( bool openProject ):c43efde9beda789cd37488688e7dc18e8fe0ee27546fd8525785f803d38d194e:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectPageInteractionTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectPageInteractionTests/Connect_button_chooses_the_existing_attach_or_open_command( string path ):00c0651ccccbf2f9a57d8f867b529fc776ae16ebbcffadd8cbae7522c41e1f54:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFakes.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.FakeProjectClient/EmitLog( string line ):1520aa28d770a983cc26ff5112c738584cad7007e66ba8cdeac0900987962169:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFakes.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.FakeProjectClient/Start( bool forceMock , string opennessVersion ):617bff3724e9e53ad6152ba6d1d6a6209341415fa1282bed0c2219b9dc2fef3d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchViewModelTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchViewModelTests/Mock_startup_composes_all_three_presentation_children( ):ddec2ef8fb8e5fceb2e567e0e5038c1d4abb6890d02a51a81f59cce83df7228c:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchViewModelTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchViewModelTests/Session_preserves_attach_and_explicit_open_order( bool attach ):53eb8d9dcb73da379e4a0893941c43ca0aa04589b0524ac5d15b3bca9ec99634:1"
+        }
+      ]
     }
   ]
 }
