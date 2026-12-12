@@ -345,40 +345,6 @@
     },
     {
       "rule": "CA1416",
-      "path": "src/Core/Logic/Siemens/Engineering.cs",
-      "line": 196,
-      "column": 67,
-      "endLine": 196,
-      "endColumn": 90,
-      "message": "This call site is reachable on all platforms. \u0027RegistryView.Registry32\u0027 is only supported on: \u0027windows\u0027.",
-      "member": "TiaMcp . Logic . Siemens/Engineering/GetTiaPortalInstallPath( )",
-      "anchor": "RegistryView . Registry32 ",
-      "fingerprint": "10ca1fd3a2f83b583cbf79bc418f1dd5868a7b36fd973fd3a562a7c785b46559",
-      "reason": "windows-platform-boundary",
-      "retirement": "",
-      "contexts": [
-        "ordinary|src/Core/Logic/TiaMcp.Logic.csproj|net10.0|NET,NET10_0,NET10_0_OR_GREATER,NET5_0_OR_GREATER,NET6_0_OR_GREATER,NET7_0_OR_GREATER,NET8_0_OR_GREATER,NET9_0_OR_GREATER,NETCOREAPP,NETCOREAPP1_0_OR_GREATER,NETCOREAPP1_1_OR_GREATER,NETCOREAPP2_0_OR_GREATER,NETCOREAPP2_1_OR_GREATER,NETCOREAPP2_2_OR_GREATER,NETCOREAPP3_0_OR_GREATER,NETCOREAPP3_1_OR_GREATER,RELEASE,TIA_APPROVAL_PRIVATE_JOURNAL,TIA_GENERATION_PLANNER,TRACE"
-      ]
-    },
-    {
-      "rule": "CA1416",
-      "path": "src/Core/Logic/Siemens/Engineering.cs",
-      "line": 196,
-      "column": 42,
-      "endLine": 196,
-      "endColumn": 65,
-      "message": "This call site is reachable on all platforms. \u0027RegistryView.Registry64\u0027 is only supported on: \u0027windows\u0027.",
-      "member": "TiaMcp . Logic . Siemens/Engineering/GetTiaPortalInstallPath( )",
-      "anchor": "RegistryView . Registry64 ",
-      "fingerprint": "99b8e3905cb9d0f850ab7fa5f13a3e617a8bf766cbc3aff9c3807c3a225db29b",
-      "reason": "windows-platform-boundary",
-      "retirement": "",
-      "contexts": [
-        "ordinary|src/Core/Logic/TiaMcp.Logic.csproj|net10.0|NET,NET10_0,NET10_0_OR_GREATER,NET5_0_OR_GREATER,NET6_0_OR_GREATER,NET7_0_OR_GREATER,NET8_0_OR_GREATER,NET9_0_OR_GREATER,NETCOREAPP,NETCOREAPP1_0_OR_GREATER,NETCOREAPP1_1_OR_GREATER,NETCOREAPP2_0_OR_GREATER,NETCOREAPP2_1_OR_GREATER,NETCOREAPP2_2_OR_GREATER,NETCOREAPP3_0_OR_GREATER,NETCOREAPP3_1_OR_GREATER,RELEASE,TIA_APPROVAL_PRIVATE_JOURNAL,TIA_GENERATION_PLANNER,TRACE"
-      ]
-    },
-    {
-      "rule": "CA1416",
       "path": "src/Core/Security/JournalFileLock.cs",
       "line": 27,
       "column": 13,
