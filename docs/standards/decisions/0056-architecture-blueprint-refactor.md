@@ -96,3 +96,12 @@
   - 改动打包路径的子批另外对比交付包文件清单。
   - 拆分原生层的子批另外核对织入调用点清单。
   - 阶段 6 结束时运行 `merge-check -All` 和完整 `prepare`，包括交付包检查和旧版更新器的升级路径。
+
+## 2026-12-12 阶段 6 完成与目录结构冻结
+
+阶段 6 的整理已全部合入（6A、6B、6E、6C 与收尾各批，见[开发计划](../../plan/plan.md)与[进展](../../plan/progress.md)）。上文的决定不变，记录落地后的结论与登记的例外：
+
+- `src/` 一级目录正好是 Core、Channels、Openness、Host、Workbench、Tooling 六个；`tests/` 按同样的目录对应，另有 Release、Repository、Shared、TestFixtures 四个公共目录。各项目的构建输出统一到 `artifacts/`，适配器与 worker 按版本键分开输出。
+- 层级方向由源码契约 `LayerDirectionSources`（ARCH-LAYER-1）固定：Core 只能依赖不含西门子与 JSON 引用的 `Openness/Adapters.Contracts`（ARCH-6E-DEP 方案 A）；Channels 依赖 Core 与契约；Openness 依赖 Core、契约与 Channels（worker 一端的通道）；Host 依赖 Core、契约与 Channels，不依赖 Workbench；Workbench 依赖 Core、契约与 Channels；Tooling 只依赖 Core。现存 9 条越层引用逐条登记为例外，由 ARCH-LAYER-2 收口。
+- 登记的例外（编号为阶段 6 主导决定，2026-12-10 按维护者 2026-12-03 常设授权作出）：D-B0 织入器按全名固定的三个类型 `TiaMcpServer.ModelContextProtocol.NativeCallDiagnostics`、`TiaMcpServer.ModelContextProtocol.InvocationJournal`、`TiaMcpServer.Diagnostics.GeneratedNativeCalls` 保留原名并由源码契约固定；D-A1、D-A2 根目录保留 `manifest/`（包根标记）与 `.claude-plugin/`（插件市场与 WriteGuard 从根目录读取）；D-C1 开发态 `runtime/` 与门禁记录目录 `bin-build/` 保留，更新程序仍输出到 `bin-build/updater`；D-E1 离线测试工程 `TiaMcp.Offline.Tests` 作为一个工程整体搬迁，暂不按领域拆分；`Strings.cs` 未拆分（4.6 候选）。
+- 目录结构冻结（STRUCT-FREEZE-1，维护者 2026-12-12 决定）：此后移动目录或批量改命名空间须经维护者批准，并且只在没有待合并分支时进行。

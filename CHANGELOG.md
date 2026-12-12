@@ -39,6 +39,10 @@
 
 - Rollback is now interruption-safe: `-Rollback` copies the newest backup into `.staged\new`, checks it against the backup's hash list and switches with the same `.staged\switch.json` journal (`formatVersion: 1`) and lock as an update, so the next updater run undoes an interrupted rollback. The replaced version is kept in `.previous`, so a second `-Rollback` rolls forward to it. A backup whose listed files are missing or changed, other than files you had changed before that update, is refused before anything changes, with the files named; in a backup made by a 4.0-4.4 updater only missing files refuse, and changed ones are restored as they are with a warning.
 - 回滚改为与更新相同的分步切换，可中断恢复：`-Rollback` 把最新备份复制到 `.staged\new`，按备份的哈希清单核对，再使用与更新相同的 `.staged\switch.json` 切换记录（`formatVersion: 1`）和锁进行切换，中断后由下一次运行更新器还原。被替换的版本保留在 `.previous`，再次执行 `-Rollback` 会回到该版本。备份中清单列出的文件缺失或被改动（该次更新前用户自己改过的文件除外）时，回滚在改动任何文件前停止并列出这些文件；4.0 至 4.4 的更新器留下的备份只在缺失文件时停止，被改动的文件给出警告后照原样还原。
+- Internal: the source tree is reorganised into six folders (`Core`, `Channels`, `Openness`, `Host`, `Workbench`, `Tooling`), the tests mirror them, and project build outputs now go to `artifacts/` instead of each project's `bin`/`obj`. Package paths, the MCP protocol and the tool contracts are unchanged.
+- 内部：源码重新组织为六个文件夹（`Core`、`Channels`、`Openness`、`Host`、`Workbench`、`Tooling`），测试目录与之对应，工程构建输出改到 `artifacts/`，不再放在各工程的 `bin`/`obj`。交付包路径、MCP 协议和工具契约不变。
+- A few error texts now show the renamed internal namespaces in type names and stack frames: the exception `ToString()` echoed in `meta.error` of offline tool results, some library, watch-table and HMI selection diagnostics, and the caller names in the native-call journal. Only the names inside those texts change.
+- 少数错误文本现在显示改名后的内部命名空间，出现在类型名和堆栈帧中：离线工具结果 `meta.error` 里回显的异常 `ToString()`、部分组件库、监视表和 HMI 选择的诊断信息，以及原生调用日志里的调用方名称；变化只在这些文本里的名称。
 
 ### Removed
 

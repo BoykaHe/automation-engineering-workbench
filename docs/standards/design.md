@@ -168,7 +168,7 @@
 | 审批 | `src/Core/Shared/ApprovalPipe.cs`、`ApprovalProtocol.cs`；`src/Core/Protocol/Settings/ApprovalSettings.cs`；工作台 `src/Workbench/App/Services/ApprovalService.cs` |
 | 审计链与调用日志 | `src/Core/Protocol/Audit/`（`AuditLog.cs`、`AuditInvocation.cs`、`AuditCli.cs`）、`src/Core/Shared/InvocationJournal.cs`、`src/Core/Protocol/Locations/JournalRetention.cs`、`eng/native-call-weaver` |
 | 工作台控制与操作端 | `src/Core/Protocol/WorkbenchControlPipe.cs`、`WorkbenchControl*.cs`、`OperatorProtocol.cs`；`src/Core/Security/OperatorPipe.cs`、`LocalPipeSecurity.cs`；`src/Host/FoundationHost/WorkbenchControl*.cs`、`OperatorEndpoint.cs`、`HostRegistration.cs`；`src/Workbench/App/Control/` |
-| 生成框架 | `src/Core/Logic/Generation/`、`src/Host/Tools/Generation/`、`reference/schemas/standards/v1/`、`templates/standards/` |
+| 生成框架 | `src/Core/Logic/Generation/`、`src/Host/Tools/Generation/`、`content/reference/schemas/standards/v1/`、`content/templates/standards/` |
 | 导入暂存 | `src/Core/Logic/ModelContextProtocol/ImportStagingStore.cs` |
 | 运行时通道（S7、OPC UA、Web API、Open Pipe） | `src/Channels/OnlineChannels/` |
 
@@ -254,14 +254,14 @@ runtime/v<发布键>/        （八个发布键相同）
 - 同级路由（`BundleLayout.RequireHost`）在安装布局使用 `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`，在开发锚点使用对应的 Release 或 Debug 输出；目标缺失即拒绝，不改用当前 EXE，也不接受任意 `bin` 或 `v数字` 目录。
 - 工作台用 `BundleLayout.ResolveWorkbenchRoot` 与 `RequireWorkbenchRoot` 按同一规则定位包根，缺目标版本宿主即拒绝；源码 worktree 拒绝安装更新。`CheckProductUpdate` 只把选定根下的正式 `runtime/v<发布键>` 认作安装。
 
-| 锚点 | 基目录（相对包根；`<configuration>` 为 `Release` 或 `Debug`） |
+| 锚点 | 基目录（相对包根；`<configuration>` 为小写的 `release` 或 `debug`，即 artifacts 的输出分支） |
 |---|---|
 | 包根 | 含 `manifest/package-manifest.json` 的目录 |
 | MCP 安装输出 | `runtime/v14sp1`、`runtime/v15.1`、`runtime/v16`–`runtime/v21` |
-| PLC worker 开发输出 | `src/Openness/PlcWorker/bin/<发布键>/<configuration>/net48` |
-| Foundation 开发输出 | `src/Host/FoundationHost/bin/<configuration>/net10.0` |
+| PLC worker 开发输出 | `artifacts/bin/TiaMcp.PlcWorker.<发布键>/<configuration>` |
+| Foundation 开发输出 | `artifacts/bin/TiaMcp.FoundationHost/<configuration>` |
 | 工作台安装输出 | `runtime/studio` |
-| 工作台开发输出 | `src/Workbench/App/bin/<configuration>/net10.0-windows` |
+| 工作台开发输出 | `artifacts/bin/TiaOpenness.Gui/<configuration>` |
 | 随包独立工具与 .NET 运行时 | `runtime/tools`、`runtime/dotnet`；apphost 先找 `../dotnet`，再找 `DOTNET_ROOT` 和已安装的 .NET |
 
 | 资源 | 包根相对路径 |
@@ -769,7 +769,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 
 ### 6.6 示例
 
-- MUST：工具参数、调用序列、结果解释和官方出处只在 `reference/tool-examples` 中维护，由 `GetToolUsage` 按发布键返回；兼容入口复用同一数据，不另写规则文档（[真机测试](../manuals/real-machine-testing.md#工具示例库)）。
+- MUST：工具参数、调用序列、结果解释和官方出处只在 `content/reference/tool-examples` 中维护，由 `GetToolUsage` 按发布键返回；兼容入口复用同一数据，不另写规则文档（[真机测试](../manuals/real-machine-testing.md#工具示例库)）。
 - MUST：每个注册工具和动作都有示例；示例使用所选发布键的真实 schema，并通过运行时参数别名与互斥校验；项目相关的值（项目、PLC、组、路径）放在绑定和参数来源中，不写成看似通用的常量；`validation` 文字如实写明验证范围，例如“离线预览，原生执行 NOT RUN”。
 - MUST：示例带在真实 TIA Portal 上正确的参数，让 AI 客户端第一次调用就能成功（维护者 2026-11-01）；核对结果记入[真机台账](../reference/real-machine-ledger.md)。示例数据中如何标记“已真机核对”尚未决定。
 - 修改示例后依次运行 `generate-catalogs`、`generate-tool-usage`，再构建并执行八版检索和功能检查。
@@ -785,7 +785,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 ### 6.8 契约变更流程
 
 1. 写或更新工具规格，在审查中确认分类、审批、发布键范围和破坏性变化。
-2. 修改声明与实现；需要时修改 `reference/tool-examples` 与 `reference/tool-catalog`。
+2. 修改声明与实现；需要时修改 `content/reference/tool-examples` 与 `content/reference/tool-catalog`。
 3. 依次运行 `generate-catalogs`、`generate-tool-usage`、`generate-tool-counts`；迁移表有变化时运行 `generate-release-migration`；各命令的 `-Check` 必须通过。
 4. 构建后重新捕获契约与响应基线，用 `compare` 列出全部差异（[验证分层](../manuals/validation.md)“工具契约兼容检查”）。
 5. 在任务报告和合并审查中逐项解释差异；破坏性变化另写入发布说明与迁移表（第 4.13 节）。
@@ -809,8 +809,8 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 |---|---|
 | MUST：一个进程只使用一个准确的 API 身份；解析器核对所选目录和程序集身份（包括 V21 拆分的程序集）。选择发布键不转换 XML、不升级项目，也不让该版不可用的工具变得可用 | `src/Core/Protocol/Locations/TiaVersionCatalog.cs`、`eng/msbuild/TiaPublicApi.props` |
 | MUST：注册、发现、用法、桥接和被动诊断共用逐工具、逐发布键的支持表；部分动作缺 API 的工具保留，并在原生调用前对该动作返回 `UNSUPPORTED_CAPABILITY`；已知但本版不可用的名称与完全未知的名称可区分 | `src/Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs` |
-| MUST：编译期差异只用 `eng/msbuild/TiaFeatures.props` 的特性符号表达（如过程映像服务只在 V21），适配器按精确 PublicAPI 编译八次；运行期不靠工具名或相邻版本推断能力。`TiaFeatureProfile` 选择消费方：`Adapter` 启用 `PLC_*`，`Studio` 启用 `STUDIO_*` | `eng/msbuild/TiaFeatures.props` |
-| MUST：特性符号表的任何变化都要显式审查期望差异：`check-tia-features` 在 Release 配置下求值八版 `DefineConstants`，与提交的期望比较，不还原、不编译、不加载 Siemens API；捕获只写候选文件，从不自动更新期望 | `eng/scripts/checks/tia-feature-expectations.json` |
+| MUST：编译期差异只用 `eng/msbuild/TiaFeatures.props` 的特性符号表达（如过程映像服务只在 V21），适配器按精确 PublicAPI 编译八次；运行期不靠工具名或相邻版本推断能力。`TiaFeatureProfile` 选择消费方：`Adapter` 启用 `PLC_*`、`OPENNESS_VCI*` 等，`Worker` 启用 worker 的符号；`Studio` 档（同样启用 `OPENNESS_VCI*`）目前没有工程使用 | `eng/msbuild/TiaFeatures.props` |
+| MUST：特性符号表的任何变化都要显式审查期望差异：`check-tia-features` 在 Release 配置下求值八版 `DefineConstants`，与提交的期望比较，不还原、不编译、不加载 Siemens API；捕获只写候选文件，从不自动更新期望 | `eng/release/baselines/tia-feature-expectations.json` |
 | MUST：产品选件、许可证和对象级支持是独立于版本可用性的检查；被动的 `InitializeEnvironment` 与 `RunCapabilitySelfTest` 只检查配置、注册表形态和操作映射，不探测原生就绪，也不调用 worker；缓存的 `GetSessionState` 不能证明原生连接存活 | 宿主被动诊断 |
 | MUST：工具名不是 API 契约；参数名、预览与确认输入、信封和错误以所选宿主的 schema 和 `GetToolUsage` 为准；各版工具数量与排除项见[版本工具矩阵](../reference/version-tools.md)，工作流缺口见[功能矩阵](../../content/reference/version-feature-matrix.json) | 生成目录 |
 | MUST：新增能力同时更新类型化路由、准入、统一示例和有意义的功能检查 | 第 6.8 节 |
@@ -841,7 +841,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 | MUST：加载限制默认 1,024 个文件、2,048 个条目、单文件 16 MiB、总量 64 MiB、压缩 zip 32 MiB；路径最多 240 个 UTF-16 单元、16 段，NFC、正斜杠，拒绝越界、链接、Windows 保留名、大小写重复和文件与目录冲突；JSON 是无 BOM 的严格 UTF-8，拒绝重复键和非法 Unicode，深度最多 64；zip 只在内存中读取，不解压 | SEC-08 |
 | MUST：哈希用精确十进制的规范 JSON（键按 ordinal UTF-16 排序；有意不采用浮点 RFC 8785）；包哈希包含清单及全部文件的排序摘要；计划哈希只排除根 `planHash`；布局换行不影响哈希，字符串和 SCL 中的换行属于内容 | `src/Core/Logic/Generation/CanonicalJson.cs` |
 | MUST：机器描述 `tiamcp.machine/1` 是唯一的生成输入；由包导出的 xlsx/CSV 模板和工作台表单都只是同一份 JSON 的来源或编辑器；`type` 必须是所选包的设备类型，`params` 按该类型的 schema 校验，IO 与 IP 可写 `auto` 由包的分配规则确定 | [ADR 0049](decisions/0049-standard-packages-and-machine-description.md) |
-| MUST：内置包放在 `templates/standards/<id>/`，用户导入的包放在 `<数据根>/standards/<id>/<版本>/`。仓库只放自有内容和开放许可内容；SAF、LGF、LPMLV30、VASS、SICAR 等专有标准不入库，只能由用户自备后作为外部引用或私有包；ISA、IEC、VDI 和 OPC 规范只按公开信息自写实现，不转载原文 | ADR 待补写 B23 |
+| MUST：内置包放在 `content/templates/standards/<id>/`（包内 `templates/standards/<id>/`），用户导入的包放在 `<数据根>/standards/<id>/<版本>/`。仓库只放自有内容和开放许可内容；SAF、LGF、LPMLV30、VASS、SICAR 等专有标准不入库，只能由用户自备后作为外部引用或私有包；ISA、IEC、VDI 和 OPC 规范只按公开信息自写实现，不转载原文 | ADR 待补写 B23 |
 
 首批包是中性的 `tiamcp.basic`（八版通用的 SCL 源）和按 ISA-88/PackML 公开状态模型自写的状态模型包（不声明认证）。维护者自用编程规范是否作为第一个企业包试点尚未决定（ADR 待补写 B27）。
 

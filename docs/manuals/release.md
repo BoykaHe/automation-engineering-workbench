@@ -28,7 +28,7 @@
 - GitHub 凭据能上传草稿、推送 master 和创建标签。上传和公开按 `-Token`、`GITHUB_TOKEN`、Git Credential Manager 的顺序取令牌；不要把令牌写进文档或命令历史。
 - 仓库为 `asckye/automation-engineering-workbench`。旧名（`asckye/` 下以产品旧名 TIA Portal Openness MCP 命名、单词以下划线连接的仓库名）永不再用于新仓库、复刻或改名，3.3 和 beta 更新器经 GitHub 的重定向读取发布（[ADR 0039](../standards/decisions/0039-repository-rename-never-reuse-old-name.md)）。
 
-准备会重建当前检出的 `runtime/`（保留其中的 `README.md`）和 `bin-build/prepared/<版本>/`，并清理 `src`、`tests`、`third_party`、`eng/native-call-weaver` 下的全部 `bin`/`obj`，避免旧依赖进入交付包；运行中的 `eng/release` 不清理。`TEMP`、`TMP`、`TMPDIR` 和 `DOTNET_CLI_HOME` 使用仓库外的短 `tmr-<8位标识>` 目录，运行结束后删除；占用中的文件导致清理失败时保留目录并打印警告。重跑前保留仍需审查的旧日志；不要让运行中的程序占用这些输出。命令会验证跟踪文件未被改写，生成的包清单只写入暂存目录。
+准备会重建当前检出的 `runtime/`（保留其中的 `README.md`）和 `bin-build/prepared/<版本>/`，并清理 `artifacts/`（`artifacts/bin`、`artifacts/obj` 下 `src`、`tests`、`third_party` 和织入器的全部工程输出，以及 `artifacts/` 下的其他内容），避免旧依赖进入交付包；`eng/` 下除织入器外的工程（含运行中的 `eng/release`）不清理。`prepare` 拒绝重定向的 `ArtifactsPath`（环境变量或 `-p:ArtifactsPath=`）。`TEMP`、`TMP`、`TMPDIR` 和 `DOTNET_CLI_HOME` 使用仓库外的短 `tmr-<8位标识>` 目录，运行结束后删除；占用中的文件导致清理失败时保留目录并打印警告。重跑前保留仍需审查的旧日志；不要让运行中的程序占用这些输出。命令会验证跟踪文件未被改写，生成的包清单只写入暂存目录。
 
 ## 提前准备候选
 

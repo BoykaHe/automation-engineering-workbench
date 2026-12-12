@@ -15,7 +15,8 @@ The reports in `golden/` were captured from commit `0f18c56e`. We ran `Engineeri
 We ran `PlcSchemaValidation.Validate` with the test's v5 schema and invariant UI culture on a v5 section missing its required
 `Name` attribute and a v6 fragment with no matching schema.
 To capture them again, build a console program against a `git archive 0f18c56e` copy of `src/Logic` and its dependencies
-(`src/Shared`, `src/Adapters.Contracts`, `third_party/TiaGitAddIn.Core`, the build props) that calls `Audit(dir, "[]", "", 100, semantic)`
+(`src/Shared`, `src/Adapters.Contracts`, `third_party/TiaGitAddIn.Core`, the build props; the paths at that commit, now
+`src/Core/Logic`, `src/Core/Shared` and `src/Openness/Adapters.Contracts`) that calls `Audit(dir, "[]", "", 100, semantic)`
 and `Validate`, replaces the prefix, and writes indented JSON with LF line endings.
 `preflight-preflight.json` and `simaticml-21-preflight.json` were captured from commit `326d1fa0f`, before the library contract check.
 That commit has neither the check nor its test, so a reduced copy of the capture branch of

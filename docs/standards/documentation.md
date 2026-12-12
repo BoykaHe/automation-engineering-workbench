@@ -18,7 +18,7 @@
 | 类别 | 位置 | 随包 |
 |---|---|---|
 | 入口说明 | `README.md`、`README.zh-CN.md` | 是 |
-| 用户文档 | `docs/README.md`、`docs/getting-started/`、`docs/guides/`、`docs/troubleshooting/`、`docs/reference/`（逐个文件以 `scripts/operations/delivery-files.json` 为准） | 是 |
+| 用户文档 | `docs/README.md`、`docs/getting-started/`、`docs/guides/`、`docs/troubleshooting/`、`docs/reference/`（逐个文件以 `content/scripts/operations/delivery-files.json` 为准） | 是 |
 | 发布记录 | `CHANGELOG.md`、`docs/releases/` | 是 |
 | 许可证与图片 | `docs/licenses/`、`docs/assets/` | 是 |
 | 规范 | `docs/standards/`：`README.md`（采用范围、项目偏差、外部参考）、`development.md`、`design.md`、`ui.md`、`security.md`、`documentation.md` | 否 |
@@ -26,7 +26,7 @@
 | 计划 | `docs/plan/plan.md`（版本、放行门槛、未决决定）、`docs/plan/progress.md`（当前状态、分支、测试者反馈） | 否 |
 | 手册 | `docs/manuals/`：`workflow.md`、`validation.md`、`release.md`、`real-machine-testing.md` | 否 |
 | 历史资料 | `docs/archive/` | 否 |
-| 代理说明 | `AGENTS.md`、`CLAUDE.md`、`plugin/skill/SKILL.md` | 只有 `SKILL.md`（随插件） |
+| 代理说明 | `AGENTS.md`、`CLAUDE.md`、`content/plugin/skill/SKILL.md`（包内 `plugin/skill/SKILL.md`） | 只有 `SKILL.md`（随插件） |
 | 代码旁说明 | `src/**`、`tests/**`、`eng/**` 下的 `README.md` | 否 |
 
 | 级别 | 规则 |
@@ -43,12 +43,12 @@
 | 文档类型 | 位置 | 语言 |
 |---|---|---|
 | 入口说明 | `README.md`、`README.zh-CN.md` | 英文、中文各一份 |
-| 用户文档（随包） | `docs/README.md`、`docs/getting-started/`、`docs/guides/`、`docs/troubleshooting/`、`docs/reference/` 中手写的文件、`templates/**/README.md` | 中文，只维护一份；现有英文页译为中文，不保留英文版（DOC-13） |
+| 用户文档（随包） | `docs/README.md`、`docs/getting-started/`、`docs/guides/`、`docs/troubleshooting/`、`docs/reference/` 中手写的文件、`content/templates/**/README.md` | 中文，只维护一份；现有英文页译为中文，不保留英文版（DOC-13） |
 | 生成文档 | `tool-matrix.md`、`version-tool-catalog.md`、迁移表 | 由生成器决定（英文） |
 | 发布记录 | `CHANGELOG.md`、`docs/releases/*.md`、`docs/reference/api-audit-vm-checklist.md` | 英文 |
 | 开发文档 | `docs/standards/`、`docs/plan/`、`docs/manuals/`、ADR | 中文（MUST） |
 | 代理说明 | `CLAUDE.md`、`AGENTS.md` | 中文 |
-| MCP 可见文本与插件技能 | 工具描述、`GetToolUsage`、`plugin/skill/SKILL.md` | 英文 |
+| MCP 可见文本与插件技能 | 工具描述、`GetToolUsage`、`content/plugin/skill/SKILL.md` | 英文 |
 | GitHub 社区文件 | `.github/*.md`、PR 与 Issue 模板 | 英文，写明欢迎中文 |
 | 代码旁说明 | `src/**`、`tests/**`、`eng/**` 下的 README | 英文 |
 | 冻结文件 | `docs/archive/`、`manifest/history/contracts-v3/README.md` 等 | 保持原样 |
@@ -118,7 +118,7 @@
 | MUST | Markdown 中不用 HTML 标签或实体表达代码；尖括号占位符放进行内代码并说明含义：`runtime/v<发布键>/`。 |
 | MUST | 代码块标注语言：`powershell`、`json`、`csharp`、`text`（提示词、命令输出）。 |
 | MUST | 示例值明显是示例（如 `D:\TIA-MCP`）；不写真实机器地址、PID、会话 ID、密钥和私人工程路径。 |
-| MUST | 工具参数、调用序列和结果解释只在 `reference/tool-examples` 维护；文档链接 `GetToolUsage` 或示例 ID，不复制参数表。 |
+| MUST | 工具参数、调用序列和结果解释只在 `content/reference/tool-examples` 维护；文档链接 `GetToolUsage` 或示例 ID，不复制参数表。 |
 
 ## 8 中文排版
 
@@ -207,7 +207,7 @@
 | 操作前拒绝 | 操作前拒绝 | rejected before operation | `rejected-before-operation` | 预拒绝 | 原生操作未开始 |
 | 真机验收 | 真机验收（L5） | real-machine acceptance | `NOT RUN` | 实机验证、VM 验证（混用） | 结果记入真机台账 |
 | 真机台账 | 真机台账 | real-machine ledger | `docs/reference/real-machine-ledger.md` | 验收清单、证据索引（混用） | 不随包 |
-| 标准包 | 标准包 | standard package | `templates/standards/`、`<数据根>/standards` | 规范包、模板包 | 生成框架的输入之一 |
+| 标准包 | 标准包 | standard package | `content/templates/standards/`（包内 `templates/standards/`）、`<数据根>/standards` | 规范包、模板包 | 生成框架的输入之一 |
 | 机器描述 | 机器描述 | machine description | `MachineDescription` | 设备清单（作文件名时） | 生成的唯一结构化输入 |
 | 生成计划、生成运行 | 生成计划、生成运行 | generation plan、generation run | `tiamcp.plan/1`、`tiamcp.run/1` | 方案、执行记录（混用） | 一次 Apply 审批一次 |
 | 暂存 | 导入暂存 | import staging | `<包根>/staging/<会话>/<批次>/` | 上传目录 | 不在数据根下 |
@@ -313,7 +313,7 @@
 | MUST | 各代理共用的规则只写在 `AGENTS.md`；`CLAUDE.md` 导入 `AGENTS.md`，只补充 Claude 专有的规则（ADR 0030）。 |
 | SHOULD | 只写必须遵守的规则和入口链接，用祈使句，一条规则一行；详细流程链接到手册，不复制。 |
 | MUST | 阶段性约束在阶段结束后删除或改写。 |
-| MUST | `plugin/skill/SKILL.md` 随插件分发，用英文，描述当前版本的用法，遵守第 7 节。 |
+| MUST | `content/plugin/skill/SKILL.md`（包内 `plugin/skill/SKILL.md`）随插件分发，用英文，描述当前版本的用法，遵守第 7 节。 |
 
 ## 16 检查
 

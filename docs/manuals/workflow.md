@@ -52,6 +52,7 @@
 - 按通用规范第 18.4 节（GIT-01、GIT-03、GIT-04、GIT-07）；不手改测试哈希、`manifest/*.json` 中的哈希和生成文件。
 - 构建与发布自动化只在 `eng/release` 中用 C# 维护；仓库拒绝新增 PowerShell、batch 和 cmd 文件。
 - 文档改动核对链接、路径、工具适用版本和引用，并运行 `dotnet run --project eng/release -- check-repository -NoBinaries`。
+- 开发插件（技能、钩子、插件定义）时，Claude Code 挂载的插件根是 `prepare`（可用 `-BuildOnly`）生成的暂存包 `bin-build/prepared/<版本>/<包名>/`，不是源码检出：检出把技能和钩子放在 `content/` 下，包内路径由 `eng/release/package-map.json` 映射。直接把检出当作插件根时，包内的 `TiaMcp.PluginLauncher.exe` 以“A source checkout is not a plugin mount point”拒绝启动并给出暂存包路径提示；`check-repository` 另检查 `plugin.json`、市场清单和 `hooks.json` 中的相对路径都落在暂存包内。目前只有启动器给出这条提示，技能和钩子在检出中只是不被加载，没有额外的提示。使用方法见[插件说明](../getting-started/plugin.md)。
 - 每次发布前由维护者确认，发布期间不改代码；4.0 预发布见 [ADR 0020](../standards/decisions/0020-prereleases-tested-by-users.md)，正式版条件见 [ADR 0023](../standards/decisions/0023-release-4-0-final-criteria.md)。
 - 实现代理并行数由维护者决定，有依赖的任务串行；只结束自己启动并核对过可执行文件路径的进程，不按名称或模糊匹配结束进程。
 

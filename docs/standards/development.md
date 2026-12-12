@@ -80,7 +80,7 @@
 
 | ID | 级别 | 规则 |
 |---|---|---|
-| TH-01 | MUST | 不改变 Openness 调用的顺序、参数和线程归属，除非任务明确要求；改动时在报告中列出前后调用序列（`Compare-NativeCallOrder.py`、织入清单比较） |
+| TH-01 | MUST | 不改变 Openness 调用的顺序、参数和线程归属，除非任务明确要求；改动时在报告中列出前后调用序列（`compare-native-coverage`、织入清单比较） |
 | TH-02 | MUST | 原生调用前核对所属线程和单元；不符时抛异常，并保证没有发起原生调用（`RejectedBeforeNative`） |
 | TH-03 | MUST NOT | 适配器用 `Task.Run`、`ConfigureAwait`、`Dispatcher` 或 `SynchronizationContext` 把原生调用移到其他线程；宿主用 `ThreadPolicy` 选择策略，适配器执行策略并拒绝重入 |
 | TH-04 | MUST | 原生调用开始后的超时和取消一律视为 outcome `Unknown`：会话失效，不重放、不自动重启；取消只在进入原生代码前和批量项之间检查；进度回调在所属线程上同步发出 |
@@ -189,8 +189,8 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 
 | 路径 | 内容 |
 |---|---|
-| `src/` | 产品源码，按 ADR 0056 分六个一级文件夹：`Core`（`Protocol`、`Security`、纯逻辑库 `Logic`、共享源码 `Shared`）、`Openness`（按发布键编译的适配器 `Adapters`、其契约 `Adapters.Contracts`（按领域子文件夹分组，对应 `Adapters/Native`）和 `PlcWorker`）、`Channels`（WorkerChannel、OnlineChannels）、`Host`（八个发布键共用的 `FoundationHost` 宿主、八版共享的工具流程代码 `ToolPipeline`，以及它编译的 MCP 管线源码 `Pipeline` 和工具源码 `Tools`）、`Workbench`（工作台）、`Tooling`（Updater 和随包工具）。`src/Engine` 残余源码已由 Q2 删除 |
-| `tests/` | 测试工程，按 Shared、FoundationHost、Adapters、WorkerChannel、Studio、Generation、Release、Tools、Updater 等分组；`tests/Host/` 保留迁移工程的命名空间，其中 `TiaMcp.FoundationHost.Tests` 的测试源码按领域分在 Adapters、Admission、Analysis、Approval、Catalog、Ecosystem、Generation、Hardware、Hmi、Host、HostPorts、Infrastructure、Online、Outcomes、Plc、PlcExchange、Regression、Replies、Session、Transport、Worker 文件夹，命名空间与类名不变，套件过滤器仍按类名，`Program.cs`、`Fixtures/` 和 `PortedTargetCatalog.txt` 留在工程根，共享工具流程测试的工程、程序集与套件现分别为 `TiaMcp.ToolPipeline.Tests`、`TiaMcp.ToolPipeline.Tests` 和 `tool-pipeline`；仅供测试启动、加载或复制的子进程夹具、假 Siemens API 与夹具库统一放在 `tests/TestFixtures/`；测试目录必有自己的工程，链接的源码只来自 `tests/Shared` 和已列出的共享根（契约 `TestAliasSources`）；`extern alias` 只用于白名单内的夹具族（同一契约，只减不增）；`tests/test-suites.json` 是套件注册表 |
+| `src/` | 产品源码，按 ADR 0056 分六个一级文件夹：`Core`（`Protocol`、`Security`、纯逻辑库 `Logic`、共享源码 `Shared`）、`Channels`（`WorkerChannel`、`OnlineChannels`）、`Openness`（按发布键编译的适配器 `Adapters`、其契约 `Adapters.Contracts`（按领域子文件夹分组，对应 `Adapters/Native`）和 `PlcWorker`）、`Host`（八个发布键共用的 `FoundationHost` 宿主；`TiaMcp.ToolPipeline.csproj` 位于 `src/Host/`，只编译 `Pipeline`（MCP 管线）和 `Tools`（按领域分组的工具源码）两个显式根，另链接 `src/Core/Shared` 的四个文件：`EnvironmentDoctor.cs`、`UnifiedHmiPropertyPolicy.cs`、`InvocationJournal.cs`、`CallJournalPayload.cs`）、`Workbench`（工作台）、`Tooling`（`Updater`、`WriteGuard`、`PluginLauncher` 等随包工具）。`src/Engine` 残余源码已由 Q2 删除 |
+| `tests/` | 测试工程，一级文件夹与 `src/` 对应：`Core`、`Channels`、`Openness`、`Host`、`Workbench`、`Tooling`；另有 `Release`（发布工具测试）、`Repository`（源码契约测试）、`Shared`（测试工程可链接的共享源码和属性文件）与 `TestFixtures`（仅供测试启动、加载或复制的子进程夹具、假 Siemens API 与夹具库）。`tests/Host/` 保留迁移工程的命名空间，其中 `TiaMcp.FoundationHost.Tests` 的测试源码按领域分在 Adapters、Admission、Analysis、Approval、Catalog、Ecosystem、Generation、Hardware、Hmi、Host、HostPorts、Infrastructure、Online、Outcomes、Plc、PlcExchange、Regression、Replies、Session、Transport、Worker 文件夹，命名空间与类名不变，套件过滤器仍按类名，`Program.cs`、`Fixtures/` 和 `PortedTargetCatalog.txt` 留在工程根；共享工具流程测试的工程与程序集为 `TiaMcp.ToolPipeline.Tests`，套件为 `tool-pipeline`；离线套件的工程是 `tests/Openness/TiaMcp.Offline.Tests`（命名空间 `TiaMcp.Offline.Tests`，套件 `offline`），工作台套件为 `workbench-core`、`workbench-gui` 等；测试目录必有自己的工程，链接的源码只来自 `tests/Shared` 和已列出的共享根（契约 `TestAliasSources`）；`extern alias` 只用于白名单内的夹具族（同一契约，只减不增）；`tests/test-suites.json` 是套件注册表 |
 | `eng/` | `msbuild/` 存放跨工程共享的 MSBuild 属性文件和产品版本的唯一来源 `Version.props`；`scripts/` 存放开发用的检查（`checks/`）与手动诊断（`diagnostics/`）脚本；`common/TiaMcp.BuildCommon`（构建与检查共用库）、`native-call-weaver/`（织入器）、`assets/AppIcon.ico`、`bundled-dotnet.json`（随包运行时固定值）、`TiaPortalOpenness.Offline.slnf`（离线解决方案筛选）；`release/` 是构建、检查与发布自动化的唯一入口 |
 | `content/scripts/` | 随包交付的脚本：`ecosystem/`（PLC Tools 与 SimaticML Python 桥接）和 `operations/`（交付规则 `delivery-files.json`、不随包的 vci-watch）；包内路径为 `scripts/ecosystem/`、`scripts/operations/`，开发时 `BundleLayout` 与桥接脚本按包映射从 `content/` 读取 |
 | `content/reference/` | 生成器输入和随包参考数据：`tool-examples`（调用、语言文件、结果解释、调用顺序）、`tool-catalog`、固定来源的 Siemens 官方示例与授权记录、`version-feature-matrix.json`、`v21-ecosystem.json`、`schemas/standards/` |
@@ -200,12 +200,13 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 | `content/plugin/`、`.claude-plugin/`、`content/hooks/` | Claude Code 插件技能、插件定义与钩子，引导 AI 按版本使用 `GetToolUsage` 示例；技能和钩子在包内仍位于根目录 `plugin/`、`hooks/`，避免早期安装更新后自动加载旧钩子并重复执行；开发时挂载准备阶段的暂存包 `bin-build/prepared/<版本>/<包名>/`，源码检出不再是插件挂载点 |
 | `.github/` | GitHub 工作流和仓库模板 |
 | `docs/` | `standards/`（规范与 ADR）、`plan/`（计划与进展）、`manuals/`（操作手册）、`archive/`（冻结的历史）和用户文档 |
+| `artifacts/`（忽略） | 全部仓库工程的构建输出：`artifacts/bin/<工程名>/<分支>` 与 `artifacts/obj/<工程名>/<分支>`（`eng/msbuild/ArtifactsOutput.props`；分支为小写配置名，多目标工程加 `_<框架>`；适配器与 PLC worker 的工程名带发布键，如 `TiaMcp.Adapter.21`、`TiaMcp.PlcWorker.21`；例外是 Updater，输出到 `bin-build/updater`）；`bin-build/` 下生成的临时工程仍用各自的 `bin`/`obj` |
 | `bin-build/`（忽略） | 检查与暂存输出：检查输出、测试结果、暂存、构建缓存（主检出的 `bin-build/cache/`，各 worktree 共用）和开发时的数据目录 `bin-build/data/`（安装包用 `data/`） |
 | `sdk/`（忽略） | 本机的八版 Siemens PublicAPI 副本（`TIA_V*_PublicAPI`）；不分发 |
 
-受跟踪的根目录文件：`.editorconfig`、`.gitattributes`、`.gitignore`、`AGENTS.md`、`CHANGELOG.md`、`CLAUDE.md`、`Directory.Build.props`、`Directory.Packages.props`、`LICENSE`、`NOTICE.md`、`README.md`、`README.zh-CN.md`、`TiaPortalOpenness.slnx`、`global.json`。产品版本的唯一来源是 `eng/msbuild/Version.props`；离线工程过滤器在 `eng/TiaPortalOpenness.Offline.slnf`。根目录 `runtime/`、`TiaOpenness.exe`、`TiaMcp_Output/` 和各项目 `bin`/`obj` 是保留的忽略输出；原因见[偏差登记](README.md#项目自己的取舍偏差登记)。
+受跟踪的根目录文件：`.editorconfig`、`.gitattributes`、`.gitignore`、`AGENTS.md`、`CHANGELOG.md`、`CLAUDE.md`、`Directory.Build.props`、`Directory.Packages.props`、`LICENSE`、`NOTICE.md`、`README.md`、`README.zh-CN.md`、`TiaPortalOpenness.slnx`、`global.json`。产品版本的唯一来源是 `eng/msbuild/Version.props`；离线工程过滤器在 `eng/TiaPortalOpenness.Offline.slnf`。根目录 `runtime/`、`TiaOpenness.exe`、`TiaMcp_Output/` 和 `bin-build/`（含 Updater 的输出 `bin-build/updater`）是保留的忽略输出，各工程输出在 `artifacts/`；原因见[偏差登记](README.md#项目自己的取舍偏差登记)。
 
-归档的[仓库结构](../archive/development/repository-layout.md)按历史原样保留，其中 Studio 上游完整源码与历史归档已由 THIRD-1 删除；当前仅保留交付源码、README、LICENSE、UPSTREAM.json 及 NOTICE 中的来源记录。根目录 `runtime/` 与各项目 `bin`/`obj` 保留，不统一搬入 `bin-build/`。
+归档的[仓库结构](../archive/development/repository-layout.md)按历史原样保留，其中 Studio 上游完整源码与历史归档已由 THIRD-1 删除；当前仅保留交付源码、README、LICENSE、UPSTREAM.json 及 NOTICE 中的来源记录。根目录 `runtime/` 与 `bin-build/` 保留（D-C1），不统一搬入 `artifacts/`；各工程输出已统一在 `artifacts/`。
 
 ## 4 新工具开发
 

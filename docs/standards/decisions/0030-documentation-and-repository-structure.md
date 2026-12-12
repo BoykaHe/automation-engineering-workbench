@@ -76,3 +76,7 @@
 文档在 NEW-REL-3 之后按 DOCS-1、DOCS-2、DOCS-3 顺序集成，再进行 REORG-2、REORG-3 与 beta.3 的 TIDY-1–6。依赖产品分支的 TIDY-7、`src/EngineHost` 改名和 `wrap-long-lines -Check` 合并门留到 beta.4；最新排期见[开发计划](../../plan/plan.md)。本节保留此前决定的历史文字，只修订当前执行范围。
 
 2026-11-05：`docs/standards/engineering-handbook.html` 已删除，本目录不再保存规范副本，见 [ADR 0032](0032-published-engineering-standards.md)。
+
+## 2026-12-12 阶段 6 修订
+
+[ADR 0056](0056-architecture-blueprint-refactor.md) 阶段 6 修订了 2026-11-04 修订中的根目录安排：钩子、插件、模板、参考资料与脚本移入 `content/`，交付包内的路径不变；各项目的 `bin`/`obj` 改为统一输出到根目录 `artifacts/`（更新程序除外，仍输出到 `bin-build/updater`）；开发态 `runtime/` 和门禁记录目录 `bin-build/` 保留（D-C1）。上文的决定与 2026-11-04 修订的其余内容不变。
