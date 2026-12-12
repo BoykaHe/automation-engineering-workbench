@@ -5031,7 +5031,7 @@
             "type": "string"
           },
           "orderNumber": {
-            "description": "Exact catalog article number or full OrderNumber TypeIdentifier, passed unchanged to preferredMlfb.",
+            "description": "orderNumber: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers. Passed unchanged to preferredMlfb.",
             "examples": [
               "6ES7 511-1AK01-0AB0"
             ],

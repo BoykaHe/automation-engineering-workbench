@@ -5130,6 +5130,9 @@
                       "backColor": {
                         "type": "string"
                       },
+                      "culture": {
+                        "type": "string"
+                      },
                       "height": {
                         "maximum": 2147483647,
                         "minimum": 240,
@@ -5769,6 +5772,9 @@
                 "additionalProperties": false,
                 "properties": {
                   "backColor": {
+                    "type": "string"
+                  },
+                  "culture": {
                     "type": "string"
                   },
                   "height": {
@@ -44895,6 +44901,9 @@
                     "additionalProperties": false,
                     "properties": {
                       "backColor": {
+                        "type": "string"
+                      },
+                      "culture": {
                         "type": "string"
                       },
                       "height": {

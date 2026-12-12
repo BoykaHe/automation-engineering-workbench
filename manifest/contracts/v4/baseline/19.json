@@ -5030,6 +5030,9 @@
                   "backColor": {
                     "type": "string"
                   },
+                  "culture": {
+                    "type": "string"
+                  },
                   "height": {
                     "maximum": 2147483647,
                     "minimum": 240,
