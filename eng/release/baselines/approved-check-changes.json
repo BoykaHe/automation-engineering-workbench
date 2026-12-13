@@ -43870,6 +43870,18 @@
           "identifier": "TiaOpenness.Gui.Tests.McpOperatorFixture/Serve( Stream stream ):661edf7b022c74cd8174e453aaa597650ffef8101f328bd8eea02a08441e10aa-\u003Ed0abe68410112b82ddf43cb9d4602ee0eda2f50547d58500f943480326e69e5f"
         }
       ]
+    },
+    {
+      "task": "ARCH-7A-4",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u9636\u6BB5 7 \u7B49\u4EF7\u8FC1\u79FB\u5E38\u8BBE\u6279\u51C6\u3002SDK \u7ED3\u679C\u8F6C\u6362\u7531\u56DB\u4E2A\u9879\u76EE\u5171\u7528\uFF0CToolPipeline \u5728\u539F\u56DB\u4E2A\u5171\u4EAB\u6587\u4EF6\u5916\u589E\u52A0 StructuredContentBoundary.cs\uFF0C\u7CBE\u786E\u6570\u91CF\u7531 4 \u53D8\u4E3A 5\uFF0C\u5E76\u9010\u4E00\u6838\u9A8C\u4E94\u6761\u5B8C\u6574\u8DEF\u5F84\u3002",
+      "items": [
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/HostTestAliasSources.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.HostTestAliasSources/The_tool_pipeline_compiles_only_its_two_roots_and_the_shared_links( ):759e522dab7567d3cf87657ded51be25cb46b9e1c05fb5a5863afb499c540fe1:1"
+        }
+      ]
     }
   ]
 }
