@@ -72,7 +72,12 @@ public sealed class HostTestAliasSources
         Assert.Empty(compiled.Where(path => !path.StartsWith("src/Host/Pipeline/", StringComparison.Ordinal)
             && !path.StartsWith("src/Host/Tools/", StringComparison.Ordinal) && !path.StartsWith("src/Core/Shared/", StringComparison.Ordinal)
             && !path.Split('/').SkipLast(1).Any(part => part == ProjectOutputs.IntermediateFolder)));
-        Assert.Equal(4, compiled.Count(path => path.StartsWith("src/Core/Shared/", StringComparison.Ordinal)));
+        Assert.Equal(5, compiled.Count(path => path.StartsWith("src/Core/Shared/", StringComparison.Ordinal)));
+        Assert.Contains("src/Core/Shared/CallJournalPayload.cs", compiled);
+        Assert.Contains("src/Core/Shared/EnvironmentDoctor.cs", compiled);
+        Assert.Contains("src/Core/Shared/InvocationJournal.cs", compiled);
+        Assert.Contains("src/Core/Shared/StructuredContentBoundary.cs", compiled);
+        Assert.Contains("src/Core/Shared/UnifiedHmiPropertyPolicy.cs", compiled);
         Assert.Equal(compiled.Length, compiled.Distinct(StringComparer.Ordinal).Count());
     }
 

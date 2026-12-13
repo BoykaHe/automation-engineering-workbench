@@ -11,10 +11,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
     internal static class McpPromptRegistration
     {
         // Reflect only the explicit prompt container; optional engineering types are never scanned.
+        private static IEnumerable<MethodInfo> PromptMethods(Type container) =>
+            container.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                .Where(method => method.GetCustomAttribute<McpServerPromptAttribute>() != null);
+
         private static readonly Lazy<IReadOnlyDictionary<MethodInfo, ISet<string>>> s_tokens = new(() =>
-            typeof(McpPrompts).GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .Where(method => method.GetCustomAttribute<McpServerPromptAttribute>() != null)
-                .ToDictionary(method => method, method => (ISet<string>)Regex.Matches(
+            PromptMethods(typeof(McpPrompts)).ToDictionary(method => method, method => (ISet<string>)Regex.Matches(
                     (string)method.Invoke(null, method.GetParameters().Select(parameter => parameter.ParameterType == typeof(string)
                         ? (object)"" : Activator.CreateInstance(parameter.ParameterType)!).ToArray())!, @"\b[A-Z][A-Za-z0-9]+\b")
                     .Select(match => match.Value).ToHashSet(StringComparer.Ordinal)));
@@ -32,7 +34,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 // The current SDK's type scan (WithPrompts(types)) no longer registers the prompts as McpServerPrompt services;
                 // register every prompt of the container explicitly, as the roster path does.
-                builder.WithPrompts(s_tokens.Value.Keys.Select(method => McpServerPrompt.Create(method, (object?)null)));
+                builder.WithPrompts(new[] { typeof(McpPrompts) }.SelectMany(PromptMethods)
+                    .Select(method => McpServerPrompt.Create(method, (object?)null)));
                 return;
             }
             var available = roster.ToHashSet(StringComparer.Ordinal);

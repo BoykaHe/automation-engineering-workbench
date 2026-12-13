@@ -21,6 +21,6 @@
   <ItemGroup><ProjectReference Include="../../Core/Protocol/TiaMcp.Core.Protocol.csproj" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../../Core/Shared/OpennessEnvironment.cs" Link="Configuration/OpennessEnvironment.cs" />
-    <Compile Include="../../Host/Pipeline/ModelContextProtocol/StructuredContentBoundary.cs" Link="Services/StructuredContentBoundary.cs" />
+    <Compile Include="../../Core/Shared/StructuredContentBoundary.cs" Link="Services/StructuredContentBoundary.cs" />
   </ItemGroup>
 </Project>

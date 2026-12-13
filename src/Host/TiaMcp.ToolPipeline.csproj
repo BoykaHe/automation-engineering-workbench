@@ -41,6 +41,7 @@
     <Compile Include="../Core/Shared/EnvironmentDoctor.cs" Link="ToolPipeline/EnvironmentDoctor.cs" />
     <Compile Include="../Core/Shared/UnifiedHmiPropertyPolicy.cs" Link="ToolPipeline/UnifiedHmiPropertyPolicy.cs" />
     <Compile Include="../Core/Shared/InvocationJournal.cs" Link="Shared/InvocationJournal.cs" />
+    <Compile Include="../Core/Shared/StructuredContentBoundary.cs" Link="Shared/StructuredContentBoundary.cs" />
     <Compile Include="../Core/Shared/CallJournalPayload.cs" Link="Shared/CallJournalPayload.cs" />
     <EmbeddedResource Include="../../content/reference/v21-ecosystem.json" LogicalName="TiaMcp.V21Ecosystem.json" />
   </ItemGroup>

@@ -6,7 +6,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)../../../src/Openness/Adapters/Native/Plc/PlcBatchImportPolicy.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../../../src/Host/Pipeline/ModelContextProtocol/InvocationJournal.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../../../src/Host/Pipeline/ModelContextProtocol/SdkRequests.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../../../src/Host/Pipeline/ModelContextProtocol/StructuredContentBoundary.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../../src/Core/Shared/StructuredContentBoundary.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../../../src/Host/Pipeline/ModelContextProtocol/ToolErrorBoundary.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../../../src/Host/Pipeline/CredentialScope.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../../../src/Host/Pipeline/ModelContextProtocol/McpHints.cs" />
