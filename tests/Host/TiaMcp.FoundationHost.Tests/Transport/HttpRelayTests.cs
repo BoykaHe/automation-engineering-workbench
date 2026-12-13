@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO.Pipelines;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -7,6 +8,8 @@ using System.Threading.Channels;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using Xunit;
 using Xunit.Abstractions;
 using Relay = TiaMcp.FoundationHost.StdioHttpRelay;
@@ -187,6 +190,357 @@ public sealed class HttpRelayTests(ITestOutputHelper output)
         Assert.Equal(0, process.ExitCode);
         string catalog = await output;
         Assert.Equal("21", (string?)JsonNode.Parse(catalog)?["releaseKey"]);
+    }
+
+    private const string Modern = "2026-07-28";
+    private const string Session = "relay-legacy-session";
+    private const string Meta = """
+        {"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},
+         "io.modelcontextprotocol/clientInfo":{"name":"relay-fixture","version":"1"}}
+        """;
+    private const string VersionError = """
+        {"code":-32022,"message":"Use the initialize handshake.","data":{"requested":"2026-07-28",
+         "supported":["2024-11-05","2025-03-26","2025-06-18","2025-11-25"],"detail":{"n":9007199254740993}}}
+        """;
+    private const string ToolError = """
+        {"code":-32602,"message":"Invalid tool parameter.","data":{"path":["arguments","cursor"],"reason":"missing"}}
+        """;
+    private const string ToolList = """
+        {"tools":[{"name":"echo","inputSchema":{"type":"object","properties":{"text":{"type":"string"}}}}]}
+        """;
+    private const string Echo = """{"content":[{"type":"text","text":"ok"}]}""";
+
+    private static JsonObject Request(JsonNode id, string method, bool modern, string? name = null)
+    {
+        var parameters = new JsonObject();
+        if (modern) parameters["_meta"] = JsonNode.Parse(Meta);
+        if (name != null)
+        {
+            parameters["name"] = name;
+            parameters["arguments"] = new JsonObject { ["text"] = "body only" };
+        }
+        return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["method"] = method, ["params"] = parameters };
+    }
+
+    private static JsonObject Result(string json, bool modern, bool cacheable = false)
+    {
+        var result = JsonNode.Parse(json)!.AsObject();
+        if (modern)
+        {
+            result["resultType"] = "complete";
+            result["_meta"] = JsonNode.Parse("""{"io.modelcontextprotocol/serverInfo":{"name":"relay-fake","version":"1"}}""");
+            if (cacheable) { result["ttlMs"] = 0; result["cacheScope"] = "private"; }
+        }
+        return result;
+    }
+
+    [Theory]
+    [InlineData("2025-06-18")]
+    [InlineData("2025-11-25")]
+    [InlineData(Modern)]
+    public async Task Relay_preserves_version_headers_body_order_results_and_protocol_errors(string version)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        bool modern = version == Modern;
+        await using var remote = await ProtocolEndpoint.Start();
+        var input = new Input(); var output = new Output();
+        var run = Relay.Run(remote.Uri, input, output, token: limit.Token);
+        var expected = new List<JsonNode>();
+        async Task RoundTrip(JsonNode request, JsonNode response, string field = "result")
+        {
+            expected.Add(request);
+            await input.Send(request.ToJsonString());
+            var reply = await output.Read().WaitAsync(limit.Token);
+            Assert.Equal("2.0", (string?)reply["jsonrpc"]);
+            Assert.True(JsonNode.DeepEquals(request["id"], reply["id"]));
+            Assert.True(JsonNode.DeepEquals(response, reply[field]), reply.ToJsonString());
+        }
+
+        if (modern)
+            await RoundTrip(Request(1, "server/discover", true), Result(ProtocolEndpoint.Discovery, true, true));
+        else
+        {
+            var initialize = JsonNode.Parse(Initialize)!;
+            initialize["params"]!["protocolVersion"] = version;
+            await RoundTrip(initialize, ProtocolEndpoint.Initialized(version));
+            var ready = JsonNode.Parse("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")!;
+            expected.Add(ready);
+            await input.Send(ready.ToJsonString());
+        }
+        await RoundTrip(Request(2, "tools/list", modern), Result(ToolList, modern, true));
+        await RoundTrip(Request(3, "tools/call", modern, "echo"), Result(Echo, modern));
+        await RoundTrip(Request(4, "tools/call", modern, "invalid"), JsonNode.Parse(ToolError)!, "error");
+        if (!modern)
+        {
+            var pending = Request("waiting", "tools/call", false, "wait");
+            expected.Add(pending);
+            await input.Send(pending.ToJsonString());
+            await remote.Started.Task.WaitAsync(limit.Token);
+            var cancel = JsonNode.Parse("""
+                {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"waiting","reason":"stop now"}}
+                """)!;
+            expected.Add(cancel);
+            await input.Send(cancel.ToJsonString());
+            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(ProtocolEndpoint.Cancelled), await output.Read().WaitAsync(limit.Token)));
+            Assert.False(remote.Aborted.Task.IsCompleted);
+        }
+        input.Close();
+        Assert.Equal(0, await run.WaitAsync(limit.Token));
+        var posts = remote.Trace.Where(r => r.Verb == "POST").ToArray();
+        Assert.Equal(expected.Count, posts.Length);
+        for (int index = 0; index < posts.Length; index++)
+        {
+            var post = posts[index];
+            Assert.True(JsonNode.DeepEquals(expected[index], post.Body), post.Body?.ToJsonString());
+            Assert.Equal((string?)expected[index]["method"], post.Headers["Mcp-Method"]);
+            Assert.Equal((string?)expected[index]["params"]?["name"], post.Headers.GetValueOrDefault("Mcp-Name"));
+            Assert.DoesNotContain(post.Headers.Keys, name => name.StartsWith("Mcp-Param-", StringComparison.OrdinalIgnoreCase));
+        }
+        if (modern) Assert.All(remote.Trace, r => Assert.Equal("POST", r.Verb));
+        else
+        {
+            Assert.Single(remote.Trace, r => r.Verb == "GET");
+            Assert.Single(remote.Trace, r => r.Verb == "DELETE");
+        }
+        Assert.All(remote.Trace, r =>
+        {
+            bool initialize = (string?)r.Body?["method"] == "initialize";
+            Assert.Equal(initialize ? null : version, r.Headers.GetValueOrDefault("MCP-Protocol-Version"));
+            Assert.Equal(initialize || modern ? null : Session, r.Headers.GetValueOrDefault("Mcp-Session-Id"));
+        });
+    }
+
+    [Fact]
+    public async Task Modern_cancellation_closes_only_the_selected_POST_even_with_two_similarly_named_ids()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var remote = await ProtocolEndpoint.Start();
+        var input = new Input(); var output = new Output();
+        var run = Relay.Run(remote.Uri, input, output, token: limit.Token);
+        await input.Send(Request(1, "server/discover", true).ToJsonString());
+        Assert.Equal(1, (int?)(await output.Read().WaitAsync(limit.Token))["id"]);
+        await input.Send(Request(7, "tools/call", true, "wait").ToJsonString());
+        await remote.Started.Task.WaitAsync(limit.Token);
+        await input.Send(Request("7", "tools/call", true, "other").ToJsonString());
+        await remote.OtherStarted.Task.WaitAsync(limit.Token);
+        const string cancel = """{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7,"reason":"stop"}}""";
+        await input.Send(cancel);
+        await remote.Aborted.Task.WaitAsync(limit.Token);
+        Assert.False(remote.OtherAborted.Task.IsCompleted);
+        remote.Release.TrySetResult();
+        var reply = await output.Read().WaitAsync(limit.Token);
+        Assert.Equal("7", (string?)reply["id"]);
+        Assert.True(JsonNode.DeepEquals(Result(Echo, true), reply["result"]));
+        await input.Send(cancel); // Late cancellation must not escape as a separate HTTP POST.
+        await input.Send(Request(8, "tools/call", true, "echo").ToJsonString());
+        Assert.Equal(8, (int?)(await output.Read().WaitAsync(limit.Token))["id"]);
+        input.Close();
+        Assert.Equal(0, await run.WaitAsync(limit.Token));
+        Assert.Equal(new[] { "server/discover", "tools/call", "tools/call", "tools/call" },
+            remote.Trace.Select(r => (string?)r.Body?["method"]));
+        Assert.False(remote.OtherAborted.Task.IsCompleted);
+    }
+
+    [Theory]
+    [InlineData(true, -32022)]
+    [InlineData(false, -32602)]
+    public async Task Discovery_rejects_unrelated_HTTP_errors_without_stdout_or_replay(bool mismatchedId, int code)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var remote = await ProtocolEndpoint.Start(stateful: true);
+        remote.DiscoveryErrorId = mismatchedId ? "someone-else" : "probe";
+        remote.DiscoveryError = code == -32022 ? VersionError : ToolError;
+        var input = new Input(); using var output = new StringWriter();
+        var run = Relay.Run(remote.Uri, input, output, token: limit.Token);
+        await input.Send(Request("probe", "server/discover", true).ToJsonString());
+        input.Close();
+        var failure = await Assert.ThrowsAnyAsync<ModelContextProtocol.McpProtocolException>(() => run.WaitAsync(limit.Token));
+        Assert.Equal(code, (int)failure.ErrorCode);
+        Assert.Empty(output.ToString());
+        Assert.Equal("probe", (string?)Assert.Single(remote.Trace).Body?["id"]);
+    }
+
+    [Fact]
+    public async Task Modern_metadata_on_one_invalid_legacy_request_cannot_disable_legacy_cancellation()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var remote = await ProtocolEndpoint.Start();
+        var input = new Input(); var output = new Output();
+        var run = Relay.Run(remote.Uri, input, output, token: limit.Token);
+        await input.Send(Initialize);
+        Assert.Equal("2025-03-26", (string?)(await output.Read().WaitAsync(limit.Token))["result"]?["protocolVersion"]);
+        await input.Send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+        await input.Send(Request(2, "tools/call", true, "invalid").ToJsonString());
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(ToolError), (await output.Read().WaitAsync(limit.Token))["error"]));
+        await input.Send(Request("waiting", "tools/call", false, "wait").ToJsonString());
+        await remote.Started.Task.WaitAsync(limit.Token);
+        await input.Send("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"waiting","reason":"stop now"}}""");
+        var read = output.Read();
+        Assert.Same(read, await Task.WhenAny(read, remote.Aborted.Task).WaitAsync(limit.Token));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(ProtocolEndpoint.Cancelled), await read));
+        input.Close();
+        Assert.Equal(0, await run.WaitAsync(limit.Token));
+        var cancel = Assert.Single(remote.Trace, r => (string?)r.Body?["method"] == "notifications/cancelled");
+        Assert.Equal("waiting", (string?)cancel.Body?["params"]?["requestId"]);
+        Assert.Equal(Session, cancel.Headers["Mcp-Session-Id"]);
+        Assert.Equal("2025-03-26", cancel.Headers["MCP-Protocol-Version"]);
+    }
+
+    [Theory]
+    [InlineData("application/json")]
+    [InlineData("Application/JSON")]
+    public async Task Stateful_discovery_rejection_returns_the_original_protocol_error_without_automatic_replay(string mediaType)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var remote = await ProtocolEndpoint.Start(stateful: true);
+        remote.DiscoveryMediaType = mediaType;
+        var input = new Input(); var output = new Output();
+        var run = Relay.Run(remote.Uri, input, output, token: limit.Token);
+        await input.Send(Request("probe", "server/discover", true).ToJsonString());
+        input.Close();
+        Assert.Equal(0, await run.WaitAsync(limit.Token));
+        var error = await output.Read().WaitAsync(limit.Token);
+        Assert.Equal("probe", (string?)error["id"]);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(VersionError), error["error"]));
+        Assert.Equal("server/discover", (string?)Assert.Single(remote.Trace).Body?["method"]);
+    }
+
+    [Fact]
+    public async Task Sdk_client_decides_to_fall_back_to_initialize_after_stateful_discovery_rejection()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var remote = await ProtocolEndpoint.Start(stateful: true);
+        var requests = new Pipe(); var responses = new Pipe();
+        using var input = new StreamReader(requests.Reader.AsStream());
+        using var output = new StreamWriter(responses.Writer.AsStream(), new UTF8Encoding(false));
+        using var writer = requests.Writer.AsStream(); using var reader = responses.Reader.AsStream();
+        var run = Relay.Run(remote.Uri, input, output, token: limit.Token);
+        await using (var client = await McpClient.CreateAsync(new StreamClientTransport(writer, reader), cancellationToken: limit.Token))
+        {
+            Assert.Equal("2025-11-25", client.NegotiatedProtocolVersion);
+            Assert.Equal("echo", Assert.Single(await client.ListToolsAsync(cancellationToken: limit.Token)).Name);
+        }
+        writer.Close();
+        Assert.Equal(0, await run.WaitAsync(limit.Token));
+        var posts = remote.Trace.Where(r => r.Verb == "POST").ToArray();
+        Assert.Equal(new[] { "server/discover", "initialize", "notifications/initialized", "tools/list" },
+            posts.Select(r => r.Headers["Mcp-Method"]));
+        Assert.Equal(Modern, posts[0].Headers["MCP-Protocol-Version"]);
+        Assert.DoesNotContain("Mcp-Session-Id", posts[0].Headers.Keys);
+        Assert.Equal("2025-11-25", (string?)posts[1].Body?["params"]?["protocolVersion"]);
+        Assert.DoesNotContain("Mcp-Session-Id", posts[1].Headers.Keys);
+        Assert.DoesNotContain("MCP-Protocol-Version", posts[1].Headers.Keys);
+        Assert.All(posts.Skip(2), r =>
+        {
+            Assert.Equal(Session, r.Headers["Mcp-Session-Id"]);
+            Assert.Equal("2025-11-25", r.Headers["MCP-Protocol-Version"]);
+        });
+    }
+
+    private sealed class ProtocolEndpoint(WebApplication app, Uri uri, bool stateful) : IAsyncDisposable
+    {
+        internal const string Discovery = """{"supportedVersions":["2026-07-28"],"capabilities":{"tools":{}}}""";
+        internal const string Cancelled = """
+            {"jsonrpc":"2.0","id":"waiting","error":{"code":-32800,"message":"Cancelled","data":{"reason":"stop now"}}}
+            """;
+        internal Uri Uri => uri;
+        internal string? DiscoveryErrorId;
+        internal string DiscoveryError = VersionError;
+        internal string DiscoveryMediaType = "application/json";
+        internal readonly ConcurrentQueue<(string Verb, Dictionary<string, string> Headers, JsonNode? Body)> Trace = new();
+        internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource OtherStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource Aborted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource OtherAborted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal static async Task<ProtocolEndpoint> Start(bool stateful = false)
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.Logging.ClearProviders();
+            builder.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            var app = builder.Build();
+            ProtocolEndpoint? endpoint = null;
+            app.Map("/mcp", context => endpoint!.Handle(context));
+            await app.StartAsync();
+            endpoint = new ProtocolEndpoint(app, new Uri(app.Urls.Single() + "/mcp"), stateful);
+            return endpoint;
+        }
+
+        internal static JsonObject Initialized(string version) => new()
+        {
+            ["protocolVersion"] = version, ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
+            ["serverInfo"] = new JsonObject { ["name"] = "relay-fake", ["version"] = "1" }
+        };
+
+        private async Task Handle(HttpContext context)
+        {
+            var request = context.Request;
+            var response = context.Response;
+            var body = request.Method == "POST" ? await JsonNode.ParseAsync(request.Body) : null;
+            Trace.Enqueue((request.Method, request.Headers.ToDictionary(h => h.Key, h => h.Value.ToString(),
+                StringComparer.OrdinalIgnoreCase), body));
+            if (body == null) { response.StatusCode = request.Method == "DELETE" ? 200 : 405; return; }
+            string? method = (string?)body["method"];
+            if (body["id"] == null)
+            {
+                if (method == "notifications/cancelled" && body["params"]?["requestId"]?.ToString() == "waiting")
+                    Release.TrySetResult();
+                response.StatusCode = 202;
+                return;
+            }
+            var reply = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = body["id"]!.DeepClone() };
+            bool modern = request.Headers["MCP-Protocol-Version"] == Modern;
+            switch (method)
+            {
+                case "initialize":
+                    response.Headers["Mcp-Session-Id"] = Session;
+                    reply["result"] = Initialized(body["params"]!["protocolVersion"]!.GetValue<string>());
+                    break;
+                case "server/discover" when stateful:
+                    response.StatusCode = 400;
+                    if (DiscoveryErrorId != null) reply["id"] = DiscoveryErrorId;
+                    reply["error"] = JsonNode.Parse(DiscoveryError);
+                    response.ContentType = DiscoveryMediaType;
+                    await response.WriteAsync(reply.ToJsonString());
+                    return;
+                case "server/discover":
+                    reply["result"] = Result(Discovery, true, true);
+                    break;
+                case "tools/list":
+                    reply["result"] = Result(ToolList, modern, true);
+                    break;
+                case "tools/call":
+                    string? name = (string?)body["params"]?["name"];
+                    if (name is "wait" or "other")
+                    {
+                        response.ContentType = "text/event-stream";
+                        await response.WriteAsync(": ready\n\n");
+                        await response.Body.FlushAsync();
+                        (name == "wait" ? Started : OtherStarted).TrySetResult();
+                        try { await Release.Task.WaitAsync(context.RequestAborted); }
+                        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+                        {
+                            (name == "wait" ? Aborted : OtherAborted).TrySetResult();
+                            return;
+                        }
+                        reply["result"] = Result(Echo, modern);
+                        await response.WriteAsync("event: message\ndata: " + (modern ? reply.ToJsonString() : Cancelled) + "\n\n");
+                        return;
+                    }
+                    if (name == "invalid") reply["error"] = JsonNode.Parse(ToolError);
+                    else reply["result"] = Result(Echo, modern);
+                    break;
+            }
+            response.ContentType = "application/json";
+            await response.WriteAsync(reply.ToJsonString());
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Release.TrySetResult();
+            await app.DisposeAsync();
+        }
     }
 
     private const string Initialize = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"relay-fixture\",\"version\":\"1\"}}}";
