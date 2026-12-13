@@ -208,6 +208,143 @@ public sealed class CheckLooseningNarrowingTests
         Assert.Contains(Kind(repository.Findings(basis), kind), row => row.Identifier.StartsWith(identifierStart, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("-2", "if (value == -2) return;", true)]
+    [InlineData("1e100", "if (value == 1e100) return;", true)]
+    [InlineData("1 + 2", "if (value == 3) return;", true)]
+    [InlineData("Inputs.Old", "if (value == 3) return;", true)]
+    [InlineData("1), InlineData(Inputs.Old", "if (value == 3) return;", true)]
+    [InlineData("1", "case 1: case 2: return;", true)]
+    [InlineData("1", "case 2: case 3: return;", false)]
+    [InlineData("1", "if (value == 1 && value == 2) return;", false)]
+    public void Only_provably_new_dispatch_arms_preserve_checks_in_theory_and_helper(string input, string dispatch, bool changed)
+    {
+        using var repository = new Repository();
+        repository.Write("tests/Narrow/Inputs.cs", "namespace Demo.Tests; public static class Inputs { public const double Old = 3; }");
+        repository.Write(Fixture, $$"""
+            using Xunit;
+
+            namespace Demo.Tests;
+
+            public sealed class FixtureTests
+            {
+                [Theory, InlineData({{input}})]
+                public void Tested(double value)
+                {
+                    Inspect(value);
+                    switch (value) { case 99: break; }
+                    Assert.True(value > 0);
+                }
+
+                private static void Inspect(double value)
+                {
+                    switch (value) { case 99: break; }
+                    Assert.True(value > 0);
+                }
+            }
+            """);
+        string basis = repository.Commit("Base");
+        if (dispatch.StartsWith("case ", StringComparison.Ordinal))
+            repository.Edit(Fixture, "case 99:", dispatch + " case 99:");
+        else
+            repository.Edit(Fixture, "Assert.True(value > 0);", dispatch + "\n        Assert.True(value > 0);");
+        var findings = repository.Findings(basis);
+        Assert.Equal(changed, Kind(findings, "assertion-guarded").Any(row =>
+            row.Identifier.StartsWith("Demo.Tests.FixtureTests/Tested(", StringComparison.Ordinal)));
+        Assert.Equal(changed, Kind(findings, "assertion-guarded").Any(row =>
+            row.Identifier.StartsWith("Demo.Tests.FixtureTests/Inspect(", StringComparison.Ordinal)));
+        Assert.Equal(changed, Kind(findings, "helper-changed").Any(row =>
+            row.Identifier.StartsWith("Demo.Tests.FixtureTests/Inspect(", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("Assert.True(MaxCount >= count);", false)]
+    [InlineData("Assert.InRange(count, 0, MaxCount);", false)]
+    [InlineData("Assert.False(count <= MaxCount);", true)]
+    [InlineData("Assert.True(!(count <= MaxCount));", true)]
+    [InlineData("Assert.True(Other.InRange(count, 0, MaxCount));", true)]
+    [InlineData("Assert.InRange(actual: count, high: 10, low: MaxCount);", true)]
+    public void Lowering_a_maximum_requires_a_positive_upper_bound_assertion(string use, bool changed)
+    {
+        using var repository = new Repository();
+        repository.Write(Fixture, $$"""
+            using Xunit;
+            namespace Demo.Tests;
+            public sealed class FixtureTests
+            {
+                private const int MaxCount = 4;
+                [Theory, InlineData(5)]
+                public void Count(int count) { {{use}} }
+            }
+            public static class Other
+            {
+                public static bool InRange(int value, int min, int max) => value < min || value > max;
+            }
+            """);
+        string basis = repository.Commit("Base");
+        repository.Edit(Fixture, "MaxCount = 4", "MaxCount = 3");
+        Assert.Equal(changed, Kind(repository.Findings(basis), "expectation-changed").Length != 0);
+    }
+
+    [Theory]
+    [InlineData("Assert.True(Allowed.SetEquals(found));", false)]
+    [InlineData("Assert.Empty(found.Except(Allowed));", false)]
+    [InlineData("Assert.Empty(Allowed.Except(found));", true)]
+    [InlineData("Assert.False(found.SetEquals(Allowed));", true)]
+    [InlineData("Assert.Equal(true, Allowed.Contains(\"a\"));", true)]
+    [InlineData("Assert.Equal(Allowed, found); foreach (var entry in Allowed) Assert.Contains(entry, found);", true)]
+    public void Removing_an_allow_list_entry_requires_every_use_to_compare_the_collection_directly(string use, bool changed)
+    {
+        using var repository = new Repository();
+        repository.Write(Fixture, $$"""
+            using System.Collections.Generic;
+            using System.Linq;
+            using Xunit;
+            namespace Demo.Tests;
+            public sealed class FixtureTests
+            {
+                private static readonly HashSet<string> Allowed = ["a", "b"];
+                [Fact]
+                public void Entries()
+                {
+                    HashSet<string> found = ["a", "b"];
+                    {{use}}
+                }
+            }
+            """);
+        string basis = repository.Commit("Base");
+        repository.Edit(Fixture, "Allowed = [\"a\", \"b\"]", "Allowed = [\"a\"]");
+        Assert.Equal(changed, Kind(repository.Findings(basis), "expectation-changed").Length != 0);
+    }
+
+    [Theory]
+    [InlineData("-2", "-2", true)]
+    [InlineData("-2", "-3", false)]
+    [InlineData("1 + 2", "3", true)]
+    [InlineData("2", "3", false)]
+    public void Switch_expression_arms_in_private_helpers_must_also_target_new_inputs(string input, string label, bool changed)
+    {
+        using var repository = new Repository();
+        repository.Write(Fixture, $$"""
+            using Xunit;
+            namespace Demo.Tests;
+            public sealed class FixtureTests
+            {
+                [Theory, InlineData({{input}})]
+                public void Tested(int value) => Inspect(value);
+
+                private static void Inspect(int value)
+                {
+                    bool accepted = value switch { _ => value > 0 };
+                    Assert.True(accepted);
+                }
+            }
+            """);
+        string basis = repository.Commit("Base");
+        repository.Edit(Fixture, "_ => value", label + " => true, _ => value");
+        Assert.Equal(changed, Kind(repository.Findings(basis), "helper-changed").Length != 0);
+    }
+
     // Literal values compare by value: characters and numbers share one numeric domain and a decimal's scale does not count.
     [Theory]
     [InlineData("'o'", "111")]

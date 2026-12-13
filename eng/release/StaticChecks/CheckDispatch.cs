@@ -19,7 +19,7 @@ internal static class CheckDispatch
         LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.CharacterLiteralExpression) && literal.Token.Value is char character =>
             Number(character),
         LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression) && literal.Token.Value is { } number =>
-            Number(Convert.ToDecimal(number, System.Globalization.CultureInfo.InvariantCulture)),
+            NumericLiteral(number),
         PrefixUnaryExpressionSyntax minus when minus.IsKind(SyntaxKind.UnaryMinusExpression) && Value(minus.Operand) is { } value &&
             value.StartsWith("n:", StringComparison.Ordinal) => Number(-decimal.Parse(value[2..], System.Globalization.CultureInfo.InvariantCulture)),
         _ => null
@@ -27,6 +27,13 @@ internal static class CheckDispatch
 
     // The value of a literal written as source text (see Value).
     internal static string? ValueOf(string literal) => Value(SyntaxFactory.ParseExpression(literal));
+
+    // A floating-point literal outside the decimal range cannot prove that an arm is new.
+    private static string? NumericLiteral(object number)
+    {
+        try { return Number(Convert.ToDecimal(number, System.Globalization.CultureInfo.InvariantCulture)); }
+        catch (OverflowException) { return null; }
+    }
 
     // A decimal without trailing zeros of its scale (3.0m and 3 are one value).
     private static string Number(decimal value) => "n:" + (value / 1.0000000000000000000000000000m)
@@ -36,6 +43,7 @@ internal static class CheckDispatch
     internal static HashSet<string> Values(SyntaxNode root) => root.DescendantNodes().Select(node => node switch
     {
         LiteralExpressionSyntax literal => Value(literal),
+        PrefixUnaryExpressionSyntax minus when minus.IsKind(SyntaxKind.UnaryMinusExpression) => Value(minus),
         TypeOfExpressionSyntax { Type: PredefinedTypeSyntax keyword } => "t:" + keyword.Keyword.ValueText,
         _ => null
     }).OfType<string>().ToHashSet(StringComparer.Ordinal);
@@ -43,8 +51,12 @@ internal static class CheckDispatch
     internal static bool AnyNew(string[]? values, HashSet<string> baseValues) =>
         values != null && values.Any(value => !baseValues.Contains(value));
 
+    // A conjunction only needs one new value. A switch section can run through any of its labels.
+    internal static bool AllNew(string[]? labels, HashSet<string> baseValues) =>
+        labels is { Length: > 0 } && labels.All(label => !baseValues.Contains(label));
+
     // A discriminant is one of, never reassigned in its member:
-    // (a) a parameter of a Theory whose only data are InlineData rows (attributes Theory, InlineData and Trait only);
+    // (a) a parameter fed a literal by every InlineData row (attributes Theory, InlineData and Trait only);
     // (b) the program's arguments: args or args[<literal>] of top-level statements or of a static Main;
     // (c) a parameter of a private method whose every call site in the file passes, at that position, a literal or a
     //     discriminant of kind (a), (b) or (c) directly (no transform), and whose name is used nowhere else (no method group).
@@ -65,9 +77,12 @@ internal static class CheckDispatch
         int index = method.ParameterList.Parameters.IndexOf(parameter => parameter.Identifier.ValueText == name);
         if (index < 0 || Reassigned(method, name)) return false;
         var attributes = method.AttributeLists.SelectMany(list => list.Attributes)
-            .Select(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last())).ToArray();
-        if (attributes.Contains("Theory") && attributes.Contains("InlineData") && attributes.All(each => each is "Theory" or "InlineData" or "Trait"))
-            return true;
+            .Select(attribute => (Name: LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last()), attribute.ArgumentList)).ToArray();
+        if (attributes.Any(each => each.Name == "Theory") && attributes.Any(each => each.Name == "InlineData") &&
+            attributes.All(each => each.Name is "Theory" or "InlineData" or "Trait"))
+            return attributes.Where(each => each.Name == "InlineData").All(row =>
+                row.ArgumentList is { } list && index < list.Arguments.Count && list.Arguments[index] is { NameEquals: null, NameColon: null } argument &&
+                Value(argument.Expression) != null);
         if (attributes.Length != 0 || method.Modifiers.Any(modifier => modifier.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.InternalKeyword or
             SyntaxKind.ProtectedKeyword) || !visiting.Add(method)) return false;
         var root = method.SyntaxTree.GetRoot();

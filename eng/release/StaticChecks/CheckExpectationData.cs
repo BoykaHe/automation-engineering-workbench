@@ -253,33 +253,41 @@ internal static class CheckExpectationData
             Number(newValue) is { } after && after < before;
     }
 
-    private static bool Uses(SyntaxNode node, string name) => node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
-        .Any(identifier => identifier.Identifier.ValueText == name);
-
-    // The name is an argument of Assert.Equal, or the receiver or an argument of Except/SetEquals.
-    private static bool Exact(SyntaxNode root, string name) => root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
-        call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: var method } access &&
-        (method == "Equal" && access.Expression.ToString().Split('.')[^1] == "Assert" && call.ArgumentList.Arguments.Any(argument => Uses(argument, name)) ||
-         method is "Except" or "SetEquals" && (Uses(access.Expression, name) || call.ArgumentList.Arguments.Any(argument => Uses(argument, name)))));
-
-    // Every use of the name (M, this.M, M[k]) is the upper side of a comparison (x <= M, M >= x) or the maximum of InRange.
-    private static bool Bound(SyntaxNode root, string name)
+    private static bool EveryUse(SyntaxNode root, string name, Func<ExpressionSyntax, bool> matches)
     {
         var uses = root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(identifier => identifier.Identifier.ValueText == name).ToArray();
         return uses.Length != 0 && uses.All(use =>
-        {
-            SyntaxNode bound = use.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } owner && owner.Name == use ? owner : use;
-            if (bound.Parent is ElementAccessExpressionSyntax element && element.Expression == bound) bound = element;
-            return bound.Parent switch
-            {
-                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.LessThanOrEqualExpression) => binary.Right == bound,
-                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.GreaterThanOrEqualExpression) => binary.Left == bound,
-                ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax
-                    { Name.Identifier.ValueText: "InRange" } } } list } argument => list.Arguments.Count == 3 && list.Arguments[2] == argument,
-                _ => false
-            };
-        });
+            matches(use.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } owner && owner.Name == use ? owner : use));
     }
+
+    // Only direct arguments of positive assertions count. A negation, a nested call or a named argument can reverse the test.
+    private static bool Asserted(ExpressionSyntax value, string method, int count, int? index = null) =>
+        value.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
+            { Expression: MemberAccessExpressionSyntax access } } list } argument &&
+        access.Name.Identifier.ValueText == method && access.Expression.ToString() is "Assert" or "Xunit.Assert" or "global::Xunit.Assert" &&
+        list.Arguments.Count == count && list.Arguments.All(each => each.NameColon == null) && (index == null || list.Arguments[index.Value] == argument);
+
+    // Dropping an entry from allowed.Except(actual) can hide a missing item. Only actual.Except(allowed) tightens the check.
+    private static bool Exact(SyntaxNode root, string name) => EveryUse(root, name, use =>
+    {
+        if (Asserted(use, "Equal", 2)) return true;
+        if (use.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "SetEquals", Parent: InvocationExpressionSyntax call } receiver &&
+            receiver.Expression == use && call.ArgumentList.Arguments.Count == 1) return Asserted(call, "True", 1);
+        return use.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
+            { Expression: MemberAccessExpressionSyntax access } comparison } list } && list.Arguments.Count == 1 &&
+            (access.Name.Identifier.ValueText == "SetEquals" && Asserted(comparison, "True", 1) ||
+                access.Name.Identifier.ValueText == "Except" && Asserted(comparison, "Empty", 1));
+    });
+
+    // Every use of the name (M, this.M, M[k]) must be a direct upper bound in Assert.True or Assert.InRange.
+    private static bool Bound(SyntaxNode root, string name) => EveryUse(root, name, use =>
+    {
+        var bound = use.Parent is ElementAccessExpressionSyntax element && element.Expression == use ? element : use;
+        if (bound.Parent is BinaryExpressionSyntax binary && Asserted(binary, "True", 1))
+            return binary.IsKind(SyntaxKind.LessThanOrEqualExpression) && binary.Right == bound ||
+                binary.IsKind(SyntaxKind.GreaterThanOrEqualExpression) && binary.Left == bound;
+        return Asserted(bound, "InRange", 3, 2);
+    });
 
     private static double? Number(ExpressionSyntax expression) => expression switch
     {

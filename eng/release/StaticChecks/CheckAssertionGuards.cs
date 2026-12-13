@@ -93,7 +93,7 @@ internal static class CheckAssertionGuards
 
     // The signature as units, one per guard and one per earlier jump. A jump in the then branch of an if without else, and the
     // else guard of an if, carry that if's condition and dispatch constants; a jump in a constant switch section its labels.
-    private sealed record Unit(string Text, string[]? Constants = null, ExpressionSyntax[]? Conditions = null);
+    private sealed record Unit(string Text, string[]? Constants = null, ExpressionSyntax[]? Conditions = null, bool SwitchLabels = false);
 
     // Conditions of the ifs without else between a jump and its earlier statement whose then branch holds the jump.
     private static ExpressionSyntax[] ThenConditions(SyntaxNode jump, StatementSyntax statement) => jump.Ancestors()
@@ -124,7 +124,7 @@ internal static class CheckAssertionGuards
                 if (statement is not LocalFunctionStatementSyntax)
                     foreach (var jump in JumpNodes(statement).Reverse())
                         units.Add(new("jump " + JumpText(jump, statement, tokens), DispatchConstants(jump, statement),
-                            ThenConditions(jump, statement)));
+                            ThenConditions(jump, statement), SwitchLabels: statement is SwitchStatementSyntax));
             child = ancestor;
         }
         units.Reverse();
@@ -158,7 +158,8 @@ internal static class CheckAssertionGuards
             foreach (var unit in now)
             {
                 if (index < previous.Count && unit.Text == previous[index].Text) { index++; continue; }
-                if (!CheckDispatch.AnyNew(unit.Constants, known) && !(unit.Conditions ?? []).Any(condition =>
+                bool newArm = unit.SwitchLabels ? CheckDispatch.AllNew(unit.Constants, known) : CheckDispatch.AnyNew(unit.Constants, known);
+                if (!newArm && !(unit.Conditions ?? []).Any(condition =>
                     CheckDispatch.AnyNew(CheckDispatch.Constants(condition), known))) return false;
             }
             return index == previous.Count;

@@ -97,7 +97,7 @@ internal sealed class ChangeScope(SyntaxNode beforeRoot, SyntaxNode afterRoot)
     {
         ExpressionSyntax or ExpressionElementSyntax or SpreadElementSyntax => true,
         _ when data => false,
-        SwitchSectionSyntax section => CheckDispatch.AnyNew(CheckDispatch.Labels(section), BaseValues),
+        SwitchSectionSyntax section => CheckDispatch.AllNew(CheckDispatch.Labels(section), BaseValues),
         SwitchExpressionArmSyntax arm => CheckDispatch.AnyNew(CheckDispatch.Arm(arm), BaseValues),
         IfStatementSyntax { Else: null } branch when CheckDispatch.AnyNew(CheckDispatch.Constants(branch.Condition), BaseValues) => true,
         StatementSyntax statement => statement is not LocalFunctionStatementSyntax && CheckAssertionGuards.JumpNodes(statement).Length == 0 &&
