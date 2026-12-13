@@ -168,8 +168,8 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `write-guard` | 8 | 0 |
 | `crash-evidence` | 7 | 0 |
 | `updater` | 49 | 0 |
-| `foundation` | 27,942 | 1 |
-| `foundation-api` | 28,978 | 1 |
+| `foundation` | 27,946 | 1 |
+| `foundation-api` | 28,982 | 1 |
 | `software-read` | 258 | 0 |
 | `special-export-shape` | 12 | 0 |
 | `device-add` | 116 | 0 |
