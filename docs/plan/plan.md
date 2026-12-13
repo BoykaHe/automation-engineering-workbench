@@ -1,6 +1,6 @@
 # 路线图与待办（v4.4.5 已发布，4.5 开发中）
 
-状态：现行 · 最后核对：2026-12-09，master `2d9ec5e5b`；v4.4.0 是最新发布（2026-12-07，`9afbe0f49`，修复与功能版，GitHub latest）；当前进行 4.5 与架构阶段 4–6（4.5 其余功能子步暂停到阶段 6 收官后）
+状态：现行 · 最后核对：2026-12-13，master `a09ff261a`；v4.4.5 是最新发布（2026-12-12，`a41ab89fb`）；当前独占执行架构阶段 7，随 4.5 发布，阶段 7 收官后恢复 4.5 其余功能。
 
 本页是开发计划：按版本记录范围、任务状态、放行门槛和待维护者决定，取代已归档的[路线图](../archive/development/roadmap.md)和[重构计划](../archive/development/refactor-plan.md)（阶段 0–8 的 P0–P8 任务表、历史目标和风险留在那里）。
 
@@ -584,6 +584,7 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | REL-4.4.1 | v4.4.0 上的补丁版：#18（V21 Unified 变量 `ConfirmationType`）、#16（V16 编号白名单条目）移植，随包 .NET 运行时与 System.Text.Json 等升至 10.0.16；分支 `release/4.4.1` | 立即 | 已发布（2026-12-11，`1fe29d594`，GitHub Latest） |
 | REL-BRANCH-1 | 发布工具支持从 `release/<版本>` 分支准备与公开补丁版（只快进推送该分支，草稿指向该分支，只在版本最新时标 Latest）；已用于 4.4.1，再移植到 master 的 `eng/release` 并处理审查的 4 个小项（公开时复核当前分支、列表异常带状态前缀、真实 git 测试 `PreviousFinalTag`、文档写明先推分支）；CI 工作流是否监听 `release/**` 待定 | 4.4.1 公开后 | 4.4.0 版已实现；master 移植未开始 |
 | SPEED-1 | 门禁提速：注册表只改数量时只选相关套件（派生子集连带父套件），不需构建产物的检查与编译并行且失败即停，GUI 布局分片进入套件池 | 线 B 第一步 | 审查通过，待门禁合并 |
+| CHECK-LOOSE-3 | 收紧检查豁免，仅接受能证明原有输入与期望仍受检查的增量变更，补充回归并同步上调套件最低通过数 | 线 B | 已合并 `16d8f0aa6` |
 | CHECK-RENAME-1 | `check-loosening` 识别经批准且核验过的改名映射（旧名消失、新名新增、不得多对一、不得含断言名、工作区干净），重构不再逐条登记断言 | 线 B 第一步 | 已合并 `313125193` |
 | ID-UNIFY-1 | 统一请求编号来源（审计、日志关联、worker 请求、生成步骤、原生失败诊断），批量应用每项独立编号，修复批量中第二个需审批写操作被当作重放拒绝；审批重放记录按截止时间清理 | 线 B 第二步 | 实现中 |
 | GIT-SAFE-1 | MCP Git 工具与工作台变更审阅共用 `SafeGit`：拒绝仓库本地配置定义的过滤器、LFS 扩展与传输程序、配置钩子和部分克隆设置；子进程标准输入与超时同时开始 | 线 B 第二步 | 第四轮审查修复中 |
@@ -656,7 +657,7 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | ARCH-LAYER-2 | 层级例外收口（ARCH-LAYER-1 审查补登，4.6 候选）：插件启动器链接的工作台版本选择与 Openness 定位源码、契约对 Core.Security 的引用与误放的 `PlcDeclarationXmlFormat.cs`、主机链接的三个 worker 纯源码，逐项迁到合适目录后删除对应例外 | 4.6 | 候选 |
 | ARCH-TAIL-1k | 适配器根对象收口（2026-12-12 评分核对补登）：`AdapterRoot` 散在 `AdapterRoot.*.cs` 之外的分部文件（`PortalSessionGuards.cs`、`PlcSecondaryProjects.cs`、`WorkerFamilyCallbacks.cs`、`Session/WorkerSessionCallbacks.cs` 等 13 个文件 1506 行）按职责并入或改名，`EngineDomainSplitSources` 的句柄白名单复核并扩展扫描到 `src/Openness/PlcWorker`；`ChannelProfile { Foundation, Studio, Engine }` 先核对线格式与 JSON 使用，不上线时改名 | 阶段 6 收尾 | 完成（2026-12-12，`21e74c77d`：13 个分部文件统一为 `AdapterRoot.*.cs`，句柄白名单复核并扩展到 PlcWorker，`ChannelProfile` 改为 Worker/Workbench/Engine） |
 | ARCH-TAIL-2 | 工程细节与可空覆盖（维护者 2026-12-08，视余力，不抢功能批）：`TiaMcp.PluginLauncher.csproj` 的 `Nullable` 从 `annotations` 升为 `enable`；梳理 `TiaMcp.ToolPipeline` 与 `src/Host/`（216 个文件，无独立工程）的目录对应；按需续拆偏胖文件 `Strings.cs`（沿用 `Strings.<页面>.cs` 模式）、`WorkbenchControl.cs`、`WorkbenchShell.cs`、`ConfigurationView.xaml.cs`、`EngineeringViewModel.cs`、`GenerationExecutionTools.cs`、`OfflineHelpIndex.cs`（约 590–875 行），门禁阈值与外部契约不变 | 阶段 5/6 | 完成（2026-12-12；PluginLauncher 可空检查与 6 个偏胖文件拆分已合并 `d9c301b70`；`Strings.cs` 需改为属性才能拆，转 4.6 候选；ToolPipeline 工程移到 `src/Host/`、源码并入 `src/Host/Pipeline` 已合并 `21e74c77d`） |
-| ARCH-7A | 阶段 7（维护者 2026-12-05 追加批准）：官方 MCP C# SDK（`ModelContextProtocol`、`.Core`、`.AspNetCore`）从 0.3.0-preview.4 升到 2.4.0（MCP 协议 2025-06-18 → 2026-07-28），在宿主管线集中适配注册、结果和进度通知，V4 信封和八版输入输出 schema 语义不退化；取代 MCP-SDK 一项 | 阶段 6 验收后独占；开工前先写新 ADR，取代 ADR 0056 第 2 条对协议版本的冻结 | 进行中（维护者 2026-12-12 批准 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 并选定 D1–D7：HTTP `Stateful`、SDK 2.4.0、stdio 同时服务新旧时代、保持 `InvalidParams`、管道锁定 2025-06-18、局部 `#pragma`；阶段 7 立即独占执行并随 4.5 发布，取代 2026-12-11“随 4.6”的安排，收官后再恢复 4.5 其余功能，独占期间不开改动 `src/Host` 的分支；子批 7A-0 起） |
+| ARCH-7A | 阶段 7（维护者 2026-12-05 追加批准）：官方 MCP C# SDK（`ModelContextProtocol`、`.Core`、`.AspNetCore`）从 0.3.0-preview.4 升到 2.4.0（MCP 协议 2025-06-18 → 2026-07-28），在宿主管线集中适配注册、结果和进度通知，V4 信封和八版输入输出 schema 语义不退化；取代 MCP-SDK 一项 | 阶段 6 验收后独占；开工前先写新 ADR，取代 ADR 0056 第 2 条对协议版本的冻结 | 已合并 `a09ff261a`。按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 完成 7A-0 至 7A-4，SDK 2.4.0、八版契约零差异、50 项线格式测试与主机门禁通过 |
 | ARCH-7B | 阶段 7：HTTP 传输适配 2026-07-28 的无状态默认模型，显式保持有状态会话并与 2025-06-18 客户端向后兼容，会话始终路由到所属 worker，无状态重发不丢绑定、不重放未知写入；保留私网字面量绑定与 Host/Origin 防护（核销 PRO-03、PRO-08、PRO-13） | 同上 | 进行中（维护者 2026-12-12 批准 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 并选定 D1–D7：HTTP `Stateful`、SDK 2.4.0、stdio 同时服务新旧时代、保持 `InvalidParams`、管道锁定 2025-06-18、局部 `#pragma`；阶段 7 立即独占执行并随 4.5 发布，取代 2026-12-11“随 4.6”的安排，收官后再恢复 4.5 其余功能，独占期间不开改动 `src/Host` 的分支；子批 7A-0 起） |
 | ARCH-7C | 阶段 7：stdio-HTTP 中继和工作台 Operator 管道上的 MCP 客户端同步升级；传输检查覆盖新旧协议协商与会话隔离，八版 STDIO/HTTP 传输门禁和完整 `prepare` 验收 | 同上 | 进行中（维护者 2026-12-12 批准 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 并选定 D1–D7：HTTP `Stateful`、SDK 2.4.0、stdio 同时服务新旧时代、保持 `InvalidParams`、管道锁定 2025-06-18、局部 `#pragma`；阶段 7 立即独占执行并随 4.5 发布，取代 2026-12-11“随 4.6”的安排，收官后再恢复 4.5 其余功能，独占期间不开改动 `src/Host` 的分支；子批 7A-0 起） |
 
