@@ -35814,6 +35814,23 @@
           "identifier": "4a507fb4f0ca58b8741b0962439e16c77408aef97cf18e05e7a3dcc9bdbfcab1-\u003E8e3bf5836de7b6250f05f0c3eaaad5b36fcfdc4fdc03bfd2dc76687703fc9c45"
         }
       ]
+    },
+    {
+      "task": "CHECK-LOOSE-3",
+      "maintainerDate": "2026-12-03",
+      "reason": "Maintainer standing approval of 2026-12-03 (apply the lead's recommendations, including check changes for intended behaviour): two check-loosening self-tests follow the new rules — the Expect-row deletion test now asserts the exact finding set (assertion-removed plus the new helper-changed), and the replay test expects helper-changed as the new-rules-only finding because assertion-removed belongs to the previous generation; no product check is weakened",
+      "items": [
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/CheckLooseningRulesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.CheckLooseningRulesTests/Deleting_an_Expect_row_of_an_expectation_builder_is_a_removed_assertion( ):109d82f24972f7a99a39ac7cbd3deb34f7835dfc34d797b8bb28edb30ff2b61a:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/CheckLooseningRulesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.CheckLooseningRulesTests/The_replay_lists_a_deleted_Expect_row_as_a_new_rules_only_finding( ):f0c436605e1ee4692f1e3c8520bc962467b77d1ed6eb911137c3a2eb2611ff0e:1"
+        }
+      ]
     }
   ]
 }
