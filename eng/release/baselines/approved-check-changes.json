@@ -43911,6 +43911,23 @@
           "identifier": "EngineSessionFixture/Run( string [  ] args ):6672ebe26c1d6a14df5d1774da84ef4edb34de3dffbbb5ca896b128fcc5bca88-\u003Eb1f973957477371bed5033d3bdcff84b97d538827be955ac71ef2b9d664c16d6"
         }
       ]
+    },
+    {
+      "task": "ARCH-7C-2",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u9636\u6BB5 7 \u7B49\u4EF7\u8FC1\u79FB\u5E38\u8BBE\u6279\u51C6\u3002Peer.Operator \u65B0\u589E\u53EF\u9009 SDK \u534F\u5546\u53C2\u6570\uFF0C\u65E2\u6709\u8C03\u7528\u4ECD\u4F20\u9ED8\u8BA4 null\u3002McpOperatorFixture.Serve \u4EC5\u589E\u52A0\u53EF\u9009\u7684\u7BA1\u9053\u6D88\u606F\u89C2\u6D4B\u3002\u4FDD\u7559\u65E2\u6709\u65AD\u8A00\u5E76\u65B0\u589E\u5BBF\u4E3B\u53CA\u5DE5\u4F5C\u53F0\u4E09\u9879\uFF0C\u6838\u5BF9\u7248\u672C\u3001\u63A8\u9001\u548C\u53D6\u6D88\u3002",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Transport/OperatorSessionTests.cs",
+          "kind": "helper-changed",
+          "identifier": "OperatorSessionTestsPlc.Peer/Operator( Registration registration , string ? key , string action = \u0022attach\u0022 , bool owner = false , Func \u003C CancellationToken , Task \u003C TiaMcp . FoundationHost . IHostSession \u003E \u003E ? create = null ):36ea1f9a3b020e91784d2572eba35968035f7bf4a0bf91449e6e278d948ef890-\u003Ed303637663af71e30a08d18d0892236cc4e1c720b42ebfd202eb7a6e4ec3b1e5"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/McpOperatorFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.McpOperatorFixture/Serve( Stream stream ):d0abe68410112b82ddf43cb9d4602ee0eda2f50547d58500f943480326e69e5f-\u003Eea3f00202877ac02579de7370e09d82299ff29f224df9fb6b4749e65f229c54b"
+        }
+      ]
     }
   ]
 }
