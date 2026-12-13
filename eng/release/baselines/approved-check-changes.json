@@ -43899,6 +43899,18 @@
           "identifier": "EngineHttpSessionTestsPlc.Fixture/Start( string release , bool shortTimeout = false , bool gracefulShutdown = false , bool startupPressure = false , string ? fault = null ):4112e4628286816a14418f8b0cea3b70cb2c6d281d6bc32329dbc448ba732724-\u003E15fb53aadc2ef911d3cf033da49ade9cc77b2569c24ea9379771c0f45d16fef7"
         }
       ]
+    },
+    {
+      "task": "ARCH-7B-2",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u9636\u6BB5 7 \u7B49\u4EF7\u8FC1\u79FB\u5E38\u8BBE\u6279\u51C6\u3002EngineSessionFixture.Run \u53EA\u5728\u6D4B\u8BD5\u76EE\u5F55\u6709 block-save \u6807\u8BB0\u4E14 SaveProject \u4E3A\u5B9E\u5199\u65F6\u8FDB\u5165\u5DF2\u6709\u7B49\u5F85\u5C4F\u969C\uFF0C\u539F\u6709\u65AD\u8A00\u53CA\u8FD4\u56DE\u8DEF\u5F84\u4FDD\u7559\uFF0C\u5341\u9879\u65B0\u589E\u9A8C\u8BC1\u8986\u76D6\u771F\u5B9E POST \u65AD\u6D41\u3001\u4E34\u65F6\u672A\u7ED3\u548C\u540C\u6458\u8981\u5199\u5165\u9632\u91CD\u653E\u3002",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Infrastructure/EngineSessionFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "EngineSessionFixture/Run( string [  ] args ):6672ebe26c1d6a14df5d1774da84ef4edb34de3dffbbb5ca896b128fcc5bca88-\u003Eb1f973957477371bed5033d3bdcff84b97d538827be955ac71ef2b9d664c16d6"
+        }
+      ]
     }
   ]
 }
