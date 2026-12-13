@@ -9,21 +9,29 @@ internal static class CheckMsBuildChanges
     private static readonly string[] Severities = ["none", "silent", "suggestion", "warning", "error"];
     private static readonly string[] Modes = ["none", "minimum", "default", "recommended", "all"];
 
-    internal static void Scan(CheckChange change, bool testScope, List<ReviewFinding> findings)
+    // coverage (analyzer-coverage rule): new files compare against an empty document, added severity keys are checked against
+    // strongest (the merge-base configurations), and the CheckAnalyzerCoverage properties and ImportGroup conditions apply.
+    internal static void Scan(CheckChange change, bool testScope, List<ReviewFinding> findings, bool coverage = false,
+        AnalyzerBase? inherited = null)
     {
-        if (change.Before == null || change.After == null) return;
+        if (change.After == null || change.Before == null && !coverage) return;
         string name = Path.GetFileName(change.Path);
-        if (name == ".editorconfig" || name.EndsWith(".globalconfig", StringComparison.Ordinal)) EditorConfig(change, findings);
+        bool config = name == ".editorconfig" || name.EndsWith(".globalconfig", StringComparison.Ordinal);
+        if (config && change.Before != null) EditorConfig(change, findings);
+        if (config && coverage) CheckAnalyzerCoverage.AddedKeys(change, (inherited ?? AnalyzerBase.Empty).Severities, findings);
         if (Path.GetExtension(change.Path) is not (".csproj" or ".props" or ".targets")) return;
         XDocument before, after;
-        try { (before, after) = (XDocument.Parse(change.Before), XDocument.Parse(change.After)); }
+        try { (before, after) = (XDocument.Parse(change.Before ?? "<Project />"), XDocument.Parse(change.After)); }
         catch (System.Xml.XmlException) /* swallow(parse-fallback): an unparsable project file has no settings to compare. */ { return; }
-        if (testScope) Conditions(change, before, after, findings);
+        if (testScope) Conditions(change, before, after, findings, coverage);
         Properties(change, before, after, findings);
+        if (coverage) CheckAnalyzerCoverage.Properties(change, before, after, findings);
+        if (coverage && change.Before == null) CheckAnalyzerCoverage.Inherited(change, after, inherited ?? AnalyzerBase.Empty, findings);
     }
 
-    // Compile items keyed by kind and value, imports by project; the condition is the item's own plus its ItemGroup's.
-    private static Dictionary<string, string> Conditioned(XDocument document)
+    // Compile items keyed by kind and value, imports by project; the condition is the item's own plus its ItemGroup's (with
+    // importGroups also an Import's ImportGroup's).
+    private static Dictionary<string, string> Conditioned(XDocument document, bool importGroups)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var element in document.Descendants().Where(element => element.Name.LocalName is "Compile" or "Import"))
@@ -32,16 +40,17 @@ internal static class CheckMsBuildChanges
             if (attribute == null) continue;
             string key = element.Name.LocalName + "/" + attribute.Name.LocalName + "=" + attribute.Value;
             string condition = ((string?)element.Attribute("Condition") ?? "").Trim() + " | " +
-                (element.Name.LocalName == "Compile" ? ((string?)element.Parent?.Attribute("Condition") ?? "").Trim() : "");
+                (element.Name.LocalName == "Compile" || importGroups && element.Parent?.Name.LocalName == "ImportGroup"
+                    ? ((string?)element.Parent?.Attribute("Condition") ?? "").Trim() : "");
             map[key] = map.TryGetValue(key, out var known) ? known + " ; " + condition : condition;
         }
         return map;
     }
 
-    private static void Conditions(CheckChange change, XDocument before, XDocument after, List<ReviewFinding> findings)
+    private static void Conditions(CheckChange change, XDocument before, XDocument after, List<ReviewFinding> findings, bool importGroups)
     {
-        var old = Conditioned(before);
-        foreach (var (key, condition) in Conditioned(after))
+        var old = Conditioned(before, importGroups);
+        foreach (var (key, condition) in Conditioned(after, importGroups))
         {
             if (!old.TryGetValue(key, out var previous) || previous == condition || condition.Replace(" | ", "").Replace(" ; ", "").Length == 0) continue;
             findings.Add(new(change.Path, "test-excluded", "condition:" + CheckLoosening.Hash(key + "\n" + previous + "\n" + condition),
@@ -86,7 +95,7 @@ internal static class CheckMsBuildChanges
     }
 
     // preview > latest > numeric versions; unset counts as the lowest.
-    private static double Level(string? value)
+    internal static double Level(string? value)
     {
         string level = (value ?? "").Split('-')[0].Trim().ToLowerInvariant();
         return level switch
@@ -102,7 +111,7 @@ internal static class CheckMsBuildChanges
     private static int Mode(string? value) =>
         Array.IndexOf(Modes, value?.Trim().ToLowerInvariant()) is var index and >= 0 ? index : Array.IndexOf(Modes, "default");
 
-    private static Dictionary<string, string> Settings(string text)
+    internal static Dictionary<string, string> Settings(string text)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         string section = "";

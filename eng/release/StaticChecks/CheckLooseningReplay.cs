@@ -2,8 +2,9 @@ using System.Text.Json;
 
 namespace TiaMcp.ReleaseTool;
 
-// check-loosening -Replay <from>..<to>: scans every first-parent commit c in the range as c^..c, once with the legacy rules and
-// once with all rules, and lists the findings that only the newer rules produce. Read-only; renames are not applied.
+// check-loosening -Replay <from>..<to>: scans every first-parent commit c in the range as c^..c, once with the previous rule
+// generation (Generation2) and once with all rules, and lists the findings that only the newest rules produce. Read-only;
+// renames are not applied.
 internal static class CheckLooseningReplay
 {
     internal sealed record Row(string Commit, string Subject, string Path, string Kind, string Identifier, string Message, int Line, bool Approved);
@@ -30,12 +31,11 @@ internal static class CheckLooseningReplay
             string parent = commit + "^";
             string subject = Git("show", "-s", "--format=%s", commit).Trim();
             var changes = ReviewChangeSet.Read(root, parent, commit, git);
-            var legacy = CheckLoosening.Scan(changes, ReviewTestSources.Create(root, ReviewChangeSet.AtRevision(root, commit, git)))
+            var sources = ReviewTestSources.Create(root, ReviewChangeSet.AtRevision(root, commit, git), conditions: true);
+            var previous = CheckLoosening.Scan(changes, sources, null, LooseningContext.Load(root, git, parent, commit, LooseningRules.Generation2))
                 .Select(row => (row.Path, row.Kind, row.Identifier)).ToHashSet();
-            var context = LooseningContext.Load(root, git, parent, commit);
-            var fresh = CheckLoosening.Scan(changes, ReviewTestSources.Create(root, ReviewChangeSet.AtRevision(root, commit, git), conditions: true),
-                    null, context)
-                .Where(row => !legacy.Contains((row.Path, row.Kind, row.Identifier))).ToArray();
+            var fresh = CheckLoosening.Scan(changes, sources, null, LooseningContext.Load(root, git, parent, commit))
+                .Where(row => !previous.Contains((row.Path, row.Kind, row.Identifier))).ToArray();
             string shortId = commit[..9];
             Console.WriteLine($"{shortId} {subject}: {fresh.Length} new-rules-only findings");
             foreach (var row in fresh)

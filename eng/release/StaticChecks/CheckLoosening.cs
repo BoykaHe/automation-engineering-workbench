@@ -20,20 +20,47 @@ internal static class CheckLoosening
     internal static string Tokens(SyntaxNode node) => string.Join(" ", node.DescendantTokens().Select(token => token.Text));
     private static string SingleLine(SyntaxNode node) => node.ToString().ReplaceLineEndings("\\n");
     internal static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    internal static SyntaxNode Parse(string source) => CSharpSyntaxTree.ParseText(
-        System.Text.RegularExpressions.Regex.Replace(source, @"(?m)^[ \t]*#(?:if|elif|else|endif|define|undef)\b[^\r\n]*",
-            match => new string(' ', match.Length))).GetRoot();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SyntaxTree, string> Sources = new();
+
+    // One parse per distinct text during a Scan call (the changed files are read by several rules).
+    [ThreadStatic] private static Dictionary<string, SyntaxNode>? parses;
+
+    internal static SyntaxNode Parse(string source)
+    {
+        if (parses != null && parses.TryGetValue(source, out var known)) return known;
+        var tree = CSharpSyntaxTree.ParseText(
+            System.Text.RegularExpressions.Regex.Replace(source, @"(?m)^[ \t]*#(?:if|elif|else|endif|define|undef)\b[^\r\n]*",
+                match => new string(' ', match.Length)));
+        Sources.AddOrUpdate(tree, source);
+        var root = tree.GetRoot();
+        if (parses != null) parses[source] = root;
+        return root;
+    }
+
+    // The text Parse received, directive lines included; positions in the tree are positions in this text.
+    internal static string? Original(SyntaxTree tree) => Sources.TryGetValue(tree, out var source) ? source : null;
 
     // context == null scans with the legacy rules and no full-tree knowledge (unit tests of the older rules).
     internal static List<ReviewFinding> Scan(IEnumerable<CheckChange> changes, Func<string, bool>? testSource = null,
         RenameMap? renames = null, LooseningContext? context = null)
+    {
+        var outer = parses;
+        parses ??= new(StringComparer.Ordinal);
+        try { return ScanParsed(changes, testSource, renames, context); }
+        finally { parses = outer; }
+    }
+
+    private static List<ReviewFinding> ScanParsed(IEnumerable<CheckChange> changes, Func<string, bool>? testSource,
+        RenameMap? renames, LooseningContext? context)
     {
         renames ??= RenameMap.Empty;
         var ctx = context ?? LooseningContext.Legacy;
         bool programs = ctx.Has(LooseningRules.AssertionHelpers);
         var findings = new List<ReviewFinding>();
         // Test data files outside the scanned source kinds: only content changes count, and only under the fixture rule.
-        var fixtures = changes.Where(change => ReviewChangeSet.Fixture(change.OldPath) && ReviewChangeSet.Fixture(change.Path)).ToArray();
+        // With the moved-fixture rule a fixture moved out of tests/ (to a path that is not a scanned source) is compared too.
+        var fixtures = changes.Where(change => ReviewChangeSet.Fixture(change.OldPath) && (ReviewChangeSet.Fixture(change.Path) ||
+            ctx.Has(LooseningRules.MovedFixtures) && !ReviewChangeSet.Relevant(change.Path))).ToArray();
         changes = changes.Except(fixtures).ToArray();
         if (ctx.Has(LooseningRules.Fixtures)) Fixtures(fixtures, findings);
         testSource ??= path => path.StartsWith("tests/", StringComparison.Ordinal) &&
@@ -58,6 +85,16 @@ internal static class CheckLoosening
         TopLevel(sourceRows, findings, renames, ctx);
         TheoryData(sourceRows, findings, renames, ctx);
         PythonCheckChanges.Scan(rows.Where(change => change.Path.EndsWith(".py", StringComparison.Ordinal)), findings);
+        if (ctx.Has(LooseningRules.ShadowedAssertions)) CheckAssertionShadows.Scan(ctx, findings);
+        bool TestSourcePath(string path) => testSource(path) || path.StartsWith("tests/", StringComparison.Ordinal) ||
+            CheckScript(path) || TestIndex.CheckProgram(path);
+        if (ctx.Has(LooseningRules.DefineChanges))
+            foreach (var change in sourceRows.Where(change => change.Before != null && change.After != null && TestSourcePath(change.OldPath)))
+                CheckAssertionGuards.Defines(change, findings);
+        if (ctx.Has(LooseningRules.ExpectationData)) CheckExpectationData.Scan(sourceRows, TestSourcePath, ctx, renames, findings);
+        if (ctx.Has(LooseningRules.TestFramework))
+            CheckTestFramework.Scan(sourceRows.Where(change => TestSourcePath(change.OldPath) || TestSourcePath(change.Path)).ToArray(), ctx,
+                renames, findings);
         foreach (var change in rows)
         {
             if (change.After == null && Path.GetExtension(change.OldPath) is not (".csproj" or ".props") &&
@@ -71,7 +108,9 @@ internal static class CheckLoosening
             bool msbuild = ctx.Has(LooseningRules.MsBuild);
             bool imported = msbuild && (ctx.TestScope.Contains(change.Path) || ctx.TestScope.Contains(change.OldPath));
             TestExclusions.Scan(change, findings, imported);
-            if (msbuild) CheckMsBuildChanges.Scan(change, TestExclusions.TestScope(change.Path) || imported, findings);
+            if (msbuild) CheckMsBuildChanges.Scan(change, TestExclusions.TestScope(change.Path) || imported, findings,
+                ctx.Has(LooseningRules.AnalyzerCoverage), ctx.BaseAnalyzer);
+            if (ctx.Has(LooseningRules.AnalyzerSuppressions)) CheckAnalyzerCoverage.Suppressions(change, findings);
         }
         return findings.OrderBy(row => row.Path, StringComparer.Ordinal).ThenBy(row => row.Kind, StringComparer.Ordinal)
             .ThenBy(row => row.Identifier, StringComparer.Ordinal).ToList();
@@ -329,7 +368,7 @@ internal static class CheckLoosening
     private sealed record Method(CheckChange Change, MethodDeclarationSyntax Syntax, bool Disabled, string Conditions);
     private static void CSharp(CheckChange[] changes, List<ReviewFinding> findings, RenameMap renames, LooseningContext ctx)
     {
-        bool discoverability = ctx.Has(LooseningRules.Discoverability);
+        bool discoverability = ctx.Has(LooseningRules.Discoverability), guards = ctx.Has(LooseningRules.AssertionGuards);
         bool IsTest(MethodDeclarationSyntax method) => CheckLoosening.IsTest(method, ctx);
         Method[] Read(bool before) => changes.SelectMany(change =>
         {
@@ -358,6 +397,13 @@ internal static class CheckLoosening
             var method = previous.Syntax;
             var replacement = pairs.Replacement(previous);
             if (replacement != null && IsTest(method) && discoverability) Discoverability(previous, replacement, findings, ctx);
+            if (replacement != null && ctx.Has(LooseningRules.HelperChanges) && ctx.Helpers(true, previous.Change.OldPath) is { } helpers)
+            {
+                if (!IsTest(method) && helpers.IsHelper(TestIndex.MethodKey(method)))
+                    CheckAssertionGuards.CompareHelper(previous.Change.OldPath, Member(method), method, replacement.Syntax, findings, renames);
+                CheckAssertionGuards.CompareLocalHelpers(previous.Change.OldPath, Member(method), method, replacement.Syntax, helpers,
+                    findings, renames);
+            }
             if (previous.Change.After == null)
             {
                 if (replacement != null && IsTest(method)) AddSkips(replacement, method, findings, ctx);
@@ -366,7 +412,7 @@ internal static class CheckLoosening
                     CompareAssertions(previous.Change.OldPath, Member(method),
                         Assertions(method, ConsoleAssertions(previous.Change.OldPath, ctx), ctx.Helpers(true, previous.Change.OldPath)),
                         Assertions(replacement.Syntax, ConsoleAssertions(replacement.Change.Path, ctx),
-                    ctx.Helpers(false, replacement.Change.Path)), findings, renames);
+                    ctx.Helpers(false, replacement.Change.Path)), findings, renames, guards);
                 continue;
             }
             if (replacement == null && IsTest(method))
@@ -381,6 +427,12 @@ internal static class CheckLoosening
             if (replacement != null && IsTest(method))
             {
                 AddSkips(replacement, method, findings, ctx);
+                if (ctx.Has(LooseningRules.TestFramework) &&
+                    CheckTestFramework.TestAttributes(method, ctx) is var oldAttributes &&
+                    CheckTestFramework.TestAttributes(replacement.Syntax, ctx) is var newAttributes && oldAttributes != newAttributes)
+                    findings.Add(new(replacement.Change.Path, "test-framework-changed", Member(method) + ":" + oldAttributes + "->" + newAttributes,
+                        "Test attributes changed: " + oldAttributes + " -> " + newAttributes,
+                        replacement.Syntax.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
                 if (replacement.Disabled && !previous.Disabled)
                     findings.Add(new(replacement.Change.Path, "test-disabled", Member(method) + ":" + Hash(Tokens(method)),
                         "Test is inside #if false", replacement.Syntax.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
@@ -389,7 +441,7 @@ internal static class CheckLoosening
                 Assertions(method, ConsoleAssertions(previous.Change.OldPath, ctx), ctx.Helpers(true, previous.Change.OldPath)),
                 replacement == null ? [] : Assertions(replacement.Syntax, ConsoleAssertions(replacement.Change.Path, ctx),
                     ctx.Helpers(false, replacement.Change.Path)),
-                findings, renames);
+                findings, renames, guards);
         }
         foreach (var added in pairs.RemainingAfter.Where(candidate => IsTest(candidate.Syntax)))
         {
@@ -490,10 +542,11 @@ internal static class CheckLoosening
     }
 
     private static void CompareAssertions(string path, string member, IEnumerable<SyntaxNode> before,
-        IEnumerable<SyntaxNode> after, List<ReviewFinding> findings, RenameMap renames)
+        IEnumerable<SyntaxNode> after, List<ReviewFinding> findings, RenameMap renames, bool guards = false)
     {
         var available = after.ToList();
         var occurrences = new Dictionary<string, int>();
+        var matched = new List<(SyntaxNode Before, SyntaxNode After, string Text, int Occurrence)>();
         foreach (var assertion in before)
         {
             string text = Tokens(assertion);
@@ -503,21 +556,33 @@ internal static class CheckLoosening
             if (match < 0) match = available.FindIndex(candidate => Stronger(assertion, candidate));
             if (match < 0 && renames.Tokens(assertion) is { } renamed && renamed != text)
                 match = available.FindIndex(candidate => Tokens(candidate) == renamed);
-            if (match >= 0) { available.RemoveAt(match); continue; }
+            if (match >= 0)
+            {
+                matched.Add((assertion, available[match], text, occurrence));
+                available.RemoveAt(match);
+                continue;
+            }
             string display = assertion is AttributeSyntax ? "[" + SingleLine(assertion) + "]" : text;
             findings.Add(new(path, "assertion-removed", member + ":" + Hash(text) + ":" + occurrence,
                 "Removed assertion: " + display, assertion.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
         }
+        if (guards) CheckAssertionGuards.Compare(path, member, matched, findings, renames);
     }
 
     private static void TopLevel(CheckChange[] changes, List<ReviewFinding> findings, RenameMap renames, LooseningContext ctx)
     {
         foreach (var change in changes.Where(change => change.Before != null && change.After != null))
         {
-            IEnumerable<SyntaxNode> Read(string source, bool before) => ((CompilationUnitSyntax)Parse(source)).Members
+            var (oldUnit, newUnit) = ((CompilationUnitSyntax)Parse(change.Before!), (CompilationUnitSyntax)Parse(change.After!));
+            IEnumerable<SyntaxNode> Read(CompilationUnitSyntax unit, bool before) => unit.Members
                 .OfType<GlobalStatementSyntax>().SelectMany(statement => Assertions(statement, ConsoleAssertions(change.Path, ctx),
                     ctx.Helpers(before, before ? change.OldPath : change.Path)));
-            CompareAssertions(change.OldPath, "<top-level>", Read(change.Before!, true), Read(change.After!, false), findings, renames);
+            CompareAssertions(change.OldPath, "<top-level>", Read(oldUnit, true), Read(newUnit, false), findings, renames,
+                ctx.Has(LooseningRules.AssertionGuards));
+            if (ctx.Has(LooseningRules.CheckExits) && (TestIndex.CheckProgram(change.OldPath) || CheckScript(change.OldPath)))
+                CheckAssertionShadows.Exits(change.OldPath, oldUnit, newUnit, findings);
+            if (ctx.Has(LooseningRules.HelperChanges) && ctx.Helpers(true, change.OldPath) is { } helpers)
+                CheckAssertionGuards.CompareLocalHelpers(change.OldPath, "<top-level>", oldUnit, newUnit, helpers, findings, renames);
         }
     }
 

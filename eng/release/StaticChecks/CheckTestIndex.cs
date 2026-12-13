@@ -7,8 +7,8 @@ using TiaMcp.BuildCommon;
 
 namespace TiaMcp.ReleaseTool;
 
-// Rule sets of check-loosening. The command always runs with All; Legacy exists so that the history replay can list the
-// findings that only the newer rules produce.
+// Rule sets of check-loosening. The command always runs with All; Generation2 (the CHECK-LOOSE-2 rules) exists so that the
+// history replay can list the findings that only the newest rules produce, and Legacy for the unit tests of the oldest rules.
 [Flags]
 internal enum LooseningRules
 {
@@ -20,7 +20,25 @@ internal enum LooseningRules
     Fixtures = 16,
     MsBuild = 32,
     RenameDeclarations = 64,
-    All = AssertionHelpers | DataProviders | Discoverability | MovedTests | Fixtures | MsBuild | RenameDeclarations
+    Generation2 = AssertionHelpers | DataProviders | Discoverability | MovedTests | Fixtures | MsBuild | RenameDeclarations,
+    // CHECK-LOOSE-3: guard signatures (with per-assertion preprocessor conditions), changed helpers, shadowed assertion
+    // classes and changed #define/#undef sets.
+    AssertionGuards = 128,
+    HelperChanges = 256,
+    ShadowedAssertions = 512,
+    DefineChanges = 1024,
+    // CHECK-LOOSE-3 part B: expectation data, test framework types, check-program exits, analyzer coverage, source
+    // suppressions and fixtures moved out of tests/.
+    ExpectationData = 2048,
+    TestFramework = 4096,
+    CheckExits = 8192,
+    AnalyzerCoverage = 16384,
+    AnalyzerSuppressions = 32768,
+    MovedFixtures = 65536,
+    All = Generation2 | AssertionGuards | HelperChanges | ShadowedAssertions | DefineChanges | ExpectationData | CheckExits |
+        TestFramework | AnalyzerCoverage | AnalyzerSuppressions | MovedFixtures,
+    // Narrows a CHECK-LOOSE-2 rule (a computed receiver resolves only to extension helpers); off until the maintainer approves.
+    ComputedReceivers = 131072
 }
 
 // A call site reduced to what syntactic resolution uses: simple name, argument count, whether it has a receiver other than
@@ -33,7 +51,8 @@ internal sealed record Callable(string Key, string Type, string Name, int Minimu
 internal sealed record ArgumentCall(CallRef? Outer, (string Name, int Arguments)[] Inner);
 internal sealed record ProviderRef(string Member, string Type);
 internal sealed record TypeShape(string Full, string Name, bool Public, bool Static, bool Abstract, bool Generic, string[] Bases);
-internal sealed record TestFileSummary(Callable[] Callables, ArgumentCall[] ArgumentCalls, ProviderRef[] Providers, TypeShape[] Types);
+internal sealed record TestFileSummary(Callable[] Callables, ArgumentCall[] ArgumentCalls, ProviderRef[] Providers, TypeShape[] Types,
+    AssertionShadow[] Shadows, ExpectationRefs Expectations);
 
 // Full-tree facts about the test sources at one revision: assertion helpers (a fixed point over syntactic calls), data
 // providers named by MemberData/ClassData, and type shapes for test attributes and discoverability.
@@ -51,11 +70,17 @@ internal sealed class TestIndex
     private readonly HashSet<string> concreteBases = new(StringComparer.Ordinal);
 
     internal TypeShape[] Types { get; }
+    // Assertion-class shadows (types, aliases, global usings) per test-source path; empty when built without paths.
+    internal (string Path, AssertionShadow Shadow)[] Shadows { get; }
 
-    internal TestIndex(IEnumerable<TestFileSummary> files)
+    private readonly TestFileSummary[] summaries;
+
+    internal TestIndex(IEnumerable<TestFileSummary> files, IEnumerable<string>? paths = null)
     {
-        var summaries = files.ToArray();
+        var summaries = this.summaries = files.ToArray();
         Types = summaries.SelectMany(file => file.Types).ToArray();
+        Shadows = paths == null ? [] : paths.Zip(summaries)
+            .SelectMany(file => file.Second.Shadows.Select(shadow => (file.First, shadow))).ToArray();
         foreach (var callable in summaries.SelectMany(file => file.Callables))
         {
             Add(byKey, callable.Key, callable);
@@ -119,6 +144,37 @@ internal sealed class TestIndex
 
     internal bool IsHelperCall(InvocationExpressionSyntax invocation) => helpers.Count != 0 && Resolves(Call(invocation));
 
+    // Simple names that this side uses where an expectation member can feed a check (CheckExpectationData): direct assertion
+    // arguments, arguments of calls that resolve to helpers, helper bodies and data providers, closed over member initializers
+    // that use a name already in the set.
+    private HashSet<string>? expectationNames;
+
+    internal HashSet<string> ExpectationNames() => new(expectationNames ??= ReadExpectationNames(), StringComparer.Ordinal);
+
+    private HashSet<string> ReadExpectationNames()
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var refs = summaries.Select(file => file.Expectations).ToArray();
+        foreach (var file in refs)
+        {
+            names.UnionWith(file.Asserted);
+            foreach (var call in file.HelperArguments.Where(call => call.Call != null && Resolves(call.Call))) names.UnionWith(call.Names);
+            foreach (var body in file.Bodies.Where(body => body.Key != null && helpers.Contains(body.Key))) names.UnionWith(body.Names);
+            foreach (var member in file.Members.Where(member => IsProvider(member.Type, member.Member))) names.UnionWith(member.Names);
+        }
+        var members = refs.SelectMany(file => file.Members).ToArray();
+        for (bool changed = true; changed;)
+        {
+            changed = false;
+            foreach (var member in members.Where(member => CheckExpectationData.Referenced(names, member.Type, member.Member)))
+                foreach (string name in member.Names) changed |= names.Add(name);
+        }
+        return names;
+    }
+
+    // Whether the method or local function with this key (MethodKey, LocalKey) is an assertion helper on this side.
+    internal bool IsHelper(string key) => helpers.Contains(key);
+
     internal bool IsProvider(string owner, string member) =>
         providers.TryGetValue(member, out var types) && types.Any(type => TypeMatches(type, owner));
 
@@ -135,7 +191,7 @@ internal sealed class TestIndex
     internal static string LocalKey(LocalFunctionStatementSyntax local) =>
         "L:" + CheckLoosening.ContainingType(local) + "/" + local.Identifier.ValueText + "@" + local.SpanStart;
 
-    private static string MethodKey(MethodDeclarationSyntax method) =>
+    internal static string MethodKey(MethodDeclarationSyntax method) =>
         "M:" + CheckLoosening.ContainingType(method) + "/" + method.Identifier.ValueText + "@" + method.SpanStart;
 
     internal static string Owner(SyntaxNode node) => string.Join(".", node.AncestorsAndSelf().OfType<BaseNamespaceDeclarationSyntax>()
@@ -377,7 +433,8 @@ internal sealed class TestIndex
                 type.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().All(each => each.Modifiers.Any(SyntaxKind.PublicKeyword)),
                 type.Modifiers.Any(SyntaxKind.StaticKeyword), type.Modifiers.Any(SyntaxKind.AbstractKeyword), type.TypeParameterList != null,
                 type.BaseList?.Types.Select(baseType => TypeName(baseType.Type).Split('.').Last()).ToArray() ?? [])).ToArray();
-        return new(callables.ToArray(), argumentCalls.ToArray(), providers.ToArray(), types);
+        return new(callables.ToArray(), argumentCalls.ToArray(), providers.ToArray(), types, CheckAssertionShadows.Read(root),
+            CheckExpectationData.Read(root, console));
     }
 
     // Index input: registered test sources, everything under tests/, check scripts and check programs (C# only).
@@ -385,6 +442,9 @@ internal sealed class TestIndex
         path.EndsWith(".cs", StringComparison.Ordinal) && !path.Split('/').Any(ProjectOutputs.IsOutputFolder) &&
         (testSource(path) || path.StartsWith("tests/", StringComparison.Ordinal) || CheckLoosening.CheckScript(path) || CheckProgram(path));
 
-    internal static TestIndex FromTexts(IEnumerable<(string Path, string Text)> files) =>
-        new(files.AsParallel().AsOrdered().Select(file => Summarize(file.Path, file.Text)).ToArray());
+    internal static TestIndex FromTexts(IEnumerable<(string Path, string Text)> files)
+    {
+        var rows = files.ToArray();
+        return new(rows.AsParallel().AsOrdered().Select(file => Summarize(file.Path, file.Text)).ToArray(), rows.Select(file => file.Path));
+    }
 }

@@ -18,6 +18,8 @@ internal sealed class LooseningContext
     internal HashSet<string> TestAttributes { get; }
     // Project files and transitive imports of the registered test projects on either side.
     internal HashSet<string> TestScope { get; } = new(StringComparer.Ordinal);
+    // Merge-base analyzer configuration and MSBuild settings (analyzer-coverage rule).
+    internal AnalyzerBase BaseAnalyzer { get; private set; } = AnalyzerBase.Empty;
 
     internal LooseningContext(LooseningRules rules, TestIndex basis, TestIndex head, SuiteRegistry? baseSuites, SuiteRegistry? headSuites)
     {
@@ -49,7 +51,11 @@ internal sealed class LooseningContext
     {
         var rows = changes.ToArray();
         return new(rules, TestIndex.FromTexts(rows.Where(row => row.Before != null).Select(row => (row.OldPath, row.Before!))),
-            TestIndex.FromTexts(rows.Where(row => row.After != null).Select(row => (row.Path, row.After!))), baseSuites, headSuites);
+            TestIndex.FromTexts(rows.Where(row => row.After != null).Select(row => (row.Path, row.After!))), baseSuites, headSuites)
+        {
+            BaseAnalyzer = AnalyzerBase.From(rows.Where(row => row.Before != null && AnalyzerBase.Relevant(row.OldPath))
+                .Select(row => (row.OldPath, row.Before!)))
+        };
     }
 
     // head == null reads HEAD from the working tree (tracked and untracked, not ignored).
@@ -59,6 +65,7 @@ internal sealed class LooseningContext
         var headRead = head == null ? ReviewTestSources.WorkingTree(root) : ReviewChangeSet.AtRevision(root, head, git);
         var context = new LooseningContext(rules, AtRevision(root, git, basis), head == null ? WorkingTree(root, git) : AtRevision(root, git, head),
             SuiteRegistry.Load(root, baseRead), SuiteRegistry.Load(root, headRead));
+        if (context.Has(LooseningRules.AnalyzerCoverage)) context.BaseAnalyzer = Analyzer(root, git, basis);
         ReviewTestSources.Projects(root, baseRead, files: context.TestScope);
         ReviewTestSources.Projects(root, headRead, files: context.TestScope);
         return context;
@@ -79,6 +86,19 @@ internal sealed class LooseningContext
             var texts = Blobs(root, git, blobs.Select(blob => blob.Blob).Distinct().ToArray());
             return TestIndex.FromTexts(blobs.Select(blob => (blob.Path, texts[blob.Blob])));
         });
+    }
+
+    private static AnalyzerBase Analyzer(string root, string git, string revision)
+    {
+        var listing = ReviewChangeSet.Git(git, ["ls-tree", "-r", "-z", revision], root);
+        ProcessRunner.RequireSuccess(listing, "Analyzer configuration listing: " + revision);
+        var files = listing.StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            .Select(entry => (Header: entry[..entry.IndexOf('\t')].Split(' '), Path: entry[(entry.IndexOf('\t') + 1)..]))
+            .Where(entry => entry.Header[1] == "blob" && AnalyzerBase.Relevant(entry.Path) &&
+                !entry.Path.Split('/').Any(TiaMcp.BuildCommon.ProjectOutputs.IsOutputFolder))
+            .Select(entry => (entry.Path, Blob: entry.Header[2])).ToArray();
+        var texts = Blobs(root, git, files.Select(file => file.Blob).Distinct().ToArray());
+        return AnalyzerBase.From(files.Select(file => (file.Path, texts[file.Blob])));
     }
 
     private static TestIndex WorkingTree(string root, string git)

@@ -135,9 +135,14 @@ public sealed class CheckLooseningRulesTests
                         "BuildAndImportPlcArtifact/fb");
 
             """.ReplaceLineEndings("\n"), "");
-        var finding = Assert.Single(repository.Findings(basis));
+        var findings = repository.Findings(basis);
+        Assert.Equal([(Baselines, "assertion-removed"), (Baselines, "helper-changed")],
+            findings.Select(row => (row.Path, row.Kind)).Order());
+        var finding = findings.Single(row => row.Kind == "assertion-removed");
         Assert.Equal(new Finding(Baselines, "assertion-removed", finding.Identifier), finding);
         Assert.StartsWith("Demo.Tests.CatalogApprovalBaselines/PreCardRefusals( string release ):", finding.Identifier);
+        Assert.StartsWith("Demo.Tests.CatalogApprovalBaselines/PreCardRefusals( string release ):",
+            findings.Single(row => row.Kind == "helper-changed").Identifier);
     }
 
     [Fact]
@@ -576,7 +581,7 @@ public sealed class CheckLooseningRulesTests
         var replay = JsonNode.Parse(File.ReadAllText(output))!;
         Assert.Equal(1, replay["commits"]!.GetValue<int>());
         var row = Assert.Single(replay["findings"]!.AsArray())!;
-        Assert.Equal((second, Baselines, "assertion-removed", false), (row["commit"]!.GetValue<string>(), row["path"]!.GetValue<string>(),
+        Assert.Equal((second, Baselines, "helper-changed", false), (row["commit"]!.GetValue<string>(), row["path"]!.GetValue<string>(),
             row["kind"]!.GetValue<string>(), row["approved"]!.GetValue<bool>()));
     }
 }
