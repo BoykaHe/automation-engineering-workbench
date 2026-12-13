@@ -7,12 +7,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.McpSdk;
 using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.FoundationHost;
 
@@ -198,6 +200,84 @@ internal static class SharedReleaseHost
         }
     }
 
+    // The stateful transport creates a server (and issues an id) even when the SDK rejects initialize.
+    // Keep the configured tool roster passive until the SDK sends the original handshake's success response.
+    private sealed class HttpSession(Session engine, HostSession host, OperatorEndpoint? endpoint, CancellationToken initializeAborted)
+    {
+        private enum State { New, Initializing, Ready, Closed }
+        private readonly object sync = new();
+        private volatile State state;
+        private JsonRpcMessageContext? handshake;
+        private CancellationToken stopping;
+        private IDisposable? registration;
+
+        internal McpMessageHandler Receive(McpMessageHandler next) => async (context, token) => {
+            if (state == State.Ready || context.JsonRpcMessage is not JsonRpcRequest request || request.Method == RequestMethods.Ping)
+            {
+                await next(context, token);
+                return;
+            }
+            lock (sync)
+            {
+                if (state != State.New || request.Method != RequestMethods.Initialize || request.Context == null)
+                    throw new McpProtocolException("Initialize a new MCP session before sending requests.", McpErrorCode.InvalidRequest);
+                handshake = request.Context;
+                state = State.Initializing;
+            }
+            // The SDK awaits sending the response inside next. A rejected or interrupted handshake is terminal.
+            bool completed = false;
+            try { await next(context, token); completed = true; }
+            finally
+            {
+                lock (sync)
+                {
+                    handshake = null;
+                    initializeAborted = default;
+                }
+                if (!completed || state != State.Ready) Close();
+            }
+        };
+
+        internal McpMessageHandler Send(McpMessageHandler next) => (context, token) => {
+            // The SDK copies the POST's message context onto the response. Request ids alone can be reused.
+            if (state == State.Initializing && context.JsonRpcMessage is JsonRpcResponse { Context: { } response })
+            {
+                lock (sync)
+                {
+                    if (state == State.Initializing && ReferenceEquals(response, handshake))
+                    {
+                        stopping.ThrowIfCancellationRequested();
+                        initializeAborted.ThrowIfCancellationRequested();
+                        token.ThrowIfCancellationRequested();
+                        host.BindAi(context.Server);
+                        registration = endpoint?.Register(host);
+                        state = State.Ready;
+                    }
+                }
+            }
+            return next(context, token);
+        };
+
+        internal async Task Run(SdkMcpServer server, CancellationToken token)
+        {
+            stopping = token;
+            using var scope = engine.Pipeline.EnterSession();
+            try { await server.RunAsync(token); }
+            finally { Close(); }
+        }
+
+        private void Close()
+        {
+            lock (sync)
+            {
+                if (state == State.Closed) return;
+                state = State.Closed;
+            }
+            try { registration?.Dispose(); }
+            finally { host.Dispose(); }
+        }
+    }
+
     private static async Task RunHttp(HostOptions options, HostFileLogger logger,
         Func<IToolCatalogView, IToolCatalogView>? catalogForTest, CancellationToken stoppingToken, Func<IFoundationSessionWorker, IReadOnlyList<McpServerTool>,
             IReadOnlyList<McpServerTool>>? toolsForTest = null)
@@ -232,8 +312,10 @@ internal static class SharedReleaseHost
                     server.Capabilities.Tools ??= new ToolsCapability();
                     server.ToolCollection = tools;
                     server.Handlers.CallToolHandler = new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession);
-                    context.Items["engineSession"] = session;
-                    context.Items["hostSession"] = hostSession;
+                    var http = new HttpSession(session, hostSession, operatorEndpoint, token);
+                    server.Filters.Message.IncomingFilters.Add(http.Receive);
+                    server.Filters.Message.OutgoingFilters.Add(http.Send);
+                    context.Items[typeof(HttpSession)] = http;
                     return Task.CompletedTask;
                 }
                 catch { hostSession.Dispose(); throw; }
@@ -241,14 +323,7 @@ internal static class SharedReleaseHost
             // RunSessionHandler is experimental in the current SDK (MCPEXP002); the host needs it to bind each session to its worker
             // and Operator registration for the session's lifetime (ADR 0058 D7: suppressed at this use site only).
 #pragma warning disable MCPEXP002
-            o.RunSessionHandler = async (context, server, token) => {
-                var session = (Session)context.Items["engineSession"]!;
-                using var hostSession = (HostSession)context.Items["hostSession"]!;
-                using var scope = session.Pipeline.EnterSession();
-                hostSession.BindAi(server);
-                using var registration = operatorEndpoint?.Register(hostSession);
-                await server.RunAsync(token);
-            };
+            o.RunSessionHandler = (context, server, token) => ((HttpSession)context.Items[typeof(HttpSession)]!).Run(server, token);
 #pragma warning restore MCPEXP002
         });
         ToolHostPipeline.RegisterHandlers(mcp, options.ReleaseKey);

@@ -15,6 +15,8 @@ internal static class EngineSessionFixture
     internal static int Run(string[] args)
     {
         string release = args[Array.IndexOf(args, "--native-session") + 1];
+        if (Environment.GetEnvironmentVariable("TIA_MCP_FIXTURE_WORKER_STARTS") is { } starts)
+            File.WriteAllText(Path.Combine(starts, $"worker-{Environment.ProcessId}.started"), release);
         string exe = Environment.ProcessPath!;
         string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
         var identity = new ChannelIdentity(release, Hash(exe), Hash(Path.Combine(Path.GetDirectoryName(exe)!, "TiaMcp.Adapter." + release + ".dll")),

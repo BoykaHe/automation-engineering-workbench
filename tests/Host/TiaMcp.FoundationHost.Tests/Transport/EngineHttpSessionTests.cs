@@ -236,6 +236,11 @@ public sealed partial class EngineHttpSessionTestsPlc
         int pidA = (int)(await a.Tool(SessionFixtureTool.Name))["data"]!["fixturePid"]!;
         int pidB = (int)(await b.Tool("CallTool", new() { ["name"] = SessionFixtureTool.Name, ["arguments"] = new JsonObject() }))["data"]!["fixturePid"]!;
         Assert.NotEqual(pidA, pidB);
+        Assert.Equal(pidA, (int?)(await a.Tool("CallTool", FixtureCall()))["data"]!["fixturePid"]);
+        Assert.Equal(pidB, (int?)(await b.Tool(SessionFixtureTool.Name))["data"]!["fixturePid"]);
+        Assert.Equal(pidA, (int?)(await a.Tool(SessionFixtureTool.Name))["data"]!["fixturePid"]);
+        Assert.Equal(pidB, (int?)(await b.Tool("CallTool", FixtureCall()))["data"]!["fixturePid"]);
+        Assert.Equal(new[] { pidA, pidB }.Order(), host.StartedWorkers());
         using var processA = Process.GetProcessById(pidA);
         using var processB = Process.GetProcessById(pidB);
         await a.Tool("ConnectPortal", new() { ["processId"] = 123 });
@@ -342,6 +347,114 @@ public sealed partial class EngineHttpSessionTestsPlc
         Assert.True(await host.WaitForExit(TimeSpan.FromSeconds(40)), "HTTP shutdown did not drain within its bound.");
     }
 
+    private static JsonObject FixtureCall() => new() { ["name"] = SessionFixtureTool.Name, ["arguments"] = new JsonObject() };
+    private static JsonObject Handshake(string version) => new() {
+        ["protocolVersion"] = version, ["capabilities"] = new JsonObject(),
+        ["clientInfo"] = new JsonObject { ["name"] = "rejected-client", ["version"] = "1" }
+    };
+
+    // Reuse request id 1 deliberately. A ping, tool response or second initialize cannot validate a failed handshake.
+    private static async Task<(JsonNode Reply, string? Session)> Post(HttpClient client, string method, JsonObject input,
+        HttpStatusCode status, string? session = null, string? version = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") {
+            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = input })
+        };
+        request.Headers.Accept.ParseAdd("application/json, text/event-stream");
+        if (session != null) request.Headers.Add("Mcp-Session-Id", session);
+        if (version != null)
+        {
+            request.Headers.Add("MCP-Protocol-Version", version);
+            request.Headers.Add("Mcp-Method", method);
+            if (input["name"] is { } name) request.Headers.Add("Mcp-Name", (string)name!);
+        }
+        using var response = await client.SendAsync(request);
+        Assert.Equal(status, response.StatusCode);
+        string text = await response.Content.ReadAsStringAsync();
+        var reply = JsonNode.Parse(response.Content.Headers.ContentType?.MediaType == "text/event-stream"
+            ? text.Split('\n').Single(line => line.StartsWith("data:"))[5..] : text)!;
+        Assert.Equal(1, (int?)reply["id"]);
+        return (reply, response.Headers.TryGetValues("Mcp-Session-Id", out var ids) ? ids.Single() : null);
+    }
+
+    [Theory, InlineData("20"), InlineData("21")]
+    public async Task Invalid_session_and_protocol_requests_do_not_start_workers(string release)
+    {
+        using var host = await Fixture.Start(release);
+        using var client = host.CreateClient();
+        var modern = FixtureCall();
+        modern["_meta"] = new JsonObject {
+            ["io.modelcontextprotocol/protocolVersion"] = "2026-07-28", ["io.modelcontextprotocol/clientCapabilities"] = new JsonObject(),
+            ["io.modelcontextprotocol/clientInfo"] = new JsonObject { ["name"] = "modern", ["version"] = "1" }
+        };
+        async Task Refused(JsonObject input, HttpStatusCode status, int code, string? session = null, string? version = null)
+        {
+            var response = await Post(client, "tools/call", input, status, session, version);
+            Assert.Equal(code, (int?)response.Reply["error"]?["code"]);
+            Assert.Null(response.Reply["result"]);
+            Assert.Null(response.Session);
+        }
+        await Refused(FixtureCall(), HttpStatusCode.BadRequest, -32000);
+        await Refused(modern, HttpStatusCode.BadRequest, -32022, version: "2026-07-28");
+        await Refused(modern, HttpStatusCode.BadRequest, -32000);
+        await Refused(FixtureCall(), HttpStatusCode.BadRequest, -32022, version: "1999-01-01");
+        await Refused(FixtureCall(), HttpStatusCode.NotFound, -32001, "forged-session");
+        Assert.Equal(0, host.WorkerClients());
+        Assert.Empty(host.RegisteredSessions());
+        Assert.Empty(host.StartedWorkers());
+
+        using var valid = new Session(host);
+        await valid.Initialize();
+        Assert.False(string.IsNullOrEmpty(valid.Id));
+        Assert.Single(host.RegisteredSessions());
+        await Refused(FixtureCall(), HttpStatusCode.BadRequest, -32022, valid.Id, "1999-01-01");
+        await valid.End();
+        await Refused(FixtureCall(), HttpStatusCode.NotFound, -32001, valid.Id);
+        Assert.Equal(1, host.WorkerClients());
+        Assert.Empty(host.StartedWorkers());
+    }
+
+    [Theory, InlineData("20", "2099-01-01"), InlineData("21", "2099-01-01"), InlineData("20", "2026-07-28"), InlineData("21", "2026-07-28")]
+    public async Task Rejected_initialize_cannot_publish_or_transfer_a_session(string release, string version)
+    {
+        using var host = await Fixture.Start(release);
+        using var first = host.CreateClient();
+        var rejected = await Post(first, "initialize", Handshake(version), HttpStatusCode.OK);
+        Assert.Equal(-32022, (int?)rejected.Reply["error"]?["code"]);
+        Assert.Equal(version, (string?)rejected.Reply["error"]?["data"]?["requested"]);
+        Assert.False(string.IsNullOrEmpty(rejected.Session));
+        Assert.Equal(1, host.WorkerClients()); // Configuration constructs a passive client, not a worker process.
+        var registered = host.RegisteredSessions();
+        Assert.Empty(host.StartedWorkers());
+
+        using var other = host.CreateClient();
+        async Task<JsonNode> Reuse(string method, JsonObject input) =>
+            (await Post(other, method, input, HttpStatusCode.OK, rejected.Session)).Reply;
+        var ping = await Reuse("ping", new());
+        var direct = await Reuse("tools/call", FixtureCall());
+        var retry = await Reuse("initialize", Handshake("2025-06-18"));
+        var wrapped = await Reuse("tools/call", new() { ["name"] = "CallTool", ["arguments"] = FixtureCall() });
+        var staged = await Reuse("tools/call", new() { ["name"] = "ListStagedImportFiles", ["arguments"] = new JsonObject() });
+        var list = await Reuse("tools/list", new());
+        Assert.Empty(host.StartedWorkers());
+        Assert.Empty(registered);
+        Assert.Empty(host.RegisteredSessions());
+        Assert.NotNull(ping["result"]);
+        foreach (var reply in new[] { direct, retry, wrapped, staged, list })
+        {
+            Assert.Null(reply["result"]);
+            Assert.Equal(-32600, (int?)reply["error"]?["code"]);
+        }
+
+        using var valid = new Session(host);
+        await valid.Initialize();
+        Assert.NotEqual(rejected.Session, valid.Id);
+        Assert.Equal("engine-session-fixture", (string?)Assert.Single(host.RegisteredSessions())!["participants"]!["mcpClient"]);
+        int pid = (int)(await valid.Tool(SessionFixtureTool.Name))["data"]!["fixturePid"]!;
+        Assert.Equal(pid, Assert.Single(host.StartedWorkers()));
+        await valid.End();
+    }
+
     private sealed class Session(Fixture host) : IDisposable
     {
         private readonly HttpClient client = host.CreateClient();
@@ -397,6 +510,16 @@ public sealed partial class EngineHttpSessionTestsPlc
         private readonly HttpClientHandler handler = new() { UseProxy = false };
         internal HttpClient CreateClient() => new(handler, disposeHandler: false) { BaseAddress = new Uri(Url), Timeout = TestDeadlines.Hang };
         internal TimeSpan StartupElapsed => startup.Elapsed;
+        internal int WorkerClients() => File.ReadLines(Path.Combine(directory, "host-telemetry.jsonl.startup"))
+            .Count(line => (string?)JsonNode.Parse(line)!["stage"] == "session.worker.created");
+        internal int[] StartedWorkers() => Directory.GetFiles(directory, "worker-*.started")
+            .Select(path => int.Parse(Path.GetFileNameWithoutExtension(path)["worker-".Length..])).Order().ToArray();
+        internal JsonArray RegisteredSessions()
+        {
+            string record = Assert.Single(Directory.GetFiles(Path.Combine(directory, "run", "hosts"), process.Id + "-*.json"));
+            using var file = new FileStream(record, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return JsonNode.Parse(file)!["sessions"]!.AsArray();
+        }
         internal string StartupDiagnostics() => $"Fixture host startup after {startup.Elapsed.TotalMilliseconds:F0} ms (pid={process.Id}, url={Url}).\n"
             + (process.HasExited ? FixtureExit.Describe(process.ExitCode, LogTail(Path.Combine(directory, "host-error.log"))) + "\n" : "")
             + string.Join("\n", new[] { "host.log", "host-error.log", "host-telemetry.jsonl.startup" }.Select(name =>
@@ -476,6 +599,7 @@ public sealed partial class EngineHttpSessionTestsPlc
             if (gracefulShutdown) start.Environment["DOTNET_SHUTDOWNTIMEOUTSECONDS"] = "15";
             start.Environment["TIA_MCP_FIXTURE_LEASE_ROOT"] = Path.Combine(directory, "leases");
             start.Environment["TIA_MCP_FIXTURE_SLOW_GATE"] = Path.Combine(directory, "running-gate");
+            start.Environment["TIA_MCP_FIXTURE_WORKER_STARTS"] = directory;
             // Release checks set their own diagnostics root; the journal assertions read this host's data directory.
             start.Environment["TIA_MCP_DIAGNOSTICS_DIRECTORY"] = Path.Combine(directory, "diagnostics");
             start.Environment["Logging__LogLevel__Microsoft.Hosting.Lifetime"] = "Information";
