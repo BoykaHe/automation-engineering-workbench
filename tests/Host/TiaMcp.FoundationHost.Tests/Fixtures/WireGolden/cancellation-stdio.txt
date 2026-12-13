@@ -1,0 +1,5 @@
+> {"jsonrpc":"2.0","id":50,"method":"tools/call","params":{"name":"ListPlcTypes","arguments":{"mode":"hang"}}}
+# the tool is running
+> {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":50,"reason":"wire golden"}}
+# the tool's cancellation token fired
+< {"result":{},"id":51,"jsonrpc":"2.0"}

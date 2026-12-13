@@ -1,0 +1,2 @@
+> {"jsonrpc":"2.0","id":1,"method":"resources/list","params":{}}
+< {"result":{"resources":[]},"id":1,"jsonrpc":"2.0"}

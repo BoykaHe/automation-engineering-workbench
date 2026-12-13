@@ -1,0 +1,38 @@
+# PUT is not an MCP method
+> PUT /mcp
+> {"jsonrpc":"2.0","id":90,"method":"ping"}
+< 405
+< Allow: DELETE, GET, POST
+< Content-Length: 0
+< 
+# PATCH is not an MCP method
+> PATCH /mcp
+> {"jsonrpc":"2.0","id":91,"method":"ping"}
+< 405
+< Allow: DELETE, GET, POST
+< Content-Length: 0
+< 
+# forged Host (PRO-18, HttpRequestBoundary)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Host: untrusted.invalid
+> {"jsonrpc":"2.0","id":92,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"wire-golden","version":"1.0.0"}}}
+< 403
+< Content-Length: 0
+< 
+# forged Origin (PRO-18, HttpRequestBoundary)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Origin: http://untrusted.invalid
+> {"jsonrpc":"2.0","id":93,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"wire-golden","version":"1.0.0"}}}
+< 403
+< Content-Length: 0
+< 
+# POST without an Accept header that allows both reply types
+> POST /mcp
+> Accept: application/json
+> {"jsonrpc":"2.0","id":94,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"wire-golden","version":"1.0.0"}}}
+< 406
+< Content-Type: application/json; charset=utf-8
+< Transfer-Encoding: chunked
+< {"error":{"code":-32000,"message":"Not Acceptable: Client must accept both application/json and text/event-stream"},"id":"","jsonrpc":"2.0"}

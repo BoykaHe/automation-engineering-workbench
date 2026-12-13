@@ -28,6 +28,9 @@ tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/ReferenceAudit/*.xml -text white
 # Causal trace parity tests compare the original parser's JSON bytes on every checkout.
 tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/CausalTraceParity/**/*.json text eol=lf
 
+# MCP wire goldens (ADR 0058, 7A-1) are compared byte for byte, LF on every checkout.
+tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/** text eol=lf
+
 # Release-tool vectors keep their original bytes, including LF review subjects.
 tests/Release/TiaMcp.ReleaseTool.Tests/Vectors/** -text
 

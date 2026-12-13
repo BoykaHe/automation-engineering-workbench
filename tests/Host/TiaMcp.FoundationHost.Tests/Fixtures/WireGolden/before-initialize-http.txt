@@ -1,0 +1,13 @@
+> POST /mcp
+> Accept: application/json, text/event-stream
+> {"jsonrpc":"2.0","id":1,"method":"resources/list","params":{}}
+< 200
+< Cache-Control: no-store, no-cache
+< Content-Encoding: identity
+< Content-Type: text/event-stream
+< Mcp-Session-Id: <session-id-1>
+< Transfer-Encoding: chunked
+< event: message
+< data: {"result":{"resources":[]},"id":1,"jsonrpc":"2.0"}
+< 
+< 

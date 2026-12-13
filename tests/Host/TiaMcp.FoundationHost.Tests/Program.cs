@@ -71,6 +71,7 @@ internal static class Program
             return TiaMcp.FoundationHost.SharedReleaseHost.RunForTest(options, logger, source => source, stopping.Token,
                 tools).GetAwaiter().GetResult();
         }
+        if (args.FirstOrDefault() == WireGoldenHost.Argument) return WireGoldenHost.Run(args.Skip(1).ToArray());
         if (args.FirstOrDefault() == "--bridge-pool-probe") return SharedWorkerRegressionTests.RunBridgePoolProbeAsync(args[1]).GetAwaiter().GetResult();
         if (args.FirstOrDefault() == "--process-lease-fixture") return FoundationProcessLeaseTests.RunFixture(args);
         if (args.FirstOrDefault() == "--local-process-fixture") return LocalProcessInputTests.RunFixture(args);
