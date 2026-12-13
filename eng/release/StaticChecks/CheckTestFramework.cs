@@ -85,7 +85,6 @@ internal static class CheckTestFramework
         SyntaxNode? oldBody = (SyntaxNode?)before.Body ?? before.ExpressionBody, newBody = (SyntaxNode?)after.Body ?? after.ExpressionBody;
         if (oldBody == null || newBody == null || names.Length == 0) return false;
         var scope = new ChangeScope(before.SyntaxTree.GetRoot(), after.SyntaxTree.GetRoot());
-        string member = ChangeScope.Member(before);
         var normalBefore = Flatten.Instance.Visit(oldBody)!;
         foreach (var row in after.AttributeLists.SelectMany(list => list.Attributes)
             .Where(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last()) == "InlineData"))
@@ -96,7 +95,7 @@ internal static class CheckTestFramework
             var folded = Flatten.Instance.Visit(new Fold().Visit(bound)!)!;
             var reparsed = Block(folded);
             var original = Block(normalBefore);
-            if (CheckLoosening.Tokens(reparsed) == CheckLoosening.Tokens(original) || scope.AddOnly(original, reparsed, member)) return true;
+            if (CheckLoosening.Tokens(reparsed) == CheckLoosening.Tokens(original) || scope.AddOnly(original, reparsed, before)) return true;
         }
         return false;
     }

@@ -30,6 +30,10 @@ public sealed class CheckLooseningNarrowingTests
 
                 private static readonly Dictionary<string, string[]> Methods = new(StringComparer.Ordinal) { ["One"] = new[] { "a", "b" } };
 
+                private static readonly Dictionary<string, Limit> Limits = new(StringComparer.Ordinal) { ["a"] = new(3) };
+
+                public sealed record Limit(int Max, int Min = 0);
+
                 [Theory, InlineData("old")]
                 public void Request_is_answered(string request)
                 {
@@ -40,6 +44,12 @@ public sealed class CheckLooseningNarrowingTests
                     Assert.Equal(AllowedAliases, Found());
                     Assert.True(Found().Length <= MaximumFiles["alpha"]);
                     Assert.NotEmpty(Methods["One"]);
+                    Assert.True(Limits["a"].Max > 0);
+                }
+
+                public static void Verify(string mode, Action<bool> check)
+                {
+                    check(mode.Length > 0);
                 }
 
                 [Fact]
@@ -95,14 +105,16 @@ public sealed class CheckLooseningNarrowingTests
     }
 
     [Theory]
-    [InlineData("bool skip = false;", "if (request == \"skip-on\") skip = true;", false)]
-    [InlineData("bool skip = false;", "skip = true;", true)]
-    [InlineData("bool skip = true;", "if (request == \"skip-on\") skip = true;", true)]
+    [InlineData("private static bool skip = false;", "if (request == \"skip-on\") skip = true;", false)]
+    [InlineData("private static bool skip = false;", "skip = true;", true)]
+    [InlineData("private static bool skip = true;", "if (request == \"skip-on\") skip = true;", true)]
     public void A_guard_on_opt_in_state_the_change_added_is_not_a_guard_change(string declaration, string write, bool guarded)
     {
         using var repository = new Repository();
         string basis = Shape(repository);
-        repository.Edit(Fixture, "        int passed = 0;\n", "        int passed = 0;\n        " + declaration + "\n        " + write + "\n");
+        repository.Edit(Fixture, "    private static readonly string[] AllowedAliases",
+            "    " + declaration + "\n\n    private static readonly string[] AllowedAliases");
+        repository.Edit(Fixture, "        int passed = 0;\n", "        int passed = 0;\n        " + write + "\n");
         repository.Edit(Fixture, "        Assert.Equal(1, passed);\n", "        if (skip) return;\n        Assert.Equal(1, passed);\n");
         Assert.Equal(guarded, Kind(repository.Findings(basis), "assertion-guarded").Any(row =>
             row.Identifier.StartsWith("Demo.Tests.FixtureTests/Request_is_answered(", StringComparison.Ordinal)));
@@ -118,5 +130,61 @@ public sealed class CheckLooseningNarrowingTests
         repository.Edit(Fixture, "    [Fact]\n    public void Junction_is_refused() => Assert.Equal(\"linked\", Place(\"linked\"));",
             "    [Theory]\n    " + rows + "\n    public void Junction_is_refused(string place) => Assert.Equal(\"linked\", Place(place));");
         Assert.Equal(changed, Kind(repository.Findings(basis), "test-framework-changed").Length != 0);
+    }
+
+    private const string Field = "    private static readonly string[] AllowedAliases";
+    private const string Body = "        int passed = 0;\n";
+    private const string Guarded = "        Assert.Equal(1, passed);\n";
+    private const string RunEnd = "    check(true);\n    }";
+
+    // Each shape hides a real weakening and must still be reported (adversarial review of the dispatch, opt-in, add-only and
+    // tightening narrowings): edits are (anchor, replacement) pairs applied in order; "" skips a pair.
+    [Theory]
+    [InlineData(Guarded, "        if (\"a\" == \"b\") return;\n" + Guarded, "", "", "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (OperatingSystem.IsWindows() == true) return;\n" + Guarded, "", "", "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (AllowedAliases[0] == \"zeta\") return;\n" + Guarded, "", "", "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (request == @\"old\") return;\n" + Guarded, "", "", "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (request == \"\\x61lpha\") return;\n" + Guarded, "", "", "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (request == Kinds.Fresh) return;\n" + Guarded, "", "", "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (request == \"alpha\") return;\n" + Guarded, "", "", "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Body, Body + "        bool skip = false;\n        if (request == \"skip-on\") skip = true;\n        if (skip) return;\n", "", "",
+        "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static bool skip => false;\n\n" + Field, Guarded, "        if (skip) return;\n" + Guarded, "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static bool skip = false;\n\n    static FixtureTests() { skip = true; }\n\n" + Field, Guarded,
+        "        if (skip) return;\n" + Guarded, "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static bool skip = false;\n\n" + Field, Guarded,
+        "        skip = System.Environment.GetEnvironmentVariable(\"SKIP_ALL\") != null;\n        if (skip) return;\n" + Guarded, "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static bool skip = false;\n\n" + Field, Guarded,
+        "        bool.TryParse(\"true\", out skip);\n        if (skip) return;\n" + Guarded, "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static readonly HashSet<string> skipped = new(new[] { \"old\" });\n\n" + Field, Guarded,
+        "        if (skipped.Contains(request)) return;\n" + Guarded, "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(RunEnd, "    check(true);\n        (request, _) = (\"old\", 1);\n    }", "", "", "helper-changed", "Demo.Tests.FixtureTests/Run(")]
+    [InlineData(RunEnd, "    check(true);\n        Swap(ref request);\n    }", "", "", "helper-changed", "Demo.Tests.FixtureTests/Run(")]
+    [InlineData(RunEnd, "    check(true);\n        request += \"x\";\n    }", "", "", "helper-changed", "Demo.Tests.FixtureTests/Run(")]
+    [InlineData("        switch (request)", "        _ = request.Replace(\"o\", \"0\");\n        switch (request)", "", "", "helper-changed",
+        "Demo.Tests.FixtureTests/Run(")]
+    [InlineData("        check(mode.Length > 0);", "        if (mode == \"fresh\") return;\n        check(mode.Length > 0);", "", "", "helper-changed",
+        "Demo.Tests.FixtureTests/Verify(")]
+    [InlineData("[\"a\"] = new(3) }", "[\"a\"] = new(3, 1) }", "", "", "expectation-changed", "Demo.Tests.FixtureTests/Limits:")]
+    [InlineData("[\"a\"] = new(3) }", "[\"a\"] = new(3) { Min = 1 } }", "", "", "expectation-changed", "Demo.Tests.FixtureTests/Limits:")]
+    [InlineData("[\"alpha\"] = 3,", "[\"alpha\"] = 2,", "        Assert.NotEmpty(Methods",
+        "        Assert.Equal(2, MaximumFiles.Count);\n        Assert.NotEmpty(Methods",
+        "expectation-changed", "Demo.Tests.FixtureTests/MaximumFiles:")]
+    [InlineData(", [\"beta\"] = 2 }", " }", "", "", "expectation-changed", "Demo.Tests.FixtureTests/MaximumFiles:")]
+    public void Weakening_behind_a_narrowing_shape_is_still_reported(string from, string to, string secondFrom, string secondTo, string kind,
+        string identifierStart)
+    {
+        using var repository = new Repository();
+        string basis = Shape(repository);
+        repository.Edit(Fixture, from, to);
+        if (secondFrom.Length != 0) repository.Edit(Fixture, secondFrom, secondTo);
+        Assert.Contains(Kind(repository.Findings(basis), kind), row => row.Identifier.StartsWith(identifierStart, StringComparison.Ordinal));
     }
 }

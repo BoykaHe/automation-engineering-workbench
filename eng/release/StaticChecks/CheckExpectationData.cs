@@ -203,7 +203,6 @@ internal static class CheckExpectationData
         if (oldText == newText || renames.Tokens(previous.Value) == newText) return;
         int line = previous.Value.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
         var scope = new ChangeScope(previous.Value.SyntaxTree.GetRoot(), current.Value.SyntaxTree.GetRoot());
-        string member = ChangeScope.Member(previous.Value);
         var root = current.Value.SyntaxTree.GetRoot();
         if (Elements(previous.Value) is not { } elements)
         {
@@ -229,8 +228,9 @@ internal static class CheckExpectationData
         }
         foreach (var (element, text, occurrence) in unmatched)
         {
-            // An element that only gained nested elements or statements (ChangeScope.AddOnly) is kept.
-            int grown = available.FindIndex(candidate => scope.AddOnly(element, candidate.Node, member));
+            // An element that only gained nested array or collection elements (ChangeScope.AddOnly in data mode: no appended
+            // constructor argument and no added initializer member) is kept.
+            int grown = available.FindIndex(candidate => scope.AddOnly(element, candidate.Node, element, data: true));
             if (grown >= 0) { available.RemoveAt(grown); continue; }
             if (Tightened(root, previous.Name, element, available.Select(candidate => candidate.Node))) continue;
             findings.Add(new(path, "expectation-changed", previous.Key + ":" + CheckLoosening.Hash(text) + ":" + occurrence,
@@ -238,15 +238,16 @@ internal static class CheckExpectationData
         }
     }
 
-    // Allow-lists (Allowed*, Allow*) and maxima (Maximum*, Max*) that the file compares exactly (Assert.Equal, Except, SetEquals)
-    // or as an upper bound (<=, >=, InRange): dropping an element or lowering a maximum tightens the check.
+    // Allow-lists (Allowed*, Allow*) that the file compares exactly (Assert.Equal, Except, SetEquals): dropping an element
+    // tightens the check. Maxima (Maximum*, Max*) whose every use in the file is a bare upper bound (Bound): lowering a value
+    // tightens the check; a dropped key of a maximum map is always reported.
     private static bool Tightened(SyntaxNode root, string name, ExpressionSyntax element, IEnumerable<SyntaxNode> remaining)
     {
         bool allowList = name.StartsWith("Allow", StringComparison.Ordinal), maximum = name.StartsWith("Max", StringComparison.Ordinal);
         if (!allowList && !maximum) return false;
         string? Key(SyntaxNode node) => node is AssignmentExpressionSyntax { Left: ImplicitElementAccessSyntax access } ? CheckLoosening.Tokens(access) : null;
         var counterpart = Key(element) is { } key ? remaining.FirstOrDefault(candidate => Key(candidate) == key) : null;
-        if (counterpart == null) return Exact(root, name) || maximum && Bound(root, name);
+        if (counterpart == null) return allowList && Exact(root, name);
         return maximum && Bound(root, name) && element is AssignmentExpressionSyntax { Right: var oldValue } &&
             counterpart is AssignmentExpressionSyntax { Right: var newValue } && Number(oldValue) is { } before &&
             Number(newValue) is { } after && after < before;
@@ -261,13 +262,24 @@ internal static class CheckExpectationData
         (method == "Equal" && access.Expression.ToString().Split('.')[^1] == "Assert" && call.ArgumentList.Arguments.Any(argument => Uses(argument, name)) ||
          method is "Except" or "SetEquals" && (Uses(access.Expression, name) || call.ArgumentList.Arguments.Any(argument => Uses(argument, name)))));
 
-    // The name is the upper side of a comparison (x <= Name, Name >= x) or the maximum of Assert.InRange.
-    private static bool Bound(SyntaxNode root, string name) =>
-        root.DescendantNodes().OfType<BinaryExpressionSyntax>().Any(binary =>
-            binary.IsKind(SyntaxKind.LessThanOrEqualExpression) && Uses(binary.Right, name) && !Uses(binary.Left, name) ||
-            binary.IsKind(SyntaxKind.GreaterThanOrEqualExpression) && Uses(binary.Left, name) && !Uses(binary.Right, name)) ||
-        root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is MemberAccessExpressionSyntax
-            { Name.Identifier.ValueText: "InRange" } && call.ArgumentList.Arguments.Count == 3 && Uses(call.ArgumentList.Arguments[2], name));
+    // Every use of the name (M, this.M, M[k]) is the upper side of a comparison (x <= M, M >= x) or the maximum of InRange.
+    private static bool Bound(SyntaxNode root, string name)
+    {
+        var uses = root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(identifier => identifier.Identifier.ValueText == name).ToArray();
+        return uses.Length != 0 && uses.All(use =>
+        {
+            SyntaxNode bound = use.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } owner && owner.Name == use ? owner : use;
+            if (bound.Parent is ElementAccessExpressionSyntax element && element.Expression == bound) bound = element;
+            return bound.Parent switch
+            {
+                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.LessThanOrEqualExpression) => binary.Right == bound,
+                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.GreaterThanOrEqualExpression) => binary.Left == bound,
+                ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax
+                    { Name.Identifier.ValueText: "InRange" } } } list } argument => list.Arguments.Count == 3 && list.Arguments[2] == argument,
+                _ => false
+            };
+        });
+    }
 
     private static double? Number(ExpressionSyntax expression) => expression switch
     {

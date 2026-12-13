@@ -111,7 +111,7 @@ internal static class CheckAssertionGuards
             // The else branch of a dispatch test runs for every input that does not match the tested constant.
             if (Guard(ancestor, child, tokens) is { } guard)
                 units.Add(ancestor is IfStatementSyntax branch && child == branch.Else
-                    ? new(guard, Constants(branch.Condition), [branch.Condition]) : new(guard));
+                    ? new(guard, CheckDispatch.Constants(branch.Condition, typeOfKeyword: true), [branch.Condition]) : new(guard));
             var earlier = ancestor switch
             {
                 BlockSyntax block => block.Statements.TakeWhile(statement => statement != child),
@@ -133,76 +133,24 @@ internal static class CheckAssertionGuards
         return units;
     }
 
-    // A dispatch arm: an earlier if (no else) whose then-branch holds the jump, or a switch section whose labels are all
-    // constant cases and holds the jump. The if condition must be a conjunction with at least one equality or constant-pattern
-    // test against a constant (a literal or typeof). Returns the constants' token texts, or null when the jump is not in such an
-    // arm. A jump nested deeper inside the arm only fires for inputs that matched the arm.
-    private static string[]? DispatchConstants(SyntaxNode jump, StatementSyntax statement)
+    // A dispatch arm: an earlier if (no else) whose then-branch holds the jump, or a switch section on a discriminant whose
+    // labels are all literal cases and that holds the jump (CheckDispatch). Returns the tested values, or null when the jump is
+    // not in such an arm. A jump nested deeper inside the arm only fires for inputs that matched the arm.
+    private static string[]? DispatchConstants(SyntaxNode jump, StatementSyntax statement) => statement switch
     {
-        switch (statement)
-        {
-            case IfStatementSyntax { Else: null } branch when jump.AncestorsAndSelf().Contains(branch.Statement):
-                return Constants(branch.Condition);
-            case SwitchStatementSyntax switched:
-                var section = switched.Sections.FirstOrDefault(each => jump.Ancestors().Contains(each));
-                if (section == null || section.Labels.Any(label => label is not CaseSwitchLabelSyntax { Value: var value } || Constant(value) == null))
-                    return null;
-                return section.Labels.OfType<CaseSwitchLabelSyntax>().Select(label => Constant(label.Value)!).ToArray();
-            default:
-                return null;
-        }
-    }
-
-    // A literal, typeof, or a static member of a type (Type.Member, the root a capitalised name that the enclosing member does not
-    // declare as a parameter, local or pattern variable).
-    internal static string? Constant(ExpressionSyntax expression) => expression switch
-    {
-        LiteralExpressionSyntax or TypeOfExpressionSyntax => CheckLoosening.Tokens(expression),
-        ParenthesizedExpressionSyntax parenthesized => Constant(parenthesized.Expression),
-        MemberAccessExpressionSyntax access when StaticMember(access) => CheckLoosening.Tokens(access),
+        IfStatementSyntax { Else: null } branch when jump.AncestorsAndSelf().Contains(branch.Statement) => CheckDispatch.Constants(branch.Condition),
+        SwitchStatementSyntax switched when switched.Sections.FirstOrDefault(each => jump.Ancestors().Contains(each)) is { } section =>
+            CheckDispatch.Labels(section),
         _ => null
     };
 
-    private static bool StaticMember(MemberAccessExpressionSyntax access)
-    {
-        ExpressionSyntax root = access;
-        while (root is MemberAccessExpressionSyntax inner) root = inner.Expression;
-        if (root is not IdentifierNameSyntax { Identifier.ValueText: var name } || name.Length == 0 || !char.IsUpper(name[0])) return false;
-        var scope = access.Ancestors().FirstOrDefault(node => node is LocalFunctionStatementSyntax ||
-            node is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? access.SyntaxTree.GetRoot();
-        return !scope.DescendantNodesAndSelf().Any(node => node switch
-        {
-            ParameterSyntax parameter => parameter.Identifier.ValueText == name,
-            VariableDeclaratorSyntax variable => variable.Identifier.ValueText == name,
-            SingleVariableDesignationSyntax designation => designation.Identifier.ValueText == name,
-            _ => false
-        });
-    }
-
-    // The constants a dispatch condition tests: a conjunction with at least one == or constant pattern against a constant.
-    internal static string[]? Constants(ExpressionSyntax condition)
-    {
-        static IEnumerable<ExpressionSyntax> Terms(ExpressionSyntax expression) =>
-            expression is ParenthesizedExpressionSyntax parenthesized ? Terms(parenthesized.Expression)
-            : expression is BinaryExpressionSyntax binary && binary.IsKind(SyntaxKind.LogicalAndExpression) ? Terms(binary.Left).Concat(Terms(binary.Right))
-            : [expression];
-        var constants = Terms(condition).SelectMany(term => term switch
-        {
-            BinaryExpressionSyntax equal when equal.IsKind(SyntaxKind.EqualsExpression) =>
-                new[] { Constant(equal.Right), Constant(equal.Left) }.OfType<string>(),
-            IsPatternExpressionSyntax { Pattern: ConstantPatternSyntax constant } => new[] { Constant(constant.Expression) }.OfType<string>(),
-            _ => []
-        }).ToArray();
-        return constants.Length == 0 ? null : constants;
-    }
-
     // A guard change that only adds dispatch arms in front of the assertion (or puts it in the else branch of a dispatch test),
-    // each testing a constant the base member did not contain or opt-in state the change added (ChangeScope.OptIn), cannot skip
-    // the assertion for any input the base member handled; every other change still counts.
+    // each testing a value the base file did not contain (CheckDispatch) or opt-in state the change added (ChangeScope.OptIn),
+    // cannot skip the assertion for any input the base file handled; every other change still counts.
     private static bool AddsDispatchArmsOnly(SyntaxNode before, SyntaxNode after, RenameMap renames)
     {
-        string known = ChangeScope.Member(before);
         var scope = new ChangeScope(before.SyntaxTree.GetRoot(), after.SyntaxTree.GetRoot());
+        var known = scope.BaseValues;
         var now = Units(after, CheckLoosening.Tokens);
         bool Fits(List<Unit> previous)
         {
@@ -210,8 +158,8 @@ internal static class CheckAssertionGuards
             foreach (var unit in now)
             {
                 if (index < previous.Count && unit.Text == previous[index].Text) { index++; continue; }
-                if (!ChangeScope.AnyNew(unit.Constants, known) && !(unit.Conditions ?? []).Any(condition =>
-                    ChangeScope.AnyNew(Constants(condition), known) || scope.OptIn(condition))) return false;
+                if (!CheckDispatch.AnyNew(unit.Constants, known) && !(unit.Conditions ?? []).Any(condition =>
+                    CheckDispatch.AnyNew(CheckDispatch.Constants(condition), known) || scope.OptIn(condition))) return false;
             }
             return index == previous.Count;
         }
@@ -327,7 +275,7 @@ internal static class CheckAssertionGuards
         if (before == after || !renames.IsEmpty && Shape(previous, renames.Tokens) == after) return;
         // Add-only: the same attributes, modifiers and parameters, and a body that only gained statements, arms or elements.
         if (Header(previous) == Header(current) && Body(previous) is { } oldBody && Body(current) is { } newBody &&
-            new ChangeScope(previous.SyntaxTree.GetRoot(), current.SyntaxTree.GetRoot()).AddOnly(oldBody, newBody, ChangeScope.Member(previous)))
+            new ChangeScope(previous.SyntaxTree.GetRoot(), current.SyntaxTree.GetRoot()).AddOnly(oldBody, newBody, previous))
             return;
         findings.Add(new(path, "helper-changed", identifier + ":" + CheckLoosening.Hash(before) + "->" + CheckLoosening.Hash(after),
             "Assertion helper changed: " + identifier, previous.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
