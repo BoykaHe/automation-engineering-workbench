@@ -322,6 +322,26 @@ public sealed class OperatorSessionTestsPlc
         }
     }
 
+    [Fact]
+    public async Task Operator_connection_pushes_the_completed_call_to_a_client_pinned_to_2025_06_18()
+    {
+        using var fixture = new Fixture("21");
+        using var session = await fixture.Create();
+        using var registration = fixture.Register();
+        using var membership = registration.Register(session);
+        await using var panel = await Peer.Operator(registration, session.SessionKey, options: new McpClientOptions { ProtocolVersion = "2025-06-18" });
+        Assert.Equal(session.SessionKey, panel.Handshake!.SessionKey);
+        Assert.Equal("2025-06-18", panel.Client.NegotiatedProtocolVersion);
+        var result = await panel.Tool("GetSessionState");
+        Assert.Equal(4, (int?)result["schemaVersion"]);
+        Assert.NotNull(result["data"]?["sessionState"]);
+        string id = (string)result["meta"]!["requestId"]!;
+        Assert.False(string.IsNullOrEmpty(id));
+        await panel.State(snapshot => (string?)snapshot["sessionKey"] == session.SessionKey
+            && snapshot["recentCalls"]!.AsArray().Any(call => (string?)call!["requestId"] == id && (string?)call["actor"] == "workbench"
+                && (string?)call["tool"] == "GetSessionState" && (string?)call["outcome"] == "succeeded"));
+    }
+
     internal sealed class Peer : IAsyncDisposable
     {
         internal static readonly TimeSpan HandshakeBudget = TestDeadlines.Hang;
@@ -361,7 +381,7 @@ public sealed class OperatorSessionTestsPlc
             catch (Exception error) { await FailedStartup(error, stopping, host, client, running, server); throw; }
         }
         internal static async Task<Peer> Operator(Registration registration, string? key, string action = "attach", bool owner = false,
-            Func<CancellationToken, Task<TiaMcp.FoundationHost.IHostSession>>? create = null)
+            Func<CancellationToken, Task<TiaMcp.FoundationHost.IHostSession>>? create = null, McpClientOptions? options = null)
         {
             var (host, client) = Streams(); var stopping = new CancellationTokenSource();
             var connection = new Connection(registration, create ?? (_ => throw new InvalidOperationException("Unexpected create.")), _ => owner);
@@ -375,7 +395,7 @@ public sealed class OperatorSessionTestsPlc
                         .Token);
                 var result = await Startup(OperatorProtocol.Read<OperatorHandshakeResult>(client, deadline.Token), running); Assert
                     .True(result.Accepted, result.Error);
-                var mcp = await Startup(McpClient.CreateAsync(new StreamClientTransport(client, client), cancellationToken: deadline.Token), running);
+                var mcp = await Startup(McpClient.CreateAsync(new StreamClientTransport(client, client), options, cancellationToken: deadline.Token), running);
                 return new Peer(mcp, running, stopping, null, host, client) { Handshake = result };
             }
             catch (Exception error) { await FailedStartup(error, stopping, host, client, running, null); throw; }

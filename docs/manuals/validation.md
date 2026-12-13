@@ -159,7 +159,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 
 | 套件 | 最低通过数 | 最大跳过数（Windows） |
 |---|---:|---:|
-| `operator-host` | 68 | 0 |
+| `operator-host` | 69 | 0 |
 | `generation-planning` | 260 | 0 |
 | `generation-model` | 329 | 0 |
 | `release-tool` | 1,026 | 0 |
@@ -189,7 +189,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `workbench-control-protocol` | 114 | 0 |
 | `workbench-control` | 182 | 0 |
 | `workbench-control-host` | 98 | 0 |
-| `mcp-panel` | 48 | 0 |
+| `mcp-panel` | 50 | 0 |
 | `workbench-vci-prefill` | 63 | 0 |
 | `plugin-launcher` | 34 | 0 |
 | `plc-exchange-worker-v20` | 128 | 0 |
@@ -197,7 +197,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `shared-lifecycle-plc` | 46 | 0 |
 | `worker-progress-foundation` | 3 | 0 |
 | `workbench-core` | 557 | 0 |
-| `workbench-gui` | 2,900 | 4 |
+| `workbench-gui` | 2,902 | 4 |
 | `configuration-page` | 517 | 0 |
 
 ### 保留检查的执行位置

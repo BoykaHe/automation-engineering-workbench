@@ -1,4 +1,8 @@
 using TiaMcp.Tests.Shared;
+using TiaMcp.Core.Protocol;
+using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
+using System.Collections.Concurrent;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,6 +40,77 @@ public sealed class McpPanelTests(WpfContext wpf)
         Assert.Contains("INVALID_ARGUMENT", refusal.Message);
         Assert.Single(host.Calls);
     }
+    [Theory, InlineData("attach"), InlineData("create")]
+    public async Task Workbench_pins_the_pipe_handshake_receives_pushes_and_cancels_only_the_pending_call(string action)
+    {
+        var requests = new ConcurrentQueue<JsonRpcRequest>();
+        var responses = new ConcurrentQueue<JsonRpcResponse>();
+        var cancelled = new TaskCompletionSource<JsonRpcNotification>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stopped = new TaskCompletionSource<RequestId>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var host = new McpOperatorFixture { HoldApproval = true };
+        host.ConfigureServer = options => {
+            options.Filters.Message.IncomingFilters.Add(next => (context, token) => {
+                if (context.JsonRpcMessage is JsonRpcRequest request) requests.Enqueue(request);
+                if (context.JsonRpcMessage is JsonRpcNotification { Method: "notifications/cancelled" } notice)
+                    cancelled.TrySetResult(notice);
+                return next(context, token);
+            });
+            options.Filters.Message.OutgoingFilters.Add(next => (context, token) => {
+                if (context.JsonRpcMessage is JsonRpcResponse response) responses.Enqueue(response);
+                return next(context, token);
+            });
+            options.Filters.Request.CallToolFilters.Add(next => async (request, token) => {
+                // Observe cancellation as the handler unwinds, independent of WaitAsync's token callback order.
+                try { return await next(request, token); }
+                finally { if (token.IsCancellationRequested) stopped.TrySetResult(request.JsonRpcRequest.Id); }
+            });
+        };
+        await using var client = host.Client();
+        if (action == "create") await client.CreateAsync(host.Host.ReleaseKey);
+        else await Attach(client, host);
+        Assert.Equal(action, host.Actions.Last());
+        var initialize = Assert.Single(requests, r => r.Method == "initialize");
+        Assert.Same(initialize, requests.First());
+        Assert.Equal("2025-06-18", (string?)initialize.Params!["protocolVersion"]);
+        Assert.Equal("TiaOpenness Workbench", (string?)initialize.Params["clientInfo"]?["name"]);
+        Assert.Equal("2025-06-18", (string?)Assert.Single(responses, r => r.Id == initialize.Id).Result!["protocolVersion"]);
+        Assert.Equal("2025-06-18", host.Server!.NegotiatedProtocolVersion);
+
+        // A direct pipe push cannot be observed by the registration-file poller.
+        var update = host.Snapshot();
+        long revision = (long)update["revision"]! + 1;
+        update["revision"] = revision;
+        update["worker"]!["state"] = "busy";
+        var pushed = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.StateChanged += (_, state) => { if ((long?)state["revision"] == revision) pushed.TrySetResult(state); };
+        await host.Server.SendNotificationAsync(OperatorProtocol.SessionStateNotification, update);
+        Assert.True(JsonNode.DeepEquals(update, await pushed.Task.WaitAsync(TestDeadlines.Hang)));
+        Assert.True(JsonNode.DeepEquals(update, client.State));
+
+        using var project = new McpProjectClient(client) { ExpectedProjectFile = @"D:\fixture\Line.ap19" };
+        var pending = project.SaveProjectAsync();
+        await host.Pending.Task.WaitAsync(TestDeadlines.Hang);
+        Assert.False(pending.IsCompleted);
+        var write = Assert.Single(requests, r => r.Method == "tools/call" && (string?)r.Params?["name"] == "SaveProject"
+            && (bool?)r.Params?["arguments"]?["dryRun"] == false);
+        client.CancelPending();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(TestDeadlines.Hang));
+        var notice = await cancelled.Task.WaitAsync(TestDeadlines.Hang);
+        Assert.True(JsonNode.DeepEquals(System.Text.Json.JsonSerializer.SerializeToNode(write.Id.Id), notice.Params?["requestId"]));
+        Assert.Equal(write.Id, await stopped.Task.WaitAsync(TestDeadlines.Hang));
+        Assert.Equal(0, host.ExecutedWrites);
+
+        var tree = await client.CallAsync("GetProjectTree", new Dictionary<string, object?>());
+        var read = Assert.Single(requests, r => r.Method == "tools/call" && (string?)r.Params?["name"] == "GetProjectTree");
+        var result = Assert.Single(responses, r => r.Id == read.Id).Result!;
+        Assert.True(JsonNode.DeepEquals(tree, result["structuredContent"]));
+        Assert.Equal(4, (int?)tree["schemaVersion"]);
+        Assert.True((bool?)tree["ok"]);
+        Assert.Equal("GetProjectTree", (string?)tree["meta"]?["tool"]);
+        Assert.Contains("PLC_1", (string?)tree["data"]?["value"]);
+        Assert.DoesNotContain(requests, request => request.Method is "server/discover" or "subscriptions/listen");
+    }
+
     private static async Task Attach(McpSessionClient client, McpOperatorFixture host)
         => await client.AttachAsync(Assert.Single(await client.DiscoverAsync(host.Host.ReleaseKey)));
 

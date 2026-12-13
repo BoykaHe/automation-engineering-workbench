@@ -50,6 +50,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal string? ReturnedKey;
     internal int ExecutedWrites;
     internal SdkMcpServer? Server;
+    internal Action<McpServerOptions>? ConfigureServer;
     private readonly List<SdkMcpServer> servers = [];
     internal FakeOwnedHost? Owner;
     internal ProcessStartInfo? Start;
@@ -123,8 +124,10 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                     tools.Add(new FixtureTool(new Tool { Name = name,
                         InputSchema = TiaMcp.Logic.V4.ParameterPresets.Schema(name, schema, Presets) }, this));
                 }
-                await using var server = SdkMcpServer.Create(new StreamServerTransport(stream, stream, "fixture"), new McpServerOptions {
-                    ServerInfo = new() { Name = "operator fixture", Version = "1" }, Capabilities = new() { Tools = new() }, ToolCollection = tools });
+                var options = new McpServerOptions {
+                    ServerInfo = new() { Name = "operator fixture", Version = "1" }, Capabilities = new() { Tools = new() }, ToolCollection = tools };
+                ConfigureServer?.Invoke(options);
+                await using var server = SdkMcpServer.Create(new StreamServerTransport(stream, stream, "fixture"), options);
                 Server = server;
                 lock (servers) servers.Add(server);
                 try { await server.RunAsync(stopping.Token); }
