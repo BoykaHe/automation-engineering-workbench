@@ -23,6 +23,92 @@ public sealed class Round3DecoderBuildTests
         Assert.Contains("No PATH fallback", error.Message);
     }
 
+    [Theory]
+    [InlineData("decoder", "normal", "test", "decoder")]
+    [InlineData(" ", "normal", "test", "normal")]
+    [InlineData(null, "", "test", "test")]
+    public void Decoder_options_select_the_first_nonempty_configuration(string? decoder, string normal, string test, string expected)
+    {
+        string? Read(string key) => key switch
+        {
+            ReleaseCommands.DecoderPythonVariable => decoder,
+            "PYTHON" => normal,
+            "TIA_MCP_TEST_PYTHON" => test,
+            _ => throw new InvalidOperationException("Decoder must not inspect " + key)
+        };
+        Assert.Equal(expected, ReleaseCommands.DecoderPythonOptions(Args("-Python="), Read).Get("Python"));
+        Assert.Equal("chosen", ReleaseCommands.DecoderPythonOptions(Args("-Python", "chosen"), Read).Get("Python"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ToolsList_uses_the_selected_python_even_without_a_PATH_interpreter(bool useOption)
+    {
+        using var tree = new StaticTree();
+        string python = ReleaseCommands.DecoderPythonOptions(Args()).Get("Python")!;
+        string missing = Path.Combine(tree.Root, "missing.exe");
+        var environment = new Dictionary<string, string?>
+        {
+            ["PATH"] = tree.Root, [ReleaseCommands.DecoderPythonVariable] = useOption ? missing : python,
+            ["PYTHON"] = null, ["TIA_MCP_TEST_PYTHON"] = null
+        };
+        var command = new List<string> { typeof(ReleaseCommands).Assembly.Location, "check-tools-list" };
+        if (useOption) command.AddRange(["-Python", python]);
+        var result = ProcessRunner.Run(ReleaseCommands.Dotnet, command, Repository.FindRoot(), environment);
+        Assert.True(result.ExitCode == 0, result.StandardOutput + result.StandardError);
+        Assert.Contains("0 unexplained differences", result.StandardOutput);
+    }
+
+    [Fact]
+    public void Script_search_skips_empty_current_invalid_and_WindowsApps_entries_in_directory_order()
+    {
+        using var tree = new StaticTree();
+        string name = OperatingSystem.IsWindows() ? "python.exe" : "python";
+        string Interpreter(string folder, string file)
+        {
+            string directory = Directory.CreateDirectory(Path.Combine(tree.Root, folder)).FullName;
+            File.Copy(Environment.ProcessPath!, Path.Combine(directory, file));
+            return directory;
+        }
+        string alias = Interpreter("wInDoWsApPs", name);
+        string current = Interpreter("current", name);
+        string firstName = OperatingSystem.IsWindows() ? name : "python3";
+        string first = Interpreter("first", firstName);
+        string last = Interpreter("last", name);
+        tree.Write("empty/" + name, "");
+        string path = string.Join(Path.PathSeparator, "", ".", alias, Path.Combine(tree.Root, "empty"), first, last);
+        string? Read(string key) => key == "PATH" ? path : null;
+        Assert.Equal(Path.Combine(first, firstName), PythonResolver.ForScript(environment: Read));
+        Assert.Equal(Path.Combine(first, firstName), PythonResolver.FindOnPath(current + Path.PathSeparator + path, current));
+        var error = Assert.Throws<ReleaseException>(() => ReleaseCommands.DecoderPythonOptions(Args(), Read));
+        Assert.Contains("No PATH fallback", error.Message);
+    }
+
+    [Fact]
+    public void Missing_or_invalid_script_configuration_reports_the_options_without_falling_through()
+    {
+        using var tree = new StaticTree();
+        string alias = tree.Write("WindowsApps/python.exe", "alias");
+        string? Read(string key) => key == "PYTHON" ? Environment.ProcessPath : null;
+        Assert.Equal(Environment.ProcessPath, PythonResolver.ForScript(environment: Read));
+        foreach (string invalid in new[] { alias, Path.Combine(tree.Root, "missing.exe") })
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => PythonResolver.ForScript(invalid, Read));
+            Assert.Contains(invalid, error.Message);
+        }
+        Assert.Throws<ReleaseException>(() => ReleaseCommands.DecoderPythonOptions(Args("-Python", alias), Read));
+        var result = ProcessRunner.Run(ReleaseCommands.Dotnet,
+            [typeof(ReleaseCommands).Assembly.Location, "check-tools-list", "-Python", alias], Repository.FindRoot());
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains(alias, result.StandardError);
+        Assert.Contains("-Python", result.StandardError);
+        Assert.DoesNotContain("Unhandled exception", result.StandardError);
+        var missing = Assert.Throws<InvalidOperationException>(() => PythonResolver.ForScript(environment: _ => null));
+        foreach (string key in new[] { "-Python", "TIA_MCP_DECODER_PYTHON", "PYTHON", "TIA_MCP_TEST_PYTHON" })
+            Assert.Contains(key, missing.Message);
+    }
+
     [Fact]
     public void Decoder_python_resolves_the_environment_without_an_explicit_option()
     {

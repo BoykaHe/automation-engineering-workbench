@@ -34,7 +34,7 @@ internal static partial class ReleaseCommands
                 var api = options.Get("PublicApiRoot") ?? throw new ReleaseException("-PublicApiRoot is required", 64);
                 outputs = CatalogAudits.Version(root, Path.GetFullPath(api), options.Get("Output", "bin-build/multi-version/api-audit"), options.Get("InputsRoot")); break;
             case "audit-tool-usage": outputs = new() { ["manifest/tool-usage-coverage.json"] = CatalogJson.Encode(CatalogAudits.Usage(root, options.Get("InputsRoot"), options.Get("Records"))) }; break;
-            case "check-tools-list": return ToolsListChecks.Run(root, options.Get("Manifest", "manifest/tools-list.json"));
+            case "check-tools-list": return ToolsListChecks.Run(root, options.Get("Manifest", "manifest/tools-list.json"), options.Get("Python"));
             case "generate-prerelease-notes" when options.Has("TranslationsOnly"):
                 if (!options.Has("Check") || options.Get("Version") != null)
                     throw new ReleaseException("-TranslationsOnly requires -Check without -Version.", 64);

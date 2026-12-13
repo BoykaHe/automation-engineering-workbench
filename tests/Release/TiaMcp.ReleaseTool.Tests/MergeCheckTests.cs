@@ -1540,6 +1540,8 @@ public sealed partial class MergeCheckTests
             bool buildTarget = args.Any(arg => arg is "-t:Build" or "-t:BuildAdapters" or "-t:BuildWorkers");
             var kind = args[0] == "test" ? "test" : args[0] == "build" || buildTarget || args.Contains("-t:Restore") ? "build" : "check";
             environments.Enqueue((kind, env is not null && env.TryGetValue("TIA_MCP_ANALYZER_REPORT_DIRECTORY", out var reports) ? reports : null));
+            if (args[0] == "test" || args.Contains("check-tools-list"))
+                Assert.Equal(python, env![ReleaseCommands.DecoderPythonVariable]);
             if (args.Any(arg => arg.StartsWith("-getItem:", StringComparison.Ordinal)))
                 return new(0, new JsonObject
                 {

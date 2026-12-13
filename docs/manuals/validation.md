@@ -4,6 +4,12 @@
 
 本文规定合并检查、发布前完整检查和发布后真机验证的职责，依据 [ADR 0031](../standards/decisions/0031-release-path.md)。
 
+## 主机前提
+
+需要构建解码器的 `merge-check`（含 `-Quick`）、`prepare` 和 `prepare-decoder-python` 使用固定的 CPython 3.12.10 x64。将 `TIA_MCP_DECODER_PYTHON` 设为解释器的绝对路径，或用 `-Python <绝对路径>` 覆盖。未指定时依次读取兼容变量 `PYTHON`、`TIA_MCP_TEST_PYTHON`。解码器不从 PATH 选择程序，构建时核对解释器和核心文件的 SHA-256。伴随工具另用带依赖包的环境，见[发布手册](release.md)。
+
+单独运行 `check-tools-list` 和测试脚本时沿用上述顺序。只有未提供显式配置时，普通脚本检查才从 PATH 查找解释器，并跳过 WindowsApps 执行别名。主机门禁会把选定的解释器传给子检查和测试分片。
+
 ## 合并检查
 
 维护者于 2026-11-16 决定：新增源码行不得超过 160 字符；修改行只有在超过 160 字符，且旧行未超限或比旧行更长时才失败。同一差异块的新旧行数相等时按位置配对，否则每个新行与该块最长的删除行比较；没有删除行时按新增行处理。每次 `merge-check` 运行 `wrap-long-lines -Check -Base master`（指定 `-Base` 时复用该基准），只检查相对 merge-base 的新增、修改行，包括未跟踪源码，纯重命名不计入。对改动的文件运行 `dotnet run --project eng/release -- wrap-long-lines -Path <file>` 整理长行；生成文件和源码表格不计入门禁；行级例外只在内存中格式化后仍有超限片段，且这些片段均属于格式器报告的保留例外时豁免，命令输出列出排除范围，日志位于 `bin-build/merge-check/suites/pipeline/`。
@@ -170,7 +176,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `operator-host` | 69 | 0 |
 | `generation-planning` | 260 | 0 |
 | `generation-model` | 329 | 0 |
-| `release-tool` | 1,026 | 0 |
+| `release-tool` | 1,033 | 0 |
 | `offline` | 5,162 | 0 |
 | `version-policy` | 10 | 0 |
 | `write-guard` | 8 | 0 |

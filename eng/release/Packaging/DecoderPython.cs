@@ -8,21 +8,22 @@ namespace TiaMcp.ReleaseTool;
 
 internal static partial class ReleaseCommands
 {
-    internal const string DecoderPythonVariable = "TIA_MCP_DECODER_PYTHON";
+    internal const string DecoderPythonVariable = PythonResolver.DecoderVariable;
     internal const string DecoderRuntimeVariable = "TIA_MCP_DECODER_RUNTIME";
 
     internal static void ConfigureDecoderTestEnvironment(IDictionary<string, string?> environment, string root, Options options)
     {
         environment[DecoderRuntimeVariable] = Path.GetFullPath(Path.Combine(root, DecoderRuntime.RelativeDirectory));
-        environment[DecoderPythonVariable] = options.Get("Python") ?? Environment.GetEnvironmentVariable(DecoderPythonVariable);
+        environment[DecoderPythonVariable] = PythonResolver.Configured(options.Get("Python"));
         environment["TIA_MCP_TEST_DECODER_PREPARE_TOOL"] = typeof(ReleaseCommands).Assembly.Location;
     }
 
     internal static Options DecoderPythonOptions(Options options, Func<string, string?>? environment = null)
     {
-        string? python = options.Get("Python") ?? (environment ?? Environment.GetEnvironmentVariable)(DecoderPythonVariable);
-        if (string.IsNullOrWhiteSpace(python))
-            throw new ReleaseException("Pinned decoder CPython " + DecoderRuntime.Version + " x64 is required. Pass -Python <absolute-python.exe> or set " + DecoderPythonVariable + ". No PATH fallback is used.");
+        string? python = PythonResolver.Configured(options.Get("Python"), environment);
+        if (python == null || PythonResolver.IsAlias(python))
+            throw new ReleaseException("Pinned decoder CPython " + DecoderRuntime.Version + " x64 is required. " +
+                PythonResolver.Help + " WindowsApps aliases are unsupported. No PATH fallback is used.");
         return Options.Parse([.. options.Arguments(), "-Python=" + python], new HashSet<string>());
     }
 

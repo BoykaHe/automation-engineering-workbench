@@ -36,7 +36,7 @@ internal static class ToolsListChecks
         var entry = review["NEW_FOUNDATION_TOOLS"]![current] ?? throw new ReleaseException("Unknown Foundation addition: " + current);
         Require(source == Text(entry[0]) && Text(entry[2]).Trim().Length > 0 && !baseline.ContainsKey(current) && !baseline.ContainsKey(source) && actual == Text(entry[1]), "Unreviewed Foundation mapping/operation: " + current);
     }
-    internal static int Run(string root, string manifestPath)
+    internal static int Run(string root, string manifestPath, string? python)
     {
         var data = new CatalogData(root); var manifest = Read(root, manifestPath); var expected = Set(data.Rosters.Values.SelectMany(names => names));
         CompareNames(manifest["tools"]!.AsArray().Select(t => Text(t!["name"])), expected, "eight-release union"); Require(manifest["toolCount"]!.GetValue<int>() == expected.Count, "toolCount differs from roster");
@@ -71,7 +71,7 @@ internal static class ToolsListChecks
         Require(seenNew.SetEquals(newFoundation.Select(p => p.Key)), "Foundation addition coverage differs");
         foreach (var (current, old) in withdrawn) Require(baseline.ContainsKey(Text(old)) && data.Mapping[Text(old)] == current && !listed.ContainsKey(current), "Withdrawn tool exposed: " + current);
         // Batch 4 still owns the snapshot verifier; preserve its source/default/output-schema assertions.
-        var snapshot = ProcessRunner.Run(Environment.GetEnvironmentVariable("PYTHON") ?? "python",
+        var snapshot = ProcessRunner.Run(PythonResolver.ForScript(python),
             ["-B", "eng/scripts/checks/Snapshot-ToolContracts.py", "verify"], root); ProcessRunner.RequireSuccess(snapshot, "V4 contract verification");
         var contracts = new Dictionary<string, JsonNode?>();
         foreach (var key in Keys)

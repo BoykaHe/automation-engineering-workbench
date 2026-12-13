@@ -408,7 +408,7 @@ public sealed class PrepareChecksTests
             assert all(call['plc_worker'] == args.plc_worker for call in calls[:2])
             print('Readiness routing passed')
             """;
-        var result = ProcessRunner.Run("python", ["-c", code, script, tree.Root, packaged.ToString()], tree.Root);
+        var result = ProcessRunner.Run(PythonResolver.ForScript(), ["-c", code, script, tree.Root, packaged.ToString()], tree.Root);
         Assert.True(result.ExitCode == 0, result.StandardOutput + result.StandardError);
         Assert.Contains("Readiness routing passed", result.StandardOutput);
     }
