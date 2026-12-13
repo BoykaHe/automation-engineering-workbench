@@ -85,36 +85,140 @@ internal static class CheckAssertionGuards
     private static string? JumpShape(StatementSyntax statement, Func<SyntaxNode, string> tokens)
     {
         if (statement is LocalFunctionStatementSyntax) return null;
-        var jumps = Jumps.GetValue(statement, _ => statement.DescendantNodesAndSelf(node => node == statement ||
-            node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax)).Where(node => node switch
-        {
-            ReturnStatementSyntax or ThrowStatementSyntax or ThrowExpressionSyntax or GotoStatementSyntax => true,
-            YieldStatementSyntax yield => yield.IsKind(SyntaxKind.YieldBreakStatement),
-            BreakStatementSyntax => !Enclosed(node, statement, breaks: true),
-            ContinueStatementSyntax => !Enclosed(node, statement, breaks: false),
-            _ => false
-        }).ToArray());
+        var jumps = JumpNodes(statement);
         if (jumps.Length == 0) return null;
-        var shapes = jumps.Select(jump =>
-        {
-            var guards = new List<string>();
-            SyntaxNode child = jump;
-            foreach (var ancestor in jump.Ancestors())
-            {
-                if (Guard(ancestor, child, tokens) is { } guard) guards.Add(guard);
-                if (ancestor == statement) break;
-                child = ancestor;
-            }
-            guards.Reverse();
-            string keyword = jump switch
-            {
-                ThrowExpressionSyntax => "throw",
-                YieldStatementSyntax => "yield break",
-                _ => jump.GetFirstToken().Text
-            };
-            return string.Join(" > ", guards.Append(keyword));
-        }).Distinct(StringComparer.Ordinal);
+        var shapes = jumps.Select(jump => JumpText(jump, statement, tokens)).Distinct(StringComparer.Ordinal);
         return "jump { " + string.Join(" ; ", shapes) + " }";
+    }
+
+    // The signature as units, one per guard and one per earlier jump; a jump that is a dispatch arm carries its constants.
+    private static List<(string Text, string[]? Constants)> Units(SyntaxNode node, Func<SyntaxNode, string> tokens)
+    {
+        var units = new List<(string Text, string[]? Constants)>();
+        if (node.Parent is AwaitExpressionSyntax) units.Add(("await", null));
+        SyntaxNode child = node;
+        foreach (var ancestor in node.Ancestors())
+        {
+            if (ancestor is LocalFunctionStatementSyntax || ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax) break;
+            // The else branch of a dispatch test runs for every input that does not match the tested constant.
+            if (Guard(ancestor, child, tokens) is { } guard)
+                units.Add((guard, ancestor is IfStatementSyntax branch && child == branch.Else ? Constants(branch.Condition) : null));
+            var earlier = ancestor switch
+            {
+                BlockSyntax block => block.Statements.TakeWhile(statement => statement != child),
+                SwitchSectionSyntax section => section.Statements.TakeWhile(statement => statement != child),
+                CompilationUnitSyntax unit => unit.Members.TakeWhile(member => member != child).OfType<GlobalStatementSyntax>()
+                    .Select(global => global.Statement),
+                _ => []
+            };
+            foreach (var statement in earlier.Reverse())
+                if (statement is not LocalFunctionStatementSyntax)
+                    foreach (var jump in JumpNodes(statement).Reverse())
+                        units.Add(("jump " + JumpText(jump, statement, tokens), DispatchConstants(jump, statement)));
+            child = ancestor;
+        }
+        units.Reverse();
+        if (Source(node) is { } source && TestExclusions.Conditions(source, node.SpanStart) is { Length: > 0 } conditions)
+            units.Insert(0, ("#if " + conditions, null));
+        return units;
+    }
+
+    // A dispatch arm: an earlier if (no else) whose then-branch holds the jump, or a switch section whose labels are all
+    // constant cases and holds the jump. The if condition must be a conjunction with at least one equality or constant-pattern
+    // test against a constant (a literal or typeof). Returns the constants' token texts, or null when the jump is not in such an
+    // arm. A jump nested deeper inside the arm only fires for inputs that matched the arm.
+    private static string[]? DispatchConstants(SyntaxNode jump, StatementSyntax statement)
+    {
+        switch (statement)
+        {
+            case IfStatementSyntax { Else: null } branch when jump.AncestorsAndSelf().Contains(branch.Statement):
+                return Constants(branch.Condition);
+            case SwitchStatementSyntax switched:
+                var section = switched.Sections.FirstOrDefault(each => jump.Ancestors().Contains(each));
+                if (section == null || section.Labels.Any(label => label is not CaseSwitchLabelSyntax { Value: var value } || Constant(value) == null))
+                    return null;
+                return section.Labels.OfType<CaseSwitchLabelSyntax>().Select(label => Constant(label.Value)!).ToArray();
+            default:
+                return null;
+        }
+    }
+
+    private static string? Constant(ExpressionSyntax expression) => expression switch
+    {
+        LiteralExpressionSyntax or TypeOfExpressionSyntax => CheckLoosening.Tokens(expression),
+        ParenthesizedExpressionSyntax parenthesized => Constant(parenthesized.Expression),
+        _ => null
+    };
+
+    // The constants a dispatch condition tests: a conjunction with at least one == or constant pattern against a constant.
+    private static string[]? Constants(ExpressionSyntax condition)
+    {
+        static IEnumerable<ExpressionSyntax> Terms(ExpressionSyntax expression) =>
+            expression is ParenthesizedExpressionSyntax parenthesized ? Terms(parenthesized.Expression)
+            : expression is BinaryExpressionSyntax binary && binary.IsKind(SyntaxKind.LogicalAndExpression) ? Terms(binary.Left).Concat(Terms(binary.Right))
+            : [expression];
+        var constants = Terms(condition).SelectMany(term => term switch
+        {
+            BinaryExpressionSyntax equal when equal.IsKind(SyntaxKind.EqualsExpression) =>
+                new[] { Constant(equal.Right), Constant(equal.Left) }.OfType<string>(),
+            IsPatternExpressionSyntax { Pattern: ConstantPatternSyntax constant } => new[] { Constant(constant.Expression) }.OfType<string>(),
+            _ => []
+        }).ToArray();
+        return constants.Length == 0 ? null : constants;
+    }
+
+    // A guard change that only adds dispatch arms in front of the assertion (or puts it in the else branch of a dispatch test),
+    // each testing a constant the base member did not contain, cannot skip the assertion for any input the base member handled;
+    // every other change still counts.
+    private static bool AddsDispatchArmsOnly(SyntaxNode before, SyntaxNode after, RenameMap renames)
+    {
+        var member = before.AncestorsAndSelf().FirstOrDefault(node => node is LocalFunctionStatementSyntax ||
+            node is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? before.SyntaxTree.GetRoot();
+        string known = " " + CheckLoosening.Tokens(member) + " ";
+        var now = Units(after, CheckLoosening.Tokens);
+        bool Fits(List<(string Text, string[]? Constants)> previous)
+        {
+            int index = 0;
+            foreach (var unit in now)
+            {
+                if (index < previous.Count && unit.Text == previous[index].Text) { index++; continue; }
+                if (unit.Constants == null || !unit.Constants.Any(constant => !known.Contains(" " + constant + " ", StringComparison.Ordinal)))
+                    return false;
+            }
+            return index == previous.Count;
+        }
+        return Fits(Units(before, CheckLoosening.Tokens)) || !renames.IsEmpty && Fits(Units(before, renames.Tokens));
+    }
+
+    private static SyntaxNode[] JumpNodes(StatementSyntax statement) => Jumps.GetValue(statement, _ =>
+        statement.DescendantNodesAndSelf(node => node == statement || node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+            .Where(node => node switch
+            {
+                ReturnStatementSyntax or ThrowStatementSyntax or ThrowExpressionSyntax or GotoStatementSyntax => true,
+                YieldStatementSyntax yield => yield.IsKind(SyntaxKind.YieldBreakStatement),
+                BreakStatementSyntax => !Enclosed(node, statement, breaks: true),
+                ContinueStatementSyntax => !Enclosed(node, statement, breaks: false),
+                _ => false
+            }).ToArray());
+
+    private static string JumpText(SyntaxNode jump, StatementSyntax statement, Func<SyntaxNode, string> tokens)
+    {
+        var guards = new List<string>();
+        SyntaxNode child = jump;
+        foreach (var ancestor in jump.Ancestors())
+        {
+            if (Guard(ancestor, child, tokens) is { } guard) guards.Add(guard);
+            if (ancestor == statement) break;
+            child = ancestor;
+        }
+        guards.Reverse();
+        string keyword = jump switch
+        {
+            ThrowExpressionSyntax => "throw",
+            YieldStatementSyntax => "yield break",
+            _ => jump.GetFirstToken().Text
+        };
+        return string.Join(" > ", guards.Append(keyword));
     }
 
     private static bool Enclosed(SyntaxNode jump, SyntaxNode statement, bool breaks) => jump.Ancestors().TakeWhile(node => node != statement)
@@ -138,8 +242,9 @@ internal static class CheckAssertionGuards
                 if (index >= 0) pool.RemoveAt(index);
                 else unmatched.Add(row);
             }
-            foreach (var (row, (_, signature)) in unmatched.Zip(pool))
+            foreach (var (row, (after, signature)) in unmatched.Zip(pool))
             {
+                if (AddsDispatchArmsOnly(row.Before, after, renames)) continue;
                 findings.Add(new(path, "assertion-guarded",
                     member + ":" + CheckLoosening.Hash(row.Text) + ":" + row.Occurrence + ":" + CheckLoosening.Hash(row.Plain) + "->" +
                     CheckLoosening.Hash(signature),

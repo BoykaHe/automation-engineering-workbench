@@ -189,6 +189,51 @@ public sealed class CheckLooseningGuardTests
         Has(repository.Findings(basis), Theory, "assertion-guarded", "Demo.Tests.KindTests/Kind_is_checked( string kind ):");
     }
 
+    // A new dispatch arm for a literal the method did not test before (or the else branch of such a test around the assertion)
+    // cannot skip the assertion for an input handled before; an inequality, a literal already present, a non-constant
+    // comparison, a disjunction or a jump in the else branch can.
+    [Theory]
+    [InlineData("if (request == \"new\") { Log(\"new\"); return; }", false)]
+    [InlineData("if (request == \"new\") { if (other.Length > 0) return; Log(\"new\"); }", false)]
+    [InlineData("if (request == \"new\") { } else", false)]
+    [InlineData("if (request != \"new\")", true)]
+    [InlineData("if (request == \"old\") { } else", true)]
+    [InlineData("if (request.Length > 0 && request == \"new\") return;", false)]
+    [InlineData("if (request is \"new\") throw new System.InvalidOperationException(\"new\");", false)]
+    [InlineData("switch (request) { case \"new\": return; case \"newer\": Log(\"x\"); return; }", false)]
+    [InlineData("if (request != \"new\") return;", true)]
+    [InlineData("if (request == \"old\") return;", true)]
+    [InlineData("if (request == other) return;", true)]
+    [InlineData("if (request == \"new\" || request.Length > 9) return;", true)]
+    [InlineData("if (request == \"new\") Log(\"new\"); else return;", true)]
+    public void An_added_dispatch_arm_for_a_new_literal_is_not_a_guard_change(string arm, bool guarded)
+    {
+        using var repository = new Repository();
+        repository.Write(Theory, """
+            using Xunit;
+
+            namespace Demo.Tests;
+
+            public sealed class DispatchTests
+            {
+                [Theory, InlineData("old", "x")]
+                public void Request_is_answered(string request, string other)
+                {
+                    if (request == "old") { Log("old"); return; }
+                    Assert.Equal("answer", Answer(request + other));
+                }
+
+                private static void Log(string text) { }
+
+                private static string Answer(string request) => "answer";
+            }
+            """);
+        string basis = repository.Commit("Base");
+        repository.Edit(Theory, "        Assert.Equal(\"answer\"", "        " + arm + "\n        Assert.Equal(\"answer\"");
+        var findings = Kind(repository.Findings(basis), "assertion-guarded");
+        Assert.Equal(guarded, findings.Any(row => row.Identifier.StartsWith("Demo.Tests.DispatchTests/Request_is_answered(", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void A_changed_default_value_of_a_helper_parameter_changes_the_helper()
     {
