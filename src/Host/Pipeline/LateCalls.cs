@@ -36,6 +36,7 @@ public sealed class LateCalls
     public static void Detach(JsonObject running) => Current.Value?.Detach(running);
     internal static void UseCredentialMatcher(Matcher matcher) => Current.Value?.SetMatcher(matcher);
     public static void IdentifyWrite(string digest) { if (Current.Value is { } call) call.Digest ??= digest; }
+    internal static void ObserveWriteDispatch(string id, string? tool) => Current.Value?.WriteDispatched(id, tool);
     public static void ObserveUnsettled(string id)
     {
         if (Current.Value is { } call)
@@ -180,6 +181,7 @@ public sealed class LateCalls
             }
             if (entry.Summary == null)
             {
+                if (entry.Result != null) return Copy(entry.Result);
                 var snapshot = (JsonObject)entry.Running.DeepClone();
                 return InProgress(release, (string)snapshot["tool"]!, DescribeSnapshot(snapshot, entry.Matcher));
             }
@@ -342,6 +344,14 @@ public sealed class LateCalls
                 if (entry != null) entry.Matcher = value;
             }
         }
+        private PendingPost? post;
+        internal CallToolResult? DisconnectedResult { get; private set; }
+        internal IAsyncDisposable WatchPost(UnsettledCalls? unsettled, Func<UnsettledCall, CallToolResult> unknown, CancellationToken aborted)
+            => post = new PendingPost(this, unsettled, unknown, aborted);
+        internal void WriteDispatched(string requestId, string? name)
+        {
+            if (post != null && Digest != null) post.Dispatch(requestId, name ?? tool, Digest);
+        }
         internal string? Digest;
         internal string? RetrievedId;
         internal volatile HashSet<string>? UnsettledIds;
@@ -359,7 +369,8 @@ public sealed class LateCalls
             Current.Value = this;
             return new Scope(() => Current.Value = previous);
         }
-        internal void Detach(JsonObject running)
+        internal void Detach(JsonObject running) => Detach(running, null, null, null);
+        private void Detach(JsonObject running, CallToolResult? disconnected, UnsettledCalls? unsettled, UnsettledCall? write)
         {
             if (Interlocked.Exchange(ref isDetached, 1) != 0) return;
             registration.Dispose();
@@ -367,13 +378,63 @@ public sealed class LateCalls
             {
                 matcher?.ForgetPlaintext();
                 if (matcher != null) running = matcher.Scrub(running)!.AsObject();
-                entry = new Entry(running, Digest) { Matcher = matcher };
+                DisconnectedResult = disconnected;
+                entry = new Entry(running, Digest) { Matcher = matcher, Result = disconnected };
+                if (write != null) unsettled?.RecordPending(write);
                 entry.Ids.Add(id);
                 owner.Index(entry);
                 owner.running = entry;
                 if (Digest != null) owner.unreadWrites[Digest] = (string)running["requestId"]!;
             }
             detached.TrySetResult((JsonObject)running.DeepClone());
+        }
+        // Only the channel can confirm dispatch. An abort may race its last cancellation check, so either signal can arrive first.
+        private sealed class PendingPost : IAsyncDisposable
+        {
+            private readonly object gate = new();
+            private readonly TaskCompletionSource<UnsettledCall?> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly CancellationTokenRegistration registration;
+            private readonly Task published;
+            private bool disconnected;
+            private UnsettledCall? write;
+
+            internal PendingPost(Invocation call, UnsettledCalls? unsettled, Func<UnsettledCall, CallToolResult> unknown, CancellationToken aborted)
+            {
+                published = Publish();
+                registration = aborted.Register(() => {
+                    lock (gate)
+                    {
+                        if (ended.Task.IsCompleted || call.Detached) return;
+                        disconnected = true;
+                        if (write != null) { ended.TrySetResult(write); return; }
+                    }
+                    call.cancellation.Cancel();
+                });
+                async Task Publish()
+                {
+                    if (await ended.Task.ConfigureAwait(false) is not { } sent) return;
+                    call.Detach(new JsonObject { ["requestId"] = sent.RequestId, ["tool"] = sent.Tool, ["sinceUtc"] = sent.Utc.ToString("O") },
+                        unknown(sent), unsettled, sent);
+                }
+            }
+
+            // Called under the channel lock. Only signal here, never run the detach or cancellation callbacks inline.
+            internal void Dispatch(string id, string tool, string digest)
+            {
+                lock (gate)
+                {
+                    if (write != null || ended.Task.IsCompleted) return;
+                    write = new UnsettledCall(id, tool, digest, DateTimeOffset.UtcNow);
+                    if (disconnected) ended.TrySetResult(write);
+                }
+            }
+            public async ValueTask DisposeAsync()
+            {
+                lock (gate) ended.TrySetResult(null);
+                await registration.DisposeAsync().ConfigureAwait(false);
+                // A fast reply must not overtake an already signalled disconnect and lose its unread write guard.
+                await published.ConfigureAwait(false);
+            }
         }
         private (string Id, byte[] Result)? PrepareOrdinary(CallToolResult result)
         {

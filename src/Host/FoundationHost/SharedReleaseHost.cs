@@ -294,6 +294,7 @@ internal static class SharedReleaseHost
         builder.Logging.AddProvider(logger);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.WebHost.UseSetting("urls", options.HttpPrefix);
+        builder.Services.AddHttpContextAccessor();
         var mcp = builder.Services.AddMcpServer(o => o.ServerInstructions = ReleaseCatalogData.Releases[options.ReleaseKey].Instructions)
             .WithToolErrors()
             .WithHttpTransport(o => {
@@ -311,6 +312,12 @@ internal static class SharedReleaseHost
                     server.Capabilities ??= new ServerCapabilities();
                     server.Capabilities.Tools ??= new ToolsCapability();
                     server.ToolCollection = tools;
+                    // Stateful transport restores each POST's execution context. Never keep the initialize request in the session.
+                    var requests = context.RequestServices.GetRequiredService<IHttpContextAccessor>();
+                    server.Filters.Request.CallToolFilters.Add(next => (request, cancellation) => {
+                        if (requests.HttpContext is { } post) request.Items[HostSession.PostAbortKey] = post.RequestAborted;
+                        return next(request, cancellation);
+                    });
                     server.Handlers.CallToolHandler = new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession);
                     var http = new HttpSession(session, hostSession, operatorEndpoint, token);
                     server.Filters.Message.IncomingFilters.Add(http.Receive);

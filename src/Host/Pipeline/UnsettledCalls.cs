@@ -13,6 +13,7 @@ namespace TiaMcp.FoundationHost;
 public sealed record UnsettledCall(string RequestId, string Tool, string? Digest, DateTimeOffset Utc, bool FromPreviousOwner = false,
     SettlementTarget? Target = null)
 {
+    internal bool PendingReply { get; init; }
     internal long? OriginalElapsedMs { get; init; }
     internal long? OnlineSequence { get; init; }
     internal (int? Id, string? StartUtc) Process { get; init; }
@@ -46,12 +47,20 @@ public sealed class UnsettledCalls
         lock (gate) return calls.FirstOrDefault(call => call.RequestId == requestId && !IsSuperseded(call));
     }
 
+    // A disconnected response is provisional. The final worker reply can settle it or supply the actual read-back target.
+    internal void RecordPending(UnsettledCall write)
+    {
+        lock (gate)
+            if (!settled.ContainsKey(write.RequestId) && ids.Add(write.RequestId))
+                calls.Add(write with { Process = process, PendingReply = true });
+    }
+
     public void Record(string requestId, string tool, string? digest, DateTimeOffset utc, JsonObject? arguments = null, JsonNode? result = null)
     {
         lock (gate)
         {
             if (settled.ContainsKey(requestId)) return;
-            if (ids.Add(requestId))
+            if (ids.Add(requestId) || calls.RemoveAll(call => call.PendingReply && call.RequestId == requestId) != 0)
             {
                 var target = arguments == null ? null : UnknownSettlement.Capture(tool, arguments, result);
                 calls.Add(new UnsettledCall(requestId, tool, digest, utc.ToUniversalTime(), Target: target) {

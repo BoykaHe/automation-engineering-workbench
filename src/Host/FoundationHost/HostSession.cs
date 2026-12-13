@@ -28,6 +28,7 @@ internal interface IHostSession : IDisposable
 
 internal sealed class HostSession : IHostSession
 {
+    internal const string PostAbortKey = "TiaMcp.FoundationHost.RequestAborted";
     private readonly object sync = new();
     private readonly Func<JsonObject> workerState;
     private readonly Action dispose;
@@ -269,7 +270,7 @@ internal sealed class HostSession : IHostSession
         if (await Task.WhenAny(core, call.Detachment).ConfigureAwait(false) == core && !call.Detached)
             return await core.ConfigureAwait(false);
         var running = await call.Detachment.ConfigureAwait(false);
-        return FoundationV4Result.InProgress(release, inner.ProtocolTool.Name, running);
+        return call.DisconnectedResult ?? FoundationV4Result.InProgress(release, inner.ProtocolTool.Name, running);
     }
     private async Task<CallToolResult> InvokeOwned(McpServerTool inner, RequestContext<CallToolRequestParams> request,
         bool workbench, LateCalls.Invocation call)
@@ -279,7 +280,7 @@ internal sealed class HostSession : IHostSession
         {
             try
             {
-                var result = HostSessionCall.Stamp(await InvokeCore(inner, request, workbench, call.Token).ConfigureAwait(false));
+                var result = HostSessionCall.Stamp(await InvokeCore(inner, request, workbench, call).ConfigureAwait(false));
                 call.Complete(result, unsettled);
                 return result;
             }
@@ -305,7 +306,7 @@ internal sealed class HostSession : IHostSession
         }
     }
     private async ValueTask<CallToolResult> InvokeCore(McpServerTool inner, RequestContext<CallToolRequestParams> request,
-        bool workbench, CancellationToken token)
+        bool workbench, LateCalls.Invocation call)
     {
         if (!workbench) BindAi(request.Server);
         string id = Guid.NewGuid().ToString("N"), actor = workbench ? ActorScope.Workbench : ActorScope.Mcp;
@@ -316,7 +317,13 @@ internal sealed class HostSession : IHostSession
             ["sinceUtc"] = clock.GetUtcNow().ToString("O") };
         var elapsed = Stopwatch.StartNew();
         CallToolResult? result = null;
-        try { return result = await inner.InvokeAsync(request, token).ConfigureAwait(false); }
+        try
+        {
+            await using var post = !workbench && request.Items.TryGetValue(PostAbortKey, out var value)
+                && value is CancellationToken { CanBeCanceled: true } aborted
+                ? call.WatchPost(unsettled, write => FoundationV4Result.LateFailure(release, write.Tool, write.RequestId), aborted) : null;
+            return result = await inner.InvokeAsync(request, call.Token).ConfigureAwait(false);
+        }
         finally
         {
             lock (sync)

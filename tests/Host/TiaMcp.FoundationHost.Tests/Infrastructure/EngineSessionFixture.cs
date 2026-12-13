@@ -162,6 +162,7 @@ internal static class EngineSessionFixture
                     ["Attributes"] = new JsonArray(new JsonObject { ["Name"] = "Path", ["Value"] = "C:/fixture.ap" + release }) }).ToJsonString());
             if (request.Method == "adapter.SaveProject")
             {
+                if ((bool?)input["dryRun"] == false && leaseRoot != null && File.Exists(Path.Combine(leaseRoot, "block-save"))) Hang();
                 if (attached == null)
                     return ChannelResponse.Error(new ChannelFailureException("Attach to an explicitly selected TIA process first.",
                         -32603, ChannelOutcome.RejectedBeforeNative,
