@@ -69,6 +69,7 @@
 | [0055](0055-workbench-credential-references.md) | 工作台凭据引用：密码只在工作台输入，不经过 AI | 已采纳 | 2026-12-02 | — |
 | [0056](0056-architecture-blueprint-refactor.md) | 全仓架构蓝图重构：内部换骨，外部不断连 | 已采纳 | 2026-12-05 | — |
 | [0057](0057-workbench-libraries-page-and-pick-list.md) | 工作台组件库页（Ctrl+8，只供人导航）与跨进程库块待用清单 | 已采纳 | 2026-12-08 | — |
+| [0058](0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) | 升级官方 MCP C# SDK 2.4 与 MCP 2026-07-28，兼容旧客户端，HTTP 会话显式有状态（部分取代 ADR 0056 第 2 条的协议修订冻结） | 已采纳 | 2026-12-12 | — |
 
 ## 待补写的决定
 
