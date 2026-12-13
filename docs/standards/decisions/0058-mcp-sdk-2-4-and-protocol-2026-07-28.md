@@ -168,3 +168,21 @@ ADR 0056 第 2 条除协议修订以外全部保持：
 - MCP 规范 2026-07-28：[变更说明](https://modelcontextprotocol.io/specification/2026-07-28/changelog)、[版本协商](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)、[Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)；2025-11-25 [变更说明](https://modelcontextprotocol.io/specification/2025-11-25/changelog)。
 - 官方 C# SDK：[发布记录](https://github.com/modelcontextprotocol/csharp-sdk/releases)、[2.0 发布公告](https://devblogs.microsoft.com/dotnet/announcing-v20-of-the-official-mcp-csharp-sdk/)、[无状态与会话](https://csharp.sdk.modelcontextprotocol.io/v2/concepts/stateless/stateless.html)、[`HttpServerSessionMode`](https://csharp.sdk.modelcontextprotocol.io/v2/api/ModelContextProtocol.AspNetCore.HttpServerSessionMode.html)、[版本策略](https://csharp.sdk.modelcontextprotocol.io/v1/versioning.html)、[NuGet 包](https://www.nuget.org/packages/ModelContextProtocol.Core)。
 - 工程规范 v2.0 草稿 [`mcp/01-protocol.md`](https://github.com/asckye/engineering-standards/blob/v2.0/mcp/01-protocol.md)（PRO-03、PRO-08、PRO-09、PRO-13）。
+
+## 2026-12-12 7A-0 复核与维护者确认
+
+7A-0 用锁定的 2.4.0 包（`2.4.0+4cbf42ef1`）与现行 0.3.0-preview.4 逐项实测。上文决定不变，以下按实测更正或补充：
+
+- **断开即取消（第 5 节）：** 有状态模式下，SDK 不会因旧时代 POST 的响应流被关闭而取消工具调用；只有 2026-07-28 的请求在断开时被取消。宿主须自行把每个 POST 的请求中止信号接到对应调用的取消上（7B-2）。`notifications/cancelled` 照常生效。
+- **错误语义（第 7 节）：** SDK 2.x 改变了工具内异常的映射，方向因工具类型而异：子类工具中未带错误码的异常由 JSON-RPC -32603 错误变为 `isError` 结果；`McpServerTool.Create` 生成的声明式工具中带错误码的异常由 `isError` 结果变为 JSON-RPC 错误。维护者确认保持今天的线格式：在 SDK 边界统一映射，使两类工具对旧客户端的错误回应与升级前相同；7A-1 的线格式特征测试覆盖两类工具。
+- **被拒绝的 `initialize`（第 4 节）：** SDK 在拒绝 `initialize` 时仍会建立会话并运行会话回调。宿主不得因此启动 worker，7B-1 加测试并处理。
+- **新协议请求的应答（验证方式第 3 条）：** 有状态 HTTP 上，只有带 `MCP-Protocol-Version: 2026-07-28` 请求头的请求得到 400 与 -32022；不带该头时得到 400 与 -32000。
+- **实验与过时诊断（第 10 节）：** 现有接线只触发 `RunSessionHandler` 上的 MCPEXP002；设置 `SessionMode = Stateful` 不触发 MCP9006，只有 `IdleTimeout` 等仅限有状态的选项才会触发，本项目未使用。“有状态模式标为过时”一句相应改为“仅限有状态的选项标为过时”。
+- **依赖：** `Microsoft.Bcl.Memory` 必须升到 10.0.14 或更高（现行 9.0.14 还原失败），`Microsoft.Extensions.AI.Abstractions` 随 SDK 升到 10.11.0；非 Web 工程新增 `Microsoft.Extensions.Caching.Abstractions` 程序集，按 10.0.16 系列固定版本并列入交付清单。
+- **其余确认：** 旧修订握手原样回应；会话回调每个会话只运行一次；stdio 同时服务新旧两个时代，每个连接按首条消息锁定时代；项目自有的 stdio 分帧传输无需修改；stdio 上旧客户端的进度与取消通知与升级前逐字节相同；管道客户端可锁定 2025-06-18 且照常收到推送；`HttpClientTransport` 按两个时代正确携带请求头。
+
+维护者 2026-12-12 确认以下三项旧客户端可见差异：
+
+1. 接受：客户端请求 2025-11-25 时原样回应 2025-11-25（升级前回 2025-06-18）；`initialize` 请求未知修订时返回 -32022 错误（升级前降级回 2025-06-18）。这是规范要求的行为，正常客户端只请求自己支持的修订。
+2. 接受：`tools/list` 由散列顺序改为注册顺序。契约基线与工具清单用正式工具重新生成，差异写入合并记录。
+3. 保持：工具报错的线格式不变，做法见上文“错误语义”。
