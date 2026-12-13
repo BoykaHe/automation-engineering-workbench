@@ -1,6 +1,6 @@
 # 路线图与待办（v4.4.5 已发布，4.5 开发中）
 
-状态：现行 · 最后核对：2026-12-13，master `a09ff261a`；v4.4.5 是最新发布（2026-12-12，`a41ab89fb`）；当前独占执行架构阶段 7，随 4.5 发布，阶段 7 收官后恢复 4.5 其余功能。
+状态：现行 · 最后核对：2026-12-13，master `8f70ddac4`；v4.4.5 是最新发布（2026-12-12，`a41ab89fb`）；阶段 7 实现已合入，收官验收中，随 4.5 发布。通过后恢复 4.5 冻结范围内的其余功能。
 
 本页是开发计划：按版本记录范围、任务状态、放行门槛和待维护者决定，取代已归档的[路线图](../archive/development/roadmap.md)和[重构计划](../archive/development/refactor-plan.md)（阶段 0–8 的 P0–P8 任务表、历史目标和风险留在那里）。
 
@@ -658,8 +658,27 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | ARCH-TAIL-1k | 适配器根对象收口（2026-12-12 评分核对补登）：`AdapterRoot` 散在 `AdapterRoot.*.cs` 之外的分部文件（`PortalSessionGuards.cs`、`PlcSecondaryProjects.cs`、`WorkerFamilyCallbacks.cs`、`Session/WorkerSessionCallbacks.cs` 等 13 个文件 1506 行）按职责并入或改名，`EngineDomainSplitSources` 的句柄白名单复核并扩展扫描到 `src/Openness/PlcWorker`；`ChannelProfile { Foundation, Studio, Engine }` 先核对线格式与 JSON 使用，不上线时改名 | 阶段 6 收尾 | 完成（2026-12-12，`21e74c77d`：13 个分部文件统一为 `AdapterRoot.*.cs`，句柄白名单复核并扩展到 PlcWorker，`ChannelProfile` 改为 Worker/Workbench/Engine） |
 | ARCH-TAIL-2 | 工程细节与可空覆盖（维护者 2026-12-08，视余力，不抢功能批）：`TiaMcp.PluginLauncher.csproj` 的 `Nullable` 从 `annotations` 升为 `enable`；梳理 `TiaMcp.ToolPipeline` 与 `src/Host/`（216 个文件，无独立工程）的目录对应；按需续拆偏胖文件 `Strings.cs`（沿用 `Strings.<页面>.cs` 模式）、`WorkbenchControl.cs`、`WorkbenchShell.cs`、`ConfigurationView.xaml.cs`、`EngineeringViewModel.cs`、`GenerationExecutionTools.cs`、`OfflineHelpIndex.cs`（约 590–875 行），门禁阈值与外部契约不变 | 阶段 5/6 | 完成（2026-12-12；PluginLauncher 可空检查与 6 个偏胖文件拆分已合并 `d9c301b70`；`Strings.cs` 需改为属性才能拆，转 4.6 候选；ToolPipeline 工程移到 `src/Host/`、源码并入 `src/Host/Pipeline` 已合并 `21e74c77d`） |
 | ARCH-7A | 阶段 7（维护者 2026-12-05 追加批准）：官方 MCP C# SDK（`ModelContextProtocol`、`.Core`、`.AspNetCore`）从 0.3.0-preview.4 升到 2.4.0（MCP 协议 2025-06-18 → 2026-07-28），在宿主管线集中适配注册、结果和进度通知，V4 信封和八版输入输出 schema 语义不退化；取代 MCP-SDK 一项 | 阶段 6 验收后独占；开工前先写新 ADR，取代 ADR 0056 第 2 条对协议版本的冻结 | 已合并 `a09ff261a`。按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 完成 7A-0 至 7A-4，SDK 2.4.0、八版契约零差异、50 项线格式测试与主机门禁通过 |
-| ARCH-7B | 阶段 7：HTTP 传输适配 2026-07-28 的无状态默认模型，显式保持有状态会话并与 2025-06-18 客户端向后兼容，会话始终路由到所属 worker，无状态重发不丢绑定、不重放未知写入；保留私网字面量绑定与 Host/Origin 防护（核销 PRO-03、PRO-08、PRO-13） | 同上 | 进行中（维护者 2026-12-12 批准 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 并选定 D1–D7：HTTP `Stateful`、SDK 2.4.0、stdio 同时服务新旧时代、保持 `InvalidParams`、管道锁定 2025-06-18、局部 `#pragma`；阶段 7 立即独占执行并随 4.5 发布，取代 2026-12-11“随 4.6”的安排，收官后再恢复 4.5 其余功能，独占期间不开改动 `src/Host` 的分支；子批 7A-0 起） |
-| ARCH-7C | 阶段 7：stdio-HTTP 中继和工作台 Operator 管道上的 MCP 客户端同步升级；传输检查覆盖新旧协议协商与会话隔离，八版 STDIO/HTTP 传输门禁和完整 `prepare` 验收 | 同上 | 进行中（维护者 2026-12-12 批准 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 并选定 D1–D7：HTTP `Stateful`、SDK 2.4.0、stdio 同时服务新旧时代、保持 `InvalidParams`、管道锁定 2025-06-18、局部 `#pragma`；阶段 7 立即独占执行并随 4.5 发布，取代 2026-12-11“随 4.6”的安排，收官后再恢复 4.5 其余功能，独占期间不开改动 `src/Host` 的分支；子批 7A-0 起） |
+| ARCH-7B | HTTP 显式保持有状态会话，隔离 worker，断开后防止重放。保留私网字面量绑定、Host 与 Origin 防护。stdio 同时支持新旧协议 | 按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 执行 | 已合并。核销 PRO-03、PRO-13。PRO-08 按适用范围核销，显式绑定句柄仍为 4.7 候选 |
+| ARCH-7C | stdio-HTTP 中继、工作台 Operator 管道、诊断客户端及八版传输检查 | 7C-1、7C-2 可与 7B-2 并行。7C-3 在 7B-3 后执行 | 已合并，阶段验收待通过，见下表 |
+
+### 阶段 7 子批与验收
+
+维护者于 2026-12-12 选定 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 的 D1–D7，阶段 7 随 4.5 发布。7A-2 至 7C-3 的各实现批均已通过主机 `merge-check`，7A-2 和 7A-3 合并验证。详见[开发进度](progress.md)。
+
+| 子批 | 工作与验收结果 | 提交 |
+|---|---|---|
+| 7A-0 | 复核锁定的 SDK 2.4.0，登记握手、列表及依赖差异 | `868906b31` |
+| 7A-1 | 升级前采集 V17、V20、V21 共 50 项线格式测试 | `dd05340e9` |
+| 7A-2 | 升级三个 SDK 包和宿主管线，保留工具异常映射及 V4 信封 | `89e2f70f4` |
+| 7A-3 | 迁移测试并核对 51 个工程的断言计数，拆分验证解析对象身份和跨 SDK 分派，补充共享路径检查 | `705986cb3`、`647222c4b`、`ebe59ec56` |
+| 7A-4 | 八版契约逐字节一致，三个生成器无差异。核对工具清单、30 份获批线格式差异及传递依赖 | `a09ff261a` |
+| 7B-1 | 只有成功握手才绑定 HTTP 会话。同会话复用 worker，不同会话隔离 | `8fb0f437a` |
+| 7B-2 | 真实 HTTP 断流分别覆盖派发前取消、派发后未知结果与同摘要写入的重放保护 | `07bce1456` |
+| 7B-3 | 2026-07-28 stdio 发现、元数据、结果字段和旧握手回落，线格式测试共 54 项 | `14729d4ee` |
+| 7C-1 | 中继保留 HTTP 400 与 -32022，按请求号类型取消，对旧客户端保留回落路径 | `4cc38cbc2` |
+| 7C-2 | 实测工作台管道的 2025-06-18 握手、状态推送与取消 | `0314fc9d5` |
+| 7C-3 | 诊断客户端及五个修订的传输检查，包含进程、会话和 worker 隔离。同步设计规范与验证手册 | `8f70ddac4` |
+| 7-close | 八版传输已通过。`merge-check -All` 因 tool-pipeline 分片共享测试审批配置而阻塞，待通过后执行完整 `prepare -Version 4.4.5 -NoDraftUpload`，核对交付清单与旧更新器升级路径 | `8f70ddac4` |
 
 ## 调查提议（2026-11-04 已排期）
 
