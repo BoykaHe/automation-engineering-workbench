@@ -309,7 +309,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error retrieving cross references: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error retrieving cross references: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 
@@ -439,7 +440,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error repairing/reimporting block '{importPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error repairing/reimporting block '{importPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -464,7 +466,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var block = new PlcArtifactPortSession(_service, "DescribePlcBlockLogic").ExportBlock(softwarePath, blockPath, tempDir);
                 if (block == null)
                 {
-                    throw new McpException($"Could not export '{blockPath}' from '{softwarePath}' for analysis. "
+                    throw new McpProtocolException($"Could not export '{blockPath}' from '{softwarePath}' for analysis. "
                         + "If IsConsistent=false, compile first. Go offline and verify the path with GetSoftwareTree.",
                             McpErrorCode.InternalError);
                 }
@@ -473,7 +475,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
                 if (xmlFile == null)
                 {
-                    throw new McpException($"Export of '{blockPath}' produced no XML to analyze.", McpErrorCode.InternalError);
+                    throw new McpProtocolException($"Export of '{blockPath}' produced no XML to analyze.", McpErrorCode.InternalError);
                 }
 
                 var xml = File.ReadAllText(xmlFile.FullName);
@@ -505,7 +507,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex)
             {
-                throw new McpException($"DescribePlcBlockLogic failed for '{blockPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"DescribePlcBlockLogic failed for '{blockPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
             finally
             {
@@ -591,7 +594,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (Exception ex) when (ex is not NotSupportedException && ex is not McpException && ex is not TiaMcp.Adapters.Contracts
                     .AdapterPreconditionException)
             {
-                throw new McpException($"Unexpected error importing PLC tag tables from '{dir}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error importing PLC tag tables from '{dir}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -645,7 +648,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException && ex is not TiaMcp.Adapters.Contracts.AdapterPreconditionException)
             {
-                throw new McpException($"Unexpected error seeding project from reference: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error seeding project from reference: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
     }

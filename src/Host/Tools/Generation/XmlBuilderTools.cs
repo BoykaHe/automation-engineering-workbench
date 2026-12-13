@@ -44,7 +44,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error building Classic HMI screen XML offline: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error building Classic HMI screen XML offline: {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -77,7 +78,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid PLC UDT builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid PLC UDT builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -102,7 +103,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid PLC tag table builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid PLC tag table builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -135,7 +136,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid PLC GlobalDB builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid PLC GlobalDB builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -164,7 +165,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid StructuredText builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid StructuredText builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -192,7 +193,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid FlgNet call builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid FlgNet call builder input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -216,7 +217,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid PLC FC composer input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid PLC FC composer input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -240,7 +241,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid PLC FB composer input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid PLC FB composer input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 
@@ -278,7 +279,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Invalid PLC LAD FC composer input: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Invalid PLC LAD FC composer input: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
     }

@@ -10,6 +10,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Shared;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -108,6 +109,7 @@ internal static class CompatibilityTools
             inputSchema = new InputSchema(tool.InputSchema);
         }
         public override Tool ProtocolTool => tool;
+        public override IReadOnlyList<object> Metadata => [];
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                 default)
         {
@@ -127,24 +129,24 @@ internal static class CompatibilityTools
             using var approval = GenerationStepApproval.EnterForwardedTool(tool.Name, JsonSerializer.SerializeToNode(arguments)!.AsObject(),
                 target.ProtocolTool.Name, JsonSerializer.SerializeToNode(adapted)!.AsObject());
             var original = request.Params;
-            request.Params = new CallToolRequestParams { Name = target.ProtocolTool.Name, Arguments = adapted, ProgressToken = original?.ProgressToken };
+            request.Params = new CallToolRequestParams { Name = target.ProtocolTool.Name, Arguments = adapted, Meta = SdkRequests.ProgressMeta(original) };
             CallToolResult result;
             try { result = await target.InvokeAsync(request, cancellationToken); }
-            finally { request.Params = original; }
+            finally { request.Params = original!; }
             return tool.Name is "CreateDevice" or "CreateHardwareCatalogDevice" ? ProjectDeviceCatalogResult(result, arguments.ContainsKey("family")) : result;
         }
 
         // The alias audit records the same parameter names that the caller receives.
         private CallToolResult ProjectDeviceCatalogResult(CallToolResult result, bool suppliedFamily)
         {
-            if (result.StructuredContent is not JsonObject body || (string?)body["meta"]?["tool"] != "CreateHardwareDevice") return result;
+            if (result.Structured() is not JsonObject body || (string?)body["meta"]?["tool"] != "CreateHardwareDevice") return result;
             var projected = body.DeepClone().AsObject();
             projected["meta"]!["tool"] = tool.Name;
             if (!suppliedFamily && projected["data"] is JsonObject data) data.Remove("family");
             if ((string?)projected["error"]?["code"] == "INVALID_ARGUMENT" && projected["error"]?["details"]?["parameters"] is JsonArray { Count: 2 } fields
                 && (string?)fields[0] == "/preferredMlfb" && (string?)fields[1] == "/preferredVersion")
                 ProjectCatalogRefusal(projected["error"]!, tool.Name == "CreateHardwareCatalogDevice");
-            return new CallToolResult { IsError = result.IsError, StructuredContent = projected, Meta = result.Meta,
+            return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(projected), Meta = result.Meta,
                 Content = new[] { new TextContentBlock { Text = projected.ToJsonString() } } };
         }
 
@@ -195,6 +197,7 @@ internal static class CompatibilityTools
             inputSchema = new InputSchema(tool.InputSchema);
         }
         public override Tool ProtocolTool => tool;
+        public override IReadOnlyList<object> Metadata => [];
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                 default)
         {
@@ -314,11 +317,12 @@ internal static class CompatibilityTools
                         return Reject(new Error("The reviewed action or project binding changed. Preview again.", new PlanStaleDetails(reviewed, "action")));
                 }
                 var result = await Invoke(destination, adapted);
-                if (dry && result.StructuredContent is JsonObject body && (bool?)body["ok"] == true && body["data"] is JsonObject data)
+                if (dry && result.Structured() is JsonObject body && (bool?)body["ok"] == true && body["data"] is JsonObject data)
                 {
                     if (!JsonNode.DeepEquals(binding, identity?.Invoke()))
                         return Reject(new Error("The project binding changed during preview.", new PlanStaleDetails(null, "binding")));
                     data["planHash"] = hash; data["targetIdentity"] = binding?.DeepClone(); data["projectFile"] = project;
+                    result.SetStructured(body);
                     result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
                 }
                 return result;
@@ -328,9 +332,9 @@ internal static class CompatibilityTools
             async ValueTask<CallToolResult> Invoke(McpServerTool destination, Dictionary<string, JsonElement> values)
             {
                 var saved = request.Params;
-                request.Params = new CallToolRequestParams { Name = destination.ProtocolTool.Name, Arguments = values, ProgressToken = saved?.ProgressToken };
+                request.Params = new CallToolRequestParams { Name = destination.ProtocolTool.Name, Arguments = values, Meta = SdkRequests.ProgressMeta(saved) };
                 try { return await destination.InvokeAsync(request, cancellationToken); }
-                finally { request.Params = saved; }
+                finally { request.Params = saved!; }
             }
         }
     }

@@ -18,7 +18,7 @@ internal static class StdioHttpRelay
         using var ownedClient = client == null ? CreateClient() : null;
         client ??= ownedClient!;
         // Keep transport logging disabled: HTTP failures must never echo headers or response bodies.
-        await using var connector = new SseClientTransport(new SseClientTransportOptions {
+        await using var connector = new HttpClientTransport(new HttpClientTransportOptions {
             Endpoint = endpoint, TransportMode = HttpTransportMode.StreamableHttp, Name = "remote-relay"
         }, client, NullLoggerFactory.Instance, ownsHttpClient: false);
         await using var transport = await connector.ConnectAsync(token);
@@ -70,10 +70,14 @@ internal static class StdioHttpRelay
 
     private static async Task Receive(ITransport transport, TextWriter output, CancellationToken token)
     {
-        await foreach (var message in transport.MessageReader.ReadAllAsync(token))
+        try
         {
-            await output.WriteLineAsync(JsonSerializer.Serialize(message, ModelContextProtocol.McpJsonUtilities.DefaultOptions));
-            await output.FlushAsync(token);
+            await foreach (var message in transport.MessageReader.ReadAllAsync(token))
+            {
+                await output.WriteLineAsync(JsonSerializer.Serialize(message, ModelContextProtocol.McpJsonUtilities.DefaultOptions));
+                await output.FlushAsync(token);
+            }
         }
+        catch (ClientTransportClosedException) /* swallow(teardown): the current SDK faults the reader on close where 0.3 completed it; Run reports the close */ { }
     }
 }

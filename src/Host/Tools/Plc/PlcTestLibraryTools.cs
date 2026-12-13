@@ -11,6 +11,7 @@ using TiaMcp.Core.Protocol.Audit;
 using TiaMcp.Core.Protocol.Locations;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -66,13 +67,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     started = true;
                     return Run(entries, expectedPlanHash, expectedProjectFile, ids, tags);
                 }, expectedPlanHash, expectedProjectFile, writing);
-                if (result.StructuredContent?["data"] is JsonObject data)
+                if (result.Structured() is { } body && body["data"] is JsonObject data)
                 {
                     data["dryRun"] = dryRun;
-                    if (dryRun && (bool?)result.StructuredContent["ok"] == true)
+                    if (dryRun && (bool?)body["ok"] == true)
                         data["plan"] = new JsonObject { ["cases"] = orderedPlan, ["skippedFiles"] = skippedFiles };
                     if (!dryRun) data.Remove("readOnlyInvocation");
-                    result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(result.StructuredContent) } };
+                    result.SetStructured(body);
+                    result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
                 }
                 return result;
             }

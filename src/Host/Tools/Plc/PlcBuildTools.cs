@@ -194,7 +194,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (Exception ex) when (ex is not McpException && ex is not NotSupportedException && ex is not TiaMcp.Adapters.Contracts
                     .AdapterPreconditionException)
             {
-                throw new McpException($"Unexpected error running BuildAndImportPlcArtifact: {ex.Message}", ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException($"Unexpected error running BuildAndImportPlcArtifact: {ex.Message}", ex, McpErrorCode.InvalidParams);
             }
         }
 

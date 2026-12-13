@@ -14,6 +14,7 @@ using ModelContextProtocol.Protocol;
 using TiaMcp.Core.Security;
 using TiaMcp.Core.Protocol.Locations;
 using TiaMcp.Core.Protocol;
+using TiaMcp.McpSdk;
 
 namespace TiaOpenness.Gui.Services;
 
@@ -25,7 +26,7 @@ public sealed class McpSessionClient : IMcpSessionClient
     private readonly string root, dataRoot;
     private readonly Func<OperatorHost, CancellationToken, Task<Stream>> connect;
     private readonly object sync = new();
-    private IMcpClient? client;
+    private McpClient? client;
     private Stream? pipe;
     private IAsyncDisposable? notifications;
     private IOwnedOperatorHost? ownedHost;
@@ -154,9 +155,10 @@ public sealed class McpSessionClient : IMcpSessionClient
         pipe = attached.Stream; attachedHost = host; SessionKey = attached.Result.SessionKey; revision = -1;
         try
         {
-            client = await McpClientFactory.CreateAsync(new StreamClientTransport(pipe, pipe), new McpClientOptions {
+            // ADR 0058 D5: the pipe keeps protocol 2025-06-18 (initialize, no server/discover) and its session-state pushes.
+            client = await McpClient.CreateAsync(new StreamClientTransport(pipe, pipe), new McpClientOptions {
                 ClientInfo = new() { Name = "TiaOpenness Workbench", Version = ViewModels.MainViewModel.AppVersion },
-                InitializationTimeout = TimeSpan.FromSeconds(5) }, cancellationToken: token).ConfigureAwait(false);
+                ProtocolVersion = "2025-06-18", InitializationTimeout = TimeSpan.FromSeconds(5) }, cancellationToken: token).ConfigureAwait(false);
             notifications = client.RegisterNotificationHandler(OperatorProtocol.SessionStateNotification, (notification, _) =>
             { if (notification.Params is JsonObject snapshot) Merge(snapshot); return ValueTask.CompletedTask; });
             var tools = await client.ListToolsAsync(cancellationToken: token).ConfigureAwait(false);
@@ -250,7 +252,7 @@ public sealed class McpSessionClient : IMcpSessionClient
         lock (sync) call = CancellationTokenSource.CreateLinkedTokenSource(token, requests.Token);
         using var lifetime = call;
         var result = await active.CallToolAsync(tool, arguments, cancellationToken: call.Token).ConfigureAwait(false);
-        var envelope = result.StructuredContent as JsonObject;
+        var envelope = result.Structured() as JsonObject;
         if (envelope == null)
             envelope = result.Content.OfType<TextContentBlock>().Select(block => JsonNode.Parse(block.Text) as JsonObject).FirstOrDefault();
         if (envelope == null || (int?)envelope["schemaVersion"] != 4 || envelope["ok"] == null || envelope["meta"] is not JsonObject)

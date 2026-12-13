@@ -74,7 +74,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error retrieving device info from '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error retrieving device info from '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -117,7 +118,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error retrieving device item info from '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                throw new McpProtocolException($"Unexpected error retrieving device item info from '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
                         McpErrorCode.InternalError);
             }
         }
@@ -155,7 +156,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error retrieving device item tree from '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                throw new McpProtocolException($"Unexpected error retrieving device item tree from '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
                         McpErrorCode.InternalError);
             }
         }
@@ -203,7 +204,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error setting device item attribute '{attributeName}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                throw new McpProtocolException($"Unexpected error setting device item attribute '{attributeName}': {ex.Message}{McpHints.Recovery(ex)}", ex,
                         McpErrorCode.InternalError);
             }
         }
@@ -245,7 +246,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error setting CPU common settings for '{cpuPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error setting CPU common settings for '{cpuPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -306,17 +308,18 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 else
                 {
-                    throw new McpException($"Failed retrieving devices", McpErrorCode.InternalError);
+                    throw new McpProtocolException($"Failed retrieving devices", McpErrorCode.InternalError);
                 }
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error retrieving devices: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error retrieving devices: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
         [McpServerTool(Name = "CreateDevice"),
-                Description("[L2][Hardware][WRITE] [[CreateHardwareDevice|Compatibility forwarder to CreateHardwareDevice on V18–V21.|Create the specified device.]] orderNumber maps to preferredMlfb" +
+                Description("[L2][Hardware][WRITE] [[CreateHardwareDevice|Compatibility forwarder to CreateHardwareDevice on V18–V21.|Create the specified device.]] orderNumber maps to preferredMlfb"
+                        +
                 " and version to preferredVersion; both are passed unchanged. Default dryRun=true. Uses the same exact catalog " +
                 "selection, inventory, plan hash, confirm and expectedProjectFile, one create, readback, result and diagnostics. V14" +
                 " SP1–V17 retain the exact native device creation route with the same preview/hash/project contract. Native " +
@@ -363,12 +366,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed to add device '{deviceName}' ({orderNumber} {version}) [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                throw new McpProtocolException($"Failed to add device '{deviceName}' ({orderNumber} {version}) [{pex.Code}]: {pex.Message}", pex, McpErrorCode
                         .InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error adding device: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error adding device: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -431,7 +434,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error adding device: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error adding device: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -474,7 +477,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error searching installed GSD devices: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error searching installed GSD devices: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -525,11 +528,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed searching hardware catalog for '{keyword}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Failed searching hardware catalog for '{keyword}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                        .InternalError);
             }
             catch (Exception ex) when (ex is not (McpException or HardwareContract.InputFailureException or ArgumentOutOfRangeException))
             {
-                throw new McpException($"Unexpected error searching hardware catalog: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error searching hardware catalog: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 
@@ -604,7 +609,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error adding GSD device with probe: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error adding GSD device with probe: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 
@@ -669,7 +675,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error adding hardware catalog device with probe: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error adding hardware catalog device with probe: {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -720,7 +727,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"GetDeviceAttributes failed for '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"GetDeviceAttributes failed for '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
     }

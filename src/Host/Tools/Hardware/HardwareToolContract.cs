@@ -130,7 +130,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     : cause is PortalException invalid && invalid.Code == PortalErrorCode.InvalidParams
                         ? new Error(McpServer.InvalidInput("").Message,
                             McpServer.ArgumentDetails(tool, TiaMcp.Shared.HostFailurePolicy.Parameter(invalid)))
-                    : cause is global::ModelContextProtocol.McpException { ErrorCode: global::ModelContextProtocol.McpErrorCode.InvalidParams } invalidArguments
+                    : cause is global::ModelContextProtocol.McpProtocolException { ErrorCode: global::ModelContextProtocol.McpErrorCode.InvalidParams
+                    } invalidArguments
                         ? new Error(HostBehavior.SafeDiagnostic(invalidArguments.Message) ?? "The hardware arguments are invalid.",
                             new InvalidArgumentDetails("", Array.Empty<string>()))
                     : cause is NotSupportedException ? UnsupportedCapabilityDetails.ErrorFor(ReleaseKey, tool, null, HostBehavior.SafeDiagnostic(cause.Message),
@@ -347,7 +348,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 new Meta(DateTimeOffset.UtcNow, ReleaseKey, tool, Meta.Correlate(InvocationJournal.CorrelationId), outcome, execution, policy, completeness
                     ?? (outcome == Outcome.Unknown ? Completeness.Unknown : Completeness.None), paging, warnings);
             var result = McpResult.From(BehaviorCapabilities.Disclose(Envelope.Create(data, error, meta)));
-            return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
         }
     }

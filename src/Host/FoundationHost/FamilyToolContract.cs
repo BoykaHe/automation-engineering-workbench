@@ -11,6 +11,8 @@ using TiaMcpServer.ModelContextProtocol;
 using OptionalPorts = TiaMcp.Shared;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.FoundationHost;
 
@@ -688,7 +690,7 @@ internal sealed partial class FoundationTool
 
     private async ValueTask<CallToolResult> InvokeFamilyAsync(RequestContext<CallToolRequestParams> request, JsonElement? original, CancellationToken token)
     {
-        var arguments = request.Params?.Arguments ?? new Dictionary<string, JsonElement>();
+        IReadOnlyDictionary<string, JsonElement> arguments = (request.Params?.Arguments ?? new Dictionary<string, JsonElement>()).AsReadOnly();
         var inputArguments = original ?? JsonSerializer.SerializeToElement(arguments);
         using var diagnostics = NativeFailureDiagnostics.Begin(InvocationJournal.CorrelationId, inputArguments);
         using var release = HardwareContract.UseRelease(familyRelease!);
@@ -744,19 +746,19 @@ internal sealed partial class FoundationTool
             var result = invocation is Task<CallToolResult> pending ? pending.GetAwaiter().GetResult() : (CallToolResult)invocation;
             // The trace has already recorded the failed observation alongside its completed offline evidence.
             if (tool.Name == "TraceTagCauseLive" && dispatch.LastFailure != null && !dispatch.MayHaveChanged
-                && result.IsError != true && result.StructuredContent?["data"]?["liveReadError"] != null)
+                && result.IsError != true && result.Structured()?["data"]?["liveReadError"] != null)
                 return FoundationV4Result.ReconcileWorker(result, dispatch.Diagnostics, tool.Name);
             // Preserve typed refusals and offline previews. A missing session can
             // make legacy write wrappers report unknown even though no operation
             // started; use the retired engine's no-native-call projection for all ports.
             if (missingPortal && !nativeCalls.NativeCallIssued
                 && FamilyToolContract.WiredOperations(tool.Name, familyRelease!).Any(TiaMcp.PlcWorker.WorkerOperations.RequiresPortal)
-                && (portalDispatchRefused || (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown"))
-                return McpServer.V4Result(tool.Name, result.StructuredContent?["data"] is JsonObject data ? (JsonObject)data.DeepClone() : null,
+                && (portalDispatchRefused || (string?)result.Structured()?["meta"]?["outcome"] == "unknown"))
+                return McpServer.V4Result(tool.Name, result.Structured()?["data"] is JsonObject data ? (JsonObject)data.DeepClone() : null,
                     new Error(TiaMcp.Shared.SessionBehavior.PortalRequired, new PreconditionFailedDetails("ConnectPortal", null)),
                     Outcome.RejectedBeforeOperation, Execution.NotStarted, Completeness.None, current: true);
-            bool claimsNotStarted = (string?)result.StructuredContent?["meta"]?["outcome"] == "rejected-before-operation"
-                || (string?)result.StructuredContent?["meta"]?["execution"] is "not-started" or "read-only";
+            bool claimsNotStarted = (string?)result.Structured()?["meta"]?["outcome"] == "rejected-before-operation"
+                || (string?)result.Structured()?["meta"]?["execution"] is "not-started" or "read-only";
             if (claimsNotStarted && dispatch.LastFailure != null && dispatch.MayHaveChanged)
             {
                 dispatch.LastFailure.Data["foundationPriorMutation"] = true;
@@ -771,10 +773,11 @@ internal sealed partial class FoundationTool
             result = FoundationV4Result.WorkerFailure(result, familyRelease!, tool.Name, Meta.Correlate(InvocationJournal.CorrelationId), mutation,
                 dispatch.LastFailure, dispatch.MayHaveChanged);
             // Preserve the tool's step report while retaining evidence of the earlier mutation.
-            if (dispatch.MayHaveChanged && result.StructuredContent is JsonObject body && (string?)body["meta"]?["outcome"] == "unknown")
+            if (dispatch.MayHaveChanged && result.Structured() is JsonObject body && (string?)body["meta"]?["outcome"] == "unknown")
             {
                 body["data"] ??= new JsonObject();
                 body["data"]!["earlierMutationMayHaveChanged"] = true;
+                result.SetStructured(body);
                 result.Content = new[] { new TextContentBlock { Text = body.ToJsonString() } };
             }
             return FoundationV4Result.ReconcileWorker(result, dispatch.Diagnostics, tool.Name,
@@ -791,13 +794,14 @@ internal sealed partial class FoundationTool
                         facts, dispatch.MayHaveChanged);
                 }
                 return FoundationV4Result.ReconcileWorker(new CallToolResult { IsError = (bool?)dispatch.LastReply!["ok"] != true,
-                    StructuredContent = dispatch.LastReply.DeepClone(), Content = new[] { new TextContentBlock { Text = dispatch.LastReply.ToJsonString() } } },
+                    StructuredContent = StructuredContentBoundary.ToElement(dispatch.LastReply.DeepClone()), Content = new[] {
+                        new TextContentBlock { Text = dispatch.LastReply.ToJsonString() } } },
                     dispatch.Diagnostics);
             }
             var cause = dispatch.LastFailure ?? error.InnerException;
             if (dispatch.LastFailure == null && dispatch.LastReply?["Failure"] is JsonObject failure)
             {
-                string code = (string?)failure["Code"] ?? cause.GetType().Name;
+                string code = (string?)failure["Code"] ?? cause.LegacyTypeName();
                 bool changed = (bool?)dispatch.LastReply["MayHaveChanged"] == true;
                 var evidence = failure["Evidence"] is JsonObject retained ? (JsonObject)retained.DeepClone() : new JsonObject();
                 evidence["exceptionType"] ??= code;
@@ -806,7 +810,8 @@ internal sealed partial class FoundationTool
                     changed ? "unknown" : mutation ? "rejected-before-operation" : "read-failed",
                     evidence.ToJsonString());
             }
-            if (!dispatch.Dispatched && cause is global::ModelContextProtocol.McpException { ErrorCode: global::ModelContextProtocol.McpErrorCode.InvalidParams
+            if (!dispatch.Dispatched && cause is global::ModelContextProtocol.McpProtocolException {
+                    ErrorCode: global::ModelContextProtocol.McpErrorCode.InvalidParams
                 })
                 cause = new WorkerOperationException(cause.Message, -32602, "rejected-before-operation");
             if (dispatch.MayHaveChanged) cause.Data["foundationPriorMutation"] = true;

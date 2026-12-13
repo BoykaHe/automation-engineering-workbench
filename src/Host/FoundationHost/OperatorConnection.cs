@@ -1,6 +1,7 @@
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.Core.Protocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -51,9 +52,9 @@ internal sealed class OperatorConnection(HostRegistration registration, Func<Can
             if (error != null || session == null) return;
             var tools = new McpServerPrimitiveCollection<McpServerTool>();
             foreach (var tool in session.OperatorTools) tools.Add(tool);
-            await using var server = McpServerFactory.Create(new StreamServerTransport(pipe, pipe, "TiaMcp.Operator"), new McpServerOptions {
+            await using var server = McpServer.Create(new StreamServerTransport(pipe, pipe, "TiaMcp.Operator"), new McpServerOptions {
                 ServerInfo = new Implementation { Name = "TiaMcp.Operator", Version = "1" }, ServerInstructions = session.Instructions,
-                Capabilities = new ServerCapabilities { Tools = new ToolsCapability { ToolCollection = tools } } });
+                Capabilities = new ServerCapabilities { Tools = new ToolsCapability() }, ToolCollection = tools }.WithToolErrors());
             await using var notifications = new SessionNotifications(session, server, OperatorEndpoint.Report);
             using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, session.Closed);
             await server.RunAsync(lifetime.Token).ConfigureAwait(false);

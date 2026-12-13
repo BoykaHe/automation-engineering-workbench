@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -12,7 +13,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
     {
         internal static CallToolResult ExportFailureResult(string tool, CallToolResult result, CallerInputFiles.ExportObservation? export)
         {
-            if (export == null || result.StructuredContent is not JsonObject original
+            if (export == null || result.Structured() is not JsonObject original
                 || (string?)original["meta"]?["outcome"] is not ("unknown" or "failed")) return result;
             if ((bool?)original["error"]?["details"]?["evidence"]?["nativeResultReturned"] == true) return result;
             string? nativeMessage = export.NativeMessage;

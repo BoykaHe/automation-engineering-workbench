@@ -12,6 +12,7 @@ using TiaMcp.Logic.V4.Inputs;
 using static TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -289,7 +290,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex)
             {
-                meta["exceptionType"] = ex.GetType().Name; meta["operationSuccess"] = false; meta["apiCallSuccess"] = false;
+                meta["exceptionType"] = ex.LegacyTypeName(); meta["operationSuccess"] = false; meta["apiCallSuccess"] = false;
                 // A throwing begin/commit/dispose cannot prove rollback, even if no
                 // inner call returned. Retain all earlier results and do not replay.
                 meta["outcome"] = "unknown";

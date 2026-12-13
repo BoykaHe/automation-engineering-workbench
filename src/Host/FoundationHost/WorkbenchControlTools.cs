@@ -6,6 +6,7 @@ using TiaMcp.Core.Security;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Core.Protocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -47,10 +48,11 @@ internal sealed class WorkbenchControlTool : McpServerTool
             Annotations = new() { ReadOnlyHint = read, DestructiveHint = false, OpenWorldHint = false } };
     }
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
         CancellationToken cancellationToken = default)
     {
-        using var actor = ActorScope.EnterCall(request.Server?.SessionId, request.Server);
+        using var actor = ActorScope.EnterCall(request.Server.Peer()?.SessionId, request.Server.Peer());
         return await InvokeV4Async(request, Meta.Correlate(null), cancellationToken);
     }
     internal async ValueTask<CallToolResult> InvokeV4Async(RequestContext<CallToolRequestParams> request, string id, CancellationToken token)
@@ -92,7 +94,7 @@ internal sealed class WorkbenchControlTool : McpServerTool
                 ? session.HostSessionKey : null;
             var result = Map(response, release, tool.Name, id, operation, caller);
             if (operation == WorkbenchControlOperation.ReadState && response.Status == WorkbenchControlStatus.Done
-                && result.StructuredContent?["data"] is JsonObject data)
+                && result.Structured() is { } body && body["data"] is JsonObject data)
             {
                 // The selected UI session can differ from the requesting MCP session. Keep both explicit.
                 data["selectedSession"] = data["session"]?.DeepClone();
@@ -103,7 +105,8 @@ internal sealed class WorkbenchControlTool : McpServerTool
                     ["connected"] = state["connected"]?.DeepClone(), ["project"] = file == null ? null : new JsonObject {
                         ["name"] = (string?)identity?["projectName"] ?? Path.GetFileNameWithoutExtension(file), ["path"] = file },
                     ["sessionState"] = state };
-                result.Content = new[] { new TextContentBlock { Text = result.StructuredContent.ToJsonString() } };
+                result.SetStructured(body);
+                result.Content = new[] { new TextContentBlock { Text = body.ToJsonString() } };
             }
             return result;
         }

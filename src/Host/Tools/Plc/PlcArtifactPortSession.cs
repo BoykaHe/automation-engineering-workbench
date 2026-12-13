@@ -83,9 +83,12 @@ namespace TiaMcp.ToolPipeline.Siemens.Services
                 throw missing;
             }
             catch (PortalException error) {
-                throw new McpException("Failed compiling software '" + path + "' [" + error.Code + "]: " + error.Message, error, McpErrorCode.InternalError); }
+                throw new McpProtocolException("Failed compiling software '" + path + "' [" + error.Code + "]: " + error.Message, error, McpErrorCode
+                        .InternalError);
+                }
             catch (Exception error) when (error is not McpException) {
-                throw new McpException("Unexpected error compiling software '" + path + "': " + error.Message + McpHints.Recovery(error), error, McpErrorCode
+                throw new McpProtocolException("Unexpected error compiling software '" + path + "': " + error.Message + McpHints.Recovery(error), error,
+                        McpErrorCode
                         .InternalError);
             }
         }

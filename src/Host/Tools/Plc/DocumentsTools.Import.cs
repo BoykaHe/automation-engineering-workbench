@@ -16,6 +16,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using static TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Logic.Siemens;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -33,7 +34,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 if (TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion < OpennessApi.PlcDocuments.FirstMajor)
                 {
-                    throw new McpException("ImportPlcBlockDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException("ImportPlcBlockDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
                 }
 
                 var option = ParseImportDocumentOption(importOption);
@@ -105,18 +106,18 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 else
                 {
-                    throw new McpException($"Failed importing '{fileNameWithoutExtension}' from '{importPath}'", McpErrorCode.InternalError);
+                    throw new McpProtocolException($"Failed importing '{fileNameWithoutExtension}' from '{importPath}'", McpErrorCode.InternalError);
                 }
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error importing from documents: {ex.Message}. If import was attempted, the project may have changed; do not retry automatically.",
+                throw new McpProtocolException($"Unexpected error importing from documents: {ex.Message}. If import was attempted, the project may have changed; do not retry automatically.",
                         ex, McpErrorCode.InternalError);
             }
         }
 
         public async Task<ResponseImportBlocksFromDocuments> ImportBlocksFromDocuments(
-            IMcpServer server,
+            SdkMcpServer server,
             RequestContext<CallToolRequestParams> context,
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: optional path within the PLC program where the blocks should be placed (empty for root)")] string groupPath,
@@ -131,7 +132,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 if (TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion < OpennessApi.PlcDocuments.FirstMajor)
                 {
-                    throw new McpException("ImportPlcBlocksDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException("ImportPlcBlocksDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
                 }
 
                 // Determine total by scanning .s7dcl files matching regex
@@ -318,7 +319,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     catch { /* swallow(teardown): Progress notification failure must not replace the original export or import error. */ }
                 }
 
-                throw new McpException($"Unexpected error importing documents from '{importPath}': {ex.Message}. If import was attempted, the project may have changed; do not retry automatically.",
+                throw new McpProtocolException($"Unexpected error importing documents from '{importPath}': {ex.Message}. If import was attempted, the project may have changed; do not retry automatically.",
                         ex, McpErrorCode.InternalError);
             }
         }
@@ -354,7 +355,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 case "activateinactive":
                     return "ActivateInactiveCultures";
                 default:
-                    throw new McpException($"Invalid importOption '{option}'. Allowed: None, Override, SkipInactiveCultures, ActivateInactiveCultures",
+                    throw new McpProtocolException($"Invalid importOption '{option}'. Allowed: None, Override, SkipInactiveCultures, ActivateInactiveCultures",
                             McpErrorCode.InvalidParams);
             }
         }

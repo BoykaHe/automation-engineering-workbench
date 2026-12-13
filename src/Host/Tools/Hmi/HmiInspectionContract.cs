@@ -224,7 +224,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 execution,
                 current ? BehaviorPolicy.Current : BehaviorPolicy.NotApplicable, completeness, paging, warnings);
             var mapped = McpResult.From(Envelope.Create(data, error, meta));
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
     }

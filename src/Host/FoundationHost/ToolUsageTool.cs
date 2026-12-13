@@ -20,6 +20,7 @@ internal sealed class UsageHintTool : McpServerTool
             Annotations = source.Annotations, Meta = source.Meta };
     }
     public override Tool ProtocolTool => protocol;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         => inner.InvokeAsync(request, cancellationToken);
 }
@@ -56,6 +57,7 @@ internal sealed class ToolUsageTool(string releaseKey, Func<IReadOnlyList<McpSer
                     ["description"] = "Maximum number of tools, reference results or document lines to return in one page." }
             } }) };
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

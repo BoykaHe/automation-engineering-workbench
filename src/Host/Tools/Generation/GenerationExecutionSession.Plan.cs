@@ -19,6 +19,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Shared;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -355,6 +356,6 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         private static string Name(JsonNode? item) => item is JsonValue value ? value.GetValue<string>() : (string?)(item?["name"] ?? item?["Name"])
             ?? throw new ArgumentException("Inventory name is missing.");
         private static JsonObject? Body(CallToolResult result) =>
-            (result.StructuredContent ?? JsonNode.Parse((result.Content.FirstOrDefault() as TextContentBlock)?.Text ?? "null")) as JsonObject;
+            (result.Structured() ?? JsonNode.Parse((result.Content.FirstOrDefault() as TextContentBlock)?.Text ?? "null")) as JsonObject;
     }
 }

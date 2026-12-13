@@ -13,6 +13,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Shared;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -74,7 +75,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 ? target : (string?)body["meta"]?["tool"];
             if (targetName is "SaveProject" or "SaveProjectCopy")
                 body = Worker.Unsettled.WarnOnSave(targetName, body, unsettledBeforeSave);
-            return new CallToolResult { IsError = result.IsError, StructuredContent = body,
+            return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
 #else
             return result;
@@ -225,7 +226,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 return null;
             }
             var body = ApprovalPrecheck.Mark(ResultBody(result)!, AuditInvocation.CurrentRequestId);
-            return new CallToolResult { IsError = true, StructuredContent = body, Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
+            return new CallToolResult {
+                IsError = true, StructuredContent = StructuredContentBoundary.ToElement(body), Content = new[] {
+                    new TextContentBlock { Text = body.ToJsonString() } }
+            };
         }
         internal static bool PreviewHasNoEffect(JsonNode? body)
             => HostBehavior.PreviewHasNoEffect(body);
@@ -236,7 +240,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if (data.ContainsKey("attempted") && data.ContainsKey("executed")) return preview;
             data["attempted"] ??= false;
             data["executed"] ??= false;
-            preview.StructuredContent = body;
+            preview.StructuredContent = StructuredContentBoundary.ToElement(body);
             preview.Content = new[] { new TextContentBlock { Text = body.ToJsonString() } };
             return preview;
         }
@@ -388,7 +392,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             body = ApprovalResult.Decorate(body, disabled || approval?.Disabled == true, approval?.Request.RequestId);
             if (approval != null) await BridgeWait.On(ApprovalClient.Complete(approval, completion ?? (string?)body["meta"]?["outcome"] ?? "unknown"))
                 .ConfigureAwait(false);
-            return new CallToolResult { IsError = result.IsError, StructuredContent = body,
+            return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
         }
         internal static async Task<CallToolResult> ApprovedBridgeCallAsync(string name, string arguments, Func<Task<CallToolResult>> invoke,

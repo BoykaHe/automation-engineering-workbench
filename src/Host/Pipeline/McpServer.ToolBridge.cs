@@ -17,6 +17,7 @@ using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Shared;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -290,11 +291,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 || operation is "READ" or "OFFLINE" || operation == "SESSION"
                 && (classification?.BatchRead ?? fallback?.BatchRead) == true;
             var kind = TiaMcp.Shared.HostFailurePolicy.Classify(error, issued, readOnly,
-                reportedCode: error is global::ModelContextProtocol.McpException mcp && mcp.ErrorCode == global::ModelContextProtocol.McpErrorCode
+                reportedCode: error is global::ModelContextProtocol.McpProtocolException mcp && mcp.ErrorCode == global::ModelContextProtocol.McpErrorCode
                     .InvalidParams ? -32602 : (int?)null,
                 nativeRead: InvocationJournal.NativeCallIssued);
             bool scriptUnknown = tool == "SetUnifiedGlobalScript" && kind == TiaMcp.Shared.HostFailureKind.Unknown;
-            var evidence = scriptUnknown ? HostBehavior.WorkerReplyEvidence(tool, error)! : HostBehavior.FailureEvidence(error.GetType().Name, error.Message);
+            var evidence = scriptUnknown ? HostBehavior.WorkerReplyEvidence(tool, error)! : HostBehavior.FailureEvidence(error.LegacyTypeName(), error.Message);
             var data = new JsonObject { ["evidence"] = JsonSerializer.SerializeToNode(evidence) };
             if (!scriptUnknown)
                 foreach (var retained in HostBehavior.RetainedRecoveryEvidence(error)) data[retained.Key] = retained.Value?.DeepClone();
@@ -379,7 +380,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if (ResultBody(result) is not JsonObject body) return result;
             if (body["data"] is not JsonObject data) body["data"] = data = new JsonObject();
             data["localNetwork"] = network;
-            result.StructuredContent = body;
+            result.StructuredContent = StructuredContentBoundary.ToElement(body);
             result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
             return result;
         }
@@ -473,7 +474,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     if (pair.Key is not ("targetVerified" or "scope")) data[pair.Key] = pair.Value?.DeepClone();
                 data["dryRun"] = writing ? false : dryRun;
                 if (!writing) data["readOnlyInvocation"] = true;
-                result.StructuredContent = body;
+                result.StructuredContent = StructuredContentBoundary.ToElement(body);
                 result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
             }
             return result;
@@ -582,7 +583,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if ((bool?)plan["targetBound"] == false) data["scope"] = plan["scope"]?.DeepClone();
             data["dryRun"] = true;
             data["mayHaveChanged"] = false;
-            result.StructuredContent = body;
+            result.StructuredContent = StructuredContentBoundary.ToElement(body);
             result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
             return result;
         }
@@ -639,7 +640,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var disclosed = BehaviorCapabilities.Disclose(envelope, CurrentBehaviorTargets(tool, arguments));
             if (ReferenceEquals(envelope, disclosed)) return result;
             var mapped = McpResult.From(disclosed);
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
         internal static CallToolResult V4Result(string tool, JsonObject? data, Paging? paging = null, bool current = false, bool completed = false)
@@ -665,7 +666,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Meta.Correlate(TiaMcp.Core.Protocol.Audit.AuditInvocation.CurrentRequestId ?? InvocationJournal.CorrelationId), outcome, execution, policy,
                     completeness, paging, warnings);
             var mapped = McpResult.From(BehaviorCapabilities.Disclose(Envelope.Create(data, error, meta)));
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
         internal static CallToolResult InfrastructureResult(string tool, ResponseMessage response, Paging? paging = null, Error? rejection = null)
@@ -686,8 +687,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             if (result is CallToolResult protocol)
             {
-                if (protocol.Content.Count != 1 || protocol.Content[0] is not TextContentBlock text || protocol.StructuredContent == null
-                    || !JsonNode.DeepEquals(JsonNode.Parse(text.Text), protocol.StructuredContent))
+                if (protocol.Content.Count != 1 || protocol.Content[0] is not TextContentBlock text || protocol.Structured() == null
+                    || !JsonNode.DeepEquals(JsonNode.Parse(text.Text), protocol.Structured()))
                     throw new System.IO.InvalidDataException("Tool did not return matching V4 content.");
                 var envelope = V4Json.Deserialize<Envelope>(text.Text);
                 if (protocol.IsError != !envelope.Ok) throw new System.IO.InvalidDataException("Tool status disagrees with its V4 envelope.");
@@ -695,12 +696,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             string json = JsonSerializer.Serialize(result, result?.GetType() ?? typeof(object), V4BindingJson);
             var mapped = McpResult.From(V4Json.Deserialize<Envelope>(json));
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
         internal static JsonNode? ResultBody(CallToolResult result)
         {
-            if (result.StructuredContent != null) return result.StructuredContent.DeepClone();
+            if (result.Structured() is { } structured) return structured;
             if (result.Content.Count != 1 || !(result.Content.Single() is TextContentBlock text))
                 return JsonSerializer.SerializeToNode(result, V4BindingJson);
             try { return JsonNode.Parse(text.Text); }

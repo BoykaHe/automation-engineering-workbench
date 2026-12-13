@@ -5,6 +5,8 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.Core.Security;
 using TiaMcp.Core.Protocol.Settings;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -18,7 +20,7 @@ internal interface IHostSession : IDisposable
     public IReadOnlyList<McpServerTool> OperatorTools { get; }
     public JsonObject Snapshot();
     public event Action? StateChanged;
-    public void BindAi(IMcpServer server);
+    public void BindAi(SdkMcpServer server);
     public IDisposable AttachOperator();
     public bool TryBeginHostShutdown() => false;
     public void CancelHostShutdown() { }
@@ -84,7 +86,7 @@ internal sealed class HostSession : IHostSession
     { mcpSessionId = id; stagingRegistration = register(id); }
     internal void RegisterSessionOnBind(Func<string, IDisposable> register)
         => registerAi = id => stagingRegistration = register(id);
-    public void BindAi(IMcpServer server)
+    public void BindAi(SdkMcpServer server)
     {
         if (OperatorOwned) throw new InvalidOperationException("AI clients cannot join an operator-owned session.");
         lock (sync) clientName = server.ClientInfo?.Name is { } name ? name.Substring(0, Math.Min(128, name.Length)) : null;
@@ -320,8 +322,8 @@ internal sealed class HostSession : IHostSession
             lock (sync)
             {
                 activeRequests.Remove(id);
-                calls.Enqueue(new JsonObject { ["requestId"] = (string?)result?.StructuredContent?["meta"]?["requestId"] ?? id,
-                    ["tool"] = inner.ProtocolTool.Name, ["actor"] = actor, ["outcome"] = (string?)result?.StructuredContent?["meta"]?["outcome"] ?? "unknown",
+                calls.Enqueue(new JsonObject { ["requestId"] = (string?)result?.Structured()?["meta"]?["requestId"] ?? id,
+                    ["tool"] = inner.ProtocolTool.Name, ["actor"] = actor, ["outcome"] = (string?)result?.Structured()?["meta"]?["outcome"] ?? "unknown",
                         ["ms"] = elapsed.ElapsedMilliseconds, ["utc"] = clock.GetUtcNow().ToString("O") });
                 while (calls.Count > 20) calls.Dequeue();
             }
@@ -359,6 +361,7 @@ internal sealed class HostSession : IHostSession
     private sealed class ObservedTool(McpServerTool inner, HostSession session) : McpServerTool
     {
         public override Tool ProtocolTool => inner.ProtocolTool;
+        public override IReadOnlyList<object> Metadata => inner.Metadata;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
             => session.Invoke(inner, request, false, cancellationToken);
     }
@@ -367,6 +370,7 @@ internal sealed class HostSession : IHostSession
 internal sealed class OperatorTool(McpServerTool inner, HostSession session) : McpServerTool
 {
     public override Tool ProtocolTool => inner.ProtocolTool;
+    public override IReadOnlyList<object> Metadata => inner.Metadata;
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         => session.Invoke(inner, request, true, cancellationToken);
 }

@@ -7,9 +7,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.FoundationHost;
 
@@ -84,7 +87,8 @@ internal static class SharedReleaseHost
             builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
             builder.Logging.AddProvider(logger);
             builder.Logging.SetMinimumLevel(LogLevel.Warning);
-            var mcp = builder.Services.AddMcpServer(o => o.ServerInstructions = pipeline.Instructions).WithStdioServerTransport().WithTools(hostSession.Tools);
+            var mcp = builder.Services.AddMcpServer(o => o.ServerInstructions = pipeline.Instructions).WithStdioServerTransport().WithTools(hostSession.Tools)
+                .WithToolErrors();
             mcp.WithCallToolHandler(new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession));
             // Preserve the SDK's cancellable stdin and EOF lifetime while owning complete stdout frames here.
             builder.Services.Replace(ServiceDescriptor.Singleton<ITransport>(services => new StdioFrameTransport(
@@ -211,7 +215,10 @@ internal static class SharedReleaseHost
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.WebHost.UseSetting("urls", options.HttpPrefix);
         var mcp = builder.Services.AddMcpServer(o => o.ServerInstructions = ReleaseCatalogData.Releases[options.ReleaseKey].Instructions)
+            .WithToolErrors()
             .WithHttpTransport(o => {
+            // ADR 0058 D1: every HTTP client keeps an initialize session with its own worker; never inherit the SDK default (Stateless).
+            o.SessionMode = HttpServerSessionMode.Stateful;
             o.ConfigureSessionOptions = (context, server, token) => {
                 var session = CreateSession(options, catalogForTest, toolsForTest);
                 var hostSession = CreateHostSession(options, session);
@@ -222,14 +229,18 @@ internal static class SharedReleaseHost
                     foreach (var tool in hostSession.Tools) tools.Add(tool);
                     // Keep the resource and prompt capabilities registered on the server builder; only the tools are per session.
                     server.Capabilities ??= new ServerCapabilities();
-                    server.Capabilities.Tools = new ToolsCapability { ToolCollection = tools,
-                        CallToolHandler = new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession) };
+                    server.Capabilities.Tools ??= new ToolsCapability();
+                    server.ToolCollection = tools;
+                    server.Handlers.CallToolHandler = new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession);
                     context.Items["engineSession"] = session;
                     context.Items["hostSession"] = hostSession;
                     return Task.CompletedTask;
                 }
                 catch { hostSession.Dispose(); throw; }
             };
+            // RunSessionHandler is experimental in the current SDK (MCPEXP002); the host needs it to bind each session to its worker
+            // and Operator registration for the session's lifetime (ADR 0058 D7: suppressed at this use site only).
+#pragma warning disable MCPEXP002
             o.RunSessionHandler = async (context, server, token) => {
                 var session = (Session)context.Items["engineSession"]!;
                 using var hostSession = (HostSession)context.Items["hostSession"]!;
@@ -238,6 +249,7 @@ internal static class SharedReleaseHost
                 using var registration = operatorEndpoint?.Register(hostSession);
                 await server.RunAsync(token);
             };
+#pragma warning restore MCPEXP002
         });
         ToolHostPipeline.RegisterHandlers(mcp, options.ReleaseKey);
         var app = builder.Build();

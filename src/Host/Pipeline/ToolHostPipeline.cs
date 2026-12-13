@@ -16,6 +16,8 @@ using TiaMcp.Logic.V4;
 using TiaMcpServer.ModelContextProtocol;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 [assembly: InternalsVisibleTo("TiaMcp.FoundationHost")]
 [assembly: InternalsVisibleTo("TiaMcp.ToolPipeline.Tests")]
@@ -252,6 +254,7 @@ namespace TiaMcp.FoundationHost
         private sealed class OperatorSessionTool(ToolHostPipeline owner, McpServerTool inner) : McpServerTool
         {
             public override Tool ProtocolTool => inner.ProtocolTool;
+            public override IReadOnlyList<object> Metadata => inner.Metadata;
             public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                     default)
             {
@@ -271,6 +274,7 @@ namespace TiaMcp.FoundationHost
         {
             internal McpServerTool Inner => inner;
             public override Tool ProtocolTool => inner.ProtocolTool;
+            public override IReadOnlyList<object> Metadata => inner.Metadata;
             public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                     default)
             {
@@ -334,7 +338,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         internal static string ReleaseKey => TiaMcp.FoundationHost.HostConfiguration.ReleaseKey;
         internal static TiaMcp.FoundationHost.IHostWorker Worker => TiaMcp.FoundationHost.HostConfiguration.Worker;
         internal static CancellationToken WorkerDispatchCancellation => McpDispatchCancellation.Value;
-        internal static IMcpServer? CurrentCallServer => ProgressRequest.Value?.Server;
+        internal static SdkMcpServer? CurrentCallServer => ProgressRequest.Value?.Server;
         internal static Action<string>? WorkerProgressRelay()
         {
             var request = ProgressRequest.Value;

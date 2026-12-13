@@ -14,6 +14,8 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcpServer.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.FoundationHost
 {
@@ -215,12 +217,12 @@ namespace TiaMcp.FoundationHost
         {
             // Orchestration has already validated each child against its own catalog schema.
             if (tool.Name is "CallTool" or "PreviewToolCall" or "RunReadOnlyToolBatch" or "PreviewToolBatch") return result;
-            if (result.Result.StructuredContent is not JsonObject body || (string?)body["error"]?["code"] != "INVALID_ARGUMENT") return result;
+            if (result.Result.Structured() is not JsonObject body || (string?)body["error"]?["code"] != "INVALID_ARGUMENT") return result;
             var error = V4Json.Deserialize<Error>(body["error"]!.ToJsonString());
             var restricted = HostBehavior.RestrictArguments(tool.Name, tool.Tool.InputSchema, error, arguments.Json, body["data"] as JsonObject);
             restricted = TiaMcp.ToolPipeline.Siemens.Services.UnifiedPortService.UnknownRuntimeChangeError(tool.Name, arguments.Json, error) ?? restricted;
             body["error"] = JsonNode.Parse(V4Json.Serialize(restricted));
-            return new ToolInvocationResult(new CallToolResult { IsError = result.Result.IsError, StructuredContent = body,
+            return new ToolInvocationResult(new CallToolResult { IsError = result.Result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } }, result.NativeCallIssued);
         }
 
@@ -231,10 +233,8 @@ namespace TiaMcp.FoundationHost
             if (tool.Execution == "foundation")
             {
                 arguments = CanonicalParameterTool.PublicArguments(tool, arguments);
-                var request = new RequestContext<CallToolRequestParams>(McpServer.CurrentCallServer!) {
-                    Params = new CallToolRequestParams {
-                        Name = tool.Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.Json.GetRawText()) }
-                };
+                var request = SdkRequests.ToolCall(McpServer.CurrentCallServer, new CallToolRequestParams {
+                    Name = tool.Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.Json.GetRawText()) });
                 return new ToolInvocationResult(await shared[tool.Name].InvokeAsync(request, McpServer.WorkerDispatchCancellation).ConfigureAwait(false),
                         false);
             }
@@ -306,6 +306,7 @@ namespace TiaMcp.FoundationHost
         private sealed class CatalogTool(WorkerToolInvoker owner, ToolDescriptor tool) : McpServerTool
         {
             public override Tool ProtocolTool => tool.Tool;
+            public override IReadOnlyList<object> Metadata => [];
             public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                     default)
             {

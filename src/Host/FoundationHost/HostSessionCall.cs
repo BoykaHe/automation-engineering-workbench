@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using TiaMcp.Core.Protocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -15,8 +16,9 @@ internal sealed class HostSessionCall : IDisposable
 
     internal static CallToolResult Stamp(CallToolResult result)
     {
-        if (result.StructuredContent is not JsonObject body || ToolCallTiming.Meta(body) is not { } meta
+        if (result.Structured() is not JsonObject body || ToolCallTiming.Meta(body) is not { } meta
             || ToolCallTiming.Active?.TryWrite(meta) != true) return result;
+        result.SetStructured(body);
         if (result.Content.FirstOrDefault() is TextContentBlock first)
         {
             var blocks = result.Content.ToArray();

@@ -57,7 +57,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 if (slots == null)
                 {
                     // 「没连上」和「路径不存在」都会是 null，对调用方是两件事，一次说清楚。
-                    throw new McpException(
+                    throw new McpProtocolException(
                         $"Cannot read slots for '{deviceItemPath}': connect and bind the project with ConnectPortal / AttachOpenProject, "
                         + "then verify every device-item path segment with GetDeviceItemTree.",
                         McpErrorCode.InvalidParams);
@@ -111,7 +111,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error reading plug locations of '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
@@ -256,7 +256,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error plugging '{orderNumber}' into '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }

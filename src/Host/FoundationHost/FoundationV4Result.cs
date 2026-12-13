@@ -8,6 +8,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -17,12 +18,12 @@ internal static class FoundationV4Result
 
     internal static CallToolResult RestrictArguments(CallToolResult result, JsonElement schema, JsonElement arguments)
     {
-        if (result.StructuredContent is not JsonObject body || (string?)body["error"]?["code"] != "INVALID_ARGUMENT") return result;
+        if (result.Structured() is not JsonObject body || (string?)body["error"]?["code"] != "INVALID_ARGUMENT") return result;
         var error = V4Json.Deserialize<Error>(body["error"]!.ToJsonString());
         var restricted = HostBehavior.RestrictArguments((string?)body["meta"]?["tool"], schema, error, arguments, body["data"] as JsonObject);
         restricted = UnifiedInputAdmission.UnknownRuntimeChangeError((string?)body["meta"]?["tool"], arguments, error) ?? restricted;
         body["error"] = JsonNode.Parse(V4Json.Serialize(restricted));
-        return new CallToolResult { IsError = result.IsError, StructuredContent = body,
+        return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
     }
 
@@ -35,12 +36,13 @@ internal static class FoundationV4Result
         => Wire(release, name, id, null, Outcome.Unknown, Execution.Unknown, Completeness.Unknown, Unknown(), true);
     internal static CallToolResult WarnStatusUnavailable(CallToolResult result)
     {
-        if (result.StructuredContent?["meta"] is JsonObject meta && (meta["warnings"] ??= new JsonArray()) is JsonArray warnings)
+        if (result.Structured() is { } body && body["meta"] is JsonObject meta && (meta["warnings"] ??= new JsonArray()) is JsonArray warnings)
         {
             warnings.Add(JsonNode.Parse(V4Json.Serialize(new Warning(WarningCode.IncompleteData,
                 "The worker returned its result, but the subsequent session status read failed.", Empty))));
+            result.SetStructured(body);
             var content = result.Content.ToList();
-            var text = new TextContentBlock { Text = result.StructuredContent.ToJsonString() };
+            var text = new TextContentBlock { Text = body.ToJsonString() };
             if (content.FirstOrDefault() is TextContentBlock) content[0] = text;
             else content.Insert(0, text);
             result.Content = content;
@@ -54,20 +56,20 @@ internal static class FoundationV4Result
         if (failure == null) return result;
         if (priorMutation) failure.Data["foundationPriorMutation"] = true;
         if (failure.Data["workerPortalLost"] is string)
-            return Failure(release, name, id, true, mutation, (result.StructuredContent as JsonObject)?["data"], failure);
+            return Failure(release, name, id, true, mutation, (result.Structured() as JsonObject)?["data"], failure);
         bool provenUnchanged = !priorMutation && TiaMcp.Shared.HostFailurePolicy.KnownNoMutation(failure)
             && !TiaMcp.Shared.HostFailurePolicy.PriorMutation(failure) && !TiaMcp.Shared.HostFailurePolicy.WorkerOutcomeUnknown(failure);
-        bool correctUnknown = provenUnchanged && (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown";
-        if (result.IsError != true || Classified(result.StructuredContent) && !correctUnknown
+        bool correctUnknown = provenUnchanged && (string?)result.Structured()?["meta"]?["outcome"] == "unknown";
+        if (result.IsError != true || Classified(result.Structured()) && !correctUnknown
             || !provenUnchanged && failure is not WorkerOperationException && !failure.Data.Contains("foundationRequestSent")) return result;
         return Failure(release, name, id, failure.Data["foundationRequestSent"] is not false, mutation,
-            (result.StructuredContent as JsonObject)?["data"], failure);
+            (result.Structured() as JsonObject)?["data"], failure);
     }
     internal static CallToolResult ImportCandidate(Envelope envelope) => DeviceCandidate(envelope);
     internal static CallToolResult DeviceCandidate(Envelope envelope)
     {
         var result = McpResult.From(envelope);
-        return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+        return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
             Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
     }
     internal static readonly JsonElement Schema = EnvelopeSchema.Value;
@@ -99,7 +101,7 @@ internal static class FoundationV4Result
     internal static CallToolResult ReconcileWorker(CallToolResult result, JsonObject? diagnostics, string? tool = null,
         Exception? lastFailure = null)
     {
-        if (result.StructuredContent is not JsonObject source) return result;
+        if (result.Structured() is not JsonObject source) return result;
         var body = (JsonObject)source.DeepClone();
         if ((string?)body["error"]?["code"] == "OUTCOME_UNKNOWN" && lastFailure is WorkerOperationException { Outcome: "unknown" }
             && body["error"]?["details"]?["evidence"] is JsonObject retained
@@ -133,7 +135,7 @@ internal static class FoundationV4Result
         }
         HostBehavior.SanitizeEvidence(body["data"], evidence: false);
         HostBehavior.SanitizeEvidence(body["error"]?["details"]);
-        return new CallToolResult { IsError = result.IsError, StructuredContent = body,
+        return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
     }
     private static readonly IReadOnlyDictionary<string, JsonElement> Empty = new Dictionary<string, JsonElement>();
@@ -249,7 +251,7 @@ internal static class FoundationV4Result
             return Reject(release, name, id, new Error(auditError.Message, new ResourceUnavailableDetails("audit-log")));
         var worker = exception as WorkerOperationException;
         bool scriptRefusal = name == "SetUnifiedGlobalScript" && worker?.KnownNoMutation == true;
-        string? exceptionType = worker == null ? exception?.GetType().Name : worker.ExceptionType;
+        string? exceptionType = worker == null ? exception?.LegacyTypeName() : worker.ExceptionType;
         int? hResult = worker == null ? exception?.HResult : null;
         if (worker?.EvidenceJson != null && worker.EvidenceJson != "null")
         {
@@ -709,7 +711,7 @@ internal static class FoundationV4Result
         Execution execution, Completeness completeness, Error? error, bool current, bool candidate = false, Paging? paging = null)
     {
         var mapped = McpResult.From(EnvelopeFor(release, name, id, data, outcome, execution, completeness, error, current, candidate, paging));
-        return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+        return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
             Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
     }
 }

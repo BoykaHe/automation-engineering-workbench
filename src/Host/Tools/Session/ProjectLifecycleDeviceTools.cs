@@ -37,7 +37,8 @@ internal sealed class ProjectLifecycleDeviceTools
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error validating automation context: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error validating automation context: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 

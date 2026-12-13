@@ -64,8 +64,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         private static McpException LegacyFailure(Exception error, string message)
             => error is TiaMcp.Adapters.Contracts.AdapterPreconditionException
-                ? new McpException(error.Message, error, McpErrorCode.InvalidParams)
-                : new McpException(message, error, McpErrorCode.InternalError);
+                ? new McpProtocolException(error.Message, error, McpErrorCode.InvalidParams)
+                : new McpProtocolException(message, error, McpErrorCode.InternalError);
 
         public ResponseMessage EnsureStartStopUnifiedHmi(string hmiSoftwarePath,
             string screenName = "Main",
@@ -123,7 +123,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is ArgumentException or TiaMcp.Adapters.Contracts.AdapterPreconditionException)
             {
-                throw new McpException(ex.Message, ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException(ex.Message, ex, McpErrorCode.InvalidParams);
             }
             catch (Exception ex) when (ex is not McpException)
             {
@@ -178,7 +178,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is ArgumentException or TiaMcp.Adapters.Contracts.AdapterPreconditionException)
             {
-                throw new McpException(ex.Message, ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException(ex.Message, ex, McpErrorCode.InvalidParams);
             }
             catch (Exception ex) when (ex is not McpException)
             {

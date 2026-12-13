@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Server;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.FoundationHost;
 
@@ -194,7 +196,7 @@ internal static class FoundationHostPorts
                 case "session.ConnectPortal":
                     if (profile.NativeObservations) return await ReadFacts();
                     var connected = (await McpServer.ToolInvoker.InvokeAsync("ConnectPortal", McpServer.EmptyArguments(), false).ConfigureAwait(false)).Result;
-                    return JsonValue.Create((bool?)connected.StructuredContent?["ok"] == true);
+                    return JsonValue.Create((bool?)connected.Structured()?["ok"] == true);
                 default: throw new NotSupportedException("This observation is unavailable on release " + release + ": " + operation);
             }
         }

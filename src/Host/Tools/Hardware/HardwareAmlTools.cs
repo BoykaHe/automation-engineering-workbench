@@ -82,13 +82,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 CallerInputFiles.RecordExportFailure(pex);
-                throw new McpException($"CAx/AML export failed for '{devicePath}': {pex.Message}", pex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"CAx/AML export failed for '{devicePath}': {pex.Message}", pex, McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
                 if (ex is TiaMcp.Adapters.Contracts.AdapterPreconditionException) throw;
                 CallerInputFiles.RecordExportFailure(ex);
-                throw new McpException($"Unexpected error exporting AML from '{devicePath}': {ex.Message}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error exporting AML from '{devicePath}': {ex.Message}", ex, McpErrorCode.InternalError);
             }
         }
         [McpServerTool(Name="ImportDeviceAml"),

@@ -11,6 +11,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Runtime;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.ToolPipeline.Dispatch
 {
@@ -121,6 +122,7 @@ namespace TiaMcp.ToolPipeline.Dispatch
             private readonly McpServerTool inner;
             internal GuardedTool(McpServerTool inner) => this.inner = inner;
             public override Tool ProtocolTool => inner.ProtocolTool;
+            public override IReadOnlyList<object> Metadata => inner.Metadata;
 
             public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
                 CancellationToken cancellationToken = default)

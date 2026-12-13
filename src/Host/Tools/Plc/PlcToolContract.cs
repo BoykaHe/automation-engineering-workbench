@@ -16,6 +16,7 @@ using TiaMcp.Logic.V4.Inputs;
 using SensitiveNames = TiaMcp.Core.Security.SensitiveNames;
 using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -124,7 +125,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         internal static CallToolResult ClassifiedFailure(string tool, Exception exception, TiaMcp.Shared.HostFailureKind kind,
             bool writes, bool current, JsonObject? moveEvidence = null)
         {
-            var evidence = HostBehavior.FailureEvidence(exception.GetType().Name, exception.Message);
+            var evidence = HostBehavior.FailureEvidence(exception.LegacyTypeName(), exception.Message);
             if (kind == TiaMcp.Shared.HostFailureKind.Unknown)
                 evidence = HostBehavior.WorkerReplyEvidence(tool, exception, evidence)!;
             string? parameter = TiaMcp.Shared.HostFailurePolicy.Parameter(exception);
@@ -305,7 +306,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 outcome, execution, current ? BehaviorPolicy.Current : BehaviorPolicy.NotApplicable,
                 completeness, paging, warnings);
             var mapped = McpResult.From(Envelope.Create(data, error, meta));
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
     }

@@ -20,6 +20,7 @@ using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcpServer.ModelContextProtocol;
 using ResponseExports = TiaMcp.FoundationHost.SessionExportStore;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -56,7 +57,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         new Dictionary<string, JsonElement> { ["requested"] = JsonSerializer.SerializeToElement(requested),
                             ["maximum"] = JsonSerializer.SerializeToElement(limit) }) : null));
             // A Workbench block read holds its entry only until the last page has been served.
-            if (ResponseExports.IsReadOnce(exportId) && (bool?)result.StructuredContent?["meta"]?["paging"]?["complete"] == true)
+            if (ResponseExports.IsReadOnce(exportId) && (bool?)result.Structured()?["meta"]?["paging"]?["complete"] == true)
                 ResponseExports.Delete(exportId);
             return result;
         }
@@ -365,7 +366,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 if (cause is ArgumentException argument)
                     error = new Error(InvalidInput("").Message, ArgumentDetails(tool, argument.ParamName));
-                if (cause is global::ModelContextProtocol.McpException mcp && mcp.ErrorCode == global::ModelContextProtocol.McpErrorCode.InvalidParams) error =
+                if (cause is global::ModelContextProtocol.McpProtocolException mcp && mcp.ErrorCode == global::ModelContextProtocol.McpErrorCode.InvalidParams)
+                    error =
                     InvalidInput("");
                 if (cause is NotSupportedException) error =
                     UnsupportedCapabilityDetails.ErrorFor(ReleaseKey, tool, null, HostBehavior.SafeDiagnostic(cause.Message),
@@ -438,7 +440,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     ?? Execution.ReadOnly, current ? BehaviorPolicy.Current : BehaviorPolicy.NotApplicable,
                     completeness ?? Completeness.Complete, paging, warnings);
             var mapped = McpResult.From(BehaviorCapabilities.Disclose(Envelope.Create(data, error, meta)));
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
     }

@@ -59,12 +59,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error describing property '{propertyPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error describing property '{propertyPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -99,12 +99,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error describing object: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error describing object: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -138,12 +138,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error reading property: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error reading property: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -180,12 +180,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error listing children: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error listing children: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -250,12 +250,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error invoking method: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error invoking method: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -289,12 +289,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error describing service: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error describing service: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -347,12 +347,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error invoking service method: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error invoking service method: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 

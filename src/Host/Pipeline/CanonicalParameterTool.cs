@@ -15,6 +15,8 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.FoundationHost;
 
@@ -112,6 +114,7 @@ internal sealed class CanonicalParameterTool : McpServerTool
     }
 
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
 
     internal static ToolArguments ApplyDefaults(string name, ToolArguments arguments)
         => ApplyDefaults(name, arguments, out _, prepareDirectory: false);
@@ -213,7 +216,7 @@ internal sealed class CanonicalParameterTool : McpServerTool
         var meta = new Meta(DateTimeOffset.UtcNow, release, name, Meta.Correlate(null), Outcome.RejectedBeforeOperation,
             Execution.NotStarted, BehaviorPolicy.NotApplicable, Completeness.None, null, Array.Empty<Warning>());
         var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create<object?>(null, error, meta)))!;
-        return new CallToolResult { IsError = true, StructuredContent = body,
+        return new CallToolResult { IsError = true, StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
     }
 
@@ -249,7 +252,7 @@ internal sealed class CanonicalParameterTool : McpServerTool
         if (error != null) return Reject(HostConfiguration.ReleaseKey, original.Name, error);
         var effectiveArguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(effective.Json.GetRawText())!;
         PreparedRequests.Add(effectiveArguments, new PreparedRequest(context, original.Name));
-        request.Params = new CallToolRequestParams { Name = original.Name, Meta = original.Meta, ProgressToken = original.ProgressToken,
+        request.Params = new CallToolRequestParams { Name = original.Name, Meta = original.Meta,
             Arguments = effectiveArguments };
         try { return await inner.InvokeAsync(request, cancellationToken).ConfigureAwait(false); }
         finally { request.Params = original; }
@@ -270,16 +273,16 @@ internal sealed class CanonicalParameterTool : McpServerTool
             ?? new InputSchema(implementationSchema).Validate(JsonSerializer.SerializeToElement(effective), "arguments");
         if (error != null) return Decorate(tool.Name, effective, Reject(release, tool.Name, error));
         var original = request.Params;
-        request.Params = new CallToolRequestParams { Name = tool.Name, Meta = original?.Meta, ProgressToken = original?.ProgressToken,
+        request.Params = new CallToolRequestParams { Name = tool.Name, Meta = original?.Meta,
             Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                 CanonicalToolParameters.LegacyArguments(tool.Name, effective).ToJsonString()) };
         try { return Decorate(tool.Name, effective, await inner.InvokeAsync(request, cancellationToken).ConfigureAwait(false)); }
-        finally { request.Params = original; }
+        finally { request.Params = original!; }
     }
 
     internal static CallToolResult Decorate(string name, JsonObject input, CallToolResult result)
     {
-        var body = result.StructuredContent ?? JsonNode.Parse((result.Content.FirstOrDefault() as TextContentBlock)?.Text ?? "null");
+        var body = result.Structured() ?? JsonNode.Parse((result.Content.FirstOrDefault() as TextContentBlock)?.Text ?? "null");
         var decorated = CanonicalToolParameters.Warn(name, input, body);
         if (decorated?["error"]?["details"] is JsonObject details)
             foreach (var alias in CanonicalToolParameters.Aliases(name)
@@ -308,7 +311,7 @@ internal sealed class CanonicalParameterTool : McpServerTool
                         if ((string?)pointers[index] == legacy) pointers[index] = canonical;
             }
         if (ReferenceEquals(body, decorated)) return result;
-        return new CallToolResult { IsError = result.IsError, StructuredContent = decorated,
+        return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(decorated),
             Content = new[] { new TextContentBlock { Text = decorated!.ToJsonString() } } };
     }
 }

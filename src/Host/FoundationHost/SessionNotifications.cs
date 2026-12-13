@@ -3,19 +3,20 @@ using System.Threading.Channels;
 using ModelContextProtocol.Server;
 using ModelContextProtocol;
 using TiaMcp.Core.Protocol;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.FoundationHost;
 
 internal sealed class SessionNotifications : IAsyncDisposable
 {
     private readonly IHostSession session;
-    private readonly IMcpServer server;
+    private readonly SdkMcpServer server;
     private readonly Action<Exception> report;
     private readonly Channel<JsonObject> pending = Channel.CreateBounded<JsonObject>(new BoundedChannelOptions(1)
     { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
     private readonly CancellationTokenSource stopping = new();
     private readonly Task sending;
-    internal SessionNotifications(IHostSession session, IMcpServer server, Action<Exception> report)
+    internal SessionNotifications(IHostSession session, SdkMcpServer server, Action<Exception> report)
     {
         this.session = session; this.server = server; this.report = report;
         session.StateChanged += Publish;

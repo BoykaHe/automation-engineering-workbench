@@ -72,7 +72,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (PortalException pex)
             {
                 // 路径解析不到是调用方的参数问题，不是服务器内部意外错误。
-                throw new McpException(pex.Message, pex,
+                throw new McpProtocolException(pex.Message, pex,
                     pex.Code == PortalErrorCode.NotFound ? McpErrorCode.InvalidParams : McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)

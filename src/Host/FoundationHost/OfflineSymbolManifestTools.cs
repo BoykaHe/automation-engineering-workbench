@@ -28,6 +28,7 @@ internal sealed class OfflineSymbolManifestTool : McpServerTool
         })
     };
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         try
@@ -42,7 +43,7 @@ internal sealed class OfflineSymbolManifestTool : McpServerTool
             return ValueTask.FromResult(new CallToolResult { IsError = result["ok"]?.GetValue<bool>() != true, Content = new List<ContentBlock> { new TextContentBlock { Text = result.ToJsonString() } } });
         }
         catch (OperationCanceledException) { throw; }
-        catch (ArgumentException) { throw new McpException("Expected inputRoot, an explicit files array and expectedOrigin. Consult the bounded snapshot contract.", null, McpErrorCode.InvalidParams); }
-        catch (Exception) { throw new McpException("Offline manifest extraction failed.", null, McpErrorCode.InternalError); }
+        catch (ArgumentException) { throw new McpProtocolException("Expected inputRoot, an explicit files array and expectedOrigin. Consult the bounded snapshot contract.", null, McpErrorCode.InvalidParams); }
+        catch (Exception) { throw new McpProtocolException("Offline manifest extraction failed.", null, McpErrorCode.InternalError); }
     }
 }

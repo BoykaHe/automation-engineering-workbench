@@ -1,8 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -16,12 +16,10 @@ internal static class HostToolCommand
         {
             var name = (string)arguments["name"]!;
             var selected = pipeline.AllTools.Single(t => t.ProtocolTool.Name == name);
-            var request = new global::ModelContextProtocol.Server.RequestContext<global::ModelContextProtocol.Protocol.CallToolRequestParams>(
-                DispatchProxy.Create<global::ModelContextProtocol.Server.IMcpServer, CommandServer>()) {
-                Params = new global::ModelContextProtocol.Protocol.CallToolRequestParams { Name = name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>((arguments["arguments"] ?? new JsonObject()).ToJsonString()) }
-            };
-            result = (await HostSessionCall.Measure(TimeProvider.System, () => selected.InvokeAsync(request))).StructuredContent;
+            // A one-shot command has no MCP session; ActorScope then attributes the call to this command's own transport.
+            var request = SdkRequests.ToolCall(SdkRequests.NewDetached(), new global::ModelContextProtocol.Protocol.CallToolRequestParams { Name = name,
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>((arguments["arguments"] ?? new JsonObject()).ToJsonString()) });
+            result = (await HostSessionCall.Measure(TimeProvider.System, () => selected.InvokeAsync(request))).Structured();
         }
         else if (command == "ToolMetadata")
         {
@@ -50,17 +48,5 @@ internal static class HostToolCommand
             if (result is Task task) { await task; result = task.GetType().GetProperty("Result")!.GetValue(task); }
         }
         Console.WriteLine(JsonSerializer.Serialize(result, result?.GetType() ?? typeof(object), new JsonSerializerOptions { WriteIndented = true }));
-    }
-
-    private class CommandServer : DispatchProxy
-    {
-        protected override object? Invoke(MethodInfo? method, object?[]? arguments)
-        {
-            if (method?.Name == "get_Services") return Services;
-            // A one-shot command has no MCP session; ActorScope then attributes the call to this command's own transport.
-            if (method?.Name == "get_SessionId") return null;
-            throw new InvalidOperationException("The one-shot CLI has no protocol peer: " + method?.Name);
-        }
-        private static readonly IServiceProvider Services = new Microsoft.Extensions.DependencyInjection.ServiceCollection().BuildServiceProvider();
     }
 }

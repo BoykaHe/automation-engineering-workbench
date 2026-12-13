@@ -11,6 +11,7 @@ using TiaMcp.Core.Protocol.Audit;
 using TiaMcp.Logic.Runtime;
 using TiaMcp.ToolPipeline.Siemens.Services;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -192,8 +193,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     dispatched: true);
             }
             diagnostic = reason;
-            refused = threw && (string?)result.StructuredContent?["meta"]?["execution"] == "not-started";
-            return result.StructuredContent!.AsObject();
+            refused = threw && (string?)result.Structured()?["meta"]?["execution"] == "not-started";
+            return result.Structured()!.AsObject();
         }
 
         private static string Verdict(string kind, JsonObject reply)

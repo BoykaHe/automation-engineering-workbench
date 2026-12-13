@@ -50,6 +50,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
         }
         public override Tool ProtocolTool => protocol;
+        public override IReadOnlyList<object> Metadata => [];
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
         {

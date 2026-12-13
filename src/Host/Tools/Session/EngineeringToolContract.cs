@@ -21,6 +21,7 @@ using TiaMcpServer.Siemens;
 using SensitiveNames = TiaMcp.Core.Security.SensitiveNames;
 using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -93,11 +94,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             using var export = CallerInputFiles.ObserveExport(tool, arguments);
             var result = Run(tool, true, operation);
-            if (result.StructuredContent?["data"] is JsonObject data
+            if (result.Structured() is { } body && body["data"] is JsonObject data
                 && data["evidence"] is JsonObject evidence && HostBehavior.UnchangedNativeFailure(evidence, false, allowWrittenFiles: true)
-                && result.StructuredContent["meta"]?["outcome"]?.ToString() is "unknown" or "failed")
+                && body["meta"]?["outcome"]?.ToString() is "unknown" or "failed")
                 return Result(tool, (JsonObject)data.DeepClone(), NativeFailure(HostBehavior.SafeDiagnostic(evidence["nativeMessage"]?.ToString())
-                    ?? (string?)result.StructuredContent["error"]?["details"]?["nativeMessage"]),
+                    ?? (string?)body["error"]?["details"]?["nativeMessage"]),
                     Outcome.Failed, Completeness.Complete, true);
             return McpServer.ExportFailureResult(tool, result, export);
         }
@@ -256,7 +257,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var meta = new Meta(DateTimeOffset.UtcNow, HardwareContract.ReleaseKey, tool, Meta.Correlate(InvocationJournal.CorrelationId), outcome,
                 execution, BehaviorPolicy.Current, completeness, paging, warnings);
             var result = McpResult.From(Envelope.Create(data, error, meta));
-            return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
         }
     }

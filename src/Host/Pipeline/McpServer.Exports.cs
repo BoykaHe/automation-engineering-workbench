@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Core.Protocol;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -93,6 +94,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         public override Tool ProtocolTool => _inner.ProtocolTool;
+        public override IReadOnlyList<object> Metadata => _inner.Metadata;
 
         public override async ValueTask<CallToolResult> InvokeAsync(
             RequestContext<CallToolRequestParams> request,
@@ -104,7 +106,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if (!McpServer.IsReadOnlyApprovalPreview && declaration != null)
                 result = McpServer.WithWriteStages(result, declaration,
                     JsonSerializer.SerializeToElement(arguments ?? new Dictionary<string, JsonElement>()));
-            return Guard(result, declaration?.Name ?? "(unknown)", arguments);
+            return Guard(result, declaration?.Name ?? "(unknown)", arguments?.AsReadOnly());
         }
 
         internal static CallToolResult Guard(CallToolResult result, string name, IReadOnlyDictionary<string, JsonElement>? arguments)
@@ -213,11 +215,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             // Item cursor paging is the tool's continuation contract. Never replace
             // it with text-offset paging, including when invoked through CallTool.
-            if (result?.StructuredContent is JsonNode pageResult
+            if (result?.Structured() is JsonNode pageResult
                 && (string?)pageResult["meta"]?["tool"] == "ListPlcBlocks"
                 && (string?)pageResult["meta"]?["paging"]?["mode"] == "cursor") return result;
             if (result == null) return result!;
-            if (!force && result.StructuredContent is JsonObject structured && structured["data"] is JsonObject parkedData
+            if (!force && result.Structured() is JsonObject structured && structured["data"] is JsonObject parkedData
                 && parkedData["export"] is JsonObject parkedExport && parkedExport["id"] != null && structured["meta"] is JsonObject parkedMeta
                     && parkedMeta["paging"] != null)
                 return result;
@@ -237,7 +239,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string full = text.Text ?? "";
             // 反向哨兵：没超阈值就在这里原样返回**同一个对象引用**，
             // 未超阈值的响应因此一字不变（含 StructuredContent、Meta、块类型）。
-            int timingChars = ToolCallTiming.Meta(result.StructuredContent) != null ? ToolCallTiming.ReservedJsonChars : 0;
+            int timingChars = ToolCallTiming.Meta(result.Structured()) != null ? ToolCallTiming.ReservedJsonChars : 0;
             if (!force && full.Length <= limit - timingChars) return result;
 
             // 原子：寄存 + 取头部在同一把锁里完成。分成两步的话，中间别的线程 Put 时
@@ -272,7 +274,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     var pageMeta = new Meta(m.Timestamp, m.ReleaseKey, m.Tool, m.RequestId, m.Outcome, m.Execution, m.BehaviorPolicy,
                         m.Completeness, paging, m.Warnings, m.ElapsedMs, m.ApprovalWaitMs, m.WorkerElapsedMs, m.Stages);
                     var mapped = McpResult.From(Envelope.Create(data, original.Error, pageMeta));
-                    return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+                    return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                         Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
                 }
                 return FitTextPage(head, length => ResponseExports.SliceRetained(entry, 0, length), Render);
@@ -304,7 +306,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 IsError = false,
                 // 结构化输出也必须换掉，否则宿主照样把整份原文发给模型。
-                StructuredContent = stub,
+                StructuredContent = StructuredContentBoundary.ToElement(stub),
                 Content = new List<ContentBlock>
                 {
                     new TextContentBlock { Text = stub.ToJsonString() }

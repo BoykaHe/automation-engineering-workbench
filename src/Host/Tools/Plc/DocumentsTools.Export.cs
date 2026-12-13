@@ -16,6 +16,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using static TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Logic.ModelContextProtocol;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -23,7 +24,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
     {
 
         public async Task<ResponseExportBlocksAsDocuments> ExportBlocksAsDocuments(
-            IMcpServer server,
+            SdkMcpServer server,
             RequestContext<CallToolRequestParams> context,
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("exportPath: defines the path where to export the documents")] string exportPath,
@@ -37,14 +38,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 if (TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion < OpennessApi.PlcDocuments.FirstMajor)
                 {
-                    throw new McpException("ExportPlcBlocksDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException("ExportPlcBlocksDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
                 }
                 // First, get the list of blocks to determine total count
 
 
                 var allBlocks = await Task.Run(() => _domain.GetBlocks(softwarePath, regexName));
                 if (allBlocks == null)
-                    throw new McpException("No project is open; document export did not run.", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException("No project is open; document export did not run.", McpErrorCode.InvalidParams);
                 var totalBlocks = allBlocks?.Count ?? 0;
 
                 if (totalBlocks == 0)
@@ -179,7 +180,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 else
                 {
-                    throw new McpException($"Failed exporting documents to '{exportPath}'", McpErrorCode.InternalError);
+                    throw new McpProtocolException($"Failed exporting documents to '{exportPath}'", McpErrorCode.InternalError);
                 }
             }
             catch (Exception ex) when (ex is not McpException)
@@ -204,7 +205,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     }
                 }
 
-                throw new McpException($"Unexpected error exporting documents to '{exportPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error exporting documents to '{exportPath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }

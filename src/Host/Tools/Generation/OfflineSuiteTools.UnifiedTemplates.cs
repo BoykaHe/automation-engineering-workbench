@@ -71,7 +71,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error building Unified HMI template execution design JSON: {ex.Message}{McpHints.Recovery(ex)}", ex,
+                throw new McpProtocolException($"Unexpected error building Unified HMI template execution design JSON: {ex.Message}{McpHints.Recovery(ex)}", ex,
                         McpErrorCode.InternalError);
             }
         }
@@ -169,7 +169,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error building Unified HMI template execution design manifest: {ex.Message}{McpHints.Recovery(ex)}", ex,
+                throw new McpProtocolException($"Unexpected error building Unified HMI template execution design manifest: {ex.Message}{McpHints.Recovery(ex)}",
+                        ex,
                         McpErrorCode.InternalError);
             }
         }

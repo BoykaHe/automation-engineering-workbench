@@ -32,7 +32,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is ArgumentException or TiaMcp.Adapters.Contracts.AdapterPreconditionException)
             {
-                throw new McpException(ex.Message, ex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException(ex.Message, ex, McpErrorCode.InvalidParams);
             }
             catch (Exception ex) when (ex is not McpException)
             {

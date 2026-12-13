@@ -131,6 +131,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             var protocol = tool.ProtocolTool;
             var schema = JsonNode.Parse(protocol.InputSchema.GetRawText())!.AsObject();
+            LegacySchemaShape(schema);
             var properties = schema["properties"]!.AsObject();
             var required = schema["required"] as JsonArray ?? new JsonArray();
             if (protocol.Name == "StageImportFiles") properties["files"] = TiaMcp.Logic.ModelContextProtocol.ImportStagingSchema.Files();
@@ -147,12 +148,30 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             if (required.Count > 0) schema["required"] = required;
             McpServer.NormalizeInputSchema(schema, release ?? HardwareContract.ReleaseKey);
-            return new SchemaHintedTool(tool, V4(new Tool
+            return new SchemaHintedTool(TiaMcp.McpSdk.ToolErrorBoundary.Declared(tool), V4(new Tool
             {
                 Name = protocol.Name, Title = protocol.Title, Description = protocol.Description,
                 InputSchema = JsonSerializer.SerializeToElement(McpServer.InlineSchema(schema)),
                 OutputSchema = protocol.OutputSchema, Annotations = protocol.Annotations, Meta = protocol.Meta,
             }));
+        }
+
+        // The current MCP C# SDK (ADR 0058) infers a nullable parameter or element as "type": [T, "null"] and an object
+        // element as "items": {}. 0.3.0-preview.4 wrote "type": T and no items, and the published input schemas stay as
+        // they are (ADR 0058 section 9), so the inferred part keeps that shape.
+        private static void LegacySchemaShape(JsonNode? node)
+        {
+            if (node is JsonArray array)
+            {
+                foreach (var item in array) LegacySchemaShape(item);
+                return;
+            }
+            if (node is not JsonObject value) return;
+            if (value["type"] is JsonArray { Count: 2 } types && types.Count(type => (string?)type == "null") == 1
+                && types.Single(type => (string?)type != "null") is JsonValue single && single.TryGetValue<string>(out var name))
+                value["type"] = name;
+            if (value["items"] is JsonObject { Count: 0 }) value.Remove("items");
+            foreach (var child in value.ToArray()) LegacySchemaShape(child.Value);
         }
 
         private static void RebaseReferences(JsonNode node, string root)

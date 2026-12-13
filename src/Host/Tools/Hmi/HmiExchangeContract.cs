@@ -18,6 +18,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using SensitiveNames = TiaMcp.Core.Security.SensitiveNames;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
@@ -32,7 +33,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 Exception cause = ex;
                 while (cause.InnerException != null) cause = cause.InnerException;
-                var evidence = new JsonObject { ["exceptionType"] = cause.GetType().Name };
+                var evidence = new JsonObject { ["exceptionType"] = cause.LegacyTypeName() };
                 var rejection = HostBehavior.KnownMissingTarget(ex)
                     ? Rejection(tool, "NotFound", cause.Message, parameter: TiaMcp.Shared.HostFailurePolicy.Parameter(ex))
                     : (!writes || HostBehavior.ProvenRefusal(ex)) && HostBehavior.HmiRefusalStatus(cause) is string status
@@ -150,7 +151,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     var child = Map(tool, new ResponseMessage { Meta = item["evidence"]!.DeepClone().AsObject() }, writes, current);
                     items
                         .Add(new JsonObject {
-                            ["index"] = items.Count, ["target"] = item["target"]?.DeepClone(), ["result"] = child.StructuredContent!.DeepClone() });
+                            ["index"] = items.Count, ["target"] = item["target"]?.DeepClone(), ["result"] = child.Structured()!.DeepClone() });
                 }
                 data["items"] = items;
                 var outcomes = items.Select(i => (string)i!["result"]!["meta"]!["outcome"]!).ToArray();
@@ -237,7 +238,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     completeness, null, warnings);
             var result = McpResult.From(Envelope.Create(data, error, meta));
             return new CallToolResult {
-                IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()), Content = new[] {
+                IsError = result.IsError, StructuredContent = result.StructuredContent, Content = new[] {
                     new TextContentBlock { Text = result.Content[0].Text } }
             };
         }

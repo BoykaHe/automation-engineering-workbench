@@ -110,7 +110,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error reading IO addresses of '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
@@ -160,7 +160,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 // 预演对负数一律报「可以改」，等到真写时才失败 —— 预演就成了误导。
                 if (startAddress < 0)
                 {
-                    throw new McpException(
+                    throw new McpProtocolException(
                         $"startAddress must not be negative (received {startAddress}). It is the raw engine byte offset; "
                         + "%I2.0 corresponds to startAddress=2; do not write \"2.0\".",
                         McpErrorCode.InvalidParams);
@@ -267,7 +267,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException && ex is not HardwareContract.InputFailureException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error setting IO address of '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
@@ -373,7 +373,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"GetDeviceIpAddress failed for '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"GetDeviceIpAddress failed for '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
     }

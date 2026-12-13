@@ -52,6 +52,7 @@ internal sealed class OfflineXmlTool : McpServerTool
     }
 
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
 
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
@@ -79,11 +80,11 @@ internal sealed class OfflineXmlTool : McpServerTool
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (ex is ArgumentException or JsonException or System.Xml.XmlException)
         {
-            throw new McpException("Invalid offline XML builder input. Check the exact output release, documented fields and aliases, value types, unique names, address prefix, and size limits.", null, McpErrorCode.InvalidParams);
+            throw new McpProtocolException("Invalid offline XML builder input. Check the exact output release, documented fields and aliases, value types, unique names, address prefix, and size limits.", null, McpErrorCode.InvalidParams);
         }
         catch (Exception)
         {
-            throw new McpException("Offline XML generation failed.", null, McpErrorCode.InternalError);
+            throw new McpProtocolException("Offline XML generation failed.", null, McpErrorCode.InternalError);
         }
     }
 }

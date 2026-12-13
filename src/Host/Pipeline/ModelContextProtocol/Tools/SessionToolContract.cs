@@ -9,6 +9,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using SensitiveNames = TiaMcp.Core.Security.SensitiveNames;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -51,14 +52,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var kind = TiaMcp.Shared.HostFailurePolicy.Classify(exception, !writes || nativeCallIssued, !writes, nativeRead: nativeCallIssued);
             if (!nativeCallIssued && !ContainsInvalidPortalState(exception) && TiaMcp.Shared.HostFailurePolicy.Precondition(exception) == null
                 && !TiaMcp.Shared.HostFailurePolicy.KnownNoMutation(exception)
-                && exception is global::ModelContextProtocol.McpException { ErrorCode: global::ModelContextProtocol.McpErrorCode.InternalError })
+                && TiaMcp.McpSdk.ToolErrorBoundary.LegacyErrorCode(exception) == global::ModelContextProtocol.McpErrorCode.InternalError)
                 kind = TiaMcp.Shared.HostFailureKind.InternalError;
             System.Diagnostics.Trace.TraceError("{0}: {1}", InvocationJournal.CorrelationId, exception.ToString());
             if (writes && !nativeCallIssued && kind == TiaMcp.Shared.HostFailureKind.Precondition)
             {
                 var portalStateFailure = ContainsInvalidPortalState(exception);
                 var details = new PreconditionFailedDetails(portalStateFailure ? "engine-state" : "native-call-not-issued", null);
-                return Result(tool, new JsonObject { ["evidence"] = new JsonObject { ["exceptionType"] = exception.GetType().Name } },
+                return Result(tool, new JsonObject { ["evidence"] = new JsonObject { ["exceptionType"] = exception.LegacyTypeName() } },
                     new Error(HostBehavior.SafeDiagnostic(exception.GetBaseException().Message)
                         ?? "The session precondition was not satisfied; no native operation was started.",
                             details),
@@ -68,7 +69,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             // closing an old project. Exception text cannot establish its post-state.
             bool nativeFailure = kind == TiaMcp.Shared.HostFailureKind.ReadFailed;
             var nativeCause = nativeFailure ? exception.GetBaseException() : exception;
-            var evidence = HostBehavior.FailureEvidence(nativeCause.GetType().Name,
+            var evidence = HostBehavior.FailureEvidence(nativeCause.LegacyTypeName(),
                 nativeCause.Message, native: nativeFailure, hResult: nativeFailure ? nativeCause.HResult : null);
             string? reason = new[] { "ConnectPortal", "ConnectProject", "AttachOpenProject" }.Contains(tool, StringComparer.Ordinal)
                 ? TiaMcp.Adapters.Contracts.Candidates.SessionPrimitives.ExceptionReason(exception) : null;
@@ -178,7 +179,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         var stopped = McpServer.V4Reject(name, new Error("The transaction stopped before this call.",
                             new NotExecutedDetails(results.Count == 0 ? (int?)null : results.Count - 1)));
                         items.Add(new JsonObject { ["index"] = index, ["target"] = name,
-                            ["result"] = stopped.StructuredContent!.DeepClone() });
+                            ["result"] = stopped.Structured()!.DeepClone() });
                     }
                 data["items"] = items;
                 unknown |= results.Any(row => (string?)row?["result"]?["meta"]?["outcome"] == "unknown");
@@ -271,7 +272,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 outcome, execution, current ? BehaviorPolicy.Current : BehaviorPolicy.NotApplicable,
                 completeness, null, warnings);
             var result = McpResult.From(BehaviorCapabilities.Disclose(Envelope.Create(data, error, meta)));
-            return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
         }
     }

@@ -19,6 +19,7 @@ using System.Xml.Linq;
 using TiaMcpServer.Siemens;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
@@ -57,11 +58,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     };
                 }
 
-                throw new McpException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
+                throw new McpProtocolException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error listing HMI screens for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error listing HMI screens for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -87,11 +89,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     };
                 }
 
-                throw new McpException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
+                throw new McpProtocolException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error listing HMI tag tables for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error listing HMI tag tables for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -120,11 +123,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     };
                 }
 
-                throw new McpException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
+                throw new McpProtocolException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error listing HMI tags for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error listing HMI tags for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -150,11 +153,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     };
                 }
 
-                throw new McpException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
+                throw new McpProtocolException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error listing HMI connections for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error listing HMI connections for '{softwarePath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -187,12 +191,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed exporting HMI screen '{screenName}' from '{softwarePath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                throw new McpProtocolException($"Failed exporting HMI screen '{screenName}' from '{softwarePath}' [{pex.Code}]: {pex.Message}", pex,
+                        McpErrorCode
                         .InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error exporting HMI screen '{screenName}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error exporting HMI screen '{screenName}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -225,12 +230,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed exporting HMI tag table '{tagTableName}' from '{softwarePath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                throw new McpProtocolException($"Failed exporting HMI tag table '{tagTableName}' from '{softwarePath}' [{pex.Code}]: {pex.Message}", pex,
+                        McpErrorCode
                         .InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error exporting HMI tag table '{tagTableName}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error exporting HMI tag table '{tagTableName}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -263,12 +270,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed exporting HMI connection '{connectionName}' from '{softwarePath}' [{pex.Code}]: {pex.Message}", pex,
+                throw new McpProtocolException($"Failed exporting HMI connection '{connectionName}' from '{softwarePath}' [{pex.Code}]: {pex.Message}", pex,
                         McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error exporting HMI connection '{connectionName}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error exporting HMI connection '{connectionName}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                        McpErrorCode
                         .InternalError);
             }
         }
@@ -306,11 +314,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                             .Basic(DateTime.Now, res.Value.Failed.Count == 0, ("operationSuccess", res.Value.Failed.Count == 0), ("items", res.Value.Items))
                     };
                 }
-                throw new McpException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
+                throw new McpProtocolException($"HMI software not found at '{softwarePath}'", McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error exporting HMI program: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error exporting HMI program: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -339,7 +347,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         private CallToolResult ImportPreview(string tool, string softwarePath, string folderPath, CallToolResult result)
         {
-            if (result.StructuredContent?["data"] is JsonObject data && (bool?)data["dryRun"] == true && (bool?)result.StructuredContent["ok"] == true)
+            if (result.Structured() is { } body && body["data"] is JsonObject data && (bool?)data["dryRun"] == true && (bool?)body["ok"] == true)
             {
                 bool screen = tool != "ImportHmiTagTable";
                 if ((bool?)data["targetBound"] == true)
@@ -360,7 +368,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     data["scope"] = "Bind a project and preview again to verify the Classic HMI destination folder.";
                 }
                 if (screen) data["scope"] = (string?)data["scope"] + " The Classic panel screen size is checked when the import is applied.";
-                result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(result.StructuredContent) } };
+                result.SetStructured(body);
+                result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
             }
             return result;
         }
@@ -385,11 +394,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed importing HMI screen from '{importPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Failed importing HMI screen from '{importPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error importing HMI screen: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error importing HMI screen: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
         }
 
@@ -436,11 +445,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed importing HMI tag table from '{importPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Failed importing HMI tag table from '{importPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                        .InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error importing HMI tag table: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error importing HMI tag table: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 
@@ -497,11 +508,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed importing HMI connection from '{importPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Failed importing HMI connection from '{importPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                        .InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error importing HMI connection: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error importing HMI connection: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 
@@ -552,7 +565,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error importing HMI screens from '{dir}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error importing HMI screens from '{dir}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -605,7 +618,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error importing HMI tag tables from '{dir}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error importing HMI tag tables from '{dir}': {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }

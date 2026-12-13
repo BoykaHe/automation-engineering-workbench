@@ -14,6 +14,7 @@ using TiaMcpServer.Siemens;
 using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 namespace TiaMcp.ToolPipeline.ModelContextProtocol;
 [McpServerToolType]
 internal sealed class ProjectLifecycleProjectTools
@@ -57,7 +58,7 @@ internal sealed class ProjectLifecycleProjectTools
             if (!dryRun && refused != null)
                 return McpServer.V4Reject("BuildProjectScaffold", Refusal());
             var result = SessionToolContract.Run("BuildProjectScaffold", !dryRun, true, () => ScaffoldProject(plan, dryRun));
-            if (dryRun && refused != null && result.StructuredContent?["data"] is JsonObject data)
+            if (dryRun && refused != null && result.Structured()?["data"] is JsonObject data)
             {
                 return McpServer.V4Reject("BuildProjectScaffold", Refusal(), data.DeepClone().AsObject());
             }
@@ -122,7 +123,7 @@ internal sealed class ProjectLifecycleProjectTools
 
             var projectName = S("projectName");
             if (string.IsNullOrWhiteSpace(projectName))
-                throw new McpException("BuildProjectScaffold: 'projectName' is required", McpErrorCode.InvalidParams);
+                throw new McpProtocolException("BuildProjectScaffold: 'projectName' is required", McpErrorCode.InvalidParams);
             var directoryPath = S("directoryPath");
             if (string.IsNullOrWhiteSpace(directoryPath))
                 directoryPath = System.IO.Path
@@ -201,7 +202,7 @@ internal sealed class ProjectLifecycleProjectTools
 
             // ---- critical: connect + create project + PLC device ----
             if (plcDeviceProblem != null)
-                throw new McpException("BuildProjectScaffold refused before connect: " + plcDeviceProblem, McpErrorCode.InvalidParams);
+                throw new McpProtocolException("BuildProjectScaffold refused before connect: " + plcDeviceProblem, McpErrorCode.InvalidParams);
             try
             {
                 if (!_service.IsConnected) { _service.Primitive<ResponseConnect>("connect"); Step("connect", "ok"); }
@@ -209,25 +210,27 @@ internal sealed class ProjectLifecycleProjectTools
             }
             catch (Exception ex) {
                 Step("connect", "failed", ex.Message); resp.Ok = false;
-                throw new McpException($"BuildProjectScaffold aborted at connect: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"BuildProjectScaffold aborted at connect: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
             }
 
             try { _service.Primitive<ResponseMessage>("createProject", directoryPath, projectName); Step("createProject", "ok", directoryPath); }
             catch (Exception ex) {
                 Step("createProject", "failed", ex.Message); resp.Ok = false;
-                throw new McpException($"BuildProjectScaffold aborted at createProject: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"BuildProjectScaffold aborted at createProject: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
 
             try
             {
                 var d = _service.AddDeviceWithFallback(plcMlfb, plcVersion, plcName, plcFamily);
                 if (d.Ok == true) Step("addDevicePlc", "ok", $"{plcName} {DeviceLabel(plcMlfb, plcVersion)}");
-                else throw new McpException($"PLC device add failed: {d.Error}", McpErrorCode.InternalError);
+                else throw new McpProtocolException($"PLC device add failed: {d.Error}", McpErrorCode.InternalError);
             }
             catch (McpException) { Step("addDevicePlc", "failed", "see error"); resp.Ok = false; throw; }
             catch (Exception ex) {
                 Step("addDevicePlc", "failed", ex.Message); resp.Ok = false;
-                throw new McpException($"BuildProjectScaffold aborted at addDevicePlc: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"BuildProjectScaffold aborted at addDevicePlc: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
 
             // ---- optional HMI device ----
@@ -300,7 +303,7 @@ internal sealed class ProjectLifecycleProjectTools
             {
                 if (_service.IsLocalSession)
                 {
-                    throw new McpException($"Cannot save local session as '{newProjectPath}'", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException($"Cannot save local session as '{newProjectPath}'", McpErrorCode.InvalidParams);
                 }
                 else
                 {
@@ -321,14 +324,14 @@ internal sealed class ProjectLifecycleProjectTools
                     }
                     else
                     {
-                        throw new McpException($"Failed saving local project as '{newProjectPath}'", McpErrorCode.InternalError);
+                        throw new McpProtocolException($"Failed saving local project as '{newProjectPath}'", McpErrorCode.InternalError);
                     }
                 }
 
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error saving local project/session as '{newProjectPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
+                throw new McpProtocolException($"Unexpected error saving local project/session as '{newProjectPath}': {ex.Message}{McpHints.Recovery(ex)}", ex,
                         McpErrorCode.InternalError);
             }
         }

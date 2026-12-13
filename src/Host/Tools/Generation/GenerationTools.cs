@@ -126,7 +126,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 outcome == Outcome.Succeeded ? Completeness.Complete : outcome == Outcome.Partial ? Completeness.Partial : Completeness.None, null, Array
                     .Empty<Warning>()));
             var result = McpResult.From(envelope);
-            return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
         }
     }

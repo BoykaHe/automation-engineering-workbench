@@ -15,6 +15,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -65,6 +66,7 @@ internal static class CanonicalBatchTools
             schema = new InputSchema(tool.InputSchema);
         }
         public override Tool ProtocolTool => tool;
+        public override IReadOnlyList<object> Metadata => [];
 
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                 default)
@@ -182,11 +184,11 @@ internal static class CanonicalBatchTools
                     plan["executed"] = childStarted;
                     final = admissionFailure == null ? Result(plan, childStarted, id)
                         : FoundationV4Result.Failure(release, tool.Name, id, false, false, plan, admissionFailure);
-                    if (batchDigest != null && (string?)final.StructuredContent?["meta"]?["outcome"] == "unknown")
+                    if (batchDigest != null && (string?)final.Structured()?["meta"]?["outcome"] == "unknown")
                         unsettled?.Record(id, tool.Name, batchDigest, DateTimeOffset.UtcNow, args);
                     return Complete(final);
                 }
-                finally { await CompleteApproval(approved, (string?)final?.StructuredContent?["meta"]?["outcome"] ?? "unknown"); }
+                finally { await CompleteApproval(approved, (string?)final?.Structured()?["meta"]?["outcome"] ?? "unknown"); }
             }
             catch (InventoryRefusal refusal) when (!mayHaveChanged)
             {
@@ -208,7 +210,7 @@ internal static class CanonicalBatchTools
             {
                 if (audit == null) return result;
                 result = FoundationV4Result.WithWriteStages(result);
-                audit.Complete(result.StructuredContent?.ToJsonString());
+                audit.Complete(result.Structured()?.ToJsonString());
                 return result;
             }
         }
@@ -386,7 +388,7 @@ internal static class CanonicalBatchTools
             return output;
         }
         private static string Hash(JsonNode? value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(BatchPlanStore.Stable(value))));
-        private static JsonObject Body(CallToolResult result) => (result.StructuredContent?.DeepClone()
+        private static JsonObject Body(CallToolResult result) => (result.Structured()?.DeepClone()
             ?? JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text))!.AsObject();
         private sealed class InventoryRefusal(Error error) : Exception(error.Message)
         {
@@ -412,7 +414,7 @@ internal static class CanonicalBatchTools
             var previousRoot = CurrentExportRoot.Value; CurrentExportRoot.Value = exportRoot;
             var saved = request.Params;
             request.Params = new CallToolRequestParams {
-                Name = target.ProtocolTool.Name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>(), ProgressToken = saved?.ProgressToken };
+                Name = target.ProtocolTool.Name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>(), Meta = SdkRequests.ProgressMeta(saved) };
             try { return await target.InvokeAsync(request, token); }
             finally { request.Params = saved; CurrentExportRoot.Value = previousRoot; }
         }

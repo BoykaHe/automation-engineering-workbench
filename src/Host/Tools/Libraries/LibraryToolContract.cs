@@ -23,6 +23,7 @@ using VciResult = TiaMcp.Adapters.Contracts.VersionControlResult;
 using SensitiveNames = TiaMcp.Core.Security.SensitiveNames;
 using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -65,7 +66,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     return Result(tool, null, new Error("The engineering prerequisites were not satisfied.", details), Outcome.RejectedBeforeOperation,
                             Completeness.None, current: current);
                 }
-                return Result(tool, new JsonObject { ["exceptionType"] = ex.GetType().Name },
+                return Result(tool, new JsonObject { ["exceptionType"] = ex.LegacyTypeName() },
                     writes ? Unknown(HostBehavior.WorkerReplyEvidence(tool, ex))
                         : NativeFailureDiagnostics.FromException(NativeFailure(), ex),
                     writes ? Outcome.Unknown : Outcome.ReadFailed, Completeness.Unknown, current: current);
@@ -356,7 +357,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 execution, current ? BehaviorPolicy.Current : BehaviorPolicy.NotApplicable, completeness, paging,
                     warnings);
             var result = McpResult.From(Envelope.Create(data, error, meta));
-            return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
         }
     }

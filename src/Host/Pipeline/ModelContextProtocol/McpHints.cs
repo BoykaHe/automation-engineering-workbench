@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcpServer.Siemens;
 using TiaMcp.Adapters.Contracts.Siemens;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -41,7 +42,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var usage = McpServer.ResultBody(new ToolUsageTools().GetToolUsage(toolName: tool, operation: operation));
                 return usage?["data"]?["example"] as JsonObject;
             }, name => McpServer.AllToolDescriptors().ContainsKey(name), forwardedTool)) return result;
-            return new CallToolResult { IsError = result.IsError, StructuredContent = body,
+            return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body!.ToJsonString() } } };
         }
     }

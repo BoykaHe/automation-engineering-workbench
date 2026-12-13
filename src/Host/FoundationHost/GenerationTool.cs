@@ -48,6 +48,7 @@ internal sealed class GenerationTool : McpServerTool
             && !string.IsNullOrEmpty((string?)arguments["outputPath"]);
     internal bool OwnsApproval => ProtocolTool.Name == "ApplyGenerationPlan";
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

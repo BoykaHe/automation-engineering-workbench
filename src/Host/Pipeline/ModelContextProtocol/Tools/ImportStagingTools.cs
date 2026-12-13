@@ -78,7 +78,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (IOException ex) { result = ImportStagingStore.Unavailable(tool, McpServer.ReleaseKey, ex, InvocationJournal.CorrelationId); }
             var mapped = McpResult.From(result);
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
         [McpServerTool(Name = "StageImportFiles"),

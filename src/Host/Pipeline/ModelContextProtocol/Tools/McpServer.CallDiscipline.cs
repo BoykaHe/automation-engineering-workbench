@@ -11,6 +11,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -199,13 +200,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         internal static bool IsUncertainApprovalPrecheck(CallToolResult result) =>
-            result.StructuredContent is JsonObject body && body["meta"] is JsonObject meta && (string?)meta["outcome"] is "unknown" or "partial"
+            result.Structured() is JsonObject body && body["meta"] is JsonObject meta && (string?)meta["outcome"] is "unknown" or "partial"
             && meta["warnings"] is JsonArray warnings && warnings.OfType<JsonObject>().Any(w => (string?)w["code"] == "APPROVAL_PRECHECK_REFUSED");
 
         internal static CallToolResult WithWriteStages(CallToolResult result, Tool declaration, JsonElement arguments)
         {
             // A forwarder or lookup can return another tool's envelope, including a refused read.
-            if (result.StructuredContent is not JsonObject body || body["meta"] is not JsonObject meta
+            if (result.Structured() is not JsonObject body || body["meta"] is not JsonObject meta
                 || !string.Equals((string?)meta["tool"], declaration.Name, StringComparison.Ordinal)) return result;
             bool preview = arguments.TryGetProperty("dryRun", out var dryRun)
                 ? dryRun.ValueKind == JsonValueKind.True : PreviewPolicy(declaration).DefaultPreview;
@@ -215,10 +216,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         internal static CallToolResult WithWriteStages(CallToolResult result, JsonElement arguments = default)
         {
-            if (result.StructuredContent is not JsonObject body) return result;
+            if (result.Structured() is not JsonObject body) return result;
             var stamped = WriteStages.Stamp(body, arguments);
             return ReferenceEquals(body, stamped) ? result : new CallToolResult { IsError = result.IsError, Meta = result.Meta,
-                StructuredContent = stamped, Content = new[] { new TextContentBlock { Text = stamped.ToJsonString() } } };
+                StructuredContent = StructuredContentBoundary.ToElement(stamped), Content = new[] { new TextContentBlock { Text = stamped.ToJsonString() } } };
         }
 
         static partial void ValidateV4Admission(RequestContext<CallToolRequestParams> request, ref CallToolResult? result)
@@ -300,6 +301,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         internal InfrastructureInputTool(McpServerTool inner, ToolDescriptor method, Func<JsonElement, JsonElement, Error?>? validate = null)
         { this.inner = inner; this.method = method; this.validate = validate; }
         public override Tool ProtocolTool => inner.ProtocolTool;
+        public override IReadOnlyList<object> Metadata => inner.Metadata;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {
             var arguments = JsonSerializer.SerializeToElement(request.Params?.Arguments ?? new Dictionary<string, JsonElement>());
@@ -321,6 +323,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         private readonly Tool _tool;
         public SchemaHintedTool(McpServerTool inner, Tool tool) { _inner = inner; _tool = tool; }
         public override Tool ProtocolTool => _tool;
+        public override IReadOnlyList<object> Metadata => [];
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
             => _inner.InvokeAsync(request, cancellationToken);
     }

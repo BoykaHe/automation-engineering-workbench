@@ -14,6 +14,7 @@ using ModelContextProtocol.Server;
 using SensitiveNames = TiaMcp.Core.Security.SensitiveNames;
 using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
     internal static class OptionalPackageContract
@@ -30,7 +31,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         internal static void RecordFailure(JsonObject data, Exception exception, bool writes)
         {
             var cause = exception.GetBaseException();
-            data["failureType"] = cause.GetType().Name;
+            data["failureType"] = cause.LegacyTypeName();
             if (Issued(data) || WorkerOutcomeLost(exception) || writes && !HostBehavior.ProvenRefusal(exception)) return;
             if (writes) data["mayHaveChanged"] = false;
             data["operationNotStarted"] = true;
@@ -174,7 +175,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var meta = new Meta(DateTimeOffset.UtcNow, HardwareContract.ReleaseKey, tool, Meta.Correlate(InvocationJournal.CorrelationId), outcome,
                 execution, BehaviorPolicy.Current, completeness, paging, warnings);
             var result = McpResult.From(Envelope.Create(data, error, meta));
-            return new CallToolResult { IsError = result.IsError, StructuredContent = JsonNode.Parse(result.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = result.Content[0].Text } } };
         }
 

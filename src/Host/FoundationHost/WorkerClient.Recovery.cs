@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.WorkerChannel;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -47,14 +48,14 @@ internal sealed partial class WorkerClient
     {
         lock (stateSync)
         {
-            if (!recoveryWarningPending || workerRecovery == null || result.StructuredContent is not JsonObject source
+            if (!recoveryWarningPending || workerRecovery == null || result.Structured() is not JsonObject source
                 || source["meta"]?["warnings"] is not JsonArray) return result;
             var body = (JsonObject)source.DeepClone();
             body["meta"]!["warnings"]!.AsArray().Add(new JsonObject { ["code"] = "WORKER_RESTARTED",
                 ["message"] = "The worker restarted. Preview plans, approval identity and worker-held handles were lost. Preview again before applying.",
                 ["details"] = workerRecovery.DeepClone() });
             recoveryWarningPending = false;
-            return new CallToolResult { IsError = result.IsError, StructuredContent = body,
+            return new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
         }
     }

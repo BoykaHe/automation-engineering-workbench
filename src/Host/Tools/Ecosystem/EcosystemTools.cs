@@ -44,7 +44,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             var mapped = TiaMcp.Core.Protocol.V4.McpResult.From(PlcProgramRenderer.Write(inputPath, outputPath, atlas,
                 McpServer.ReleaseKey, InvocationJournal.CorrelationId));
-            return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
         }
 

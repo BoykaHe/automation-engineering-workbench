@@ -52,6 +52,7 @@ internal sealed class OfflineLadderTool : McpServerTool
         };
     }
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         try
@@ -76,11 +77,11 @@ internal sealed class OfflineLadderTool : McpServerTool
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (ex is ArgumentException or JsonException or System.Xml.XmlException)
         {
-            throw new McpException("Invalid offline ladder input. Check exact output release, documented fields and aliases, value types, unique names, supported port/type/source, call shape and size limits.", null, McpErrorCode.InvalidParams);
+            throw new McpProtocolException("Invalid offline ladder input. Check exact output release, documented fields and aliases, value types, unique names, supported port/type/source, call shape and size limits.", null, McpErrorCode.InvalidParams);
         }
         catch (Exception)
         {
-            throw new McpException("Offline ladder generation failed.", null, McpErrorCode.InternalError);
+            throw new McpProtocolException("Offline ladder generation failed.", null, McpErrorCode.InternalError);
         }
     }
 }

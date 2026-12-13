@@ -19,6 +19,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Shared;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -96,7 +97,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 started = now();
                 if (McpServer.GenerationFenceRefusal("ApplyGenerationPlan", "{\"dryRun\":false}") is { } active)
                     throw new GenerationCallRejectionException(new Error("A generation run is active in this session.",
-                                new PreconditionFailedDetails("generation-run-active", (string?)active.StructuredContent?["data"]?["runId"] ?? "")));
+                                new PreconditionFailedDetails("generation-run-active", (string?)active.Structured()?["data"]?["runId"] ?? "")));
                 fence = GenerationWriteFence.Acquire(sessionKey, runId);
                 records.Append(runId, new JsonObject { ["event"] = "fence", ["action"] = "acquire", ["runId"] = runId });
                 Check(stored, fresh: true); VerifyArtifacts(stored);

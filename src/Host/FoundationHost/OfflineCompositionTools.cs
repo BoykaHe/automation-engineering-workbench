@@ -48,6 +48,7 @@ internal sealed class OfflineCompositionTool : McpServerTool
         };
     }
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         try
@@ -71,11 +72,11 @@ internal sealed class OfflineCompositionTool : McpServerTool
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (ex is ArgumentException or JsonException or System.Xml.XmlException)
         {
-            throw new McpException("Invalid offline composition input. Check exact output release, documented fields and aliases, value types, unique names, operation shape and size limits.", null, McpErrorCode.InvalidParams);
+            throw new McpProtocolException("Invalid offline composition input. Check exact output release, documented fields and aliases, value types, unique names, operation shape and size limits.", null, McpErrorCode.InvalidParams);
         }
         catch (Exception)
         {
-            throw new McpException("Offline composition generation failed.", null, McpErrorCode.InternalError);
+            throw new McpProtocolException("Offline composition generation failed.", null, McpErrorCode.InternalError);
         }
     }
 }

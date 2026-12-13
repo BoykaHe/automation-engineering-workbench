@@ -19,6 +19,7 @@ internal sealed class ImportOrderTool : McpServerTool
                 new JsonArray("artifactsJson") })
     };
     public override Tool ProtocolTool => Tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

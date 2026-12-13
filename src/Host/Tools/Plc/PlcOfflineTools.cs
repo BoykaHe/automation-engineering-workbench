@@ -437,20 +437,22 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             try
             {
                 if (string.IsNullOrWhiteSpace(sclContent))
-                    throw new McpException("sclContent is empty — provide the full SCL source text to write.", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException("sclContent is empty — provide the full SCL source text to write.", McpErrorCode.InvalidParams);
 
                 if (!string.IsNullOrWhiteSpace(outputPath))
                 {
                     int drivePrefix = outputPath.Length >= 2 && char.IsLetter(outputPath[0]) && outputPath[1] == ':' ? 2 : 0;
                     if (outputPath.IndexOf(':', drivePrefix) >= 0 || outputPath.EndsWith(".", StringComparison.Ordinal)
                         || outputPath.EndsWith(" ", StringComparison.Ordinal))
-                        throw new McpException("outputPath must be .scl only; alternate streams and trailing dots or spaces are not allowed.", McpErrorCode
+                        throw new McpProtocolException("outputPath must be .scl only; alternate streams and trailing dots or spaces are not allowed.",
+                                McpErrorCode
                                 .InvalidParams);
                     bool directory = Directory.Exists(outputPath) || outputPath.EndsWith("\\", StringComparison.Ordinal)
                         || outputPath.EndsWith("/", StringComparison.Ordinal);
                     string extension = Path.GetExtension(outputPath);
                     if (!directory && extension.Length != 0 && !extension.Equals(".scl", StringComparison.OrdinalIgnoreCase))
-                        throw new McpException("outputPath must be .scl only, a directory, or a path without an extension.", McpErrorCode.InvalidParams);
+                        throw new McpProtocolException("outputPath must be .scl only, a directory, or a path without an extension.", McpErrorCode
+                                .InvalidParams);
                 }
 
                 // Derive a default file name from the first block declaration in the source.
@@ -510,7 +512,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error writing SCL source file: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error writing SCL source file: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
     }

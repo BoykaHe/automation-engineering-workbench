@@ -43,7 +43,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ExportAlarmClasses(softwarePath, exportPath); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error exporting alarm classes: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            { throw new McpProtocolException($"Unexpected error exporting alarm classes: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+            }
         }
 
         [McpServerTool(Name = "ImportAlarmClasses"), Description(
@@ -71,7 +72,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ImportAlarmClasses(softwarePath, importPath); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error importing alarm classes: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            { throw new McpProtocolException($"Unexpected error importing alarm classes: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+            }
         }
 
         [McpServerTool(Name = "ExportAlarmTextLists"), Description(
@@ -91,7 +93,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ExportAlarmTextLists(softwarePath, exportPath); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error exporting alarm text lists: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            {
+                throw new McpProtocolException($"Unexpected error exporting alarm text lists: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
+            }
         }
 
         [McpServerTool(Name = "ImportAlarmTextLists"), Description(
@@ -119,7 +124,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ImportAlarmTextLists(softwarePath, importPath); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error importing alarm text lists: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            {
+                throw new McpProtocolException($"Unexpected error importing alarm text lists: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
+            }
         }
 
         [McpServerTool(Name = "ExportAlarmInstanceTexts"), Description(
@@ -147,7 +155,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ExportAlarmInstanceTexts(softwarePath, exportPath, includeInfoText, includeAdditionalTexts, includeAlarmClass); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error exporting alarm instance texts: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            {
+                throw new McpProtocolException($"Unexpected error exporting alarm instance texts: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
+            }
         }
 
 

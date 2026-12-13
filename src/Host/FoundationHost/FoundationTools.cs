@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -260,6 +261,7 @@ internal sealed partial class FoundationTool : McpServerTool
     }
     internal FoundationTool ForBlockPaging() => new(FoundationTools.PagedBlocks, worker, stagingForTest);
     public override Tool ProtocolTool=>tool;
+    public override IReadOnlyList<object> Metadata => [];
     internal bool IsWrite
     {
         get
@@ -384,7 +386,7 @@ internal sealed partial class FoundationTool : McpServerTool
         JsonNode? raw = null;
         try
         {
-            ReadArguments(request.Params?.Arguments, values);
+            ReadArguments(request.Params?.Arguments?.AsReadOnly(), values);
             if (definition.Name == "CloseProject" && (bool?)values["discardChanges"] == true)
             {
                 if (HostSessionCall.SessionKey is not { } caller || caller != SharedSessionState.For(worker).HostSessionKey())
@@ -402,14 +404,14 @@ internal sealed partial class FoundationTool : McpServerTool
                 catch (IOException ex) { return FoundationV4Result.ImportCandidate(TiaMcp.Logic.ModelContextProtocol.ImportStagingStore.Unavailable(definition.Name, release!, ex, id)); }
                 var files = values["files"]?.Deserialize<TiaMcp.Logic.ModelContextProtocol.StagedTextFile[]>(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow });
                 var mapped = TiaMcp.Core.Protocol.V4.McpResult.From(store.Run(definition.Name, files, (string?)values["batchId"] ?? "", (bool?)values["dryRun"] ?? true, id));
-                return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()), Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
+                return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent, Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
             }
             if (definition.ResponseMember == "PlcRender")
             {
                 var mapped = TiaMcp.Core.Protocol.V4.McpResult.From(TiaMcp.Logic.ModelContextProtocol.PlcProgramRenderer.Write(
                     values["inputPath"]!.GetValue<string>(), values["outputPath"]!.GetValue<string>(),
                     definition.Name == "RenderPlcProgramAtlas", release, id, cancellationToken));
-                return new CallToolResult { IsError = mapped.IsError, StructuredContent = JsonNode.Parse(mapped.StructuredContent.GetRawText()),
+                return new CallToolResult { IsError = mapped.IsError, StructuredContent = mapped.StructuredContent,
                     Content = new[] { new TextContentBlock { Text = mapped.Content[0].Text } } };
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -472,10 +474,11 @@ internal sealed partial class FoundationTool : McpServerTool
             if (release != null)
             {
                 var reply = FoundationV4Result.Worker(release, definition, id!, values, raw, result);
-                if (definition.Name == "GetSessionState" && reply.StructuredContent?["data"] is JsonObject data)
+                if (definition.Name == "GetSessionState" && reply.Structured() is { } body && body["data"] is JsonObject data)
                 {
-                    reply.StructuredContent["data"] = SharedSessionState.For(worker).RuntimeData(release, raw as JsonObject);
-                    reply.Content = new[] { new TextContentBlock { Text = reply.StructuredContent.ToJsonString() } };
+                    body["data"] = SharedSessionState.For(worker).RuntimeData(release, raw as JsonObject);
+                    reply.SetStructured(body);
+                    reply.Content = new[] { new TextContentBlock { Text = body.ToJsonString() } };
                 }
                 return reply;
             }
@@ -489,7 +492,7 @@ internal sealed partial class FoundationTool : McpServerTool
         {
             var code = ex is ArgumentException or AdapterPreconditionException or WorkerOperationException { Code: -32602 }
                 ? McpErrorCode.InvalidParams : McpErrorCode.InternalError;
-            throw new McpException(ArgumentRefusal.Message(ex), ex, code);
+            throw new McpProtocolException(ArgumentRefusal.Message(ex), ex, code);
         }
         catch (Exception ex)
         {

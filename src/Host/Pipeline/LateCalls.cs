@@ -12,6 +12,7 @@ using ModelContextProtocol.Protocol;
 using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -72,7 +73,7 @@ public sealed class LateCalls
     {
         lock (gate) return new JsonArray(completed.Select(entry => (JsonNode)new JsonObject {
             ["requestId"] = (string?)entry.Running["requestId"], ["tool"] = (string?)entry.Running["tool"],
-            ["outcome"] = (string?)entry.Result!.StructuredContent?["meta"]?["outcome"], ["read"] = entry.Read }).ToArray());
+            ["outcome"] = (string?)entry.Result!.Structured()?["meta"]?["outcome"], ["read"] = entry.Read }).ToArray());
     }
     public string? FindUnread(string digest)
     {
@@ -83,14 +84,14 @@ public sealed class LateCalls
         lock (gate)
         {
             if (!entries.TryGetValue(settlement.RequestId, out var entry)) return;
-            if (entry.Result?.StructuredContent is { } body)
+            if (entry.Result?.Structured() is { } body)
             {
                 var decorated = UnknownSettlement.Decorate(body, settlement);
-                entry.Result = new CallToolResult { IsError = entry.Result.IsError, StructuredContent = decorated,
+                entry.Result = new CallToolResult { IsError = entry.Result.IsError, StructuredContent = StructuredContentBoundary.ToElement(decorated),
                     Content = new[] { new TextContentBlock { Text = decorated.ToJsonString() } } };
             }
             if (entry.Summary != null) entry.Summary = UnknownSettlement.Decorate(entry.Summary, settlement).AsObject();
-            bool ownsResult = (string?)(entry.Result?.StructuredContent ?? entry.Summary)?["meta"]?["requestId"] == settlement.RequestId;
+            bool ownsResult = (string?)(entry.Result?.Structured() ?? entry.Summary)?["meta"]?["requestId"] == settlement.RequestId;
             if (ownsResult && settlement.Outcome == "not-applied" && entry.Digest != null
                 && unreadWrites.TryGetValue(entry.Digest, out var id) && entry.Ids.Contains(id)) unreadWrites.Remove(entry.Digest);
         }
@@ -104,7 +105,7 @@ public sealed class LateCalls
             {
                 // A canonical batch and its child can share a request ID. Publish the enclosing result once it arrives.
                 string? child = (string?)retained.Running["tool"];
-                if (retained.Summary != null && child != tool && result.StructuredContent?["data"] is JsonObject data && data["items"] is JsonArray items
+                if (retained.Summary != null && child != tool && result.Structured()?["data"] is JsonObject data && data["items"] is JsonArray items
                     && items.OfType<JsonObject>().Select(item => (item["result"] as JsonObject)?["meta"]).OfType<JsonObject>()
                         .Any(meta => (string?)meta["tool"] == child && (string?)meta["requestId"] == id))
                 {
@@ -120,24 +121,24 @@ public sealed class LateCalls
             entry.Summary = OutcomeSummary(result, entry.Running);
             Index(entry);
             entry.Completed = completed.AddLast(entry);
-            if (digest != null && (string?)result.StructuredContent?["data"]?["settlement"]?["outcome"] != "not-applied") unreadWrites[digest] = id;
+            if (digest != null && (string?)result.Structured()?["data"]?["settlement"]?["outcome"] != "not-applied") unreadWrites[digest] = id;
             Trim();
         }
     }
     internal long? RetainedElapsedMs(string id)
     {
         lock (gate)
-            return entries.TryGetValue(id, out var entry) ? (long?)(entry.Result?.StructuredContent ?? entry.Summary)?["meta"]?["elapsedMs"] : null;
+            return entries.TryGetValue(id, out var entry) ? (long?)(entry.Result?.Structured() ?? entry.Summary)?["meta"]?["elapsedMs"] : null;
     }
 
     public CallToolResult? Read(string release, string id, UnsettledCalls unsettled)
     {
         var result = ReadStored(release, id, unsettled, out var bytes);
         if (bytes != null) result = JsonSerializer.Deserialize<CallToolResult>(bytes, ModelContextProtocol.McpJsonUtilities.DefaultOptions);
-        TiaMcp.Core.Protocol.ToolCallTiming.Active?.PreserveRetrievedResult(result?.StructuredContent);
+        TiaMcp.Core.Protocol.ToolCallTiming.Active?.PreserveRetrievedResult(result?.Structured());
         if (Current.Value is { } call && ReferenceEquals(call.owner, this))
         {
-            var meta = (result?.StructuredContent as JsonObject)?["meta"] as JsonObject;
+            var meta = (result?.Structured() as JsonObject)?["meta"] as JsonObject;
             call.RetrievedId = (string?)meta?["requestId"] ?? id;
         }
         return result;
@@ -166,7 +167,7 @@ public sealed class LateCalls
                 var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(data,
                     new Error("The call has an unknown outcome. Inspect its target before repeating it.",
                         new OutcomeUnknownDetails("tool-call", new Dictionary<string, System.Text.Json.JsonElement>())), meta)))!.AsObject();
-                var result = new CallToolResult { StructuredContent = WriteStages.Stamp(body) };
+                var result = new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(WriteStages.Stamp(body)) };
                 unsettled.MarkRead(id);
                 var summary = OutcomeSummary(result, new JsonObject { ["sinceUtc"] = utc.ToString("O") });
                 if (unknown?.FromPreviousOwner == true)
@@ -276,11 +277,11 @@ public sealed class LateCalls
             ["meta"] = meta, ["error"] = error, ["data"] = data };
     }
     private static CallToolResult SummaryResult(JsonObject summary)
-        => new() { IsError = (bool?)summary["ok"] != true, StructuredContent = summary.DeepClone(),
+        => new() { IsError = (bool?)summary["ok"] != true, StructuredContent = StructuredContentBoundary.ToElement(summary.DeepClone()),
             Content = new[] { new TextContentBlock { Text = summary.ToJsonString() } } };
     private static CallToolResult Copy(CallToolResult result)
     {
-        return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent?.DeepClone(),
+        return new CallToolResult { IsError = result.IsError, StructuredContent = result.StructuredContent,
             Content = result.Content };
     }
     public static CallToolResult InProgress(string release, string tool, JsonObject running)
@@ -293,7 +294,7 @@ public sealed class LateCalls
             new Error("The call is still running. Do not repeat this call. Read GetCallResult(requestId). "
                 + (string?)running["message"] + RunningDiagnostic(running), new OperationInProgressDetails(id)), meta);
         var body = JsonNode.Parse(V4Json.Serialize(envelope));
-        return new CallToolResult { IsError = true, StructuredContent = body,
+        return new CallToolResult { IsError = true, StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = body!.ToJsonString() } } };
     }
     public static Error BusyError(JsonObject running) => new(
@@ -376,8 +377,8 @@ public sealed class LateCalls
         }
         private (string Id, byte[] Result)? PrepareOrdinary(CallToolResult result)
         {
-            var body = result.StructuredContent as JsonObject;
-            if (result.StructuredContent == null && result.Content is [TextContentBlock text] && text.Text.AsSpan().TrimStart().StartsWith("{"))
+            var body = result.Structured() as JsonObject;
+            if (result.Structured() == null && result.Content is [TextContentBlock text] && text.Text.AsSpan().TrimStart().StartsWith("{"))
                 body = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.ResultBody(result) as JsonObject;
             var meta = body?["meta"] as JsonObject;
             string ordinaryId = (string?)meta?["requestId"] ?? id;
@@ -389,7 +390,7 @@ public sealed class LateCalls
         {
             if (tool == "GetCallResult" && !Detached) return;
             result = CredentialScope.Scrub(result, matcher);
-            var structured = result.StructuredContent;
+            var structured = result.Structured();
             bool unknown = structured != null && UnsettledCalls.HasUnknownOutcome(structured);
             // A detach or inner unsettled write during serialization takes precedence when publishing below.
             var ordinary = !Detached && !unknown && UnsettledIds == null ? PrepareOrdinary(result) : null;
@@ -431,7 +432,7 @@ public sealed class LateCalls
                 entry.Unsettled = unsettled;
                 entry.Result = Copy(result);
                 entry.Summary = OutcomeSummary(result, entry.Running);
-                bool notApplied = (string?)result.StructuredContent?["data"]?["settlement"]?["outcome"] == "not-applied"
+                bool notApplied = (string?)result.Structured()?["data"]?["settlement"]?["outcome"] == "not-applied"
                     || unsettled?.Settlement(resultId)?.Outcome == "not-applied";
                 if (entry.Digest != null && !entry.Read)
                 {
@@ -441,7 +442,7 @@ public sealed class LateCalls
                 }
                 if (unknown && entry.Digest != null)
                     unsettled?.Record(resultId, resultTool, entry.Digest, DateTimeOffset.UtcNow);
-                else if (!unknown && result.StructuredContent != null)
+                else if (!unknown && result.Structured() != null)
                     foreach (string alias in entry.Ids.Where(alias => UnsettledIds?.Contains(alias) != true)) unsettled?.Settle(alias);
                 owner.Trim();
             }

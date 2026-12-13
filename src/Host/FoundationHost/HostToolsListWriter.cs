@@ -11,6 +11,7 @@ using TiaMcp.Logic;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Logic.Siemens;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.FoundationHost;
 

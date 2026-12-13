@@ -67,7 +67,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("blockPath: exact block path, e.g. 'DB_Test' or 'GroupA/FB_Motor'. Regex and wildcards are rejected.")] string blockPath,
             [Description("dryRun: true (default) only resolves and reports the target; false performs Delete() and verifies the block is absent")] bool dryRun =
                 true,
-            [Description("crossReferences: false (default) skips native references; true requests them where supported. Uncompiled or unreadable block state still refuses. Native queries have terminated TIA Portal V21; compiling does not guarantee safety. Inspect crossReferenceQueried and crossReferenceUnavailableReason; not queried never means unused.")] bool crossReferences =
+            [Description("crossReferences: false (default) skips native references; true requests them where supported. Uncompiled or unreadable block state " +
+                "still refuses. Native queries have terminated TIA Portal V21; compiling does not guarantee safety. Inspect crossReferenceQueried and " +
+                "crossReferenceUnavailableReason; not queried never means unused.")] bool crossReferences =
                 false,
             [Description("confirm: true confirms the deletion reviewed in the preview; required with dryRun=false.")] bool confirm = false,
             [Description("expectedProjectFile: exact bound project file; required with dryRun=false.")] string expectedProjectFile = "")
@@ -129,13 +131,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Failed deleting PLC block '{blockPath}' [{pex.Code}]: {pex.Message}",
                     pex, McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error deleting PLC block '{blockPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
@@ -160,7 +162,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("dryRun: true (default) only resolves the table and lists its contents; false performs Delete() and verifies the table is " +
                 "absent")] bool dryRun =
                 true,
-            [Description("crossReferences: false (default) skips native references; true requests them where supported. Uncompiled or unreadable block state still refuses. Native queries have terminated TIA Portal V21; compiling does not guarantee safety. Inspect crossReferenceQueried and crossReferenceUnavailableReason; not queried never means unused.")] bool crossReferences =
+            [Description("crossReferences: false (default) skips native references; true requests them where supported. Uncompiled or unreadable block state " +
+                "still refuses. Native queries have terminated TIA Portal V21; compiling does not guarantee safety. Inspect crossReferenceQueried and " +
+                "crossReferenceUnavailableReason; not queried never means unused.")] bool crossReferences =
                 false,
             [Description("confirm: true confirms the deletion reviewed in the preview; required with dryRun=false.")] bool confirm = false,
             [Description("expectedProjectFile: exact bound project file; required with dryRun=false.")] string expectedProjectFile = "")
@@ -216,13 +220,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Failed deleting PLC tag table '{tagTableName}' [{pex.Code}]: {pex.Message}",
                     pex, McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error deleting PLC tag table '{tagTableName}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
@@ -241,7 +245,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("typePath: exact UDT path, e.g. 'UDT_Motor' or 'GroupA/UDT_Motor'. Regex and wildcards are rejected.")] string typePath,
             [Description("dryRun: true (default) only resolves the type; false performs Delete() and verifies the type is absent")] bool dryRun = true,
-            [Description("crossReferences: false (default) skips native references; true requests them where supported. Uncompiled or unreadable block state still refuses. Native queries have terminated TIA Portal V21; compiling does not guarantee safety. Inspect crossReferenceQueried and crossReferenceUnavailableReason; not queried never means unused.")] bool crossReferences =
+            [Description("crossReferences: false (default) skips native references; true requests them where supported. Uncompiled or unreadable block state " +
+                "still refuses. Native queries have terminated TIA Portal V21; compiling does not guarantee safety. Inspect crossReferenceQueried and " +
+                "crossReferenceUnavailableReason; not queried never means unused.")] bool crossReferences =
                 false,
             [Description("confirm: true confirms the deletion reviewed in the preview; required with dryRun=false.")] bool confirm = false,
             [Description("expectedProjectFile: exact bound project file; required with dryRun=false.")] string expectedProjectFile = "")
@@ -281,13 +287,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Failed deleting PLC type '{typePath}' [{pex.Code}]: {pex.Message}",
                     pex, McpErrorCode.InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException(
+                throw new McpProtocolException(
                     $"Unexpected error deleting PLC type '{typePath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
@@ -425,12 +431,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw new McpException($"Failed moving block '{blockName}' to '{targetGroupPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
+                throw new McpProtocolException($"Failed moving block '{blockName}' to '{targetGroupPath}' [{pex.Code}]: {pex.Message}", pex, McpErrorCode
                         .InternalError);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error moving block '{blockName}' to '{targetGroupPath}': {ex.Message}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error moving block '{blockName}' to '{targetGroupPath}': {ex.Message}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 

@@ -17,6 +17,7 @@ using System.Threading.Tasks;
 using static TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -40,7 +41,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 if (TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion < OpennessApi.PlcDocuments.FirstMajor)
                 {
-                    throw new McpException("ExportPlcBlockDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
+                    throw new McpProtocolException("ExportPlcBlockDocuments requires TIA Portal V20 or newer", McpErrorCode.InvalidParams);
                 }
                 if (_domain.ExportAsDocuments(softwarePath, blockPath, exportPath, preservePath))
                 {
@@ -52,12 +53,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 else
                 {
-                    throw new McpException($"Failed exporting documents from '{blockPath}' to '{exportPath}'", McpErrorCode.InternalError);
+                    throw new McpProtocolException($"Failed exporting documents from '{blockPath}' to '{exportPath}'", McpErrorCode.InternalError);
                 }
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error exporting documents from '{blockPath}' to '{exportPath}': {ex}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error exporting documents from '{blockPath}' to '{exportPath}': {ex}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 
@@ -84,7 +86,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
                     + " Native behaviorPolicy=current; V4 native acceptance is pending.")]
         public async Task<CallToolResult> ExportBlocksAsDocumentsV4(
-            IMcpServer server,
+            SdkMcpServer server,
             RequestContext<CallToolRequestParams> context,
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("exportPath: defines the path where to export the documents")] string exportPath,
@@ -122,7 +124,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
                     + " Native behaviorPolicy=current; V4 native acceptance is pending.")]
         public async Task<CallToolResult> ImportBlocksFromDocumentsV4(
-            IMcpServer server,
+            SdkMcpServer server,
             RequestContext<CallToolRequestParams> context,
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: optional path within the PLC program where the blocks should be placed (empty for root)")] string groupPath,

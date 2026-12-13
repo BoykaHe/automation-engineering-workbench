@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -26,10 +27,11 @@ internal sealed class NativeDiagnosticProbeTool(IFoundationSessionWorker worker,
             additionalProperties = false })
     };
     public override Tool ProtocolTool => Definition;
+    public override IReadOnlyList<object> Metadata => [];
 
-    internal Func<RequestContext<CallToolRequestParams>, CancellationToken, ValueTask<CallToolResult>> Handler(HostSession session)
+    internal McpRequestHandler<CallToolRequestParams, CallToolResult> Handler(HostSession session)
         => (request, token) => request.Params?.Name == Definition.Name ? session.Invoke(this, request, false, token)
-            : throw new McpException($"Unknown tool: '{request.Params?.Name}'", null, McpErrorCode.InvalidParams);
+            : throw new McpProtocolException($"Unknown tool: '{request.Params?.Name}'", null, McpErrorCode.InvalidParams);
 
     private static bool Exactly(IReadOnlyDictionary<string, JsonElement> args, string[] required, params string[] optional)
         => required.All(args.ContainsKey) && args.Keys.All(k => k == "probe" || required.Contains(k) || optional.Contains(k))
@@ -41,7 +43,7 @@ internal sealed class NativeDiagnosticProbeTool(IFoundationSessionWorker worker,
 
     public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
-        var args = request.Params?.Arguments;
+        var args = request.Params?.Arguments?.AsReadOnly();
         var data = new JsonObject();
         var input = new JsonObject();
         string? probe = args != null && args.TryGetValue("probe", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
@@ -81,7 +83,8 @@ internal sealed class NativeDiagnosticProbeTool(IFoundationSessionWorker worker,
             }
             if (data["status"] == null) await Run(request, operation, input, dryRun, data, cancellationToken).ConfigureAwait(false);
         }
-        return new CallToolResult { IsError = (string?)data["status"] is not ("ok" or "layout-only" or "preview"), StructuredContent = data,
+        return new CallToolResult {
+            IsError = (string?)data["status"] is not ("ok" or "layout-only" or "preview"), StructuredContent = StructuredContentBoundary.ToElement(data),
             Content = new[] { new TextContentBlock { Text = data.ToJsonString() } } };
     }
 

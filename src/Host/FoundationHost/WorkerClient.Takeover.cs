@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Core.Protocol.Audit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost;
 
@@ -147,12 +148,13 @@ internal sealed partial class WorkerClient
     {
         lock (stateSync)
         {
-            if (name != "DisconnectPortal" || takenOverBy == null || (bool?)result.StructuredContent?["ok"] != true) return result;
-            var body = (JsonObject)result.StructuredContent!.DeepClone();
+            if (name != "DisconnectPortal" || takenOverBy == null || (bool?)result.Structured()?["ok"] != true) return result;
+            var body = (JsonObject)result.Structured()!.DeepClone();
             body["meta"]!["warnings"]!.AsArray().Add(new JsonObject { ["code"] = "SESSION_TAKEN_OVER",
                 ["message"] = $"This session had been taken over by session {takenOverBy}. Its local connection is disconnected.",
                 ["details"] = new JsonObject { ["condition"] = "taken-over", ["sessionKey"] = takenOverBy } });
-            return new global::ModelContextProtocol.Protocol.CallToolResult { IsError = result.IsError, StructuredContent = body,
+            return new global::ModelContextProtocol.Protocol.CallToolResult {
+                IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new global::ModelContextProtocol.Protocol.TextContentBlock { Text = body.ToJsonString() } } };
         }
     }

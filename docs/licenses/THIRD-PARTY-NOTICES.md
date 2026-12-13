@@ -17,7 +17,7 @@ F28 迁移后的 V19/V20/V21 PLC worker 也使用下表的 Esprima 3.0.5 和 Yam
 | `Workstation.UaClient.dll` | Workstation.UaClient 3.2.3 | MIT | © 2023 Converter Systems LLC | [Workstation.UaClient-3.2.3.txt](Workstation.UaClient-3.2.3.txt) |
 | `YamlDotNet.dll` | YamlDotNet 13.7.1 | MIT | © 2008–2014 Antoine Aubry and contributors | [YamlDotNet-13.7.1.txt](YamlDotNet-13.7.1.txt) |
 | `BouncyCastle.Crypto.dll` | Portable.BouncyCastle 1.9.0（Workstation.UaClient 依赖） | Bouncy Castle Licence（MIT X11 改编） | © 2000–2021 Legion of the Bouncy Castle Inc. | [官方许可证页](https://www.bouncycastle.org/about/license/) |
-| `ModelContextProtocol.dll`、`ModelContextProtocol.Core.dll` | ModelContextProtocol 0.3.0-preview.4 | MIT | © Anthropic and Contributors | 标准 MIT，见 [DotNet-Foundation-MIT.txt](DotNet-Foundation-MIT.txt) 同款条款 |
+| `ModelContextProtocol.dll`、`ModelContextProtocol.Core.dll` | ModelContextProtocol 2.4.0 | MIT | © Anthropic and Contributors | 标准 MIT，见 [DotNet-Foundation-MIT.txt](DotNet-Foundation-MIT.txt) 同款条款 |
 | `Microsoft.Extensions.*.dll`（28 个）、`Microsoft.Bcl.AsyncInterfaces.dll`、`Microsoft.Bcl.Memory.dll`、`System.Text.Json.dll`、`System.IO.Pipelines.dll`、`System.Net.ServerSentEvents.dll`、`System.Text.Encodings.Web.dll`、`System.Diagnostics.DiagnosticSource.dll`、`System.Threading.Channels.dll`、`System.Threading.Tasks.Dataflow.dll`、`System.CodeDom.dll`、`System.Security.AccessControl.dll`、`System.Security.Principal.Windows.dll`、`System.IO.FileSystem.AccessControl.dll`、`System.Buffers.dll`、`System.Memory.dll`、`System.Numerics.Vectors.dll`、`System.Runtime.CompilerServices.Unsafe.dll`、`System.Threading.Tasks.Extensions.dll` | .NET 运行时/扩展包（原 preview.4 的 Microsoft.Extensions.*、System.Text.Json 与配套包统一为 10.0.16 正式版，见 `manifest/multi-version-build.json`） | MIT | © .NET Foundation and Contributors / © Microsoft Corporation | [DotNet-Foundation-MIT.txt](DotNet-Foundation-MIT.txt) |
 | `System.Reactive.dll` | System.Reactive 5.0.0 | MIT | © .NET Foundation and Contributors | 同上 |
 | `Microsoft.IO.RecyclableMemoryStream.dll` | Microsoft.IO.RecyclableMemoryStream 3.0.0 | MIT | © Microsoft Corporation | 同上 |
@@ -28,7 +28,7 @@ F28 迁移后的 V19/V20/V21 PLC worker 也使用下表的 Esprima 3.0.5 和 Yam
 
 `Siemens.Simatic.Simulation.Runtime.Api.x64.dll`（S7-PLCSIM Advanced API，2.7.19 起的 `Simulation` 域工具）同样不随包分发：引擎在运行时从本机 PLCSIM Advanced 安装目录定位并经反射调用，未安装时工具返回 `ApiNotFound`。
 
-`Siemens.Collaboration.Net.TiaPortal.Packages.Openness` 仅在编译时使用，不随包分发。2.7.18 引入 Webserver API 后，`Microsoft.Extensions.Logging.Abstractions`、`Microsoft.Extensions.DependencyInjection.Abstractions`、`System.Diagnostics.DiagnosticSource` 由传递依赖提升到 10.0.x 正式版（仍为 MIT），4.0.0-beta.3 前统一将 Microsoft.Extensions.*、System.Text.Json、System.Text.Encodings.Web、Microsoft.Bcl.AsyncInterfaces、System.IO.Pipelines、System.Net.ServerSentEvents 及其他原 preview.4 配套包升级到与随包运行时一致的 10.0.x 正式版（MIT），4.4.1 起为 10.0.16。MCP SDK 保持 0.3.0-preview.4；以 `manifest/multi-version-build.json` 的逐文件记录为准。
+`Siemens.Collaboration.Net.TiaPortal.Packages.Openness` 仅在编译时使用，不随包分发。2.7.18 引入 Webserver API 后，`Microsoft.Extensions.Logging.Abstractions`、`Microsoft.Extensions.DependencyInjection.Abstractions`、`System.Diagnostics.DiagnosticSource` 由传递依赖提升到 10.0.x 正式版（仍为 MIT），4.0.0-beta.3 前统一将 Microsoft.Extensions.*、System.Text.Json、System.Text.Encodings.Web、Microsoft.Bcl.AsyncInterfaces、System.IO.Pipelines、System.Net.ServerSentEvents 及其他原 preview.4 配套包升级到与随包运行时一致的 10.0.x 正式版（MIT），4.4.1 起为 10.0.16。MCP SDK 在 4.5 升级到 2.4.0（ADR 0058），`Microsoft.Extensions.AI.Abstractions` 随之为 10.11.0、`Microsoft.Bcl.Memory` 为 10.0.16；以 `manifest/multi-version-build.json` 的逐文件记录为准。
 
 ## 随包 .NET 运行时（`runtime/dotnet`）
 
@@ -92,7 +92,7 @@ remain as historical notices; those fonts are no longer shipped by the Workbench
 
 MIT, copyright (c) 2026 EIDO AUTOMATION, S.L.U. The [original license](Eido-LICENSE.txt) is included here; implementation provenance remains in the source repository. Both MCP profiles share this implementation.
 
-The foundation HTTP transport uses ModelContextProtocol.AspNetCore 0.3.0-preview.4 (MIT), matching the existing MCP SDK, and the Microsoft.AspNetCore.App shared framework. No independent HTTP MCP protocol implementation is copied from another repository.
+The foundation HTTP transport uses ModelContextProtocol.AspNetCore 2.4.0 (MIT), matching the existing MCP SDK, and the Microsoft.AspNetCore.App shared framework. No independent HTTP MCP protocol implementation is copied from another repository.
 
 ## Embedded official example reference
 

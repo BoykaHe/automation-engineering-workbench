@@ -21,6 +21,7 @@ internal sealed class OfflineHelpTool : McpServerTool
         yield return new OfflineHelpTool("SearchOfflineHelp", release);
     }
     public override Tool ProtocolTool => inner.ProtocolTool;
+    public override IReadOnlyList<object> Metadata => inner.Metadata;
     // The declared tool method has no CancellationToken parameter; the request's token reaches the search through the target.
     public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
         CancellationToken cancellationToken = default)

@@ -11,6 +11,7 @@ using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcpServer.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcpServer.ModelContextProtocol
 {
@@ -40,7 +41,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         internal static IDisposable UseForwardedRecoveryTool(CallToolRequestParams? request)
         {
             var previous = ForwardedRecoveryTool.Value;
-            ForwardedRecoveryTool.Value = TiaMcp.Logic.ModelContextProtocol.RecoveryHints.ForwardedTool(request?.Arguments);
+            ForwardedRecoveryTool.Value = TiaMcp.Logic.ModelContextProtocol.RecoveryHints.ForwardedTool(request?.Arguments?.AsReadOnly());
             return new ForwardedScope(previous);
         }
 
@@ -176,6 +177,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         // wrapsOwnAudit: the inner tool audits the request itself; this record then keeps its own id outside the request.
         internal AuditCallTool(McpServerTool inner, bool wrapsOwnAudit = false) { this.inner = inner; this.wrapsOwnAudit = wrapsOwnAudit; }
         public override Tool ProtocolTool => inner.ProtocolTool;
+        public override IReadOnlyList<object> Metadata => inner.Metadata;
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                 default)
         {
@@ -213,7 +215,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 .FinishApproval(McpServer
                     .ObserveSessionOutcome(ProtocolTool.Name, result, write, System.Text.Json.JsonSerializer.Serialize(request.Params?.Arguments)), null,
                     disabled);
-            if (audit != null) audit.Complete(result.StructuredContent?.ToJsonString() ??
+            if (audit != null) audit.Complete(result.Structured()?.ToJsonString() ??
                 (result.Content.Count == 1 && result.Content[0] is TextContentBlock text ? text.Text : null));
             return result;
         }
@@ -223,6 +225,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         private readonly McpServerTool _inner;
         public SerializedCallTool(McpServerTool inner) { _inner = inner; }
         public override Tool ProtocolTool => _inner.ProtocolTool;
+        public override IReadOnlyList<object> Metadata => _inner.Metadata;
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                 default)
         {

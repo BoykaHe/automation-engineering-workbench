@@ -13,6 +13,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Core.Protocol;
 using Matcher = TiaMcp.Shared.CallJournalPayload.CredentialMatcher;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol;
 
@@ -105,23 +106,25 @@ internal sealed class CredentialScope : IDisposable
 
     internal static CallToolResult Finish(CallToolResult result, bool previewed = false, IEnumerable<string>? previewFields = null)
     {
-        if (previewed && result.StructuredContent?["meta"]?["warnings"] is JsonArray warnings)
+        var body = previewed ? result.Structured() : null;
+        if (body?["meta"]?["warnings"] is JsonArray warnings)
         {
             // A valid reference was dispatched as an empty string. Preserve failures on all other inputs.
-            var error = result.StructuredContent["error"];
+            var error = body["error"];
             bool unresolved = previewFields != null && (string?)error?["code"] == "INVALID_ARGUMENT"
                 && CredentialParameters.OnlyReferencedFields(error["details"], previewFields.Select(key => "/" + key));
             bool warned = warnings.Any(item => (string?)item?["message"] == PreviewWarning);
             if (warned && !unresolved) return Scrub(result, CurrentMatcher);
             if (unresolved)
-                result.StructuredContent["error"] = JsonNode.Parse(V4Json.Serialize(new Error("The Workbench credential is resolved at dispatch.",
+                body["error"] = JsonNode.Parse(V4Json.Serialize(new Error("The Workbench credential is resolved at dispatch.",
                     new PreconditionFailedDetails("workbench-credential-required", null, (string?)error!["details"]?["parameter"]))));
             if (!warned)
                 warnings.Add(new JsonObject { ["code"] = "NATIVE_WARNING", ["message"] = PreviewWarning, ["details"] = new JsonObject() });
+            result.SetStructured(body);
             var blocks = result.Content.ToArray();
             if (blocks.FirstOrDefault() is TextContentBlock first)
             {
-                blocks[0] = new TextContentBlock { Text = result.StructuredContent.ToJsonString(), Meta = first.Meta, Annotations = first.Annotations };
+                blocks[0] = new TextContentBlock { Text = body.ToJsonString(), Meta = first.Meta, Annotations = first.Annotations };
                 result.Content = blocks;
             }
             else if (!warned) result.Content = [.. blocks, new TextContentBlock { Text = PreviewWarning }];
@@ -134,7 +137,8 @@ internal sealed class CredentialScope : IDisposable
         if (matcher == null) return result;
         return new CallToolResult
         {
-            IsError = result.IsError, StructuredContent = matcher.Scrub(result.StructuredContent), Meta = matcher.Scrub(result.Meta)?.AsObject(),
+            IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(matcher.Scrub(result.Structured())),
+            Meta = matcher.Scrub(result.Meta)?.AsObject(),
             Content = result.Content.Select(block => ScrubBlock(block, matcher)).ToArray()
         };
     }

@@ -57,6 +57,7 @@ internal sealed class PassiveDiagnosticTool : McpServerTool
         };
     }
     public override Tool ProtocolTool => tool;
+    public override IReadOnlyList<object> Metadata => [];
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -73,7 +74,7 @@ internal sealed class PassiveDiagnosticTool : McpServerTool
                 else
                     if (tool.Name != "RunCapabilitySelfTest" || !Flags.Contains(pair.Key, StringComparer.Ordinal) || pair.Value.ValueKind != JsonValueKind
                         .False)
-                    throw new McpException("Unsupported passive diagnostic argument. Use offset >= 0, limit 1 through " +
+                    throw new McpProtocolException("Unsupported passive diagnostic argument. Use offset >= 0, limit 1 through " +
                         FoundationPassiveDiagnostics.RosterPageLimit + ". RunCapabilitySelfTest supports " +
                         "connectIfNeeded, includeProjectTree and inspectPortalProcesses only when set to false. Native/selfConnect and " +
                         "automation-context options are unsupported.",
@@ -83,7 +84,7 @@ internal sealed class PassiveDiagnosticTool : McpServerTool
         {
             var tools = registry();
             if (offset > tools.Count) return ValueTask
-                .FromException<CallToolResult>(new McpException("Passive diagnostic offset exceeds the registered-tool count.", null, McpErrorCode
+                .FromException<CallToolResult>(new McpProtocolException("Passive diagnostic offset exceeds the registered-tool count.", null, McpErrorCode
                         .InvalidParams));
             var result = FoundationPassiveDiagnostics.Inspect(release, nativeSessionConfigured, tools, offset: offset, limit: limit);
             if (tool.Name == "InitializeEnvironment") FoundationPassiveDiagnostics
@@ -95,6 +96,6 @@ internal sealed class PassiveDiagnosticTool : McpServerTool
                         new TextContentBlock { Text = result.ToJsonString() } }
                 });
         }
-        catch (Exception) { throw new McpException("Passive host diagnostic contract inspection failed.", null, McpErrorCode.InternalError); }
+        catch (Exception) { throw new McpProtocolException("Passive host diagnostic contract inspection failed.", null, McpErrorCode.InternalError); }
     }
 }

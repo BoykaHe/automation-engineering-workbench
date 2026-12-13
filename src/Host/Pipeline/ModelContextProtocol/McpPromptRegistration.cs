@@ -30,7 +30,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             if (roster == null)
             {
-                builder.WithPrompts(new[] { typeof(McpPrompts) });
+                // The current SDK's type scan (WithPrompts(types)) no longer registers the prompts as McpServerPrompt services;
+                // register every prompt of the container explicitly, as the roster path does.
+                builder.WithPrompts(s_tokens.Value.Keys.Select(method => McpServerPrompt.Create(method, (object?)null)));
                 return;
             }
             var available = roster.ToHashSet(StringComparer.Ordinal);

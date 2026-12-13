@@ -156,7 +156,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"GetEnvironmentDiagnostics unexpected error: {ex.Message}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"GetEnvironmentDiagnostics unexpected error: {ex.Message}", ex, McpErrorCode.InternalError);
             }
         }
 

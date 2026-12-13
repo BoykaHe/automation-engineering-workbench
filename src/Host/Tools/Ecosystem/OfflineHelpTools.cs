@@ -119,7 +119,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Meta.Correlate(TiaMcp.Core.Protocol.Audit.AuditInvocation.CurrentRequestId), outcome, execution, BehaviorPolicy.NotApplicable,
                 completeness, null, warnings));
             var reply = McpResult.From(envelope);
-            return new CallToolResult { IsError = reply.IsError, StructuredContent = JsonNode.Parse(reply.StructuredContent.GetRawText()),
+            return new CallToolResult { IsError = reply.IsError, StructuredContent = reply.StructuredContent,
                 Content = new[] { new TextContentBlock { Text = reply.Content[0].Text } } };
         }
 

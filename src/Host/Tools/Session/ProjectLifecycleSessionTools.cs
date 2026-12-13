@@ -43,11 +43,11 @@ internal sealed class ProjectLifecycleSessionTools
             }
             catch (PortalException pex)
             {
-                throw new McpException(pex.Message, pex, McpErrorCode.InvalidParams);
+                throw new McpProtocolException(pex.Message, pex, McpErrorCode.InvalidParams);
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Failed to start isolated TIA Portal: {ex.Message}{McpHints.Recovery(ex)}",
+                throw new McpProtocolException($"Failed to start isolated TIA Portal: {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
         }
@@ -72,7 +72,8 @@ internal sealed class ProjectLifecycleSessionTools
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error ensuring Openness user group: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError);
+                throw new McpProtocolException($"Unexpected error ensuring Openness user group: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
             }
         }
 

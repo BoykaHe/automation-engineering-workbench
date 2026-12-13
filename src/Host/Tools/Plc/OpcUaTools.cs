@@ -41,7 +41,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.GetOpcUaConfig(softwarePath); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error reading OPC UA config: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            { throw new McpProtocolException($"Unexpected error reading OPC UA config: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
         }
 
         [McpServerTool(Name = "ManageOpcUaInterface"), Description(
@@ -108,7 +108,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             try { return _service.SetOpcUaInterfaceEnabled(softwarePath, interfaceName, enabled, interfaceType); }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw new McpException($"Unexpected error setting OPC UA interface enabled state: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                throw new McpProtocolException($"Unexpected error setting OPC UA interface enabled state: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
                         .InternalError);
             }
         }
@@ -134,7 +134,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ExportOpcUaInterface(softwarePath, interfaceName, exportPath, interfaceType); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error exporting OPC UA interface: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            {
+                throw new McpProtocolException($"Unexpected error exporting OPC UA interface: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
+            }
         }
 
         [McpServerTool(Name = "ImportOpcUaInterface"), Description(
@@ -167,7 +170,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try { return _service.ImportOpcUaInterface(softwarePath, importPath, interfaceType); }
             catch (Exception ex) when (ex is not McpException)
-            { throw new McpException($"Unexpected error importing OPC UA interface: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode.InternalError); }
+            {
+                throw new McpProtocolException($"Unexpected error importing OPC UA interface: {ex.Message}{McpHints.Recovery(ex)}", ex, McpErrorCode
+                        .InternalError);
+            }
         }
 
         [McpServerTool(Name = "GenerateOpcUaModelledInterface"),
