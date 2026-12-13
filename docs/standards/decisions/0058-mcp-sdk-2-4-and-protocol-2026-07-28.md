@@ -179,7 +179,7 @@ ADR 0056 第 2 条除协议修订以外全部保持：
 - **新协议请求的应答（验证方式第 3 条）：** 有状态 HTTP 上，只有带 `MCP-Protocol-Version: 2026-07-28` 请求头的请求得到 400 与 -32022；不带该头时得到 400 与 -32000。
 - **实验与过时诊断（第 10 节）：** 现有接线只触发 `RunSessionHandler` 上的 MCPEXP002；设置 `SessionMode = Stateful` 不触发 MCP9006，只有 `IdleTimeout` 等仅限有状态的选项才会触发，本项目未使用。“有状态模式标为过时”一句相应改为“仅限有状态的选项标为过时”。
 - **依赖：** `Microsoft.Bcl.Memory` 必须升到 10.0.14 或更高（现行 9.0.14 还原失败），`Microsoft.Extensions.AI.Abstractions` 随 SDK 升到 10.11.0；非 Web 工程新增 `Microsoft.Extensions.Caching.Abstractions` 程序集，按 10.0.16 系列固定版本并列入交付清单。
-- **其余确认：** 旧修订握手原样回应；会话回调每个会话只运行一次；stdio 同时服务新旧两个时代，每个连接按首条消息锁定时代；项目自有的 stdio 分帧传输无需修改；stdio 上旧客户端的进度与取消通知与升级前逐字节相同；管道客户端可锁定 2025-06-18 且照常收到推送；`HttpClientTransport` 按两个时代正确携带请求头。
+- **其余确认：** 旧修订握手原样回应；会话回调每个会话只运行一次；stdio 同时服务新旧两个时代，旧握手或首条有完整现代元数据的非发现请求锁定时代（7B-3 更正）；项目自有的 stdio 分帧传输无需修改；stdio 上旧客户端的进度与取消通知与升级前逐字节相同；管道客户端可锁定 2025-06-18 且照常收到推送；`HttpClientTransport` 按两个时代正确携带请求头。
 
 维护者 2026-12-12 确认以下三项旧客户端可见差异：
 
@@ -206,3 +206,7 @@ ADR 0056 第 2 条除协议修订以外全部保持：
 - 不交付的 net48 harness 使用 Core 2.4.0、AI.Abstractions 10.11.0。Bcl.Memory 从 9.0.14 升到 10.0.16，DependencyInjection.Abstractions、Logging.Abstractions、DiagnosticSource、Channels 分别从 8.0.2、8.0.3、8.0.1、8.0.0 升到 10.0.14，新增 Bcl.TimeProvider 8.0.1、System.Collections.Immutable 10.0.14。
 
 维护者 2026-12-13 阶段 7 等价迁移常设批准仅适用于 SDK 迁移引起的等价适配。按 ADR 0043 逐项复核并记录，保留工具契约、错误语义和检查强度。运行时读取的引用身份在 `PutGetResult` 解析处验证，跨 SDK 分派另核对两次调用的唯一样本、完整内容、调用次数、工具名与路径。
+
+### stdio 协议选择复核（7B-3）
+
+SDK 2.4.0 的 `server/discover` 是探测请求。V21 的独立进程测试在探测后发出旧版 `initialize`，协商和 `tools/list` 应答与直接握手的进程逐字节一致。V17、V20、V21 在带完整元数据的现代 `tools/list` 之后拒绝旧版握手，也拒绝缺少版本、缺少客户端能力或使用未知修订的请求。已初始化的旧版进程拒绝现代发现请求。两代连接中同一工具的定义、V4 信封与错误按 [WireGoldenModernTests](../../../tests/Host/TiaMcp.FoundationHost.Tests/Transport/WireGoldenModernTests.cs) 逐项核对。

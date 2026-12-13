@@ -1,6 +1,6 @@
 # 验证
 
-状态：现行 · 最后核对：2026-12-11，基线 `befcf0f0e`
+状态：现行 · 最后核对：2026-12-11，基线 `befcf0f0e`。MCP 传输部分按阶段 7 于 2026-12-13 复核。
 
 本文规定合并检查、发布前完整检查和发布后真机验证的职责，依据 [ADR 0031](../standards/decisions/0031-release-path.md)。
 
@@ -147,6 +147,14 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 
 命名诊断读取当前运行的 SARIF；运行不是宽范围代码检查或缺少范围记录时，指标及可读性维度标为 `partial`，不把只重建一个项目当作完整测量。验证耗时的窄范围、宽范围中位数均排除纯文档运行。抽样排除已删除文件；文档日期盘点包含 `docs/README.md`。死引用检查失败时，该项分数为 0。
 
+## MCP 传输回归
+
+按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 核对八版宿主。只用离线夹具，检查以 [注册套件](../../tests/test-suites.json) 和主机门禁为准。
+
+- [传输检查](../../eng/scripts/checks/Test-FoundationTransport.py) 和 [stdio 分帧检查](../../eng/scripts/checks/Test-StdioFraming.py) 分别覆盖旧握手与 2026-07-28。旧握手保留 2024-11-05、2025-03-26、2025-06-18 和 2025-11-25。现代 stdio 用独立进程，HTTP 验证拒绝现代发现请求及合法会话的 worker 隔离。
+- [宿主传输测试](../../tests/Host/TiaMcp.FoundationHost.Tests/Transport) 验证握手被拒后的会话复用、真实 HTTP 断流、未知写入和未读结果的重放保护、中继请求头与取消、Operator 管道握手和通知。
+- [线格式基线](../../tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/README.md) 应在未设置 `TIA_MCP_UPDATE_GOLDEN` 时验证。只有获准改变的交互才用正式捕获流程重抓。逐项审查后清除捕获变量再复跑。
+
 ## 发布前交付包检查
 
 交付包入口是 `prepare`，步骤见[发布流程](release.md)，2026-11-04 实测约 6 分钟。它构建八版交付物、生成 ZIP，在隔离目录测试提取包，并对 checkout 的运行文件与 ZIP 做字节核对。它不构建或运行注册套件。任一交付检查失败都不得写入可发布候选；每项作业运行到底并汇总结果，不因先前失败漏掉后续作业。
@@ -185,7 +193,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `shared-pipeline` | 6 | 0 |
 | `worker-robustness` | 570 | 0 |
 | `shared-lifecycle` | 6 | 0 |
-| `source-contracts` | 622 | 0 |
+| `source-contracts` | 630 | 0 |
 | `workbench-control-protocol` | 114 | 0 |
 | `workbench-control` | 182 | 0 |
 | `workbench-control-host` | 98 | 0 |

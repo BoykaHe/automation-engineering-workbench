@@ -1,10 +1,10 @@
-# MCP wire goldens (ADR 0058, 7A-1)
+# MCP wire goldens (ADR 0058)
 
-These files pin the JSON-RPC and HTTP exchanges of the product host on MCP C# SDK 0.3.0-preview.4, before the SDK 2.4 upgrade.
-[`WireGoldenTests`](../../Transport/WireGoldenTests.cs) drives the real host as a child process of the test runner (the same
-`SharedReleaseHost.RunForTest` seam and launch arguments as the HTTP session fixture, entry `--wire-golden-fixture`) and compares
-every exchange byte for byte with these files. After the upgrade (7A-2/7A-3) the tests run unchanged; a changed file is a wire
-change that the merge record lists.
+[WireGoldenTests](../../Transport/WireGoldenTests.cs) covers legacy clients on stdio and HTTP.
+[WireGoldenModernTests](../../Transport/WireGoldenModernTests.cs) compares modern stdio with the same tools on a legacy connection.
+Both use the real host in a child process of the test runner. The 50 original cases were captured on SDK 0.3.0-preview.4.
+The [migration record](../../../../../docs/standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) lists the approved
+SDK 2.4.0 changes. The original registration and tool exception checks still apply.
 
 Regenerate only with the repository mechanism: run the test class with `TIA_MCP_UPDATE_GOLDEN=1` (every test then fails with
 `Captured ...`), unset it and rerun to verify. Never edit these files by hand.
@@ -23,8 +23,9 @@ The host runs inside `TiaMcp.FoundationHost.Tests.exe`, so `serverInfo.name` is 
 
 | File | Pins | Releases |
 |---|---|---|
+| `modern-stdio-v*.txt` | 2026-07-28 discovery, list metadata and frame, invalid request metadata, protocol lock, tool calls and errors | V17, V20, V21 |
 | `initialize-{stdio,http}-v*.txt` | `initialize` with 2024-11-05, 2025-03-26, 2025-06-18 (stdio: one host process per version; HTTP: one new session per version) | V17, V20, V21 |
-| `initialize-changing-{stdio,http}-v*.txt` | `initialize` with 2025-11-25 and the unknown 2099-01-01; today both are answered with 2025-06-18 | V17, V20, V21 |
+| `initialize-changing-{stdio,http}-v*.txt` | `initialize` with 2025-11-25 and the unknown 2099-01-01; the SDK accepts 2025-11-25 and returns -32022 for the unknown revision | V17, V20, V21 |
 | `tools-list-content-v*.txt` | `tools/list` over all pages: each page's reply frame with the tools array cut out (`<tools>`), then one line per tool, sorted by name: name, UTF-8 byte length and SHA-256 of the tool's raw JSON. stdio and HTTP must both match the same file. A content change shows here only as a changed length or hash; what changed in a tool is reviewed through the contract baselines (`manifest/contracts`), recaptured and diffed in 7A-4 | V17, V20, V21 |
 | `tools-list-order-v*.txt` | the tool names in wire order, `<page> <name>` | V17, V20, V21 |
 | `tool-calls-{stdio,http}-v*.txt` | `GetToolUsage` success, a V4 error (unregistered tool name), an unknown tool (-32602), schema-invalid arguments (wrong type, undeclared argument) | V17, V20, V21 |
@@ -32,7 +33,7 @@ The host runs inside `TiaMcp.FoundationHost.Tests.exe`, so `serverInfo.name` is 
 | `tool-exceptions-{stdio,http}.txt` | exceptions thrown inside tools, see below | V21 |
 | `progress-{stdio,http}.txt` | `notifications/progress` through the worker progress relay for a string and a number `progressToken`, each call ending with a V4 success | V21 |
 | `cancellation-stdio.txt` | `notifications/cancelled` for a running call, on its own host: the test waits until the tool marks that it is running, cancels, waits until the tool marks that its token fired, and asserts that no reply to the call arrives before the next `ping` reply | V21 |
-| `protocol-edges-{stdio,http}.txt` | unknown method (-32601), string request ids (`ping`, `tools/call`), `logging/setLevel`, `resources/read` and `prompts/get` with unknown names, a JSON-RPC batch of two pings (stdio: no reply today, a ping after it is answered; HTTP: 500 today) | V21 |
+| `protocol-edges-{stdio,http}.txt` | unknown method (-32601), string request ids (`ping`, `tools/call`), `logging/setLevel`, `resources/read` and `prompts/get` with unknown names, a JSON-RPC batch of two pings (stdio: no reply today, a ping after it is answered; HTTP: 400 with -32600) | V21 |
 | `before-initialize-{stdio,http}.txt` | `resources/list` before `initialize` (HTTP: without a session id) | V21 |
 | `http-content-type-accept.txt` | POST `initialize` sent as `text/plain` (415 today), GET with the session but without `text/event-stream` in `Accept` (406 today) | V21 |
 | `session-state-stdio.txt` | the last `notifications/tiamcp/sessionState` push after initialize, one call and a ping | V21 |
@@ -40,12 +41,12 @@ The host runs inside `TiaMcp.FoundationHost.Tests.exe`, so `serverInfo.name` is 
 | `http-get-delete.txt` | GET and DELETE with and without a session, POST after DELETE (404) | V21 |
 | `http-status.txt` | PUT and PATCH (405), forged `Host` and `Origin` (403, `HttpRequestBoundary`), POST whose `Accept` lacks `text/event-stream` (406) | V21 |
 
-Release-independent behaviour (SDK boundary, HTTP status handling, progress, cancellation) is pinned once on V21.
+The V21 cases also cover the SDK boundary, HTTP status handling, progress and cancellation.
 
 ### Tool exceptions
 
 The `--wire-inject` host replaces five registered V21 foundation tools by fault tools that throw on request
-(`mode`: `none`, `coded-invalid-params` and `coded-internal` = `McpException` with that `McpErrorCode`, `uncoded` = `McpException`
+(`mode`: `none`, `coded-invalid-params` and `coded-internal` = `McpProtocolException` with that `McpErrorCode`, `uncoded` = `McpException`
 without a code, `unexpected` = `InvalidOperationException`). Each SDK tool kind is served the ways the product serves tools:
 
 | Name used | Kind | Served as |
@@ -70,23 +71,13 @@ by the exception. Today:
   `INVALID_ARGUMENT`, coded internal and uncoded → `INTERNAL_ERROR`;
 - worker-path declared (36-39): **these rows can only pin a parse-failure envelope today.** The SDK's declared tool turns every
   exception into an `isError` text result, which is not a V4 envelope, so the worker path reports `INTERNAL_ERROR` with
-  `exceptionType: InvalidDataException` for all four. They still change if 2.4.0 lets a coded exception escape the declared tool
-  (the envelope would then name `McpException`).
+  `exceptionType: InvalidDataException` for all four.
 
-## Expected to change in 7A-2
+## SDK upgrade
 
-Only these files carry the first-line marker `# Expected to change in 7A-2 ...`; the maintainer confirmed the differences on
-2026-12-12 (ADR 0058, section "2026-12-12 7A-0 复核与维护者确认"):
-
-- `initialize-changing-*` (confirmed difference 1): 2.4.0 echoes 2025-11-25 and answers the unknown version with -32022.
-- `tools-list-order-v*` (confirmed difference 2): 2.4.0 lists tools in registration order. The content files must not change; if
-  a tool's hash does change, the contract recapture in 7A-4 shows how.
-
-`tool-exceptions-*` must stay byte-identical (decision 3: the SDK boundary maps exceptions as today). Every other change is a
-wire difference to list for the maintainer; none of the other files is marked. The 7A-0 spike already predicts some in
-`http-session-errors.txt` and `before-initialize-http.txt`: a POST without a session id is served today (the SDK issues a new
-session) and gets 400 / -32000 in 2.4.0; a header version that differs from the negotiated one is served today and gets -32600 in
-2.4.0; an unsupported header version is served today and gets 400 / -32022. Error texts of the other 4xx answers may also differ.
+The original forecast marked the handshake and list ordering changes. The approved recapture also covers registration order for
+prompts, resource errors, HTTP response headers, malformed requests and session errors. The tool error mappings and V4 bodies
+are unchanged. Review the actual transcript and the migration record together.
 
 ## Normalisations
 
@@ -105,7 +96,7 @@ session) and gets 400 / -32000 in 2.4.0; a header version that differs from the 
    recorded, revision 1), then a one-second quiet window, and compares the last push.
 5. HTTP response headers are recorded except `Date` (the clock) and `Server` (the Kestrel product token).
 
-Two captures of all files were byte-identical, and the class passed five verification runs in a row.
+The original 7A-1 capture produced two identical sets of files and passed five consecutive verification runs.
 
 ## Platforms
 

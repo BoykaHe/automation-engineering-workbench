@@ -1,6 +1,6 @@
 # 本项目采用的开发规范
 
-状态：现行 · 最后核对：2026-11-23，master `1908c9a99`（v4.0.0-rc.1 之后）
+状态：现行 · 最后核对：2026-11-23，master `1908c9a99`（v4.0.0-rc.1 之后）。MCP 传输部分按阶段 7 于 2026-12-13 复核。
 
 本仓库遵循[《工程开发规范》2.0](https://github.com/asckye/engineering-standards/tree/v2.0)（asckye/engineering-standards，tag `v2.0`）；规范只有这一个来源，本仓库不保存副本（[ADR 0032](decisions/0032-published-engineering-standards.md)）。本页只记录采用范围、项目偏差、外部参考和本目录的文件，外部参考一节取代了[参考资料与落地对照](../archive/development/references.md)。与规范冲突时以本页和 [ADR](decisions/README.md) 为准。
 
@@ -40,14 +40,20 @@ MCP 规范草案（[mcp-server-standard](https://github.com/asckye/engineering-s
 
 下面的清单来自 2026-11-05 的逐条对照（master `3de70327`，MCP 2025-06-18，SDK 0.3.0-preview.4）。对照早于草案定稿，部分规则之后改过措辞，所以这不是合规结论；采纳时按当时的代码和规则重新核对。2026-11-22 的审查确认 `PRO-18` 已满足（Host 已校验，缺 `Origin` 时放行符合现行规则），已从下表删除；0.2 中 `WS-02`、`TL-31`、`VER-01` 改为 SHOULD，并新增 PRO-23、PRO-24、TL-42、TL-43、WS-37–WS-44、ENG-26、VER-14 等规则，采纳时一并核对。
 
+### 阶段 7 复核
+
+按 [ADR 0058](decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 核销 PRO-03 和 PRO-13。PRO-08 仅按当前适用范围核销，显式绑定句柄落地后再完整核对。草案其余差距继续保留。
+
+- `PRO-03` 的发现、请求元数据和结果字段由 SDK 在 2026-07-28 stdio 路径提供。HTTP 只接受旧协议握手。
+- `PRO-08` 按一个 stdio 进程一个客户端解释。HTTP 使用独立的有状态会话，握手被拒的客户端不能使用该会话调用工具。显式绑定句柄仍见 `PRO-09` 和 MCP-01。
+- `PRO-13` 要求关闭响应时取消对应调用。HTTP 写入派发前直接取消，派发后记录未结写入并防止重放。stdio 仍处理 `notifications/cancelled`。
+
 ### 有差距的 MUST
 
 | 规则 | 差距 |
 |---|---|
-| `PRO-03`、`PRO-08` | 运行在 MCP 2026-07-28 上才适用。项目还在 2025-06-18，迁移时要满足（设计规范偏差 MCP-01、MCP-15） |
 | `PRO-09` | 预览令牌和导出句柄是显式的；项目绑定和会话锁仍是隐式会话状态（设计规范偏差 MCP-01） |
 | `PRO-12` | 普通写工具的计划哈希不消费，客户端重发会再走审批后再次执行 |
-| `PRO-13` | 取消通知已处理，但没有把 HTTP 客户端断开明确当作取消 |
 | `PRO-19` | HTTP 传输不设访问密钥（[ADR 0038](decisions/0038-keyless-http-transport.md)）；未配置连续失败限流 |
 | `PRO-21`、`ENG-05` | 调用串行，但等待队列没有长度上限，也没有速率限制（设计规范偏差 MCP-16） |
 | `TL-14` | 顶层都设了 `additionalProperties: false`；90 个嵌套对象有 63 个未封闭，也未声明 JSON Schema 2020-12 |

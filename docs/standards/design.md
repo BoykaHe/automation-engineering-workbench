@@ -1,6 +1,6 @@
 # 设计规范
 
-状态：现行 · 最后核对：2026-11-03，master `1dfe2067`
+状态：现行 · 最后核对：2026-11-03，master `1dfe2067`。MCP 传输部分按阶段 7 于 2026-12-13 复核。
 
 本文是项目唯一的设计规范，规定运行架构、运行时布局、V4 工具协议、worker 协议、MCP 工具设计、版本差异处理和生成框架的现行规则，并登记仍未关闭的协议偏差；它取代已归档的[设计规范索引](../archive/development/design-spec/README.md)、[4.0 架构概览](../archive/development/design-spec/architecture.md)、[V4 工具协议规范](../archive/development/design-spec/v4-protocol.md)、[worker 通道协议 2](../archive/development/design-spec/worker-protocol.md)、[V4 协议偏差清单](../archive/development/design-spec/deviations/protocol.md)、[统一版本框架](../archive/development/unified-version-framework.md)、[运行时布局](../archive/development/runtime-layout.md)、[响应与异常设计](../archive/development/response-and-errors.md)，以及本文件原先的 MCP 工具设计规范和 `runtime/README.md` 的运行输出说明。
 
@@ -12,7 +12,7 @@
 
 | 领域 | 基线 | 本文章节 |
 |---|---|---|
-| MCP 服务 | [《工程开发规范》1.1 领域 A](https://github.com/asckye/engineering-standards/blob/ec8e722f332cf4ca2091501896037f350bbeb53f/handbook/domains/a-mcp.md)；[MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18)为主（4.0 协商 2025-06-18，现行修订为 [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)）；[Microsoft REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md) 为辅，只用于错误、分页、长操作和版本 | 第 4、6 节 |
+| MCP 服务 | [《工程开发规范》1.1 领域 A](https://github.com/asckye/engineering-standards/blob/ec8e722f332cf4ca2091501896037f350bbeb53f/handbook/domains/a-mcp.md)；[MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18) 及 [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)；[Microsoft REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md) 为辅，只用于错误、分页、长操作和版本 | 第 4、6 节 |
 | 工程软件自动化 | [《工程开发规范》1.1 领域 C](https://github.com/asckye/engineering-standards/blob/ec8e722f332cf4ca2091501896037f350bbeb53f/handbook/domains/c-vendor-api.md) | 第 2、5、7 节 |
 | 桌面应用 | [《工程开发规范》2.0 桌面与本机软件](https://github.com/asckye/engineering-standards/blob/v2.0/desktop/README.md#pd)；[工作台界面规范](ui.md) | 第 2.5 节 |
 | 基线的选用 | [ADR 0015](decisions/0015-microsoft-design-spec-baseline.md) | 全文 |
@@ -340,8 +340,11 @@ V4 协议是全部 MCP 工具结果的形状，也被 CLI、批次、worker 通�
 
 ### 4.1 MCP 修订与 V4 会话
 
-- 4.0 协商 MCP 2025-06-18（当前 C# SDK `ModelContextProtocol 0.3.0-preview.4` 支持的最高修订），发布说明写明所支持的修订。现行修订 2026-07-28 是无状态协议，迁移放在 4.x，待 .NET SDK 支持后与 MCP-01、MCP-05、MCP-12、MCP-15 一起处理。
-- 本文中的“会话”指 **V4 会话**：宿主为一个 MCP 会话维护的全部服务器端状态，由 MCP 传输会话承载（stdio 是宿主进程中唯一的会话，HTTP 是每个 MCP 会话一个），随传输会话开始和结束，不能在另一个传输会话中恢复。
+- [ADR 0058](decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 采用 MCP C# SDK 2.4.0。stdio 和 HTTP 都接受 `initialize`，支持 2024-11-05、2025-03-26、2025-06-18 和 2025-11-25。工作台 Operator 管道锁定 2025-06-18，通过原有通知推送状态。
+- stdio 也支持 2026-07-28。每个进程只服务一个客户端，单独的 `server/discover` 只探测能力，之后仍可 `initialize`。旧握手或首条携带完整现代元数据的非发现请求才锁定协议时代。SDK 负责 `server/discover`、逐请求 `_meta` 校验、`resultType` 和列表的 `ttlMs`、`cacheScope`。工具的 `structuredContent` 仍是 V4 信封。
+- HTTP 显式使用 `Stateful`。带 2026-07-28 版本头的发现请求得到 HTTP 400 和 -32022，缺少版本头的无会话发现请求得到 HTTP 400 和 -32000。支持旧协议的客户端可发起新的 `initialize`。宿主只在握手成功后绑定暂存区并注册 Operator。每个会话独占按需启动的 worker。
+- HTTP 断流只取消对应 POST。派发前取消的写入不得执行。派发后继续等待 worker 的真实结果，期间标记为 `unknown` 并登记未结写入。相同写入更换请求号也不能绕过摘要检查。先读取 `GetCallResult` 并核对目标，再决定后续操作。
+- 本文中的“会话”指 **V4 会话**。stdio 的 V4 状态随进程开始和结束，HTTP 的 V4 状态属于成功初始化的 MCP 会话。其他进程或会话不能接管这些状态。
 
 | 状态 | 作用域与有效期 |
 |---|---|
@@ -646,7 +649,7 @@ paging = {mode: "offset"|"cursor", unit: "items"|"utf16", offset: int32|null, li
 | 契约快照 | 基线格式 1、响应格式 3 | 名称、目录和覆盖面由检查校验，schema 与响应差异在评审时逐项核对 |
 | 数据格式 | `tiamcp.plan/1`、`tiamcp.run/1`、`tiamcp.machine/1`、审批管道 `v1`、工作台控制契约 `[1]` | 各自独立版本 |
 | 产品版本 | 语义化版本；`/mcp/health` 返回 `fileVersion` | 见下 |
-| MCP 协议 | SDK 协商（最高 2025-06-18） | 第 4.1 节 |
+| MCP 协议 | stdio 支持 2026-07-28 与旧协议。HTTP 有状态握手最高 2025-11-25，Operator 固定 2025-06-18 | 第 4.1 节 |
 
 - 产品版本从 2.8.0 起按[语义化版本](https://semver.org/lang/zh-CN/)：工具名、参数或返回形状的不兼容改动和删除工具升主版本；新工具、新参数和新功能升次版本；缺陷修复和文案改动升修订号。预发布写作 `X.Y.Z-beta.N` 或 `X.Y.Z-rc.N`。
 - 4.0 是硬切换，不提供 3.x 别名，迁移靠生成的对照表（[ADR 0001](decisions/0001-hard-cut-v4-contract.md)）。
@@ -909,12 +912,12 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 
 | 编号 | 偏差 | 处理 |
 |---|---|---|
-| MCP-01 | 会话锁、租约、绑定、计划、令牌和句柄都以 MCP 传输会话为作用域，恢复步骤要求开新 MCP 会话；2026-07-28 是无状态协议 | 设计服务器签发的绑定句柄（如 `ConnectPortal` 返回 `bindingId`），租约和锁以绑定为键；“V4 会话”的定义见第 4.1 节 |
+| MCP-01 | 当前租约、绑定、计划、令牌和句柄仍依赖 V4 会话，无法凭显式绑定句柄恢复 | 4.7 候选 MCP-BINDING-HANDLE 探索服务器签发的绑定句柄。作用域见第 4.1 节 |
 | MCP-05 | 长操作、审批等待和生成运行同步阻塞一次 `tools/call`，未使用 tasks 扩展 | 先为 `ApplyGenerationPlan`、编译和上下载提供 tasks 方式，运行状态词表与 tasks 对齐；之前由进度心跳缓解 |
 | MCP-09 | 大结果用带内导出句柄，未使用 `resource_link` | 评估在信封之外同时返回 `resource_link`，句柄保留以兼容 |
 | MCP-12 | 不使用 `_meta`（serverInfo、traceparent），`requestId` 只由服务器生成 | 随 SDK 升级接受 `traceparent` 并写入审计，结果 `_meta` 给出 serverInfo，批次子项记录 `parentRequestId` |
 | MCP-14 | 没有 `title` 与 `icons`，分类标签写在描述中 | 在检索不再依赖描述前缀后补 `title` |
-| MCP-15 | SDK 只支持到 2025-06-18 | 4.0 发布说明写明修订；SDK 支持后迁移，同时处理 2026-07-28 的 `resultType`、`tools/list` 的 `ttlMs` 与 `cacheScope`、MRTR 和 tasks 扩展 |
+| MCP-15 | SDK 版本限制已消除。HTTP 仍限定为有状态握手 | stdio 的 2026-07-28 发现与结果字段见第 4.1 节。无状态 HTTP 随 MCP-01 评估，MRTR 和 tasks 仍见 MCP-13 与 MCP-05 |
 
 有意偏差（已接受，规则已写入本文）：
 

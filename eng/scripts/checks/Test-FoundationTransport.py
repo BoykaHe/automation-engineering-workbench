@@ -36,6 +36,9 @@ INIT = {'protocolVersion': '2025-03-26', 'capabilities': {}, 'clientInfo': {'nam
 spec = importlib.util.spec_from_file_location('transport_resources', Path(__file__).with_name('Test-ResourceDiscovery.py'))
 resources = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(resources)
+spec = importlib.util.spec_from_file_location('framing_checks', Path(__file__).with_name('Test-StdioFraming.py'))
+framing = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(framing)
 
 
 def fixture_exit_description(exit_code, stderr_tail=''):
@@ -86,12 +89,13 @@ class Stdio:
 
 
 class Http:
-    def __init__(self, url):
+    def __init__(self, url, revision='2025-03-26'):
         self.url, self.sid, self.seq = url, None, 0
+        self.revision = revision
         self.http = resources.PersistentHttp(url)
 
     def request(self, path, method='GET', body=None):
-        headers = {'Accept': 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-03-26'}
+        headers = {'Accept': 'application/json, text/event-stream', 'MCP-Protocol-Version': self.revision}
         if self.sid:
             headers['Mcp-Session-Id'] = self.sid
         if body is not None:
@@ -116,12 +120,120 @@ class Http:
         assert 'error' not in reply, reply
         return reply['result']
 
+    def initialized(self):
+        with self.request('/mcp', 'POST', {'jsonrpc': '2.0', 'method': 'notifications/initialized'}) as response:
+            assert self.sid and response.status == 202
+
     def close(self):
         try:
             with self.request('/mcp', 'DELETE') as response:
                 assert response.status in (200, 202, 204)
         finally:
             self.http.close()
+
+
+def modern_http_refusals(url):
+    client = resources.PersistentHttp(url)
+    try:
+        headers = {'Accept': 'application/json, text/event-stream', 'Content-Type': 'application/json'}
+        request = {'jsonrpc': '2.0', 'id': 1, 'method': 'server/discover', 'params': {'_meta': framing.metadata()}}
+        for extra, code in (({'MCP-Protocol-Version': framing.MODERN, 'Mcp-Method': 'server/discover'}, -32022), ({}, -32000)):
+            try:
+                with client.request('/mcp', 'POST', json.dumps(request).encode(), headers | extra):
+                    raise AssertionError('Stateful HTTP accepted a modern request')
+            except urllib.error.HTTPError as error:
+                assert error.code == 400 and not error.headers.get('Mcp-Session-Id')
+                reply = json.load(error)
+                assert reply['error']['code'] == code and 'result' not in reply, reply
+        # A legacy handshake proposing the modern revision is a JSON-RPC refusal on an HTTP-success response.
+        request = {'jsonrpc': '2.0', 'id': 2, 'method': 'initialize', 'params': dict(INIT, protocolVersion=framing.MODERN)}
+        with client.request('/mcp', 'POST', json.dumps(request).encode(), headers) as response:
+            assert response.status == 200
+            text = response.read().decode()
+            if response.headers.get('Content-Type', '').startswith('text/event-stream'):
+                text = next(line[5:] for line in text.splitlines() if line.startswith('data:'))
+            reply = json.loads(text)
+            assert reply['id'] == 2 and reply['error']['code'] == -32022 and 'result' not in reply, reply
+            assert reply['error']['data']['requested'] == framing.MODERN
+    finally:
+        client.close()
+
+
+def http_revisions(url, host_pid, worker, logfile, full):
+    modern_http_refusals(url)
+
+    def records():
+        return [json.loads(line) for line in logfile.read_text('utf-8').splitlines()]
+
+    def workers():
+        if not full:
+            rows = records()
+            return {r['pid'] for r in rows if r['stage'] == 'start'} - {r['pid'] for r in rows if r['stage'] == 'exit'}
+        kernel, handles = worker_handles(host_pid, worker.name)
+        try:
+            kernel.GetProcessId.argtypes = [wintypes.HANDLE]
+            return {kernel.GetProcessId(handle) for handle in handles}
+        finally:
+            for handle in handles:
+                kernel.CloseHandle(handle)
+
+    def wait_for_workers(expected):
+        deadline = time.monotonic() + HANG_GUARD_SECONDS
+        while workers() != expected:
+            assert time.monotonic() < deadline, ('Unexpected session workers', workers(), expected)
+            time.sleep(.05)
+
+    def observe(client, pid):
+        if full:
+            tool(client, 'GetSessionState')
+        else:
+            tool(client, 'GetProjectTree')
+            row = next(row for row in reversed(records()) if row.get('operation') == 'ReadProjectTree')
+            assert row['pid'] == pid, 'Another worker served this session'
+
+    sessions, probes, evidence = [], [], []
+    with ExitStack() as stack:
+        for revision in framing.LEGACY:
+            client = Http(url, revision)
+            stack.callback(client.http.close)
+            names, request_id = framing.check_revision(client.call, revision, client.initialized)
+            assert client.sid and all(other.sid != client.sid for other in sessions)
+            sessions.append(client)
+            evidence.append(dict(protocolVersion=revision, tools=len(names)))
+            probes.append((client.call, request_id))
+        for client in sessions[:-2]:
+            client.close()
+        first, second = sessions[-2:]
+        wait_for_workers(set())
+
+        # Start the workers one at a time to map PIDs to sessions, then keep both sessions live while interleaving calls.
+        active = set()
+        for index, client in enumerate((first, second)):
+            if full:
+                tool(client, 'GetSessionState')
+            else:
+                tool(client, 'ConnectPortal', {'processId': 31415 + index})
+            current = workers()
+            assert active < current and len(current) == index + 1, ('Expected one new worker per session', current)
+            pid, = current - active
+            evidence[index - 2]['workerPid'] = pid
+            active = current
+        framing.isolated_results(*probes[-2:])
+        for client, row in zip((second, first), reversed(evidence[-2:])):
+            observe(client, row['workerPid'])
+            assert workers() == active, 'Interleaved requests replaced a session worker'
+        if not full:
+            assert tool(first, 'DisconnectPortal')['data']['workerAcknowledged'] is True
+        first.close()
+        remaining = evidence[-1]['workerPid']
+        wait_for_workers({remaining})
+        observe(second, remaining)
+        assert workers() == {remaining}, 'Closing one session changed the surviving worker'
+        if not full:
+            assert tool(second, 'DisconnectPortal')['data']['workerAcknowledged'] is True
+        second.close()
+        wait_for_workers(set())
+    return evidence
 
 
 def self_test():
@@ -152,8 +264,28 @@ def self_test():
             if self.path == '/silent-close':
                 self.close_connection = True
 
+        def rpc_error(self, request, status, code):
+            body = json.dumps({'jsonrpc': '2.0', 'id': request['id'],
+                               'error': {'code': code, 'message': 'Rejected', 'data': {'requested': framing.MODERN}}}).encode()
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_POST(self):
             request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if request['method'] == 'server/discover':
+                assert request['params']['_meta'] == framing.metadata()
+                version = self.headers.get('MCP-Protocol-Version')
+                assert version in (None, framing.MODERN)
+                assert self.headers.get('Mcp-Method') == ('server/discover' if version else None)
+                self.rpc_error(request, 400, -32022 if version else -32000)
+                return
+            if request['method'] == 'initialize':
+                assert request['params']['protocolVersion'] == framing.MODERN
+                self.rpc_error(request, 200, -32022)
+                return
             body = ('data: ' + json.dumps({'jsonrpc': '2.0', 'id': request['id'],
                                          'result': {'ok': True}}) + '\n\n: drained\n\n').encode()
             self.send_response(200)
@@ -204,12 +336,14 @@ def self_test():
             assert server.connections == 3, 'Expected reconnection after an unannounced server close'
             client.close()
             assert client.http.connection.sock is None, 'Client close must close its socket'
+            modern_http_refusals(client.url)
         finally:
             client.http.close()
             server.shutdown()
             thread.join(timeout=15)
             assert not thread.is_alive()
     print('COMPLETE: 7 HTTP client self-tests passed; 0 failed (reuse, HTTPError, drain, SSE, announced/unannounced reconnect, close)')
+    print('COMPLETE: 3 HTTP protocol refusals checked (modern with headers, modern without headers, unsupported initialize)')
     transport_scheduling_self_test()
 
 
@@ -312,6 +446,7 @@ def exercise(client, key, logfile, expected_before):
     if LATENCIES is not None:
         LATENCIES.instrument(client, key, 'http' if isinstance(client, Http) else 'stdio')
     initialized = client.call('initialize', INIT)
+    assert initialized['protocolVersion'] == INIT['protocolVersion']
     assert 'GetToolUsage' in initialized.get('instructions', '')
     assert {'tools', 'resources', 'prompts'} <= set(initialized['capabilities'])
     assert client.call('resources/list', {}) == {'resources': []}
@@ -363,7 +498,9 @@ def exercise(client, key, logfile, expected_before):
 def exercise_engine(client, key, close=True, ready=False):
     if LATENCIES is not None:
         LATENCIES.instrument(client, key, 'http' if isinstance(client, Http) else 'stdio')
-    capabilities = client.call('initialize', INIT)['capabilities']
+    initialized = client.call('initialize', INIT)
+    assert initialized['protocolVersion'] == INIT['protocolVersion']
+    capabilities = initialized['capabilities']
     if ready:
         # SDK/synthetic readiness is observed on the first cached worker operation.
         tool(client, 'GetSessionState')
@@ -401,6 +538,7 @@ def exercise_isolation(client, first, key, full=False, ready=False):
     if LATENCIES is not None:
         LATENCIES.instrument(client, key, 'http')
     initialized = client.call('initialize', INIT)
+    assert initialized['protocolVersion'] == INIT['protocolVersion']
     assert 'tools' in initialized['capabilities']
     if full:
         assert {'tools', 'resources', 'prompts'} <= set(initialized['capabilities'])
@@ -533,7 +671,7 @@ def run_transports(releases, max_parallel, check_stdio, check_http=None):
     run_releases(releases, max_parallel, run_release)
 
 
-def plc_transports(args, temp, counts):
+def plc_transports(args, temp, counts, protocols):
     """All eight releases use the same launcher, transports and session lifetime checks."""
     evidence = {}
     workers = resources_helper_overrides(args.plc_sdk_worker)
@@ -577,6 +715,7 @@ def plc_transports(args, temp, counts):
             assert [r['operation'] for r in calls] == ['Attach', 'HostObserve', 'ReadProjectTree', 'HostObserve', 'Disconnect']
             assert [r['Id'] for r in calls] == [1, 2, 3, 4, 5], calls
             assert all(r['Method'] == 'adapter.' + r['operation'] for r in calls), calls
+        protocols[key] = {'stdio': framing.stdio_revisions(host, key, evidence_directory)}
         if args.stdio_only:
             return
         if full:
@@ -620,6 +759,8 @@ def plc_transports(args, temp, counts):
                 assert ready['mcpHostReady']
                 if full:
                     assert ready == {'mcpHostReady': True, 'releaseKey': key, 'nativeAcceptance': 'NOT RUN'}
+            if full:
+                protocols[key]['http'] = http_revisions(url, process.pid, worker, logfile, full)
             for client in (first, second):
                 if full:
                     if CHECK_PROFILE == 'merge' and client is second:
@@ -661,6 +802,7 @@ def plc_transports(args, temp, counts):
                 starts = [json.loads(line) for line in logfile.read_text('utf-8').splitlines() if '"start"' in line]
                 assert len(starts) == 2 and starts[0]['pid'] != starts[1]['pid']
                 assert starts[0]['args'][3] != starts[1]['args'][3]
+                protocols[key]['http'] = http_revisions(url, process.pid, worker, logfile, full)
     run_releases(args.releases, args.max_parallel, check_release)
     return {key: evidence[key] for key in args.releases if key in evidence}
 
@@ -692,12 +834,13 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     counts = {}
     worker_evidence = {}
+    protocols = {}
     if args.temp_root:
         args.temp_root.mkdir(parents=True, exist_ok=False)
     with (nullcontext(args.temp_root.resolve()) if args.temp_root else tempfile.TemporaryDirectory(prefix='tia-foundation-wire-')) as temp:
         temp = Path(temp)
         if args.plc_worker:
-            worker_evidence = plc_transports(args, temp, counts)
+            worker_evidence = plc_transports(args, temp, counts, protocols)
         releases = [key for key in args.releases if key not in ('20', '21') and not args.plc_worker]
 
         def check_stdio(key):
@@ -724,6 +867,8 @@ def main():
             calls = [r for r in records if r['stage'] == 'call']
             assert [r['Id'] for r in calls] == [1, 2, 3, 4, 5], calls
             assert all(r['Method'] == 'adapter.' + r['operation'] for r in calls), calls
+            protocols[key] = {'stdio': framing.stdio_revisions(Path(command[0]), key, args.output / key)}
+
         def check_http(key):
             number = resources.allocate_http_port()
             url = f'http://127.0.0.1:{number}'
@@ -769,6 +914,7 @@ def main():
                     starts = [json.loads(line) for line in logfile.read_text('utf-8').splitlines() if '"start"' in line]
                     assert len(starts) == 2 and starts[0]['pid'] != starts[1]['pid']
                     assert starts[0]['args'][3] != starts[1]['args'][3]
+                    protocols[key]['http'] = http_revisions(url, p.pid, args.fixture, logfile, False)
                 finally:
                     verify_owned_process_image(p)
                     p.terminate(); p.wait(10)
@@ -783,6 +929,8 @@ def main():
         report['plcWorkers'] = worker_evidence
         report['httpSessions'] += 0 if args.stdio_only else 2 * len(set(args.releases) & {'20', '21'})
     report['checkProfile'] = CHECK_PROFILE
+    report['protocolRevisions'] = {key: protocols[key] for key in args.releases}
+    report['additionalHttpSessions'] = sum(len(probe.get('http', [])) for probe in protocols.values())
     (args.output / 'result.json').write_text(json.dumps(report, indent=2), 'utf-8')
     LATENCIES.finish(args.output / 'call-latency.json')
     print(f'COMPLETE: {sum(counts.values()) * (1 if args.stdio_only else 3)} Foundation transport checks passed; {len(counts)} releases; native TIA NOT RUN')

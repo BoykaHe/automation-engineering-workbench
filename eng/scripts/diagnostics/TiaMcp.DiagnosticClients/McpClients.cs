@@ -59,6 +59,7 @@ public sealed class HttpProbe : IMcpClient, IDisposable
     private readonly HttpClient http;
     private readonly Connection connection;
     private readonly int defaultTimeout;
+    private string? negotiatedVersion;
     private int sequence;
     public string? Session { get; private set; }
     public HttpProbe(Connection connection, int timeoutSeconds = 600, HttpMessageHandler? handler = null)
@@ -77,12 +78,15 @@ public sealed class HttpProbe : IMcpClient, IDisposable
             request.Content = new StringContent(PythonJson.Dumps(body), Encoding.UTF8, "application/json");
             connection.Authorize(request); request.Headers.Accept.ParseAdd("application/json, text/event-stream");
             if (Session is not null) request.Headers.TryAddWithoutValidation("Mcp-Session-Id", Session);
+            if (negotiatedVersion is not null) request.Headers.Add("MCP-Protocol-Version", negotiatedVersion);
             using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds > 0 ? timeoutSeconds : defaultTimeout));
             using var response = http.SendAsync(request, cancellation.Token).GetAwaiter().GetResult();
             response.EnsureSuccessStatusCode();
             if (response.Headers.TryGetValues("Mcp-Session-Id", out var sessions)) Session = sessions.First();
             var raw = connection.Redact(response.Content.ReadAsStringAsync(cancellation.Token).GetAwaiter().GetResult());
-            return notify ? null : Decode(raw, response.Content.Headers.ContentType?.MediaType ?? "");
+            var reply = notify ? null : Decode(raw, response.Content.Headers.ContentType?.MediaType ?? "");
+            if (method == "initialize") negotiatedVersion = (string?)reply?["result"]?["protocolVersion"];
+            return reply;
         }
         catch (Exception ex) { throw new InvalidOperationException(connection.Redact(ex.Message)); }
     }
@@ -115,9 +119,36 @@ public static class McpSession
     public static string Initialize(IMcpClient client, string name, string protocol = "2025-06-18")
     {
         var init = client.Rpc("initialize", new JsonObject { ["protocolVersion"] = protocol, ["capabilities"] = new JsonObject(), ["clientInfo"] = new JsonObject { ["name"] = name, ["version"] = "1" } })!;
+        if (init?["result"]?["serverInfo"] is not JsonObject info || (string?)init["result"]?["protocolVersion"] is not { } version)
+            throw new InvalidOperationException("MCP initialization failed.");
         client.Rpc("notifications/initialized", notify: true);
-        var info = init["result"]!["serverInfo"]!;
-        return $"{info["name"]} {info["version"]}  protocol={init["result"]!["protocolVersion"]}";
+        return $"{info["name"]} {info["version"]}  protocol={version}";
+    }
+    public static IMcpClient OpenStdio(IMcpClient wire, string name, string protocol = "2024-11-05")
+    {
+        if (protocol != Modern)
+        {
+            Initialize(wire, name, protocol);
+            return wire;
+        }
+        var client = new ModernStdio(wire, name);
+        var discovery = client.Rpc("server/discover");
+        if (discovery?["result"]?["supportedVersions"] is not JsonArray versions || !versions.Any(version => (string?)version == Modern))
+            throw new InvalidOperationException("The stdio server did not advertise MCP " + Modern + ".");
+        return client;
+    }
+    private const string Modern = "2026-07-28";
+    private sealed class ModernStdio(IMcpClient wire, string name) : IMcpClient
+    {
+        public JsonNode? Rpc(string method, JsonNode? parameters = null, bool notify = false, int timeoutSeconds = 0)
+        {
+            var input = parameters?.DeepClone().AsObject() ?? new JsonObject();
+            var meta = (input["_meta"] ??= new JsonObject()).AsObject();
+            meta["io.modelcontextprotocol/protocolVersion"] = Modern;
+            meta["io.modelcontextprotocol/clientCapabilities"] = new JsonObject();
+            meta["io.modelcontextprotocol/clientInfo"] = new JsonObject { ["name"] = name, ["version"] = "1" };
+            return wire.Rpc(method, input, notify, timeoutSeconds);
+        }
     }
     public static JsonArray Tools(IMcpClient client)
     {
@@ -155,10 +186,11 @@ public sealed class StdioClient : IMcpClient, IDisposable
     private readonly Process process;
     private readonly Task<string> stderr;
     private readonly int shutdownTimeoutSeconds;
+    private readonly IMcpClient session;
     private int sequence;
     public int Pid => process.Id;
     public Process Process => process;
-    public StdioClient(FoundationLaunch launch, string clientName, int shutdownTimeoutSeconds = 60)
+    public StdioClient(FoundationLaunch launch, string clientName, int shutdownTimeoutSeconds = 60, string protocol = "2024-11-05")
     {
         this.shutdownTimeoutSeconds = shutdownTimeoutSeconds;
         var start = new ProcessStartInfo(launch.Executable) { WorkingDirectory = launch.BundleRoot, UseShellExecute = false, CreateNoWindow = true,
@@ -166,10 +198,17 @@ public sealed class StdioClient : IMcpClient, IDisposable
         foreach (var argument in launch.Arguments) start.ArgumentList.Add(argument);
         process = Process.Start(start) ?? throw new InvalidOperationException("Unable to start FoundationHost");
         process.StandardInput.NewLine = "\n"; stderr = process.StandardError.ReadToEndAsync();
-        try { McpSession.Initialize(this, clientName, "2024-11-05"); }
+        try { session = McpSession.OpenStdio(new Wire(this), clientName, protocol); }
         catch { Dispose(); throw; }
     }
     public JsonNode? Rpc(string method, JsonNode? parameters = null, bool notify = false, int timeoutSeconds = 0)
+        => session.Rpc(method, parameters, notify, timeoutSeconds);
+    private sealed class Wire(StdioClient owner) : IMcpClient
+    {
+        public JsonNode? Rpc(string method, JsonNode? parameters = null, bool notify = false, int timeoutSeconds = 0)
+            => owner.Exchange(method, parameters, notify, timeoutSeconds);
+    }
+    private JsonNode? Exchange(string method, JsonNode? parameters, bool notify, int timeoutSeconds)
     {
         var body = new JsonObject { ["jsonrpc"] = "2.0", ["method"] = method };
         if (parameters is not null) body["params"] = parameters.DeepClone();

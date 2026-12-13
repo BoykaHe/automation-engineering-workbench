@@ -37,6 +37,7 @@
 
 ### Changed
 
+- The host now uses MCP C# SDK 2.4.0. Stdio supports 2026-07-28 discovery alongside initialization through 2025-11-25. HTTP keeps one worker per initialized session. HTTP clients that receive 400 with -32022 on discovery can retry with a supported initialize handshake. The Workbench operator pipe stays on 2025-06-18.
 - Rollback is now interruption-safe: `-Rollback` copies the newest backup into `.staged\new`, checks it against the backup's hash list and switches with the same `.staged\switch.json` journal (`formatVersion: 1`) and lock as an update, so the next updater run undoes an interrupted rollback. The replaced version is kept in `.previous`, so a second `-Rollback` rolls forward to it. A backup whose listed files are missing or changed, other than files you had changed before that update, is refused before anything changes, with the files named; in a backup made by a 4.0-4.4 updater only missing files refuse, and changed ones are restored as they are with a warning.
 - 回滚改为与更新相同的分步切换，可中断恢复：`-Rollback` 把最新备份复制到 `.staged\new`，按备份的哈希清单核对，再使用与更新相同的 `.staged\switch.json` 切换记录（`formatVersion: 1`）和锁进行切换，中断后由下一次运行更新器还原。被替换的版本保留在 `.previous`，再次执行 `-Rollback` 会回到该版本。备份中清单列出的文件缺失或被改动（该次更新前用户自己改过的文件除外）时，回滚在改动任何文件前停止并列出这些文件；4.0 至 4.4 的更新器留下的备份只在缺失文件时停止，被改动的文件给出警告后照原样还原。
 - Internal: the source tree is reorganised into six folders (`Core`, `Channels`, `Openness`, `Host`, `Workbench`, `Tooling`), the tests mirror them, and project build outputs now go to `artifacts/` instead of each project's `bin`/`obj`. Package paths, the MCP protocol and the tool contracts are unchanged.
@@ -51,6 +52,7 @@
 
 ### Fixed
 
+- A rejected HTTP handshake can no longer be reused to start a worker. Disconnecting cancels a queued call. A dispatched write continues and its outcome remains unknown until settled. Check `GetCallResult` before submitting another write.
 - LAD drawings on the project page and in the single-block HTML atlas show instruction pin names with their declared casing, as TIA Portal does (for example `Chars`, `pChars`, `Cnt`, `Strg` on `Chars_TO_Strg`), and the `Chars_TO_Strg` box names only its destination type (`String`) instead of `Variant → String`. Text summaries and MCP tool output are unchanged.
 - 项目页和单块 HTML 图集中的 LAD 图按 TIA Portal 的写法显示指令引脚的声明名称和大小写（例如 `Chars_TO_Strg` 的 `Chars`、`pChars`、`Cnt`、`Strg`），`Chars_TO_Strg` 方框只显示目标类型（`String`），不再显示 `Variant → String`。文本摘要和 MCP 工具输出不变。
 - `PlugDeviceItem` with a concrete article number such as `6SL3210-1PE21-1UL0` (PM240-2) that the catalog lists only with a lower-case `x` wildcard (`6SL3210-1PE21-1ULx`, TypeIdentifier `OrderNumber:6SL3210-1PE21-1ULx/-`) now names the matching TypeIdentifiers in its `OrderNumberNotFound` refusal instead of only saying that no installed type was found (#30). Only a lower-case catalog `x` stands for any letter or digit; an upper-case `X` is a literal. Nothing is plugged automatically: pass one of the listed TypeIdentifiers as `orderNumber` with `version` empty. The tool description and refusals now state one spelling: the exact catalog article number with its spaces (for example `6ES7 221-3BD30-0XB0`) or a full TypeIdentifier.

@@ -143,6 +143,103 @@ public sealed class ScriptClientTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(respond(request));
     }
+
+    [Theory]
+    [InlineData("2024-11-05", false)]
+    [InlineData("2025-03-26", true)]
+    [InlineData("2025-06-18", false)]
+    [InlineData("2025-11-25", true)]
+    public void Http_diagnostics_use_the_negotiated_revision_for_each_session_request(string negotiated, bool sse)
+    {
+        var seen = new List<(string? Method, string? Version, string? Session)>();
+        using var probe = new HttpProbe(new Connection("http://fixture.invalid/mcp", "Bearer fixture"), handler: new HttpFixture(request => {
+            var frame = JsonNode.Parse(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult())!;
+            var method = (string?)frame["method"];
+            string? Header(string name) => request.Headers.TryGetValues(name, out var values) ? values.Single() : null;
+            seen.Add((method, Header("MCP-Protocol-Version"), Header("Mcp-Session-Id")));
+            if (method == "notifications/initialized") return new HttpResponseMessage(HttpStatusCode.Accepted);
+            var result = new JsonObject { ["tools"] = new JsonArray() };
+            if (method == "initialize")
+            {
+                Assert.Equal("2025-06-18", (string?)frame["params"]?["protocolVersion"]);
+                result = new JsonObject { ["protocolVersion"] = negotiated, ["capabilities"] = new JsonObject(),
+                    ["serverInfo"] = new JsonObject { ["name"] = "fixture", ["version"] = "1" } };
+            }
+            var body = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = frame["id"]!.DeepClone(), ["result"] = result }.ToJsonString();
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(sse ? "data: " + body + "\n\n" : body,
+                System.Text.Encoding.UTF8, sse ? "text/event-stream" : "application/json") };
+            if (method == "initialize") response.Headers.Add("Mcp-Session-Id", "session");
+            return response;
+        }));
+        Assert.Contains(negotiated, McpSession.Initialize(probe, "fixture"));
+        Assert.Empty(McpSession.Tools(probe));
+        Assert.Equal(new[] { "initialize", "notifications/initialized", "tools/list" }, seen.Select(row => row.Method));
+        Assert.Null(seen[0].Session);
+        Assert.All(seen.Skip(1), row => {
+            Assert.Equal("session", row.Session);
+            Assert.Equal(negotiated, row.Version);
+        });
+    }
+
+    [Fact]
+    public void Rejected_initialization_does_not_send_notifications_or_retry()
+    {
+        var fixture = new FixtureRpc((_, _) => JsonNode.Parse("""{"jsonrpc":"2.0","id":1,"error":{"code":-32022,"message":"Unsupported"}}"""));
+        Assert.Throws<InvalidOperationException>(() => McpSession.Initialize(fixture, "fixture"));
+        Assert.Equal("initialize", Assert.Single(fixture.Requests).Method);
+    }
+
+    [Fact]
+    public void Stdio_defaults_to_the_original_initialize_and_notification()
+    {
+        var wire = new FixtureRpc((method, _) => method == "initialize" ? JsonNode.Parse("""
+            {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{},"serverInfo":{"name":"fixture","version":"1"}}}
+            """) : null);
+        McpSession.OpenStdio(wire, "fixture");
+        Assert.Equal(new[] { "initialize", "notifications/initialized" }, wire.Requests.Select(row => row.Method));
+        Assert.Equal("2024-11-05", (string?)wire.Requests[0].Params?["protocolVersion"]);
+    }
+
+    [Fact]
+    public void Modern_stdio_discovers_and_attaches_metadata_to_every_request_without_retrying_a_failure()
+    {
+        var wire = new FixtureRpc((method, _) => JsonNode.Parse(method switch {
+            "server/discover" => """
+                {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],"resultType":"complete","ttlMs":0,"cacheScope":"private",
+                "capabilities":{"tools":{}},"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"fixture","version":"1"}}}}
+                """,
+            "tools/list" => """
+                {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[{"name":"SaveProject","inputSchema":{"type":"object"}}]}}
+                """,
+            _ => """{"jsonrpc":"2.0","id":3,"error":{"code":-32022,"message":"Version rejected"}}"""
+        }));
+        var client = McpSession.OpenStdio(wire, "fixture", "2026-07-28");
+        Assert.Equal("SaveProject", (string?)Assert.Single(McpSession.Tools(client))?["name"]);
+        var input = JsonNode.Parse("""{"name":"SaveProject","arguments":{"dryRun":false},"_meta":{"progressToken":42}}""")!;
+        Assert.Equal(-32022, (int?)client.Rpc("tools/call", input)?["error"]?["code"]);
+        Assert.Equal(new[] { "server/discover", "tools/list", "tools/call" }, wire.Requests.Select(row => row.Method));
+        Assert.All(wire.Requests, row => {
+            var meta = row.Params!["_meta"]!;
+            Assert.Equal("2026-07-28", (string?)meta["io.modelcontextprotocol/protocolVersion"]);
+            Assert.Empty(meta["io.modelcontextprotocol/clientCapabilities"]!.AsObject());
+            Assert.Equal("fixture", (string?)meta["io.modelcontextprotocol/clientInfo"]?["name"]);
+            Assert.Equal("1", (string?)meta["io.modelcontextprotocol/clientInfo"]?["version"]);
+        });
+        Assert.Equal(42, (int?)wire.Requests[2].Params?["_meta"]?["progressToken"]);
+        Assert.False((bool?)wire.Requests[2].Params?["arguments"]?["dryRun"]);
+        Assert.Single(input["_meta"]!.AsObject());
+    }
+
+    [Fact]
+    public void Unsupported_stdio_discovery_never_falls_back_to_initialize()
+    {
+        var wire = new FixtureRpc((_, _) => JsonNode.Parse("""
+            {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2099-01-01"],"resultType":"complete","capabilities":{}}}
+            """));
+        Assert.Throws<InvalidOperationException>(() => McpSession.OpenStdio(wire, "fixture", "2026-07-28"));
+        Assert.Equal("server/discover", Assert.Single(wire.Requests).Method);
+    }
+
     private sealed class WaitingHttpFixture : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
