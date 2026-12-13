@@ -154,8 +154,19 @@ internal static class DomainShapeProgram
             if (type == typeof(RuntimeTools))
             {
                 var putGet = (Func<string, JsonObject>)type.GetField("_putGet", all)!.GetValue(target)!;
-                Check(ReferenceEquals(putGet("fixture-device"), callback.Data) && callback.Name == "GetPlcPutGetAccess"
-                    && callback.Path == "fixture-device", "Runtime project reads share the current engineering session through its dispatcher");
+                // PutGetResult preserves the node. Crossing the SDK's JsonElement boundary preserves its contents.
+                var data = new JsonObject();
+                var body = new JsonObject { ["data"] = data };
+                bool sameNode = ReferenceEquals(RuntimeTools.PutGetResult("fixture-device", body), data);
+                bool Dispatched(string path, int call)
+                {
+                    var actual = putGet(path);
+                    return callback.Calls == call && callback.Name == "GetPlcPutGetAccess" && callback.Path == path
+                        && (int?)actual["call"] == call && JsonNode.DeepEquals(actual, callback.Data);
+                }
+                bool first = Dispatched("fixture-device", 1);
+                bool second = Dispatched("other-device", 2);
+                Check(sameNode && first && second, "Runtime project reads share the current engineering session through its dispatcher");
             }
             else if (type == typeof(PlcSimAdvancedTools))
                 Check(type.GetFields(all).Single(field => field.Name == "_service").FieldType.Name == "PlcSimAdvancedPortService"
@@ -179,11 +190,13 @@ internal static class DomainShapeProgram
 
     private sealed class CallbackInvoker : IToolInvoker
     {
-        internal JsonObject Data { get; } = new();
+        internal JsonObject Data { get; private set; } = new();
+        internal int Calls { get; private set; }
         internal string? Name, Path;
         public ToolInvocationResult Invoke(string name, ToolArguments arguments, bool preview)
         {
             Name = name; Path = arguments.Json.GetProperty("devicePath").GetString();
+            Data = new JsonObject { ["call"] = ++Calls, ["marker"] = Guid.NewGuid().ToString("N") };
             return new ToolInvocationResult(new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["data"] = Data }) },
                     false);
         }
