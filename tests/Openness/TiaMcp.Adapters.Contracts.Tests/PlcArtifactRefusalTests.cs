@@ -408,6 +408,10 @@ public sealed class ArtifactPlanDispatchTests : IDisposable
         var refusal = Assert.Throws<AdapterPreconditionException>(() => Dispatch("RepairAndReimportPlcBlock", Import(kind), false));
         Assert.Equal("expectedPlanHash", refusal.ParamName);
         Assert.Equal(before, Count(kind));
+        // A planless Seed read-target preview is never dispatched, for every artifact kind.
+        var other = new PlcSoftwareReply();
+        Assert.False(engine.Artifacts.DispatchArtifactImport(new PlcSoftwareRequest { Operation = "SeedProjectFromReference",
+            Action = Read(kind), DryRun = true }, true, other));
         if (kind != "type")
         {
             Assert.Equal("expectedPlanHash",
@@ -417,9 +421,6 @@ public sealed class ArtifactPlanDispatchTests : IDisposable
         }
         Assert.True(Dispatch("SeedProjectFromReference", Import(kind), false).Found);
         Assert.NotEqual(before, Count(kind));
-        var other = new PlcSoftwareReply();
-        Assert.False(engine.Artifacts.DispatchArtifactImport(new PlcSoftwareRequest { Operation = "SeedProjectFromReference",
-            Action = Read(kind), DryRun = true }, true, other));
     }
 
     [Theory, InlineData("block"), InlineData("type"), InlineData("tagtable")]
