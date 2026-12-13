@@ -4,6 +4,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Contracts.Tests;
 using TiaMcp.FoundationHost;
+using TiaMcp.Core.Protocol.Locations;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
@@ -11,11 +12,17 @@ using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
-public sealed class ScaffoldReleaseCompositionTests
+public sealed class ScaffoldReleaseCompositionTests : IClassFixture<ApprovalDataDirectory>, IDisposable
 {
-    public ScaffoldReleaseCompositionTests()
+    private readonly ApprovalDataDirectory.Scope locations = new();
+    public void Dispose() => locations.Dispose();
+
+    [Fact]
+    public void Scaffold_uses_the_private_data_directory_for_this_test_process()
     {
-        Environment.SetEnvironmentVariable("TIA_MCP_DATA_DIRECTORY", Path.Combine(AppContext.BaseDirectory, "fixture-data"));
+        Assert.StartsWith(Path.Combine(Path.GetTempPath(), $"tp-{Environment.ProcessId}-"), DataLocations.Current.Root,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(DataLocations.Current.Root, DataLocations.Current.LocalApplicationDataDirectory);
     }
 
     public static IEnumerable<object[]> Releases()

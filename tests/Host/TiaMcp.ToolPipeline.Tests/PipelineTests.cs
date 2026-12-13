@@ -10,6 +10,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.Audit;
 using TiaMcp.Core.Protocol.Settings;
+using TiaMcp.Core.Protocol.Locations;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcpServer.ModelContextProtocol;
@@ -21,8 +22,36 @@ using TiaMcp.McpSdk;
 using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 [Collection(ApprovalSettingsCollection.Name)]
-public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper output)
+public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper output, ApprovalDataDirectory data)
 {
+    [Fact]
+    public void Approval_settings_use_the_test_process_directory_and_restore_the_previous_override()
+    {
+        var other = Directory.CreateTempSubdirectory("tp-other-");
+        var previous = DataLocations.OverrideForTests.Value;
+        try
+        {
+            var outside = DataLocations.Resolve(AppContext.BaseDirectory, other.FullName, other.FullName, other.FullName);
+            DataLocations.OverrideForTests.Value = outside;
+            using (var fixture = new Fixture())
+            {
+                Assert.StartsWith(Path.Combine(Path.GetTempPath(), $"tp-{Environment.ProcessId}-"), data.Directory, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal(Path.Combine(data.Directory, "config", "approval.settings"), ApprovalSettings.SettingsPath);
+                Assert.False(File.Exists(Path.Combine(outside.ConfigDirectory, "approval.settings")));
+                var saved = ApprovalSettings.Load(ApprovalSettings.SettingsPath);
+                Assert.True(saved.Enabled);
+                Assert.Equal(1, saved.TimeoutSeconds);
+                output.WriteLine("Approval fixture for process {0}: {1}", Environment.ProcessId, ApprovalSettings.SettingsPath);
+            }
+            Assert.Same(outside, DataLocations.Current);
+        }
+        finally
+        {
+            DataLocations.OverrideForTests.Value = previous;
+            other.Delete(true);
+        }
+    }
+
     [Theory]
     [InlineData("ManageDeviceUsers", "create", 129)]
     [InlineData("ManageDeviceUsers", "setPassword", 3, true)]
@@ -935,6 +964,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
 
     private sealed class Fixture : IDisposable
     {
+        private readonly ApprovalDataDirectory.Scope locations = new();
         private readonly ApprovalSettings previous;
         private readonly ImportStagingHostLifetime lifetime = new();
         private readonly Dictionary<string, McpServerTool> tools;
@@ -945,7 +975,6 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         internal Fixture(string release = "21", bool all = false, string? workerTool = null, string? runtimeRelease = null, string? batchReadTool = null,
             IReadOnlyDictionary<string, string>? presets = null)
         {
-            Environment.SetEnvironmentVariable("TIA_MCP_DATA_DIRECTORY", Path.Combine(AppContext.BaseDirectory, "fixture-data"));
             previous = ApprovalSettings.Load(ApprovalSettings.SettingsPath);
             HostConfiguration.ReleaseKey = runtimeRelease ?? release; HostConfiguration.Worker = Worker;
             HostConfiguration.Current.Presets = presets ?? ParameterPresets.Empty;
@@ -965,7 +994,8 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         public void Dispose()
         {
             McpServer.ApprovalWaitOverrideForTests = null; InvocationJournal.ConfigureOutput(null);
-            previous.Save(ApprovalSettings.SettingsPath); lifetime.Dispose();
+            try { previous.Save(ApprovalSettings.SettingsPath); lifetime.Dispose(); }
+            finally { locations.Dispose(); }
         }
     }
     public class ServerProxy : DispatchProxy

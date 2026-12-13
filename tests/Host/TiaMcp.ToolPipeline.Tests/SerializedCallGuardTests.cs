@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using TiaMcp.Core.Protocol.Locations;
 using TiaMcp.Core.Protocol.Settings;
 using TiaMcp.FoundationHost;
 using TiaMcp.Logic.ModelContextProtocol;
@@ -58,10 +57,8 @@ public sealed class SerializedCallGuardTests(ApprovalDataDirectory data)
     [InlineData("cancel-before-call")]
     public async Task Direct_SDK_dispatch_guard_returns_V4(string scenario)
     {
-        // The harness wrote enabled=false, timeoutSeconds=120 into a private data directory. This test flow uses the collection's
-        // fixture-data folder whatever the process-wide DataLocations cache resolved first; the settings file there is restored afterwards.
-        DataLocations.OverrideForTests.Value = DataLocations.Resolve(AppContext.BaseDirectory, data.Directory,
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Path.GetTempPath());
+        // The AsyncLocal override keeps this call on its own shard's approval file until the prior settings are restored.
+        using var locations = new ApprovalDataDirectory.Scope();
         Assert.StartsWith(data.Directory, ApprovalSettings.SettingsPath, StringComparison.OrdinalIgnoreCase);
         var previous = ApprovalSettings.Load(ApprovalSettings.SettingsPath);
         new ApprovalSettings(false, 120).Save(ApprovalSettings.SettingsPath);

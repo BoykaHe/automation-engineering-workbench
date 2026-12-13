@@ -188,7 +188,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `adapter-diagnostics` | 166 | 0 |
 | `harness` | 7,423 | 0 |
 | `worker-channel` | 275 | 0 |
-| `tool-pipeline` | 1,895 | 0 |
+| `tool-pipeline` | 1,897 | 0 |
 | `shared-session` | 6 | 0 |
 | `shared-pipeline` | 6 | 0 |
 | `worker-robustness` | 570 | 0 |
