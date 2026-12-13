@@ -162,7 +162,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `operator-host` | 68 | 0 |
 | `generation-planning` | 260 | 0 |
 | `generation-model` | 329 | 0 |
-| `release-tool` | 902 | 0 |
+| `release-tool` | 1,026 | 0 |
 | `offline` | 5,162 | 0 |
 | `version-policy` | 10 | 0 |
 | `write-guard` | 8 | 0 |
