@@ -29,28 +29,28 @@ def envelope(result):
     return body
 
 
-def check_revision(call, revision, initialized):
+def check_revision(send_rpc, revision, initialized):
     if revision == MODERN:
-        discovery = call('server/discover', {})
+        discovery = send_rpc('server/discover', {})
         resources.require(discovery['supportedVersions'] == [MODERN], 'Unexpected discovery versions')
         resources.require('tools' in discovery['capabilities'], 'Missing discovery tools capability')
     else:
-        result = call('initialize', {'protocolVersion': revision, 'capabilities': {}, 'clientInfo': CLIENT})
+        result = send_rpc('initialize', {'protocolVersion': revision, 'capabilities': {}, 'clientInfo': CLIENT})
         resources.require(result['protocolVersion'] == revision and 'tools' in result['capabilities'], 'Incorrect negotiation: ' + revision)
         initialized()
     # Discovery alone does not select an era. List tools with metadata before testing modern errors.
     names, params = [], {}
     while True:
-        page = call('tools/list', params)
+        page = send_rpc('tools/list', params)
         names.extend(tool['name'] for tool in page['tools'])
         if not page.get('nextCursor'):
             break
         params = {'cursor': page['nextCursor']}
     resources.require(len(set(names)) == len(names) and {'GetToolUsage', 'GetSessionState', 'GetCallResult'} <= set(names),
                       'Missing or duplicate tools: ' + revision)
-    usage = envelope(call('tools/call', {'name': 'GetToolUsage', 'arguments': {'toolName': 'GetSessionState'}}))
+    usage = envelope(send_rpc('tools/call', {'name': 'GetToolUsage', 'arguments': {'toolName': 'GetSessionState'}}))
     resources.require(usage['ok'] and usage['meta']['tool'] == 'GetToolUsage', 'Tool failed: ' + revision)
-    invalid = envelope(call('tools/call', {'name': 'GetToolUsage', 'arguments': {'toolName': 'NoSuchTool'}}))
+    invalid = envelope(send_rpc('tools/call', {'name': 'GetToolUsage', 'arguments': {'toolName': 'NoSuchTool'}}))
     resources.require(invalid['error']['code'] == 'INVALID_ARGUMENT' and invalid['meta']['execution'] == 'not-started',
                       'Tool rejection changed: ' + revision)
     return names, usage['meta']['requestId']
@@ -58,10 +58,10 @@ def check_revision(call, revision, initialized):
 
 def isolated_results(first, second):
     resources.require(first[1] and second[1] and first[1] != second[1], 'Request IDs must be independent')
-    for (call, own), (_, other) in ((first, second), (second, first)):
-        missing = envelope(call('tools/call', {'name': 'GetCallResult', 'arguments': {'requestId': other}}))
+    for (send_rpc, own), (_, other) in ((first, second), (second, first)):
+        missing = envelope(send_rpc('tools/call', {'name': 'GetCallResult', 'arguments': {'requestId': other}}))
         resources.require(missing['error']['code'] == 'NOT_FOUND', 'Another session supplied a retained result')
-        stored = envelope(call('tools/call', {'name': 'GetCallResult', 'arguments': {'requestId': own}}))
+        stored = envelope(send_rpc('tools/call', {'name': 'GetCallResult', 'arguments': {'requestId': own}}))
         resources.require(stored['ok'] and stored['meta']['requestId'] == own and stored['meta']['tool'] == 'GetToolUsage',
                           'The session lost its own retained result')
 
@@ -69,7 +69,7 @@ def isolated_results(first, second):
 def stdio_probe(rpc, revision):
     sequence = 0
 
-    def call(method, params):
+    def send_rpc(method, params):
         nonlocal sequence
         sequence += 1
         if revision == MODERN:
@@ -86,7 +86,7 @@ def stdio_probe(rpc, revision):
             resources.require('resultType' not in result, 'Legacy response contains modern fields')
         return result
 
-    names, request_id = check_revision(call, revision, lambda: rpc('notifications/initialized', notification=True))
+    names, request_id = check_revision(send_rpc, revision, lambda: rpc('notifications/initialized', notification=True))
     if revision == MODERN:
         for params, code in (({}, -32602), ({'_meta': {NAMESPACE + 'protocolVersion': MODERN}}, -32602),
                              ({'_meta': metadata('2099-01-01')}, -32022)):
@@ -95,7 +95,7 @@ def stdio_probe(rpc, revision):
             resources.require(error['code'] == code, 'Wrong modern metadata error: ' + str(error))
         resources.require(error['data']['supported'] == [MODERN] and error['data']['requested'] == '2099-01-01',
                           'Unsupported version evidence changed')
-    return names, (call, request_id)
+    return names, (send_rpc, request_id)
 
 
 def stdio_revisions(exe, release, output):
