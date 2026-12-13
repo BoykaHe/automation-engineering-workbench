@@ -186,3 +186,23 @@ ADR 0056 第 2 条除协议修订以外全部保持：
 1. 接受：客户端请求 2025-11-25 时原样回应 2025-11-25（升级前回 2025-06-18）；`initialize` 请求未知修订时返回 -32022 错误（升级前降级回 2025-06-18）。这是规范要求的行为，正常客户端只请求自己支持的修订。
 2. 接受：`tools/list` 由散列顺序改为注册顺序。契约基线与工具清单用正式工具重新生成，差异写入合并记录。
 3. 保持：工具报错的线格式不变，做法见上文“错误语义”。
+
+## 2026-12-13 7A-4 捕获与维护者补充确认
+
+维护者确认以下 SDK 2.4.0 在旧修订上的附加差异，并批准正式重抓。V17、V20、V21 共 50 项线格式测试的对照文件见 [WireGolden](../../../tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/README.md)。本次累计 30 份文件变化，其中 9 份对应先前批准的修订协商和工具顺序，另有 21 份。
+
+- `initialize-changing-{stdio,http}` 各三版采用 2025-11-25 原样回应和未知修订 -32022。`tools-list-order` 三版只改顺序，逐工具内容及分页核对保留。
+- `discovery-{stdio,http}` 各三版的提示按注册顺序列出，按名称核对的定义相同，V17 有 19 个，V20、V21 各 30 个。
+- HTTP 在流响应等位置增加 `X-Accel-Buffering: no`，共 80 行。`initialize-http` 和 `tool-calls-http` 各三版以及 `progress-http`、`tool-exceptions-http` 只增加该头。工具的 V4 信封、参数错误、两类工具的异常映射和进度通知不变。
+- `before-initialize-http`、`http-session-errors` 中没有会话的非初始化 POST 从 200 改为 400/-32000，不再分配会话，后续合法会话的归一化编号由 2 变为 1。会话内切换修订返回 -32600，未知修订请求头返回 400/-32022。无效 JSON 与 `protocol-edges-http` 中的批请求从 500 改为 400/-32600。
+- `http-get-delete` 更新 GET 缺会话时的说明。它与 `http-status`、`http-content-type-accept`、`http-session-errors` 中错误应答的空字符串 id 按是否有请求号改为 null 或原请求号。`protocol-edges-{stdio,http}` 中未知资源从 -32602 改为 -32002。工具入参错误仍为 -32602。
+
+八版契约在 full、lite 下用正式捕获工具重抓并比较，V14SP1、V15.1、V16、V17、V18、V19、V20、V21 的完整工具数分别为 291、332、358、381、406、482、503、522。八份基线逐字节相同，三个目录生成器的 14 个输出无差异。
+
+### 依赖复核
+
+- 宿主的三个 MCP 包均从 0.3.0-preview.4 升到 2.4.0。宿主和工作台的 `Microsoft.Extensions.AI.Abstractions` 从 9.7.1 升到 10.11.0。工作台的 Core 同步更新，`DependencyInjection.Abstractions` 与 `Logging.Abstractions` 由 9.0.5 升到 10.0.14。
+- ToolPipeline 新增 `Microsoft.Extensions.Caching.Abstractions` 10.0.16。宿主通过 `Microsoft.AspNetCore.App` 使用该程序集，工作台仅引用 SDK Core。两者 Release 输出未新增或删除 DLL。八版 worker 的还原依赖无差异。[交付清单](../../../content/scripts/operations/delivery-files.json) 已包含 `runtime/` 前缀，无需增加规则。最终 ZIP 仍须在阶段验收时比对。
+- 不交付的 net48 harness 使用 Core 2.4.0、AI.Abstractions 10.11.0。Bcl.Memory 从 9.0.14 升到 10.0.16，DependencyInjection.Abstractions、Logging.Abstractions、DiagnosticSource、Channels 分别从 8.0.2、8.0.3、8.0.1、8.0.0 升到 10.0.14，新增 Bcl.TimeProvider 8.0.1、System.Collections.Immutable 10.0.14。
+
+维护者 2026-12-13 阶段 7 等价迁移常设批准仅适用于 SDK 迁移引起的等价适配。按 ADR 0043 逐项复核并记录，保留工具契约、错误语义和检查强度。运行时读取的引用身份在 `PutGetResult` 解析处验证，跨 SDK 分派另核对两次调用的唯一样本、完整内容、调用次数、工具名与路径。
