@@ -7,7 +7,7 @@
 > {"jsonrpc":"2.0","id":101,"method":"logging/setLevel","params":{"level":"info"}}
 < {"result":{},"id":101,"jsonrpc":"2.0"}
 > {"jsonrpc":"2.0","id":102,"method":"resources/read","params":{"uri":"tia://wire-golden/no-such-resource"}}
-< {"error":{"code":-32602,"message":"Unknown resource URI: \u0027tia://wire-golden/no-such-resource\u0027"},"id":102,"jsonrpc":"2.0"}
+< {"error":{"code":-32002,"message":"Unknown resource URI: \u0027tia://wire-golden/no-such-resource\u0027"},"id":102,"jsonrpc":"2.0"}
 > {"jsonrpc":"2.0","id":103,"method":"prompts/get","params":{"name":"WireGoldenNoSuchPrompt"}}
 < {"error":{"code":-32602,"message":"Unknown prompt: \u0027WireGoldenNoSuchPrompt\u0027"},"id":103,"jsonrpc":"2.0"}
 > [{"jsonrpc":"2.0","id":104,"method":"ping"},{"jsonrpc":"2.0","id":105,"method":"ping"}]

@@ -1,13 +1,7 @@
 > POST /mcp
 > Accept: application/json, text/event-stream
 > {"jsonrpc":"2.0","id":1,"method":"resources/list","params":{}}
-< 200
-< Cache-Control: no-store, no-cache
-< Content-Encoding: identity
-< Content-Type: text/event-stream
-< Mcp-Session-Id: <session-id-1>
+< 400
+< Content-Type: application/json; charset=utf-8
 < Transfer-Encoding: chunked
-< event: message
-< data: {"result":{"resources":[]},"id":1,"jsonrpc":"2.0"}
-< 
-< 
+< {"error":{"code":-32000,"message":"Bad Request: A new session can only be created by an initialize request. Include a valid Mcp-Session-Id header for non-initialize requests, or enable stateless mode by setting HttpServerTransportOptions.SessionMode = HttpServerSessionMode.Stateless if your server doesn\u0027t need sessions. See https://csharp.sdk.modelcontextprotocol.io/concepts/stateless/stateless.html for more details."},"id":1,"jsonrpc":"2.0"}

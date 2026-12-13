@@ -35,4 +35,4 @@
 < 406
 < Content-Type: application/json; charset=utf-8
 < Transfer-Encoding: chunked
-< {"error":{"code":-32000,"message":"Not Acceptable: Client must accept both application/json and text/event-stream"},"id":"","jsonrpc":"2.0"}
+< {"error":{"code":-32000,"message":"Not Acceptable: Client must accept both application/json and text/event-stream"},"id":null,"jsonrpc":"2.0"}

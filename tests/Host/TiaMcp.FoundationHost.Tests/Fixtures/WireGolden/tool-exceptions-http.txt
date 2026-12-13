@@ -11,6 +11,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022success\u0022:true,\u0022value\u0022:\u0022none\u0022}"}]},"id":20,"jsonrpc":"2.0"}
 < 
@@ -26,6 +27,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"error":{"code":-32602,"message":"Wire fixture invalid params from the subclass tool."},"id":21,"jsonrpc":"2.0"}
 < 
@@ -41,6 +43,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"error":{"code":-32603,"message":"Wire fixture internal error from the subclass tool."},"id":22,"jsonrpc":"2.0"}
 < 
@@ -56,6 +59,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"error":{"code":-32603,"message":"Wire fixture uncoded error from the subclass tool."},"id":23,"jsonrpc":"2.0"}
 < 
@@ -71,6 +75,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"error":{"code":-32603,"message":"An error occurred."},"id":24,"jsonrpc":"2.0"}
 < 
@@ -86,6 +91,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:true,\u0022data\u0022:{\u0022kind\u0022:\u0022declared\u0022,\u0022mode\u0022:\u0022none\u0022},\u0022error\u0022:null,\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022GetProjectInfo\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022succeeded\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022complete\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Wire fixture behavior.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":true,"data":{"kind":"declared","mode":"none"},"error":null,"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"GetProjectInfo","requestId":"<requestId>","outcome":"succeeded","execution":"read-only","behaviorPolicy":"current","completeness":"complete","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Wire fixture behavior.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":false},"id":25,"jsonrpc":"2.0"}
 < 
@@ -101,6 +107,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"An error occurred invoking \u0027GetProjectInfo\u0027: Wire fixture invalid params from the declared tool."}],"isError":true},"id":26,"jsonrpc":"2.0"}
 < 
@@ -116,6 +123,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"An error occurred invoking \u0027GetProjectInfo\u0027: Wire fixture internal error from the declared tool."}],"isError":true},"id":27,"jsonrpc":"2.0"}
 < 
@@ -131,6 +139,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"An error occurred invoking \u0027GetProjectInfo\u0027: Wire fixture uncoded error from the declared tool."}],"isError":true},"id":28,"jsonrpc":"2.0"}
 < 
@@ -146,6 +155,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"An error occurred invoking \u0027GetProjectInfo\u0027."}],"isError":true},"id":29,"jsonrpc":"2.0"}
 < 
@@ -161,6 +171,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:true,\u0022data\u0022:{\u0022kind\u0022:\u0022subclass\u0022,\u0022mode\u0022:\u0022none\u0022},\u0022error\u0022:null,\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTypes\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022succeeded\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022complete\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Wire fixture behavior.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":true,"data":{"kind":"subclass","mode":"none"},"error":null,"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTypes","requestId":"<requestId>","outcome":"succeeded","execution":"read-only","behaviorPolicy":"current","completeness":"complete","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Wire fixture behavior.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":false},"id":30,"jsonrpc":"2.0"}
 < 
@@ -176,6 +187,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022McpException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INVALID_ARGUMENT\u0022,\u0022message\u0022:\u0022The request argument was refused before operation.\u0022,\u0022details\u0022:{\u0022parameter\u0022:\u0022\u0022,\u0022allowedValues\u0022:[],\u0022parameters\u0022:[\u0022\u0022],\u0022expected\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTypes\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022rejected-before-operation\u0022,\u0022execution\u0022:\u0022not-started\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}},{\u0022code\u0022:\u0022RECOVERY_GUIDANCE\u0022,\u0022message\u0022:\u0022\\u25B6 RECOVERY: read GetToolUsage and the tool input schema, then correct the argument without issuing the operation again automatically.\u0022,\u0022details\u0022:{\u0022bindingMeaning\u0022:\u0022Example values are placeholders and sample targets. Resolve and review them against this session; this hint does not authorize a write.\u0022,\u0022exampleArguments\u0022:{},\u0022exampleOmitted\u0022:false,\u0022getToolUsage\u0022:{\u0022toolName\u0022:\u0022ListPlcTypes\u0022},\u0022releaseKey\u0022:\u002221\u0022,\u0022validation\u0022:\u0022Reviewer VM evidence: V14 SP1, V15.1, V16; 2026-10-06/07. Read/session call exercised successfully; project-dependent values here are bindings, not copied VM identities. V17, V18 and V19 native execution NOT RUN. These examples do not change the current behavior policy or certify safe-v4.\u0022}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"McpException","workerMessage":null}},"error":{"code":"INVALID_ARGUMENT","message":"The request argument was refused before operation.","details":{"parameter":"","allowedValues":[],"parameters":[""],"expected":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTypes","requestId":"<requestId>","outcome":"rejected-before-operation","execution":"not-started","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}},{"code":"RECOVERY_GUIDANCE","message":"\u25B6 RECOVERY: read GetToolUsage and the tool input schema, then correct the argument without issuing the operation again automatically.","details":{"bindingMeaning":"Example values are placeholders and sample targets. Resolve and review them against this session; this hint does not authorize a write.","exampleArguments":{},"exampleOmitted":false,"getToolUsage":{"toolName":"ListPlcTypes"},"releaseKey":"21","validation":"Reviewer VM evidence: V14 SP1, V15.1, V16; 2026-10-06/07. Read/session call exercised successfully; project-dependent values here are bindings, not copied VM identities. V17, V18 and V19 native execution NOT RUN. These examples do not change the current behavior policy or certify safe-v4."}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":31,"jsonrpc":"2.0"}
 < 
@@ -191,6 +203,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022McpException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTypes\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"McpException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTypes","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":32,"jsonrpc":"2.0"}
 < 
@@ -206,6 +219,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022McpException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTypes\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"McpException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTypes","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":33,"jsonrpc":"2.0"}
 < 
@@ -221,6 +235,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022InvalidOperationException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTypes\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"InvalidOperationException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTypes","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":34,"jsonrpc":"2.0"}
 < 
@@ -236,6 +251,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:true,\u0022data\u0022:{\u0022kind\u0022:\u0022declared\u0022,\u0022mode\u0022:\u0022none\u0022},\u0022error\u0022:null,\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTagTables\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022succeeded\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022complete\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Wire fixture behavior.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":true,"data":{"kind":"declared","mode":"none"},"error":null,"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTagTables","requestId":"<requestId>","outcome":"succeeded","execution":"read-only","behaviorPolicy":"current","completeness":"complete","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Wire fixture behavior.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":false},"id":35,"jsonrpc":"2.0"}
 < 
@@ -251,6 +267,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022InvalidDataException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTagTables\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"InvalidDataException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTagTables","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":36,"jsonrpc":"2.0"}
 < 
@@ -266,6 +283,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022InvalidDataException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTagTables\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"InvalidDataException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTagTables","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":37,"jsonrpc":"2.0"}
 < 
@@ -281,6 +299,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022InvalidDataException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTagTables\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"InvalidDataException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTagTables","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":38,"jsonrpc":"2.0"}
 < 
@@ -296,6 +315,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:{\u0022evidence\u0022:{\u0022exceptionType\u0022:\u0022InvalidDataException\u0022,\u0022workerMessage\u0022:null}},\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022The host operation could not be completed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022ListPlcTagTables\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":{"evidence":{"exceptionType":"InvalidDataException","workerMessage":null}},"error":{"code":"INTERNAL_ERROR","message":"The host operation could not be completed.","details":{"diagnosticId":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"ListPlcTagTables","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":39,"jsonrpc":"2.0"}
 < 
@@ -311,6 +331,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:true,\u0022data\u0022:{\u0022success\u0022:true,\u0022value\u0022:\u0022none\u0022},\u0022error\u0022:null,\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022GetPlcTypeInfo\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022succeeded\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022complete\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":true,"data":{"success":true,"value":"none"},"error":null,"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"GetPlcTypeInfo","requestId":"<requestId>","outcome":"succeeded","execution":"read-only","behaviorPolicy":"current","completeness":"complete","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":false},"id":40,"jsonrpc":"2.0"}
 < 
@@ -326,6 +347,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:null,\u0022error\u0022:{\u0022code\u0022:\u0022INVALID_ARGUMENT\u0022,\u0022message\u0022:\u0022Invalid Foundation argument. Nothing was executed.\u0022,\u0022details\u0022:{\u0022parameter\u0022:\u0022\u0022,\u0022allowedValues\u0022:[],\u0022parameters\u0022:[\u0022\u0022],\u0022expected\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022GetPlcTypeInfo\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022rejected-before-operation\u0022,\u0022execution\u0022:\u0022not-started\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}},{\u0022code\u0022:\u0022RECOVERY_GUIDANCE\u0022,\u0022message\u0022:\u0022\\u25B6 RECOVERY: read GetToolUsage and the tool input schema, then correct the argument without issuing the operation again automatically.\u0022,\u0022details\u0022:{\u0022bindingMeaning\u0022:\u0022Example values are placeholders and sample targets. Resolve and review them against this session; this hint does not authorize a write.\u0022,\u0022exampleArguments\u0022:{},\u0022exampleOmitted\u0022:false,\u0022getToolUsage\u0022:{\u0022toolName\u0022:\u0022GetPlcTypeInfo\u0022},\u0022releaseKey\u0022:\u002221\u0022,\u0022validation\u0022:\u0022Schema/contract example; target-specific values require binding. Native execution of this example NOT RUN unless the validation status below names an exercised case.\u0022}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":null,"error":{"code":"INVALID_ARGUMENT","message":"Invalid Foundation argument. Nothing was executed.","details":{"parameter":"","allowedValues":[],"parameters":[""],"expected":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"GetPlcTypeInfo","requestId":"<requestId>","outcome":"rejected-before-operation","execution":"not-started","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}},{"code":"RECOVERY_GUIDANCE","message":"\u25B6 RECOVERY: read GetToolUsage and the tool input schema, then correct the argument without issuing the operation again automatically.","details":{"bindingMeaning":"Example values are placeholders and sample targets. Resolve and review them against this session; this hint does not authorize a write.","exampleArguments":{},"exampleOmitted":false,"getToolUsage":{"toolName":"GetPlcTypeInfo"},"releaseKey":"21","validation":"Schema/contract example; target-specific values require binding. Native execution of this example NOT RUN unless the validation status below names an exercised case."}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":41,"jsonrpc":"2.0"}
 < 
@@ -341,6 +363,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:null,\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022Foundation host operation failed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:\u0022<diagnosticId>\u0022}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022GetPlcTypeInfo\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":null,"error":{"code":"INTERNAL_ERROR","message":"Foundation host operation failed.","details":{"diagnosticId":"<diagnosticId>"}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"GetPlcTypeInfo","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":42,"jsonrpc":"2.0"}
 < 
@@ -356,6 +379,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:null,\u0022error\u0022:{\u0022code\u0022:\u0022INTERNAL_ERROR\u0022,\u0022message\u0022:\u0022Foundation host operation failed.\u0022,\u0022details\u0022:{\u0022diagnosticId\u0022:\u0022<diagnosticId>\u0022}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022GetPlcTypeInfo\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022read-failed\u0022,\u0022execution\u0022:\u0022read-only\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":null,"error":{"code":"INTERNAL_ERROR","message":"Foundation host operation failed.","details":{"diagnosticId":"<diagnosticId>"}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"GetPlcTypeInfo","requestId":"<requestId>","outcome":"read-failed","execution":"read-only","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":43,"jsonrpc":"2.0"}
 < 
@@ -371,6 +395,7 @@
 < Content-Type: text/event-stream
 < Mcp-Session-Id: <session-id-1>
 < Transfer-Encoding: chunked
+< X-Accel-Buffering: no
 < event: message
 < data: {"result":{"content":[{"type":"text","text":"{\u0022schemaVersion\u0022:4,\u0022ok\u0022:false,\u0022data\u0022:null,\u0022error\u0022:{\u0022code\u0022:\u0022INVALID_ARGUMENT\u0022,\u0022message\u0022:\u0022Invalid Foundation argument. Nothing was executed.\u0022,\u0022details\u0022:{\u0022parameter\u0022:\u0022\u0022,\u0022allowedValues\u0022:[],\u0022parameters\u0022:[\u0022\u0022],\u0022expected\u0022:null}},\u0022meta\u0022:{\u0022timestamp\u0022:\u0022<timestamp>\u0022,\u0022releaseKey\u0022:\u002221\u0022,\u0022tool\u0022:\u0022GetPlcTypeInfo\u0022,\u0022requestId\u0022:\u0022<requestId>\u0022,\u0022outcome\u0022:\u0022rejected-before-operation\u0022,\u0022execution\u0022:\u0022not-started\u0022,\u0022behaviorPolicy\u0022:\u0022current\u0022,\u0022completeness\u0022:\u0022none\u0022,\u0022paging\u0022:null,\u0022warnings\u0022:[{\u0022code\u0022:\u0022UNVERIFIED_BEHAVIOR\u0022,\u0022message\u0022:\u0022Native behaviorPolicy=current; V4 native acceptance is pending.\u0022,\u0022details\u0022:{}},{\u0022code\u0022:\u0022RECOVERY_GUIDANCE\u0022,\u0022message\u0022:\u0022\\u25B6 RECOVERY: read GetToolUsage and the tool input schema, then correct the argument without issuing the operation again automatically.\u0022,\u0022details\u0022:{\u0022bindingMeaning\u0022:\u0022Example values are placeholders and sample targets. Resolve and review them against this session; this hint does not authorize a write.\u0022,\u0022exampleArguments\u0022:{},\u0022exampleOmitted\u0022:false,\u0022getToolUsage\u0022:{\u0022toolName\u0022:\u0022GetPlcTypeInfo\u0022},\u0022releaseKey\u0022:\u002221\u0022,\u0022validation\u0022:\u0022Schema/contract example; target-specific values require binding. Native execution of this example NOT RUN unless the validation status below names an exercised case.\u0022}}],\u0022elapsedMs\u0022:<elapsedMs>}}"}],"structuredContent":{"schemaVersion":4,"ok":false,"data":null,"error":{"code":"INVALID_ARGUMENT","message":"Invalid Foundation argument. Nothing was executed.","details":{"parameter":"","allowedValues":[],"parameters":[""],"expected":null}},"meta":{"timestamp":"<timestamp>","releaseKey":"21","tool":"GetPlcTypeInfo","requestId":"<requestId>","outcome":"rejected-before-operation","execution":"not-started","behaviorPolicy":"current","completeness":"none","paging":null,"warnings":[{"code":"UNVERIFIED_BEHAVIOR","message":"Native behaviorPolicy=current; V4 native acceptance is pending.","details":{}},{"code":"RECOVERY_GUIDANCE","message":"\u25B6 RECOVERY: read GetToolUsage and the tool input schema, then correct the argument without issuing the operation again automatically.","details":{"bindingMeaning":"Example values are placeholders and sample targets. Resolve and review them against this session; this hint does not authorize a write.","exampleArguments":{},"exampleOmitted":false,"getToolUsage":{"toolName":"GetPlcTypeInfo"},"releaseKey":"21","validation":"Schema/contract example; target-specific values require binding. Native execution of this example NOT RUN unless the validation status below names an exercised case."}}],"elapsedMs":<elapsedMs>}},"isError":true},"id":44,"jsonrpc":"2.0"}
 < 
