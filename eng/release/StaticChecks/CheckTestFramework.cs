@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace TiaMcp.ReleaseTool;
@@ -74,4 +75,93 @@ internal static class CheckTestFramework
     internal static string TestAttributes(MethodDeclarationSyntax method, LooseningContext ctx) => string.Join(",", method.AttributeLists
         .SelectMany(list => list.Attributes).Select(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last()))
         .Where(ctx.TestAttributes.Contains).Order(StringComparer.Ordinal));
+
+    // A Fact turned into a Theory keeps the old test when one InlineData row, bound to the parameters (with if/?: on a literal
+    // condition folded), gives the old body or the old body plus insertions only (ChangeScope.AddOnly).
+    internal static bool KeepsFact(MethodDeclarationSyntax before, MethodDeclarationSyntax after, LooseningContext ctx)
+    {
+        if (TestAttributes(before, ctx) != "Fact" || TestAttributes(after, ctx) != "Theory" || before.ParameterList.Parameters.Count != 0) return false;
+        var names = after.ParameterList.Parameters.Select(parameter => parameter.Identifier.ValueText).ToArray();
+        SyntaxNode? oldBody = (SyntaxNode?)before.Body ?? before.ExpressionBody, newBody = (SyntaxNode?)after.Body ?? after.ExpressionBody;
+        if (oldBody == null || newBody == null || names.Length == 0) return false;
+        var scope = new ChangeScope(before.SyntaxTree.GetRoot(), after.SyntaxTree.GetRoot());
+        string member = ChangeScope.Member(before);
+        var normalBefore = Flatten.Instance.Visit(oldBody)!;
+        foreach (var row in after.AttributeLists.SelectMany(list => list.Attributes)
+            .Where(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last()) == "InlineData"))
+        {
+            var arguments = row.ArgumentList?.Arguments.Select(argument => argument.Expression).ToArray() ?? [];
+            if (arguments.Length != names.Length) continue;
+            var bound = new Bind(names.Zip(arguments).ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal)).Visit(newBody)!;
+            var folded = Flatten.Instance.Visit(new Fold().Visit(bound)!)!;
+            var reparsed = Block(folded);
+            var original = Block(normalBefore);
+            if (CheckLoosening.Tokens(reparsed) == CheckLoosening.Tokens(original) || scope.AddOnly(original, reparsed, member)) return true;
+        }
+        return false;
+    }
+
+    // A body as a block in a tree of its own (an expression body becomes one expression statement).
+    private static BlockSyntax Block(SyntaxNode body) => SyntaxFactory.ParseSyntaxTree("class C { void M() " + body switch
+    {
+        BlockSyntax => body.ToFullString(),
+        ArrowExpressionClauseSyntax arrow => "{ " + arrow.Expression.ToFullString() + "; }",
+        _ => "{ " + body.ToFullString() + " }"
+    } + " }").GetRoot().DescendantNodes().OfType<BlockSyntax>().First();
+
+    // Replaces parameter names by the row's argument expressions.
+    private sealed class Bind(Dictionary<string, ExpressionSyntax> values) : CSharpSyntaxRewriter
+    {
+        public override SyntaxNode? VisitIdentifierName(IdentifierNameSyntax node) =>
+            values.TryGetValue(node.Identifier.ValueText, out var value) &&
+            !(node.Parent is MemberAccessExpressionSyntax access && access.Name == node) && node.Parent is not NameColonSyntax
+                ? value.WithTriviaFrom(node) : base.VisitIdentifierName(node);
+    }
+
+    // Folds if, ?: and ! on true/false literals.
+    private sealed class Fold : CSharpSyntaxRewriter
+    {
+        private static bool? Literal(ExpressionSyntax expression) => expression switch
+        {
+            LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.TrueLiteralExpression) => true,
+            LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.FalseLiteralExpression) => false,
+            ParenthesizedExpressionSyntax parenthesized => Literal(parenthesized.Expression),
+            PrefixUnaryExpressionSyntax not when not.IsKind(SyntaxKind.LogicalNotExpression) => !Literal(not.Operand),
+            _ => null
+        };
+
+        public override SyntaxNode? VisitIfStatement(IfStatementSyntax node)
+        {
+            var visited = (IfStatementSyntax)base.VisitIfStatement(node)!;
+            return Literal(visited.Condition) switch
+            {
+                true => visited.Statement,
+                false => visited.Else?.Statement ?? SyntaxFactory.Block(),
+                null => visited
+            };
+        }
+
+        public override SyntaxNode? VisitConditionalExpression(ConditionalExpressionSyntax node)
+        {
+            var visited = (ConditionalExpressionSyntax)base.VisitConditionalExpression(node)!;
+            return Literal(visited.Condition) switch { true => visited.WhenTrue, false => visited.WhenFalse, null => visited };
+        }
+    }
+
+    // Inlines nested blocks into their parent block and drops empty statements, on both sides of the comparison.
+    private sealed class Flatten : CSharpSyntaxRewriter
+    {
+        internal static readonly Flatten Instance = new();
+
+        public override SyntaxNode? VisitBlock(BlockSyntax node)
+        {
+            var visited = (BlockSyntax)base.VisitBlock(node)!;
+            return visited.WithStatements(SyntaxFactory.List(visited.Statements.SelectMany(statement => statement switch
+            {
+                BlockSyntax inner => inner.Statements.AsEnumerable(),
+                EmptyStatementSyntax => [],
+                _ => [statement]
+            })));
+        }
+    }
 }

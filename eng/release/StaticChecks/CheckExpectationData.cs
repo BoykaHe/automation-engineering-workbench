@@ -202,24 +202,78 @@ internal static class CheckExpectationData
         string oldText = CheckLoosening.Tokens(previous.Value), newText = CheckLoosening.Tokens(current.Value);
         if (oldText == newText || renames.Tokens(previous.Value) == newText) return;
         int line = previous.Value.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+        var scope = new ChangeScope(previous.Value.SyntaxTree.GetRoot(), current.Value.SyntaxTree.GetRoot());
+        string member = ChangeScope.Member(previous.Value);
+        var root = current.Value.SyntaxTree.GetRoot();
         if (Elements(previous.Value) is not { } elements)
         {
+            if (previous.Name.StartsWith("Max", StringComparison.Ordinal) && Bound(root, previous.Name) &&
+                Number(previous.Value) is { } oldNumber && Number(current.Value) is { } newNumber && newNumber < oldNumber)
+                return;
             findings.Add(new(path, "expectation-changed", previous.Key + ":" + CheckLoosening.Hash(oldText) + "->" + CheckLoosening.Hash(newText),
                 "Expectation value changed: " + previous.Key + " = " + oldText + " -> " + newText, line));
             return;
         }
-        var available = (Elements(current.Value) ?? []).Select(CheckLoosening.Tokens).CountBy(text => text).ToDictionary(StringComparer.Ordinal);
+        var available = (Elements(current.Value) ?? []).Select(element => (Node: element, Text: CheckLoosening.Tokens(element))).ToList();
         var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        var unmatched = new List<(ExpressionSyntax Element, string Text, int Occurrence)>();
         foreach (var element in elements)
         {
             string text = CheckLoosening.Tokens(element);
             int occurrence = occurrences.GetValueOrDefault(text) + 1;
             occurrences[text] = occurrence;
             string renamed = renames.Tokens(element);
-            if (available.GetValueOrDefault(text) > 0) { available[text]--; continue; }
-            if (renamed != text && available.GetValueOrDefault(renamed) > 0) { available[renamed]--; continue; }
+            int index = available.FindIndex(candidate => candidate.Text == text || candidate.Text == renamed);
+            if (index >= 0) { available.RemoveAt(index); continue; }
+            unmatched.Add((element, text, occurrence));
+        }
+        foreach (var (element, text, occurrence) in unmatched)
+        {
+            // An element that only gained nested elements or statements (ChangeScope.AddOnly) is kept.
+            int grown = available.FindIndex(candidate => scope.AddOnly(element, candidate.Node, member));
+            if (grown >= 0) { available.RemoveAt(grown); continue; }
+            if (Tightened(root, previous.Name, element, available.Select(candidate => candidate.Node))) continue;
             findings.Add(new(path, "expectation-changed", previous.Key + ":" + CheckLoosening.Hash(text) + ":" + occurrence,
                 "Expectation element removed or changed: " + previous.Key + ": " + text, element.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
         }
     }
+
+    // Allow-lists (Allowed*, Allow*) and maxima (Maximum*, Max*) that the file compares exactly (Assert.Equal, Except, SetEquals)
+    // or as an upper bound (<=, >=, InRange): dropping an element or lowering a maximum tightens the check.
+    private static bool Tightened(SyntaxNode root, string name, ExpressionSyntax element, IEnumerable<SyntaxNode> remaining)
+    {
+        bool allowList = name.StartsWith("Allow", StringComparison.Ordinal), maximum = name.StartsWith("Max", StringComparison.Ordinal);
+        if (!allowList && !maximum) return false;
+        string? Key(SyntaxNode node) => node is AssignmentExpressionSyntax { Left: ImplicitElementAccessSyntax access } ? CheckLoosening.Tokens(access) : null;
+        var counterpart = Key(element) is { } key ? remaining.FirstOrDefault(candidate => Key(candidate) == key) : null;
+        if (counterpart == null) return Exact(root, name) || maximum && Bound(root, name);
+        return maximum && Bound(root, name) && element is AssignmentExpressionSyntax { Right: var oldValue } &&
+            counterpart is AssignmentExpressionSyntax { Right: var newValue } && Number(oldValue) is { } before &&
+            Number(newValue) is { } after && after < before;
+    }
+
+    private static bool Uses(SyntaxNode node, string name) => node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+        .Any(identifier => identifier.Identifier.ValueText == name);
+
+    // The name is an argument of Assert.Equal, or the receiver or an argument of Except/SetEquals.
+    private static bool Exact(SyntaxNode root, string name) => root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
+        call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: var method } access &&
+        (method == "Equal" && access.Expression.ToString().Split('.')[^1] == "Assert" && call.ArgumentList.Arguments.Any(argument => Uses(argument, name)) ||
+         method is "Except" or "SetEquals" && (Uses(access.Expression, name) || call.ArgumentList.Arguments.Any(argument => Uses(argument, name)))));
+
+    // The name is the upper side of a comparison (x <= Name, Name >= x) or the maximum of Assert.InRange.
+    private static bool Bound(SyntaxNode root, string name) =>
+        root.DescendantNodes().OfType<BinaryExpressionSyntax>().Any(binary =>
+            binary.IsKind(SyntaxKind.LessThanOrEqualExpression) && Uses(binary.Right, name) && !Uses(binary.Left, name) ||
+            binary.IsKind(SyntaxKind.GreaterThanOrEqualExpression) && Uses(binary.Left, name) && !Uses(binary.Right, name)) ||
+        root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is MemberAccessExpressionSyntax
+            { Name.Identifier.ValueText: "InRange" } && call.ArgumentList.Arguments.Count == 3 && Uses(call.ArgumentList.Arguments[2], name));
+
+    private static double? Number(ExpressionSyntax expression) => expression switch
+    {
+        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression) =>
+            Convert.ToDouble(literal.Token.Value, System.Globalization.CultureInfo.InvariantCulture),
+        PrefixUnaryExpressionSyntax { RawKind: var kind, Operand: var operand } when kind == (int)SyntaxKind.UnaryMinusExpression => -Number(operand),
+        _ => null
+    };
 }

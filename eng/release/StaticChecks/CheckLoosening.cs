@@ -429,7 +429,8 @@ internal static class CheckLoosening
                 AddSkips(replacement, method, findings, ctx);
                 if (ctx.Has(LooseningRules.TestFramework) &&
                     CheckTestFramework.TestAttributes(method, ctx) is var oldAttributes &&
-                    CheckTestFramework.TestAttributes(replacement.Syntax, ctx) is var newAttributes && oldAttributes != newAttributes)
+                    CheckTestFramework.TestAttributes(replacement.Syntax, ctx) is var newAttributes && oldAttributes != newAttributes &&
+                    !CheckTestFramework.KeepsFact(method, replacement.Syntax, ctx))
                     findings.Add(new(replacement.Change.Path, "test-framework-changed", Member(method) + ":" + oldAttributes + "->" + newAttributes,
                         "Test attributes changed: " + oldAttributes + " -> " + newAttributes,
                         replacement.Syntax.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
@@ -566,7 +567,7 @@ internal static class CheckLoosening
             findings.Add(new(path, "assertion-removed", member + ":" + Hash(text) + ":" + occurrence,
                 "Removed assertion: " + display, assertion.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
         }
-        if (guards) CheckAssertionGuards.Compare(path, member, matched, findings, renames);
+        if (guards) CheckAssertionGuards.Compare(path, member, matched, findings, renames, available);
     }
 
     private static void TopLevel(CheckChange[] changes, List<ReviewFinding> findings, RenameMap renames, LooseningContext ctx)

@@ -91,18 +91,27 @@ internal static class CheckAssertionGuards
         return "jump { " + string.Join(" ; ", shapes) + " }";
     }
 
-    // The signature as units, one per guard and one per earlier jump; a jump that is a dispatch arm carries its constants.
-    private static List<(string Text, string[]? Constants)> Units(SyntaxNode node, Func<SyntaxNode, string> tokens)
+    // The signature as units, one per guard and one per earlier jump. A jump in the then branch of an if without else, and the
+    // else guard of an if, carry that if's condition and dispatch constants; a jump in a constant switch section its labels.
+    private sealed record Unit(string Text, string[]? Constants = null, ExpressionSyntax[]? Conditions = null);
+
+    // Conditions of the ifs without else between a jump and its earlier statement whose then branch holds the jump.
+    private static ExpressionSyntax[] ThenConditions(SyntaxNode jump, StatementSyntax statement) => jump.Ancestors()
+        .TakeWhile(ancestor => ancestor != statement).Append(statement).OfType<IfStatementSyntax>()
+        .Where(branch => branch.Else == null && jump.AncestorsAndSelf().Contains(branch.Statement)).Select(branch => branch.Condition).ToArray();
+
+    private static List<Unit> Units(SyntaxNode node, Func<SyntaxNode, string> tokens)
     {
-        var units = new List<(string Text, string[]? Constants)>();
-        if (node.Parent is AwaitExpressionSyntax) units.Add(("await", null));
+        var units = new List<Unit>();
+        if (node.Parent is AwaitExpressionSyntax) units.Add(new("await"));
         SyntaxNode child = node;
         foreach (var ancestor in node.Ancestors())
         {
             if (ancestor is LocalFunctionStatementSyntax || ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax) break;
             // The else branch of a dispatch test runs for every input that does not match the tested constant.
             if (Guard(ancestor, child, tokens) is { } guard)
-                units.Add((guard, ancestor is IfStatementSyntax branch && child == branch.Else ? Constants(branch.Condition) : null));
+                units.Add(ancestor is IfStatementSyntax branch && child == branch.Else
+                    ? new(guard, Constants(branch.Condition), [branch.Condition]) : new(guard));
             var earlier = ancestor switch
             {
                 BlockSyntax block => block.Statements.TakeWhile(statement => statement != child),
@@ -114,12 +123,13 @@ internal static class CheckAssertionGuards
             foreach (var statement in earlier.Reverse())
                 if (statement is not LocalFunctionStatementSyntax)
                     foreach (var jump in JumpNodes(statement).Reverse())
-                        units.Add(("jump " + JumpText(jump, statement, tokens), DispatchConstants(jump, statement)));
+                        units.Add(new("jump " + JumpText(jump, statement, tokens), DispatchConstants(jump, statement),
+                            ThenConditions(jump, statement)));
             child = ancestor;
         }
         units.Reverse();
         if (Source(node) is { } source && TestExclusions.Conditions(source, node.SpanStart) is { Length: > 0 } conditions)
-            units.Insert(0, ("#if " + conditions, null));
+            units.Insert(0, new("#if " + conditions));
         return units;
     }
 
@@ -143,15 +153,34 @@ internal static class CheckAssertionGuards
         }
     }
 
-    private static string? Constant(ExpressionSyntax expression) => expression switch
+    // A literal, typeof, or a static member of a type (Type.Member, the root a capitalised name that the enclosing member does not
+    // declare as a parameter, local or pattern variable).
+    internal static string? Constant(ExpressionSyntax expression) => expression switch
     {
         LiteralExpressionSyntax or TypeOfExpressionSyntax => CheckLoosening.Tokens(expression),
         ParenthesizedExpressionSyntax parenthesized => Constant(parenthesized.Expression),
+        MemberAccessExpressionSyntax access when StaticMember(access) => CheckLoosening.Tokens(access),
         _ => null
     };
 
+    private static bool StaticMember(MemberAccessExpressionSyntax access)
+    {
+        ExpressionSyntax root = access;
+        while (root is MemberAccessExpressionSyntax inner) root = inner.Expression;
+        if (root is not IdentifierNameSyntax { Identifier.ValueText: var name } || name.Length == 0 || !char.IsUpper(name[0])) return false;
+        var scope = access.Ancestors().FirstOrDefault(node => node is LocalFunctionStatementSyntax ||
+            node is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? access.SyntaxTree.GetRoot();
+        return !scope.DescendantNodesAndSelf().Any(node => node switch
+        {
+            ParameterSyntax parameter => parameter.Identifier.ValueText == name,
+            VariableDeclaratorSyntax variable => variable.Identifier.ValueText == name,
+            SingleVariableDesignationSyntax designation => designation.Identifier.ValueText == name,
+            _ => false
+        });
+    }
+
     // The constants a dispatch condition tests: a conjunction with at least one == or constant pattern against a constant.
-    private static string[]? Constants(ExpressionSyntax condition)
+    internal static string[]? Constants(ExpressionSyntax condition)
     {
         static IEnumerable<ExpressionSyntax> Terms(ExpressionSyntax expression) =>
             expression is ParenthesizedExpressionSyntax parenthesized ? Terms(parenthesized.Expression)
@@ -168,29 +197,28 @@ internal static class CheckAssertionGuards
     }
 
     // A guard change that only adds dispatch arms in front of the assertion (or puts it in the else branch of a dispatch test),
-    // each testing a constant the base member did not contain, cannot skip the assertion for any input the base member handled;
-    // every other change still counts.
+    // each testing a constant the base member did not contain or opt-in state the change added (ChangeScope.OptIn), cannot skip
+    // the assertion for any input the base member handled; every other change still counts.
     private static bool AddsDispatchArmsOnly(SyntaxNode before, SyntaxNode after, RenameMap renames)
     {
-        var member = before.AncestorsAndSelf().FirstOrDefault(node => node is LocalFunctionStatementSyntax ||
-            node is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? before.SyntaxTree.GetRoot();
-        string known = " " + CheckLoosening.Tokens(member) + " ";
+        string known = ChangeScope.Member(before);
+        var scope = new ChangeScope(before.SyntaxTree.GetRoot(), after.SyntaxTree.GetRoot());
         var now = Units(after, CheckLoosening.Tokens);
-        bool Fits(List<(string Text, string[]? Constants)> previous)
+        bool Fits(List<Unit> previous)
         {
             int index = 0;
             foreach (var unit in now)
             {
                 if (index < previous.Count && unit.Text == previous[index].Text) { index++; continue; }
-                if (unit.Constants == null || !unit.Constants.Any(constant => !known.Contains(" " + constant + " ", StringComparison.Ordinal)))
-                    return false;
+                if (!ChangeScope.AnyNew(unit.Constants, known) && !(unit.Conditions ?? []).Any(condition =>
+                    ChangeScope.AnyNew(Constants(condition), known) || scope.OptIn(condition))) return false;
             }
             return index == previous.Count;
         }
         return Fits(Units(before, CheckLoosening.Tokens)) || !renames.IsEmpty && Fits(Units(before, renames.Tokens));
     }
 
-    private static SyntaxNode[] JumpNodes(StatementSyntax statement) => Jumps.GetValue(statement, _ =>
+    internal static SyntaxNode[] JumpNodes(StatementSyntax statement) => Jumps.GetValue(statement, _ =>
         statement.DescendantNodesAndSelf(node => node == statement || node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
             .Where(node => node switch
             {
@@ -227,12 +255,15 @@ internal static class CheckAssertionGuards
 
     // pairs: base assertion, the HEAD assertion it matched, its text and occurrence. Instances with the same HEAD text are
     // interchangeable for matching, so they are reassigned to keep equal signatures together before comparing.
+    // extras: HEAD assertions no base assertion matched; one with the same text and the base signature (an assertion that
+    // stayed where it was beside a new copy) is preferred over the copy the text matching picked.
     internal static void Compare(string path, string member, List<(SyntaxNode Before, SyntaxNode After, string Text, int Occurrence)> pairs,
-        List<ReviewFinding> findings, RenameMap renames)
+        List<ReviewFinding> findings, RenameMap renames, IReadOnlyList<SyntaxNode>? extras = null)
     {
         foreach (var group in pairs.GroupBy(pair => CheckLoosening.Tokens(pair.After)))
         {
-            var pool = group.Select(pair => (Node: pair.After, Signature: Signature(pair.After, CheckLoosening.Tokens))).ToList();
+            var pool = group.Select(pair => pair.After).Concat((extras ?? []).Where(extra => CheckLoosening.Tokens(extra) == group.Key))
+                .Select(node => (Node: node, Signature: Signature(node, CheckLoosening.Tokens))).ToList();
             var rows = group.Select(pair => (pair.Before, pair.Text, pair.Occurrence, Plain: Signature(pair.Before, CheckLoosening.Tokens),
                 Renamed: renames.IsEmpty ? null : Signature(pair.Before, renames.Tokens))).ToArray();
             var unmatched = new List<(SyntaxNode Before, string Text, int Occurrence, string Plain, string? Renamed)>();
@@ -242,9 +273,15 @@ internal static class CheckAssertionGuards
                 if (index >= 0) pool.RemoveAt(index);
                 else unmatched.Add(row);
             }
-            foreach (var (row, (after, signature)) in unmatched.Zip(pool))
+            var reported = new List<(SyntaxNode Before, string Text, int Occurrence, string Plain, string? Renamed)>();
+            foreach (var row in unmatched)
             {
-                if (AddsDispatchArmsOnly(row.Before, after, renames)) continue;
+                int index = pool.FindIndex(after => AddsDispatchArmsOnly(row.Before, after.Node, renames));
+                if (index >= 0) pool.RemoveAt(index);
+                else reported.Add(row);
+            }
+            foreach (var (row, (_, signature)) in reported.Zip(pool))
+            {
                 findings.Add(new(path, "assertion-guarded",
                     member + ":" + CheckLoosening.Hash(row.Text) + ":" + row.Occurrence + ":" + CheckLoosening.Hash(row.Plain) + "->" +
                     CheckLoosening.Hash(signature),
@@ -253,6 +290,19 @@ internal static class CheckAssertionGuards
             }
         }
     }
+
+    private static string Header(SyntaxNode callable)
+    {
+        string shape = Shape(callable, CheckLoosening.Tokens);
+        return Body(callable) is { } body ? shape[..^CheckLoosening.Tokens(body).Length] : shape;
+    }
+
+    private static SyntaxNode? Body(SyntaxNode callable) => callable switch
+    {
+        MethodDeclarationSyntax method => (SyntaxNode?)method.Body ?? method.ExpressionBody,
+        LocalFunctionStatementSyntax local => (SyntaxNode?)local.Body ?? local.ExpressionBody,
+        _ => null
+    };
 
     // Attributes, modifiers, parameter list (defaults included) and body of a method or local function.
     internal static string Shape(SyntaxNode callable, Func<SyntaxNode, string> tokens)
@@ -275,6 +325,10 @@ internal static class CheckAssertionGuards
     {
         string before = Shape(previous, CheckLoosening.Tokens), after = Shape(current, CheckLoosening.Tokens);
         if (before == after || !renames.IsEmpty && Shape(previous, renames.Tokens) == after) return;
+        // Add-only: the same attributes, modifiers and parameters, and a body that only gained statements, arms or elements.
+        if (Header(previous) == Header(current) && Body(previous) is { } oldBody && Body(current) is { } newBody &&
+            new ChangeScope(previous.SyntaxTree.GetRoot(), current.SyntaxTree.GetRoot()).AddOnly(oldBody, newBody, ChangeScope.Member(previous)))
+            return;
         findings.Add(new(path, "helper-changed", identifier + ":" + CheckLoosening.Hash(before) + "->" + CheckLoosening.Hash(after),
             "Assertion helper changed: " + identifier, previous.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
     }
