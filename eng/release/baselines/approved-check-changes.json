@@ -43928,6 +43928,23 @@
           "identifier": "TiaOpenness.Gui.Tests.McpOperatorFixture/Serve( Stream stream ):d0abe68410112b82ddf43cb9d4602ee0eda2f50547d58500f943480326e69e5f-\u003Eea3f00202877ac02579de7370e09d82299ff29f224df9fb6b4749e65f229c54b"
         }
       ]
+    },
+    {
+      "task": "ARCH-7C-3",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u9636\u6BB5 7 \u7B49\u4EF7\u8FC1\u79FB\u5E38\u8BBE\u6279\u51C6\u3002WireGolden \u53EA\u540C\u6B65 README \u7684 SDK 2.4.0 \u534F\u8BAE\u8BF4\u660E\uFF0C\u6240\u6709\u54CD\u5E94\u6587\u4EF6\u5747\u672A\u6539\u52A8\u3002\u6309 ADR 0058 \u540C\u6B65\u8BB0\u5206\u5361\u7684 standards-readme.md.txt\uFF0C\u9010\u5B57\u8282\u7B49\u4E8E\u6807\u51C6\u8BF4\u660E\uFF0CScorecardRound2Tests 12 \u9879\u901A\u8FC7\uFF0C\u65AD\u8A00\u672A\u6539\u3002",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/README.md",
+          "kind": "fixture-changed",
+          "identifier": "4e9d4ace0db85b738b8dc205b35e8ca8ca6444eff502ff8e533ce27a4a219420-\u003Eae5f6f52a21f32e32dcfdd3f01b62a99fa60e01a35f9b4644d024322c89cdf2a"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/Vectors/Scorecard/standards-readme.md.txt",
+          "kind": "fixture-changed",
+          "identifier": "eee683644eb0ca7364b85b3c5d7f02290b653d247cfabb80fd3bb0fe3815336a-\u003E4137186ebb9bf2a64e2e7b177408d9d448bfb29011cf54fdeda675cd7d545338"
+        }
+      ]
     }
   ]
 }
