@@ -43882,6 +43882,23 @@
           "identifier": "TiaMcp.SourceContracts.Tests.HostTestAliasSources/The_tool_pipeline_compiles_only_its_two_roots_and_the_shared_links( ):759e522dab7567d3cf87657ded51be25cb46b9e1c05fb5a5863afb499c540fe1:1"
         }
       ]
+    },
+    {
+      "task": "ARCH-7B-1",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u9636\u6BB5 7 \u7B49\u4EF7\u8FC1\u79FB\u5E38\u8BBE\u6279\u51C6\u3002EngineHttpSessionTestsPlc.Fixture.Start \u4EC5\u4E3A\u79BB\u7EBF\u5B50\u8FDB\u7A0B\u4F20\u9012\u5939\u5177\u76EE\u5F55\uFF0CEngineSessionFixture.Run \u4EC5\u65B0\u589E\u771F\u5B9E PID \u542F\u52A8\u6807\u8BB0\u3002\u539F\u6709\u65AD\u8A00\u548C\u8DEF\u5F84\u4E0D\u53D8\uFF0C\u65B0\u589E\u516D\u9879\u62D2\u7EDD\u63E1\u624B\u4E0E\u4F1A\u8BDD\u9694\u79BB\u6D4B\u8BD5\uFF0C\u4E24\u4E2A\u5957\u4EF6\u6700\u4F4E\u6570\u5404\u52A0\u516D\u3002",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Infrastructure/EngineSessionFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "EngineSessionFixture/Run( string [  ] args ):40272e2375e630549b2dbf496acf6d47e7ead797a078ed96c059e8d09dee1920-\u003E6672ebe26c1d6a14df5d1774da84ef4edb34de3dffbbb5ca896b128fcc5bca88"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Transport/EngineHttpSessionTests.cs",
+          "kind": "helper-changed",
+          "identifier": "EngineHttpSessionTestsPlc.Fixture/Start( string release , bool shortTimeout = false , bool gracefulShutdown = false , bool startupPressure = false , string ? fault = null ):4112e4628286816a14418f8b0cea3b70cb2c6d281d6bc32329dbc448ba732724-\u003E15fb53aadc2ef911d3cf033da49ade9cc77b2569c24ea9379771c0f45d16fef7"
+        }
+      ]
     }
   ]
 }
