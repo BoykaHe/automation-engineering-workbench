@@ -16,6 +16,8 @@ using TiaMcp.McpSdk;
 
 public sealed class FoundationCoverageRegressionTests
 {
+    private static readonly string EvidenceDirectory = Path.Combine(TiaMcp.Tests.Shared.TestProcessPaths.Root, "P6-64");
+
     [Theory]
     [InlineData("14sp1")][InlineData("15.1")][InlineData("16")][InlineData("17")][InlineData("18")][InlineData("19")]
     public async Task Refused_foundation_call_carries_the_same_release_example_as_GetToolUsage(string release)
@@ -145,7 +147,7 @@ public sealed class FoundationCoverageRegressionTests
     public async Task Missing_delete_returns_the_preview_without_approval_or_an_apply_dispatch(bool exists)
     {
         var worker = new DeleteWorker(exists); int waits = 0;
-        var audit = new AuditLog(Path.GetFullPath(Path.Combine("bin-build/P6-64/audit", Guid.NewGuid().ToString("N"))));
+        var audit = new AuditLog(Path.Combine(EvidenceDirectory, "audit", Guid.NewGuid().ToString("N")));
         using var scope = AuditInvocation.UseLog(audit);
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "DeletePlcExternalSource"), worker), "14sp1",
             () => new(true, 1), (pending, _, _) => { waits++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
@@ -218,9 +220,9 @@ public sealed class FoundationCoverageRegressionTests
         double afterMs = watch.Elapsed.TotalMilliseconds;
         Assert.Same(tables[11], before); Assert.Same(before, after);
         Assert.Equal(folded ? beforeNames : 0, names); Assert.Equal(folded ? beforeFinds : 12, finds);
-        Directory.CreateDirectory("bin-build/P6-64");
+        Directory.CreateDirectory(EvidenceDirectory);
         File
-            .AppendAllText("bin-build/P6-64/symbol-measurements.jsonl", JsonSerializer
+            .AppendAllText(Path.Combine(EvidenceDirectory, "symbol-measurements.jsonl"), JsonSerializer
                 .Serialize(new { folded, beforeMs, afterMs, beforeNames, afterNames = names, beforeFinds, afterFinds = finds }) + "\n");
     }
 }

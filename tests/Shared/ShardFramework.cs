@@ -66,6 +66,24 @@ namespace TiaMcp.Tests.Shared
         }
     }
 
+    internal static class TestProcessPaths
+    {
+        internal static readonly string Root = Path.Combine(Path.GetTempPath(), "tia-xunit-" + Guid.NewGuid().ToString("N"));
+
+        // Direct test hosts lack the per-shard paths supplied by FastSuites. Preserve each explicit override.
+        internal static void SetDefaults()
+        {
+            SetIfMissing("TIA_MCP_DATA_DIRECTORY", "data");
+            SetIfMissing("TIA_MCP_DIAGNOSTICS_DIRECTORY", "diagnostics");
+        }
+
+        private static void SetIfMissing(string variable, string directory)
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variable)))
+                Environment.SetEnvironmentVariable(variable, Directory.CreateDirectory(Path.Combine(Root, directory)).FullName);
+        }
+    }
+
     internal sealed class ShardExecutor : XunitTestFrameworkExecutor
     {
         private readonly string assembly;
@@ -76,6 +94,7 @@ namespace TiaMcp.Tests.Shared
         protected override void RunTestCases(IEnumerable<IXunitTestCase> cases, IMessageSink sink,
             ITestFrameworkExecutionOptions options)
         {
+            TestProcessPaths.SetDefaults();
             string? countText = Environment.GetEnvironmentVariable("TIA_MCP_TEST_SHARD_COUNT");
             string? indexText = Environment.GetEnvironmentVariable("TIA_MCP_TEST_SHARD_INDEX");
             var plan = new Dictionary<string, int>(StringComparer.Ordinal);

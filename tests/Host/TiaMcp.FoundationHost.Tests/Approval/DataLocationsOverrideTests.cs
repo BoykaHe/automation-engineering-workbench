@@ -3,8 +3,23 @@ using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 
 // Logic, FoundationHost and ToolPipeline share the protocol library's single DataLocations, so one test override redirects them all.
-public sealed class DataLocationsOverrideTests
+public sealed class DataLocationsOverrideTests(Xunit.Abstractions.ITestOutputHelper output)
 {
+    [Fact]
+    public void TestHostSetsBothDirectoriesBeforeTheProtocolResolvesPaths()
+    {
+        string? data = Environment.GetEnvironmentVariable("TIA_MCP_DATA_DIRECTORY");
+        string? diagnostics = Environment.GetEnvironmentVariable("TIA_MCP_DIAGNOSTICS_DIRECTORY");
+        Assert.False(string.IsNullOrWhiteSpace(data));
+        Assert.False(string.IsNullOrWhiteSpace(diagnostics));
+        output.WriteLine($"Test host {Environment.ProcessId} data={data} diagnostics={diagnostics}");
+        output.WriteLine($"Test evidence {TiaMcp.Tests.Shared.TestProcessPaths.Root}");
+        Assert.Equal(Path.GetFullPath(data), DataLocations.Current.Root);
+        Assert.Equal(Path.Combine(Path.GetFullPath(data), "config", "approval.settings"), ApprovalSettings.SettingsPath);
+        Assert.Equal(Path.Combine(Path.GetFullPath(data), "exports"), DataLocations.Current.OutputRoot);
+        Assert.Equal(diagnostics, DataLocations.Current.DiagnosticsDirectory);
+    }
+
     [Fact]
     public void LogicApprovalSettingsFollowTheProtocolOverride()
     {

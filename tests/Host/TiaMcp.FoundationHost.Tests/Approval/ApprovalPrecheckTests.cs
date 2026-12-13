@@ -12,6 +12,8 @@ using TiaMcp.McpSdk;
 
 public sealed class ApprovalPrecheckTests
 {
+    private static readonly string EvidenceDirectory = Path.Combine(TiaMcp.Tests.Shared.TestProcessPaths.Root, "P6-60");
+
     private sealed class Worker : IFoundationWorker
     {
         internal int Previews, Writes, Reads, SettlementReads;
@@ -107,7 +109,7 @@ public sealed class ApprovalPrecheckTests
         foreach (var release in new[] { "14sp1", "15.1", "16", "17", "18", "19" })
         {
             var worker = new Worker { Refusal = condition == "expectedProjectFile" ? null : condition };
-            var audit = new AuditLog(Path.GetFullPath(Path.Combine("bin-build/P6-60/audit", Guid.NewGuid().ToString("N"))));
+            var audit = new AuditLog(Path.Combine(EvidenceDirectory, "audit", Guid.NewGuid().ToString("N")));
             using var scope = AuditInvocation.UseLog(audit);
             int waits = 0;
             var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == source), worker), release,
@@ -142,9 +144,9 @@ public sealed class ApprovalPrecheckTests
         Assert.Equal(enabled ? 1 : 0, worker.Previews); Assert.Equal(1, worker.Writes); Assert.Equal(1, waits);
         Assert.Equal(changed ? "rejected-before-operation" : "succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
         if (!enabled) Assert.Single(result.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "APPROVAL_DISABLED");
-        Directory.CreateDirectory("bin-build/P6-60");
+        Directory.CreateDirectory(EvidenceDirectory);
         File
-            .AppendAllText("bin-build/P6-60/latency.txt",
+            .AppendAllText(Path.Combine(EvidenceDirectory, "latency.txt"),
                 $"foundation enabled={enabled} changed={changed}: {watch.Elapsed.TotalMilliseconds:F3} ms; previews={worker.Previews}\n");
     }
     [Fact]
@@ -172,7 +174,7 @@ public sealed class ApprovalPrecheckTests
     {
         bool enabled = true;
         var worker = new Worker();
-        var audit = new AuditLog(Path.GetFullPath(Path.Combine("bin-build/P6-60/timing-audit", Guid.NewGuid().ToString("N"))));
+        var audit = new AuditLog(Path.Combine(EvidenceDirectory, "timing-audit", Guid.NewGuid().ToString("N")));
         using var scope = AuditInvocation.UseLog(audit);
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "CreatePlcTag"), worker), "19",
             () => new(enabled, 1), (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, true, null)));
@@ -187,7 +189,7 @@ public sealed class ApprovalPrecheckTests
             if (i >= 5) samples[setting].Add(watch.Elapsed.TotalMilliseconds);
         }
         File
-            .WriteAllText("bin-build/P6-60/foundation-latency.json", JsonSerializer
+            .WriteAllText(Path.Combine(EvidenceDirectory, "foundation-latency.json"), JsonSerializer
                 .Serialize(samples.ToDictionary(p => p.Key ? "enabled" : "disabled", p => p.Value)));
     }
     // The confirmation window opens after the precheck. Created before it, a request lost the precheck time from its configured
