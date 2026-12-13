@@ -104,11 +104,12 @@ public sealed class CheckLooseningNarrowingTests
         Assert.Equal(changed, Kind(repository.Findings(basis), "expectation-changed").Length != 0);
     }
 
+    // There is no opt-in state exemption: a guard on a field the change added is a guard change however the field is set.
     [Theory]
-    [InlineData("private static bool skip = false;", "if (request == \"skip-on\") skip = true;", false)]
-    [InlineData("private static bool skip = false;", "skip = true;", true)]
-    [InlineData("private static bool skip = true;", "if (request == \"skip-on\") skip = true;", true)]
-    public void A_guard_on_opt_in_state_the_change_added_is_not_a_guard_change(string declaration, string write, bool guarded)
+    [InlineData("private static bool skip = false;", "if (request == \"skip-on\") skip = true;")]
+    [InlineData("private static bool skip = false;", "skip = true;")]
+    [InlineData("private static bool skip = true;", "if (request == \"skip-on\") skip = true;")]
+    public void A_guard_on_a_field_the_change_added_is_a_guard_change(string declaration, string write)
     {
         using var repository = new Repository();
         string basis = Shape(repository);
@@ -116,8 +117,8 @@ public sealed class CheckLooseningNarrowingTests
             "    " + declaration + "\n\n    private static readonly string[] AllowedAliases");
         repository.Edit(Fixture, "        int passed = 0;\n", "        int passed = 0;\n        " + write + "\n");
         repository.Edit(Fixture, "        Assert.Equal(1, passed);\n", "        if (skip) return;\n        Assert.Equal(1, passed);\n");
-        Assert.Equal(guarded, Kind(repository.Findings(basis), "assertion-guarded").Any(row =>
-            row.Identifier.StartsWith("Demo.Tests.FixtureTests/Request_is_answered(", StringComparison.Ordinal)));
+        Assert.Contains(Kind(repository.Findings(basis), "assertion-guarded"), row =>
+            row.Identifier.StartsWith("Demo.Tests.FixtureTests/Request_is_answered(", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -178,6 +179,25 @@ public sealed class CheckLooseningNarrowingTests
         "        Assert.Equal(2, MaximumFiles.Count);\n        Assert.NotEmpty(Methods",
         "expectation-changed", "Demo.Tests.FixtureTests/MaximumFiles:")]
     [InlineData(", [\"beta\"] = 2 }", " }", "", "", "expectation-changed", "Demo.Tests.FixtureTests/MaximumFiles:")]
+    // Second adversarial review: locals and derived values as discriminants, writes to new fields from constructors, Add calls
+    // and initializer methods, an environment read, char against number, decimal scale, and an alias of an asserted name.
+    [InlineData(Guarded, "        var d = \"zz\";\n        if (d == \"zz\") return;\n" + Guarded, "", "", "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        var kind = request.ToUpperInvariant();\n        if (kind == \"OLD\") return;\n" + Guarded, "", "", "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private bool skip = false;\n\n    public FixtureTests() { skip = true; }\n\n" + Field, Guarded,
+        "        if (skip) return;\n" + Guarded, "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static readonly List<string> skipped = [];\n\n" + Field, Guarded,
+        "        skipped.Add(\"old\");\n        if (skipped.Contains(request)) return;\n" + Guarded, "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static bool skip = false;\n\n    private static readonly bool ready = Init();\n\n" +
+        "    private static bool Init() => skip = true;\n\n" + Field, Guarded, "        if (skip) return;\n" + Guarded, "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Field, "    private static bool skip = false;\n\n" + Field, Guarded,
+        "        skip = System.Environment.GetEnvironmentVariable(\"X\") == null;\n        if (skip) return;\n" + Guarded, "assertion-guarded",
+        "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(Guarded, "        if (request[0] == 111) return;\n" + Guarded, "", "", "assertion-guarded", "Demo.Tests.FixtureTests/Request_is_answered(")]
+    [InlineData(RunEnd, "    check(true);\n        var a = request;\n        _ = a.Trim();\n    }", "", "", "helper-changed", "Demo.Tests.FixtureTests/Run(")]
     public void Weakening_behind_a_narrowing_shape_is_still_reported(string from, string to, string secondFrom, string secondTo, string kind,
         string identifierStart)
     {
@@ -187,4 +207,14 @@ public sealed class CheckLooseningNarrowingTests
         if (secondFrom.Length != 0) repository.Edit(Fixture, secondFrom, secondTo);
         Assert.Contains(Kind(repository.Findings(basis), kind), row => row.Identifier.StartsWith(identifierStart, StringComparison.Ordinal));
     }
+
+    // Literal values compare by value: characters and numbers share one numeric domain and a decimal's scale does not count.
+    [Theory]
+    [InlineData("'o'", "111")]
+    [InlineData("3.0m", "3")]
+    [InlineData("0x1", "1")]
+    [InlineData("\"\\x61\"", "\"a\"")]
+    [InlineData("@\"old\"", "\"old\"")]
+    public void Literal_values_compare_by_value(string first, string second) =>
+        Assert.Equal(CheckDispatch.ValueOf(second), CheckDispatch.ValueOf(first));
 }

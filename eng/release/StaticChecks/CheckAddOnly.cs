@@ -5,12 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace TiaMcp.ReleaseTool;
 
 // What one change added on top of the base of a file, for the narrowings of assertion-guarded, helper-changed and
-// expectation-changed: insertions that keep every earlier statement, arm and element unchanged and in order, dispatch arms on
-// values new to the file (CheckDispatch), and opt-in state (fields and auto-properties that the change added with an explicit
-// false, null, empty or zero default and that only new code sets).
+// expectation-changed: insertions that keep every earlier statement, arm and element unchanged and in order, and dispatch arms
+// on values new to the file (CheckDispatch).
 internal sealed class ChangeScope(SyntaxNode beforeRoot, SyntaxNode afterRoot)
 {
-    private HashSet<string>? optIn;
     private HashSet<string>? baseValues;
 
     internal HashSet<string> BaseValues => baseValues ??= CheckDispatch.Values(beforeRoot);
@@ -92,20 +90,42 @@ internal sealed class ChangeScope(SyntaxNode beforeRoot, SyntaxNode afterRoot)
     };
 
     // An inserted node: an array or collection element; a switch section or arm on values new to the file; an if (no else)
-    // dispatch arm on a new value or on opt-in state; or a statement that cannot jump, writes no name of the base member and
-    // calls nothing (other than an assertion) on a name that an existing assertion of the member reads.
+    // dispatch arm on a new value; or a statement that cannot jump, writes no name of the base member and calls nothing (other
+    // than an assertion) on a name that an existing assertion of the member reads, directly or through a local or field the
+    // change derives from it.
     private bool Insertable(SyntaxNode node, Lazy<MemberNames> member, bool data) => node switch
     {
         ExpressionSyntax or ExpressionElementSyntax or SpreadElementSyntax => true,
         _ when data => false,
         SwitchSectionSyntax section => CheckDispatch.AnyNew(CheckDispatch.Labels(section), BaseValues),
         SwitchExpressionArmSyntax arm => CheckDispatch.AnyNew(CheckDispatch.Arm(arm), BaseValues),
-        IfStatementSyntax { Else: null } branch when CheckDispatch.AnyNew(CheckDispatch.Constants(branch.Condition), BaseValues) ||
-            OptIn(branch.Condition) => true,
+        IfStatementSyntax { Else: null } branch when CheckDispatch.AnyNew(CheckDispatch.Constants(branch.Condition), BaseValues) => true,
         StatementSyntax statement => statement is not LocalFunctionStatementSyntax && CheckAssertionGuards.JumpNodes(statement).Length == 0 &&
-            !Written(statement).Any(member.Value.Used.Contains) && !TouchesAsserted(statement, member.Value.Asserted),
+            !Written(statement).Any(member.Value.Used.Contains) && !TouchesAsserted(statement, Derived(statement, member.Value.Asserted)),
         _ => false
     };
+
+    // The asserted names plus the locals of the HEAD member and the fields of the HEAD file whose initializer or assigned value
+    // mentions one of them (a fixed point), so an alias (var a = results; a.Clear()) counts as the asserted name.
+    private HashSet<string> Derived(SyntaxNode statement, HashSet<string> asserted)
+    {
+        var names = new HashSet<string>(asserted, StringComparer.Ordinal);
+        var scope = Enclosing(statement);
+        var sources = scope.DescendantNodes().Concat(afterRoot.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(field => field.DescendantNodes()))
+            .Select(node => node switch
+            {
+                VariableDeclaratorSyntax { Initializer.Value: var value } variable => (Name: (string?)variable.Identifier.ValueText, Value: (SyntaxNode?)value),
+                AssignmentExpressionSyntax assignment => (Target(assignment.Left), assignment.Right),
+                _ => (null, null)
+            }).Where(row => row.Name != null && row.Value != null).ToArray();
+        for (bool changed = true; changed;)
+        {
+            changed = false;
+            foreach (var (name, value) in sources)
+                if (!names.Contains(name!) && Identifiers(value!).Overlaps(names)) changed |= names.Add(name!);
+        }
+        return names;
+    }
 
     private static bool TouchesAsserted(SyntaxNode statement, HashSet<string> asserted)
     {
@@ -135,157 +155,5 @@ internal sealed class ChangeScope(SyntaxNode beforeRoot, SyntaxNode afterRoot)
         ElementAccessExpressionSyntax element => Target(element.Expression),
         ParenthesizedExpressionSyntax parenthesized => Target(parenthesized.Expression),
         _ => null
-    };
-
-    // A condition whose conjunction has a term that is false while opt-in state keeps its default: F, F != null, F is not null,
-    // F is { }, F.Contains/Any/ContainsKey/TryGetValue(...), F.Count > 0, F.Length > 0, F > 0, F != 0.
-    internal bool OptIn(ExpressionSyntax condition)
-    {
-        var names = optIn ??= OptInNames();
-        return names.Count != 0 && Gated(condition, names);
-    }
-
-    private static string? Name(ExpressionSyntax expression) => expression switch
-    {
-        IdentifierNameSyntax name => name.Identifier.ValueText,
-        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: var name } => name.Identifier.ValueText,
-        _ => null
-    };
-
-    private static bool Gated(ExpressionSyntax term, HashSet<string> names)
-    {
-        static string? Count(ExpressionSyntax expression) => expression is MemberAccessExpressionSyntax
-            { Name.Identifier.ValueText: "Count" or "Length", Expression: var owner } ? Name(owner) : null;
-        return term switch
-        {
-            ParenthesizedExpressionSyntax parenthesized => Gated(parenthesized.Expression, names),
-            BinaryExpressionSyntax conjunction when conjunction.IsKind(SyntaxKind.LogicalAndExpression) =>
-                Gated(conjunction.Left, names) || Gated(conjunction.Right, names),
-            IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } => Name(term) is { } name && names.Contains(name),
-            BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.NotEqualsExpression) || binary.IsKind(SyntaxKind.GreaterThanExpression) =>
-                (Name(binary.Left) ?? Count(binary.Left)) is { } name && names.Contains(name) &&
-                binary.Right is LiteralExpressionSyntax { Token.ValueText: "0" or "null" },
-            IsPatternExpressionSyntax { Pattern: UnaryPatternSyntax { Pattern: ConstantPatternSyntax { Expression: LiteralExpressionSyntax
-                { Token.ValueText: "null" } } } or RecursivePatternSyntax } pattern =>
-                Name(pattern.Expression) is { } name && names.Contains(name),
-            InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Contains" or "Any" or "ContainsKey" or
-                "TryGetValue" } access } => Name(access.Expression) is { } name && names.Contains(name),
-            _ => false
-        };
-    }
-
-    // Fields with an explicit falsy initializer and auto-properties with a falsy or no initializer that the change declared (the
-    // base has no field or property of that name). Excluded: a name used in an attribute, as an out or ref argument, as a
-    // deconstruction target, in nameof or as a string literal (reflection), or written in a static constructor or module
-    // initializer. Every other write must be new code that previously handled inputs do not reach: inside a member the base
-    // did not have, inside a dispatch arm on a value new to the file, inside an if gated by opt-in state, a reset to a falsy
-    // literal, or a direct read under a key new to the file (x["k"], x?["k"], GetEnvironmentVariable("k")). The set is the
-    // greatest fixed point of that rule.
-    private HashSet<string> OptInNames()
-    {
-        var previous = Members(beforeRoot).Select(row => row.Name).ToHashSet(StringComparer.Ordinal);
-        var baseMembers = beforeRoot.DescendantNodes().OfType<BaseMethodDeclarationSyntax>().Select(Signature)
-            .Concat(beforeRoot.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Select(Signature)).ToHashSet(StringComparer.Ordinal);
-        var strings = afterRoot.DescendantNodes().OfType<LiteralExpressionSyntax>().Where(literal => literal.IsKind(SyntaxKind.StringLiteralExpression))
-            .Select(literal => literal.Token.ValueText).ToHashSet(StringComparer.Ordinal);
-        var names = Members(afterRoot).Where(row => row.OptIn && !previous.Contains(row.Name) && !strings.Contains(row.Name))
-            .Select(row => row.Name).ToHashSet(StringComparer.Ordinal);
-        var uses = afterRoot.DescendantNodes().OfType<IdentifierNameSyntax>().Where(name => names.Contains(name.Identifier.ValueText)).ToArray();
-        foreach (var use in uses)
-        {
-            bool forbidden = use.Ancestors().Any(ancestor => ancestor is AttributeSyntax) ||
-                use.Parent is ArgumentSyntax { RefKindKeyword.RawKind: not 0 } ||
-                use.Ancestors().Any(ancestor => ancestor is InvocationExpressionSyntax
-                    { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } }) ||
-                use.Ancestors().Any(ancestor => ancestor is TupleExpressionSyntax tuple && tuple.Parent is AssignmentExpressionSyntax assignment &&
-                    assignment.Left == tuple || ancestor is DeclarationExpressionSyntax) ||
-                use.Ancestors().Any(ancestor => ancestor is ConstructorDeclarationSyntax constructor && constructor.Modifiers.Any(SyntaxKind.StaticKeyword) ||
-                    ancestor is MethodDeclarationSyntax method && method.AttributeLists.SelectMany(list => list.Attributes)
-                        .Any(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last()) == "ModuleInitializer"));
-            if (forbidden) names.Remove(use.Identifier.ValueText);
-        }
-        var writes = names.ToDictionary(name => name, name => afterRoot.DescendantNodes().Where(node => node switch
-        {
-            AssignmentExpressionSyntax assignment => Target(assignment.Left) == name,
-            PostfixUnaryExpressionSyntax postfix => !postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression) && Target(postfix.Operand) == name,
-            PrefixUnaryExpressionSyntax prefix => Target(prefix.Operand) == name,
-            InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } => Target(access.Expression) == name &&
-                access.Name.Identifier.ValueText is not ("Contains" or "Any" or "ContainsKey" or "TryGetValue" or "Count"),
-            _ => false
-        }).ToArray(), StringComparer.Ordinal);
-        bool NewKey(ExpressionSyntax value)
-        {
-            while (true)
-            {
-                if (value is CastExpressionSyntax cast) value = cast.Expression;
-                else if (value is ParenthesizedExpressionSyntax parenthesized) value = parenthesized.Expression;
-                else if (value is BinaryExpressionSyntax binary && (binary.IsKind(SyntaxKind.EqualsExpression) ||
-                    binary.IsKind(SyntaxKind.CoalesceExpression)) && binary.Right is LiteralExpressionSyntax) value = binary.Left;
-                else break;
-            }
-            var argument = value switch
-            {
-                ElementAccessExpressionSyntax element when element.ArgumentList.Arguments.Count == 1 => element.ArgumentList.Arguments[0].Expression,
-                ConditionalAccessExpressionSyntax { WhenNotNull: ElementBindingExpressionSyntax binding } when binding.ArgumentList.Arguments.Count == 1 =>
-                    binding.ArgumentList.Arguments[0].Expression,
-                InvocationExpressionSyntax call when call.Expression.ToString().Split('.')[^1] == "GetEnvironmentVariable" &&
-                    call.ArgumentList.Arguments.Count == 1 => call.ArgumentList.Arguments[0].Expression,
-                _ => null
-            };
-            return argument is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression) &&
-                CheckDispatch.AnyNew([CheckDispatch.Value(literal)!], BaseValues);
-        }
-        bool Safe(SyntaxNode write, HashSet<string> current) =>
-            write is AssignmentExpressionSyntax { Right: var value } assignment && assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) &&
-                (value is LiteralExpressionSyntax && Falsy(value, true) || NewKey(value)) ||
-            write.Ancestors().Any(ancestor => ancestor switch
-            {
-                BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax => !baseMembers.Contains(Signature(ancestor)),
-                IfStatementSyntax { Else: null } branch when write.Ancestors().Contains(branch.Statement) =>
-                    CheckDispatch.AnyNew(CheckDispatch.Constants(branch.Condition), BaseValues) || Gated(branch.Condition, current),
-                SwitchSectionSyntax section => CheckDispatch.AnyNew(CheckDispatch.Labels(section), BaseValues),
-                _ => false
-            });
-        for (bool changed = true; changed;)
-        {
-            changed = false;
-            foreach (string name in names.ToArray())
-                if (!writes[name].All(write => Safe(write, names))) { names.Remove(name); changed = true; }
-        }
-        return names;
-    }
-
-    private static string Signature(SyntaxNode node) => node switch
-    {
-        MethodDeclarationSyntax method =>
-            CheckLoosening.ContainingType(method) + "/" + method.Identifier.ValueText + CheckLoosening.Tokens(method.ParameterList),
-        BaseMethodDeclarationSyntax other =>
-            CheckLoosening.ContainingType(other) + "/" + other.Kind() + CheckLoosening.Tokens(other.ParameterList),
-        LocalFunctionStatementSyntax local =>
-            CheckLoosening.ContainingType(local) + "/" + local.Identifier.ValueText + CheckLoosening.Tokens(local.ParameterList),
-        _ => ""
-    };
-
-    // Fields and properties; OptIn: a field with an explicit falsy initializer, or an auto-property (accessors without bodies)
-    // with a falsy or no initializer.
-    private static IEnumerable<(string Name, bool OptIn)> Members(SyntaxNode root) => root.DescendantNodes().SelectMany(node => node switch
-    {
-        FieldDeclarationSyntax field => field.Declaration.Variables.Select(variable =>
-            (variable.Identifier.ValueText, variable.Initializer != null && Falsy(variable.Initializer.Value, false))),
-        PropertyDeclarationSyntax property => [(property.Identifier.ValueText, property.ExpressionBody == null &&
-            property.AccessorList != null && property.AccessorList.Accessors.All(accessor => accessor.Body == null && accessor.ExpressionBody == null) &&
-            (property.Initializer == null || Falsy(property.Initializer.Value, false)))],
-        _ => Array.Empty<(string, bool)>()
-    });
-
-    // false, 0, "", null, default, or an empty collection created without constructor arguments.
-    private static bool Falsy(ExpressionSyntax value, bool literalOnly) => value switch
-    {
-        LiteralExpressionSyntax literal => literal.IsKind(SyntaxKind.FalseLiteralExpression) || literal.IsKind(SyntaxKind.NullLiteralExpression) ||
-            literal.IsKind(SyntaxKind.DefaultLiteralExpression) || CheckDispatch.Value(literal) is "n:0" or "s:",
-        BaseObjectCreationExpressionSyntax creation when !literalOnly => creation.Initializer is not { Expressions.Count: > 0 } &&
-            (creation.ArgumentList == null || creation.ArgumentList.Arguments.Count == 0),
-        CollectionExpressionSyntax collection when !literalOnly => collection.Elements.Count == 0,
-        _ => false
     };
 }

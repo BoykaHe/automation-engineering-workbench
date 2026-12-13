@@ -4,25 +4,33 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace TiaMcp.ReleaseTool;
 
-// Dispatch tests for the guard and add-only narrowings: an equality or constant pattern between a discriminant (a variable of
-// the member that only this file's own inputs reach) and a literal value. A dispatch arm on a value the base file never
-// contained cannot take an input the base file handled.
+// Dispatch tests for the guard and add-only narrowings: an equality or constant pattern between a discriminant (a value that
+// only literal test data or the program's own arguments feed, unchanged) and a literal value. A dispatch arm on a value the
+// base file never contained cannot take an input the base file handled.
 internal static class CheckDispatch
 {
-    // The value of a string, character or numeric literal ("s:", "c:", "n:" plus its value); null for anything else, true,
-    // false and null included.
+    // The value of a string, character or numeric literal: "s:" plus the unescaped string, "n:" plus the normalised number
+    // (characters, integers, hexadecimal and real literals share one numeric domain); null for anything else, true, false and
+    // null included.
     internal static string? Value(ExpressionSyntax expression) => expression switch
     {
         ParenthesizedExpressionSyntax parenthesized => Value(parenthesized.Expression),
         LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression) => "s:" + literal.Token.ValueText,
-        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.CharacterLiteralExpression) => "c:" + literal.Token.ValueText,
-        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression) =>
-            "n:" + Convert.ToDecimal(literal.Token.Value, System.Globalization.CultureInfo.InvariantCulture)
-                .ToString(System.Globalization.CultureInfo.InvariantCulture),
+        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.CharacterLiteralExpression) && literal.Token.Value is char character =>
+            Number(character),
+        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression) && literal.Token.Value is { } number =>
+            Number(Convert.ToDecimal(number, System.Globalization.CultureInfo.InvariantCulture)),
         PrefixUnaryExpressionSyntax minus when minus.IsKind(SyntaxKind.UnaryMinusExpression) && Value(minus.Operand) is { } value &&
-            value.StartsWith("n:", StringComparison.Ordinal) => "n:-" + value[2..],
+            value.StartsWith("n:", StringComparison.Ordinal) => Number(-decimal.Parse(value[2..], System.Globalization.CultureInfo.InvariantCulture)),
         _ => null
     };
+
+    // The value of a literal written as source text (see Value).
+    internal static string? ValueOf(string literal) => Value(SyntaxFactory.ParseExpression(literal));
+
+    // A decimal without trailing zeros of its scale (3.0m and 3 are one value).
+    private static string Number(decimal value) => "n:" + (value / 1.0000000000000000000000000000m)
+        .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // Every literal value of a file (see Value), and the predefined type keywords inside typeof.
     internal static HashSet<string> Values(SyntaxNode root) => root.DescendantNodes().Select(node => node switch
@@ -35,67 +43,86 @@ internal static class CheckDispatch
     internal static bool AnyNew(string[]? values, HashSet<string> baseValues) =>
         values != null && values.Any(value => !baseValues.Contains(value));
 
-    // A chain of member and literal-index element accesses (no calls) rooted at a local, a foreach or pattern variable, a parameter
-    // of a lambda or local function, the top-level args, or a parameter of a private method or of a test fed only by InlineData.
-    internal static bool Discriminant(ExpressionSyntax expression)
+    // A discriminant is one of, never reassigned in its member:
+    // (a) a parameter of a Theory whose only data are InlineData rows (attributes Theory, InlineData and Trait only);
+    // (b) the program's arguments: args or args[<literal>] of top-level statements or of a static Main;
+    // (c) a parameter of a private method whose every call site in the file passes, at that position, a literal or a
+    //     discriminant of kind (a), (b) or (c) directly (no transform), and whose name is used nowhere else (no method group).
+    // Locals, foreach and pattern variables and lambda parameters are never discriminants.
+    internal static bool Discriminant(ExpressionSyntax expression) => Discriminant(expression, []);
+
+    private static bool Discriminant(ExpressionSyntax expression, HashSet<MethodDeclarationSyntax> visiting)
     {
-        ExpressionSyntax root = expression;
-        while (true)
+        while (expression is ParenthesizedExpressionSyntax parenthesized) expression = parenthesized.Expression;
+        if (expression is ElementAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "args" } array } element &&
+            element.ArgumentList.Arguments.Count == 1 && element.ArgumentList.Arguments[0].Expression is LiteralExpressionSyntax)
+            return ProgramArguments(array);
+        if (expression is not IdentifierNameSyntax { Identifier.ValueText: var name } identifier) return false;
+        if (name == "args" && ProgramArguments(identifier)) return true;
+        if (identifier.Ancestors().Any(ancestor => ancestor is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax)) return false;
+        var method = identifier.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+        if (method == null) return false;
+        int index = method.ParameterList.Parameters.IndexOf(parameter => parameter.Identifier.ValueText == name);
+        if (index < 0 || Reassigned(method, name)) return false;
+        var attributes = method.AttributeLists.SelectMany(list => list.Attributes)
+            .Select(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last())).ToArray();
+        if (attributes.Contains("Theory") && attributes.Contains("InlineData") && attributes.All(each => each is "Theory" or "InlineData" or "Trait"))
+            return true;
+        if (attributes.Length != 0 || method.Modifiers.Any(modifier => modifier.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.InternalKeyword or
+            SyntaxKind.ProtectedKeyword) || !visiting.Add(method)) return false;
+        var root = method.SyntaxTree.GetRoot();
+        string methodName = method.Identifier.ValueText;
+        var references = root.DescendantNodes().OfType<SimpleNameSyntax>().Where(simple => simple.Identifier.ValueText == methodName).ToArray();
+        var calls = new List<InvocationExpressionSyntax>();
+        foreach (var reference in references)
         {
-            if (root is ParenthesizedExpressionSyntax parenthesized) root = parenthesized.Expression;
-            else if (root is MemberAccessExpressionSyntax access) root = access.Expression;
-            else if (root is ElementAccessExpressionSyntax element &&
-                element.ArgumentList.Arguments.All(argument => argument.Expression is LiteralExpressionSyntax)) root = element.Expression;
-            else if (root is PostfixUnaryExpressionSyntax bang && bang.IsKind(SyntaxKind.SuppressNullableWarningExpression)) root = bang.Operand;
-            else break;
+            SyntaxNode target = reference.Parent is MemberAccessExpressionSyntax access && access.Name == reference ? access : reference;
+            if (target.Parent is InvocationExpressionSyntax call && call.Expression == target) calls.Add(call);
+            else return false;
         }
-        if (root is not IdentifierNameSyntax { Identifier.ValueText: var name }) return false;
-        foreach (var scope in root.Ancestors())
+        if (calls.Count == 0) return false;
+        string parameterName = method.ParameterList.Parameters[index].Identifier.ValueText;
+        return calls.All(call =>
         {
-            switch (scope)
-            {
-                case AnonymousFunctionExpressionSyntax lambda when Parameters(lambda).Contains(name):
-                case LocalFunctionStatementSyntax local when local.ParameterList.Parameters.Any(parameter => parameter.Identifier.ValueText == name):
-                    return true;
-                case MethodDeclarationSyntax method:
-                    if (method.ParameterList.Parameters.Any(parameter => parameter.Identifier.ValueText == name)) return OwnInputs(method);
-                    return Declares(method, name);
-                case BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or BasePropertyDeclarationSyntax:
-                    return Declares(scope, name);
-                case CompilationUnitSyntax unit:
-                    return name == "args" || Declares(unit, name);
-            }
-        }
-        return false;
+            var arguments = call.ArgumentList.Arguments;
+            var argument = arguments.FirstOrDefault(each => each.NameColon?.Name.Identifier.ValueText == parameterName) ??
+                (index < arguments.Count && arguments[index].NameColon == null ? arguments[index] : null);
+            return argument != null && argument.RefKindKeyword.IsKind(SyntaxKind.None) &&
+                (Value(argument.Expression) != null || Discriminant(argument.Expression, visiting));
+        });
     }
 
-    private static IEnumerable<string> Parameters(AnonymousFunctionExpressionSyntax lambda) => lambda switch
+    // args of top-level statements, or the parameter args of a static Main.
+    private static bool ProgramArguments(IdentifierNameSyntax args)
     {
-        SimpleLambdaExpressionSyntax simple => [simple.Parameter.Identifier.ValueText],
-        ParenthesizedLambdaExpressionSyntax parenthesized => parenthesized.ParameterList.Parameters.Select(parameter => parameter.Identifier.ValueText),
-        AnonymousMethodExpressionSyntax anonymous => anonymous.ParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText) ?? [],
-        _ => []
-    };
+        if (args.Ancestors().Any(ancestor => ancestor is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax)) return false;
+        var member = args.Ancestors().FirstOrDefault(ancestor => ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax);
+        if (member == null)
+            return args.Ancestors().OfType<CompilationUnitSyntax>().FirstOrDefault() is { } unit && unit.Members.OfType<GlobalStatementSyntax>().Any() &&
+                !Reassigned(unit, "args") && !unit.DescendantNodes().Any(node => node is VariableDeclaratorSyntax { Identifier.ValueText: "args" } ||
+                    node is ParameterSyntax { Identifier.ValueText: "args" });
+        return member is MethodDeclarationSyntax { Identifier.ValueText: "Main" } main && main.Modifiers.Any(SyntaxKind.StaticKeyword) &&
+            main.ParameterList.Parameters.Count == 1 && main.ParameterList.Parameters[0].Identifier.ValueText == "args" && !Reassigned(main, "args");
+    }
 
-    private static bool Declares(SyntaxNode scope, string name) => scope.DescendantNodes().Any(node => node switch
+    // Whether a scope writes the name (assignment, deconstruction, ++/--, out/ref argument).
+    private static bool Reassigned(SyntaxNode scope, string name) => scope.DescendantNodes().Any(node => node switch
     {
-        VariableDeclaratorSyntax variable => variable.Parent?.Parent is LocalDeclarationStatementSyntax or ForStatementSyntax or UsingStatementSyntax &&
-            variable.Identifier.ValueText == name,
-        ForEachStatementSyntax loop => loop.Identifier.ValueText == name,
-        SingleVariableDesignationSyntax designation => designation.Identifier.ValueText == name,
+        AssignmentExpressionSyntax assignment => Names(assignment.Left).Contains(name),
+        PostfixUnaryExpressionSyntax postfix => !postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression) && Names(postfix.Operand).Contains(name),
+        PrefixUnaryExpressionSyntax prefix => (prefix.IsKind(SyntaxKind.PreIncrementExpression) || prefix.IsKind(SyntaxKind.PreDecrementExpression)) &&
+            Names(prefix.Operand).Contains(name),
+        ArgumentSyntax argument => !argument.RefKindKeyword.IsKind(SyntaxKind.None) && Names(argument.Expression).Contains(name),
         _ => false
     });
 
-    // A method whose parameters only this file feeds: private (no other access modifier), or a test that takes InlineData rows
-    // and no MemberData or ClassData.
-    private static bool OwnInputs(MethodDeclarationSyntax method)
+    private static IEnumerable<string> Names(ExpressionSyntax expression) => expression switch
     {
-        var attributes = method.AttributeLists.SelectMany(list => list.Attributes)
-            .Select(attribute => LooseningContext.AttributeName(attribute.Name.ToString().Split('.').Last())).ToArray();
-        if (attributes.Contains("InlineData") && !attributes.Any(name => name is "MemberData" or "ClassData")) return true;
-        return !method.Modifiers.Any(modifier => modifier.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.InternalKeyword or
-            SyntaxKind.ProtectedKeyword);
-    }
+        IdentifierNameSyntax identifier => [identifier.Identifier.ValueText],
+        TupleExpressionSyntax tuple => tuple.Arguments.SelectMany(argument => Names(argument.Expression)),
+        ParenthesizedExpressionSyntax parenthesized => Names(parenthesized.Expression),
+        _ => []
+    };
 
     private static IEnumerable<ExpressionSyntax> Terms(ExpressionSyntax expression) =>
         expression is ParenthesizedExpressionSyntax parenthesized ? Terms(parenthesized.Expression)

@@ -145,8 +145,8 @@ internal static class CheckAssertionGuards
     };
 
     // A guard change that only adds dispatch arms in front of the assertion (or puts it in the else branch of a dispatch test),
-    // each testing a value the base file did not contain (CheckDispatch) or opt-in state the change added (ChangeScope.OptIn),
-    // cannot skip the assertion for any input the base file handled; every other change still counts.
+    // each testing a value the base file did not contain (CheckDispatch), cannot skip the assertion for any input the base file
+    // handled; every other change still counts.
     private static bool AddsDispatchArmsOnly(SyntaxNode before, SyntaxNode after, RenameMap renames)
     {
         var scope = new ChangeScope(before.SyntaxTree.GetRoot(), after.SyntaxTree.GetRoot());
@@ -159,7 +159,7 @@ internal static class CheckAssertionGuards
             {
                 if (index < previous.Count && unit.Text == previous[index].Text) { index++; continue; }
                 if (!CheckDispatch.AnyNew(unit.Constants, known) && !(unit.Conditions ?? []).Any(condition =>
-                    CheckDispatch.AnyNew(CheckDispatch.Constants(condition), known) || scope.OptIn(condition))) return false;
+                    CheckDispatch.AnyNew(CheckDispatch.Constants(condition), known))) return false;
             }
             return index == previous.Count;
         }
