@@ -35831,6 +35831,18 @@
           "identifier": "TiaMcp.ReleaseTool.Tests.CheckLooseningRulesTests/The_replay_lists_a_deleted_Expect_row_as_a_new_rules_only_finding( ):f0c436605e1ee4692f1e3c8520bc962467b77d1ed6eb911137c3a2eb2611ff0e:1"
         }
       ]
+    },
+    {
+      "task": "CHECK-LOOSE-3-REPLAY-FIX",
+      "maintainerDate": "2026-12-03",
+      "reason": "Maintainer standing approval of 2026-12-03 (apply the lead's recommendations, including check changes for intended behaviour): the planless Seed read-target preview assertion moves in front of the block/tag-table early return so it runs for all three artifact kinds again; this restores coverage the SEC-A3 change had dropped (found by the CHECK-LOOSE-3 replay) and loosens nothing",
+      "items": [
+        {
+          "path": "tests/Openness/TiaMcp.Adapters.Contracts.Tests/PlcArtifactRefusalTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.Adapters.Contracts.Tests.ArtifactPlanDispatchTests/Other_artifact_callers_import_without_a_plan( string kind ):549bd296952297c3327c28d470e507ce8ad27ef262ca429f602578d653c3e13d:1:70d345f562286adafedab5e8abf7d9e90cdc5c6d1b40c55ce44cd4ec37ebbf7e->e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
     }
   ]
 }
