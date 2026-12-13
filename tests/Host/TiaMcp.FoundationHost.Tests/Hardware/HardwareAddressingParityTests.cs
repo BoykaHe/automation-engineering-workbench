@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using Xunit;
 using HostContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract;
 using HostResponse = TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage;
+using TiaMcp.McpSdk;
 
 public sealed class HardwareAddressingParityTests
 {
@@ -64,7 +65,7 @@ public sealed class HardwareAddressingParityTests
 
     private static JsonObject Normalize(CallToolResult result)
     {
-        var body = result.StructuredContent!.DeepClone().AsObject();
+        var body = result.Structured()!.DeepClone().AsObject();
         Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         body["meta"]!.AsObject().Remove("timestamp"); body["meta"]!.AsObject().Remove("requestId");
         return body;

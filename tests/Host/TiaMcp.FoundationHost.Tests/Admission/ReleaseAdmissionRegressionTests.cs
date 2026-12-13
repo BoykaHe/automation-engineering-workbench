@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -78,7 +79,7 @@ public sealed class ReleaseAdmissionRegressionTests
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline(release, services,
             Array.Empty<ModelContextProtocol.Server.McpServerTool>());
         using var context = pipeline.EnterSession();
-        var compatibility = new Host.EngineeringDiagnosticsTools().GetOpennessCompatibilityV4().StructuredContent!;
+        var compatibility = new Host.EngineeringDiagnosticsTools().GetOpennessCompatibilityV4().Structured()!;
         Assert.True((bool?)compatibility["ok"], compatibility.ToJsonString());
         string guidance = (string)compatibility["data"]!["evidence"]!["faceplateTypeInternalAuthoring"]!;
         Assert.Equal(!unified, guidance.Contains("Unified HMI is unavailable"));
@@ -137,7 +138,7 @@ public sealed class ReleaseAdmissionRegressionTests
         }, () => true, () => "C:/Bound.ap15_1");
         var result = new Host.PlcTechnologyTools(service).ManageTechnologyObjectV4("PLC", "Axis", "delete", dryRun: false,
             confirm: confirm, expectedProjectFile: expected);
-        Assert.Equal(error, (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal(error, (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(error == null ? 1 : 0, calls);
         foreach (string action in new[] { "delete", "create", "setParameter", "read" })
         {
@@ -205,7 +206,7 @@ public sealed class ReleaseAdmissionRegressionTests
         using var fixture = new PreviewHostFixture("14sp1");
         using var session = fixture.Pipeline.EnterSession();
         var args = new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(new { softwarepath = "PLC", privateKey = 1 }));
-        var data = Host.McpServer.PreviewToolCall("ListPlcBlocks", args).StructuredContent!["data"]!;
+        var data = Host.McpServer.PreviewToolCall("ListPlcBlocks", args).Structured()!["data"]!;
         Assert.Equal("/softwarePath", (string?)data["validationError"]?["details"]?["parameter"]);
         var unknown = data["validationErrors"]!.AsArray().Single(e => (string?)e!["details"]?["parameter"] == "");
         Assert.Contains("softwarePath", unknown!["details"]!["allowedValues"]!.AsArray().Select(v => (string?)v));

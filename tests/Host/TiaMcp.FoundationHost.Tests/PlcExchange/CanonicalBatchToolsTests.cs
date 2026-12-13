@@ -8,6 +8,7 @@ using TiaMcp.Core.Protocol.Audit;
 using TiaMcp.Core.Protocol.V4;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class CanonicalBatchToolsTests
 {
@@ -21,11 +22,11 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null));
         var args = files.Arguments();
         args["overwrite"] = true;
-        var reviewed = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).StructuredContent!;
+        var reviewed = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).Structured()!;
         Assert.True((bool?)reviewed["ok"], reviewed.ToJsonString());
         var preview = reviewed["data"]!.AsObject();
         Apply(args, preview);
-        var result = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).StructuredContent!;
+        var result = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         var writes = target.Arguments.Where(a => (bool?)a["dryRun"] == false).ToArray();
         Assert.Equal(3, writes.Length);
@@ -47,8 +48,8 @@ public sealed class CanonicalBatchToolsTests
         int cards = 0;
         batch.Approve = (pending, _, _) => { cards++; return Task.FromResult(new ApprovalOutcome(pending, false, "denied")); };
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        var result = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).StructuredContent!;
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        var result = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.Empty(result["data"]!["items"]!.AsArray());
         Assert.False((bool?)result["data"]?["canApply"]);
@@ -66,7 +67,7 @@ public sealed class CanonicalBatchToolsTests
         var batch = Batch("ImportPlcTagTablesFromDirectory", target);
         var args = files.Arguments();
         args["regexName"] = "^NoMatchingTable$";
-        var preview = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).StructuredContent!;
+        var preview = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).Structured()!;
         Assert.Empty(preview["data"]!["items"]!.AsArray());
         Assert.False((bool?)preview["data"]?["canApply"]);
         Assert.Empty(target.Arguments);
@@ -90,8 +91,8 @@ public sealed class CanonicalBatchToolsTests
         };
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory };
         var preview = await batch.InvokeAsync(Request(name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        var result = (await batch.InvokeAsync(Request(name, args))).StructuredContent!;
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        var result = (await batch.InvokeAsync(Request(name, args))).Structured()!;
         var rows = result["data"]!["items"]!.AsArray();
         Assert.Equal("rejected-before-operation", (string?)rows[refusedIndex]?["result"]?["meta"]?["outcome"]);
         Assert.Equal(batchOutcome, (string?)result["meta"]?["outcome"]);
@@ -117,12 +118,12 @@ public sealed class CanonicalBatchToolsTests
             CompleteApproval = (_, _) => throw new IOException("Approval completion failed.") };
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory };
         var preview = await batch.InvokeAsync(Request(name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(name, args));
         Assert.Single(export.Writes);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("completed", (string?)result.StructuredContent?["data"]?["items"]?[0]?["status"]);
-        Assert.Equal((string?)result.StructuredContent?["meta"]?["requestId"], Assert.Single(unsettled.Snapshot()).RequestId);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("completed", (string?)result.Structured()?["data"]?["items"]?[0]?["status"]);
+        Assert.Equal((string?)result.Structured()?["meta"]?["requestId"], Assert.Single(unsettled.Snapshot()).RequestId);
     }
 
     [Fact]
@@ -139,12 +140,12 @@ public sealed class CanonicalBatchToolsTests
             CompleteApproval = (_, _) => throw new IOException("Approval completion failed.") };
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory };
         var preview = await batch.InvokeAsync(Request(name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(name, args));
         Assert.Single(export.Writes);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Empty(unsettled.Snapshot());
-        Assert.Equal("failed", (string?)result.StructuredContent?["data"]?["items"]?[0]?["status"]);
+        Assert.Equal("failed", (string?)result.Structured()?["data"]?["items"]?[0]?["status"]);
     }
 
     [Fact]
@@ -160,11 +161,11 @@ public sealed class CanonicalBatchToolsTests
             CompleteApproval = (_, _) => Task.CompletedTask };
         var args = files.Arguments(); args["dir"] = Path.GetRelativePath(Environment.CurrentDirectory, files.Directory); args["tableKind"] = "force";
         var preview = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
+        Assert.True((bool?)preview.Structured()?["ok"]);
         Assert.Equal(Path.GetFullPath(files.Directory), (string?)Assert.Single(native.Arguments)["dir"]);
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)result.StructuredContent?["ok"]); Assert.Single(native.Writes);
+        Assert.True((bool?)result.Structured()?["ok"]); Assert.Single(native.Writes);
         Assert.All(native.Arguments, item => Assert.Equal(Path.GetFullPath(files.Directory), (string?)item["dir"]));
     }
 
@@ -190,8 +191,8 @@ public sealed class CanonicalBatchToolsTests
         };
         var args = files.Arguments(); args["tableKind"] = "force"; args["regexName"] = "^[ABC]$";
         var preview = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent?.ToJsonString());
-        var items = preview.StructuredContent!["data"]!["items"]!.AsArray();
+        Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()?.ToJsonString());
+        var items = preview.Structured()!["data"]!["items"]!.AsArray();
         Assert.Equal(3, items.Count); Assert.Empty(native.Writes); Assert.Equal(0, approvals); Assert.Equal(0, watch.Calls);
         for (int index = 0; index < items.Count; index++)
         {
@@ -203,13 +204,13 @@ public sealed class CanonicalBatchToolsTests
             Assert.True((bool?)item["arguments"]?["dryRun"]);
             Assert.Equal(new string('a', 64), (string?)item["canonicalPlanHash"]);
         }
-        Apply(args, preview.StructuredContent["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(name, args));
         Assert.Equal(1, approvals); Assert.Equal(failWrite == 0 ? 3 : failWrite, native.Writes.Count);
-        Assert.Equal(unknown ? "unknown" : failWrite == 0 ? "succeeded" : "partial", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal(unknown ? "unknown" : failWrite == 0 ? "succeeded" : "partial", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Equal(failWrite == 0 ? new[] { "completed", "completed", "completed" }
             : unknown ? new[] { "failed", "not-started", "not-started" } : new[] { "completed", "failed", "not-started" },
-            result.StructuredContent!["data"]!["items"]!.AsArray().Select(row => (string?)row!["status"]));
+            result.Structured()!["data"]!["items"]!.AsArray().Select(row => (string?)row!["status"]));
         Assert.All(native.Arguments.Where(values => (bool?)values["dryRun"] == false), values => {
             Assert.Equal("force", (string?)values["tableKind"]); Assert.Equal(new string('a', 64), (string?)values["expectedPlanHash"]);
         });
@@ -231,22 +232,22 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, _, _) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var args = files.Arguments();
         var preview = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         var sameDirectory = args.DeepClone().AsObject();
         sameDirectory["dir"] = Path.GetRelativePath(Environment.CurrentDirectory, files.Directory).Replace(Path.DirectorySeparatorChar, '/');
         var equivalent = await batch.InvokeAsync(Request(name, sameDirectory));
-        Assert.Equal(hash, (string?)equivalent.StructuredContent?["data"]?["planHash"]);
+        Assert.Equal(hash, (string?)equivalent.Structured()?["data"]?["planHash"]);
         args["tableKind"] = "watch";
         var explicitWatch = await batch.InvokeAsync(Request(name, args));
-        Assert.Equal(hash, (string?)explicitWatch.StructuredContent!["data"]!["planHash"]);
+        Assert.Equal(hash, (string?)explicitWatch.Structured()!["data"]!["planHash"]);
         args["tableKind"] = "force";
         var forcePreview = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)forcePreview.StructuredContent?["ok"]);
-        Assert.NotEqual(hash, (string?)forcePreview.StructuredContent!["data"]!["planHash"]);
-        Apply(args, preview.StructuredContent["data"]!.AsObject());
+        Assert.True((bool?)forcePreview.Structured()?["ok"]);
+        Assert.NotEqual(hash, (string?)forcePreview.Structured()!["data"]!["planHash"]);
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var stale = await batch.InvokeAsync(Request(name, args));
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent?["error"]?["code"]); Assert.Equal(0, approvals);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()?["error"]?["code"]); Assert.Equal(0, approvals);
         Assert.Empty(watch.Writes); Assert.Empty(force.Writes);
     }
 
@@ -263,14 +264,14 @@ public sealed class CanonicalBatchToolsTests
         }, "21", () => Binding.DeepClone().AsObject()) { CompleteApproval = (_, _) => Task.CompletedTask };
         var args = files.Arguments(); args["tableKind"] = "force";
         var preview = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         batch.Approve = (pending, _, _) => {
             if (changeInventory) reader.Inventory = new JsonArray("B");
             return Task.FromResult(new ApprovalOutcome(pending, false, changeInventory ? null : "denied"));
         };
         var refused = await batch.InvokeAsync(Request(name, args));
-        Assert.Equal(changeInventory ? "PLAN_STALE" : "CONFIRMATION_REQUIRED", (string?)refused.StructuredContent?["error"]?["code"]);
+        Assert.Equal(changeInventory ? "PLAN_STALE" : "CONFIRMATION_REQUIRED", (string?)refused.Structured()?["error"]?["code"]);
         Assert.Empty(native.Writes);
     }
 
@@ -288,13 +289,13 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null));
         var args = files.Arguments();
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.Equal(unknown ? "unknown" : "failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal(unknown, (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown");
+        Assert.Equal(unknown ? "unknown" : "failed", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal(unknown, (string?)result.Structured()?["meta"]?["outcome"] == "unknown");
         Assert.Equal(new[] { "A.xml" }, target.Writes);
         Assert.Equal(new[] { "failed", "not-started", "not-started" },
-            result.StructuredContent!["data"]!["items"]!.AsArray().Select(row => (string?)row!["status"]));
+            result.Structured()!["data"]!["items"]!.AsArray().Select(row => (string?)row!["status"]));
     }
 
     [Fact]
@@ -307,15 +308,15 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, _, _) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var args = files.Arguments();
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True((bool?)preview.StructuredContent!["ok"]);
-        Apply(args, preview.StructuredContent["data"]!.AsObject());
+        Assert.True((bool?)preview.Structured()!["ok"]);
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         args["expectedPlanHash"] = new string('0', 64);
         var stale = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
-        Assert.Equal("batch-plan", (string?)stale.StructuredContent["error"]!["details"]!["reason"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
+        Assert.Equal("batch-plan", (string?)stale.Structured()!["error"]!["details"]!["reason"]);
         Assert.Equal("This batch plan no longer matches the preview: its items, their input files or the TIA binding differ. "
             + "A reconnect or a host restart also changes the binding. Nothing ran; preview the whole batch again.",
-            (string?)stale.StructuredContent["error"]!["message"]);
+            (string?)stale.Structured()!["error"]!["message"]);
         Assert.Empty(target.Writes);
         Assert.Equal(0, approvals);
     }
@@ -340,8 +341,8 @@ public sealed class CanonicalBatchToolsTests
             }, CompleteApproval = (_, _) => Task.CompletedTask };
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory };
         var preview = await batch.InvokeAsync(Request(name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        var body = (await batch.InvokeAsync(Request(name, args))).StructuredContent!;
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        var body = (await batch.InvokeAsync(Request(name, args))).Structured()!;
         Assert.Equal("PLAN_STALE", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         var end = Assert.Single(log.Read(), row => row.Event == "end" && row.Tool == name && row.RequestId == (string?)body["meta"]!["requestId"]);
@@ -360,18 +361,19 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null));
         var args = files.Arguments();
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        var child = result.StructuredContent!["data"]!["items"]![0]!["result"]!;
-        string parentId = (string)result.StructuredContent["meta"]!["requestId"]!;
+        var child = result.Structured()!["data"]!["items"]![0]!["result"]!;
+        string parentId = (string)result.Structured()!["meta"]!["requestId"]!;
         Assert.Equal(omitChildId ? null : "test", (string?)child["meta"]?["requestId"]);
         Assert.Equal(omitChildId ? parentId : "test", (string?)child["error"]?["innererror"]?["diagnosticId"]);
-        Assert.Equal((string?)result.StructuredContent["meta"]?["requestId"],
-            (string?)result.StructuredContent["error"]?["innererror"]?["diagnosticId"]);
+        Assert.Equal((string?)result.Structured()!["meta"]?["requestId"],
+            (string?)result.Structured()!["error"]?["innererror"]?["diagnosticId"]);
     }
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args)
-        => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } };
+        =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() });
 
     [Fact]
     public async Task Whole_batch_preview_has_every_canonical_hash_and_one_approval_executes_in_order()
@@ -382,8 +384,8 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, settings, token) => {
             approvals++; Assert.Contains("batchPlan", pending.ParametersJson); return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var args = files.Arguments(); var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        var data = preview.StructuredContent!["data"]!.AsObject();
-        Assert.True((bool?)preview.StructuredContent["ok"]); Assert.Equal(3, data["items"]!.AsArray().Count);
+        var data = preview.Structured()!["data"]!.AsObject();
+        Assert.True((bool?)preview.Structured()!["ok"]); Assert.Equal(3, data["items"]!.AsArray().Count);
         Assert
             .All(data["items"]!.AsArray(), item => {
                 Assert.Equal(64, ((string)item!["canonicalPlanHash"]!).Length); Assert.True((bool?)item["preview"]?["ok"]); });
@@ -391,9 +393,9 @@ public sealed class CanonicalBatchToolsTests
         Apply(args, data);
         var request = Request(batch.ProtocolTool.Name, args); var original = request.Params;
         var result = await batch.InvokeAsync(request);
-        Assert.Same(original, request.Params); Assert.True((bool?)result.StructuredContent?["ok"]);
+        Assert.Same(original, request.Params); Assert.True((bool?)result.Structured()?["ok"]);
         Assert.Equal(1, approvals); Assert.Equal(new[] { "A.xml", "B.xml", "C.xml" }, target.Writes);
-        Assert.All(result.StructuredContent!["data"]!["items"]!.AsArray(), row => Assert.Equal("completed", (string?)row!["status"]));
+        Assert.All(result.Structured()!["data"]!["items"]!.AsArray(), row => Assert.Equal("completed", (string?)row!["status"]));
     }
 
     [Fact]
@@ -403,7 +405,7 @@ public sealed class CanonicalBatchToolsTests
         var args = files.Arguments(); args["unitName"] = "UnitA";
         args["swImportOptions"] = new JsonArray(); args["importOptions"] = new JsonArray("SkipInactiveCultures");
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
+        Assert.True((bool?)preview.Structured()?["ok"]);
         Assert.All(target.Arguments, values =>
         {
             Assert.Equal("UnitA", (string?)values["unitName"]);
@@ -412,15 +414,15 @@ public sealed class CanonicalBatchToolsTests
             Assert.True((bool?)values["dryRun"]);
         });
         Assert.Equal(3, target.Arguments.Count); Assert.Empty(target.Writes);
-        var originalHash = (string?)preview.StructuredContent!["data"]!["planHash"];
+        var originalHash = (string?)preview.Structured()!["data"]!["planHash"];
         args["unitName"] = "UnitB";
         var changed = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.NotEqual(originalHash, (string?)changed.StructuredContent!["data"]!["planHash"]);
+        Assert.NotEqual(originalHash, (string?)changed.Structured()!["data"]!["planHash"]);
         args["unitName"] = "UnitA"; target.Arguments.Clear();
         batch.Approve = (pending, settings, token) => Task.FromResult(new ApprovalOutcome(pending, false, null));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var applied = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True((bool?)applied.StructuredContent?["ok"]);
+        Assert.True((bool?)applied.Structured()?["ok"]);
         var writes = target.Arguments.Where(values => (bool?)values["dryRun"] == false).ToArray();
         Assert.Equal(3, writes.Length);
         Assert.All(writes, values =>
@@ -446,8 +448,8 @@ public sealed class CanonicalBatchToolsTests
         };
         var args = files.Arguments();
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        var body = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).StructuredContent!;
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        var body = (await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).Structured()!;
         Assert.Empty(target.Writes);
         Assert.Equal("PLAN_STALE", (string?)body["data"]?["items"]?[0]?["result"]?["error"]?["code"]);
         Assert.False((bool?)body["data"]?["executed"]);
@@ -461,9 +463,9 @@ public sealed class CanonicalBatchToolsTests
             Batch("ImportPlcTagTablesFromDirectory", target);
         batch.Approve = (pending, settings, token) => Task.FromResult(new ApprovalOutcome(pending, false, null));
         var args = files.Arguments(); var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args)); var rows = result.StructuredContent!["data"]!["items"]!.AsArray();
-        Assert.True(result.IsError); Assert.Equal("partial", (string?)result.StructuredContent["meta"]?["outcome"]);
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args)); var rows = result.Structured()!["data"]!["items"]!.AsArray();
+        Assert.True(result.IsError); Assert.Equal("partial", (string?)result.Structured()!["meta"]?["outcome"]);
         Assert.Equal(new[] { "completed", "failed", "not-started" }, rows.Select(row => (string)row!["status"]!).ToArray());
         Assert.Equal(new[] { "A.xml", "B.xml" }, target.Writes);
         Assert.Equal("original canonical diagnostic", (string?)rows[1]!["result"]?["data"]?["diagnostic"]);
@@ -476,11 +478,11 @@ public sealed class CanonicalBatchToolsTests
             Batch("ImportPlcTagTablesFromDirectory", target);
         batch.Approve = (pending, settings, token) => Task.FromResult(new ApprovalOutcome(pending, false, null));
         var args = files.Arguments(); var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True(result.IsError); Assert.Equal("failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        var rows = result.StructuredContent!["data"]!["items"]!.AsArray();
+        Assert.True(result.IsError); Assert.Equal("failed", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        var rows = result.Structured()!["data"]!["items"]!.AsArray();
         Assert.Equal(new[] { "failed", "not-started", "not-started" }, rows.Select(row => (string)row!["status"]!).ToArray());
         Assert.Equal("original canonical diagnostic", (string?)rows[0]!["result"]?["data"]?["diagnostic"]);
         Assert.Equal(new[] { "A.xml" }, target.Writes);
@@ -493,9 +495,9 @@ public sealed class CanonicalBatchToolsTests
         batch.Approve = (pending, settings, token) => {
             File.AppendAllText(Path.Combine(files.Directory, "B.xml"), " "); return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var args = files.Arguments(); var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True(result.IsError); Assert.Equal("PLAN_STALE", (string?)result.StructuredContent?["error"]?["code"]); Assert.Empty(target.Writes);
+        Assert.True(result.IsError); Assert.Equal("PLAN_STALE", (string?)result.Structured()?["error"]?["code"]); Assert.Empty(target.Writes);
     }
 
     [Fact]
@@ -506,10 +508,10 @@ public sealed class CanonicalBatchToolsTests
         var batch = Batch("ImportPlcTagTablesFromDirectory", target);
         batch.Approve = (pending, settings, token) => Task.FromResult(new ApprovalOutcome(pending, false, null));
         var args = files.Arguments(); var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
+        Apply(args, preview.Structured()!["data"]!.AsObject());
         var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
         Assert.True(result.IsError); Assert.Equal(new[] { "A.xml" }, target.Writes);
-        var rows = result.StructuredContent!["data"]!["items"]!.AsArray();
+        var rows = result.Structured()!["data"]!["items"]!.AsArray();
         Assert.Equal(new[] { "completed", "failed", "not-started" }, rows.Select(row => (string)row!["status"]!).ToArray());
         Assert.Equal("PLAN_STALE", (string?)rows[1]!["result"]?["error"]?["code"]);
     }
@@ -529,7 +531,7 @@ public sealed class CanonicalBatchToolsTests
         var args = new JsonObject {
             ["softwarePath"] = "PLC", [batchName.Contains("Watch", StringComparison.Ordinal) ? "dir" : "exportDir"] = Path.GetTempPath() };
         var result = await batch.InvokeAsync(Request(batchName, args));
-        Assert.True((bool?)result.StructuredContent?["ok"]); var item = Assert.Single(result.StructuredContent!["data"]!["items"]!.AsArray());
+        Assert.True((bool?)result.Structured()?["ok"]); var item = Assert.Single(result.Structured()!["data"]!["items"]!.AsArray());
         bool watch = batchName == "ExportPlcWatchTablesToDirectory";
         Assert.Equal(exportName, (string?)item!["tool"]);
         if (watch) Assert.Contains("Group", (string?)item["arguments"]?["exportPath"]);
@@ -546,8 +548,8 @@ public sealed class CanonicalBatchToolsTests
         int approvals = 0;
         batch.Approve = (pending, settings, token) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         batch.CompleteApproval = (_, _) => Task.CompletedTask;
-        Apply(args, result.StructuredContent!["data"]!.AsObject());
-        Assert.True((bool?)(await batch.InvokeAsync(Request(batchName, args))).StructuredContent?["ok"]);
+        Apply(args, result.Structured()!["data"]!.AsObject());
+        Assert.True((bool?)(await batch.InvokeAsync(Request(batchName, args))).Structured()?["ok"]);
         Assert.Equal(1, approvals); Assert.Single(export.Writes); Assert.Empty(native.Writes);
     }
 
@@ -561,14 +563,14 @@ public sealed class CanonicalBatchToolsTests
         var args = new JsonObject { ["softwarePath"] = "PLC", ["importPath"] = Path.Combine(files.Directory, "A.xml") };
         var result = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
         Assert
-            .Equal(new[] { "ImportPlcBlock", "CompilePlcDiagnostics" }, result.StructuredContent!["data"]!["items"]!.AsArray()
+            .Equal(new[] { "ImportPlcBlock", "CompilePlcDiagnostics" }, result.Structured()!["data"]!["items"]!.AsArray()
                 .Select(row => (string)row!["tool"]!).ToArray());
         Assert.Empty(import.Writes); Assert.Empty(compile.Writes);
         int approvals = 0;
         batch.Approve = (pending, settings, token) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         batch.CompleteApproval = (_, _) => Task.CompletedTask;
-        Apply(args, result.StructuredContent!["data"]!.AsObject());
-        Assert.True((bool?)(await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).StructuredContent?["ok"]);
+        Apply(args, result.Structured()!["data"]!.AsObject());
+        Assert.True((bool?)(await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args))).Structured()?["ok"]);
         Assert.Equal(1, approvals); Assert.Single(import.Writes); Assert.Single(compile.Writes);
     }
 
@@ -585,8 +587,8 @@ public sealed class CanonicalBatchToolsTests
         batch.CompleteApproval = (_, _) => Task.CompletedTask;
         var args = new JsonObject { ["softwarePath"] = "PLC", ["dir"] = Path.GetTempPath() };
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True(preview.StructuredContent?["data"] is JsonObject, preview.StructuredContent?.ToJsonString());
-        var plan = preview.StructuredContent!["data"]!.AsObject();
+        Assert.True(preview.Structured()?["data"] is JsonObject, preview.Structured()?.ToJsonString());
+        var plan = preview.Structured()!["data"]!.AsObject();
         Assert.True(preview.IsError); Assert.False((bool?)plan["canApply"]);
         var item = Assert.Single(plan["items"]!.AsArray());
         Assert.True((bool?)item!["preview"]?["ok"]); Assert.True((bool?)item["preview"]?["data"]?["applyBlocked"]);
@@ -631,10 +633,10 @@ public sealed class CanonicalBatchToolsTests
         using var files = new Files();
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = Path.Combine(files.Directory, "new") };
         var preview = await batch.InvokeAsync(Request(source.ProtocolTool.Name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
+        Assert.True((bool?)preview.Structured()?["ok"]);
         Assert.Equal(native ? 1 : 0, source.Calls); Assert.Empty(source.Writes); Assert.Empty(export.Writes);
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        Assert.True((bool?)(await batch.InvokeAsync(Request(source.ProtocolTool.Name, args))).StructuredContent?["ok"]);
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        Assert.True((bool?)(await batch.InvokeAsync(Request(source.ProtocolTool.Name, args))).Structured()?["ok"]);
         Assert.Empty(source.Writes); Assert.Single(export.Writes);
         if (native) Assert.Equal(new string('a', 64),
             (string?)export.Arguments.Single(values => (bool?)values["dryRun"] == false)["expectedPlanHash"]);
@@ -669,8 +671,8 @@ public sealed class CanonicalBatchToolsTests
         var args = new JsonObject { ["softwarePath"] = "PLC", [watch ? "dir" : "exportDir"] = Path.GetTempPath(),
             ["regexName"] = "^mixedname$" };
         var result = await batch.InvokeAsync(Request(name, args));
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        Assert.Single(result.StructuredContent!["data"]!["items"]!.AsArray());
+        Assert.True((bool?)result.Structured()?["ok"]);
+        Assert.Single(result.Structured()!["data"]!["items"]!.AsArray());
         Assert.Single(target.Arguments);
         if (!watch) Assert.Equal("^mixedname$", (string?)Assert.Single(source.Arguments)["regexName"]);
     }
@@ -693,9 +695,9 @@ public sealed class CanonicalBatchToolsTests
         var batch = new CanonicalBatchTools.BatchTool(Declaration(name), new Dictionary<string, McpServerTool> { [name] = source },
             "14sp1", () => Binding.DeepClone().AsObject());
         var reply = await batch.InvokeAsync(Request(name, new JsonObject { ["softwarePath"] = "MCP_RC_PLC", ["exportDir"] = files.Directory }));
-        Assert.Equal("PRECONDITION_FAILED", (string?)reply.StructuredContent!["error"]?["code"]);
-        Assert.Equal("not-started", (string?)reply.StructuredContent["meta"]?["execution"]);
-        Assert.Contains(message, (string?)reply.StructuredContent["error"]?["message"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)reply.Structured()!["error"]?["code"]);
+        Assert.Equal("not-started", (string?)reply.Structured()!["meta"]?["execution"]);
+        Assert.Contains(message, (string?)reply.Structured()!["error"]?["message"]);
         Assert.Single(source.Arguments);
         Assert.Empty(source.Writes);
     }
@@ -715,7 +717,7 @@ public sealed class CanonicalBatchToolsTests
             new Dictionary<string, McpServerTool> { [reader.ProtocolTool.Name] = reader, [target.ProtocolTool.Name] = target },
             "20", () => Binding.DeepClone().AsObject());
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, new JsonObject { ["softwarePath"] = "PLC", ["dir"] = directory }));
-        Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent?.ToJsonString());
+        Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()?.ToJsonString());
         Assert.Equal(directory, worker.Roots.Last()); Assert.False(Directory.Exists(directory));
         Assert.Null(CanonicalBatchTools.CurrentExportRoot.Value);
     }
@@ -748,7 +750,7 @@ public sealed class CanonicalBatchToolsTests
             Approve = (pending, _, _) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); } };
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory };
         var preview = await batch.InvokeAsync(Request(name, args));
-        var plan = preview.StructuredContent!["data"]!.AsObject();
+        var plan = preview.Structured()!["data"]!.AsObject();
         Assert.False((bool?)plan["canApply"]);
         var rows = plan["items"]!.AsArray();
         Assert.Equal("planned", (string?)rows[0]?["status"]);
@@ -757,7 +759,7 @@ public sealed class CanonicalBatchToolsTests
         Assert.Contains("before V19", (string?)rows[1]?["preview"]?["error"]?["message"]);
         Apply(args, plan);
         var refused = await batch.InvokeAsync(Request(name, args));
-        Assert.Equal("not-started", (string?)refused.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("not-started", (string?)refused.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, approvals);
         Assert.Empty(single.Writes);
         Assert.All(single.Arguments, call => Assert.Equal("Root", (string?)call["toName"]));
@@ -773,7 +775,7 @@ public sealed class CanonicalBatchToolsTests
         var batch = new CanonicalBatchTools.BatchTool(Declaration(name), new Dictionary<string, McpServerTool> {
             [name] = inventory, [single.ProtocolTool.Name] = single }, "20", () => Binding.DeepClone().AsObject());
         var preview = await batch.InvokeAsync(Request(name, new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory }));
-        var row = Assert.Single(preview.StructuredContent!["data"]!["items"]!.AsArray());
+        var row = Assert.Single(preview.Structured()!["data"]!["items"]!.AsArray());
         Assert.Equal("Group/Axis%2F", (string?)row?["inventory"]?["objectPath"]);
         Assert.Equal("Group/Axis%252F", (string?)row?["arguments"]?["toName"]);
         Assert.Equal(Path.Combine(files.Directory, "Group", "Axis%2F.xml"), (string?)row?["arguments"]?["exportPath"]);
@@ -792,12 +794,12 @@ public sealed class CanonicalBatchToolsTests
             [name] = inventory, [single.ProtocolTool.Name] = single }, "20", () => Binding.DeepClone().AsObject(), native.Unsettled) {
             Approve = (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null)), CompleteApproval = (_, _) => Task.CompletedTask };
         var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = files.Directory };
-        var blocked = (await batch.InvokeAsync(Request(name, args))).StructuredContent!["data"]!;
+        var blocked = (await batch.InvokeAsync(Request(name, args))).Structured()!["data"]!;
         Assert.False((bool?)blocked["canApply"]);
         Assert.Equal("output-parent-missing", (string?)blocked["items"]?[0]?["preview"]?["error"]?["details"]?["condition"]);
         Assert.False(Directory.Exists(Path.Combine(files.Directory, "Group")));
         Directory.CreateDirectory(Path.Combine(files.Directory, "Group"));
-        var plan = (await batch.InvokeAsync(Request(name, args))).StructuredContent!["data"]!.AsObject();
+        var plan = (await batch.InvokeAsync(Request(name, args))).Structured()!["data"]!.AsObject();
         Assert.True((bool?)plan["canApply"], plan.ToJsonString());
         Apply(args, plan);
         const string batchId = "batch-export-request";
@@ -808,7 +810,7 @@ public sealed class CanonicalBatchToolsTests
             reply = await batch.InvokeAsync(Request(name, args));
         Assert.Empty(native.LateResults.Snapshot());
         recording.Complete(reply, native.Unsettled);
-        var result = reply.StructuredContent!;
+        var result = reply.Structured()!;
         var rows = result["data"]!["items"]!.AsArray();
         var child = rows[0]!["result"]!;
         Assert.True(worker.Writes == 1, child.ToJsonString());
@@ -830,7 +832,7 @@ public sealed class CanonicalBatchToolsTests
             var late = Assert.Single(native.LateResults.Snapshot());
             Assert.Equal(name, (string?)late?["tool"]);
             Assert.Equal(batchId, (string?)late?["requestId"]);
-            var repeat = (await batch.InvokeAsync(Request(name, args))).StructuredContent!;
+            var repeat = (await batch.InvokeAsync(Request(name, args))).Structured()!;
             Assert.Equal("same-call-unsettled", (string?)repeat["error"]?["details"]?["condition"]);
             Assert.Equal(1, worker.Writes);
         }
@@ -891,19 +893,19 @@ public sealed class CanonicalBatchToolsTests
                 CompleteApproval = (_, _) => Task.CompletedTask };
             var args = new JsonObject { ["softwarePath"] = "PLC", ["exportDir"] = Path.Combine(files.Directory, "planned") };
             var preview = await batch.InvokeAsync(Request(name, args));
-            Assert.True((bool?)preview.StructuredContent?["ok"], release + ": " + preview.StructuredContent?.ToJsonString());
+            Assert.True((bool?)preview.Structured()?["ok"], release + ": " + preview.Structured()?.ToJsonString());
             Assert.Equal(1, source.Calls); Assert.Empty(source.Writes);
-            envelopeShape ??= Shape(preview.StructuredContent); Assert.Equal(envelopeShape, Shape(preview.StructuredContent));
-            var plan = preview.StructuredContent!["data"]!.AsObject(); var item = Assert.Single(plan["items"]!.AsArray())!.AsObject();
+            envelopeShape ??= Shape(preview.Structured()); Assert.Equal(envelopeShape, Shape(preview.Structured()));
+            var plan = preview.Structured()!["data"]!.AsObject(); var item = Assert.Single(plan["items"]!.AsArray())!.AsObject();
             Assert.Equal("ExportTechnologyObject", (string?)item["tool"]);
             string actual = string.Join(",", plan.Select(p => p.Key).Order()) + ":" + string.Join(",", item.Select(p => p.Key).Order());
             shape ??= actual; Assert.Equal(shape, actual);
             Apply(args, plan);
             var applied = await batch.InvokeAsync(Request(name, args));
-            Assert.True((bool?)applied.StructuredContent?["ok"], release + ": " + applied.StructuredContent?.ToJsonString());
+            Assert.True((bool?)applied.Structured()?["ok"], release + ": " + applied.Structured()?.ToJsonString());
             Assert.Empty(source.Writes); Assert.Single(target.Writes); Assert.Equal(1, approvals);
-            appliedEnvelopeShape ??= Shape(applied.StructuredContent); Assert.Equal(appliedEnvelopeShape, Shape(applied.StructuredContent));
-            var appliedPlan = applied.StructuredContent!["data"]!.AsObject();
+            appliedEnvelopeShape ??= Shape(applied.Structured()); Assert.Equal(appliedEnvelopeShape, Shape(applied.Structured()));
+            var appliedPlan = applied.Structured()!["data"]!.AsObject();
             var appliedItem = Assert.Single(appliedPlan["items"]!.AsArray())!.AsObject();
             Assert.Equal("ExportTechnologyObject", (string?)appliedItem["tool"]);
             string currentShape = string.Join(",", appliedPlan.Select(p => p.Key).Order()) + ":" + string.Join(",", appliedItem.Select(p => p.Key).Order());
@@ -918,8 +920,8 @@ public sealed class CanonicalBatchToolsTests
         var batch = Batch("ImportPlcTagTablesFromDirectory", target);
         var args = files.Arguments(); args["regexName"] = "^a$";
         var preview = await batch.InvokeAsync(Request(batch.ProtocolTool.Name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        Assert.Single(preview.StructuredContent!["data"]!["items"]!.AsArray());
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        Assert.Single(preview.Structured()!["data"]!["items"]!.AsArray());
         Assert.Equal("A.xml", Path.GetFileName((string?)Assert.Single(target.Arguments)["importPath"]));
         Assert.Empty(target.Writes);
     }
@@ -933,8 +935,8 @@ public sealed class CanonicalBatchToolsTests
         var args = files.Arguments();
         if (empty) args["regexName"] = "^NoMatchingTable$";
         var preview = await batch.InvokeAsync(Request(name, args));
-        Apply(args, preview.StructuredContent!["data"]!.AsObject());
-        return (await batch.InvokeAsync(Request(name, args))).StructuredContent!;
+        Apply(args, preview.Structured()!["data"]!.AsObject());
+        return (await batch.InvokeAsync(Request(name, args))).Structured()!;
     }
 
     private static CanonicalBatchTools.BatchTool Batch(string name, Target target) =>
@@ -954,8 +956,8 @@ public sealed class CanonicalBatchToolsTests
         var batch = new CanonicalBatchTools.BatchTool(Declaration(name), new Dictionary<string, McpServerTool>(), "21",
             () => throw new InvalidOperationException("Unexpected binding lookup."));
         var result = await batch.InvokeAsync(Request(name, new JsonObject { ["regexName"] = "[", ["dryRun"] = dryRun }));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/regexName", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/regexName", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
     }
 
     private static Tool Declaration(string name)
@@ -992,6 +994,7 @@ public sealed class CanonicalBatchToolsTests
         internal List<string> Writes { get; } = new();
         internal List<JsonObject> Arguments { get; } = new();
         internal List<string?> ExportRoots { get; } = new();
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() {
             Name = name, InputSchema = JsonSerializer
                 .SerializeToElement(new {
@@ -1034,7 +1037,7 @@ public sealed class CanonicalBatchToolsTests
                     : failure ? new Error("canonical failure", new NativeOperationFailedDetails(null, null, new Dictionary<string, JsonElement>())) : null);
             if (RejectWrite && failure)
                 result = FoundationV4Result.Reject(release, name, "test", new Error("Refused", new PreconditionFailedDetails("target", null)));
-            if (OmitRequestId) result.StructuredContent!["meta"]!.AsObject().Remove("requestId");
+            if (OmitRequestId) result.EditStructured(body => body["meta"]!.AsObject().Remove("requestId"));
             return ValueTask.FromResult(result);
         }
     }

@@ -5,6 +5,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class B5HostPortsTests
 {
@@ -26,20 +27,25 @@ public sealed class B5HostPortsTests
     }
 
     [Theory]
-    [InlineData("15.1", "ManageOpcUaInterface", "{\"softwarePath\":\"PLC\",\"interfaceName\":\"Main\",\"interfaceType\":\"SimaticInterface\",\"action\":\"read\"}")]
-    [InlineData("15.1", "GenerateOpcUaModelledInterface", "{\"softwarePath\":\"PLC\",\"interfaceName\":\"Main\",\"namespaceUri\":\"urn:fixture\",\"outputPath\":\"C:/Exports/Main.xml\",\"unitName\":\"Unit\"}")]
-    [InlineData("17", "ExchangePlcAlarmTextLists", "{\"softwarePath\":\"PLC\",\"action\":\"export\",\"filePath\":\"C:/Exports/Main.xlsx\",\"unitName\":\"Safety\",\"unitKind\":\"safety\"}")]
-    [InlineData("19", "ManagePlcAlarmTextList", "{\"softwarePath\":\"PLC\",\"action\":\"createFromMasterCopy\",\"masterCopyPath\":\"Master\",\"copyMode\":\"Replace\"}")]
+    [InlineData("15.1", "ManageOpcUaInterface",
+                "{\"softwarePath\":\"PLC\",\"interfaceName\":\"Main\",\"interfaceType\":\"SimaticInterface\",\"action\":\"read\"}")]
+    [InlineData("15.1", "GenerateOpcUaModelledInterface",
+                "{\"softwarePath\":\"PLC\",\"interfaceName\":\"Main\",\"namespaceUri\":\"urn:fixture\",\"outputPath\":\"C:/Exports/Main.xml\",\"unitName\":\"Unit\"}")]
+    [InlineData("17", "ExchangePlcAlarmTextLists",
+                "{\"softwarePath\":\"PLC\",\"action\":\"export\",\"filePath\":\"C:/Exports/Main.xlsx\",\"unitName\":\"Safety\",\"unitKind\":\"safety\"}")]
+    [InlineData("19", "ManagePlcAlarmTextList",
+                "{\"softwarePath\":\"PLC\",\"action\":\"createFromMasterCopy\",\"masterCopyPath\":\"Master\",\"copyMode\":\"Replace\"}")]
     [InlineData("20", "ManagePlcDocuments", "{\"softwarePath\":\"PLC\",\"action\":\"createFromMasterCopy\",\"masterCopyPath\":\"Master\"}")]
     public async Task UnavailableActionsRefuseBeforeWorkerStateAndNativeLookup(string release, string name, string json)
     {
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(tool => tool.ProtocolTool.Name == name);
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
         var result = await tool.InvokeAsync(request);
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(0, worker.Calls);
     }
 }

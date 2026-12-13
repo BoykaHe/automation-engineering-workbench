@@ -33,5 +33,6 @@
     <Compile Include="../../Shared/FixtureCrashGuard.cs" Link="Shared/FixtureCrashGuard.cs" />
     <Compile Include="../../Shared/FixtureExit.cs" Link="Shared/FixtureExit.cs" />
     <Compile Include="../../Shared/TestPaths.cs" Link="Shared/TestPaths.cs" />
+    <Compile Include="../../../src/Host/Pipeline/ModelContextProtocol/StructuredContentBoundary.cs" Link="Shared/StructuredContentBoundary.cs" />
   </ItemGroup>
 </Project>

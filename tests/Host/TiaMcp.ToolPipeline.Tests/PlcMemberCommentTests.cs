@@ -4,6 +4,7 @@ using Xunit;
 using TiaMcp.Logic;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class PlcMemberCommentTests
 {
@@ -22,8 +23,8 @@ public sealed class PlcMemberCommentTests
         {
             string file = Path.Combine(directory, "Motor.xml"); File.WriteAllText(file, xml);
             var capabilities = new PlcReadModifyTools(null!).ReadPlcBlockEditCapabilitiesV4(filePath: file);
-            Assert.False(capabilities.IsError, capabilities.StructuredContent?.ToJsonString());
-            var inspection = capabilities.StructuredContent!["data"]!["evidence"]!["data"]!;
+            Assert.False(capabilities.IsError, capabilities.Structured()?.ToJsonString());
+            var inspection = capabilities.Structured()!["data"]!["evidence"]!["data"]!;
             Assert.Equal("SW.Types.PlcStruct", (string?)inspection["kind"]);
             Assert.Empty(inspection["networks"]!.AsArray());
             Assert.Empty(inspection["members"]![0]!["comments"]!.AsObject());
@@ -31,20 +32,20 @@ public sealed class PlcMemberCommentTests
                 [{"action":"setMemberComment","section":"None","memberPath":"Speed","culture":"zh-CN","expectedValue":"","value":"转速"}]
                 """);
             var patch = new PlcOfflineTools().PatchPlcBlockDocumentV4(file, edits, (string)inspection["documentFingerprint"]!);
-            Assert.False(patch.IsError, patch.StructuredContent?.ToJsonString());
-            Assert.Equal("转速", (string?)patch.StructuredContent!["data"]!["evidence"]!["result"]!["members"]![0]!["comments"]!["zh-CN"]);
+            Assert.False(patch.IsError, patch.Structured()?.ToJsonString());
+            Assert.Equal("转速", (string?)patch.Structured()!["data"]!["evidence"]!["result"]!["members"]![0]!["comments"]!["zh-CN"]);
             Assert.Equal(xml, File.ReadAllText(file));
             Assert.Single(Directory.GetFiles(directory));
             string missing = Path.Combine(directory, "missing");
             var refused = new PlcOfflineTools().PatchPlcBlockDocumentV4(file, edits, (string)inspection["documentFingerprint"]!,
-                Path.Combine(missing, "Motor.xml"), dryRun: false).StructuredContent!;
+                Path.Combine(missing, "Motor.xml"), dryRun: false).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)refused["error"]?["code"]);
             Assert.Equal("/outputPath", (string?)refused["error"]?["details"]?["parameter"]);
             Assert.Equal("not-started", (string?)refused["meta"]?["execution"]);
             Assert.False(Directory.Exists(missing));
             string output = Path.Combine(directory, "Motor.edited.xml");
             var written = new PlcOfflineTools().PatchPlcBlockDocumentV4(file, edits, (string)inspection["documentFingerprint"]!, output, dryRun: false);
-            Assert.False(written.IsError, written.StructuredContent?.ToJsonString());
+            Assert.False(written.IsError, written.Structured()?.ToJsonString());
             Assert.Equal("转速", (string?)PlcDocumentEditing.Inspect(File.ReadAllText(output))["members"]![0]!["comments"]!["zh-CN"]);
             Assert.Equal(xml, File.ReadAllText(file));
         }

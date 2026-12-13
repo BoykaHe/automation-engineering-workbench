@@ -5,6 +5,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.PlcWorker;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class ExtensionFamilyReplyTests
 {
@@ -18,20 +19,20 @@ public sealed class ExtensionFamilyReplyTests
         var service = new TiaMcp.ToolPipeline.Siemens.Services.UnifiedHmiService(
             (_, _) => throw new InvalidOperationException("An offline preview must not call the worker."), () => "fixture");
         var response = service.EnsureUnifiedHmiScreen("HMI", "Overview");
-        var data = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiScreen", response, true, false).StructuredContent!["data"]!.AsObject();
+        var data = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiScreen", response, true, false).Structured()!["data"]!.AsObject();
         Assert.All(data, field => Assert.NotNull(field.Value));
         Assert.True((bool)data["evidence"]!["dryRun"]!);
 
         var connection = service.EnsureUnifiedHmiConnection("HMI");
         var connectionData = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiConnection", connection, true, false)
-            .StructuredContent!["data"]!.AsObject();
+            .Structured()!["data"]!.AsObject();
         Assert.All(connectionData, field => Assert.NotNull(field.Value));
 
         var values = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiScreen", new {
             Message = "Preview", Missing = (string?)null, Enabled = false, Count = 0, Text = "",
             Nested = new { Missing = (string?)null, Enabled = false, Count = 0, Text = "" },
             Meta = new { operationSuccess = true }
-        }, true, false).StructuredContent!["data"]!;
+        }, true, false).Structured()!["data"]!;
         Assert.False(values.AsObject().ContainsKey("missing"));
         Assert.False((bool)values["enabled"]!);
         Assert.Equal(0, (int)values["count"]!);
@@ -61,7 +62,7 @@ public sealed class ExtensionFamilyReplyTests
         TiaMcp.Logic.V4.Domain.GraphicSelectionPage[] Read()
         {
             var result = tools.ReadUnifiedGraphicSelectionV4("HMI_RT_1", "AutomaticDipCoatingMachine", "/MCP_B6F_Screen",
-                new[] { "MCP_B6F_Rect", "MCP_B6F_Text" }).StructuredContent!;
+                new[] { "MCP_B6F_Rect", "MCP_B6F_Text" }).Structured()!;
             Assert.True((bool?)result["ok"], result.ToJsonString());
             var page = result["data"]!["page"]!.AsObject();
             Assert.False(page.ContainsKey("extraWorkerField"));
@@ -73,7 +74,7 @@ public sealed class ExtensionFamilyReplyTests
         }
         var before = Read(); var after = Read();
         TiaMcp.Logic.V4.Domain.DomainValidation.GraphicSelections(before, after);
-        var comparison = tools.CompareUnifiedGraphicSelectionsV4(before, after).StructuredContent!;
+        var comparison = tools.CompareUnifiedGraphicSelectionsV4(before, after).Structured()!;
         Assert.True((bool?)comparison["ok"], comparison.ToJsonString());
         var data = comparison["data"]!;
         Assert.Equal(1, (int?)data["changedObjectCount"]); Assert.Equal(2, (int?)data["actualCount"]);
@@ -106,7 +107,7 @@ public sealed class ExtensionFamilyReplyTests
                {"path":"/Screens/Overview/$selection","status":"ok","kind":"graphicSelectionSummary"}],"failures":[]}
             """)!.AsObject();
         var response = new Host.ResponseMessage { Message = "Selection", Meta = page };
-        var result = Host.HmiInspectionContract.Map("GetUnifiedGraphicSelection", response, false, false, pageSize: 20).StructuredContent!;
+        var result = Host.HmiInspectionContract.Map("GetUnifiedGraphicSelection", response, false, false, pageSize: 20).Structured()!;
         var data = result["data"]!.AsObject();
         Assert.True(JsonNode.DeepEquals(page, data["page"]));
         Assert.Equal(new[] { "page", "summary" }, data.Select(field => field.Key).OrderBy(key => key, StringComparer.Ordinal));
@@ -142,7 +143,7 @@ public sealed class ExtensionFamilyReplyTests
         }
 
 
-        var other = Host.HmiInspectionContract.Map("GetUnifiedGlobalScript", response, false, false).StructuredContent!["data"]!;
+        var other = Host.HmiInspectionContract.Map("GetUnifiedGlobalScript", response, false, false).Structured()!["data"]!;
         Assert.True(JsonNode.DeepEquals(page["records"], other["records"]));
         Assert.False(other.AsObject().ContainsKey("page"));
     }
@@ -163,7 +164,7 @@ public sealed class ExtensionFamilyReplyTests
             return json;
         }, () => "fixture");
         var body = Host.EngineeringToolContract.Run("GetPlcOpcUaConfiguration", true,
-            () => service.GetOpcUaConfig("PLC")).StructuredContent!;
+            () => service.GetOpcUaConfig("PLC")).Structured()!;
 
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]!["code"]);
         Assert.Equal("unknown", (string?)body["meta"]!["outcome"]);
@@ -185,7 +186,7 @@ public sealed class ExtensionFamilyReplyTests
             return json;
         }, () => "fixture");
         var body = Host.EngineeringToolContract.Run("GetPlcOpcUaConfiguration", false,
-            () => service.GetOpcUaConfig("PLC")).StructuredContent!;
+            () => service.GetOpcUaConfig("PLC")).Structured()!;
 
         Assert.Equal("read-failed", (string?)body["meta"]!["outcome"]);
         Assert.Equal("read-only", (string?)body["meta"]!["execution"]);
@@ -203,7 +204,7 @@ public sealed class ExtensionFamilyReplyTests
         var json = JsonNode.Parse(WorkerJson.Serialize(reply))!;
         WorkerProtocol.ValidateExchangeResult("optional-products.ExecuteOptionalProduct", new(), json);
         var response = JsonSerializer.Deserialize<Host.ResponseMessage>(json.ToJsonString())!;
-        var body = Host.OptionalPackageContract.Map("ManageSinumerikArchive", response, true).StructuredContent!;
+        var body = Host.OptionalPackageContract.Map("ManageSinumerikArchive", response, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]!["code"]);
         Assert.Equal("unknown", (string?)body["meta"]!["outcome"]);
     }
@@ -218,7 +219,7 @@ public sealed class ExtensionFamilyReplyTests
         WorkerProtocol.ValidateExchangeResult("startdrive.ExecuteStartdrive", new(), json);
 
         var response = JsonSerializer.Deserialize<Host.ResponseMessage>(json.ToJsonString())!;
-        var body = Host.DriveToolContract.Map("ManageDriveFunctions", response, true, true).StructuredContent!;
+        var body = Host.DriveToolContract.Map("ManageDriveFunctions", response, true, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]!["code"]);
         Assert.Equal("unknown", (string?)body["meta"]!["outcome"]);
     }
@@ -237,9 +238,9 @@ public sealed class ExtensionFamilyReplyTests
             return json;
         }, () => "fixture");
         var result = Host.EngineeringToolContract.Run("ExportAlarmClasses", true, () => service.ExportAlarmClasses("PLC", "fixture.dat"));
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Contains(message, result.StructuredContent["error"]!.ToJsonString(), StringComparison.Ordinal);
-        Assert.NotEqual("unknown", (string?)result.StructuredContent["meta"]!["outcome"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Contains(message, result.Structured()!["error"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
     }
 
     [Theory]
@@ -258,9 +259,9 @@ public sealed class ExtensionFamilyReplyTests
             return json;
         }, () => "fixture");
         var result = Host.EngineeringToolContract.Run("GetPlcOpcUaConfiguration", false, () => service.GetOpcUaConfig("PLC"));
-        Assert.Equal(expected, (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Contains(message, result.StructuredContent["error"]!.ToJsonString(), StringComparison.Ordinal);
-        Assert.NotEqual("unknown", (string?)result.StructuredContent["meta"]!["outcome"]);
+        Assert.Equal(expected, (string?)result.Structured()!["error"]!["code"]);
+        Assert.Contains(message, result.Structured()!["error"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
 
     }
 
@@ -273,7 +274,7 @@ public sealed class ExtensionFamilyReplyTests
         var response = new Host.ResponseMessage { Message = "Failed creating HMI skeleton", Meta = new JsonObject {
             ["success"] = false, ["mayHaveChanged"] = false, ["nativeMessage"] = cause + diagnostic,
             ["steps"] = new JsonArray(new JsonObject { ["step"] = "exception", ["ok"] = false, ["detail"] = cause + diagnostic }) } };
-        var result = Host.UnifiedHmiContract.Map("SetUnifiedHmiRuntimeState", response, true, true).StructuredContent!;
+        var result = Host.UnifiedHmiContract.Map("SetUnifiedHmiRuntimeState", response, true, true).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]!["code"]);
         Assert.Equal(cause, (string?)result["error"]!["message"]);
         Assert.Equal("hmi-before-write", (string?)result["error"]!["details"]!["condition"]);
@@ -293,8 +294,8 @@ public sealed class ExtensionFamilyReplyTests
         var tools = new Host.HardwareNetworkTools(service);
         var result = whitelist ? tools.ProbeHardwareHmiConnectionWhitelistedServicesV4("PLC", "HMI")
             : tools.ProbeHardwareHmiConnectionOwnerCandidatesV4("PLC", "HMI");
-        Assert.Equal("PROJECT_NOT_BOUND", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.False(result.StructuredContent["data"]!.AsObject().ContainsKey("target"));
+        Assert.Equal("PROJECT_NOT_BOUND", (string?)result.Structured()!["error"]!["code"]);
+        Assert.False(result.Structured()!["data"]!.AsObject().ContainsKey("target"));
     }
 
     [Theory]
@@ -309,8 +310,8 @@ public sealed class ExtensionFamilyReplyTests
         var tools = new Host.HardwareNetworkTools(service);
         var result = whitelist ? tools.ProbeHardwareHmiConnectionWhitelistedServicesV4("PLC", "Missing")
             : tools.ProbeHardwareHmiConnectionOwnerCandidatesV4("PLC", "Missing");
-        Assert.Equal("NOT_FOUND", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Equal("Missing", (string?)result.StructuredContent["error"]!["details"]!["target"]);
+        Assert.Equal("NOT_FOUND", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Equal("Missing", (string?)result.Structured()!["error"]!["details"]!["target"]);
     }
 
     [Fact]
@@ -323,7 +324,7 @@ public sealed class ExtensionFamilyReplyTests
                 ["ScriptCode"] = script, ["GlobalDefinitionAreaScriptCode"] = globals,
                 ["detail"] = "Native failure\n   at Fixture.Detail()",
                 ["error"] = "Native failure\n   at Fixture.Read()", ["stackTrace"] = "private" }) } };
-        var result = Host.UnifiedHmiContract.Map("GetUnifiedObjectEvents", response, false, false).StructuredContent!;
+        var result = Host.UnifiedHmiContract.Map("GetUnifiedObjectEvents", response, false, false).Structured()!;
         Assert.Equal(script, (string?)result["data"]!["items"]![0]!["ScriptCode"]);
         Assert.Equal(globals, (string?)result["data"]!["items"]![0]!["GlobalDefinitionAreaScriptCode"]);
         Assert.DoesNotContain("at Fixture.Detail", result.ToJsonString(), StringComparison.Ordinal);
@@ -426,7 +427,7 @@ public sealed class ExtensionFamilyReplyTests
                 "drive" => Host.DriveToolContract.Map(tool, response, writes, true),
                 "security" => Host.SecurityToolContract.MapResult(tool, response, !writes, true),
                 _ => Host.OptionalPackageContract.Map(tool, response, writes) };
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal(verdict == "normal", (bool)body["ok"]!);
             Assert.NotEqual("unknown", (string?)body["meta"]!["outcome"]);
             if (verdict == "normal") continue;

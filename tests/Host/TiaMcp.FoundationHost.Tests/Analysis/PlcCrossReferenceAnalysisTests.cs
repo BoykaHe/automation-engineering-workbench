@@ -11,6 +11,8 @@ using HostOptions = TiaMcp.FoundationHost.HostOptions;
 using HostRegistration = TiaMcp.FoundationHost.HostRegistration;
 using OperatorConnection = TiaMcp.FoundationHost.OperatorConnection;
 using TiaMcp.Logic.ModelContextProtocol;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 public sealed class PlcCrossReferenceAnalysisTests
 {
@@ -21,7 +23,7 @@ public sealed class PlcCrossReferenceAnalysisTests
         using var session = fixture.EnterSession();
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "SimaticMl", "21", "FC_Latch.xml"), Path.Combine(fixture.Root, "FC_Latch.xml"));
         var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOfflineTools();
-        var body = tool.AnalyzePlcReferencesV4(fixture.Root, "accesses").StructuredContent!;
+        var body = tool.AnalyzePlcReferencesV4(fixture.Root, "accesses").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("/target", (string?)body["error"]?["details"]?["parameter"]);
@@ -52,14 +54,15 @@ public sealed class PlcCrossReferenceAnalysisTests
             int approvals = 0;
             var wrapper = new FoundationV4Tool(inner, release, () => new TiaMcp.Core.Protocol.Settings.ApprovalSettings(approvalEnabled, 1),
                 (_, _, _) => { approvals++; throw new InvalidOperationException("Consent must never reach approval."); });
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ConsentServerProxy>()) {
-                Params = new CallToolRequestParams { Name = inner.ProtocolTool.Name, Arguments = new Dictionary<string, JsonElement> {
-                    ["outputPath"] = JsonSerializer.SerializeToElement("native-cross-references-" + Guid.NewGuid().ToString("N") + ".settings") } } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = inner.ProtocolTool.Name, Arguments = new Dictionary<string, JsonElement> {
+                    ["outputPath"] = JsonSerializer.SerializeToElement("native-cross-references-" + Guid.NewGuid().ToString("N") + ".settings") } });
             var result = await wrapper.InvokeAsync(request);
             Assert.True(result.IsError);
-            Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("human-only-native-cross-reference-setting", (string?)result.StructuredContent?["error"]?["details"]?["condition"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("human-only-native-cross-reference-setting", (string?)result.Structured()?["error"]?["details"]?["condition"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
             Assert.Equal(0, approvals);
             Assert.Equal(0, inner.Calls);
         }
@@ -80,7 +83,8 @@ public sealed class PlcCrossReferenceAnalysisTests
         foreach (string path in new[] { file, name, Path.Combine("config", "approval.settings.sessions", name), "NATIVE~1.SET" })
         {
             var arguments = new JsonObject { ["arguments"] = new JsonObject { ["outputPath"] = path } };
-            var refusal = Assert.Throws<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(() => TiaMcp.Logic.V4.CallerInputFiles.Validate(tool, arguments));
+            var refusal = Assert.Throws<TiaMcp.Adapters.Contracts
+                .AdapterPreconditionException>(() => TiaMcp.Logic.V4.CallerInputFiles.Validate(tool, arguments));
             Assert.False(refusal.IsArgument);
             Assert.Contains("Human-only", refusal.Message);
         }
@@ -122,7 +126,8 @@ public sealed class PlcCrossReferenceAnalysisTests
             using var stream = new MemoryStream();
             await TiaMcp.Core.Protocol.OperatorProtocol.Write(stream, new TiaMcp.Core.Protocol.OperatorHandshake {
                 Action = "native-cross-references", SessionKey = session.SessionKey,
-                Workbench = new() { Pid = peer == "spoofed" ? Environment.ProcessId + 1 : Environment.ProcessId, Version = "fixture" } }, CancellationToken.None);
+                Workbench = new() { Pid = peer == "spoofed" ? Environment.ProcessId + 1 : Environment.ProcessId, Version = "fixture" } }, CancellationToken
+                    .None);
             long requestBytes = stream.Length; stream.Position = 0;
             var connection = new OperatorConnection(registration, _ => throw new InvalidOperationException("Must target the existing session."), _ => false);
             if (peer == "unverified")
@@ -179,7 +184,11 @@ public sealed class PlcCrossReferenceAnalysisTests
         string directory = NewDirectory();
         try
         {
-            File.WriteAllText(Path.Combine(directory, "Caller.xml"), Xml("Caller", "<CallInfo Name='Callee'/><CallInfo Name='Missing'/><Access Scope='GlobalVariable'><Symbol><Component Name='Motor'/><Component Name='Run'/></Symbol></Access>"));
+            File
+                .WriteAllText(Path.Combine(directory, "Caller.xml"),
+                    Xml("Caller",
+                        "<CallInfo Name='Callee'/><CallInfo Name='Missing'/><Access Scope='GlobalVariable'><Symbol><Component Name='Motor'/><Component " +
+                        "Name='Run'/></Symbol></Access>"));
             File.WriteAllText(Path.Combine(directory, "Callee.xml"), Xml("Callee"));
             File.WriteAllText(Path.Combine(directory, "bad.xml"), "<broken>");
             var result = PlcOfflineReferences.Analyze(directory, "blocks", "", 10, 0, 500);
@@ -486,7 +495,8 @@ public sealed class PlcCrossReferenceAnalysisTests
         Assert.False(((FoundationTool)tool).IsWrite);
         Assert.Equal(release is "14sp1" or "15.1"
             ? new[] { "softwarePath", "groupPath", "recursive", "maxBlocks" }
-            : new[] { "softwarePath", "groupPath", "recursive", "maxBlocks", "unitName" }, tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name));
+            : new[] { "softwarePath", "groupPath", "recursive", "maxBlocks", "unitName" }, tool.ProtocolTool.InputSchema.GetProperty("properties")
+                .EnumerateObject().Select(p => p.Name));
         Assert.False(tool.ProtocolTool.InputSchema.GetProperty("additionalProperties").GetBoolean());
     }
 
@@ -535,8 +545,10 @@ public sealed class PlcCrossReferenceAnalysisTests
                 items.Add(new JsonObject { ["ObjectPath"] = name, ["OutputFile"] = file, ["Status"] = preview ? "planned" : "exported",
                     ["XmlContent"] = "native-xml", ["Warnings"] = new JsonArray(), ["Evidence"] = new JsonObject() });
             }
-            return Task.FromResult<JsonNode?>(new JsonObject { ["Executed"] = !preview, ["ProjectFile"] = "project.ap21", ["SoftwarePath"] = "devices/Station/PLC",
-                ["GroupPath"] = "", ["Recursive"] = true, ["InventoryHash"] = new string('a', 64), ["InventoryComplete"] = true, ["OutcomeUnknown"] = false, ["Items"] = items });
+            return Task.FromResult<JsonNode
+                ?>(new JsonObject { ["Executed"] = !preview, ["ProjectFile"] = "project.ap21", ["SoftwarePath"] = "devices/Station/PLC",
+                ["GroupPath"] = "", ["Recursive"] = true, ["InventoryHash"] = new string('a', 64), ["InventoryComplete"] = true, ["OutcomeUnknown"] = false,
+                    ["Items"] = items });
         }
         public void Dispose() { if (directory != null) Directory.Delete(directory, true); }
     }
@@ -547,6 +559,7 @@ public sealed class PlcCrossReferenceAnalysisTests
     private sealed class ConsentFileTool : McpServerTool
     {
         internal int Calls;
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new Tool { Name = "SaveExportContent", InputSchema = JsonSerializer.SerializeToElement(new {
             type = "object", properties = new { outputPath = new { type = "string" } }, required = new[] { "outputPath" }, additionalProperties = false }) };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
@@ -565,7 +578,7 @@ public sealed class PlcCrossReferenceAnalysisTests
         public IReadOnlyList<McpServerTool> OperatorTools => [];
         public JsonObject Snapshot() => new() { ["sessionKey"] = SessionKey, ["releaseKey"] = "21" };
         public event Action? StateChanged { add { } remove { } }
-        public void BindAi(IMcpServer server) { }
+        public void BindAi(SdkMcpServer server) { }
         public IDisposable AttachOperator() { Attachments++; return new Membership(); }
         public void Dispose() { }
         private sealed class Membership : IDisposable { public void Dispose() { } }

@@ -11,6 +11,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Pipeline = TiaMcp.FoundationHost.ToolHostPipeline;
 using Xunit;
 using TiaMcp.Logic;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class OfflineReadinessTests
@@ -67,13 +68,13 @@ public sealed class OfflineReadinessTests
         var loadedBefore = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name!.StartsWith("Siemens.")).ToArray();
         var result = await target.InvokeAsync(Request(name, arguments));
         EnvelopeSchemaValidator.AssertReply(target.ProtocolTool, result, release);
-        AssertRanWithoutReadiness(name, result.StructuredContent);
+        AssertRanWithoutReadiness(name, result.Structured());
         fixture.ResetOutput(name, arguments);
         var bridge = pipeline.AllTools.Single(t => t.ProtocolTool.Name == "CallTool");
         var bridged = await bridge.InvokeAsync(
             Request("CallTool", new JsonObject { ["name"] = name, ["arguments"] = arguments.DeepClone() }));
         EnvelopeSchemaValidator.AssertReply(bridge.ProtocolTool, bridged, release + " forwarding " + name);
-        AssertRanWithoutReadiness(name, bridged.StructuredContent);
+        AssertRanWithoutReadiness(name, bridged.Structured());
         Assert.Equal(0, worker.Calls);
         Assert.Equal(loadedBefore, AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name!.StartsWith("Siemens.")).ToArray());
     }
@@ -87,9 +88,9 @@ public sealed class OfflineReadinessTests
         var shared = LegacyHostToolRegistry.Create(worker, release, false, readinessProvider: Unready, hostPorts: false);
         using var pipeline = new Pipeline(release, worker, shared);
         var result = await pipeline.AllTools.Single(t => t.ProtocolTool.Name == "ListDevices").InvokeAsync(Request("ListDevices", new()));
-        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("tia-openness-environment", (string?)result.StructuredContent?["error"]?["details"]?["resource"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("tia-openness-environment", (string?)result.Structured()?["error"]?["details"]?["resource"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -104,8 +105,8 @@ public sealed class OfflineReadinessTests
     private static JsonObject Unready() => new() { ["ready"] = false, ["cause"] = "fixture: no SDK or TIA",
         ["recommendedFix"] = "fixture", ["recommendedFixZh"] = "fixture", ["environment"] = new JsonObject() };
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        => new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     private sealed class ReleaseScope : IDisposable
     {

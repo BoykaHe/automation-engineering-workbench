@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ModelContextProtocol.Protocol;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 // GIT-SAFE-1: a repository from outside must not run a command of its own through ManagePlcGitRepository.
 // Every configured command only appends to a marker file inside the temporary directory of the test.
@@ -18,9 +19,9 @@ public sealed class GitRepositoryCommandTests
         temp.Git("config", "filter.x.clean", temp.MarkerCommand("filter"));
         temp.TouchCommittedFile();
         var result = await Call(temp.Root, action);
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("filter.x.clean (local config)", (string?)result.StructuredContent?["error"]?["message"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("filter.x.clean (local config)", (string?)result.Structured()?["error"]?["message"]);
         Assert.False(temp.MarkerExists("filter"));
     }
 
@@ -37,8 +38,8 @@ public sealed class GitRepositoryCommandTests
         try
         {
             var result = await Call(temp.Root, "status");
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-            Assert.Contains("a.scl", result.StructuredContent!.ToJsonString());
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
+            Assert.Contains("a.scl", result.Structured()!.ToJsonString());
         }
         finally { Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", previous); }
     }
@@ -54,7 +55,7 @@ public sealed class GitRepositoryCommandTests
         foreach (string action in new[] { "status", "diff" })
         {
             var result = await Call(temp.Root, action);
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
         }
         Assert.False(temp.MarkerExists("fsmonitor"));
         Assert.False(temp.MarkerExists("external"));
@@ -68,7 +69,7 @@ public sealed class GitRepositoryCommandTests
         foreach (string action in new[] { "status", "diff" })
         {
             var result = await Call(temp.Root, action);
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
         }
         // A commit with nothing to commit prints a status that would run git status inside the submodule.
         foreach (string action in new[] { "stage", "commit" })
@@ -76,9 +77,9 @@ public sealed class GitRepositoryCommandTests
             {
                 var result = await new Host.GitWorkflowTools().ManagePlcGitRepositoryV4(temp.Root, action, new[] { ".gitmodules" },
                     message: "GIT-SAFE-1 submodule fixture", dryRun: dryRun);
-                Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-                Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-                Assert.Contains("contains submodules (lib)", (string?)result.StructuredContent?["error"]?["message"]);
+                Assert.True(result.IsError, result.Structured()?.ToJsonString());
+                Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+                Assert.Contains("contains submodules (lib)", (string?)result.Structured()?["error"]?["message"]);
             }
         Assert.False(temp.MarkerExists("submodule"));
     }
@@ -98,8 +99,8 @@ public sealed class GitRepositoryCommandTests
             File.AppendAllText(Path.Combine(temp.Root, "a.scl"), "changed\n");
             var result = await new Host.GitWorkflowTools().ManagePlcGitRepositoryV4(temp.Root, "commit", new[] { "a.scl" },
                 message: "GIT-SAFE-1 NUL fixture", dryRun: false);
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-            Assert.Equal(0, (int?)result.StructuredContent?["data"]?["exitCode"]);
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
+            Assert.Equal(0, (int?)result.Structured()?["data"]?["exitCode"]);
             Assert.Contains("GIT-SAFE-1 NUL fixture", temp.Git("log", "-1", "--format=%s"));
             Assert.False(temp.MarkerExists("nul-hook"));
         }
@@ -113,9 +114,9 @@ public sealed class GitRepositoryCommandTests
         temp.CommitFilteredFile();
         File.AppendAllText(Path.Combine(temp.Root, ".git", "config"), "[filter \"x\"\n\tclean");
         var result = await Call(temp.Root, "status");
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("could not be read", (string?)result.StructuredContent?["error"]?["message"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("could not be read", (string?)result.Structured()?["error"]?["message"]);
     }
 
     // Config-defined hooks (Git 2.54+) run regardless of core.hooksPath; status and add refresh the index (post-index-change).
@@ -134,10 +135,10 @@ public sealed class GitRepositoryCommandTests
         temp.Git("config", "hook.x.command", temp.MarkerCommand("hook"));
         var result = await new Host.GitWorkflowTools().ManagePlcGitRepositoryV4(temp.Root, action, new[] { "a.scl" },
             message: "GIT-SAFE-1 hook fixture", dryRun: false);
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("hook.x.command (local config)", (string?)result.StructuredContent?["error"]?["message"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("hook.x.command (local config)", (string?)result.Structured()?["error"]?["message"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.False(temp.MarkerExists("hook"));
     }
 
@@ -161,10 +162,10 @@ public sealed class GitRepositoryCommandTests
         }
         temp.TouchCommittedFile();
         var result = await Call(temp.Root, "status");
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains(key + " (local config)", (string?)result.StructuredContent?["error"]?["message"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains(key + " (local config)", (string?)result.Structured()?["error"]?["message"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.False(temp.MarkerExists("lfs"));
     }
 
@@ -186,7 +187,7 @@ public sealed class GitRepositoryCommandTests
         foreach (string action in new[] { "history", "show", "diff" })
         {
             var result = await Call(temp.Root, action, action == "show" ? new[] { "a.scl" } : null);
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
         }
         Assert.False(temp.MarkerExists("gpg"));
     }
@@ -199,10 +200,10 @@ public sealed class GitRepositoryCommandTests
         using var temp = new TempRepository();
         string partial = temp.ClonePartialWithMarkerUploadPack();
         var result = await Call(partial, action, action == "show" ? new[] { "a.scl" } : null);
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("remote.origin.promisor (local config)", (string?)result.StructuredContent?["error"]?["message"]);
-        Assert.Contains("Partial clones", (string?)result.StructuredContent?["error"]?["message"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("remote.origin.promisor (local config)", (string?)result.Structured()?["error"]?["message"]);
+        Assert.Contains("Partial clones", (string?)result.Structured()?["error"]?["message"]);
         Assert.False(temp.MarkerExists("lazy-fetch"));
     }
 
@@ -242,8 +243,8 @@ public sealed class GitRepositoryCommandTests
                 message: "SEC-A3 maintenance fixture", dryRun: false);
         }
         finally { Environment.SetEnvironmentVariable("GIT_TRACE", previous); }
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal(0, (int?)result.StructuredContent?["data"]?["exitCode"]);
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal(0, (int?)result.Structured()?["data"]?["exitCode"]);
         Assert.Contains("SEC-A3 maintenance fixture", temp.Git("log", "-1", "--format=%s"));
         string traced = File.ReadAllText(trace);
         Assert.Contains(" commit ", traced);
@@ -282,9 +283,9 @@ public sealed class GitRepositoryCommandTests
         Assert.False(temp.MarkerExists("gc-hook"), "gc.recentObjectsHook ran after the commit.");
         foreach (var result in results)
         {
-            Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-            Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Contains("gc.recentobjectshook (local config)", (string?)result.StructuredContent?["error"]?["message"]);
+            Assert.True(result.IsError, result.Structured()?.ToJsonString());
+            Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Contains("gc.recentobjectshook (local config)", (string?)result.Structured()?["error"]?["message"]);
         }
     }
 
@@ -323,12 +324,12 @@ public sealed class GitRepositoryCommandTests
         temp.CommitFilteredFile();
         string root = NetworkPathFixture.Arrange(temp.Root, place, value);
         var result = await Call(root, "status");
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        string? text = (string?)result.StructuredContent?["error"]?["message"];
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        string? text = (string?)result.Structured()?["error"]?["message"];
         Assert.Contains(value, text);
         Assert.Contains("network paths in repository data are not supported", text);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     // A junction needs no privilege to create; Git would follow it like a symbolic link, which may lead to a share. File
@@ -357,9 +358,9 @@ public sealed class GitRepositoryCommandTests
         try
         {
             var result = await Call(temp.Root, "status");
-            Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-            Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Contains("symbolic link or junction (" + link + ")", (string?)result.StructuredContent?["error"]?["message"]);
+            Assert.True(result.IsError, result.Structured()?.ToJsonString());
+            Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Contains("symbolic link or junction (" + link + ")", (string?)result.Structured()?["error"]?["message"]);
         }
         finally { System.IO.Directory.Delete(link); }
     }
@@ -374,8 +375,8 @@ public sealed class GitRepositoryCommandTests
         temp.CommitFilteredFile();
         string root = NetworkPathFixture.Arrange(temp.Root, place, "");
         var result = await Call(root, "status");
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal(0, (int?)result.StructuredContent?["data"]?["exitCode"]);
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal(0, (int?)result.Structured()?["data"]?["exitCode"]);
     }
 
     private static Task<CallToolResult> Call(string root, string action, string[]? files = null)

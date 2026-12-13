@@ -6,6 +6,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using Xunit;
 using UnsettledCalls = TiaMcp.FoundationHost.UnsettledCalls;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -79,15 +80,15 @@ public sealed class NoLockTests
         public void Dispose() => Unsettled.Clear();
     }
 
-    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) => new(
-        DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-        Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
 
     private static FoundationV4Tool Tool(Worker worker, string release, string name)
         => new(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == name), worker), release, () => new(false, 1));
     private static JsonObject WriteArgs(Worker worker, bool preview = false) => new() {
         ["dryRun"] = preview, ["confirm"] = !preview, ["expectedProjectFile"] = worker.Project };
-    private static JsonNode Body(CallToolResult result) => result.StructuredContent!;
+    private static JsonNode Body(CallToolResult result) => result.Structured()!;
 
     private static async Task<IDisposable> ReadUnknown(IFoundationWorker worker, string release, string id)
     {
@@ -180,7 +181,7 @@ public sealed class NoLockTests
         Assert.Equal("invalid-dry-run", Assert.Single(scope.Worker.Unsettled.Snapshot()).RequestId);
         var next = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.CallTool(SessionFixtureTool.Name,
             new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())));
-        Assert.True((bool?)next.StructuredContent?["ok"]);
+        Assert.True((bool?)next.Structured()?["ok"]);
         Assert.Equal(1, scope.Worker.EngineCalls);
     }
 
@@ -199,7 +200,7 @@ public sealed class NoLockTests
         Assert.Equal("unprepared-unknown", call.RequestId);
         Assert.Equal(hasDigest, call.Digest != null);
         var read = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.GetCallResult(call.RequestId);
-        Assert.Equal("unknown", (string?)read.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)read.Structured()?["meta"]?["outcome"]);
         Assert.Single(scope.Worker.Unsettled.Snapshot());
     }
 
@@ -214,15 +215,15 @@ public sealed class NoLockTests
             ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = "C:/fixture.ap21", ["expectedInventoryHash"] = new string('a', 64) };
         var unknown = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.CallTool("ExportPlcBlocks",
             new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(arguments)));
-        Assert.Equal("unknown", (string?)unknown.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)unknown.Structured()?["meta"]?["outcome"]);
         Assert.Single(scope.Worker.Unsettled.Snapshot());
         var replay = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.CallTool("ExportPlcBlocks",
             new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(arguments)));
-        Assert.Equal("same-call-unsettled", (string?)replay.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("same-call-unsettled", (string?)replay.Structured()?["error"]?["details"]?["condition"]);
         Assert.Equal(1, scope.Worker.FoundationCalls);
         var next = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.CallTool(SessionFixtureTool.Name,
             new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())));
-        Assert.True((bool?)next.StructuredContent?["ok"]);
+        Assert.True((bool?)next.Structured()?["ok"]);
         Assert.Equal(1, scope.Worker.EngineCalls);
     }
 
@@ -244,8 +245,8 @@ public sealed class NoLockTests
         var second = tool.InvokeAsync(Request("ExportPlcBlocks", args), deadline.Token).AsTask();
         try { Assert.False(second.IsCompleted); }
         finally { reply.TrySetException(new WorkerOperationException("Synthetic write outcome unknown.", -32603, "unknown")); }
-        Assert.Equal("unknown", (string?)(await first).StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("same-call-unsettled", (string?)(await second).StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("unknown", (string?)(await first).Structured()?["meta"]?["outcome"]);
+        Assert.Equal("same-call-unsettled", (string?)(await second).Structured()?["error"]?["details"]?["condition"]);
         Assert.Equal(1, calls);
         Assert.Single(worker.Unsettled.Snapshot());
     }
@@ -351,7 +352,7 @@ public sealed class NoLockTests
         var worker = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.Worker;
         var result = FoundationV4Result.Failure(release, "CompilePlcSoftware", "preview", true, true, null);
         TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.ObserveSessionOutcome("CompilePlcSoftware", result, true, "{}");
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Empty(worker.Unsettled.Snapshot());
     }
 
@@ -377,7 +378,7 @@ public sealed class NoLockTests
         var definition = FoundationTools.Definitions.Single(tool => tool.Name == "SaveProject");
         var raw = new JsonObject { ["Executed"] = true, ["ProjectFile"] = "C:/fixture.ap" + release, ["OutcomeUnknown"] = true };
         var result = FoundationV4Result.Worker(release, definition, "succeeded", new() { ["dryRun"] = false }, raw, raw);
-        Assert.Equal("succeeded", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
         RemainsSettled(release, "SaveProject", result, true);
     }
 
@@ -394,7 +395,7 @@ public sealed class NoLockTests
     {
         var result = FoundationV4Result.Failure(release, "ListHmiTags", "hmi-read", true, false, null,
             new WorkerOperationException("Connection unavailable.", -32603, "read-failed"));
-        Assert.Equal("read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
         RemainsSettled(release, "ListHmiTags", result, false);
     }
 
@@ -405,7 +406,7 @@ public sealed class NoLockTests
         var raw = new JsonObject { ["Executed"] = true, ["State"] = "Error", ["ErrorCount"] = 1,
             ["Errors"] = new JsonArray("Synthetic compiler error"), ["OutcomeUnknown"] = true };
         var result = FoundationV4Result.Worker(release, definition, "compile", new() { ["dryRun"] = false }, raw, raw);
-        Assert.Equal("failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("failed", (string?)result.Structured()?["meta"]?["outcome"]);
         RemainsSettled(release, definition.Name, result, true);
     }
 
@@ -417,7 +418,7 @@ public sealed class NoLockTests
             ["Items"] = new JsonArray(new JsonObject { ["Status"] = "exported", ["Attempted"] = true },
                 new JsonObject { ["Status"] = "failed", ["Attempted"] = false, ["Failure"] = "target-recheck-failed" }) };
         var result = FoundationV4Result.Worker(release, definition, "batch", new() { ["dryRun"] = false }, raw, raw);
-        Assert.Equal("partial", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("partial", (string?)result.Structured()?["meta"]?["outcome"]);
         RemainsSettled(release, definition.Name, result, true);
     }
 
@@ -449,8 +450,8 @@ public sealed class NoLockTests
         var raw = await worker.Call("FixtureDocumentImportUnknown", new(), CancellationToken.None);
         var definition = FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlockDocuments");
         var result = FoundationV4Result.Worker(release, definition, "document-fixture", new() { ["dryRun"] = false }, raw, raw);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
         Assert.False(worker.Faulted);
     }
 

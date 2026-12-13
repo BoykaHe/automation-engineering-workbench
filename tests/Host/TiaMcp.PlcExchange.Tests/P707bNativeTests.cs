@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 using TiaMcp.Logic.V4;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace PlcExchangeTests
 {
@@ -20,7 +21,7 @@ namespace PlcExchangeTests
 #endif
         static P707bNativeTests() => RuntimeHelpers.RunClassConstructor(typeof(PlcExchangeContractsTests).TypeHandle);
         private static Type EngineType(string name) => typeof(McpServer).Assembly.GetType(name, true)!;
-        private static JsonObject Body(object result) => ((CallToolResult)result).StructuredContent!.AsObject();
+        private static JsonObject Body(object result) => ((CallToolResult)result).Structured()!.AsObject();
         private static object Call(object target, string method, params object?[] args)
             => target.GetType().GetMethod(method)!.Invoke(target, args)!;
 

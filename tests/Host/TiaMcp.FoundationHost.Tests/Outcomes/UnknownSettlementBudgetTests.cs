@@ -8,6 +8,7 @@ using TiaMcp.Tests.Shared;
 using Xunit;
 using Foundation = TiaMcp.FoundationHost;
 using EngineHost = TiaMcp.FoundationHost;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -34,9 +35,9 @@ public sealed class UnknownSettlementBudgetTests
         using var context = pipeline.EnterSession();
         var result = await tool.InvokeAsync(Request("CreatePlcTagTable", new() { ["plc"] = "PLC_1", ["group"] = "", ["name"] = "SettledTable",
             ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = scope.Project }));
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.True(scope.Worker.RecoveryNeeded);
-        Assert.Null(result.StructuredContent?["data"]?["settlement"]);
+        Assert.Null(result.Structured()?["data"]?["settlement"]);
         Assert.Single(scope.Worker.Unsettled.Snapshot());
         Assert.DoesNotContain(File.ReadAllLines(scope.Trace), line => (string?)JsonNode.Parse(line)?["method"] == "adapter.ReadTagTableNames");
     }
@@ -63,10 +64,10 @@ public sealed class UnknownSettlementBudgetTests
         Assert.Null(scope.Worker.LateResults.Running);
         scope.Release();
         var result = await pending.WaitAsync(TestDeadlines.Hang);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.NotEqual("in-progress", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("applied", (string?)result.StructuredContent?["data"]?["settlement"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.NotEqual("in-progress", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("applied", (string?)result.Structured()?["data"]?["settlement"]?["outcome"]);
         Assert.Empty(scope.Worker.Unsettled.Snapshot());
         Assert.Null(session.Snapshot()["running"]);
         Assert.False((bool?)session.Snapshot()["callInProgress"]);
@@ -89,10 +90,10 @@ public sealed class UnknownSettlementBudgetTests
         var pending = session.OperatorTools.Single().InvokeAsync(request).AsTask();
         await scope.WaitDispatched();
         var result = await pending.WaitAsync(TestDeadlines.Hang);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.NotEqual("in-progress", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Null(result.StructuredContent?["data"]?["settlement"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.NotEqual("in-progress", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Null(result.Structured()?["data"]?["settlement"]);
         Assert.Null(scope.Worker.Running);
         Assert.Null(typeof(Foundation.WorkerClient).GetField("runningCall", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(scope.Worker));
         Assert.Null(scope.Worker.LateResults.Running);
@@ -191,9 +192,9 @@ public sealed class UnknownSettlementBudgetTests
         Assert.DoesNotContain(File.ReadAllLines(scope.Trace), line => (string?)JsonNode.Parse(line)?["method"] == "adapter.ReadBlocks");
     }
 
-    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) => new(
-        DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     private sealed class Scope : IDisposable
     {

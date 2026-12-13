@@ -3,6 +3,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.WorkerChannel;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -151,7 +152,7 @@ public sealed class SessionRebindTests
             var cause = await Assert.ThrowsAsync<ChannelFaultException>(() => worker.Call(
                 "project-lifecycle.RetrieveProjectArchive", Retrieve("fixture"), CancellationToken.None));
             var body = Host.PlcExchangeContract.Run("RetrieveProjectArchive", () => throw new Exception("Wrapped.", cause),
-                true, true).StructuredContent!;
+                true, true).Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
             Assert.Equal("unknown", (string?)body["meta"]?["execution"]);
             Assert.True(worker.Faulted);
@@ -207,7 +208,7 @@ public sealed class SessionRebindTests
     {
         var cause = new WorkerOperationException("Save As needs a single-user project.", -32603, "rejected-before-operation");
         cause.Data["foundationKnownNoMutation"] = true;
-        var body = Host.SessionToolContract.Failure("SaveProjectCopy", new Exception("Wrapped.", cause), true, true).StructuredContent!;
+        var body = Host.SessionToolContract.Failure("SaveProjectCopy", new Exception("Wrapped.", cause), true, true).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Contains("single-user", (string?)body["error"]?["message"]);

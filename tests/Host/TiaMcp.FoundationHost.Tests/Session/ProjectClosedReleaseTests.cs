@@ -3,6 +3,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.PlcWorker;
 using TiaMcp.WorkerChannel;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -50,7 +51,7 @@ public sealed class ProjectClosedReleaseTests
         var session = SharedSessionState.For(worker).RuntimeData(release);
         Assert.True((bool?)session["isAttached"]);
         Assert.Null(session["projectFile"]);
-        var body = FoundationV4Result.Failure(release, "ListDriveObjects", "fixture", true, false, null, error).StructuredContent!;
+        var body = FoundationV4Result.Failure(release, "ListDriveObjects", "fixture", true, false, null, error).Structured()!;
         Assert.Equal("PROJECT_NOT_BOUND", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);

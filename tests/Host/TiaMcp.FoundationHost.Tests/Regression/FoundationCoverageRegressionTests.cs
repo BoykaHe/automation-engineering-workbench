@@ -12,6 +12,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Adapters;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class FoundationCoverageRegressionTests
 {
@@ -21,10 +22,11 @@ public sealed class FoundationCoverageRegressionTests
     {
         var worker = new DeleteWorker(false, release);
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "DeletePlcExternalSource"), worker), release);
-        RequestContext<CallToolRequestParams> Request(string name, object args) => new(DispatchProxy.Create<IMcpServer, ServerProxy>())
-        { Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) } };
+        RequestContext<CallToolRequestParams> Request(string name, object args) =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) });
         var refused = await tool.InvokeAsync(Request("DeletePlcExternalSource", new { softwarePath = "caller-secret", externalSourceName = 123 }));
-        var hint = refused.StructuredContent!["meta"]!["warnings"]!.AsArray().Single(w => (string?)w?["code"] == "RECOVERY_GUIDANCE")!;
+        var hint = refused.Structured()!["meta"]!["warnings"]!.AsArray().Single(w => (string?)w?["code"] == "RECOVERY_GUIDANCE")!;
         var usageTool = new ToolUsageTool(release, () => new[] { tool });
         var usageResult = await usageTool.InvokeAsync(Request("GetToolUsage", new { toolName = "DeletePlcExternalSource" }));
         var usage = JsonNode.Parse(((TextContentBlock)usageResult.Content.Single()).Text)!["usage"]!;
@@ -32,10 +34,12 @@ public sealed class FoundationCoverageRegressionTests
         Assert.Equal(release, (string?)hint["details"]?["releaseKey"]);
         Assert.Equal("DeletePlcExternalSource", (string?)hint["details"]?["getToolUsage"]?["toolName"]);
         Assert.DoesNotContain("caller-secret", hint.ToJsonString());
-        V4Json.Deserialize<Envelope>(refused.StructuredContent.ToJsonString());
-        var success = await tool.InvokeAsync(Request("DeletePlcExternalSource", new { softwarePath = "PLC_1", groupPath = "", externalSourceName = "Pump.scl", dryRun = true, confirm = false }));
-        Assert.True((bool?)success.StructuredContent?["ok"], success.StructuredContent?.ToJsonString());
-        Assert.DoesNotContain(success.StructuredContent!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "RECOVERY_GUIDANCE");
+        V4Json.Deserialize<Envelope>(refused.Structured()!.ToJsonString());
+        var success = await tool
+            .InvokeAsync(Request("DeletePlcExternalSource", new {
+                    softwarePath = "PLC_1", groupPath = "", externalSourceName = "Pump.scl", dryRun = true, confirm = false }));
+        Assert.True((bool?)success.Structured()?["ok"], success.Structured()?.ToJsonString());
+        Assert.DoesNotContain(success.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "RECOVERY_GUIDANCE");
     }
 
     [Fact]
@@ -54,7 +58,8 @@ public sealed class FoundationCoverageRegressionTests
             Assert.Contains("planning only", (string?)row["note"]);
             if (name == "PlanPlcExternalSourceImport") Assert.False((bool?)row["execution"]?["available"]);
             else Assert.NotNull(row["execution"]?["arguments"]?["expectedPlanHash"]);
-            if (name is "GenerateBlocksFromExternalSource" or "DeletePlcExternalSource") Assert.Equal("FC_Add.scl", (string?)row["arguments"]?["externalSourceName"]);
+            if (name is "GenerateBlocksFromExternalSource" or "DeletePlcExternalSource") Assert
+                .Equal("FC_Add.scl", (string?)row["arguments"]?["externalSourceName"]);
         }
         var sequence = JsonNode.Parse(File.ReadAllText(Path.Combine(root.FullName, "content/reference/tool-examples/sequences.json")))!.AsArray()
             .Single(s => (string?)s?["id"] == "sequence/plc-scl-block-foundation")!;
@@ -76,8 +81,9 @@ public sealed class FoundationCoverageRegressionTests
         foreach (var tool in new[] { "PlanPlcExternalSourceImport", "ImportPlcExternalSource", "GenerateBlocksFromExternalSource", "ListPlcTags" })
         {
             var result = FoundationV4Result.Failure("14sp1", tool, "fixture", true, false, null,
-                new WorkerOperationException(message, -32602, "read-failed", JsonSerializer.Serialize(new { parameter, exceptionType = nameof(AdapterPreconditionException) })));
-            var body = result.StructuredContent!;
+                new WorkerOperationException(message, -32602, "read-failed", JsonSerializer
+                        .Serialize(new { parameter, exceptionType = nameof(AdapterPreconditionException) })));
+            var body = result.Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
             Assert.Equal("/" + parameter, (string?)body["error"]?["details"]?["parameter"]);
             Assert.Equal(message, (string?)body["error"]?["message"]);
@@ -92,16 +98,16 @@ public sealed class FoundationCoverageRegressionTests
         const string message = "Use an exact softwarePath from GetProjectTree.";
         var read = FoundationV4Result.Failure("14sp1", "ListPlcTags", "fixture", true, false, null,
             new WorkerOperationException(message, -32603, "read-failed"));
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)read.StructuredContent?["error"]?["code"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)read.Structured()?["error"]?["code"]);
         var write = FoundationV4Result.Failure("14sp1", "ImportPlcExternalSource", "fixture", true, true, null,
             new WorkerOperationException(message, -32602, "unknown"));
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)write.StructuredContent?["error"]?["code"]);
-        Assert.Equal("unknown", (string?)write.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)write.Structured()?["error"]?["code"]);
+        Assert.Equal("unknown", (string?)write.Structured()?["meta"]?["outcome"]);
         var state = FoundationV4Result.Failure("14sp1", "PlanPlcExternalSourceImport", "fixture", true, false, null,
             new WorkerOperationException("PLC/root identity changed.", -32603, "rejected-before-operation"));
-        Assert.Equal("PRECONDITION_FAILED", (string?)state.StructuredContent?["error"]?["code"]);
-        Assert.Equal("The request precondition failed before operation.", (string?)state.StructuredContent?["error"]?["message"]);
-        Assert.DoesNotContain("PLC/root identity changed.", state.StructuredContent!.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)state.Structured()?["error"]?["code"]);
+        Assert.Equal("The request precondition failed before operation.", (string?)state.Structured()?["error"]?["message"]);
+        Assert.DoesNotContain("PLC/root identity changed.", state.Structured()!.ToJsonString());
     }
 
     [Fact]
@@ -110,7 +116,7 @@ public sealed class FoundationCoverageRegressionTests
         var response = FoundationV4Result.Failure("14sp1", "ListPlcExternalSources", "fixture", true, false, null,
             new WorkerOperationException("Fixture source admission.", -32602, "read-failed",
                 "{\"parameter\":\"softwarePath\",\"exceptionType\":\"AdapterPreconditionException\"}"));
-        var result = V4Json.Deserialize<Envelope>(response.StructuredContent!.ToJsonString());
+        var result = V4Json.Deserialize<Envelope>(response.Structured()!.ToJsonString());
         Assert.Equal(ErrorCode.InvalidArgument, result.Error!.Code);
         Assert.Equal("Fixture source admission.", result.Error.Message);
         Assert.Equal(Execution.NotStarted, result.Meta.Execution);
@@ -145,12 +151,13 @@ public sealed class FoundationCoverageRegressionTests
             () => new(true, 1), (pending, _, _) => { waits++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
         var args = new { softwarePath = "PLC_1", groupPath = "", externalSourceName = "Pump.scl", dryRun = false, confirm = true,
             expectedProjectFile = @"C:\Projects\Example.ap14", expectedPlanHash = new string('a', 64) };
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-        { Params = new() { Name = "DeletePlcExternalSource", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "DeletePlcExternalSource", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) });
         var response = await tool.InvokeAsync(request);
-        Assert.True((bool?)response.StructuredContent?["ok"], response.StructuredContent?.ToJsonString());
+        Assert.True((bool?)response.Structured()?["ok"], response.Structured()?.ToJsonString());
         Assert.Equal(1, worker.Previews); Assert.Equal(exists ? 1 : 0, worker.Writes); Assert.Equal(exists ? 1 : 0, waits);
-        Assert.Equal(exists ? "deleted-verified" : "not-found-not-deleted", (string?)response.StructuredContent?["data"]?["status"]);
+        Assert.Equal(exists ? "deleted-verified" : "not-found-not-deleted", (string?)response.Structured()?["data"]?["status"]);
         Assert.Equal(exists ? new[] { "request", "start", "end" } : new[] { "request", "end" }, audit.Read().Select(r => r.Event));
         Assert.True(audit.Verify().Passed);
     }
@@ -178,7 +185,8 @@ public sealed class FoundationCoverageRegressionTests
         var back = Plan(Request(@"C:\Sources\Pump.scl", @"C:\Sources\Pump.scl"));
         var forward = Plan(Request("C:/Sources/Pump.scl", @"C:\Sources\Pump.scl"));
         Assert.Equal(back.PlanHash, forward.PlanHash); Assert.Equal(back.FilePath, forward.FilePath);
-        var args = new JsonObject { ["softwarePath"] = "PLC_1", ["groupPath"] = "", ["filePath"] = "C:/Sources/Pump.scl", ["allowedFilePath"] = @"C:\Sources\Pump.scl" };
+        var args = new JsonObject {
+            ["softwarePath"] = "PLC_1", ["groupPath"] = "", ["filePath"] = "C:/Sources/Pump.scl", ["allowedFilePath"] = @"C:\Sources\Pump.scl" };
         ExternalSourcePlanContract.ValidateRequest(args, JsonSerializer.SerializeToNode(forward));
         foreach (var path in new[] { "C:/Sources/../Pump.scl", "C:/Sources//Pump.scl", "C:/Sources/CON.scl", "//server/share/Pump.scl", "C:Pump.scl" })
         {
@@ -186,7 +194,10 @@ public sealed class FoundationCoverageRegressionTests
             Assert.Equal("filePath", error.ParamName);
         }
         Assert.Equal("allowedFilePath", Assert.Throws<AdapterPreconditionException>(() => Plan(Request("C:/Sources/Pump.scl", "C:/Other.scl"))).ParamName);
-        Assert.Equal("filePath", Assert.Throws<AdapterPreconditionException>(() => PlcExternalSourceWorkflowPolicy.InputHash(new MemoryStream(new byte[] { 239, 187, 191, 65 }))).ParamName);
+        Assert
+            .Equal("filePath", Assert
+                .Throws<AdapterPreconditionException>(() => PlcExternalSourceWorkflowPolicy.InputHash(new MemoryStream(new byte[] { 239, 187, 191, 65 })))
+                .ParamName);
         Assert.False(ExternalSourcePlanContract.SameSoftware("devices/Station/OtherPLC", "PLC_1"));
     }
 
@@ -208,6 +219,8 @@ public sealed class FoundationCoverageRegressionTests
         Assert.Same(tables[11], before); Assert.Same(before, after);
         Assert.Equal(folded ? beforeNames : 0, names); Assert.Equal(folded ? beforeFinds : 12, finds);
         Directory.CreateDirectory("bin-build/P6-64");
-        File.AppendAllText("bin-build/P6-64/symbol-measurements.jsonl", JsonSerializer.Serialize(new { folded, beforeMs, afterMs, beforeNames, afterNames = names, beforeFinds, afterFinds = finds }) + "\n");
+        File
+            .AppendAllText("bin-build/P6-64/symbol-measurements.jsonl", JsonSerializer
+                .Serialize(new { folded, beforeMs, afterMs, beforeNames, afterNames = names, beforeFinds, afterFinds = finds }) + "\n");
     }
 }

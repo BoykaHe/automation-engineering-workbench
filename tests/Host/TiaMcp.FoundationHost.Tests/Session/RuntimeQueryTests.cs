@@ -6,6 +6,8 @@ using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Adapters;
 using TiaMcp.PlcWorker;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class RuntimeQueryTests
 {
@@ -28,7 +30,7 @@ internal static class RuntimeQueryTests
         {Calls++;Operation=operation;if(failure!=null)throw failure;return Task.FromResult(payload?.DeepClone());}
         public void Dispose(){}
     }
-    internal static async Task Run(IMcpServer server,Action<bool,string> check)
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> check)
     {
         var query=new PlcProcessQuery {ReleaseKey="17",Processes=new[]{Row()}};
         check(PlcRuntimeQueryPolicy.Diagnose(query,123).Readiness=="unknown","Process found is not readiness permission");
@@ -41,7 +43,7 @@ internal static class RuntimeQueryTests
             var reader=new Reader(payload);
             var tool=FoundationTools.Create(reader).Single(t=>t.ProtocolTool.Name==name);
             var args=name=="GetPortalConnectionReadiness"?new Dictionary<string,JsonElement>{{"processId",JsonSerializer.SerializeToElement(123)}}:new();
-            var request=new RequestContext<CallToolRequestParams>(server){Params=new(){Name=name,Arguments=args}};
+            var request=new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new(){Name=name,Arguments=args});
             var response=await tool.InvokeAsync(request);
             var actual=JsonNode.Parse(response.Content.OfType<TextContentBlock>().Single().Text);
             check(response.IsError!=true && JsonNode.DeepEquals(payload,actual),"Runtime query preserves exact keys and nullable unknowns "+name);
@@ -52,22 +54,27 @@ internal static class RuntimeQueryTests
             {
                 var badTool=FoundationTools.Create(new Reader(bad)).Single(t=>t.ProtocolTool.Name==name);
                 try {await badTool.InvokeAsync(request);check(false,"Malformed runtime response accepted");}
-                catch(McpException e){check(e.ErrorCode==McpErrorCode.InternalError && !e.Message.Contains("secret"),"Runtime malformed fail-closed "+name);}
+                catch(McpProtocolException e){
+                    check(e.ErrorCode==McpErrorCode.InternalError && !e.Message.Contains("secret"),"Runtime malformed fail-closed "+name);}
             }
             args["unexpected"]=JsonSerializer.SerializeToElement(true);
             try {await tool.InvokeAsync(request);check(false,"Unknown argument accepted");}
-            catch(McpException e){check(e.ErrorCode==McpErrorCode.InvalidParams && reader.Calls==1,"Runtime exact closed args "+name);}
+            catch(McpProtocolException e){check(e.ErrorCode==McpErrorCode.InvalidParams && reader.Calls==1,"Runtime exact closed args "+name);}
             args.Remove("unexpected");
             if(name=="GetPortalConnectionReadiness") foreach(var badPid in new[]{0,-1})
             {
                 args["processId"]=JsonSerializer.SerializeToElement(badPid);
                 try {await tool.InvokeAsync(request);check(false,"Nonpositive PID accepted");}
-                catch(McpException e){check(e.ErrorCode==McpErrorCode.InvalidParams && reader.Calls==1,"PID rejected before worker");}
+                catch(McpProtocolException e){check(e.ErrorCode==McpErrorCode.InvalidParams && reader.Calls==1,"PID rejected before worker");}
             }
         }
-        var wrongPidTool=FoundationTools.Create(new Reader(Payload("ReadPortalConnectReadiness"))).Single(t=>t.ProtocolTool.Name=="GetPortalConnectionReadiness");
-        var wrongPidRequest=new RequestContext<CallToolRequestParams>(server){Params=new(){Name="GetPortalConnectionReadiness",Arguments=new Dictionary<string,JsonElement>{{"processId",JsonSerializer.SerializeToElement(456)}}}};
-        try{await wrongPidTool.InvokeAsync(wrongPidRequest);check(false,"Different requested PID accepted");}catch(McpException e){check(e.ErrorCode==McpErrorCode.InternalError,"Readiness response bound to exact requested PID");}
+        var wrongPidTool=FoundationTools.Create(new Reader(Payload("ReadPortalConnectReadiness")))
+            .Single(t=>t.ProtocolTool.Name=="GetPortalConnectionReadiness");
+        var wrongPidRequest=
+            new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new(){
+                Name="GetPortalConnectionReadiness",Arguments=new Dictionary<string,JsonElement>{{"processId",JsonSerializer.SerializeToElement(456)}}});
+        try{await wrongPidTool.InvokeAsync(wrongPidRequest);check(false,"Different requested PID accepted");}catch(McpProtocolException e){
+            check(e.ErrorCode==McpErrorCode.InternalError,"Readiness response bound to exact requested PID");}
         foreach(var bound in new[]{false,true})
         {
             var cached=new PlcRuntimeState {ReleaseKey="17",IsAttached=true,ProcessId=123,ProjectFile=bound?@"C:\Projects\Example.ap17":null,OwnsProject=bound};
@@ -76,31 +83,48 @@ internal static class RuntimeQueryTests
         }
         var absent=PlcRuntimeQueryPolicy.Diagnose(query,456);
         var absentNode=JsonNode.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(absent));
-        check(JsonNode.DeepEquals(absentNode,RuntimeQueryContract.Validate("GetPortalConnectionReadiness",absentNode,456)),"Absent explicit process has null metadata and not-found shape");
+        check(JsonNode.DeepEquals(absentNode,RuntimeQueryContract.Validate("GetPortalConnectionReadiness",absentNode,456)),
+                "Absent explicit process has null metadata and not-found shape");
         var bounded=Payload("ReadPortalProcessProjects"); var boundedRows=(JsonArray)bounded["Processes"]!;boundedRows.Clear();
         for(var i=1;i<=1024;i++){var item=JsonNode.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(Row()))!;item["ProcessId"]=i;boundedRows.Add(item);}
         check(RuntimeQueryContract.Validate("ListPortalProcessProjects",bounded)!=null,"1024 process bound allowed");
         var excess=boundedRows[0]!.DeepClone(); excess["ProcessId"]=1025;boundedRows.Add(excess);
-        try{RuntimeQueryContract.Validate("ListPortalProcessProjects",bounded);check(false,"1025 processes accepted");}catch(InvalidDataException){check(true,"1025 process bound rejected");}
+        try{RuntimeQueryContract.Validate("ListPortalProcessProjects",bounded);check(false,"1025 processes accepted");}catch(InvalidDataException){
+            check(true,"1025 process bound rejected");}
         var processes=Payload("ReadPortalProcessProjects");
         var row=(JsonObject)processes["Processes"]![0]!;
         foreach(var time in new[]{"2026-10-02T10:20:30.0000000","2026-10-02T10:20:30.0000000Z","2026-10-02T10:20:30.0000000+02:00"})
-        {row["SnapshotAcquisitionTime"]=time;check(RuntimeQueryContract.Validate("ListPortalProcessProjects",processes)["Processes"]![0]!["SnapshotAcquisitionTime"]!.GetValue<string>()==time,"Snapshot kind preserved without UTC fabrication");}
+        {
+            row["SnapshotAcquisitionTime"]=time;
+            check(RuntimeQueryContract.Validate("ListPortalProcessProjects",processes)["Processes"]![0]!["SnapshotAcquisitionTime"]!.GetValue<string>()==time,
+                    "Snapshot kind preserved without UTC fabrication");
+        }
         row["OsIdentityStatus"]="observed-not-bound"; row["OsStartTimeUtc"]="2026-10-02T09:20:30.0000000Z";
         check(RuntimeQueryContract.Validate("ListPortalProcessProjects",processes)!=null,"OS UTC independently represented");
         foreach(var badTime in new[]{"2026-10-02T09:20:30.0000000","2026-10-02T09:20:30.0000000+02:00","invalid"})
-        {row["OsStartTimeUtc"]=badTime;try {RuntimeQueryContract.Validate("ListPortalProcessProjects",processes);check(false,"Bad OS UTC accepted");}catch(InvalidDataException){check(true,"Bad OS UTC rejected");}}
+        {
+            row["OsStartTimeUtc"]=badTime;try {RuntimeQueryContract.Validate("ListPortalProcessProjects",processes);check(false,"Bad OS UTC accepted");
+            }catch(InvalidDataException){check(true,"Bad OS UTC rejected");}
+        }
         var duplicated=Payload("ReadPortalProcessProjects");
         ((JsonArray)duplicated["Processes"]!).Add(duplicated["Processes"]![0]!.DeepClone());
-        try{RuntimeQueryContract.Validate("ListPortalProcessProjects",duplicated);check(false,"Duplicate PID accepted");}catch(InvalidDataException){check(true,"Duplicate PID rejected");}
+        try{RuntimeQueryContract.Validate("ListPortalProcessProjects",duplicated);check(false,"Duplicate PID accepted");}catch(InvalidDataException){
+            check(true,"Duplicate PID rejected");}
         var unknown=Payload("ReadPortalProcessProjects"); unknown["Processes"]![0]!["OsStartTimeUtc"]="2026-10-02T09:20:30.0000000Z";
-        try{RuntimeQueryContract.Validate("ListPortalProcessProjects",unknown);check(false,"Unknown identity with fabricated timestamp accepted");}catch(InvalidDataException){check(true,"Unknown identity cannot carry timestamp");}
-        var readErrorTool=FoundationTools.Create(new Reader(null,new WorkerOperationException("Read failed",-32603,"read-failed"))).Single(t=>t.ProtocolTool.Name=="ListPortalProcessProjects");
-        var readErrorRequest=new RequestContext<CallToolRequestParams>(server){Params=new(){Name="ListPortalProcessProjects",Arguments=new Dictionary<string,JsonElement>()}};
-        try{await readErrorTool.InvokeAsync(readErrorRequest);check(false,"Read failure became success");}catch(McpException e){check(e.ErrorCode==McpErrorCode.InternalError,"Runtime worker read failures propagate");}
+        try{RuntimeQueryContract.Validate("ListPortalProcessProjects",unknown);check(false,"Unknown identity with fabricated timestamp accepted");
+        }catch(InvalidDataException){check(true,"Unknown identity cannot carry timestamp");}
+        var readErrorTool=FoundationTools.Create(new Reader(null,new WorkerOperationException("Read failed",-32603,"read-failed")))
+            .Single(t=>t.ProtocolTool.Name=="ListPortalProcessProjects");
+        var readErrorRequest=
+            new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new(){
+                Name="ListPortalProcessProjects",Arguments=new Dictionary<string,JsonElement>()});
+        try{await readErrorTool.InvokeAsync(readErrorRequest);check(false,"Read failure became success");}catch(McpProtocolException e){
+            check(e.ErrorCode==McpErrorCode.InternalError,"Runtime worker read failures propagate");}
         var readiness=Payload("ReadPortalConnectReadiness"); readiness["Readiness"]="ready";
-        try{RuntimeQueryContract.Validate("GetPortalConnectionReadiness",readiness);check(false,"Unproven ready accepted");}catch(InvalidDataException){check(true,"Unproven ready rejected");}
+        try{RuntimeQueryContract.Validate("GetPortalConnectionReadiness",readiness);check(false,"Unproven ready accepted");}catch(InvalidDataException){
+            check(true,"Unproven ready rejected");}
         var state=Payload("ReadState");state["IsAttached"]=true;
-        try{RuntimeQueryContract.Validate("GetSessionState",state);check(false,"Missing cached PID accepted");}catch(InvalidDataException){check(true,"Missing cached PID rejected");}
+        try{RuntimeQueryContract.Validate("GetSessionState",state);check(false,"Missing cached PID accepted");}catch(InvalidDataException){
+            check(true,"Missing cached PID rejected");}
     }
 }

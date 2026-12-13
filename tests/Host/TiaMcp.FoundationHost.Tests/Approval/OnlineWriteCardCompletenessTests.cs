@@ -7,6 +7,7 @@ using TiaMcp.Tests.Shared;
 using TiaMcp.Shared;
 using Xunit;
 using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using TiaMcp.McpSdk;
 
 // An approved online write lists every item on its card; a call the card cannot show completely is refused before any card.
 public sealed class OnlineWriteCardCompletenessTests
@@ -22,7 +23,7 @@ public sealed class OnlineWriteCardCompletenessTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
         using var cards = new CardRecorder();
-        var body = (await fixture.Call("WritePlcWebVars", Arguments(web.Host, password, 129, preview: false))).StructuredContent!;
+        var body = (await fixture.Call("WritePlcWebVars", Arguments(web.Host, password, 129, preview: false))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/writes", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal(PendingApproval.OnlineWriteItemsMessage, (string?)body["error"]?["message"]);
@@ -41,7 +42,7 @@ public sealed class OnlineWriteCardCompletenessTests
         using var cards = new CardRecorder();
         var args = Arguments(web.Host, "fixture-password", 1, preview: false);
         args["writes"]![0]!["value"] = new string('x', 4097);
-        var body = (await fixture.Call("WritePlcWebVars", args)).StructuredContent!;
+        var body = (await fixture.Call("WritePlcWebVars", args)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/writes", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal(PendingApproval.OnlineWriteLongValueMessage, (string?)body["error"]?["message"]);
@@ -77,7 +78,7 @@ public sealed class OnlineWriteCardCompletenessTests
         using var cards = new CardRecorder();
         var result = await fixture.Call("CallTool", new JsonObject { ["name"] = "WritePlcWebVars",
             ["arguments"] = Arguments(web.Host, "fixture-password", 129, preview: false) });
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/writes", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal(PendingApproval.OnlineWriteItemsMessage, (string?)body["error"]?["message"]);
@@ -94,7 +95,7 @@ public sealed class OnlineWriteCardCompletenessTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
         using var cards = new CardRecorder();
-        var body = (await fixture.Call("WritePlcWebVars", Arguments(web.Host, "fixture-password", 129, preview: true))).StructuredContent!;
+        var body = (await fixture.Call("WritePlcWebVars", Arguments(web.Host, "fixture-password", 129, preview: true))).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Empty(cards.Shown);
         Assert.DoesNotContain("PlcProgram.Write", web.Methods);
@@ -118,11 +119,10 @@ public sealed class OnlineWriteCardCompletenessTests
         var args = PlcSimReadinessTests.Arguments(name);
         args["values"] = new JsonArray(Enumerable.Range(0, count)
             .Select(index => (JsonNode)new JsonObject { ["name"] = Name(index), ["value"] = true }).ToArray());
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>())
-        {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) }
-        };
-        var body = (await tool.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
+        var body = (await tool.InvokeAsync(request)).Structured()!;
         Assert.Equal(0, simulator.Executions);
         if (count == 128)
         {

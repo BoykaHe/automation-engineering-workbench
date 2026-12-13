@@ -10,6 +10,7 @@ using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(GitProcessEnvironmentCollection.Name)]
 public sealed class OutputRootApprovalTests
@@ -87,7 +88,7 @@ public sealed class OutputRootApprovalTests
             string path = leading ? @" ..\..\Startup\evil.cmd" : Path.Combine(fixture.Root, "out.txt") + " ";
             string exportId = TiaMcp.FoundationHost.SessionExportStore.PutAndSlice("fixture", "fixture", "payload", 4).id;
             var result = await fixture.Call("SaveExportContent", new { outputPath = path, exportId });
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
             Assert.Equal(0, cards);
             Assert.False(File.Exists(Path.Combine(fixture.Root, "out.txt")));
         }
@@ -132,7 +133,7 @@ public sealed class OutputRootApprovalTests
             using var fixture = new VersionControlAdmissionTests.FileToolFixture(release, approvalWait: Wait);
             string path = Path.Combine(Path.GetPathRoot(fixture.Root)!, string.Join("\\", Enumerable.Repeat(new string('x', 100), 42)), "out.txt");
             var result = await fixture.Call("SaveExportContent", new { outputPath = path, exportId = "unused" });
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
             Assert.Equal(0, cards);
         }
         finally { Host.McpServer.ApprovalWaitOverrideForTests = previous; }
@@ -174,9 +175,9 @@ public sealed class OutputRootApprovalTests
             {
                 var result = await fixture.Call("ManagePlcGitRepository", new { action, repositoryPath = fixture.Root,
                     files = new[] { "Test.scl" }, message = "Fixture commit", dryRun = false });
-                Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
-                Assert.Equal("denied", (string?)result.StructuredContent?["error"]?["details"]?["reason"]);
-                Assert.DoesNotContain("skip confirmation", (string?)result.StructuredContent?["error"]?["message"]);
+                Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
+                Assert.Equal("denied", (string?)result.Structured()?["error"]?["details"]?["reason"]);
+                Assert.DoesNotContain("skip confirmation", (string?)result.Structured()?["error"]?["message"]);
             }
             Assert.Equal(2, cards.Count);
             Assert.All(cards, card => Assert.Equal(fixture.Root, card.Operations.Single().Target));
@@ -287,7 +288,7 @@ public sealed class OutputRootApprovalTests
             reason = null;
             if (tool == "BuildDeviceAmlDocument") Directory.CreateDirectory(parent);
             var granted = await fixture.Call(tool, args);
-            Assert.False(granted.IsError, granted.StructuredContent?.ToJsonString());
+            Assert.False(granted.IsError, granted.Structured()?.ToJsonString());
             Assert.NotEmpty(Directory.GetFiles(parent, "*", SearchOption.AllDirectories));
             Assert.Equal(2, cards.Count);
             disabled = true;
@@ -295,8 +296,8 @@ public sealed class OutputRootApprovalTests
             string other = Path.Combine(parent, "disabled");
             if (tool == "BuildDeviceAmlDocument") Directory.CreateDirectory(other);
             var result = await fixture.Call(tool, Arguments(tool, other));
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-            Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning =>
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
+            Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(), warning =>
                 (string?)warning?["code"] == "APPROVAL_DISABLED");
         }
         finally
@@ -315,23 +316,23 @@ public sealed class OutputRootApprovalTests
         using var worker = new PreviewWorker(release);
         using var fixture = new VersionControlAdmissionTests.FileToolFixture(release, worker: worker);
         var result = await fixture.Call("WritePlcSclSourceFile", Arguments("WritePlcSclSourceFile", fixture.Root));
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
         foreach (string target in new[] { Path.Combine(fixture.Root, "approval.settings"), Path.Combine(fixture.Root, ".git", "config") })
         {
             var refused = await fixture.Call("WritePlcSclSourceFile", new { outputPath = target, sclContent = "FUNCTION Test : Void\nEND_FUNCTION" });
-            Assert.Equal("PRECONDITION_FAILED", (string?)refused.StructuredContent?["error"]?["code"]);
-            Assert.Contains("Human-only", (string?)refused.StructuredContent?["error"]?["message"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)refused.Structured()?["error"]?["code"]);
+            Assert.Contains("Human-only", (string?)refused.Structured()?["error"]?["message"]);
             Assert.False(File.Exists(target));
         }
         var state = await fixture.Call("GetSessionState", new { });
-        Assert.False(state.IsError, state.StructuredContent?.ToJsonString());
-        Assert.Equal(DataLocations.Current.OutputRoot, (string?)state.StructuredContent?["data"]?["outputRoot"]);
+        Assert.False(state.IsError, state.Structured()?.ToJsonString());
+        Assert.Equal(DataLocations.Current.OutputRoot, (string?)state.Structured()?["data"]?["outputRoot"]);
         string outside = Path.Combine(Path.GetDirectoryName(DataLocations.Current.OutputRoot)!, "outroot-tests", Guid.NewGuid().ToString("N"));
         try
         {
             using var actor = ActorScope.EnterWorkbench("output-test");
             result = await fixture.Call("WritePlcSclSourceFile", Arguments("WritePlcSclSourceFile", outside));
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
         }
         finally { if (Directory.Exists(outside)) Directory.Delete(outside, true); }
     }
@@ -403,13 +404,13 @@ public sealed class OutputRootApprovalTests
         {
             var args = new JsonObject { ["softwarePath"] = "PLC", ["groupPath"] = "", ["exportPath"] = directory, ["dryRun"] = true };
             var preview = await fixture.Call("ExportPlcBlocks", args);
-            Assert.False(preview.IsError, preview.StructuredContent?.ToJsonString());
+            Assert.False(preview.IsError, preview.Structured()?.ToJsonString());
             Assert.Equal(0, cards);
             Assert.Equal(1, worker.Previews);
             args["dryRun"] = false;
             args["confirm"] = true;
             args["expectedProjectFile"] = worker.ProjectFile;
-            args["expectedInventoryHash"] = (string?)preview.StructuredContent?["data"]?["inventoryHash"];
+            args["expectedInventoryHash"] = (string?)preview.Structured()?["data"]?["inventoryHash"];
             Refused(await fixture.Call("ExportPlcBlocks", args), "denied");
             Assert.Equal(1, cards);
             Assert.Equal(2, worker.Previews);
@@ -424,11 +425,11 @@ public sealed class OutputRootApprovalTests
                 replacementTool: new FoundationV4Tool(batchTool, release, () => new ApprovalSettings(true, 1), Wait));
             var batch = await batchFixture.Call("PreviewToolBatch", new { expectedProject = "Fixture",
                 operations = new[] { new { name = "ExportPlcBlocks", arguments = new { exportPath = directory, dryRun = true } } } });
-            Assert.False(batch.IsError, batch.StructuredContent?.ToJsonString());
-            var applied = await batchFixture.Call("ApplyToolBatch", new { previewToken = (string?)batch.StructuredContent?["data"]?["token"] });
-            Assert.True(applied.IsError, applied.StructuredContent?.ToJsonString());
-            Assert.True((string?)applied.StructuredContent?["error"]?["code"] == "CONFIRMATION_REQUIRED",
-                applied.StructuredContent?.ToJsonString());
+            Assert.False(batch.IsError, batch.Structured()?.ToJsonString());
+            var applied = await batchFixture.Call("ApplyToolBatch", new { previewToken = (string?)batch.Structured()?["data"]?["token"] });
+            Assert.True(applied.IsError, applied.Structured()?.ToJsonString());
+            Assert.True((string?)applied.Structured()?["error"]?["code"] == "CONFIRMATION_REQUIRED",
+                applied.Structured()?.ToJsonString());
             Assert.Equal(2, cards);
             Assert.Equal(0, batchWrites);
             Assert.Equal(0, worker.Writes);
@@ -746,7 +747,7 @@ public sealed class OutputRootApprovalTests
 
     private static void Refused(CallToolResult result, string reason, bool rootHint = true)
     {
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True(result.IsError, body.ToJsonString());
         Assert.True((string?)body["error"]?["code"] == "CONFIRMATION_REQUIRED", body.ToJsonString());
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)body["error"]?["code"]);

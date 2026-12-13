@@ -6,6 +6,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class WriteStagesContractTests
 {
@@ -34,7 +35,7 @@ public sealed class WriteStagesContractTests
             var reply = new Host.ResponseMessage { Meta = evidence };
             var mapped = tool == "ManagePlcProtection" ? Host.SecurityToolContract.MapResult(tool, reply, false, true)
                 : Host.PlcToolContract.Map(tool, reply, true, true);
-            Assert.Equal(verified ? StageState.Done : StageState.NotDone, WriteStages.For(tool, mapped.StructuredContent!.AsObject())?.Readback);
+            Assert.Equal(verified ? StageState.Done : StageState.NotDone, WriteStages.For(tool, mapped.Structured()!.AsObject())?.Readback);
         }
     }
 
@@ -94,7 +95,7 @@ public sealed class WriteStagesContractTests
             var evidence = new JsonObject();
             TiaMcp.PlcWorker.ModelContextProtocol.PlcVerifiedImport.Execute(xml, "PLC/FC_A", directory.FullName, false, (string)preview["token"]!,
                 Export, _ => { }, () => { }, evidence, () => { evidence["compileState"] = "Success"; evidence["compileErrorCount"] = 0; });
-            var body = Host.PlcToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, true).StructuredContent!.AsObject();
+            var body = Host.PlcToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, true).Structured()!.AsObject();
             Assert.Equal("succeeded", (string?)body["meta"]!["outcome"]);
             var stages = WriteStages.For(name, body);
             Assert.NotNull(stages);
@@ -112,7 +113,7 @@ public sealed class WriteStagesContractTests
         using var scope = Host.HardwareContract.UseRelease("21");
         var response = new Host.ResponsePlcProgramImport { ImportedBlocks = ["FC_A"], Failed = [],
             Compile = new Host.ResponseCompile { State = "Error", ErrorCount = 1 }, Meta = new JsonObject { ["offlineBuildOk"] = true } };
-        var body = Host.OfflineContracts.Map(name, response, true, true).StructuredContent!.AsObject();
+        var body = Host.OfflineContracts.Map(name, response, true, true).Structured()!.AsObject();
         Assert.Equal("partial", (string?)body["meta"]!["outcome"]);
         var stages = WriteStages.For(name, body);
         Assert.NotNull(stages);
@@ -135,7 +136,7 @@ public sealed class WriteStagesContractTests
             Compile = new Host.ResponseCompile { State = state, ErrorCount = errors, WarningCount = warnings,
                 Messages = warnings > 0 ? ["Warning: block FC_A has unused temp"] : [] },
             Meta = new JsonObject { ["offlineBuildOk"] = true } };
-        var body = Host.OfflineContracts.Map(name, response, true, true).StructuredContent!.AsObject();
+        var body = Host.OfflineContracts.Map(name, response, true, true).Structured()!.AsObject();
         Assert.Equal(outcome, (string?)body["meta"]!["outcome"]);
         var stages = WriteStages.For(name, body);
         Assert.NotNull(stages);
@@ -149,7 +150,7 @@ public sealed class WriteStagesContractTests
         const string name = "BuildProjectScaffold";
         using var scope = Host.HardwareContract.UseRelease("21");
         var result = new { ok = false, steps = new[] { new { step = "createProject", status = "ok" }, new { step = "save", status = "failed" } } };
-        var body = Host.SessionToolContract.Map(name, result, true, true).StructuredContent!.AsObject();
+        var body = Host.SessionToolContract.Map(name, result, true, true).Structured()!.AsObject();
         Assert.Equal("unknown", (string?)body["meta"]!["outcome"]);
         var stages = WriteStages.For(name, body);
         Assert.NotNull(stages);
@@ -164,7 +165,7 @@ public sealed class WriteStagesContractTests
         using var scope = Host.HardwareContract.UseRelease("21");
         var evidence = new JsonObject { ["operationSuccess"] = committed, ["committed"] = committed,
             ["rollbackCompleted"] = !committed, ["commitRequested"] = committed };
-        var body = Host.SessionToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, false).StructuredContent!.AsObject();
+        var body = Host.SessionToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, false).Structured()!.AsObject();
         Assert.Equal(committed ? "succeeded" : "failed", (string?)body["meta"]!["outcome"]);
         Assert.Equal(committed ? StageState.Done : StageState.Failed, WriteStages.For(name, body)?.Write);
     }
@@ -178,7 +179,7 @@ public sealed class WriteStagesContractTests
         var items = new[] { new { verified = true, writeAttempted = true, writeOutcomeKnown = true },
             new { verified, writeAttempted = true, writeOutcomeKnown = true } };
         object response = read ? new { ok = true, data = new { message = "BrowseTags" } } : new { ok = verified, data = new { items } };
-        var body = Host.RuntimeToolContract.Map(name, response, read, true).StructuredContent!.AsObject();
+        var body = Host.RuntimeToolContract.Map(name, response, read, true).Structured()!.AsObject();
         Assert.Equal(verified ? "succeeded" : "partial", (string?)body["meta"]!["outcome"]);
         var stages = WriteStages.For(name, body);
         if (read) Assert.Null(stages);
@@ -205,7 +206,7 @@ public sealed class WriteStagesContractTests
         using var scope = Host.HardwareContract.UseRelease("21");
         const string name = "ManagePlcDataBlockSnapshot";
         var evidence = new JsonObject { ["action"] = action, ["operationSuccess"] = true, ["readbackVerified"] = false };
-        var body = Host.PlcToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, true).StructuredContent!.AsObject();
+        var body = Host.PlcToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, true).Structured()!.AsObject();
         Assert.Equal("succeeded", (string?)body["meta"]!["outcome"]);
         var stages = WriteStages.For(name, body);
         var conflicting = JsonSerializer.SerializeToElement(new { action = action == "createSnapshot" ? "exportSnapshot" : "createSnapshot" });
@@ -239,9 +240,9 @@ public sealed class WriteStagesContractTests
         if (action != null) args["action"] = action;
         var result = failed ? Host.PlcToolContract.Failure(name, new IOException("Fixture I/O failure."), action == "exportSnapshot", true)
             : Host.McpServer.V4Reject(name, new Error("Unavailable.", new UnsupportedCapabilityDetails("20", name, "21")));
-        var original = result.StructuredContent!.DeepClone();
+        var original = result.Structured()!.DeepClone();
         Assert.Null(original["data"]?["evidence"]?["action"]);
-        var stamped = Host.McpServer.WithWriteStages(result, declaration, JsonSerializer.SerializeToElement(args)).StructuredContent!;
+        var stamped = Host.McpServer.WithWriteStages(result, declaration, JsonSerializer.SerializeToElement(args)).Structured()!;
         Assert.True(JsonNode.DeepEquals(original["data"], stamped["data"]));
         Assert.True(JsonNode.DeepEquals(original["error"], stamped["error"]));
         var outcome = failed ? (action == "exportSnapshot" ? "unknown" : "read-failed") : "rejected-before-operation";
@@ -262,7 +263,7 @@ public sealed class WriteStagesContractTests
         using var scope = Host.HardwareContract.UseRelease("21");
         const string name = "SetPlcWatchTableModifyValue";
         var evidence = new JsonObject { ["success"] = verified, ["readbackVerified"] = verified, ["mayHaveChanged"] = true };
-        var body = Host.PlcToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, true).StructuredContent!.AsObject();
+        var body = Host.PlcToolContract.Map(name, new Host.ResponseMessage { Meta = evidence }, true, true).Structured()!.AsObject();
         Assert.Equal(verified ? "succeeded" : "unknown", (string?)body["meta"]!["outcome"]);
         Assert.Equal(verified ? StageState.Done : StageState.NotDone, WriteStages.For(name, body)?.Readback);
     }
@@ -273,7 +274,7 @@ public sealed class WriteStagesContractTests
         using var scope = Host.HardwareContract.UseRelease("21");
         const string name = "UploadStationFromPlc";
         var reply = new Host.ResponseMessage { Meta = new JsonObject { ["uploadedStation"] = "PLC", ["operationSuccess"] = true } };
-        var body = Host.RuntimeToolContract.Map(name, reply, false, true).StructuredContent!.AsObject();
+        var body = Host.RuntimeToolContract.Map(name, reply, false, true).Structured()!.AsObject();
         Assert.Equal("succeeded", (string?)body["meta"]!["outcome"]);
         Assert.Equal(StageState.Done, WriteStages.For(name, body)?.Readback);
     }
@@ -298,7 +299,7 @@ public sealed class WriteStagesContractTests
     {
         using var scope = Host.HardwareContract.UseRelease("21");
         if (verified.HasValue) evidence[flag] = verified.Value;
-        var body = map(new Host.ResponseMessage { Message = "Fixture", Meta = evidence }).StructuredContent!.AsObject();
+        var body = map(new Host.ResponseMessage { Message = "Fixture", Meta = evidence }).Structured()!.AsObject();
         Assert.Equal("succeeded", (string?)body["meta"]!["outcome"]);
         Assert.Equal(writes ? "completed" : "read-only", (string?)body["meta"]!["execution"]);
         var data = body["data"]!.AsObject();
@@ -354,7 +355,7 @@ public sealed class WriteStagesContractTests
         var reply = new Host.ResponseMessage { Message = step.Message, Meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject() };
         using var scope = Host.HardwareContract.UseRelease("21");
         var mapped = Host.HardwareToolContract.MapResult("ManageTransferArea", reply, false, true);
-        var body = WriteStages.Stamp(mapped.StructuredContent!.AsObject());
+        var body = WriteStages.Stamp(mapped.Structured()!.AsObject());
         var meta = body["meta"]!;
         var data = body["data"]!.AsObject();
         Assert.Equal("succeeded", (string?)meta["outcome"]);
@@ -448,7 +449,7 @@ public sealed class WriteStagesContractTests
             ["readback"] = matches ? 8 : 0, ["verified"] = matches };
         var evidence = new JsonObject { ["writeResults"] = new JsonArray(row), ["mayHaveChanged"] = true, ["operationSuccess"] = matches };
         using var scope = Host.HardwareContract.UseRelease("21");
-        var body = Host.UnifiedHmiContract.Map(tool, new Host.ResponseMessage { Meta = evidence }, true, true).StructuredContent!.AsObject();
+        var body = Host.UnifiedHmiContract.Map(tool, new Host.ResponseMessage { Meta = evidence }, true, true).Structured()!.AsObject();
         Assert.True(JsonNode.DeepEquals(evidence["writeResults"], body["data"]!["evidence"]!["writeResults"]));
         Assert.Equal(matches ? StageState.Done : StageState.NotDone, WriteStages.For(tool, body)?.Readback);
     }
@@ -492,7 +493,7 @@ public sealed class WriteStagesContractTests
         var evidence = new JsonObject { ["action"] = action, ["libraryName"] = "Library", ["dryRun"] = false,
             ["operationSuccess"] = true, ["mayHaveChanged"] = true };
         using var scope = Host.HardwareContract.UseRelease("21");
-        var body = Host.LibraryToolContract.Map(tool, new Host.ResponseMessage { Meta = evidence }, true).StructuredContent!.AsObject();
+        var body = Host.LibraryToolContract.Map(tool, new Host.ResponseMessage { Meta = evidence }, true).Structured()!.AsObject();
         Assert.Equal("succeeded", (string?)body["meta"]!["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]!["execution"]);
         Assert.Null(WriteStages.For(tool, body));

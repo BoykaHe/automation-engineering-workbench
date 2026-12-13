@@ -7,6 +7,7 @@ using TiaMcp.Adapters.Contracts;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class B6HostPortsTests
 {
@@ -18,12 +19,12 @@ public sealed class B6HostPortsTests
         using var session = pipeline.EnterSession();
         var tools = new Host.VersionControlTools(new Services.VersionControlPortService((_, _) => throw new Exception("Unexpected dispatch."), () => ""));
         string folder = Path.GetTempPath();
-        var missing = tools.CreateVersionControlWorkspaceV4("Engineering", Path.Combine(folder, Guid.NewGuid().ToString("N"))).StructuredContent!;
+        var missing = tools.CreateVersionControlWorkspaceV4("Engineering", Path.Combine(folder, Guid.NewGuid().ToString("N"))).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)missing["error"]?["code"]);
         Assert.Contains("Create it first or pass an existing folder.", (string?)missing["error"]?["message"]);
         Assert.Equal("not-started", (string?)missing["meta"]?["execution"]);
         Assert.Null(missing["data"]?["planHash"]);
-        var unbound = tools.CreateVersionControlWorkspaceV4("Engineering", folder).StructuredContent!;
+        var unbound = tools.CreateVersionControlWorkspaceV4("Engineering", folder).Structured()!;
         Assert.Equal("PROJECT_NOT_BOUND", (string?)unbound["error"]?["code"]);
         Assert.Null(unbound["data"]?["planHash"]);
         Assert.Equal(0, worker.Calls);
@@ -49,13 +50,13 @@ public sealed class B6HostPortsTests
             return new JsonObject { ["Meta"] = new JsonObject { ["success"] = !exists, ["v4Rejection"] = exists ? "ALREADY_EXISTS" : null } };
         }, () => project));
         var folder = Path.GetTempPath();
-        var duplicate = tools.CreateVersionControlWorkspaceV4("Taken", folder).StructuredContent!;
+        var duplicate = tools.CreateVersionControlWorkspaceV4("Taken", folder).Structured()!;
         Assert.Equal("ALREADY_EXISTS", (string?)duplicate["error"]?["code"]);
         Assert.Null(duplicate["data"]?["planHash"]);
-        var preview = tools.CreateVersionControlWorkspaceV4("Engineering", folder).StructuredContent!;
+        var preview = tools.CreateVersionControlWorkspaceV4("Engineering", folder).Structured()!;
         string hash = (string)preview["data"]!["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
-        var applied = tools.CreateVersionControlWorkspaceV4("Engineering", folder, false, hash, project).StructuredContent!;
+        var applied = tools.CreateVersionControlWorkspaceV4("Engineering", folder, false, hash, project).Structured()!;
         Assert.True((bool?)applied["ok"], applied.ToJsonString());
         Assert.Equal(new[] { true, true, false }, modes);
     }
@@ -121,20 +122,20 @@ public sealed class B6HostPortsTests
             : tools.ManageLibraryTypeVersionV4("Types/Motor", "1.0.0", action, targetSoftwarePath: "PLC", dryRun: preview,
                 expectedPlanHash: hash, expectedProjectFile: project);
         var result = Call(true);
-        Assert.True((bool?)result.StructuredContent!["ok"], result.StructuredContent.ToJsonString());
-        string hash = (string)result.StructuredContent["data"]!["planHash"]!;
+        Assert.True((bool?)result.Structured()!["ok"], result.Structured()!.ToJsonString());
+        string hash = (string)result.Structured()!["data"]!["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
-        Assert.Equal("Motor", (string?)result.StructuredContent["data"]!["evidence"]!["targets"]![0]);
+        Assert.Equal("Motor", (string?)result.Structured()!["data"]!["evidence"]!["targets"]![0]);
         foreach (var (expectedHash, project) in new[] {
             ("", "C:/Projects/original.ap21"), (hash, ""), (new string('0', 64), "C:/Projects/original.ap21"), (hash, "C:/Projects/other.ap21") })
         {
             var refused = Call(false, expectedHash, project);
-            Assert.False((bool?)refused.StructuredContent!["ok"]);
-            Assert.Equal("rejected-before-operation", (string?)refused.StructuredContent["meta"]!["outcome"]);
+            Assert.False((bool?)refused.Structured()!["ok"]);
+            Assert.Equal("rejected-before-operation", (string?)refused.Structured()!["meta"]!["outcome"]);
         }
         Assert.Equal(1, previews);
         Assert.Equal(0, executions);
-        Assert.True((bool?)Call(false, hash, "C:/Projects/original.ap21").StructuredContent!["ok"]);
+        Assert.True((bool?)Call(false, hash, "C:/Projects/original.ap21").Structured()!["ok"]);
         Assert.Equal(1, executions);
         Assert.Equal(0, worker.Calls);
     }
@@ -151,8 +152,8 @@ public sealed class B6HostPortsTests
         }, () => "fixture.ap21"));
         var result = action == "findInstances" ? tools.ManageLibraryTypeVersionV4("Motor", "1.0.0", action)
             : tools.ManageLibraryMasterCopyV4("Motor", action);
-        Assert.True((bool?)result.StructuredContent!["ok"]);
-        Assert.Null(result.StructuredContent["data"]?["planHash"]);
+        Assert.True((bool?)result.Structured()!["ok"]);
+        Assert.Null(result.Structured()!["data"]?["planHash"]);
         Assert.Equal(1, calls);
     }
 
@@ -209,9 +210,9 @@ public sealed class B6HostPortsTests
             ["writeOutcomeUnknown"] = rollback == "unknown", ["readbackComplete"] = false, ["failed"] = 1,
             ["createdNames"] = new JsonArray("Motor") } };
         var result = Host.LibraryToolContract.Map("ManageLibraryMasterCopy", response, writes: true);
-        Assert.False((bool?)result.StructuredContent!["ok"]);
-        Assert.Equal(outcome, (string?)result.StructuredContent["meta"]!["outcome"]);
-        Assert.Equal("Motor", (string?)result.StructuredContent["data"]!["evidence"]!["createdNames"]![0]);
+        Assert.False((bool?)result.Structured()!["ok"]);
+        Assert.Equal(outcome, (string?)result.Structured()!["meta"]!["outcome"]);
+        Assert.Equal("Motor", (string?)result.Structured()!["data"]!["evidence"]!["createdNames"]![0]);
     }
     public static IEnumerable<object[]> RegistrationCases =>
         from release in Releases
@@ -289,11 +290,11 @@ public sealed class B6HostPortsTests
                 var tools = new Host.ReflectionTools(service);
                 foreach (bool dryRun in new[] { true, false })
                 {
-                    var result = tools.InvokeServiceV4("Block", "missing", suffix, "GetAttribute", allowWrite: true, dryRun: dryRun).StructuredContent!;
+                    var result = tools.InvokeServiceV4("Block", "missing", suffix, "GetAttribute", allowWrite: true, dryRun: dryRun).Structured()!;
                     Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result["error"]?["code"]);
                     Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
                 }
-                var describe = tools.DescribeServiceV4("Block", "missing", suffix).StructuredContent!;
+                var describe = tools.DescribeServiceV4("Block", "missing", suffix).Structured()!;
                 Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)describe["error"]?["code"]);
                 Assert.Equal(0, identityReads);
                 Assert.Equal(0, calls);

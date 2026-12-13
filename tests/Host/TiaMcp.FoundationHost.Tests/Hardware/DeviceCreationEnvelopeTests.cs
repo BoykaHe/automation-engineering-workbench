@@ -7,6 +7,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.PlcWorker;
 using Xunit;
 using Engine = TiaMcp.FoundationHost;
+using TiaMcp.McpSdk;
 
 public sealed class DeviceCreationEnvelopeTests
 {
@@ -347,7 +348,7 @@ public sealed class DeviceCreationEnvelopeTests
             var input = viaBridge ? new JsonObject { ["name"] = name, ["arguments"] = args.DeepClone() } : args;
             var tool = pipeline.AllTools.Single(t => t.ProtocolTool.Name == entry);
             var result = await tool.InvokeAsync(SharedPipelineTests.Scope.Request(entry, input));
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text!)));
             return body;
         }

@@ -15,6 +15,8 @@ using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.ToolPipeline.Siemens
 {
@@ -22,7 +24,9 @@ namespace TiaMcp.ToolPipeline.Siemens
     {
         internal void EnsureBoundProjectUnchanged(string operation) { }
         internal JsonObject GetPortalProcessHealth() => new JsonObject { ["boundProcessId"] = 1, ["processAlive"] = true };
-        internal JsonObject GetBindingIdentity() => JsonNode.Parse("{\"identity\":{\"tiaMajorVersion\":21,\"processId\":1,\"processStartUtc\":\"2026-01-01T00:00:00Z\",\"projectPath\":\"fixture.ap21\",\"projectName\":\"Fixture\",\"generation\":1}}")!.AsObject();
+        internal JsonObject GetBindingIdentity() => JsonNode
+            .Parse("{\"identity\":{\"tiaMajorVersion\":21,\"processId\":1,\"processStartUtc\":\"2026-01-01T00:00:00Z\",\"projectPath\":\"fixture.ap21\",\"projectName\":\"Fixture\",\"generation\":1}}")!
+            .AsObject();
     }
 }
 
@@ -42,12 +46,14 @@ namespace TiaMcp.Offline.Tests
         public sealed class BatchProbes
         {
             internal static readonly List<string> Calls = new List<string>();
-            [McpServerTool(Name = "ReadFixture"), ToolClassification("L0", "Meta", "READ", batchRead: true), System.ComponentModel.Description("Read a fixture; arbitrary translated text.")]
+            [McpServerTool(Name = "ReadFixture"), ToolClassification("L0", "Meta", "READ", batchRead: true), System.ComponentModel
+                    .Description("Read a fixture; arbitrary translated text.")]
             public static CallToolResult Read(bool success = true) => success
                 ? McpServer.V4Result("ReadFixture", new JsonObject { ["summary"] = "fixture" })
                 : McpServer.V4Result("ReadFixture", new JsonObject { ["summary"] = "fixture" },
                     new Error("Fixture read failed.", new InternalErrorDetails(null)), Outcome.ReadFailed, Execution.ReadOnly, Completeness.None);
-            [McpServerTool(Name = "WriteFixture"), ToolClassification("L2", "Meta", "WRITE", batchWrite: true), System.ComponentModel.Description("Write a fixture; arbitrary translated text.")]
+            [McpServerTool(Name = "WriteFixture"), ToolClassification("L2", "Meta", "WRITE", batchWrite: true), System.ComponentModel
+                    .Description("Write a fixture; arbitrary translated text.")]
             public static CallToolResult Write(string target, bool dryRun = true, string verdict = "success")
             {
                 Calls.Add(target + ":" + dryRun);
@@ -65,7 +71,8 @@ namespace TiaMcp.Offline.Tests
         public InfrastructureContractsTests()
         {
             BatchProbes.Calls.Clear();
-            var catalog = new ToolCatalog(new[] { typeof(McpServer), typeof(ToolUsageTools), typeof(BatchProbes), typeof(ToolBridgeProbes), typeof(DcbVersionProbe) });
+            var catalog =
+                new ToolCatalog(new[] { typeof(McpServer), typeof(ToolUsageTools), typeof(BatchProbes), typeof(ToolBridgeProbes), typeof(DcbVersionProbe) });
             McpServer.ConfigureToolBridge(catalog, () => true, new HashSet<string> { "CallTool" });
             EngineServices.SetServiceProvider(new ServiceCollection().AddEngine(false, catalog)
                 .AddSingleton<TiaMcp.ToolPipeline.Siemens.Portal>().AddSingleton<SessionTools>().BuildServiceProvider());
@@ -85,7 +92,8 @@ namespace TiaMcp.Offline.Tests
         private static string? Code(CallToolResult result) => (string?)Body(result)["error"]?["code"];
         private static ToolCall Call(string name, string args = "{}") => new ToolCall(name, Args(args));
         private static RequestContext<CallToolRequestParams> Request(string name, string json)
-            => new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ToolCatalogServerProxy>())
-            { Params = new CallToolRequestParams { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+            =>
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
     }
 }

@@ -8,6 +8,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.Core.Protocol.Audit;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class ApprovalPrecheckTests
 {
@@ -46,8 +47,9 @@ public sealed class ApprovalPrecheckTests
         }
         public void Dispose() { }
     }
-    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) => new(DispatchProxy.Create<IMcpServer, ServerProxy>())
-    { Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
     private static JsonObject Arguments(string source) => source switch
     {
         "CreatePlcTag" => JsonNode.Parse("{\"plc\":\"PLC_1\",\"table\":\"T\",\"name\":\"Ready\",\"dataType\":\"Bool\",\"address\":\"%M0.0\"}")!.AsObject(),
@@ -70,7 +72,7 @@ public sealed class ApprovalPrecheckTests
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == source), worker), "19",
             () => new(false, 1), (pending, _, _) => throw new InvalidOperationException("Invalid input must never request approval."));
         Assert.False(string.IsNullOrWhiteSpace(family));
-        var body = (await tool.InvokeAsync(Request(tool.ProtocolTool.Name, new JsonObject { ["unexpectedAdmissionArgument"] = true }))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(tool.ProtocolTool.Name, new JsonObject { ["unexpectedAdmissionArgument"] = true }))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -88,7 +90,7 @@ public sealed class ApprovalPrecheckTests
         foreach(var a in definition.Arguments) args[a.Name]=a.Required ? a.Type=="array" ? new JsonArray("A") : a.Type=="integer" ? JsonValue.Create(1) : a
             .Type=="boolean" ? JsonValue.Create(false) : JsonValue.Create("fixture") : JsonSerializer.SerializeToNode(a.Default);
         args["dryRun"]=false;args["confirm"]=false;args["expectedProjectFile"]="C:/fixture.ap18";
-        var body=(await tool.InvokeAsync(Request(tool.ProtocolTool.Name,args))).StructuredContent!;
+        var body=(await tool.InvokeAsync(Request(tool.ProtocolTool.Name,args))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT",(string?)body["error"]?["code"]);Assert.Equal("/confirm",(string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started",(string?)body["meta"]?["execution"]);Assert.NotEqual("unknown", (string?)body["meta"]?["outcome"]);
         Assert.Equal(0,worker.Previews+worker.Writes+worker.Reads);
@@ -113,7 +115,7 @@ public sealed class ApprovalPrecheckTests
             var args = Arguments(source); args["dryRun"] = false; args["confirm"] = true;
             if (condition != "expectedProjectFile") args["expectedProjectFile"] = "C:/Test.ap19";
             var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             _ = TiaMcp.Core.Protocol.V4.V4Json.Deserialize<TiaMcp.Core.Protocol.V4.Envelope>(body.ToJsonString());
             Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
             Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -138,8 +140,8 @@ public sealed class ApprovalPrecheckTests
         var watch = Stopwatch.StartNew();
         var result = await tool.InvokeAsync(Request("CreatePlcTag", args)); watch.Stop();
         Assert.Equal(enabled ? 1 : 0, worker.Previews); Assert.Equal(1, worker.Writes); Assert.Equal(1, waits);
-        Assert.Equal(changed ? "rejected-before-operation" : "succeeded", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        if (!enabled) Assert.Single(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "APPROVAL_DISABLED");
+        Assert.Equal(changed ? "rejected-before-operation" : "succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
+        if (!enabled) Assert.Single(result.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "APPROVAL_DISABLED");
         Directory.CreateDirectory("bin-build/P6-60");
         File
             .AppendAllText("bin-build/P6-60/latency.txt",
@@ -158,8 +160,8 @@ public sealed class ApprovalPrecheckTests
             var args = Arguments("CreatePlcTag");
             args["dryRun"] = false; args["confirm"] = true; args["expectedProjectFile"] = "C:/Test.ap19";
             var result = await tool.InvokeAsync(Request("CreatePlcTag", args));
-            Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
             Assert.Equal(0, worker.Writes);
         }
         finally { File.Delete(unavailable); }
@@ -181,7 +183,7 @@ public sealed class ApprovalPrecheckTests
         {
             enabled = setting; var watch = Stopwatch.StartNew();
             var result = await tool.InvokeAsync(Request("CreatePlcTag", args)); watch.Stop();
-            Assert.True((bool?)result.StructuredContent?["ok"]);
+            Assert.True((bool?)result.Structured()?["ok"]);
             if (i >= 5) samples[setting].Add(watch.Elapsed.TotalMilliseconds);
         }
         File
@@ -200,7 +202,7 @@ public sealed class ApprovalPrecheckTests
                 return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
         var args = Arguments("CreatePlcTag"); args["dryRun"] = false; args["confirm"] = true; args["expectedProjectFile"] = "C:/Test.ap19";
         var result = await tool.InvokeAsync(Request("CreatePlcTag", args));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
         Assert.Equal(1, worker.Previews); Assert.Equal(1, worker.Writes); Assert.Equal(1, seconds);
         Assert.True(deadline >= worker.PreviewEnded.AddSeconds(seconds), $"deadline {deadline:O}; preview ended {worker.PreviewEnded:O}");
     }
@@ -212,7 +214,7 @@ public sealed class ApprovalPrecheckTests
             () => new(true, 1), (pending, _, _) => { waits++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
         var args = Arguments("CreatePlcTag"); args["dryRun"] = false; args["confirm"] = true; args["expectedProjectFile"] = "C:/Test.ap19";
         var result = await tool.InvokeAsync(Request("CreatePlcTag", args));
-        Assert.Equal("CANCELLED", (string?)result.StructuredContent?["error"]?["code"]); Assert.Equal(0, waits); Assert.Equal(0, worker.Writes);
+        Assert.Equal("CANCELLED", (string?)result.Structured()?["error"]?["code"]); Assert.Equal(0, waits); Assert.Equal(0, worker.Writes);
     }
     [Fact]
     public async Task Standalone_approval_recording_uses_the_explicit_worker_without_a_shared_host_scope()
@@ -252,8 +254,8 @@ public sealed class ApprovalPrecheckTests
         args["dryRun"] = false; args["confirm"] = true; args["expectedProjectFile"] = "C:/Test.ap19";
         Assert.Null(TiaMcp.FoundationHost.HostConfiguration.CurrentOrNull);
         var result = await tool.InvokeAsync(Request("CreatePlcTag", args));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, waits);
         Assert.Equal(0, worker.Writes);
         Assert.Empty(ApprovalStatusBoard.Snapshot(inner.ApprovalSessionKey)["pending"]!.AsArray());
@@ -268,7 +270,7 @@ public sealed class ApprovalPrecheckTests
                 waits++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
         var args = Arguments("CreatePlcTag"); args["dryRun"] = false; args["confirm"] = true; args["expectedProjectFile"] = "C:/Test.ap19";
         var first = await Tool("CreatePlcTag").InvokeAsync(Request("CreatePlcTag", args)); Assert
-            .Equal("OUTCOME_UNKNOWN", (string?)first.StructuredContent?["error"]?["code"]);
+            .Equal("OUTCOME_UNKNOWN", (string?)first.Structured()?["error"]?["code"]);
         Assert.Equal(1, worker.Writes);
         worker.Unknown = false; args["name"] = "Other";
         foreach (var source in new[] { "CreatePlcTag", "GetProjectInfo", "ConnectPortal" })
@@ -276,7 +278,7 @@ public sealed class ApprovalPrecheckTests
             var tool = Tool(source); var result = await tool
                 .InvokeAsync(Request(tool.ProtocolTool.Name, source == "CreatePlcTag" ? args : source == "ConnectPortal" ? new JsonObject { ["processId"] = 1 }
                         : new()));
-            Assert.NotEqual("SESSION_RESET_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
+            Assert.NotEqual("SESSION_RESET_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
         }
         Assert.Equal(2, waits); Assert.Equal(2, worker.Previews); Assert.Equal(2, worker.Writes); Assert.Equal(2, worker.Reads);
         Assert.Equal(1, worker.SettlementReads);

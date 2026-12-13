@@ -8,6 +8,7 @@ using Xunit;
 using Organisation = TiaMcp.ToolPipeline.Siemens.Services.PlcOrganisationPortService;
 using HostContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class SoftwareUnitDirectoryPreviewTests
 {
@@ -29,12 +30,12 @@ public sealed class SoftwareUnitDirectoryPreviewTests
         Assert.Equal(ChannelOutcome.RejectedBeforeNative, classification.Outcome);
         var worker = WorkerOperationException.FromChannelFailure(new ChannelFailureException(refusal.Message, classification.Code,
             classification.Outcome, WorkerJson.Evidence(refusal)));
-        var result = FoundationV4Result.Failure("21", "ImportPlcProgramFromDirectory", "test", true, true, null, worker).StructuredContent!;
+        var result = FoundationV4Result.Failure("21", "ImportPlcProgramFromDirectory", "test", true, true, null, worker).Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result["error"]?["code"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
         Assert.NotEqual("unknown", (string?)result["meta"]?["outcome"]);
         var unknown = new WorkerOperationException("unknown", -32603, "unknown", WorkerJson.Evidence(refusal));
-        var uncertain = FoundationV4Result.Failure("21", "ImportPlcProgramFromDirectory", "test", true, true, null, unknown).StructuredContent!;
+        var uncertain = FoundationV4Result.Failure("21", "ImportPlcProgramFromDirectory", "test", true, true, null, unknown).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)uncertain["error"]?["code"]);
         Assert.Equal("unknown", (string?)uncertain["meta"]?["outcome"]);
     }

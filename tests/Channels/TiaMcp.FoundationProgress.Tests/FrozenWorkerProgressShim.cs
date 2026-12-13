@@ -8,31 +8,32 @@ using System.Threading.Tasks;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.WorkerChannel;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
     // Native task continuations keep their existing thread ownership. Only queued
     // notification writes are pumped by the worker's owner while it waits.
-    internal sealed class WorkerProgressShim : IMcpServer, IDisposable
+    // MCP C# SDK 2.x: the server is an SDK server over this shim as its transport (it was an IMcpServer implementation on 0.3);
+    // the owner-thread queueing and draining below are unchanged.
+    internal sealed class WorkerProgressShim : ITransport, IDisposable
     {
         [ThreadStatic] private static WorkerProgressShim? current;
         private readonly WorkerProgressShim? previous;
         private readonly ChannelRequest request;
         private readonly bool enabled;
-        private readonly IServiceProvider services;
         private readonly ConcurrentQueue<JsonObject> notifications = new ConcurrentQueue<JsonObject>();
         private readonly AutoResetEvent changed = new AutoResetEvent(false);
         private int disposed;
+        private readonly System.Threading.Channels.Channel<JsonRpcMessage> incoming = System.Threading.Channels.Channel.CreateUnbounded<JsonRpcMessage>();
+        private readonly SdkMcpServer server;
         internal WorkerProgressShim(ChannelRequest request, bool enabled, IServiceProvider services)
-        { this.request = request; this.enabled = enabled; this.services = services; previous = current; current = this; }
+        {
+            this.request = request; this.enabled = enabled; previous = current; current = this;
+            server = SdkMcpServer.Create(this, new McpServerOptions(), serviceProvider: services);
+        }
         public string? SessionId => null;
-        public ClientCapabilities? ClientCapabilities => null;
-        public Implementation? ClientInfo => null;
-        public McpServerOptions ServerOptions { get; } = new McpServerOptions();
-        public IServiceProvider Services => services;
-        public LoggingLevel? LoggingLevel => null;
-        public Task RunAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<JsonRpcResponse> SendRequestAsync(JsonRpcRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public System.Threading.Channels.ChannelReader<JsonRpcMessage> MessageReader => incoming.Reader;
         public Task SendMessageAsync(JsonRpcMessage message, CancellationToken cancellationToken = default)
         {
             if (enabled && Volatile.Read(ref disposed) == 0 && message is JsonRpcNotification notification && notification.Method == "notifications/progress")
@@ -43,17 +44,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             return Task.CompletedTask;
         }
-        public IAsyncDisposable RegisterNotificationHandler(string method, Func<JsonRpcNotification, CancellationToken, ValueTask> handler) => throw new NotSupportedException();
-        public ValueTask DisposeAsync() { Dispose(); return default; }
+        public ValueTask DisposeAsync() { incoming.Writer.TryComplete(); return default; }
         internal void Bind(MethodInfo method, object?[] values)
         {
-            var context = new RequestContext<CallToolRequestParams>(this) {
-                Params = JsonSerializer.Deserialize<CallToolRequestParams>(enabled ? "{\"name\":\"worker\",\"_meta\":{\"progressToken\":\"worker\"}}" : "{\"name\":\"worker\"}")
-            };
+            var context =
+                new RequestContext<CallToolRequestParams>(server, new JsonRpcRequest { Method = "tools/call" }, JsonSerializer
+                    .Deserialize<CallToolRequestParams>(enabled ? "{\"name\":\"worker\",\"_meta\":{\"progressToken\":\"worker\"}}" : "{\"name\":\"worker\"}")!);
             var parameters = method.GetParameters();
             for (int i = 0; i < parameters.Length; i++)
             {
-                if (parameters[i].ParameterType == typeof(IMcpServer)) values[i] = this;
+                if (parameters[i].ParameterType == typeof(SdkMcpServer)) values[i] = server;
                 if (parameters[i].ParameterType == typeof(RequestContext<CallToolRequestParams>)) values[i] = context;
             }
         }

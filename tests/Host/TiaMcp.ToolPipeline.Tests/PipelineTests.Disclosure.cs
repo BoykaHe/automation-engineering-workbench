@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using TiaMcp.Core.Protocol.Audit;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed partial class PipelineTests
 {
@@ -25,6 +26,6 @@ public sealed partial class PipelineTests
         Assert.NotEmpty(log.Read());
         Assert.All(log.Read(), row => Assert.Equal("foundation", row.Host));
         Assert.DoesNotContain("SaveProject", fixture.Worker.Calls);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 }

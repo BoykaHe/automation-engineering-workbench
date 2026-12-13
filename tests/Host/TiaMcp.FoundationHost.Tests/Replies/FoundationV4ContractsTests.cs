@@ -9,6 +9,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class FoundationV4ContractsTests
 {
@@ -219,12 +220,12 @@ public sealed class FoundationV4ContractsTests
         TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "content/reference/tool-catalog/v3-v4-renames.json")))!.AsObject()
         .Where(pair => pair.Key != pair.Value!.GetValue<string>()).Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
     private static RequestContext<CallToolRequestParams> Request(string name, string json = "{}") =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
     private static JsonObject Body(CallToolResult result)
     {
         var text = ((TextContentBlock)result.Content.Single()).Text;
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), result.StructuredContent));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), result.Structured()));
         var envelope = V4Json.Deserialize<Envelope>(text);
         Assert.Equal(!envelope.Ok, result.IsError);
         return JsonNode.Parse(text)!.AsObject();

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using TiaMcp.McpSdk;
 
 internal static class HardwareContractsTests
 {
@@ -36,7 +37,7 @@ internal static class HardwareContractsTests
             if (pair.Key != pair.Value) check(!group.Any(m => m.GetCustomAttribute<McpServerToolAttribute>()!.Name == pair.Key),
                 "P6-12 removes the alias: " + pair.Key);
         }
-        JsonObject Body(object result) => ((CallToolResult)result).StructuredContent!.AsObject();
+        JsonObject Body(object result) => ((CallToolResult)result).Structured()!.AsObject();
         var mapper = server.GetType("TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract", true)!.GetMethod("Map", All)!;
         var responseType = server.GetType("TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage", true)!;
         JsonObject Map(string name, string meta, bool write = false, bool current = false)

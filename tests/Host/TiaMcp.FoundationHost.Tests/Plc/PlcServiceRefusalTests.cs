@@ -4,6 +4,7 @@ using TiaMcp.Adapters.Contracts;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class PlcServiceRefusalTests
 {
@@ -28,7 +29,7 @@ public sealed class PlcServiceRefusalTests
         }, () => "fixture.ap21");
         var body = (tool == "GeneratePlcLoadableFile"
             ? new Host.NativeExchangeTools(port).GeneratePlcLoadableFileV4("PLC_1", new[] { "FC_A" }, "blocks", "Plc", "output.bin", preview)
-            : new Host.OnlineDataTools(port).ReadPlcBlockFingerprintsV4("PLC_1", "192.0.2.1", dryRun: preview)).StructuredContent!;
+            : new Host.OnlineDataTools(port).ReadPlcBlockFingerprintsV4("PLC_1", "192.0.2.1", dryRun: preview)).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]!["code"]);
         Assert.Equal("service-not-provided", (string?)body["error"]!["details"]!["condition"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]!["outcome"]);
@@ -50,7 +51,7 @@ public sealed class PlcServiceRefusalTests
         {
             invoked = true;
             return new Host.ResponseMessage();
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.False(invoked);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]!["code"]);
         Assert.Equal("output-parent-missing", (string?)body["error"]!["details"]!["condition"]);
@@ -72,7 +73,7 @@ public sealed class PlcServiceRefusalTests
         step.Meta["nativeMessage"] = "The type or version of the library element \"PID_Compact.2.3\" does not exist or is not a valid technology object.";
         Assert.True(PlcTechnologyRefusal.Record(step, "PID_Compact", "2.3"));
         JsonNode HostResult() => Host.EngineeringToolContract.Run("ManageTechnologyObject", true, () =>
-            new Host.ResponseMessage { Message = step.Message, Meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject() }).StructuredContent!;
+            new Host.ResponseMessage { Message = step.Message, Meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject() }).Structured()!;
         var body = HostResult();
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]!["code"]);
         Assert.Equal("technology-type-version-unavailable", (string?)body["error"]!["details"]!["condition"]);
@@ -98,7 +99,7 @@ public sealed class PlcServiceRefusalTests
         var meta = new Dictionary<string, object?> { ["mayHaveChanged"] = false, ["parameter"] = StepFailureStatus.Parameter(error) };
         StepFailureStatus.RecordTarget(error, meta);
         var body = Host.PlcExchangeContract.Map("GeneratePlcLoadableFile", new Host.ResponseMessage {
-            Meta = JsonSerializer.SerializeToNode(meta)!.AsObject() }, !preview, true).StructuredContent!;
+            Meta = JsonSerializer.SerializeToNode(meta)!.AsObject() }, !preview, true).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]!["code"]);
         Assert.Equal("output-parent-missing", (string?)body["error"]!["details"]!["condition"]);
         Assert.Equal("filePath", (string?)body["error"]!["details"]!["parameter"]);

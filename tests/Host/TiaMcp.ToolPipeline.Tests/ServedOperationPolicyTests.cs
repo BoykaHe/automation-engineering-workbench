@@ -13,6 +13,7 @@ using Xunit;
 using TiaMcp.Logic;
 using TiaMcp.Logic.Siemens;
 using TiaMcp.ToolPipeline.Siemens;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -98,7 +99,7 @@ public sealed class ServedOperationPolicyTests
                 {
                     var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.GenerationTools(release, () => store);
                     var result = tools.ValidateStandardPackage(Text("packageId"), Text("version"), BindPath("sourcePath"));
-                    Assert.True((bool?)result.StructuredContent!["data"]?["valid"], result.StructuredContent.ToJsonString());
+                    Assert.True((bool?)result.Structured()!["data"]?["valid"], result.Structured()!.ToJsonString());
                 }
                 else
                 {

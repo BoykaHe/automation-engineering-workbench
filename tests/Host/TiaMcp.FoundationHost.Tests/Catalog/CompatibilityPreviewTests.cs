@@ -6,6 +6,7 @@ using TiaMcp.FoundationHost;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class CompatibilityPreviewTests
 {
@@ -30,8 +31,8 @@ public sealed class CompatibilityPreviewTests
         }, () => true, () => project);
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service)
             .MoveBlockToGroupV4("PLC", "Motor", "Target");
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        var projection = TiaMcp.Logic.Generation.StepReviewRules.Project(result.StructuredContent!["data"]!.AsObject());
+        Assert.True((bool?)result.Structured()?["ok"]);
+        var projection = TiaMcp.Logic.Generation.StepReviewRules.Project(result.Structured()!["data"]!.AsObject());
         Assert.Equal(hash, (string?)projection["planHash"]);
         Assert.Equal(project, (string?)projection["projectFile"]);
     }
@@ -46,21 +47,21 @@ public sealed class CompatibilityPreviewTests
         using var session = pipeline.EnterSession();
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareDevicesTools(null!);
         var preview = tools.CreateDeviceFromRequest("article", "version", "Device");
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        Assert.False(preview.StructuredContent!["data"]!["plannedChanges"]!.AsObject().ContainsKey("family"));
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        Assert.False(preview.Structured()!["data"]!["plannedChanges"]!.AsObject().ContainsKey("family"));
         var explicitDefault = tools.CreateDeviceV4("article", "version", "Device", family: "S7-1500");
-        Assert.Equal("S7-1500", (string?)explicitDefault.StructuredContent!["data"]!["plannedChanges"]!["family"]);
-        Assert.Equal((string?)preview.StructuredContent["data"]!["planHash"], (string?)explicitDefault.StructuredContent["data"]!["planHash"]);
+        Assert.Equal("S7-1500", (string?)explicitDefault.Structured()!["data"]!["plannedChanges"]!["family"]);
+        Assert.Equal((string?)preview.Structured()!["data"]!["planHash"], (string?)explicitDefault.Structured()!["data"]!["planHash"]);
         var panel = tools.CreateDeviceV4("6AV2 124-0GC01-0AX0", "16.0.0.0", "MCP_RC_HMI2", family: "HMI");
-        Assert.Equal("HMI", (string?)panel.StructuredContent!["data"]!["plannedChanges"]!["family"]);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        Assert.Equal("HMI", (string?)panel.Structured()!["data"]!["plannedChanges"]!["family"]);
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
         var stale = tools.CreateDeviceV4("different", "version", "Device", dryRun: false, confirm: true,
             expectedPlanHash: hash, expectedProjectFile: "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent?["error"]?["code"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()?["error"]?["code"]);
         var wrong = tools.CreateDeviceV4("article", "version", "Device", dryRun: false, confirm: true,
             expectedPlanHash: hash, expectedProjectFile: "C:/Projects/other.ap21");
-        Assert.Equal("IDENTITY_MISMATCH", (string?)wrong.StructuredContent?["error"]?["code"]);
+        Assert.Equal("IDENTITY_MISMATCH", (string?)wrong.Structured()?["error"]?["code"]);
     }
 
     [Theory]
@@ -79,9 +80,9 @@ public sealed class CompatibilityPreviewTests
         CallToolResult Execute() { calls++; return Host.V4Result("CreateDevice", new JsonObject(), completed: true); }
         var args = new JsonObject { ["name"] = "Device" };
         var preview = Host.RunWritePreview("CreateDevice", true, args, Execute);
-        var hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        var hash = (string)preview.Structured()!["data"]!["planHash"]!;
         var result = Host.RunWritePreview("CreateDevice", false, args, Execute, hash, project);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(0, calls);
     }
 
@@ -98,12 +99,12 @@ public sealed class CompatibilityPreviewTests
         var args = new JsonObject { ["name"] = "Device", ["version"] = "V1" };
         var reordered = new JsonObject { ["version"] = "V1", ["name"] = "Device" };
         var preview = Host.RunWritePreview("CreateDevice", true, args, Execute);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
-        Assert.Equal(hash, (string?)Host.RunWritePreview("CreateDevice", true, reordered, Execute).StructuredContent?["data"]?["planHash"]);
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
+        Assert.Equal(hash, (string?)Host.RunWritePreview("CreateDevice", true, reordered, Execute).Structured()?["data"]?["planHash"]);
         Assert.True(Host.RunWritePreview("CreateDevice", false, args, Execute, "", "C:/Projects/original.ap21").IsError);
         Assert.Equal(0, calls);
         Assert.True((bool?)Host.RunWritePreview("CreateDevice", false, args, Execute, hash, "c:/projects/ORIGINAL.ap21")
-            .StructuredContent?["ok"]);
+            .Structured()?["ok"]);
         Assert.Equal(1, calls);
     }
 

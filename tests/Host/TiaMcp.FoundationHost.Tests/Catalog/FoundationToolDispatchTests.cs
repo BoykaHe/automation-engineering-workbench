@@ -5,12 +5,14 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class FoundationToolDispatchTests
 {
     private static async Task<bool> Rejected(McpServerTool tool,RequestContext<CallToolRequestParams> request)
-    { try { return (await tool.InvokeAsync(request)).IsError==true; } catch(McpException ex) { return ex.ErrorCode==McpErrorCode.InvalidParams; } }
-    internal static async Task Run(IMcpServer server,Action<bool,string> Check)
+    { try { return (await tool.InvokeAsync(request)).IsError==true; } catch(McpProtocolException ex) { return ex.ErrorCode==McpErrorCode.InvalidParams; } }
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> Check)
     {
         var fake=new FakeWorker();
         var tools=FoundationTools.Create(fake);
@@ -20,20 +22,32 @@ internal static class FoundationToolDispatchTests
             var def=FoundationTools.Definitions.Single(d=>d.Name==tool.ProtocolTool.Name);
             Check(!tool.ProtocolTool.InputSchema.GetProperty("additionalProperties").GetBoolean(),"Closed schema");
             Check(tool.ProtocolTool.Description!.Contains("native unverified"),"No unsupported acceptance claim");
-            var args=def.Arguments.Where(a=>a.Required).ToDictionary(a=>a.Name,a=>a.Type=="integer" ? JsonSerializer.SerializeToElement(123) : JsonSerializer.SerializeToElement("exact/path"));
+            var args=def.Arguments.Where(a=>a.Required)
+                .ToDictionary(a=>a.Name,a=>a.Type=="integer" ? JsonSerializer.SerializeToElement(123) : JsonSerializer.SerializeToElement("exact/path"));
             if(def.Name=="ImportPlcBlocksDocuments") args["fileNamesWithoutExtension"]=JsonSerializer.SerializeToElement(new[]{"Demo"});
-            if(def.Name=="CreateHardwareDevice") { args["preferredMlfb"]=JsonSerializer.SerializeToElement("6ES7513-1AM03-0AB0");args["preferredVersion"]=JsonSerializer.SerializeToElement("V3.0");args["deviceName"]=JsonSerializer.SerializeToElement("PLC_2"); }
-            if(def.Name=="DeletePlcExternalSource") { args["groupPath"]=JsonSerializer.SerializeToElement("");args["externalSourceName"]=JsonSerializer.SerializeToElement("Pump.scl"); }
-            if(def.Name=="PlanPlcExternalSourceImport") { args["groupPath"]=JsonSerializer.SerializeToElement(""); args["filePath"]=args["allowedFilePath"]=JsonSerializer.SerializeToElement(@"C:\Sources\Pump.scl"); }
-            if(def.Name=="ImportPlcExternalSource") { args["groupPath"]=JsonSerializer.SerializeToElement(""); args["filePath"]=JsonSerializer.SerializeToElement(@"C:\Sources\Pump.scl"); }
+            if(def.Name=="CreateHardwareDevice") {
+                args["preferredMlfb"]=JsonSerializer.SerializeToElement("6ES7513-1AM03-0AB0");args["preferredVersion"]=JsonSerializer
+                    .SerializeToElement("V3.0");args["deviceName"]=JsonSerializer.SerializeToElement("PLC_2");
+            }
+            if(def.Name=="DeletePlcExternalSource") {
+                args["groupPath"]=JsonSerializer.SerializeToElement("");args["externalSourceName"]=JsonSerializer.SerializeToElement("Pump.scl"); }
+            if(def.Name=="PlanPlcExternalSourceImport") {
+                args["groupPath"]=JsonSerializer.SerializeToElement(""); args["filePath"]=args["allowedFilePath"]=JsonSerializer
+                    .SerializeToElement(@"C:\Sources\Pump.scl");
+            }
+            if(def.Name=="ImportPlcExternalSource") {
+                args["groupPath"]=JsonSerializer.SerializeToElement(""); args["filePath"]=JsonSerializer.SerializeToElement(@"C:\Sources\Pump.scl"); }
             if(def.Name=="GenerateBlocksFromExternalSource") args["externalSourceName"]=JsonSerializer.SerializeToElement("Pump.scl");
-            var request=new RequestContext<CallToolRequestParams>(server) { Params=new CallToolRequestParams { Name=def.Name,Arguments=args } };
+            var request=
+                new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams { Name=def.Name,Arguments=args
+                });
             using var cts=new CancellationTokenSource();
             var before=fake.Calls;
             var result=await tool.InvokeAsync(request,cts.Token);
             Check(result.IsError!=true && fake.Calls==before+1 && fake.Operation==def.Operation,"Single real facade dispatch");
             Check(fake.Token==cts.Token,"Cancellation forwarded");
-            foreach(var arg in def.Arguments.Where(a=>!a.Required)) Check(fake.Arguments![arg.Name]!.ToJsonString()==JsonSerializer.Serialize(arg.Default),"Safe defaults inserted");
+            foreach(var arg in def.Arguments.Where(a=>!a.Required))
+                Check(fake.Arguments![arg.Name]!.ToJsonString()==JsonSerializer.Serialize(arg.Default),"Safe defaults inserted");
             if(def.Arguments.Any(a=>a.Name=="dryRun"))
             {
                 Check(fake.Arguments!["confirm"]!.GetValue<bool>()==false,"Execution confirmation defaults false");

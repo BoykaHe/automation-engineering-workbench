@@ -13,6 +13,7 @@ using Xunit;
 using Boundary = TiaMcp.FoundationHost.CanonicalParameterTool;
 using Context = TiaMcp.FoundationHost.HostConfiguration;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class EnforcedParameterPresetTests
@@ -119,7 +120,7 @@ public sealed class EnforcedParameterPresetTests
         Assert.Equal(".csv", Path.GetExtension(path));
         var capture = new Capture("ConvertEngineeringTable", Schema("ConvertEngineeringTable"));
         var result = await Boundary.InvokeWithDefaults(capture, Request(capture, input), CancellationToken.None);
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
         Assert.Equal(path, (string?)capture.Last!["exportFile"]);
         Assert.Equal(1, capture.Calls);
         Assert.Equal(0, fixture.Worker.Calls);
@@ -138,11 +139,11 @@ public sealed class EnforcedParameterPresetTests
         arguments["targetSoftwarePath"] = "PLC_1";
         arguments["dryRun"] = true;
         var result = await tool.InvokeAsync(Request(tool, arguments));
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
         Assert.Equal("PLC_1", (string?)capture.Last!["targetSoftwarePath"]);
         arguments.Remove("targetSoftwarePath");
         var omitted = await tool.InvokeAsync(Request(tool, arguments));
-        Assert.False(omitted.IsError, omitted.StructuredContent?.ToJsonString());
+        Assert.False(omitted.IsError, omitted.Structured()?.ToJsonString());
         Assert.Equal("PLC_1", (string?)capture.Last!["targetSoftwarePath"]);
         Assert.Equal(2, capture.Calls);
     }
@@ -162,7 +163,7 @@ public sealed class EnforcedParameterPresetTests
         arguments.Remove("targetSoftwarePath");
         arguments["dryRun"] = true;
         var omitted = await tool.InvokeAsync(Request(tool, arguments));
-        Assert.False(omitted.IsError, omitted.StructuredContent?.ToJsonString());
+        Assert.False(omitted.IsError, omitted.Structured()?.ToJsonString());
         Assert.Equal("PLC_1", (string?)capture.Last!["targetSoftwarePath"]);
         Assert.Equal(1, capture.Calls);
     }
@@ -180,22 +181,22 @@ public sealed class EnforcedParameterPresetTests
         var result = await tool.InvokeAsync(Request(tool, new JsonObject { ["objectKind"] = kind, ["objectPath"] = "PLC_2",
             ["methodName"] = "Mutate", ["serviceTypeSuffix"] = "Service", ["dryRun"] = false }));
         Assert.True(result.IsError);
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Contains("--preset-plc-software (PLC_1)", (string?)result.StructuredContent["error"]!["message"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Contains("--preset-plc-software (PLC_1)", (string?)result.Structured()!["error"]!["message"]);
         Assert.Equal(0, capture.Calls);
         Assert.Null(ParameterPresets.Refusal(name, new JsonObject { ["objectKind"] = kind }, Array.Empty<string>(), ParameterPresets.Empty));
         using var fixture = new Fixture("21", new Dictionary<string, string> { ["softwarePath"] = "PLC_1" });
         using var session = fixture.Pipeline.EnterSession();
         var bridged = Host.CallTool(name, Arguments(new JsonObject { ["objectKind"] = kind, ["objectPath"] = "PLC_2" }));
         Assert.True(bridged.IsError);
-        Assert.Equal("PRECONDITION_FAILED", (string?)bridged.StructuredContent!["error"]!["code"]);
-        Assert.Contains("--preset-plc-software (PLC_1)", (string?)bridged.StructuredContent["error"]!["message"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)bridged.Structured()!["error"]!["code"]);
+        Assert.Contains("--preset-plc-software (PLC_1)", (string?)bridged.Structured()!["error"]!["message"]);
         var bridge = fixture.Pipeline.AllTools.Single(tool => tool.ProtocolTool.Name == "CallTool");
         var outer = await bridge.InvokeAsync(Request(bridge, new JsonObject { ["name"] = name,
             ["arguments"] = new JsonObject { ["objectKind"] = kind, ["objectPath"] = "PLC_2" } }));
         Assert.True(outer.IsError);
-        Assert.Equal("PRECONDITION_FAILED", (string?)outer.StructuredContent!["error"]!["code"]);
-        Assert.Contains("--preset-plc-software (PLC_1)", (string?)outer.StructuredContent["error"]!["message"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)outer.Structured()!["error"]!["code"]);
+        Assert.Contains("--preset-plc-software (PLC_1)", (string?)outer.Structured()!["error"]!["message"]);
         foreach (string wrapper in new[] { "PreviewToolCall", "PreviewToolBatch", "RunReadOnlyToolBatch" })
         {
             var input = new JsonObject { ["name"] = name, ["arguments"] = new JsonObject { ["objectKind"] = kind, ["objectPath"] = "PLC_2" } };
@@ -203,8 +204,8 @@ public sealed class EnforcedParameterPresetTests
             var toolWrapper = fixture.Pipeline.AllTools.Single(tool => tool.ProtocolTool.Name == wrapper);
             var refusal = await toolWrapper.InvokeAsync(Request(toolWrapper, arguments));
             Assert.True(refusal.IsError);
-            Assert.Equal("PRECONDITION_FAILED", (string?)refusal.StructuredContent!["error"]!["code"]);
-            Assert.Contains("--preset-plc-software (PLC_1)", (string?)refusal.StructuredContent["error"]!["message"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)refusal.Structured()!["error"]!["code"]);
+            Assert.Contains("--preset-plc-software (PLC_1)", (string?)refusal.Structured()!["error"]!["message"]);
         }
         Assert.Equal(0, fixture.Worker.Calls);
     }
@@ -219,7 +220,7 @@ public sealed class EnforcedParameterPresetTests
             ["softwarePath"] = "PLC_1" };
         if (name == "InvokeService") arguments["serviceTypeSuffix"] = "Service";
         var result = await tool.InvokeAsync(Request(tool, arguments));
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
         Assert.Equal(1, capture.Calls);
         Assert.Equal("PLC_1", (string?)capture.Last!["softwarePath"]);
     }
@@ -306,7 +307,7 @@ public sealed class EnforcedParameterPresetTests
     {
         using var fixture = new ProjectFixture(release);
         var closed = await fixture.Call("CloseProject", new JsonObject());
-        Assert.False(closed.IsError, closed.StructuredContent?.ToJsonString());
+        Assert.False(closed.IsError, closed.Structured()?.ToJsonString());
         Assert.Null(fixture.Worker.Project);
         if (release == "14sp1") Assert.False(fixture.HasTool("RetrieveProjectArchive"));
         else ProjectRefused(await fixture.Call("RetrieveProjectArchive", new JsonObject {
@@ -349,13 +350,13 @@ public sealed class EnforcedParameterPresetTests
         {
             var opened = await fixture.Call("OpenProject", new JsonObject { ["path"] = reference, ["openMode"] = "secondary",
                 ["dryRun"] = preview, ["confirm"] = !preview, ["expectedProjectFile"] = reference }, bridge);
-            Assert.False(opened.IsError, opened.StructuredContent?.ToJsonString());
+            Assert.False(opened.IsError, opened.Structured()?.ToJsonString());
             Assert.Equal(fixture.Project, fixture.Worker.Project);
             Assert.Equal(reference, (string?)fixture.Worker.Last!["expectedProjectFile"]);
             Assert.Equal("secondary", (string?)fixture.Worker.Last!["openMode"]);
             var closed = await fixture.Call("CloseProject", new JsonObject { ["secondaryProjectFile"] = reference,
                 ["dryRun"] = preview, ["confirm"] = !preview, ["expectedProjectFile"] = reference }, bridge);
-            Assert.False(closed.IsError, closed.StructuredContent?.ToJsonString());
+            Assert.False(closed.IsError, closed.Structured()?.ToJsonString());
             Assert.Equal(fixture.Project, fixture.Worker.Project);
             Assert.Equal(reference, (string?)fixture.Worker.Last!["expectedProjectFile"]);
         }
@@ -401,9 +402,9 @@ public sealed class EnforcedParameterPresetTests
 
     private static void ProjectRefused(CallToolResult result)
     {
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Contains("--preset-project-file", (string?)result.StructuredContent["error"]!["message"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Contains("--preset-project-file", (string?)result.Structured()!["error"]!["message"]);
     }
     private static readonly IReadOnlyDictionary<string, string> Presets = new Dictionary<string, string> {
         ["softwarePath"] = "PLC_1", ["expectedProjectFile"] = "C:/Projects/Fixture.ap21" };
@@ -483,7 +484,7 @@ public sealed class EnforcedParameterPresetTests
         var execute = await tool.InvokeAsync(Request(tool, new JsonObject { ["dryRun"] = false, ["confirm"] = true }));
         Assert.Equal("PLC_1", (string?)capture.Last!["softwarePath"]);
         Assert.Equal(Presets["expectedProjectFile"], (string?)capture.Last["expectedProjectFile"]);
-        Assert.Equal((string?)preview.StructuredContent!["data"]!["planHash"], (string?)execute.StructuredContent!["data"]!["planHash"]);
+        Assert.Equal((string?)preview.Structured()!["data"]!["planHash"], (string?)execute.Structured()!["data"]!["planHash"]);
         Assert.Equal((string?)previewArguments["expectedProjectFile"], (string?)capture.Last["expectedProjectFile"]);
     }
 
@@ -501,10 +502,10 @@ public sealed class EnforcedParameterPresetTests
         Refused(batch, "/operations/0/arguments/softwarePath");
         Assert.Equal(0, fixture.Capture!.Calls);
         var result = Host.CallTool("ListPlcBlocks", Arguments(new JsonObject()));
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
         Assert.Equal("PLC_1", (string?)fixture.Capture.Last!["softwarePath"]);
         var directResult = await direct.InvokeAsync(Request(direct, new JsonObject()));
-        Assert.False(directResult.IsError, directResult.StructuredContent?.ToJsonString());
+        Assert.False(directResult.IsError, directResult.Structured()?.ToJsonString());
         Assert.Equal(2, fixture.Capture.Calls);
         Assert.Equal(0, fixture.Worker.Calls);
     }
@@ -516,20 +517,20 @@ public sealed class EnforcedParameterPresetTests
         using var session = fixture.Pipeline.EnterSession();
         var usage = new TiaMcp.ToolPipeline.ModelContextProtocol.ToolUsageTools();
         var result = usage.GetToolUsage(toolName: "CompilePlcSoftware");
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        var arguments = result.StructuredContent!["data"]!["example"]!["request"]!["params"]!["arguments"]!.AsObject();
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        var arguments = result.Structured()!["data"]!["example"]!["request"]!["params"]!["arguments"]!.AsObject();
         Assert.False(arguments.ContainsKey("softwarePath"));
         Assert.False(arguments.ContainsKey("expectedProjectFile"));
         var sequence = usage.GetToolUsage(exampleId: "sequence/connect-project", exampleKind: "sequence");
-        Assert.False(sequence.IsError, sequence.StructuredContent?.ToJsonString());
-        var row = sequence.StructuredContent!["data"]!["examples"]!.AsArray().Single()!;
+        Assert.False(sequence.IsError, sequence.Structured()?.ToJsonString());
+        var row = sequence.Structured()!["data"]!["examples"]!.AsArray().Single()!;
         Assert.True((bool?)row["available"], row.ToJsonString());
         var attach = row["steps"]!.AsArray().Single(step => (string?)step!["tool"] == "AttachOpenProject")!;
         Assert.False(attach["arguments"]!.AsObject().ContainsKey("expectedProjectFile"));
         var legacyUsage = fixture.Shared.Single(tool => tool.ProtocolTool.Name == "GetToolUsage");
         var legacyResult = await legacyUsage.InvokeAsync(Request(legacyUsage, new JsonObject { ["toolName"] = "CompilePlcSoftware" }));
         Assert.False(legacyResult.IsError);
-        Assert.False(legacyResult.StructuredContent!["data"]!["example"]!["request"]!["params"]!["arguments"]!.AsObject().ContainsKey("softwarePath"));
+        Assert.False(legacyResult.Structured()!["data"]!["example"]!["request"]!["params"]!["arguments"]!.AsObject().ContainsKey("softwarePath"));
     }
 
     [Fact]
@@ -553,8 +554,8 @@ public sealed class EnforcedParameterPresetTests
         using var session = fixture.Pipeline.EnterSession();
         var usage = new TiaMcp.ToolPipeline.ModelContextProtocol.ToolUsageTools();
         var result = usage.GetToolUsage(exampleId: "sequence/bulk-plc-objects", exampleKind: "sequence");
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        var row = result.StructuredContent!["data"]!["examples"]!.AsArray().Single()!;
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        var row = result.Structured()!["data"]!["examples"]!.AsArray().Single()!;
         Assert.True((bool?)row["available"], row.ToJsonString());
         var batch = row["steps"]!.AsArray().Single(step => (string?)step!["tool"] == "PreviewToolBatch")!;
         var operations = batch["arguments"]!["operations"]!.AsArray();
@@ -592,7 +593,7 @@ public sealed class EnforcedParameterPresetTests
         var request = Request(admission, new JsonObject { ["dryRun"] = true });
         var original = request.Params;
         var result = await Boundary.InvokeWithDefaults(admission, request, CancellationToken.None);
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
         Assert.Equal("PLC_1", (string?)capture.Last!["softwarePath"]);
         Assert.Equal(Presets["expectedProjectFile"], (string?)capture.Last["expectedProjectFile"]);
         Assert.Same(original, request.Params);
@@ -615,16 +616,16 @@ public sealed class EnforcedParameterPresetTests
             using var session = pipeline.EnterSession();
             var state = pipeline.AllTools.Single(tool => tool.ProtocolTool.Name == "GetSessionState");
             var live = await state.InvokeAsync(Request(state, new JsonObject()));
-            Assert.True((bool?)live.StructuredContent!["ok"], live.StructuredContent.ToJsonString());
-            Assert.Equal(Presets["expectedProjectFile"], (string?)live.StructuredContent["data"]!["presets"]!["expectedProjectFile"]);
-            Assert.Equal("PLC_1", (string?)live.StructuredContent["data"]!["presets"]!["softwarePath"]);
+            Assert.True((bool?)live.Structured()!["ok"], live.Structured()!.ToJsonString());
+            Assert.Equal(Presets["expectedProjectFile"], (string?)live.Structured()!["data"]!["presets"]!["expectedProjectFile"]);
+            Assert.Equal("PLC_1", (string?)live.Structured()!["data"]!["presets"]!["softwarePath"]);
             int calls = worker.Calls;
             SharedSessionState.For(worker).Unsettled.Record("preset-unknown", "CompilePlcSoftware", null, DateTimeOffset.UtcNow);
             var cached = await state.InvokeAsync(Request(state, new JsonObject()));
-            Assert.True((bool?)cached.StructuredContent!["ok"], cached.StructuredContent.ToJsonString());
-            Assert.True(JsonNode.DeepEquals(live.StructuredContent["data"]!["presets"], cached.StructuredContent["data"]!["presets"]));
+            Assert.True((bool?)cached.Structured()!["ok"], cached.Structured()!.ToJsonString());
+            Assert.True(JsonNode.DeepEquals(live.Structured()!["data"]!["presets"], cached.Structured()!["data"]!["presets"]));
             Assert.Equal(calls, worker.Calls);
-            Assert.True(JsonNode.DeepEquals(cached.StructuredContent, JsonNode.Parse(((TextContentBlock)cached.Content.Single()).Text)));
+            Assert.True(JsonNode.DeepEquals(cached.Structured(), JsonNode.Parse(((TextContentBlock)cached.Content.Single()).Text)));
         }
         finally { Context.ReleaseKey = previousRelease; Host.SetProfileOverride(previousProfile); }
     }
@@ -632,10 +633,10 @@ public sealed class EnforcedParameterPresetTests
     private static void Refused(CallToolResult result, string pointer)
     {
         Assert.True(result.IsError);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Equal(pointer, (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
-        Assert.Contains("differs from the server preset", (string?)result.StructuredContent["error"]!["message"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent["meta"]!["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Equal(pointer, (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Contains("differs from the server preset", (string?)result.Structured()!["error"]!["message"]);
+        Assert.Equal("not-started", (string?)result.Structured()!["meta"]!["execution"]);
     }
 
     private static JsonElement CompileSchema() => Schema("CompilePlcSoftware");
@@ -645,11 +646,12 @@ public sealed class EnforcedParameterPresetTests
     private static ToolArguments Arguments(JsonObject arguments) => new(JsonSerializer.SerializeToElement(arguments));
     private static string Root([CallerFilePath] string file = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, "../../../.."));
     private static RequestContext<CallToolRequestParams> Request(McpServerTool tool, JsonObject arguments) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = tool.ProtocolTool.Name,
-            Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = tool.ProtocolTool.Name,
+            Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() });
 
     private sealed class Capture(string name, JsonElement schema) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = name, InputSchema = schema };
         internal JsonObject? Last;
         internal int Calls;
@@ -663,7 +665,7 @@ public sealed class EnforcedParameterPresetTests
             var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(data, null,
                 new Meta(DateTimeOffset.UtcNow, "21", name, "preset-test", Outcome.Succeeded, Execution.ReadOnly,
                     BehaviorPolicy.NotApplicable, Completeness.Complete, null, Array.Empty<Warning>()))))!;
-            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = body,
+            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } });
         }
     }
@@ -690,6 +692,7 @@ public sealed class EnforcedParameterPresetTests
 
     private sealed class ProjectCapture(string name, JsonElement schema, string release, ProjectWorker worker) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = name, InputSchema = schema };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {
@@ -699,7 +702,7 @@ public sealed class EnforcedParameterPresetTests
             var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(new { value = true }, null,
                 new Meta(DateTimeOffset.UtcNow, release, name, "preset-project", Outcome.Succeeded, Execution.Completed,
                     BehaviorPolicy.NotApplicable, Completeness.Complete, null, Array.Empty<Warning>()))))!;
-            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = body,
+            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } });
         }
     }

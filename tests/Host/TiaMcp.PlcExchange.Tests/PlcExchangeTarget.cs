@@ -6,6 +6,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace PlcExchangeTests;
 

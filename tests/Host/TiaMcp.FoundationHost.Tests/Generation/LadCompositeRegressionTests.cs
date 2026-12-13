@@ -13,6 +13,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Construction;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class LadCompositeRegressionTests
 {
@@ -154,9 +155,10 @@ public sealed class LadCompositeRegressionTests
         using var worker = new FakeWorker();
         var tool = LegacyHostToolRegistry.Create(worker, "21", false).Single(t => t.ProtocolTool.Name == "BuildPlcLadFcBlock");
         var args = new JsonObject { ["ladFcBlock"] = block, ["outputReleaseKey"] = "21" };
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = tool.ProtocolTool.Name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } });
-        var reply = result.StructuredContent!;
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = tool.ProtocolTool.Name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() }));
+        var reply = result.Structured()!;
         Assert.True(result.IsError, reply.ToJsonString());
         Assert.Equal("PRECONDITION_FAILED", (string?)reply["error"]?["code"]);
         Assert.Equal("edge-contact-unverified", (string?)reply["error"]?["details"]?["condition"]);
@@ -166,7 +168,7 @@ public sealed class LadCompositeRegressionTests
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", engineWorker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
         var engine = new TiaMcp.ToolPipeline.ModelContextProtocol.XmlBuilderTools();
-        var full = engine.ComposePlcLadFcBlockXmlV4(input.Value!).StructuredContent!;
+        var full = engine.ComposePlcLadFcBlockXmlV4(input.Value!).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)full["error"]?["code"]);
         Assert.Equal("edge-contact-unverified", (string?)full["error"]?["details"]?["condition"]);
         Assert.Null(full["data"]?["xml"]);
@@ -193,10 +195,10 @@ public sealed class LadCompositeRegressionTests
         using var worker = new FakeWorker();
         var roster = LegacyHostToolRegistry.Create(worker, "21", false);
         var guide = roster.Single(tool => tool.ProtocolTool.Name == "GetToolUsage");
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
-        var result = await guide.InvokeAsync(new RequestContext<CallToolRequestParams>(server) { Params = new() { Name = "GetToolUsage",
+        var server = SdkRequests.NewDetached();
+        var result = await guide.InvokeAsync(new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() { Name = "GetToolUsage",
             Arguments = new Dictionary<string, JsonElement> { ["toolName"] = JsonSerializer.SerializeToElement("BuildPlcLadFcBlock"),
-                ["operation"] = JsonSerializer.SerializeToElement(operation) } } });
+                ["operation"] = JsonSerializer.SerializeToElement(operation) } }));
         var body = JsonNode.Parse(Assert.IsType<TextContentBlock>(result.Content.Single()).Text)!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Contains(body["data"]!["operations"]!.AsArray(), row => (string?)row!["operation"] == operation);
@@ -204,10 +206,11 @@ public sealed class LadCompositeRegressionTests
         Assert.False(arguments.ContainsKey(""));
         Assert.False(arguments.ContainsKey("operation"));
         var tool = roster.Single(tool => tool.ProtocolTool.Name == "BuildPlcLadFcBlock");
-        var built = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(server) { Params = new() { Name = tool.ProtocolTool.Name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } });
-        Assert.True((bool?)built.StructuredContent!["ok"], built.StructuredContent.ToJsonString());
-        var networks = XDocument.Parse((string)built.StructuredContent["data"]!["xml"]!).Descendants(Ns + "FlgNet").ToArray();
+        var built = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() { Name = tool.ProtocolTool.Name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }));
+        Assert.True((bool?)built.Structured()!["ok"], built.Structured()!.ToJsonString());
+        var networks = XDocument.Parse((string)built.Structured()!["data"]!["xml"]!).Descendants(Ns + "FlgNet").ToArray();
         Assert.All(networks, network => Assert.Empty(V21SchemaIssues(network)));
         if (operation == "rung")
         {

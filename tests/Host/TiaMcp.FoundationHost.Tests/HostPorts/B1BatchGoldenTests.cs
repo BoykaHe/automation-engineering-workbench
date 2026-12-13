@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Xunit;
+using TiaMcp.McpSdk;
 
 // Ported from ResponseGoldenTests.CaptureBatch: legacy verdicts never cross the
 // tool boundary; the host aggregate retains the complete V4 child and its verdict.
@@ -41,7 +42,7 @@ public sealed class B1BatchGoldenTests
         var rows = new JsonArray(row);
         string retained = rows.ToJsonString();
         var result = (CallToolResult)Invoke("BatchResult", "RunReadOnlyToolBatch", rows, false)!;
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(((TextContentBlock)Assert.Single(result.Content)).Text), body));
         Assert.Equal(4, (int)body["schemaVersion"]!);
         Assert.Equal(succeeded, (bool)body["ok"]!);

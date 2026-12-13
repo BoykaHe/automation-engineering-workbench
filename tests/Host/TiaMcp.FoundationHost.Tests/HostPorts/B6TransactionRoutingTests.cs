@@ -10,6 +10,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Engine = TiaMcp.FoundationHost;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class B6TransactionRoutingTests
 {
@@ -45,8 +46,10 @@ public sealed class B6TransactionRoutingTests
             var invoker = new Engine.WorkerToolInvoker(catalog, worker, lifetime, tools);
             using var context = Engine.HostConfiguration.Enter(new Engine.HostSessionContext(worker) { Catalog = catalog, Invoker = invoker });
             using var release = Host.HardwareContract.UseRelease("21");
-            using var progress = Host.McpServer.UseProgressRequest(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = "RunToolTransaction", Arguments = new Dictionary<string, JsonElement>() } }, CancellationToken.None);
+            using var progress = Host.McpServer
+                .UseProgressRequest(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = "RunToolTransaction", Arguments = new Dictionary<string, JsonElement>() }),
+                    CancellationToken.None);
             using var lane = await TiaMcp.ToolPipeline.Dispatch.ToolDispatchLanes.Acquire("RunToolTransaction", CancellationToken.None);
             TiaMcp.ToolPipeline.Dispatch.ToolDispatchLanes.Activate(lane);
             var service = new Services
@@ -60,7 +63,7 @@ public sealed class B6TransactionRoutingTests
                 Assert.Contains(calls[i].Item1, Host.TransactionExecution.SupportedTools);
                 var result = invoker.Invoke(calls[i].Item1, new ToolArguments(JsonSerializer.Deserialize<JsonElement>(calls[i].Item2)), false).Result;
                 Assert
-                    .True((bool)result.StructuredContent!["ok"]!, result.StructuredContent.ToJsonString() + " Operations: " + string
+                    .True((bool)result.Structured()!["ok"]!, result.Structured()!.ToJsonString() + " Operations: " + string
                         .Join(",", worker.Operations));
                 return true;
             }, meta));
@@ -108,12 +111,12 @@ public sealed class B6TransactionRoutingTests
             Meta = new JsonObject { ["mayHaveChanged"] = true, ["writeOutcomeUnknown"] = true,
                 ["connectionUnavailable"] = mode == "childDisconnected", ["nativeMessage"] = "Group edit interrupted" }
         }, true, false);
-        child.StructuredContent!["meta"]!["requestId"] = requestId;
+        child.EditStructured(body => body["meta"]!["requestId"] = requestId);
         worker.Unsettled.Record(requestId, name, "group-digest", DateTimeOffset.UtcNow);
         worker.LateResults.RecordUnknown(requestId, name, "group-digest", child);
         var transaction = new Transaction(mode);
         var meta = new JsonObject {
-            ["results"] = new JsonArray(new JsonObject { ["name"] = name, ["ok"] = false, ["result"] = child.StructuredContent.DeepClone() })
+            ["results"] = new JsonArray(new JsonObject { ["name"] = name, ["ok"] = false, ["result"] = child.Structured()!.DeepClone() })
         };
         // The commit cases model a native commit attempt whose final acknowledgement was lost.
         bool Run() => Host.TransactionExecution.Run(1, () => transaction, _ => mode.StartsWith("commit", StringComparison.Ordinal), meta);
@@ -121,7 +124,7 @@ public sealed class B6TransactionRoutingTests
         else Assert.False(Run());
         meta["success"] = false;
         if (mode == "portalLost") meta["portalLost"] = true;
-        var body = Host.SessionToolContract.Map("RunToolTransaction", new Host.ResponseMessage { Meta = meta }, true, false).StructuredContent!;
+        var body = Host.SessionToolContract.Map("RunToolTransaction", new Host.ResponseMessage { Meta = meta }, true, false).Structured()!;
         Assert.Equal(mode is "commitThrows" or "commitUnconfirmed", (bool?)meta["commitRequested"]);
         Assert.Equal(mode is "rollback" or "portalLost" or "childDisconnected", (bool?)meta["rollbackCompleted"]);
         var result = body["data"]!["items"]![0]!["result"]!;
@@ -134,7 +137,7 @@ public sealed class B6TransactionRoutingTests
             Assert.Empty(worker.Unsettled.Snapshot());
             Assert.Equal("not-applied", worker.Unsettled.Settlement(requestId)?.Outcome);
             var recovered = worker.LateResults.Read("21", requestId, worker.Unsettled);
-            Assert.Equal("not-applied", (string?)recovered?.StructuredContent?["data"]?["settlement"]?["outcome"]);
+            Assert.Equal("not-applied", (string?)recovered?.Structured()?["data"]?["settlement"]?["outcome"]);
         }
         else
         {

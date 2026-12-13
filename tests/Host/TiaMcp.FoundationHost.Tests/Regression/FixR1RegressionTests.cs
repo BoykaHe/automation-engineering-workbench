@@ -14,6 +14,7 @@ using TiaMcp.WorkerChannel;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Foundation = TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class FixR1RegressionTests
@@ -21,11 +22,13 @@ public sealed class FixR1RegressionTests
     [Fact]
     public void Unclassified_contract_failures_still_use_the_worker_classification_and_retain_data()
     {
-        var legacy = new CallToolResult { IsError = true, StructuredContent = new JsonObject { ["data"] = new JsonObject { ["retained"] = "fixture" } } };
+        var legacy = new CallToolResult {
+            IsError = true, StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["data"] = new JsonObject { ["retained"] = "fixture" } })
+        };
         var mapped = FoundationV4Result.WorkerFailure(legacy, "21", "CreateDevice", "unclassified", true,
             new WorkerOperationException("Worker refused before operation", -32603, "rejected-before-operation"));
-        Assert.Equal("rejected-before-operation", (string?)mapped.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("fixture", (string?)mapped.StructuredContent?["data"]?["retained"]);
+        Assert.Equal("rejected-before-operation", (string?)mapped.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("fixture", (string?)mapped.Structured()?["data"]?["retained"]);
         Assert.False(FoundationV4Result.Classified(new JsonArray()));
     }
 
@@ -58,16 +61,16 @@ public sealed class FixR1RegressionTests
         var unknown = FoundationV4Result.Failure("21", "CreateHardwareDevice", "ensure", true, true, create,
             new WorkerOperationException("Create outcome is unknown.", -32603, "unknown"));
         var result = FoundationV4Result.WorkerFailure(unknown, "21", "CreateHardwareDevice", "ensure", true, dispatch.LastFailure, dispatch.MayHaveChanged);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent!["error"]?["code"]);
-        Assert.Equal("unknown", (string?)result.StructuredContent!["meta"]?["execution"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()!["error"]?["code"]);
+        Assert.Equal("unknown", (string?)result.Structured()!["meta"]?["execution"]);
         Assert.Same(unknown, FoundationV4Result.WorkerFailure(unknown, "21", "CreateHardwareDevice", "ensure", true, missing, priorMutation: true));
         var finalRead = Assert.Throws<WorkerOperationException>(() => dispatch.Call("ReadSoftwareInfo", args));
         Assert.True((bool)finalRead.Data["foundationStepKnownNoMutation"]!);
         Assert.False((bool)finalRead.Data["foundationKnownNoMutation"]!);
         finalRead.Data["workerPortalLost"] = "TIA process exited";
         var lost = FoundationV4Result.WorkerFailure(unknown, "21", "CreateHardwareDevice", "ensure", true, dispatch.LastFailure, dispatch.MayHaveChanged);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)lost.StructuredContent!["error"]?["code"]);
-        Assert.True((bool?)lost.StructuredContent!["data"]?["earlierMutationMayHaveChanged"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)lost.Structured()!["error"]?["code"]);
+        Assert.True((bool?)lost.Structured()!["data"]?["earlierMutationMayHaveChanged"]);
     }
 
     [Theory]
@@ -93,23 +96,24 @@ public sealed class FixR1RegressionTests
         {
             var method = typeof(Host.PlcReadModifyTools).GetMethod("SeedProjectFromReferenceV4")!;
             var tool = new FoundationTool(worker, "21", method, "SeedProjectFromReference");
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-                Params = new() { Name = "SeedProjectFromReference", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-                    JsonSerializer.Serialize(new { plcSoftwarePath = "PLC", hmiSoftwarePath = "HMI", referenceDir = root })) } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "SeedProjectFromReference", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                    JsonSerializer.Serialize(new { plcSoftwarePath = "PLC", hmiSoftwarePath = "HMI", referenceDir = root })) });
             var preview = await tool.InvokeAsync(request);
             request.Params = new CallToolRequestParams { Name = "SeedProjectFromReference",
                 Arguments = new Dictionary<string, JsonElement>(request.Params!.Arguments!) {
                     ["dryRun"] = JsonSerializer.SerializeToElement(false),
-                    ["expectedPlanHash"] = JsonSerializer.SerializeToElement((string)preview.StructuredContent!["data"]!["planHash"]!),
+                    ["expectedPlanHash"] = JsonSerializer.SerializeToElement((string)preview.Structured()!["data"]!["planHash"]!),
                     ["expectedProjectFile"] = JsonSerializer.SerializeToElement(
-                        (string)preview.StructuredContent!["data"]!["targetIdentity"]!["identity"]!["projectPath"]!)
+                        (string)preview.Structured()!["data"]!["targetIdentity"]!["identity"]!["projectPath"]!)
                 } };
             var result = await tool.InvokeAsync(request);
-            Assert.Equal(outcome, (string?)result.StructuredContent?["meta"]?["outcome"]);
-            Assert.Equal(code, (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal(outcome == "unknown", (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown");
-            Assert.Contains("plc:type:T", result.StructuredContent!["data"]!["imported"]!.AsArray().Select(row => (string?)row));
-            Assert.NotEmpty(result.StructuredContent["data"]!["failed"]!.AsArray());
+            Assert.Equal(outcome, (string?)result.Structured()?["meta"]?["outcome"]);
+            Assert.Equal(code, (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal(outcome == "unknown", (string?)result.Structured()?["meta"]?["outcome"] == "unknown");
+            Assert.Contains("plc:type:T", result.Structured()!["data"]!["imported"]!.AsArray().Select(row => (string?)row));
+            Assert.NotEmpty(result.Structured()!["data"]!["failed"]!.AsArray());
             Assert.Equal(1, worker.PlcWrites);
         }
         finally
@@ -154,19 +158,21 @@ public sealed class FixR1RegressionTests
         var error = new WorkerOperationException(inner.Message, -32603, "read-failed", new JsonObject {
             ["exceptionType"] = nameof(IOException), ["nativeMessage"] = inner.ToString(),
             ["nested"] = new JsonObject { ["nativeMessage"] = inner.ToString(), ["stackTrace"] = "Secret.Inner" } }.ToJsonString());
-        var body = FoundationV4Result.Failure("21", "ListPlcForceTables", "privacy", true, false, null, error).StructuredContent!;
+        var body = FoundationV4Result.Failure("21", "ListPlcForceTables", "privacy", true, false, null, error).Structured()!;
         Assert.DoesNotContain("Secret.Inner", body.ToJsonString()); Assert.DoesNotContain("private", body.ToJsonString());
         Assert.Contains("<path>", (string)body["data"]!["evidence"]!["nativeMessage"]!);
         var data = new Host.ResponseMessage {
             Meta = new JsonObject { ["success"] = false, ["nativeMessage"] = inner.ToString(), ["stackTrace"] = "Secret.Inner" } };
-        var plc = Host.PlcToolContract.Map("ListPlcForceTables", data, false, true).StructuredContent!;
+        var plc = Host.PlcToolContract.Map("ListPlcForceTables", data, false, true).Structured()!;
         Assert.DoesNotContain("Secret.Inner", plc.ToJsonString()); Assert.DoesNotContain("private", plc.ToJsonString());
         Assert.Null(HostBehavior.FailureEvidence(nameof(InvalidOperationException), "Internal secret")["workerMessage"].GetString());
         Assert.Equal("IO failure", HostBehavior.FailureEvidence(nameof(IOException), "IO failure\nstack")["workerMessage"].GetString());
         const string code = "FUNCTION F : Void\nBEGIN\n    // input ---> output\n    #value := 1;\nEND_FUNCTION";
-        var exported = new CallToolResult { StructuredContent = new JsonObject { ["data"] = new JsonObject { ["code"] = code, ["stackUsageBytes"] = 512 } } };
-        Assert.Equal(code, (string?)FoundationV4Result.ReconcileWorker(exported, null).StructuredContent?["data"]?["code"]);
-        Assert.Equal(512, (int?)FoundationV4Result.ReconcileWorker(exported, null).StructuredContent?["data"]?["stackUsageBytes"]);
+        var exported = new CallToolResult {
+            StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["data"] = new JsonObject { ["code"] = code, ["stackUsageBytes"] = 512 } })
+        };
+        Assert.Equal(code, (string?)FoundationV4Result.ReconcileWorker(exported, null).Structured()?["data"]?["code"]);
+        Assert.Equal(512, (int?)FoundationV4Result.ReconcileWorker(exported, null).Structured()?["data"]?["stackUsageBytes"]);
     }
 
     [Fact]
@@ -205,7 +211,7 @@ public sealed class FixR1RegressionTests
         var original = FoundationV4Result.Failure("21", "ListPlcForceTables", "family", true, false, null,
             new WorkerOperationException("Native family read failed", -32603, "read-failed"));
         var result = FoundationV4Result.ReconcileWorker(original, null);
-        Assert.Equal("read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Empty(worker.Unsettled.Snapshot());
         var next = await worker.Call("ReadState", new JsonObject(), CancellationToken.None);
         Assert.Equal("21", (string?)next?["ReleaseKey"]);

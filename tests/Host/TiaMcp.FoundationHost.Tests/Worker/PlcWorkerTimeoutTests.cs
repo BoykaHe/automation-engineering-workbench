@@ -10,6 +10,7 @@ using TiaMcp.Core.Protocol.V4;
 using Xunit;
 using Foundation = TiaMcp.FoundationHost;
 using Operations = TiaMcp.PlcWorker.WorkerOperations;
+using TiaMcp.McpSdk;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
 public sealed class PlcWorkerRobustnessTests
@@ -627,8 +628,8 @@ public sealed class PlcWorkerRobustnessTests
             var running = await scope.StartRunning("ReadBlocks", new() { ["fixtureGate"] = gate });
             Assert.True(File.Exists(gate + ".dispatched"));
             var result = Foundation.FoundationV4Result.InProgress(release, "ListPlcBlocks", running.Running);
-            Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("in-progress", (string?)result.StructuredContent?["meta"]?["outcome"]);
+            Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("in-progress", (string?)result.Structured()?["meta"]?["outcome"]);
             Assert.True(scope.Worker.CallRunning);
             Assert.Equal("Busy", (string?)scope.Worker.SupervisorSnapshot(new JsonObject())["state"]);
             Assert.False(scope.Worker.Faulted);
@@ -710,7 +711,8 @@ public sealed class PlcWorkerRobustnessTests
                 File.Copy(source, destination);
             }
             exe = Path.Combine(fixtureDirectory, Path.GetFileName(exe));
-            TiaMcp.Tests.Shared.TestPaths.WriteFixtureFile(Path.Combine(Path.GetDirectoryName(exe)!, "TiaMcp.Adapter." + release + ".dll"), "offline fixture identity");
+            TiaMcp.Tests.Shared.TestPaths
+                .WriteFixtureFile(Path.Combine(Path.GetDirectoryName(exe)!, "TiaMcp.Adapter." + release + ".dll"), "offline fixture identity");
             Worker = new Foundation.WorkerClient(release, exe, Path.GetDirectoryName(exe)!, true, defaultSeconds, config) { Bundled = false };
         }
         internal async Task<(Task<JsonNode?> Completion, JsonObject Running)> StartRunning(string operation, JsonObject arguments)
@@ -727,7 +729,9 @@ public sealed class PlcWorkerRobustnessTests
                         Operations.IsReadOnly(operation) ? Execution.ReadOnly : Execution.Completed,
                         BehaviorPolicy.NotApplicable, Completeness.Complete, null, Array.Empty<Warning>()));
                     var body = JsonNode.Parse(V4Json.Serialize(envelope));
-                    invocation.Complete(new ModelContextProtocol.Protocol.CallToolResult { IsError = false, StructuredContent = body,
+                    invocation
+                        .Complete(new ModelContextProtocol.Protocol.CallToolResult {
+                            IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                         Content = new[] { new ModelContextProtocol.Protocol.TextContentBlock { Text = body!.ToJsonString() } } });
                     return reply;
                 }
@@ -897,7 +901,7 @@ public sealed class PlcWorkerRobustnessTests
             Assert.True(File.Exists(gate + ".dispatched"));
             Assert.False(scope.Worker.Faulted);
             var result = Foundation.FoundationV4Result.InProgress("19", "CompilePlc", running.Running);
-            Assert.Equal("in-progress", (string?)result.StructuredContent?["meta"]?["outcome"]);
+            Assert.Equal("in-progress", (string?)result.Structured()?["meta"]?["outcome"]);
             var refusal = await Assert.ThrowsAsync<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(() =>
                 scope.Worker.Call("ReadState", new(), CancellationToken.None));
             Assert.Equal("worker-call-running", refusal.Condition);
@@ -937,7 +941,7 @@ public sealed class PlcWorkerRobustnessTests
         using var before = new CancellationTokenSource(); before.Cancel();
         var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scope.Worker.Call("CompileSoftware", new(), before.Token));
         var refused = Foundation.FoundationV4Result.Failure("19", "CompilePlc", "cancelled", false, true, null, error);
-        Assert.Equal("CANCELLED", (string?)refused.StructuredContent?["error"]?["code"]);
+        Assert.Equal("CANCELLED", (string?)refused.Structured()?["error"]?["code"]);
         Assert.DoesNotContain("CompileSoftware", scope.ReadLog());
         using var after = new CancellationTokenSource();
         var call = scope.Worker.Call("CompileSoftware", PlcCompletedArguments("CompileSoftware", 400), after.Token);

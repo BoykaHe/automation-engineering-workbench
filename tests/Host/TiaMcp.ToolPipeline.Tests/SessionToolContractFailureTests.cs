@@ -2,6 +2,7 @@ using ModelContextProtocol;
 using TiaMcpServer.ModelContextProtocol;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -13,7 +14,7 @@ public sealed class SessionToolContractFailureTests
         var response = new ResponseMessage { Message = "Summary refusal.", Meta = new System.Text.Json.Nodes.JsonObject {
             ["operationSuccess"] = false, ["mayHaveChanged"] = false,
             ["nativeMessage"] = native ? "The target is not offline.\n   password=hunter2" : null } };
-        var body = SessionToolContract.Map("SaveProject", response, true, true).StructuredContent!;
+        var body = SessionToolContract.Map("SaveProject", response, true, true).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(native ? "The target is not offline." : "Summary refusal.", (string?)body["error"]?["message"]);
         Assert.Equal("session-operation", (string?)body["error"]?["details"]?["condition"]);
@@ -24,7 +25,7 @@ public sealed class SessionToolContractFailureTests
     public void Argument_exception_without_a_native_call_is_invalid_argument()
     {
         var body = SessionToolContract.Failure("InspectSimaticSdCompatibility", new ArgumentException("Invalid mode.", "mode"),
-            false, false, false).StructuredContent!;
+            false, false, false).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/mode", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -36,8 +37,8 @@ public sealed class SessionToolContractFailureTests
         const string reason = "The worker refused Save As before changing the project.";
         var refusal = new TiaMcp.FoundationHost.WorkerOperationException(reason, -32603, "rejected-before-operation");
         refusal.Data["foundationKnownNoMutation"] = true;
-        var exception = new McpException("Unexpected error saving the project.", refusal, McpErrorCode.InternalError);
-        var body = SessionToolContract.Failure("SaveProjectCopy", exception, true, false, true).StructuredContent!;
+        var exception = new McpProtocolException("Unexpected error saving the project.", refusal, McpErrorCode.InternalError);
+        var body = SessionToolContract.Failure("SaveProjectCopy", exception, true, false, true).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(reason, (string?)body["error"]?["message"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -48,7 +49,7 @@ public sealed class SessionToolContractFailureTests
     {
         using var request = InvocationJournal.UseCorrelation("host-diagnostic-fixture");
         var body = SessionToolContract.Failure("GetPortalInfo", new InvalidOperationException("Private host detail"), false, false, false)
-            .StructuredContent!;
+            .Structured()!;
         Assert.Equal("INTERNAL_ERROR", (string?)body["error"]?["code"]);
         Assert.Equal("host-diagnostic-fixture", (string?)body["error"]?["details"]?["diagnosticId"]);
         Assert.DoesNotContain("Private host detail", body.ToJsonString(), StringComparison.Ordinal);
@@ -59,8 +60,8 @@ public sealed class SessionToolContractFailureTests
     [InlineData(true)]
     public void Mcp_internal_error_without_a_native_call_is_internal_error(bool writes)
     {
-        var body = SessionToolContract.Failure("SaveProject", new McpException("Private detail", McpErrorCode.InternalError),
-            writes, false, false).StructuredContent!;
+        var body = SessionToolContract.Failure("SaveProject", new McpProtocolException("Private detail", McpErrorCode.InternalError),
+            writes, false, false).Structured()!;
         Assert.Equal("INTERNAL_ERROR", (string?)body["error"]?["code"]);
         Assert.Equal("read-failed", (string?)body["meta"]?["outcome"]);
     }
@@ -68,8 +69,8 @@ public sealed class SessionToolContractFailureTests
     [Fact]
     public void Mcp_internal_error_after_an_issued_write_stays_unknown()
     {
-        var body = SessionToolContract.Failure("SaveProjectCopy", new McpException("Write failed", McpErrorCode.InternalError),
-            true, false, true).StructuredContent!;
+        var body = SessionToolContract.Failure("SaveProjectCopy", new McpProtocolException("Write failed", McpErrorCode.InternalError),
+            true, false, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
     }

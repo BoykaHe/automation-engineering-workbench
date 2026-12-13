@@ -8,6 +8,7 @@ using TiaMcp.WorkerChannel;
 using CaxProvider = adaptertests::Siemens.Engineering.Cax.CaxProvider;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class V14Sp1RegressionTests
 {
@@ -43,10 +44,10 @@ public sealed class V14Sp1RegressionTests
         var tool = (string)historical["meta"]!["tool"]!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)historical["error"]!["code"]);
         var first = await fixture.Call(tool, new { devicePath, exportFile = missing });
-        Rejected(first.StructuredContent!, "PRECONDITION_FAILED");
+        Rejected(first.Structured()!, "PRECONDITION_FAILED");
         Assert.Equal(0, worker.Exports);
         var second = await fixture.Call("ExportDeviceAml", new { devicePath, exportFile = Path.Combine(fixture.Root, "RC-14sp1-A-plc.aml") });
-        Rejected(second.StructuredContent!, "PRECONDITION_FAILED");
+        Rejected(second.Structured()!, "PRECONDITION_FAILED");
         Assert.Equal(1, worker.Exports);
         Assert.Empty(TiaMcp.FoundationHost.UnsettledCalls.For(worker).Snapshot());
     }
@@ -72,7 +73,7 @@ public sealed class V14Sp1RegressionTests
         string filePath = Path.Combine(fixture.Root, useFolder ? "MCP_RC_PLC.aml" : "station.aml");
         var arguments = new JsonObject { ["devicePath"] = new JsonArray("MCP_RC_PLC"),
             [useFolder ? "exportDirectory" : "exportFile"] = useFolder ? fixture.Root : filePath };
-        var result = (await fixture.Call("ExportDeviceAml", arguments)).StructuredContent!;
+        var result = (await fixture.Call("ExportDeviceAml", arguments)).Structured()!;
         Assert.Equal(1, worker.Exports);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)result["error"]?["code"]);
         Assert.Equal("unknown", (string?)result["meta"]?["outcome"]);
@@ -101,11 +102,11 @@ public sealed class V14Sp1RegressionTests
         var tool = new Host.RuntimeTools(_ => { lookups++; throw new InvalidOperationException("Unexpected PUT/GET lookup."); }, true,
             (_, _, _, _, _) => { reads++; throw new InvalidOperationException("Unexpected S7 read."); });
         var reply = tool.ReadPlcLiveValuesS7V4("127.0.0.1", new[] { "DB1.DBX0.9" }, devicePath: "MCP_RC_PLC");
-        Rejected(reply.StructuredContent!, "INVALID_ARGUMENT");
+        Rejected(reply.Structured()!, "INVALID_ARGUMENT");
         Assert.Equal(0, lookups);
         Assert.Equal(0, reads);
-        Assert.Equal("/items", (string?)reply.StructuredContent!["error"]?["details"]?["parameter"]);
-        Assert.Equal("INVALID_ARGUMENT", (string?)reply.StructuredContent!["data"]?["items"]?[0]?["errorCode"]);
+        Assert.Equal("/items", (string?)reply.Structured()!["error"]?["details"]?["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)reply.Structured()!["data"]?["items"]?[0]?["errorCode"]);
     }
 
     [Fact]
@@ -125,7 +126,7 @@ public sealed class V14Sp1RegressionTests
             }
             return result;
         });
-        var body = tool.ReadPlcLiveValuesS7V4("127.0.0.1", requested).StructuredContent!;
+        var body = tool.ReadPlcLiveValuesS7V4("127.0.0.1", requested).Structured()!;
         Assert.Equal(1, readCalls);
         Assert.Equal("partial", (string?)body["meta"]?["outcome"]);
         Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]?["code"]);
@@ -150,7 +151,7 @@ public sealed class V14Sp1RegressionTests
                 Assert.Equal(new[] { "MW12" }, addresses);
                 return new TiaMcp.OnlineChannels.Runtime.S7ReadResult { Error = "Connect failed." };
             });
-        var body = tool.ReadPlcLiveValuesS7V4("127.0.0.1", new[] { "MW12", "DB1.DBX0.9" }, devicePath: "MCP_RC_PLC").StructuredContent!;
+        var body = tool.ReadPlcLiveValuesS7V4("127.0.0.1", new[] { "MW12", "DB1.DBX0.9" }, devicePath: "MCP_RC_PLC").Structured()!;
         var rows = body["data"]!["items"]!.AsArray();
         Assert.Equal(disabled ? 0 : 1, reads);
         Assert.Equal(2, rows.Count);
@@ -168,8 +169,8 @@ public sealed class V14Sp1RegressionTests
         var result = await fixture.Call("PlanArtifactImportOrder", new { artifacts = new[] {
             new { id = "A", dependencies = new[] { "B" } }, new { id = "B", dependencies = new[] { "A" } },
             new { id = "C", dependencies = new[] { "Missing" } } } });
-        Rejected(result.StructuredContent!, "INVALID_ARGUMENT");
-        Assert.Contains("A -> B -> A", (string?)result.StructuredContent!["error"]?["message"]);
+        Rejected(result.Structured()!, "INVALID_ARGUMENT");
+        Assert.Contains("A -> B -> A", (string?)result.Structured()!["error"]?["message"]);
     }
 
     [Fact]
@@ -180,9 +181,9 @@ public sealed class V14Sp1RegressionTests
         var reply = await fixture.Call("ImportPlcBlocksFromDirectory", new {
             softwarePath = "devices/MCP_RC_PLC/MCP_RC_PLC", groupPath = "", dir = fixture.Root, dryRun = false, confirm = true,
             expectedPlanHash = new string('a', 64), expectedProjectFile = "C:/Fixture/Project.ap14" });
-        Rejected(reply.StructuredContent!, "INVALID_ARGUMENT");
-        Assert.Contains("importOrder", (string?)reply.StructuredContent!["error"]!["message"]);
-        Assert.Equal("/importOrder", (string?)reply.StructuredContent!["error"]!["details"]!["parameter"]);
+        Rejected(reply.Structured()!, "INVALID_ARGUMENT");
+        Assert.Contains("importOrder", (string?)reply.Structured()!["error"]!["message"]);
+        Assert.Equal("/importOrder", (string?)reply.Structured()!["error"]!["details"]!["parameter"]);
     }
 
     private sealed class ProgramPreviewWorker : IFoundationWorker
@@ -213,14 +214,14 @@ public sealed class V14Sp1RegressionTests
         File.WriteAllText(Path.Combine(fixture.Root, "MCP_RC_UDT2.xml"), BatchImportTests.Xml("MCP_RC_UDT2", "UDT", producer: "V14 SP1"));
         File.WriteAllText(Path.Combine(fixture.Root, "MCP_RC_DB2.xml"), BatchImportTests.Xml("MCP_RC_DB2", "GlobalDB", producer: "V14 SP1"));
         const string tool = "ImportPlcProgramFromDirectory";
-        var preview = (await fixture.Call(tool, args)).StructuredContent!;
+        var preview = (await fixture.Call(tool, args)).Structured()!;
         Assert.True((bool)preview["ok"]!, preview.ToJsonString());
         args["expectedPlanHash"] = (string)preview["data"]!["planHash"]!;
         args["expectedProjectFile"] = "C:/Fixture/Project.ap14";
         args["importOrder"] = new JsonArray("MCP_RC_DB2.xml", "MCP_RC_UDT2.xml");
         args["dryRun"] = false;
         args["confirm"] = true;
-        var refused = (await fixture.Call(tool, args)).StructuredContent!;
+        var refused = (await fixture.Call(tool, args)).Structured()!;
         Rejected(refused, "INVALID_ARGUMENT");
         Assert.Contains("order differs from the approved plan", (string?)refused["error"]?["message"]);
     }
@@ -255,8 +256,8 @@ public sealed class V14Sp1RegressionTests
         using var session = fixture.EnterSession();
         File.WriteAllText(Path.Combine(fixture.Root, "MCP_RC_FC.xml"), BatchImportTests.Xml("MCP_RC_FC"));
         var result = new Host.PlcOfflineTools().AnalyzePlcReferencesV4(fixture.Root, "unreachable");
-        Rejected(result.StructuredContent!, "INVALID_ARGUMENT");
-        Assert.Contains("No OB roots", (string?)result.StructuredContent!["error"]?["message"]);
+        Rejected(result.Structured()!, "INVALID_ARGUMENT");
+        Assert.Contains("No OB roots", (string?)result.Structured()!["error"]?["message"]);
     }
 
     [Fact]
@@ -265,7 +266,7 @@ public sealed class V14Sp1RegressionTests
         var attributes = Evidence("050-network-attributes.json").AsArray();
         foreach (var row in attributes) row!["writeProbeError"] = null;
         var reply = new Host.ResponseJsonReport { Ok = true, Data = new JsonObject { ["attributes"] = attributes } };
-        var body = Host.HardwareToolContract.MapResult("GetDeviceItemNetworkInfo", reply, true, true).StructuredContent!;
+        var body = Host.HardwareToolContract.MapResult("GetDeviceItemNetworkInfo", reply, true, true).Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.Equal("IoController", (string?)body["data"]?["attributes"]?[0]?["value"]);
         Assert.All(body["data"]!["attributes"]!.AsArray(), row => Assert.Null(row!["writeProbeError"]));
@@ -279,8 +280,8 @@ public sealed class V14Sp1RegressionTests
         string name = (string)data["attributeName"]!;
         Assert.DoesNotContain(data["availableAttributes"]!.AsArray(), item => (string?)item == name);
         var result = Host.HardwareContract.Map("SetDeviceItemAttribute", new Host.ResponseJsonReport { Ok = false, Meta = data }, true, true);
-        Rejected(result.StructuredContent!, "PRECONDITION_FAILED");
-        Assert.Contains(name, (string?)result.StructuredContent!["error"]?["message"]);
+        Rejected(result.Structured()!, "PRECONDITION_FAILED");
+        Assert.Contains(name, (string?)result.Structured()!["error"]?["message"]);
     }
 
     [Fact]
@@ -292,7 +293,7 @@ public sealed class V14Sp1RegressionTests
         var meta = new Dictionary<string, object?> { ["mayHaveChanged"] = (bool)data["mayHaveChanged"]! };
         MutationEvidence.RecordStepFailure(AdapterPreconditionException.Failed((string)data["nativeMessage"]!, "current-project-language", "culture"), meta);
         foreach (var pair in meta) data[pair.Key] = System.Text.Json.JsonSerializer.SerializeToNode(pair.Value);
-        var result = Host.PlcExchangeContract.Map("ManageProjectLanguage", new Host.ResponseMessage { Meta = data }, false, false).StructuredContent!;
+        var result = Host.PlcExchangeContract.Map("ManageProjectLanguage", new Host.ResponseMessage { Meta = data }, false, false).Structured()!;
         Rejected(result, "PRECONDITION_FAILED");
         Assert.Equal((string?)result["data"]?["v4FailureCode"], (string?)result["error"]?["code"]);
         Assert.Equal("current-project-language", (string?)result["error"]?["details"]?["condition"]);

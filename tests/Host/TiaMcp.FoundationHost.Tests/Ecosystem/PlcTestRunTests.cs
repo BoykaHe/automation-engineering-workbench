@@ -14,6 +14,7 @@ using Audit = TiaMcp.Core.Protocol.Audit.AuditInvocation;
 using Pending = TiaMcp.Shared.PendingApproval;
 using Settings = TiaMcp.Core.Protocol.Settings.ApprovalSettings;
 using Approval = TiaMcp.Shared.ApprovalOutcome;
+using TiaMcp.McpSdk;
 
 // Synthetic values use the real PlcSimAdvancedAdapter and TestSuiteAdapter reply fields and nesting.
 [Collection(BundleSelectionCollection.Name)]
@@ -28,7 +29,7 @@ public sealed class PlcTestRunTests
         var library = new PlcTestLibrary(fixture.Library);
         var original = library.Read("existing");
         var document = PlcTestCaseDocument.Parse(original["testCase"]!.ToJsonString());
-        var reply = fixture.Tools.ManagePlcTestLibrary("save", testCase: document).StructuredContent!;
+        var reply = fixture.Tools.ManagePlcTestLibrary("save", testCase: document).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)reply["error"]?["code"]);
         Assert.Equal("overwrite", (string?)reply["error"]?["details"]?["parameter"]);
         Assert.True(JsonNode.DeepEquals(original, library.Read("existing")));
@@ -209,7 +210,7 @@ public sealed class PlcTestRunTests
         using (fixture.Pipeline.EnterSession())
             expected = TiaMcp.ToolPipeline.ModelContextProtocol.OptionalPackageContract.Map("RunTestSuiteCase",
                 new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage {
-                    Message = (string?)reply["Message"], Meta = reply["Meta"]!.DeepClone().AsObject() }, true).StructuredContent!;
+                    Message = (string?)reply["Message"], Meta = reply["Meta"]!.DeepClone().AsObject() }, true).Structured()!;
         var result = await fixture.Execute();
         Assert.Equal(outcome, (string?)expected["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)expected["meta"]?["execution"]);
@@ -495,7 +496,7 @@ public sealed class PlcTestRunTests
         Assert.Equal("unknown", run.Cases[1].Verdict);
         Assert.True(File.Exists((string)result["data"]!["junitFile"]!));
         using var scope = fixture.Pipeline.EnterSession();
-        var history = fixture.Tools.ManagePlcTestLibrary("readRun").StructuredContent!;
+        var history = fixture.Tools.ManagePlcTestLibrary("readRun").Structured()!;
         Assert.Equal(5, (int)history["data"]!["run"]!["exitCode"]!);
     }
 

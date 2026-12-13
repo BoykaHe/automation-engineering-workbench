@@ -10,6 +10,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -21,8 +22,8 @@ public sealed class P870RegressionTests
         select new object[] { row[0], kind };
 
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     [Theory, MemberData(nameof(Builders))]
     public async Task Public_declaration_builder_defaults_to_serving_release(string release, string kind)
@@ -44,8 +45,8 @@ public sealed class P870RegressionTests
         }
         var tool = roster.Single(tool => tool.ProtocolTool.Name == name);
         var result = await tool.InvokeAsync(Request(name, new JsonObject { [parameter] = JsonNode.Parse(json) }));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        var body = result.StructuredContent!;
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        var body = result.Structured()!;
         var data = body["data"]!;
         Assert.Equal(release, (string?)data["outputReleaseKey"]);
         var document = XDocument.Parse((string)data["xml"]!);
@@ -73,11 +74,11 @@ public sealed class P870RegressionTests
         var args = new JsonObject { ["tagTable"] = JsonNode.Parse("""{"tableName":"Tags","tags":[{"name":"Ready","dataTypeName":"Bool","logicalAddress":"%M0.0"}]}"""),
             ["outputReleaseKey"] = "18" };
         var rejected = await tool.InvokeAsync(Request("BuildPlcTagTable", args));
-        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.Structured()?["error"]?["code"]);
         args["outputReleaseKey"] = "21";
         var accepted = await tool.InvokeAsync(Request("BuildPlcTagTable", args));
-        Assert.True((bool?)accepted.StructuredContent?["ok"]);
-        Assert.Equal("21", (string?)accepted.StructuredContent?["data"]?["outputReleaseKey"]);
+        Assert.True((bool?)accepted.Structured()?["ok"]);
+        Assert.Equal("21", (string?)accepted.Structured()?["data"]?["outputReleaseKey"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -146,7 +147,7 @@ public sealed class P870RegressionTests
             return new JsonObject { ["Message"] = "Fake workflow result", ["Meta"] = new JsonObject { ["success"] = true } };
         }, () => "C:/Fixture/Project.ap" + release);
         var result = new Host.TeamcenterTools(service).ManageTeamcenterWorkflow("readCustomAttributes", itemType: "T4TiaProject");
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
         Assert.Equal(new[] { "version-control.ExecuteTeamcenter" }, calls);
     }
 

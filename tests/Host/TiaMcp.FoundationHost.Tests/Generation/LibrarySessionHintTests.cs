@@ -9,6 +9,7 @@ using TiaMcp.Logic.Generation;
 using TiaMcp.Core.Protocol.Locations;
 using Xunit;
 using Data = TiaMcp.FoundationHost.ReleaseCatalogData;
+using TiaMcp.McpSdk;
 
 public sealed class LibrarySessionHintTests : IDisposable
 {
@@ -17,9 +18,9 @@ public sealed class LibrarySessionHintTests : IDisposable
     private StandardPackageStore Store => new(Path.GetDirectoryName(ComponentLibraryFixture.Basic)!, Path.Combine(root, "standards"));
     public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
 
-    private static RequestContext<CallToolRequestParams> Request(string name, object args) => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-        Params = new CallToolRequestParams { Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() }
-    };
+    private static RequestContext<CallToolRequestParams> Request(string name, object args) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+            Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() });
 
     private JsonObject SessionData()
     {
@@ -111,12 +112,12 @@ public sealed class LibrarySessionHintTests : IDisposable
         var tool = new FoundationV4Tool(new GenerationTool(Name, "21", () => Store), "21");
         var query = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty("query");
         Assert.Equal("string", query.GetProperty("type").GetString());
-        var result = (await tool.InvokeAsync(Request(Name, new { query = "valve" }))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request(Name, new { query = "valve" }))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         var first = result["data"]!["matches"]![0]!;
         Assert.Equal("FB_Valve2Pos", (string?)first["name"]);
         Assert.Equal("lib:example.components/FB_Valve2Pos", (string?)first["ref"]);
-        var refused = (await tool.InvokeAsync(Request(Name, new { query = "   " }))).StructuredContent!;
+        var refused = (await tool.InvokeAsync(Request(Name, new { query = "   " }))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)refused["error"]?["code"]);
         Assert.Equal("not-started", (string?)refused["meta"]?["execution"]);
     }
@@ -127,7 +128,7 @@ public sealed class LibrarySessionHintTests : IDisposable
         var tool = new GenerationTool(Name, "21", () => Store);
         foreach (var args in new object[] { new { }, new { query = "" } })
         {
-            var result = (await tool.InvokeAsync(Request(Name, args))).StructuredContent!;
+            var result = (await tool.InvokeAsync(Request(Name, args))).Structured()!;
             Assert.Equal(ComponentLibraryFixture.RepositoryOnlyList(Store).ToJsonString(), result["data"]!.ToJsonString());
         }
         Assert.False(Directory.Exists(Store.UserRoot));

@@ -10,6 +10,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Engine = TiaMcp.FoundationHost;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class PortedCallRouteTests
 {
@@ -58,14 +59,14 @@ public sealed class PortedCallRouteTests
         var tools = LegacyHostToolRegistry.Create(worker, release, false, hostPorts: false);
         using var pipeline = new Engine.ToolHostPipeline(release, contextWorker, tools);
         var bridge = pipeline.AllTools.Single(t => t.ProtocolTool.Name == "CallTool");
-        var server = DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>();
+        var server = SdkRequests.NewDetached();
         async Task<JsonNode> Call(string name, object arguments)
         {
-            var request = new RequestContext<CallToolRequestParams>(server) { Params = new() { Name = "CallTool",
-                Arguments = JsonSerializer.SerializeToElement(new { name, arguments }).Deserialize<Dictionary<string, JsonElement>>() } };
+            var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() { Name = "CallTool",
+                Arguments = JsonSerializer.SerializeToElement(new { name, arguments }).Deserialize<Dictionary<string, JsonElement>>() });
             using var current = Host.McpServer.UseProgressRequest(request, CancellationToken.None);
             var result = await bridge.InvokeAsync(request);
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(((TextContentBlock)Assert.Single(result.Content)).Text)));
             Assert.Equal(release, (string?)body["meta"]?["releaseKey"]);
             return body;
@@ -131,10 +132,10 @@ public sealed class PortedCallRouteTests
         var tools = LegacyHostToolRegistry.Create(worker, release, false,
             readinessProvider: () => new JsonObject { ["ready"] = false, ["cause"] = "Synthetic not-ready fixture" }, hostPorts: false);
         var read = tools.Single(t => t.ProtocolTool.Name == "ListPlcSimAdvancedInstances");
-        var server = DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>();
-        var request = new RequestContext<CallToolRequestParams>(server) { Params = new() { Name = read.ProtocolTool.Name } };
+        var server = SdkRequests.NewDetached();
+        var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() { Name = read.ProtocolTool.Name });
         var result = await read.InvokeAsync(request);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal(new[] { "runtime-channels.ExecutePlcSimAdvanced" }, worker.Operations);
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal("read-only", (string?)body["meta"]?["execution"]);
@@ -147,17 +148,17 @@ public sealed class PortedCallRouteTests
         using var contextWorker = new HardwareAddressingAdmissionTests.UnboundWorker();
         var tools = LegacyHostToolRegistry.Create(worker, release, false, hostPorts: false);
         using var pipeline = new Engine.ToolHostPipeline(release, contextWorker, tools);
-        var server = DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>();
+        var server = SdkRequests.NewDetached();
         const string target = "ListPlcSimAdvancedInstances";
         async Task<JsonNode> Read(bool bridge, object arguments)
         {
             string name = bridge ? "CallTool" : target;
             var entry = pipeline.AllTools.Single(t => t.ProtocolTool.Name == name);
             var input = JsonSerializer.SerializeToElement(bridge ? new { name = target, arguments } : arguments);
-            var request = new RequestContext<CallToolRequestParams>(server) { Params = new() {
-                Name = name, Arguments = input.Deserialize<Dictionary<string, JsonElement>>() } };
+            var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = input.Deserialize<Dictionary<string, JsonElement>>() });
             using var current = Host.McpServer.UseProgressRequest(request, CancellationToken.None);
-            return (await entry.InvokeAsync(request)).StructuredContent!;
+            return (await entry.InvokeAsync(request)).Structured()!;
         }
 
         var missing = new { apiPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".dll") };

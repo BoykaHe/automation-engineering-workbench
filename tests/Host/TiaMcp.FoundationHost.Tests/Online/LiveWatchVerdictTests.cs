@@ -3,6 +3,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using TiaMcp.OnlineChannels.Runtime;
+using TiaMcp.McpSdk;
 
 public sealed class LiveWatchVerdictTests
 {
@@ -40,7 +41,7 @@ public sealed class LiveWatchVerdictTests
             Assert.Null(module);
             return read;
         };
-        var body = new Host.PlcWatchTools(service).MonitorWatchTableLiveS7V4("PLC_A", "Watch", "192.0.2.10").StructuredContent!.AsObject();
+        var body = new Host.PlcWatchTools(service).MonitorWatchTableLiveS7V4("PLC_A", "Watch", "192.0.2.10").Structured()!.AsObject();
         Assert.Equal(1, calls);
         return body;
     }
@@ -63,8 +64,8 @@ public sealed class LiveWatchVerdictTests
         foreach (var result in new[] { tool.MonitorWatchTableLiveS7V4("PLC_1", "Missing", "192.0.2.10"),
             tool.ReadPlcWatchTableCurrentValuesReadOnlyV4("PLC_1", "Missing") })
         {
-            Assert.Equal("NOT_FOUND", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("/watchTableName", (string?)result.StructuredContent?["error"]?["details"]?["target"]);
+            Assert.Equal("NOT_FOUND", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("/watchTableName", (string?)result.Structured()?["error"]?["details"]?["target"]);
         }
     }
 

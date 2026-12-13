@@ -16,6 +16,8 @@ using Descriptor = TiaMcp.ToolPipeline.ModelContextProtocol.ToolDescriptor;
 using Session = TiaMcp.ToolPipeline.ModelContextProtocol.GenerationExecutionSession;
 using Configuration = TiaMcp.FoundationHost.HostConfiguration;
 using TiaMcp.Shared;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 public sealed class StagedGenerationTests
 {
@@ -127,7 +129,7 @@ public sealed class StagedGenerationTests
         var args = new JsonObject { ["planId"] = (string?)plan["planId"], ["expectedPlanHash"] = (string?)plan["planHash"],
             ["expectedProjectFile"] = fixture.Project, ["dryRun"] = false };
         var reply = await tool.InvokeAsync(SharedPipelineTests.Scope.Request(name, args));
-        var page = reply.StructuredContent!;
+        var page = reply.Structured()!;
         Assert.Equal("GetExportContent", (string?)page["data"]?["continuation"]?["name"]);
         string id = (string)page["data"]!["export"]!["id"]!;
         var text = new System.Text.StringBuilder((string?)page["data"]!["text"]);
@@ -136,7 +138,7 @@ public sealed class StagedGenerationTests
         while ((int?)slice["meta"]!["paging"]!["nextOffset"] is int offset)
         {
             Assert.Equal(text.Length, offset);
-            slice = exports.GetExport(id, offset, 8000).StructuredContent!;
+            slice = exports.GetExport(id, offset, 8000).Structured()!;
             text.Append((string)slice["data"]!["text"]!);
         }
         return (page, JsonNode.Parse(text.ToString())!);
@@ -240,22 +242,21 @@ public sealed class StagedGenerationTests
         }
         internal JsonObject Plan(string[]? adopt = null)
         {
-            var request = new RequestContext<CallToolRequestParams>(
-                System.Reflection.DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>())
-                { Params = new CallToolRequestParams { Name = "PlanProjectGeneration", Arguments = new Dictionary<string, JsonElement>() } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = "PlanProjectGeneration", Arguments = new Dictionary<string, JsonElement>() });
             using var progress = Host.UseProgressRequest(request, CancellationToken.None);
-            LastPlan = Session.Plan(Planner.Package(), GenerationDocuments.Canonical(Planner.Machine), adopt).StructuredContent!["data"]!["plan"]!.AsObject();
+            LastPlan = Session.Plan(Planner.Package(), GenerationDocuments.Canonical(Planner.Machine), adopt).Structured()!["data"]!["plan"]!.AsObject();
             return LastPlan;
         }
         internal JsonObject Apply(JsonObject? plan = null, string[]? phases = null)
         {
             plan ??= LastPlan ?? Plan();
             var request = new ModelContextProtocol.Server
-                .RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<ModelContextProtocol.Server.IMcpServer, ApprovalPrecheckTests
-                    .ServerProxy>())
-                { Params = new CallToolRequestParams { Name = "ApplyGenerationPlan", Arguments = new Dictionary<string, JsonElement>() } };
+                .RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                        Name = "ApplyGenerationPlan", Arguments = new Dictionary<string, JsonElement>() });
             using var progress = Host.UseProgressRequest(request, CancellationToken.None);
-            return Session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, Project, phases, false).StructuredContent!.AsObject();
+            return Session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, Project, phases, false).Structured()!.AsObject();
         }
         private CallToolResult Call(string name, JsonObject args, Func<CallToolResult?>? check)
         {
@@ -316,13 +317,14 @@ public sealed class StagedGenerationTests
                 { Directory.CreateDirectory((string)args["recordPath"]!); RecordIo = false; }
                 var result = Host.DispatchGenerationStep(name, new ToolArguments(JsonSerializer.SerializeToElement(args)), check ?? (() => null));
                 // Inject only the executor's preview, after the real current policy and host result mapping.
-                if ((bool?)args["dryRun"] == true && Mutation != null && result.StructuredContent?["data"] is JsonObject data)
+                if ((bool?)args["dryRun"] == true && Mutation != null && result.Structured() is { } body && body["data"] is JsonObject data)
                 {
                     bool generateField = new[] { "sourceName", "generationOption", "resultBasis", "objectsBefore", "sourceIdentity" }.Contains(Mutation);
                     if (generateField == (name == "GenerateBlocksFromExternalSource"))
                         data[Mutation] = Mutation == "processId" || Mutation == "byteCount" ? JsonValue.Create(99999)
                             : Mutation == "objectsBefore" ? new JsonArray(new JsonObject { ["kind"] = "block", ["path"] = "FB_Motor", ["name"] = "FB_Motor" })
                                 : JsonValue.Create(Mutation == "sourceIdentity" || Mutation == "planHash" ? "" : "changed");
+                    result.SetStructured(body);
                 }
                 return result;
             }
@@ -437,6 +439,7 @@ public sealed class StagedGenerationTests
 
     private sealed class PresetReadTool(Tool tool, Func<JsonObject, CallToolResult> read) : ModelContextProtocol.Server.McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override ValueTask<CallToolResult> InvokeAsync(ModelContextProtocol.Server.RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -644,9 +647,10 @@ public sealed class StagedGenerationTests
         var tool = new FoundationV4Tool(new GenerationTool(name, f.Release, executionSession: f.Session), f.Release);
         var args = new JsonObject { ["planId"] = (string?)plan["planId"], ["expectedPlanHash"] = (string?)plan["planHash"],
             ["expectedProjectFile"] = f.Project, ["dryRun"] = false };
-        var request = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>())
-        { Params = new CallToolRequestParams { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
-        var result = (await tool.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
+        var result = (await tool.InvokeAsync(request)).Structured()!;
         Assert.Equal(1, f.Worker.Writes);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)result["error"]?["code"]);
         Assert.Equal("unknown", (string?)result["meta"]?["outcome"]);
@@ -782,9 +786,9 @@ public sealed class StagedGenerationTests
             var blocked = Host.DispatchGenerationStep("ImportPlcExternalSource", new ToolArguments(JsonSerializer.SerializeToElement(new {
                 softwarePath = "PLC1", groupPath = "", filePath = "C:/Other.scl", dryRun = false, confirm = true,
                 expectedProjectFile = f.Project, expectedPlanHash = new string('a', 64) })), () => throw new Exception("fenced write dispatched"));
-            Assert.Equal("PRECONDITION_FAILED", (string?)blocked.StructuredContent?["error"]?["code"]);
-            Assert.Equal("generation-run-active", (string?)blocked.StructuredContent?["error"]?["details"]?["condition"]);
-            Assert.NotEmpty((string)blocked.StructuredContent!["data"]!["runId"]!); refusals++;
+            Assert.Equal("PRECONDITION_FAILED", (string?)blocked.Structured()?["error"]?["code"]);
+            Assert.Equal("generation-run-active", (string?)blocked.Structured()?["error"]?["details"]?["condition"]);
+            Assert.NotEmpty((string)blocked.Structured()!["data"]!["runId"]!); refusals++;
             Assert.Null(Host.GenerationFenceRefusal("ListPlcExternalSources", "{\"softwarePath\":\"PLC1\"}"));
             Assert.Null(GenerationWriteFence.RefusedRun(new object(), release, "SaveProject", "{}"));
         };
@@ -817,14 +821,13 @@ public sealed class StagedGenerationTests
     {
         using var f = new Fixture(release); using var cancellation = new CancellationTokenSource();
         var request = new ModelContextProtocol.Server
-            .RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<ModelContextProtocol.Server.IMcpServer, ApprovalPrecheckTests
-                .ServerProxy>())
-            { Params = new CallToolRequestParams { Name = "ApplyGenerationPlan" } };
+            .RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = "ApplyGenerationPlan" });
         var plan = f.Plan(); f.OnWrite = () => {
             cancellation.Cancel(); Assert.False(Host.WorkerDispatchCancellation.IsCancellationRequested);
         };
         using var progress = Host.UseProgressRequest(request, cancellation.Token);
-        var result = f.Session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, f.Project, null, false).StructuredContent!;
+        var result = f.Session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, f.Project, null, false).Structured()!;
         Assert.Equal("cancelled", (string?)result["data"]!["status"]);
         Assert.Equal("succeeded", (string?)result["data"]!["steps"]![0]!["status"]);
         Assert.All(result["data"]!["steps"]!.AsArray().Skip(1), row => Assert.Equal("NOT_EXECUTED", (string?)row!["status"]));
@@ -1055,7 +1058,7 @@ public sealed class StagedGenerationTests
         Assert.Contains(result["data"]!["events"]!.AsArray(), e => (string?)e!["event"] == "witness");
         Assert.Empty(f.Plan()["steps"]!.AsArray()); Assert.False(f.Worker.Uncertain);
         var preview = f.Session.Publish(GenerationRecordFile.DefaultPath(f.Project), "", (string)result["data"]!["runId"]!, true, "")
-            .StructuredContent!["data"]!;
+            .Structured()!["data"]!;
         Assert.Equal("changed by fixture", File.ReadAllText(GenerationRecordFile.DefaultPath(f.Project)));
         Assert.NotEmpty((string)preview["planHash"]!);
     }
@@ -1098,7 +1101,7 @@ public sealed class StagedGenerationTests
     {
         using var f = new Fixture(release); var result = f.Apply(); Assert.True((bool?)result["ok"]);
         string path = GenerationRecordFile.DefaultPath(f.Project), runId = (string)result["data"]!["runId"]!;
-        var preview = f.Session.Publish(path, "", runId, true, "").StructuredContent!["data"]!;
+        var preview = f.Session.Publish(path, "", runId, true, "").Structured()!["data"]!;
         File.AppendAllText(path, " "); var before = File.ReadAllBytes(path);
         Assert.Throws<ArgumentException>(() => f.Session.Publish(path, "", runId, false, (string)preview["planHash"]!)); Assert
             .Equal(before, File.ReadAllBytes(path));

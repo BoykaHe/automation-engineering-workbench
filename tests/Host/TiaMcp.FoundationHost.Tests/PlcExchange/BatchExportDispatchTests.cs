@@ -5,6 +5,8 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Adapters;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class BatchExportDispatchTests
 {
@@ -27,7 +29,10 @@ internal static class BatchExportDispatchTests
                 var result=PlcBatchExportPolicy.Run(operation=="ExportBlocks"?"blocks":operation=="ExportTagTables"?"tagTables":"types",
                     "C:/Projects/project.ap17","devices/PLC","",false,
                     arguments["exportPath"]!.GetValue<string>(),128,dry,arguments["expectedInventoryHash"]!.GetValue<string>(),
-                    new[]{"A","B","C"}.Select(path=>new PlcBatchExportSource {Path=path,Consistent=true,Export=_=>throw new Exception("Native callback forbidden in dispatch tests")}),()=>{},
+                    new[]{"A","B","C"}
+                        .Select(path=>new PlcBatchExportSource {
+                            Path=path,Consistent=true,Export=_=>throw new Exception("Native callback forbidden in dispatch tests")}),
+                        ()=>{},
                     (destination,_)=>{
                         if(++Publications==2 && FailSecond)throw new IOException("unknown fake publication");
                         if(FailSecond) PlcExportPublication.Publish(destination, staged=>File.WriteAllText(staged.FullName,
@@ -43,27 +48,36 @@ internal static class BatchExportDispatchTests
         }
         public void Dispose(){}
     }
-    internal static async Task Run(IMcpServer server,Action<bool,string> check)
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> check)
     {
         var root=Path.Combine(Path.GetTempPath(),"tia-batch-dispatch-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try
         {
             foreach(var name in new[]{"ExportPlcBlocks","ExportPlcTypes","ExportPlcTagTables"})
             {
-                Dictionary<string,JsonElement> Args()=>new() { ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC"),["groupPath"]=JsonSerializer.SerializeToElement(""),["exportPath"]=JsonSerializer.SerializeToElement(root) };
-                RequestContext<CallToolRequestParams> Request(Dictionary<string,JsonElement> args)=>new(server) {Params=new(){Name=name,Arguments=args}};
+                Dictionary<string,JsonElement> Args()=>new() {
+                    ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC"),["groupPath"]=JsonSerializer.SerializeToElement(""),["exportPath"]=
+                        JsonSerializer.SerializeToElement(root)
+                };
+                RequestContext<CallToolRequestParams> Request(Dictionary<string,JsonElement> args)=>
+                    new(server, SdkRequests.JsonRpc("tools/call"), new(){Name=name,Arguments=args});
                 McpServerTool Tool(BatchWorker worker)=>FoundationTools.Create(worker).Single(t=>t.ProtocolTool.Name==name);
                 JsonObject Payload(CallToolResult response)=>JsonNode.Parse(response.Content.OfType<TextContentBlock>().Single().Text)!.AsObject();
                 void Execute(Dictionary<string,JsonElement> args,string? hash)
                 {
-                    args["dryRun"]=JsonSerializer.SerializeToElement(false);args["confirm"]=JsonSerializer.SerializeToElement(true);args["expectedProjectFile"]=JsonSerializer.SerializeToElement("C:/Projects/project.ap17");
+                    args["dryRun"]=JsonSerializer.SerializeToElement(false);args["confirm"]=JsonSerializer.SerializeToElement(true);args["expectedProjectFile"]=
+                        JsonSerializer.SerializeToElement("C:/Projects/project.ap17");
                     if(hash!=null)args["expectedInventoryHash"]=JsonSerializer.SerializeToElement(hash);
                 }
                 async Task Refused(McpServerTool tool,Dictionary<string,JsonElement> args,McpErrorCode code,string reason)
-                {try{await tool.InvokeAsync(Request(args));throw new Exception("Accepted "+reason);}catch(McpException error){check(error.ErrorCode==code,name+": "+reason);}}
+                {
+                    try{await tool.InvokeAsync(Request(args));throw new Exception("Accepted "+reason);}catch(McpProtocolException error){
+                        check(error.ErrorCode==code,name+": "+reason);}
+                }
                 var worker=new BatchWorker();var tool=Tool(worker);var args=Args();
                 var preview=Payload(await tool.InvokeAsync(Request(args)));var hash=preview["InventoryHash"]!.GetValue<string>();
-                check(worker.Calls==1 && worker.Publications==0 && !preview["Executed"]!.GetValue<bool>() && preview["Items"]!.AsArray().Count==3,name+": MCP preview returns complete plan with no publications");
+                check(worker.Calls==1 && worker.Publications==0 && !preview["Executed"]!.GetValue<bool>() && preview["Items"]!.AsArray().Count==3,name
+                        +": MCP preview returns complete plan with no publications");
                 Execute(args,null);
                 await Refused(tool,args,McpErrorCode.InvalidParams,"missing inventory hash rejected by wrapper");
                 check(worker.Calls==1,name+": missing hash never dispatched to fake worker");
@@ -91,19 +105,19 @@ internal static class BatchExportDispatchTests
                 var partialArgs=Args();Execute(partialArgs,hash);
                 var unknown = await partialTool.InvokeAsync(Request(partialArgs));
                 var partial=partialWorker.LastReply!;
-                check((string?)unknown.StructuredContent?["meta"]?["outcome"] == "partial", name + ": partial apply reports its known file progress");
+                check((string?)unknown.Structured()?["meta"]?["outcome"] == "partial", name + ": partial apply reports its known file progress");
                 check(!partial["OutcomeUnknown"]!.GetValue<bool>() && partial["Items"]!.AsArray().Select(x=>x!["Status"]!.GetValue<string>())
                         .SequenceEqual(new[]{"exported","failed","not-attempted"}),name+": MCP retains explicit partial progress");
                 check(partialWorker.Publications==2,name+": partial result stops before a third publication");
                 var replay = await partialTool.InvokeAsync(Request(partialArgs));
-                check((string?)replay.StructuredContent?["meta"]?["outcome"] == "rejected-before-operation", name
+                check((string?)replay.Structured()?["meta"]?["outcome"] == "rejected-before-operation", name
                         + ": existing destination refuses an identical apply");
                 check(partialWorker.Calls==2 && partialWorker.Publications==2,name+": replay cannot dispatch or republish");
                 var nextArgs = Args();
                 string nextDirectory = Path.Combine(root, "independent-" + name); Directory.CreateDirectory(nextDirectory);
                 nextArgs["exportPath"] = JsonSerializer.SerializeToElement(nextDirectory);
                 var next = await partialTool.InvokeAsync(Request(nextArgs));
-                check((bool?)next.StructuredContent?["ok"] == true && partialWorker.Calls == 3 && partialWorker.Publications == 2,
+                check((bool?)next.Structured()?["ok"] == true && partialWorker.Calls == 3 && partialWorker.Publications == 2,
                     name + ": independent preview reaches the worker without replaying the apply");
                 foreach (string file in Directory.GetFiles(root)) File.Delete(file);
             }

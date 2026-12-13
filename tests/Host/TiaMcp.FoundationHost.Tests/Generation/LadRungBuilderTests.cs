@@ -15,6 +15,7 @@ using TiaMcp.Logic.V4.Inputs;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class LadRungBuilderTests
 {
@@ -244,6 +245,7 @@ public sealed class LadRungBuilderTests
     private sealed class CountingTool : McpServerTool
     {
         internal int Calls;
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => new OfflineLadderTool("BuildPlcLadFcBlock", "ladFcBlockJson").ProtocolTool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         { Calls++; throw new InvalidOperationException("Rejected inputs must never reach this tool."); }
@@ -256,7 +258,10 @@ public sealed class LadRungBuilderTests
         yield return new object[] {
             """{"series":[{"kind":"no","operand":{"constant":"SECRET_CANARY"}}],"outputs":[{"kind":"coil","operand":{"global":["Q"]}}]}""",
             "/series/0/operand" };
-        yield return new object[] { """{"series":[{"kind":"rising","operand":{"global":["A"]},"memory":{"local":["SECRET_CANARY"]}}],"outputs":[{"kind":"coil","operand":{"global":["Q"]}}]}""", "/series/0/memory" };
+        yield return new object[] {
+            """{"series":[{"kind":"rising","operand":{"global":["A"]},"memory":{"local":["SECRET_CANARY"]}}],"outputs":[{"kind":"coil","operand":{"global":["Q"]}}]}""",
+                "/series/0/memory"
+        };
         var rung = Rung(new JsonArray(Contact())); rung["series"]![0]!["operand"] = Symbol("SECRET_CANARY", "local");
         yield return new object[] { rung.ToJsonString(), "/series/0/operand" };
         rung = Rung(new JsonArray(Contact())); rung["series"]![0]!["operand"] = Symbol("SECRET_CANARY/path");
@@ -366,11 +371,11 @@ public sealed class LadRungBuilderTests
         var inner = new CountingTool();
         var tool = new FoundationV4Tool(inner, "21");
         var arguments = new JsonObject { ["ladFcBlock"] = Block(Parse(rung)), ["outputReleaseKey"] = "21" };
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new() { Name = "BuildPlcLadFcBlock",
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "BuildPlcLadFcBlock",
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
         var result = await tool.InvokeAsync(request);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         var pointers = body["error"]!["details"]!["parameters"]!.AsArray().Select(p => p!.GetValue<string>()).ToArray();
         Assert.Equal(new[] { "/ladFcBlock/networks/0/rung" + pointer }, pointers);
@@ -516,11 +521,12 @@ public sealed class LadRungBuilderTests
         var validation = new InputContract<JsonElement>(schema, new InputBudget()).Read(JsonSerializer.SerializeToElement(example), "arguments");
         Assert.True(validation.IsValid, V4Json.Serialize(validation.Error));
         var args = profile == "full-engine" ? new JsonObject { ["ladFcBlock"] = example["ladFcBlock"]!.DeepClone() } : example;
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new() { Name = "BuildPlcLadFcBlock", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "BuildPlcLadFcBlock", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
         var result = await tool.InvokeAsync(request);
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        Assert.Equal("NOT RUN", (string?)result.StructuredContent?["data"]?["nativeAcceptance"]);
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        Assert.Equal("NOT RUN", (string?)result.Structured()?["data"]?["nativeAcceptance"]);
     }
 
     [Theory]

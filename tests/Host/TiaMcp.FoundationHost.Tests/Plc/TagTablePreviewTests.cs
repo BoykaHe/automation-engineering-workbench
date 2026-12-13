@@ -4,6 +4,7 @@ using TiaMcp.PlcWorker;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class TagTablePreviewTests
 {
@@ -25,7 +26,7 @@ public sealed class TagTablePreviewTests
             }
         })), () => true, () => "C:/Project/Example.ap19");
 
-        var body = new Host.PlcOrganisationTools(service).DeletePlcTagTableV4("PLC", "Group/Table", crossReferences: true).StructuredContent!;
+        var body = new Host.PlcOrganisationTools(service).DeletePlcTagTableV4("PLC", "Group/Table", crossReferences: true).Structured()!;
 
         Assert.True((bool?)body["ok"]);
         Assert.Equal("partial", (string?)body["meta"]!["completeness"]);

@@ -8,6 +8,7 @@ using TiaMcp.Adapters.Native.Hmi;
 using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 // The fixture mutates process-wide release and approval state; run it alone.
 [Collection(BundleSelectionCollection.Name)]
@@ -35,7 +36,7 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
                 {
                     var refusal = tool.RefuseFamilyCapability(args);
                     if (example["releaseProblem"] == null)
-                        Assert.True(refusal == null, refusal?.StructuredContent?.ToString());
+                        Assert.True(refusal == null, refusal?.Structured()?.ToString());
                     if (ReleaseToolFamilies.ForTool(name).Name is "F27" or "F28")
                     {
                         var request = FoundationTool.BindUnifiedRequest(name, Method(name), args);
@@ -65,12 +66,12 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var dispatched = await registered.InvokeAsync(Request(toolName, args));
         foreach (var result in new[] { capability!, dispatched })
         {
-            var error = result.StructuredContent!["error"]!;
+            var error = result.Structured()!["error"]!;
             Assert.Equal("Unknown runtime setting name.", (string?)error["message"]);
             Assert.Equal("/changes", (string?)error["details"]?["parameter"]);
             Assert.Equal(new[] { "/changes", "/changes/Bad~1Field", "/changes/Bad~0Name" },
                 error["details"]!["parameters"]!.AsArray().Select(node => (string?)node));
-            Assert.DoesNotContain("private-", result.StructuredContent.ToJsonString());
+            Assert.DoesNotContain("private-", result.Structured()!.ToJsonString());
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -92,8 +93,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var usage = tools.Single(t => t.ProtocolTool.Name == "GetToolUsage");
         var result = await usage.InvokeAsync(Request("GetToolUsage", new JsonObject {
             ["exampleId"] = "sequence/unified-runtime-settings", ["exampleKind"] = "all" }));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent!.ToJsonString());
-        var row = Assert.Single(result.StructuredContent!["data"]!["examples"]!.AsArray())!;
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()!.ToJsonString());
+        var row = Assert.Single(result.Structured()!["data"]!["examples"]!.AsArray())!;
         Assert.Equal(available, (bool?)row["releaseMatches"]);
         Assert.Equal(available, (bool?)row["available"]);
         Assert.Equal("VM NOT RUN", (string?)row["validation"]);
@@ -122,9 +123,9 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == name);
         var arguments = Arguments(name); arguments["changes"] = new JsonObject { [field] = true };
         var result = await tool.InvokeAsync(Request(name, arguments));
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("HmiRuntimeSetting." + field, (string)result.StructuredContent!["error"]!["message"]!);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("HmiRuntimeSetting." + field, (string)result.Structured()!["error"]!["message"]!);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -157,9 +158,9 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             arguments["objectPath"] = new JsonArray(new[] { new JsonObject { ["property"] = "RuntimeSettings" },
                 new JsonObject { ["property"] = "OpcUaServerRuntimeSettings" } }.Take(length).Select(x => (JsonNode)x).ToArray());
             var result = await tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(Request(name, arguments));
-            Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Contains("SetUnifiedRuntimeSettings", (string)result.StructuredContent!["error"]!["message"]!);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Contains("SetUnifiedRuntimeSettings", (string)result.Structured()!["error"]!["message"]!);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         }
         const string readName = "GetUnifiedObjectProperties";
         var read = FamilyToolContract.Create(worker, release).OfType<FoundationTool>().Single(t => t.ProtocolTool.Name == readName);
@@ -187,11 +188,11 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             arguments[name.StartsWith("Get", StringComparison.Ordinal) ? "fields" : "changes"] = name.StartsWith("Get", StringComparison.Ordinal)
                 ? JsonSerializer.SerializeToNode(fields) : JsonSerializer.SerializeToNode(fields.ToDictionary(f => f, _ => true, StringComparer.Ordinal));
             var result = await tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(Request(name, arguments));
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("Too many runtime settings; select 1..12 fields.", (string?)result.StructuredContent?["error"]?["message"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("Too many runtime settings; select 1..12 fields.", (string?)result.Structured()?["error"]?["message"]);
             Assert.Equal(name.StartsWith("Get", StringComparison.Ordinal) ? "/fields" : "/changes",
-                (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+                (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -211,19 +212,19 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             var arguments = Arguments(name);
             arguments[parameter] = parameter == "fields" ? new JsonArray("MissingSetting") : new JsonObject { ["MissingSetting"] = true };
             var result = await tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(Request(name, arguments));
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("/" + parameter, (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-            Assert.Equal("Unknown runtime setting name.", (string?)result.StructuredContent?["error"]?["message"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("/" + parameter, (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+            Assert.Equal("Unknown runtime setting name.", (string?)result.Structured()?["error"]?["message"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         }
         var duplicate = Arguments("GetUnifiedRuntimeSettings");
         duplicate["fields"] = new JsonArray("StartScreen", "StartScreen");
         var duplicateResult = await tools.Single(t => t.ProtocolTool.Name == "GetUnifiedRuntimeSettings")
             .InvokeAsync(Request("GetUnifiedRuntimeSettings", duplicate));
-        Assert.Equal("INVALID_ARGUMENT", (string?)duplicateResult.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/fields", (string?)duplicateResult.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Equal("Duplicate runtime setting name.", (string?)duplicateResult.StructuredContent?["error"]?["message"]);
-        Assert.Equal("not-started", (string?)duplicateResult.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)duplicateResult.Structured()?["error"]?["code"]);
+        Assert.Equal("/fields", (string?)duplicateResult.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Equal("Duplicate runtime setting name.", (string?)duplicateResult.Structured()?["error"]?["message"]);
+        Assert.Equal("not-started", (string?)duplicateResult.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -242,8 +243,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             var arguments = Arguments(name); arguments["dryRun"] = false;
             arguments["expectedPlanHash"] = "hash"; arguments["expectedProjectFile"] = "C:/Fixture.ap21"; arguments.Remove(missing);
             var result = await tool.InvokeAsync(Request(name, arguments));
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -311,15 +312,15 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         Assert.Equal("create", mapped.Action);
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == name);
         var result = await tool.InvokeAsync(Request(name, arguments));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent!.ToJsonString());
-        Assert.NotEmpty((string)result.StructuredContent!["data"]!["planHash"]!);
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()!.ToJsonString());
+        Assert.NotEmpty((string)result.Structured()!["data"]!["planHash"]!);
         Assert.True(worker.Calls > 0);
         int callsAfterPreview = worker.Calls;
         arguments["dryRun"] = false;
-        arguments["expectedPlanHash"] = result.StructuredContent["data"]!["planHash"]!.DeepClone();
+        arguments["expectedPlanHash"] = result.Structured()!["data"]!["planHash"]!.DeepClone();
         arguments["expectedProjectFile"] = "C:/fixture.ap21";
         arguments["previewToken"] = "preview-token";
-        var refusal = (await tool.InvokeAsync(Request(name, arguments))).StructuredContent!;
+        var refusal = (await tool.InvokeAsync(Request(name, arguments))).Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)refusal["error"]!["code"]);
         Assert.Contains("Create the module in TIA", (string?)refusal["error"]!["message"]);
         Assert.Contains("action=update", (string?)refusal["error"]!["message"]);
@@ -360,15 +361,15 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var result = await tool.InvokeAsync(Request(name, arguments));
         if (action == "create")
         {
-            Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
             Assert.Equal(0, worker.Calls);
             arguments["action"] = "update";
             result = await tool.InvokeAsync(Request(name, arguments));
         }
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -405,8 +406,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             (_, _) => { dispatches++; throw new InvalidOperationException("No dispatch expected."); }, () => "C:/Fixture.ap21");
         var result = new Host.UnifiedEngineeringTools(service).ManageUnifiedEngineeringObjectV4("HMI_RT_1", "alarmClasses", "Alarm", action,
             dryRun: false, expectedPlanHash: hash, expectedProjectFile: project);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, dispatches);
         Assert.Equal(0, worker.Calls);
     }
@@ -427,8 +428,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             var arguments = Arguments(name); arguments["action"] = action; arguments["dryRun"] = false;
             arguments["expectedPlanHash"] = "hash"; arguments["expectedProjectFile"] = "C:/Fixture.ap21"; arguments.Remove(missing);
             var result = await tool.InvokeAsync(Request(name, arguments));
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -450,20 +451,20 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var texts = TiaMcp.Core.Protocol.V4.V4Json.Deserialize<TiaMcp.Logic.V4.Inputs.AttributeMap<TiaMcp.Logic.V4.Inputs.AttributeMap<string>>>(
             "{\"EventText\":{\"en-US\":\"Alarm\",\"zh-CN\":\"报警\"}}");
         var preview = tool.ManageUnifiedEngineeringObjectV4("HMI_RT_1", "discreteAlarms", "Alarm", "create", texts: texts);
-        Assert.True((bool)preview.StructuredContent!["ok"]!, preview.StructuredContent.ToJsonString());
-        var hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        Assert.True((bool)preview.Structured()!["ok"]!, preview.Structured()!.ToJsonString());
+        var hash = (string)preview.Structured()!["data"]!["planHash"]!;
         Assert.NotEmpty(hash);
-        Assert.Equal(2, (int)preview.StructuredContent["data"]!["tagCount"]!);
+        Assert.Equal(2, (int)preview.Structured()!["data"]!["tagCount"]!);
         var request = Assert.Single(received);
         Assert.True(request.DryRun);
         Assert.Equal("报警", request.Inputs[request.TextsJson].Properties["EventText"].Properties["zh-CN"].Text);
         var stale = tool.ManageUnifiedEngineeringObjectV4("HMI_RT_1", "discreteAlarms", "Alarm", "create", dryRun: false,
             expectedPlanHash: hash, expectedProjectFile: "C:/Fixture.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent?["error"]?["code"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()?["error"]?["code"]);
         Assert.Single(received);
         var applied = tool.ManageUnifiedEngineeringObjectV4("HMI_RT_1", "discreteAlarms", "Alarm", "create", dryRun: false, texts: texts,
             expectedPlanHash: hash, expectedProjectFile: "C:/Fixture.ap21");
-        Assert.True((bool)applied.StructuredContent!["ok"]!);
+        Assert.True((bool)applied.Structured()!["ok"]!);
         Assert.Equal(2, received.Count);
         Assert.False(received[1].DryRun);
     }
@@ -478,7 +479,7 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             return new JsonObject { ["Value"] = new JsonArray(Enumerable.Range(0, Math.Min(requested, 6))
                 .Select(n => (JsonNode)JsonValue.Create("class: Siemens.Engineering.HmiUnified.Type" + n)!).ToArray()) };
         }, () => "fixture");
-        var result = new Host.UnifiedHmiTools(service).ListUnifiedHmiApiTypesV4("", limit).StructuredContent!;
+        var result = new Host.UnifiedHmiTools(service).ListUnifiedHmiApiTypesV4("", limit).Structured()!;
         Assert.Equal(limit == int.MaxValue ? limit : limit + 1, requested);
         Assert.Equal(truncated, (bool?)result["data"]?["evidence"]?["truncated"]);
         Assert.Equal(truncated ? "partial" : "complete", (string?)result["meta"]?["completeness"]);
@@ -523,11 +524,11 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var raw = arguments.DeepClone().AsObject();
         raw["undecodedInput"] = DecodedCatalogueReader.Undecoded;
         var rejected = await tool.InvokeAsync(Request(name, raw));
-        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.Structured()?["error"]?["code"]);
         Assert.Empty(worker.Requests);
 
         var result = await tool.InvokeAsync(Request(name, arguments));
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
         Assert.DoesNotContain("Structured input was not decoded", body.ToJsonString(), StringComparison.Ordinal);
         Assert.True((bool?)body["ok"] == true, body.ToJsonString());
         Assert.NotNull(name == "GetUnifiedGraphicSelection" ? body["data"]?["page"]?["scope"] : body["data"]?["scope"]);
@@ -643,9 +644,9 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             var arguments = Arguments(name);
             arguments[name == "EnsureUnifiedHmiScreen" ? "screenName" : "tagTableName"] = path;
             var result = await tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(Request(name, arguments));
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-            Assert.Contains("Corrected slash form: /Group/Sub/Name", (string)result.StructuredContent!["error"]!["message"]!);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
+            Assert.Contains("Corrected slash form: /Group/Sub/Name", (string)result.Structured()!["error"]!["message"]!);
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -732,7 +733,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var service = new TiaMcp.ToolPipeline.Siemens.Services.UnifiedHmiService(Call, () => "fixture.ap21");
         for (int i = 0; i < 2; i++)
         {
-            if (ensureTag) service.EnsureUnifiedHmiTag("HMI", "/Hmi%20Tags/Diagnostic/Diag%20Info", "Ready", plcName: "PLC_Source", plcTag: "PlcReady", dryRun: false);
+            if (ensureTag) service
+                .EnsureUnifiedHmiTag("HMI", "/Hmi%20Tags/Diagnostic/Diag%20Info", "Ready", plcName: "PLC_Source", plcTag: "PlcReady", dryRun: false);
             else service.EnsureUnifiedHmiTagTable("HMI", "/Hmi%20Tags/Diagnostic/Diag%20Info", dryRun: false);
         }
         Assert.Equal(2, calls);
@@ -782,8 +784,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
     private static MethodInfo Method(string name) => Host.FamilyToolDeclarations.Methods("21")
         .Single(method => method.GetCustomAttribute<McpServerToolAttribute>()!.Name == name);
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        => new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
     private static JsonObject Arguments(string name, string? action = null)
     {
         var root = TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(Path.GetDirectoryName(typeof(UnifiedPortAdmissionTests).Assembly.Location)!);
@@ -824,10 +826,10 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             var arguments = Arguments(name);
             arguments[name == "EnsureUnifiedHmiScreen" ? "screenName" : "tagTableName"] = path;
             var result = await tool.InvokeAsync(Request(name, arguments));
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-            Assert.NotEqual("unknown", (string?)result.StructuredContent!["meta"]!["outcome"]);
-            Assert.Contains("/Group/Sub/Table", (string)result.StructuredContent!["error"]!["message"]!);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
+            Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
+            Assert.Contains("/Group/Sub/Table", (string)result.Structured()!["error"]!["message"]!);
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -854,9 +856,9 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         if (action.Length != 0) arguments["action"] = action;
         if (kind.Length != 0) arguments["dynamizationKind"] = kind;
         var result = await tool.InvokeAsync(Request(name, arguments));
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -900,7 +902,7 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         if (schema.TryGetProperty("dryRun", out _)) arguments["dryRun"] = true;
         if (schema.TryGetProperty("confirmDelete", out _)) arguments["confirmDelete"] = false;
         var result = await tool.InvokeAsync(Request(name, arguments));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/" + parameter, (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -939,8 +941,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString())!;
         Assert.Null(tool.RefuseFamilyCapability(values));
         var result = await new FoundationV4Tool(tool, release).InvokeAsync(Request(name, arguments));
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(1, worker.Calls);
     }
 
@@ -983,7 +985,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
                 or "ListUnifiedTagDefinitions" or "GetUnifiedScreenBranch" or "GetUnifiedLibraryType" or "ListUnifiedLibraryFolderEntries" or "GetUnifiedFaceplateInstance";
             var expected = parameter.Name == "previewToken" ? "ExpectedToken" : parameter.Name == "limit" && paged ? "PageSize"
                 : char.ToUpperInvariant(parameter.Name![0]) + parameter.Name[1..] + (parameter.ParameterType != typeof(string)
-                    && parameter.ParameterType != typeof(bool) && parameter.ParameterType != typeof(int) && parameter.ParameterType != typeof(uint) ? "Json" : "");
+                    && parameter.ParameterType != typeof(bool) && parameter.ParameterType != typeof(int) && parameter.ParameterType != typeof(uint) ? "Json"
+                        : "");
             var value = typeof(UnifiedRequest).GetProperty(expected)!.GetValue(request);
             Assert.Equal(input.ValueKind == JsonValueKind.String ? input.GetString() : parameter.ParameterType == typeof(int) ? (object)7
                 : parameter.ParameterType == typeof(uint) ? 7u : parameter.ParameterType == typeof(bool) ? false : input.GetRawText(), value);
@@ -1003,13 +1006,14 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         using var document = JsonDocument.Parse("{\"StartScreen\":\"A\",\"StartScreen\":\"B\"}");
         var arguments = new Dictionary<string, JsonElement>(request.Params!.Arguments!);
         arguments["changes"] = document.RootElement.Clone();
-        var duplicateRequest = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new() { Name = "SetUnifiedRuntimeSettings", Arguments = arguments } };
+        var duplicateRequest =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "SetUnifiedRuntimeSettings", Arguments = arguments });
         var result = await tool.InvokeAsync(duplicateRequest);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/changes", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Contains("Duplicate", (string)result.StructuredContent!["error"]!["message"]!);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/changes", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Contains("Duplicate", (string)result.Structured()!["error"]!["message"]!);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
     // Authored approval boundary: keep this independent of declaration markers.
@@ -1094,8 +1098,8 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             {
                 arguments["dryRun"] = true;
                 var plan = await tool.InvokeAsync(Request(name, arguments));
-                Assert.True((bool)plan.StructuredContent!["ok"]!, plan.StructuredContent.ToJsonString());
-                arguments["expectedPlanHash"] = (string)plan.StructuredContent["data"]!["planHash"]!;
+                Assert.True((bool)plan.Structured()!["ok"]!, plan.Structured()!.ToJsonString());
+                arguments["expectedPlanHash"] = (string)plan.Structured()!["data"]!["planHash"]!;
                 arguments["expectedProjectFile"] = "C:/fixture.ap21";
                 arguments["dryRun"] = false;
             }
@@ -1103,14 +1107,14 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
             Assert.Equal(gated ? 1 : 0, waits);
             if (gated)
             {
-                Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
-                Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-                Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+                Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
+                Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+                Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
                 Assert.Equal(0, worker.Applies);
             }
             else
             {
-                Assert.NotEqual("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
+                Assert.NotEqual("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
                 Assert.True(worker.Calls > 0);
             }
         }
@@ -1169,13 +1173,13 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
                 Invoker = new TiaMcp.FoundationHost.WorkerToolInvoker(catalog, worker, lifetime) });
         var tool = FamilyToolContract.Create(worker, "21").Single(t => t.ProtocolTool.Name == name);
         var arguments = Arguments(name);
-        var preview = (await tool.InvokeAsync(Request(name, arguments))).StructuredContent!;
+        var preview = (await tool.InvokeAsync(Request(name, arguments))).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         arguments["dryRun"] = false;
         arguments["expectedPlanHash"] = preview["data"]!["planHash"]!.DeepClone();
         arguments["expectedProjectFile"] = "C:/fixture.ap21";
         var result = await tool.InvokeAsync(Request(name, arguments));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal(1, worker.Applies);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]!["code"]);
         var evidence = body["error"]!["details"]!["evidence"]!;
@@ -1198,7 +1202,7 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
     {
         var response = ScriptReadbackFailure();
         response.Meta["candidateDirectoryRelativeToTemp"] = response.Meta["candidateDirectory"];
-        var body = Host.HmiInspectionContract.Map("SetUnifiedGlobalScript", response, writes: true, current: true).StructuredContent!;
+        var body = Host.HmiInspectionContract.Map("SetUnifiedGlobalScript", response, writes: true, current: true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]!["code"]);
         var evidence = body["error"]!["details"]!["evidence"]!;
         Assert.True((bool?)evidence["importReturned"]);
@@ -1232,11 +1236,11 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         if (priorMutation) exception.Data["foundationPriorMutation"] = true;
         var hmi = Host.HmiInspectionContract.Run(tool, true, true, () => throw exception);
         var caught = FoundationV4Result.Failure("21", tool, "fixture", true, true, reply, exception);
-        if (priorMutation) Assert.True((bool?)caught.StructuredContent?["data"]?["earlierMutationMayHaveChanged"]);
+        if (priorMutation) Assert.True((bool?)caught.Structured()?["data"]?["earlierMutationMayHaveChanged"]);
         var reconciled = FoundationV4Result.ReconcileWorker(caught, FoundationV4Result.NativeDiagnostics(reply), tool, exception);
         foreach (var result in new[] { hmi, caught, reconciled })
         {
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
             var facts = body["error"]!["details"]!["evidence"]!;
             Assert.True((bool?)facts["importReturned"]);
@@ -1259,7 +1263,7 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         foreach (var result in new[] { FoundationV4Result.Failure("21", tool, "fixture", true, true, null, cause),
             Host.McpServer.TargetFailure(tool, cause, true, """{"dryRun":false}""") })
         {
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
             Assert.Empty(body["error"]!["details"]!["evidence"]!.AsObject());
             Assert.DoesNotContain("PRIVATE_FIXTURE", body.ToJsonString(), StringComparison.Ordinal);

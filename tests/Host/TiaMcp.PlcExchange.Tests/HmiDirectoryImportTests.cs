@@ -4,6 +4,7 @@ using TiaMcp.Adapters.Contracts;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace PlcExchangeTests;
 
@@ -154,7 +155,7 @@ public sealed class HmiDirectoryImportTests
             var tools = new HmiExchangeTools(service);
             var body = HmiExchangeContract.Run(tool, true, true, () => screens
                 ? tools.ImportHmiScreensFromDirectory("HMI_RT_1", "", root)
-                : tools.ImportHmiTagTablesFromDirectory("HMI_RT_1", "", root)).StructuredContent!;
+                : tools.ImportHmiTagTablesFromDirectory("HMI_RT_1", "", root)).Structured()!;
             Assert.Equal(unconfirmed ? "unknown" : successfulFiles > 0 ? "partial" : "rejected-before-operation", (string?)body["meta"]?["outcome"]);
             Assert.Equal(unconfirmed ? "unknown" : successfulFiles > 0 ? "partial" : "not-started", (string?)body["meta"]?["execution"]);
             Assert.Equal(successfulFiles, body["data"]!["imported"]!.AsArray().Count);

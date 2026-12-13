@@ -8,18 +8,19 @@ using TiaMcp.Logic.V4.Inputs;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Pipeline = TiaMcp.FoundationHost.ToolHostPipeline;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class B1OldReleaseBridgeTests
 {
     public static IEnumerable<object[]> Releases => new[] { "14sp1", "15.1", "16", "17", "18", "19" }.Select(r => new object[] { r });
-    private static RequestContext<CallToolRequestParams> Request(string tool, object args) => new(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-        Params = new CallToolRequestParams { Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) }
-    };
+    private static RequestContext<CallToolRequestParams> Request(string tool, object args) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+            Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) });
     private static async Task<JsonObject> Invoke(IReadOnlyList<McpServerTool> tools, string name, object args)
     {
         var result = await tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(Request(name, args));
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)Assert.Single(result.Content)).Text)));
-        return result.StructuredContent!.AsObject();
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)Assert.Single(result.Content)).Text)));
+        return result.Structured()!.AsObject();
     }
     [Theory, MemberData(nameof(Releases))]
     public async Task BridgeUsesExactlyTheRegisteredCatalogAndReportsTargetFields(string release)
@@ -54,7 +55,8 @@ public sealed class B1OldReleaseBridgeTests
         Assert.Equal("block", (string?)rendered["data"]?["source"]?["mode"]);
         if (release is "14sp1" or "15.1" or "16")
         {
-            var password = await Invoke(tools, "CallTool", new { name = "CompilePlcSoftware", arguments = new { softwarePath = "PLC_1", password = "fixture" } });
+            var password =
+                await Invoke(tools, "CallTool", new { name = "CompilePlcSoftware", arguments = new { softwarePath = "PLC_1", password = "fixture" } });
             Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)password["error"]?["code"]);
         }
         var categories = await Invoke(tools, "ListToolCategories", new { });
@@ -179,7 +181,13 @@ public sealed class B1OldReleaseBridgeTests
             return Task.FromResult(new TiaMcp.Shared.ApprovalOutcome(pending, false, "workbench-unavailable"));
         });
         using var pipeline = new Pipeline(release, new BoundWorker(), new[] { target });
-        var rejected = await Invoke(pipeline.AllTools, "CallTool", new { name = "CreatePlcTag", arguments = new { plc = "PLC_1", table = "Tags", name = "Ready", dataType = "Bool", address = "%M0.0", dryRun = false, confirm = true, expectedProjectFile = "C:/Fixture.ap14" } });
+        var rejected =
+            await Invoke(pipeline.AllTools, "CallTool", new {
+                name = "CreatePlcTag", arguments = new {
+                    plc = "PLC_1", table = "Tags", name = "Ready", dataType = "Bool", address = "%M0.0", dryRun = false, confirm = true, expectedProjectFile =
+                        "C:/Fixture.ap14"
+                }
+            });
         Assert.True((string?)rejected["error"]?["code"] == "CONFIRMATION_REQUIRED", rejected.ToJsonString());
         Assert.Equal("not-started", (string?)rejected["meta"]?["execution"]);
         Assert.Equal(1, approvals);
@@ -225,11 +233,11 @@ public sealed class B1OldReleaseBridgeTests
             operations = new[] { new { name = "DeletePlcBlock", arguments = new { dryRun = true } } } });
         Assert.True((bool)preview["ok"]!);
         string token = (string)preview["data"]!["token"]!;
-        using (second.EnterSession()) Assert.Equal("NOT_FOUND", (string?)Host.McpServer.ApplyToolBatch(token).StructuredContent?["error"]?["code"]);
+        using (second.EnterSession()) Assert.Equal("NOT_FOUND", (string?)Host.McpServer.ApplyToolBatch(token).Structured()?["error"]?["code"]);
         using (first.EnterSession())
         {
             _ = Host.McpServer.ApplyToolBatch(token);
-            Assert.Equal("NOT_FOUND", (string?)Host.McpServer.ApplyToolBatch(token).StructuredContent?["error"]?["code"]);
+            Assert.Equal("NOT_FOUND", (string?)Host.McpServer.ApplyToolBatch(token).Structured()?["error"]?["code"]);
         }
     }
     [Theory]
@@ -251,10 +259,10 @@ public sealed class B1OldReleaseBridgeTests
         using (pipeline.EnterSession())
         {
             using var request = Host.McpServer.UseProgressRequest(Request("ApplyToolBatch", new { previewToken = token }), CancellationToken.None);
-            var applied = Host.McpServer.ApplyToolBatch(token).StructuredContent!;
+            var applied = Host.McpServer.ApplyToolBatch(token).Structured()!;
             Assert.True((bool)applied["ok"]!, applied.ToJsonString());
             Assert.False((bool)applied["data"]!["items"]![0]!["result"]!["data"]!["dryRun"]!);
-            var consumed = Host.McpServer.ApplyToolBatch(token).StructuredContent!;
+            var consumed = Host.McpServer.ApplyToolBatch(token).Structured()!;
             Assert.Equal("NOT_FOUND", (string?)consumed["error"]!["code"]);
         }
         Assert.Equal(0, worker.NativeCalls);
@@ -280,7 +288,9 @@ public sealed class B1OldReleaseBridgeTests
         Assert.NotEmpty(TiaMcp.Logic.ModelContextProtocol.BatchPlanStore.BindingState(snapshot["binding"]!.AsObject()));
         SetWorkerField(worker, "hostProcessStartUtc", "2000-01-01T00:00:00.0000000Z");
         Assert.Null(worker.HostSnapshot()["binding"]?["identity"]?["processStartUtc"]);
-        Assert.Throws<InvalidOperationException>(() => TiaMcp.Logic.ModelContextProtocol.BatchPlanStore.BindingState(worker.HostSnapshot()["binding"]!.AsObject()));
+        Assert
+            .Throws<InvalidOperationException>(() => TiaMcp.Logic.ModelContextProtocol.BatchPlanStore
+                .BindingState(worker.HostSnapshot()["binding"]!.AsObject()));
     }
     [Theory, MemberData(nameof(Releases))]
     public async Task IdleDisconnectInvalidatesHostSessionAndCachedBatchIdentity(string release)

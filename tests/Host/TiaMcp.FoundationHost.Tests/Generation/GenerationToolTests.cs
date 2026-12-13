@@ -10,6 +10,7 @@ using TiaMcp.Core.Protocol.Settings;
 using TiaMcp.Core.Protocol;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class GenerationToolTests : IDisposable
 {
@@ -27,7 +28,9 @@ public sealed class GenerationToolTests : IDisposable
         => new(new GenerationTool(name, release, () => store), release, () => new ApprovalSettings(true, 1),
             (pending, _, _) => { observe?.Invoke(pending); return Task.FromResult(new ApprovalOutcome(pending, false, refusal)); });
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new CallToolRequestParams { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
     [Fact]
     public async Task ApplyGenerationPlan_rejects_a_missing_execution_session_before_dispatch()
     {
@@ -37,8 +40,8 @@ public sealed class GenerationToolTests : IDisposable
         int outerWaits = 0;
         var result = await Tool(name, "21", _ => outerWaits++).InvokeAsync(Request(name, args));
         Assert.Equal(0, outerWaits);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     [Fact]
@@ -62,7 +65,7 @@ public sealed class GenerationToolTests : IDisposable
         const string name = "SaveProject";
         var inner = new FailingWrite(failure, dispatched);
         var tool = new FoundationV4Tool(inner, "21", () => new ApprovalSettings(false));
-        var result = (await tool.InvokeAsync(Request(name, new JsonObject { ["dryRun"] = false }))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request(name, new JsonObject { ["dryRun"] = false }))).Structured()!;
         Assert.True(inner.Entered);
         Assert.Equal(code, (string?)result["error"]?["code"]);
         Assert.Equal(code == "INVALID_ARGUMENT" ? "not-started" : "unknown", (string?)result["meta"]?["execution"]);
@@ -71,6 +74,7 @@ public sealed class GenerationToolTests : IDisposable
     private sealed class FailingWrite(string failure, bool dispatched) : McpServerTool
     {
         internal bool Entered { get; private set; }
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = "SaveProject", InputSchema = JsonSerializer.SerializeToElement(new {
             type = "object", properties = new { dryRun = new { type = "boolean" } } }) };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
@@ -80,7 +84,7 @@ public sealed class GenerationToolTests : IDisposable
             throw failure switch {
                 "argument" => new ArgumentException("Invalid fixture argument."),
                 "state" => new InvalidOperationException("Invalid fixture state."),
-                "params" => new ModelContextProtocol.McpException("Invalid fixture parameters.", null, ModelContextProtocol.McpErrorCode.InvalidParams),
+                "params" => new ModelContextProtocol.McpProtocolException("Invalid fixture parameters.", null, ModelContextProtocol.McpErrorCode.InvalidParams),
                 _ => new IOException("Unclassified I/O failure.")
             };
         }
@@ -93,7 +97,7 @@ public sealed class GenerationToolTests : IDisposable
         string file = Path.Combine(root, "unavailable-audit-directory");
         File.WriteAllText(file, "fixture");
         using var scope = AuditInvocation.UseLog(new AuditLog(file));
-        var result = (await Tool(name, "21").InvokeAsync(Request(name, new JsonObject()))).StructuredContent!;
+        var result = (await Tool(name, "21").InvokeAsync(Request(name, new JsonObject()))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.Contains("tiamcp.basic", result["data"]!.ToJsonString());
     }
@@ -125,7 +129,7 @@ public sealed class GenerationToolTests : IDisposable
         var tool = new FoundationV4Tool(new GenerationTool(name, "20", () => store, session), "20");
         using var diagnostics = new GenerationFailureDiagnostics();
         var response = await tool.InvokeAsync(Request(name, args));
-        var result = response.StructuredContent!;
+        var result = response.Structured()!;
         Assert.True((string?)result["error"]?["code"] == "INVALID_ARGUMENT", diagnostics.Failure(name, response));
         Assert.Equal(pointer, (string?)result["error"]?["details"]?["parameter"]);
         Assert.Equal(message, (string?)result["error"]?["message"]);
@@ -151,14 +155,14 @@ public sealed class GenerationToolTests : IDisposable
         var usage = new FoundationV4Tool(new ToolUsageTool("20", () => new[] { plan }), "20");
         using var diagnostics = new GenerationFailureDiagnostics();
         var response = await usage.InvokeAsync(Request("GetToolUsage", new JsonObject { ["toolName"] = name }));
-        Assert.True((bool?)response.StructuredContent?["ok"], diagnostics.Failure(name, response));
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(plan.ProtocolTool.InputSchema.GetRawText()), response.StructuredContent!["data"]?["inputSchema"]));
+        Assert.True((bool?)response.Structured()?["ok"], diagnostics.Failure(name, response));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(plan.ProtocolTool.InputSchema.GetRawText()), response.Structured()!["data"]?["inputSchema"]));
         var schema = plan.ProtocolTool.InputSchema;
         Assert.False(schema.TryGetProperty("$defs", out _));
         var machine = schema.GetProperty("properties").GetProperty("machine");
         Assert.Equal("object", machine.GetProperty("type").GetString());
         Assert.False(machine.TryGetProperty("properties", out _));
-        Assert.NotNull(response.StructuredContent!["data"]?["example"]?["request"]?["params"]?["arguments"]?["machine"]);
+        Assert.NotNull(response.Structured()!["data"]?["example"]?["request"]?["params"]?["arguments"]?["machine"]);
     }
 
     [Fact]
@@ -169,7 +173,7 @@ public sealed class GenerationToolTests : IDisposable
         args["action"] = "exportTemplate";
         args["format"] = "csv";
         args["outputPath"] = Path.Combine(root, "csv");
-        var result = (await Tool(name, "14sp1").InvokeAsync(Request(name, args))).StructuredContent!;
+        var result = (await Tool(name, "14sp1").InvokeAsync(Request(name, args))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.Equal("14sp1", (string?)result["data"]?["machine"]?["target"]?["release"]);
     }
@@ -184,7 +188,8 @@ public sealed class GenerationToolTests : IDisposable
         using var diagnostics = new GenerationFailureDiagnostics();
         var machine = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(store.Load("tiamcp.basic", "1.0.0").ReadFile("examples/machine.json")))!;
         machine["target"]!["release"] = release;
-        foreach (var name in new[] { "ListStandardPackages", "ValidateStandardPackage", "DescribeStandardPackage", "ManageStandardPackage", "ManageMachineDescription" })
+        foreach (var name in new[] {
+                "ListStandardPackages", "ValidateStandardPackage", "DescribeStandardPackage", "ManageStandardPackage", "ManageMachineDescription" })
         {
             int waits = 0;
             var tool = Tool(name, release, _ => waits++);
@@ -193,22 +198,22 @@ public sealed class GenerationToolTests : IDisposable
             if (name == "ManageMachineDescription") { args["action"] = "validate"; args["machine"] = machine.DeepClone(); args["dryRun"] = false; }
             var result = await tool.InvokeAsync(Request(name, args));
             EnvelopeSchemaValidator.AssertReply(tool.ProtocolTool, result, release);
-            Assert.True((bool?)result.StructuredContent?["ok"], diagnostics.Failure(name, result));
-            Assert.Equal(release, (string?)result.StructuredContent?["meta"]?["releaseKey"]);
+            Assert.True((bool?)result.Structured()?["ok"], diagnostics.Failure(name, result));
+            Assert.Equal(release, (string?)result.Structured()?["meta"]?["releaseKey"]);
             if (name == "ManageMachineDescription")
             {
                 var usage = new FoundationV4Tool(new ToolUsageTool(release, () => new[] { tool }), release);
                 var described = await usage.InvokeAsync(Request("GetToolUsage", new JsonObject { ["toolName"] = name }));
                 EnvelopeSchemaValidator.AssertReply(usage.ProtocolTool, described, release);
-                var example = described.StructuredContent!["data"]!["example"]!["request"]!["params"]!["arguments"]!.AsObject();
+                var example = described.Structured()!["data"]!["example"]!["request"]!["params"]!["arguments"]!.AsObject();
                 var admitted = await tool.InvokeAsync(Request(name, (JsonObject)example.DeepClone()));
                 EnvelopeSchemaValidator.AssertReply(tool.ProtocolTool, admitted, release);
-                Assert.True((bool?)admitted.StructuredContent?["ok"], diagnostics.Failure(name + " usage example", admitted));
+                Assert.True((bool?)admitted.Structured()?["ok"], diagnostics.Failure(name + " usage example", admitted));
             }
             args["unknownField"] = true;
             result = await tool.InvokeAsync(Request(name, args));
             EnvelopeSchemaValidator.AssertReply(tool.ProtocolTool, result, release);
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
             Assert.Equal(0, waits);
         }
         Assert.False(Directory.Exists(store.UserRoot));
@@ -220,14 +225,15 @@ public sealed class GenerationToolTests : IDisposable
     public async Task PackageWriteUsesExistingApprovalAndReviewedPlan(string decision)
     {
         int waits = 0;
-        var tool = Tool("ManageStandardPackage", "19", p => { waits++; Assert.Equal("ManageStandardPackage", p.Tool); }, decision == "granted" ? null : decision);
+        var tool =
+            Tool("ManageStandardPackage", "19", p => { waits++; Assert.Equal("ManageStandardPackage", p.Tool); }, decision == "granted" ? null : decision);
         var args = Identity(); args["action"] = "fork"; args["newId"] = "example.fork"; args["newVersion"] = "1.1.0";
         var preview = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        args["dryRun"] = false; args["expectedPlanHash"] = preview.StructuredContent!["data"]!["planHash"]!.DeepClone();
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        args["dryRun"] = false; args["expectedPlanHash"] = preview.Structured()!["data"]!["planHash"]!.DeepClone();
         var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
         Assert.Equal(1, waits);
-        Assert.Equal(decision == "granted", (bool?)result.StructuredContent?["ok"]);
+        Assert.Equal(decision == "granted", (bool?)result.Structured()?["ok"]);
         Assert.Equal(decision == "granted", Directory.Exists(store.UserRoot));
     }
     [Fact]
@@ -237,10 +243,10 @@ public sealed class GenerationToolTests : IDisposable
         var args = Identity(); args["action"] = "fork"; args["newId"] = "example.fork"; args["newVersion"] = "1.0.0";
         args["dryRun"] = false; args["expectedPlanHash"] = new string('a', 64);
         var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         args.Remove("newId"); args.Remove("newVersion"); args["action"] = "remove";
         result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(0, waits); Assert.False(Directory.Exists(store.UserRoot));
     }
     [Fact]
@@ -249,10 +255,10 @@ public sealed class GenerationToolTests : IDisposable
         int waits = 0; var tool = Tool("ManageMachineDescription", "14sp1", _ => waits++, "denied");
         var args = Identity(); args["action"] = "exportTemplate"; args["format"] = "csv"; args["outputPath"] = Path.Combine(root, "csv");
         var preview = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        args["dryRun"] = false; args["expectedPlanHash"] = preview.StructuredContent!["data"]!["planHash"]!.DeepClone();
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        args["dryRun"] = false; args["expectedPlanHash"] = preview.Structured()!["data"]!["planHash"]!.DeepClone();
         var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-        Assert.True((string?)result.StructuredContent?["error"]?["code"] == "CONFIRMATION_REQUIRED", result.StructuredContent?.ToJsonString());
+        Assert.True((string?)result.Structured()?["error"]?["code"] == "CONFIRMATION_REQUIRED", result.Structured()?.ToJsonString());
         Assert.Equal(1, waits); Assert.False(Directory.Exists(Path.Combine(root, "csv")));
     }
 }

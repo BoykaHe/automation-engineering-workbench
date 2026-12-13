@@ -6,6 +6,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.Core.Protocol.V4;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class ProvenOutcomeTests
 {
@@ -43,13 +44,13 @@ public sealed class ProvenOutcomeTests
             service.ImportHmiTagTable("HMI", "", "tags.xml");
             return new Host.ResponseMessage();
         }
-        var body = Host.HmiExchangeContract.Run("ImportHmiTagTable", true, true, Import).StructuredContent!;
+        var body = Host.HmiExchangeContract.Run("ImportHmiTagTable", true, true, Import).Structured()!;
         Assert.Equal(expected, (string?)body["error"]?["code"]);
         if (expected == "OUTCOME_UNKNOWN")
             Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
         if (code == nameof(AdapterPreconditionException))
         {
-            var inspection = Host.HmiInspectionContract.Run("ImportHmiTagTable", true, true, Import).StructuredContent!;
+            var inspection = Host.HmiInspectionContract.Run("ImportHmiTagTable", true, true, Import).Structured()!;
             foreach (var result in new[] { body, inspection })
             {
                 Verdict(result, expected == "OUTCOME_UNKNOWN" ? "unknown" : "rejected-before-operation",
@@ -91,7 +92,7 @@ public sealed class ProvenOutcomeTests
     {
         var definition = FoundationTools.Definitions.Single(d => d.Name == "ExportPlcBlocks");
         var body = FoundationV4Result.Worker("21", definition, "fixture", new() { ["dryRun"] = false },
-            BatchExport(exported), null).StructuredContent!;
+            BatchExport(exported), null).Structured()!;
         Verdict(body, exported ? "partial" : "failed", exported ? "partial" : "completed",
             exported ? "PARTIAL_FAILURE" : "NATIVE_OPERATION_FAILED");
         var items = body["data"]!["items"]!.AsArray();
@@ -105,7 +106,7 @@ public sealed class ProvenOutcomeTests
     {
         var definition = FoundationTools.Definitions.Single(d => d.Name == "ExportPlcBlocks");
         var body = FoundationV4Result.Worker("21", definition, "fixture", new() { ["dryRun"] = false },
-            BatchExport(uncertain: true), null).StructuredContent!;
+            BatchExport(uncertain: true), null).Structured()!;
         Verdict(body, "failed", "completed", "NATIVE_OPERATION_FAILED");
         Verdict(body["data"]!["items"]![0]!["result"]!, "failed", "completed", "NATIVE_OPERATION_FAILED");
     }
@@ -121,7 +122,7 @@ public sealed class ProvenOutcomeTests
             Executed = true, ProjectFile = "C:/fixture/Fixture.ap" + release, State = state, ErrorCount = 0, WarningCount = 0 })!;
         V17CompileEnvelope.Validate(raw, false);
         var definition = FoundationTools.Definitions.Single(d => d.Name == "CompilePlcDiagnostics");
-        var body = FoundationV4Result.Worker(release, definition, "fixture", new() { ["dryRun"] = false }, raw, null).StructuredContent!;
+        var body = FoundationV4Result.Worker(release, definition, "fixture", new() { ["dryRun"] = false }, raw, null).Structured()!;
         Verdict(body, "failed", "completed", "NATIVE_OPERATION_FAILED");
         Assert.NotEqual("unknown", (string?)body["meta"]?["outcome"]);
     }
@@ -145,7 +146,7 @@ public sealed class ProvenOutcomeTests
             "foundation" => FoundationV4Result.Failure("21", "AnalyzePlcCrossReferences", "fixture", true, false, null, error),
             "optional" => Host.OptionalPackageContract.Run("ListTestSuiteCases", false, () => throw error),
             _ => Host.PlcToolContract.Failure("DescribePlcBlockLogic", error, false, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Verdict(body, "read-failed", "read-only", "NATIVE_OPERATION_FAILED");
     }
 
@@ -160,7 +161,7 @@ public sealed class ProvenOutcomeTests
             "foundation" => FoundationV4Result.Failure("21", "ImportPlcBlockVerified", "fixture", true, true, null, error),
             "optional" => Host.OptionalPackageContract.Run("ExchangeTestSuiteCase", true, () => throw error),
             _ => Host.PlcToolContract.Failure("ImportPlcBlockVerified", error, true, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 
@@ -196,7 +197,7 @@ public sealed class ProvenOutcomeTests
     {
         var definition = FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlocksDocuments");
         var body = FoundationV4Result.Worker("21", definition, "fixture", new() { ["dryRun"] = false },
-            BatchDocumentImport("succeeded"), null).StructuredContent!;
+            BatchDocumentImport("succeeded"), null).Structured()!;
         Verdict(body, "succeeded", "completed", null);
     }
 
@@ -205,7 +206,7 @@ public sealed class ProvenOutcomeTests
     {
         var definition = FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlocksDocuments");
         var body = FoundationV4Result.Worker("21", definition, "fixture", new() { ["dryRun"] = false },
-            BatchDocumentImport("unknown"), null).StructuredContent!;
+            BatchDocumentImport("unknown"), null).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 
@@ -214,7 +215,7 @@ public sealed class ProvenOutcomeTests
     {
         var definition = FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlockDocuments");
         var body = FoundationV4Result.Worker("21", definition, "fixture", new() { ["dryRun"] = false },
-            DocumentImport("unknown"), null).StructuredContent!;
+            DocumentImport("unknown"), null).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 
@@ -229,7 +230,7 @@ public sealed class ProvenOutcomeTests
     public void Readback_mismatch_is_a_known_failure()
     {
         var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = ReadbackMismatch() },
-            true, true).StructuredContent!;
+            true, true).Structured()!;
         Verdict(body, "failed", "completed", "NATIVE_OPERATION_FAILED");
         Assert.Equal("The import returned, but the re-exported document differs from the plan. "
             + "Compare the planned and after documents; the backup is retained.", (string?)body["error"]?["message"]);
@@ -243,7 +244,7 @@ public sealed class ProvenOutcomeTests
         evidence["phase"] = "import";
         evidence.Remove("importReturned");
         evidence.Remove("status");
-        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = evidence }, true, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = evidence }, true, true).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 
@@ -255,7 +256,7 @@ public sealed class ProvenOutcomeTests
     {
         var evidence = ReadbackMismatch();
         evidence[flag] = true;
-        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = evidence }, true, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = evidence }, true, true).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 
@@ -266,7 +267,7 @@ public sealed class ProvenOutcomeTests
         var body = Host.HmiInspectionContract.Map("ManageUnifiedEvent", new Host.ResponseMessage { Meta = new JsonObject {
             ["mayHaveChanged"] = false, ["operationSuccess"] = false, ["apiCallSuccess"] = false, ["dataComplete"] = false,
             ["status"] = "ReadOrWriteFailed", ["appliedProperties"] = new JsonArray(), ["lastAttemptedProperty"] = "ScriptCode",
-            ["nativeMessage"] = reason } }, true, true).StructuredContent!;
+            ["nativeMessage"] = reason } }, true, true).Structured()!;
         Verdict(body, "rejected-before-operation", "not-started", "PRECONDITION_FAILED");
         Assert.Equal(reason, (string?)body["error"]?["message"]);
     }
@@ -276,7 +277,7 @@ public sealed class ProvenOutcomeTests
     {
         var body = Host.HmiInspectionContract.Map("ManageUnifiedEvent", new Host.ResponseMessage { Meta = new JsonObject {
             ["mayHaveChanged"] = true, ["operationSuccess"] = false, ["apiCallSuccess"] = false, ["status"] = "ReadOrWriteFailed",
-            ["appliedProperties"] = new JsonArray("ScriptCode"), ["nativeMessage"] = "Write reply lost." } }, true, true).StructuredContent!;
+            ["appliedProperties"] = new JsonArray("ScriptCode"), ["nativeMessage"] = "Write reply lost." } }, true, true).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 
@@ -296,7 +297,7 @@ public sealed class ProvenOutcomeTests
                     ["Description"] = "Unused local symbol." },
                 new JsonObject { ["treePath"] = "messages/3", ["parentPath"] = "messages", ["State"] = "Error",
                     ["Description"] = "Compiling finished (errors: 2; warnings: 1)" }) } };
-        var body = Host.HardwareToolContract.MapResult("CompileDevice", response, false, true).StructuredContent!;
+        var body = Host.HardwareToolContract.MapResult("CompileDevice", response, false, true).Structured()!;
         Verdict(body, "failed", "completed", "COMPILE_ERRORS");
         Assert.Equal(2, (int)body["error"]!["details"]!["errorCount"]!);
         Assert.Equal(2, body["error"]!["details"]!["errors"]!.AsArray().Count);

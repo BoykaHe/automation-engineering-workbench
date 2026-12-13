@@ -9,6 +9,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Argument = TiaMcp.FoundationHost.Argument;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class PlcSimReadinessTests
 {
@@ -56,7 +57,7 @@ public sealed class PlcSimReadinessTests
         int approvals = 0;
         var tool = Tool(simulator, release, name, (pending, _, _) => {
             approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
-        var body = (await tool.InvokeAsync(Request(name, Arguments(name)))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(name, Arguments(name)))).Structured()!;
         Assert.True((bool)body["ok"]!, body.ToJsonString());
         Assert.Equal(1, simulator.Executions);
         Assert.Equal(0, simulator.ProjectCalls);
@@ -69,7 +70,7 @@ public sealed class PlcSimReadinessTests
                 new FoundationV4Tool(new FoundationTool(new Definition("GetProjectInfo", "Project", "Fixture project read.", Array.Empty<Argument>()),
                         simulator),
                     release, readinessForTest: () => new JsonObject { ["ready"] = true });
-            var refused = (await project.InvokeAsync(Request("GetProjectInfo", new JsonObject()))).StructuredContent!;
+            var refused = (await project.InvokeAsync(Request("GetProjectInfo", new JsonObject()))).Structured()!;
             Assert.Equal("read-failed", (string?)refused["meta"]?["outcome"]);
             Assert.Equal("NATIVE_OPERATION_FAILED", (string?)refused["error"]?["code"]);
             Assert.Equal(1, simulator.ProjectCalls);
@@ -90,7 +91,7 @@ public sealed class PlcSimReadinessTests
         var tool = Tool(simulator, "21", name, (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null)));
         var args = Arguments(name);
         args["action"] = "run";
-        var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("plcsim-no-program-loaded", (string?)body["error"]?["details"]?["condition"]);
         Assert.Equal("OwnedFixture", (string?)body["error"]?["details"]?["target"]);
@@ -112,7 +113,7 @@ public sealed class PlcSimReadinessTests
         int approvals = 0;
         var tool = Tool(simulator, release, name, (pending, _, _) => {
             approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, "denied")); });
-        var body = (await tool.InvokeAsync(Request(name, Arguments(name)))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(name, Arguments(name)))).Structured()!;
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)body["error"]?["code"]);
         Assert.Equal(1, approvals);
         Assert.Equal(0, simulator.Executions);
@@ -133,7 +134,7 @@ public sealed class PlcSimReadinessTests
         var args = Arguments(name);
         args["action"] = action;
         var result = await tool.InvokeAsync(Request(name, args));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(condition, (string?)body["error"]?["details"]?["condition"]);
         Assert.Contains(instruction, (string?)body["error"]?["message"], StringComparison.OrdinalIgnoreCase);
@@ -151,7 +152,7 @@ public sealed class PlcSimReadinessTests
         using var simulator = new Simulator { Unknown = true };
         var tool = Tool(simulator, release, name, (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null)));
         var result = await tool.InvokeAsync(Request(name, Arguments(name)));
-        Assert.Equal("unknown", (string?)result.StructuredContent!["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()!["meta"]?["outcome"]);
         Assert.Equal(1, simulator.Executions);
         Assert.Equal(0, simulator.UncertainMarks);
         Host.ObserveSessionOutcome(name, result, write: true, Arguments(name).ToJsonString());
@@ -168,9 +169,16 @@ public sealed class PlcSimReadinessTests
     internal static JsonObject Arguments(string name) => name switch {
         "ListPlcSimAdvancedInstances" => new(),
         "GetPlcSimAdvancedTags" => new() { ["instanceName"] = "OwnedFixture" },
-        "ManagePlcSimAdvancedInstance" => new() { ["instanceName"] = "OwnedFixture", ["action"] = "stop", ["confirmInstanceChange"] = true, ["dryRun"] = false },
-        "WritePlcSimAdvancedTags" => new() { ["instanceName"] = "OwnedFixture", ["values"] = new JsonArray(new JsonObject { ["name"] = "FixtureInput", ["value"] = true }), ["confirmWrite"] = true, ["dryRun"] = false },
-        _ => new() { ["scenario"] = new JsonObject { ["instance"] = "OwnedFixture", ["mode"] = "default", ["steps"] = new JsonArray(new JsonObject { ["waitMs"] = 1 }) }, ["confirmRun"] = true, ["dryRun"] = false }
+        "ManagePlcSimAdvancedInstance" => new() { ["instanceName"] = "OwnedFixture", ["action"] = "stop", ["confirmInstanceChange"] = true, ["dryRun"] = false
+        },
+        "WritePlcSimAdvancedTags" => new() {
+            ["instanceName"] = "OwnedFixture", ["values"] = new JsonArray(new JsonObject { ["name"] = "FixtureInput", ["value"] = true }), ["confirmWrite"] =
+                true, ["dryRun"] = false
+        },
+        _ => new() {
+            ["scenario"] = new JsonObject { ["instance"] = "OwnedFixture", ["mode"] = "default", ["steps"] = new JsonArray(new JsonObject { ["waitMs"] = 1 }) },
+                ["confirmRun"] = true, ["dryRun"] = false
+        }
     };
 
     [Fact]
@@ -188,9 +196,8 @@ public sealed class PlcSimReadinessTests
         Assert.Throws<IOException>(() => WorkerProtocol.ValidateExchangeResult(operation, new JsonObject(), reply));
     }
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
-        new(System.Reflection.DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }
-        };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     internal sealed class Simulator : IFoundationSessionWorker
     {
@@ -208,7 +215,8 @@ public sealed class PlcSimReadinessTests
         public void MarkUncertain() { UncertainMarks++; Poisoned = true; }
         public Task<JsonNode?> Call(string operation, JsonObject arguments, CancellationToken token)
         {
-            if (operation != "runtime-channels.ExecutePlcSimAdvanced") { ProjectCalls++; throw new InvalidOperationException("A simulator call must not touch project state."); }
+            if (operation != "runtime-channels.ExecutePlcSimAdvanced") {
+                ProjectCalls++; throw new InvalidOperationException("A simulator call must not touch project state."); }
             bool preview = (bool?)arguments["request"]?["arguments"]?["dryRun"] == true;
             if (preview) Previews++; else Executions++;
             if (RefusalCondition != null && !preview)

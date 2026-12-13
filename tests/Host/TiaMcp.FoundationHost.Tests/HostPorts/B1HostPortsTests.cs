@@ -4,6 +4,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class B1HostPortsTests
 {
@@ -24,9 +25,9 @@ public sealed class B1HostPortsTests
         Assert.Equal("host", Host.McpServer.CatalogView.All[name].Execution);
         var result = Host.McpServer.CallTool(name, new ToolArguments(JsonSerializer.SerializeToElement(new { unknownB1Argument = true })));
         Assert.True(result.IsError);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(((global::ModelContextProtocol.Protocol.TextContentBlock)Assert.Single(result.Content)).Text), result.StructuredContent));
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(((global::ModelContextProtocol.Protocol.TextContentBlock)Assert.Single(result.Content)).Text), result.Structured()));
         foreach (var release in new[] { "14sp1", "15.1", "16", "17", "18", "19" })
             Assert.Equal(!ReleaseToolFamilies.ToolReleases.TryGetValue(name, out var enabled) || enabled.Contains(release),
                 ReleaseToolFamilies.Available(release, name));
@@ -52,7 +53,7 @@ public sealed class B1HostPortsTests
                 };
             };
             var result = await Host.McpServer.GetEnvironmentDiagnosticsV4(fix: false);
-            var body = result.StructuredContent!.AsObject();
+            var body = result.Structured()!.AsObject();
             Assert.False((bool)body["data"]!["ready"]!);
             Assert.Contains("no TIA Portal V21", body.ToJsonString());
             Assert.Contains("请安装", (string)body["data"]!["recommendedFixZh"]!);
@@ -81,8 +82,8 @@ public sealed class B1HostPortsTests
         foreach (var result in new[] { direct, bridge, batch })
         {
             Assert.True(result.IsError);
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         }
     }
 
@@ -125,7 +126,7 @@ public sealed class B1HostPortsTests
                 foreach (string anchor in new[] { "src/Engine/bin/Release/net48", "sdk-fixture", "runtime/v" + release + "/worker" })
                 {
                     Host.McpServer.HostBaseDirectory = Path.Combine(root, anchor.Replace('/', Path.DirectorySeparatorChar));
-                    var result = (await Host.McpServer.CheckProductUpdateV4("x")).StructuredContent!;
+                    var result = (await Host.McpServer.CheckProductUpdateV4("x")).Structured()!;
                     Assert.StartsWith("repository must be 'owner/name'", (string)result["data"]!["summary"]!);
                     var evidence = result["data"]!["evidence"]!;
                     Assert.Null(evidence["installRoot"]);
@@ -134,17 +135,17 @@ public sealed class B1HostPortsTests
                     Assert.Null(evidence["releaseApiUrl"]);
                 }
                 Host.McpServer.HostBaseDirectory = Path.Combine(root, "runtime", "v" + release);
-                var missing = (await Host.McpServer.CheckProductUpdateV4("x")).StructuredContent!;
+                var missing = (await Host.McpServer.CheckProductUpdateV4("x")).Structured()!;
                 Assert.Equal("RESOURCE_UNAVAILABLE", (string?)missing["error"]?["code"]);
                 Assert.Contains("delivery.json", missing.ToJsonString());
                 File.WriteAllText(Path.Combine(root, "manifest", "delivery.json"), "{}");
-                missing = (await Host.McpServer.CheckProductUpdateV4("x")).StructuredContent!;
+                missing = (await Host.McpServer.CheckProductUpdateV4("x")).Structured()!;
                 Assert.Equal("RESOURCE_UNAVAILABLE", (string?)missing["error"]?["code"]);
                 Assert.Contains("TiaMcp.Updater.exe", missing.ToJsonString());
                 Directory.CreateDirectory(Path.Combine(root, "runtime", "tools"));
                 string updater = Path.Combine(root, "runtime", "tools", "TiaMcp.Updater.exe");
                 File.WriteAllText(updater, "fixture");
-                var installed = (await Host.McpServer.CheckProductUpdateV4("x")).StructuredContent!;
+                var installed = (await Host.McpServer.CheckProductUpdateV4("x")).Structured()!;
                 Assert.StartsWith("repository must be 'owner/name'", (string)installed["data"]!["summary"]!);
                 Assert.Equal(root, (string?)installed["data"]!["evidence"]!["installRoot"]);
                 Assert.Equal(updater, (string?)installed["data"]!["evidence"]!["updaterScript"]);

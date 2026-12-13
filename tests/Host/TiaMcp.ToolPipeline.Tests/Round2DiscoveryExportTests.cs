@@ -5,6 +5,7 @@ using Xunit;
 using TiaMcp.Logic;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed partial class PipelineTests
 {
@@ -27,7 +28,7 @@ public sealed partial class PipelineTests
         {
             var result = await fixture.Call("FindTools", JsonSerializer.Serialize(new { query }));
             Assert.False(result.IsError ?? false);
-            return result.StructuredContent!["data"]!["items"]!.AsArray();
+            return result.Structured()!["data"]!["items"]!.AsArray();
         }
         Assert.Equal(3, (await Search("uniqueincidentalneedle")).Count);
         Assert.Empty(await Search(description));
@@ -118,9 +119,9 @@ public sealed partial class PipelineTests
             ExportStore.Put("pressure-after-render", "", "other");
             Assert.True(evicted);
             Assert.False(result.IsError ?? false);
-            Assert.Equal("succeeded", (string?)result.StructuredContent!["meta"]!["outcome"]);
-            Assert.NotEmpty((string)result.StructuredContent["data"]!["text"]!);
-            Assert.Equal("GetExportContent", (string?)result.StructuredContent["data"]!["continuation"]!["name"]);
+            Assert.Equal("succeeded", (string?)result.Structured()!["meta"]!["outcome"]);
+            Assert.NotEmpty((string)result.Structured()!["data"]!["text"]!);
+            Assert.Equal("GetExportContent", (string?)result.Structured()!["data"]!["continuation"]!["name"]);
             Assert.Single(fixture.Worker.Calls);
         }
         finally { clock.SetValue(null, previous); }
@@ -132,7 +133,7 @@ public sealed partial class PipelineTests
         using var fixture = new Fixture(all: true);
         fixture.Worker.Payload = new string('x', 60000);
         var first = await fixture.Call("GetSessionState", "{}");
-        string id = (string)first.StructuredContent!["data"]!["export"]!["id"]!;
+        string id = (string)first.Structured()!["data"]!["export"]!["id"]!;
         var clock = typeof(ExportStore).GetField("NowUtc", BindingFlags.Static | BindingFlags.NonPublic)!;
         var previous = clock.GetValue(null);
         int reads = 0;
@@ -151,8 +152,8 @@ public sealed partial class PipelineTests
             ExportStore.Put("pressure-after-render", "", "other");
             Assert.True(evicted);
             Assert.False(result.IsError ?? false);
-            Assert.Equal(id, (string?)result.StructuredContent!["data"]!["export"]!["id"]);
-            Assert.NotEmpty((string)result.StructuredContent["data"]!["text"]!);
+            Assert.Equal(id, (string?)result.Structured()!["data"]!["export"]!["id"]);
+            Assert.NotEmpty((string)result.Structured()!["data"]!["text"]!);
             Assert.Single(fixture.Worker.Calls);
         }
         finally { clock.SetValue(null, previous); }

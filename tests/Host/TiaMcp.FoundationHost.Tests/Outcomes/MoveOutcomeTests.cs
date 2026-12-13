@@ -9,6 +9,7 @@ using PathEngine = plcpathfixture::TiaMcp.Adapters.AdapterRoot;
 using PathBlock = plcpathfixture::Siemens.Engineering.SW.Blocks.PlcBlock;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class MoveOutcomeTests
 {
@@ -31,7 +32,7 @@ public sealed class MoveOutcomeTests
             () => true, () => "C:/fixture/Project.ap21");
         return new Host.PlcOrganisationTools(service)
             .MoveBlockToGroupV4("PLC", "Motor", "Target", true, false, true, new string('a', 64), "C:/fixture/Project.ap21")
-            .StructuredContent!;
+            .Structured()!;
     }
 
     [Theory, MemberData(nameof(VerifiedImportOutcomeTests.Releases), MemberType = typeof(VerifiedImportOutcomeTests))]
@@ -68,7 +69,7 @@ public sealed class MoveOutcomeTests
                     return JsonNode.Parse(response.ResultJson);
                 }, () => true, () => "C:/fixture/Project.ap" + release);
                 var body = new Host.PlcOrganisationTools(service)
-                    .MoveBlockToGroupV4("PLC", "FC_A", "G/Sub", true, false, true, hash, "C:/fixture/Project.ap" + release).StructuredContent!;
+                    .MoveBlockToGroupV4("PLC", "FC_A", "G/Sub", true, false, true, hash, "C:/fixture/Project.ap" + release).Structured()!;
                 Verdict(body, refuseGroup ? "rejected-before-operation" : "failed", refuseGroup ? "not-started" : "completed",
                     refuseGroup ? "PRECONDITION_FAILED" : "NATIVE_OPERATION_FAILED");
                 Assert.False(state.Uncertain);
@@ -136,7 +137,7 @@ public sealed class MoveOutcomeTests
                 throw WorkerOperationException.FromChannelFailure(response.Failure!);
             }, () => true, () => "C:/fixture/Project.ap21");
             var body = new Host.PlcOrganisationTools(service)
-                .MoveBlockToGroupV4("PLC", "FC_A", "G/Sub", true, false, true, hash, "C:/fixture/Project.ap21").StructuredContent!;
+                .MoveBlockToGroupV4("PLC", "FC_A", "G/Sub", true, false, true, hash, "C:/fixture/Project.ap21").Structured()!;
             Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
             var evidence = body["data"]!["evidence"]!;
             Assert.Equal(stage, (string?)evidence["stage"]);
@@ -216,7 +217,7 @@ public sealed class MoveOutcomeTests
         response = recovery.Synchronize(request, response);
         Assert.Null(response.Failure);
         Assert.False(state.Uncertain);
-        var body = Host.PlcToolContract.Map("ImportPlcWatchTableOffline", JsonNode.Parse(response.ResultJson)!, true, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("ImportPlcWatchTableOffline", JsonNode.Parse(response.ResultJson)!, true, true).Structured()!;
         Verdict(body, "failed", "completed", "NATIVE_OPERATION_FAILED");
         Assert.Equal("Watch table import refused.", (string?)body["error"]?["details"]?["nativeMessage"]);
         Assert.False((bool?)body["data"]?["evidence"]?["mayHaveChanged"]);
@@ -318,7 +319,7 @@ public sealed class MoveOutcomeTests
         evidence["unrestoredWrite"] = false;
         evidence["cleanupRequired"] = new JsonArray();
         var body = Host.EngineeringToolContract.Run("ManageTechnologyObject", true,
-            () => new Host.ResponseMessage { Meta = evidence }).StructuredContent!;
+            () => new Host.ResponseMessage { Meta = evidence }).Structured()!;
         Verdict(body, "failed", "completed", "NATIVE_OPERATION_FAILED");
     }
 
@@ -326,7 +327,7 @@ public sealed class MoveOutcomeTests
     public void Refused_technology_create_without_proof_stays_unknown()
     {
         var body = Host.EngineeringToolContract.Run("ManageTechnologyObject", true,
-            () => new Host.ResponseMessage { Meta = TechnologyEvidence(false) }).StructuredContent!;
+            () => new Host.ResponseMessage { Meta = TechnologyEvidence(false) }).Structured()!;
         Verdict(body, "unknown", "unknown", "OUTCOME_UNKNOWN");
     }
 }

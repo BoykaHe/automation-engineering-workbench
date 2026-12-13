@@ -8,6 +8,7 @@ using TiaMcp.Logic.V4;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class PlcBlockImportAdmissionTests
 {
@@ -322,7 +323,7 @@ public sealed class PlcBlockImportAdmissionTests
                 hash, output, preview);
             Assert.Equal(true, (bool?)response.Meta["operationSuccess"]);
             Assert.Contains("SCL", Assert.Single(response.Meta["warnings"]!.AsArray())!.ToString());
-            var body = Host.PlcToolContract.Map("PatchPlcBlockDocument", response, !preview, false).StructuredContent!;
+            var body = Host.PlcToolContract.Map("PatchPlcBlockDocument", response, !preview, false).Structured()!;
             Assert.True((bool?)body["ok"]);
             Assert.Contains(body["meta"]!["warnings"]!.AsArray(), warning => (string?)warning!["code"] == "NATIVE_CAPABILITY_LIMIT");
             Assert.Equal(!preview, File.Exists(output));

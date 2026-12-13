@@ -8,6 +8,7 @@ using TiaMcp.Logic.Exchange;
 using TiaMcp.Core.Protocol.Locations;
 using Xunit;
 using SlotFixture = adaptertests::TiaMcp.Adapters.Contracts.Tests.HardwareSlotResolutionTests;
+using TiaMcp.McpSdk;
 
 public sealed class PlcIoListAnalysisTests
 {
@@ -23,7 +24,7 @@ public sealed class PlcIoListAnalysisTests
         args["itemPath"] = new JsonArray("CPU");
         var tool = LegacyHostToolRegistry.Create(worker, "21", false).Single(t => t.ProtocolTool.Name == Name);
         var result = await tool.InvokeAsync(SharedPipelineTests.Scope.Request(Name, args));
-        return result.StructuredContent!.AsObject();
+        return result.Structured()!.AsObject();
     }
 
     [Fact]

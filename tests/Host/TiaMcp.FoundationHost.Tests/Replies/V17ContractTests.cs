@@ -4,6 +4,8 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class V17ContractTests
 {
@@ -32,14 +34,15 @@ internal static class V17ContractTests
     }
     private sealed class ErrorWorker(int code) : IFoundationWorker
     {
-        public Task<JsonNode?> Call(string operation,JsonObject arguments,CancellationToken token)=>throw new WorkerOperationException("native read failure",code,"read-failed");
+        public Task<JsonNode?> Call(string operation,JsonObject arguments,CancellationToken token)=>
+            throw new WorkerOperationException("native read failure",code,"read-failed");
         public void Dispose() { }
     }
-    internal static async Task Run(IMcpServer server,Action<bool,string> check)
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> check)
     {
         var save = new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "SaveProject"), new FakeWorker());
-        var saveRequest = new RequestContext<CallToolRequestParams>(server) { Params = new() { Name = "SaveProject" } };
-        var savePreview = (await save.InvokeV4Async(saveRequest, "21", "save-preview", CancellationToken.None)).StructuredContent!;
+        var saveRequest = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() { Name = "SaveProject" });
+        var savePreview = (await save.InvokeV4Async(saveRequest, "21", "save-preview", CancellationToken.None)).Structured()!;
         string? summary = (string?)savePreview["data"]?["summary"];
         check((bool?)savePreview["ok"] == true && (bool?)savePreview["data"]?["executed"] == false
             && summary?.Contains("nothing was saved", StringComparison.OrdinalIgnoreCase) == true && summary.Contains("dryRun:false"),
@@ -61,16 +64,22 @@ internal static class V17ContractTests
             foreach(var selected in new[]{"Motor","folder/Motor","Folder/Motor/extra"})
             {
                 try { TiaMcp.Adapters.PlcExchangePolicy.Exact(candidates,s=>s,selected); throw new Exception("Fallback accepted"); }
-                catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { check(true,"No basename, case-fold or extra-segment fallback"); } catch(ArgumentException) { check(true,"No basename, case-fold or extra-segment fallback"); }
+                catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { check(true,"No basename, case-fold or extra-segment fallback");
+                } catch(ArgumentException) { check(true,"No basename, case-fold or extra-segment fallback"); }
             }
             try { TiaMcp.Adapters.PlcExchangePolicy.Exact(new[]{"A","A"},s=>s,"A"); throw new Exception("Duplicate accepted"); }
-            catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { check(true,"Duplicate exact object identities rejected"); } catch(ArgumentException) { check(true,"Duplicate exact object identities rejected"); }
+            catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { check(true,"Duplicate exact object identities rejected");
+            } catch(ArgumentException) { check(true,"Duplicate exact object identities rejected"); }
             foreach(var path in new[]{"","../A","A//B","A/%2e%2e/B"})
             {
                 try { TiaMcp.Adapters.PlcExchangePolicy.ObjectPath(path); throw new Exception("Invalid path accepted"); }
-                catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { check(true,"Invalid single-object path rejected"); } catch(ArgumentException) { check(true,"Invalid single-object path rejected"); }
+                catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { check(true,"Invalid single-object path rejected"); } catch(ArgumentException) {
+                    check(true,"Invalid single-object path rejected"); }
             }
-            foreach(var bad in new JsonNode?[]{null,new JsonArray(),new JsonObject(),new JsonObject{["Name"]=7,["TypeName"]="FB",["Attributes"]=new JsonArray()},new JsonObject{["Name"]="A",["TypeName"]="FB",["Attributes"]=new JsonObject()}})
+            foreach(var bad in new JsonNode?[]{
+                    null,new JsonArray(),new JsonObject(),new JsonObject{["Name"]=7,["TypeName"]="FB",["Attributes"]=new JsonArray()},new JsonObject{
+                        ["Name"]="A",["TypeName"]="FB",["Attributes"]=new JsonObject()}
+                })
             {
                 try { V17ReadEnvelope.Wrap(pair.Item1,pair.Item2,bad); throw new Exception("Malformed detail accepted"); }
                 catch(InvalidDataException) { check(true,"Malformed detail is not fabricated success"); }
@@ -87,7 +96,9 @@ internal static class V17ContractTests
         var example=new BlockExample();
         var payload=new JsonArray(JsonSerializer.SerializeToNode(example));
         var tool=new FoundationTool(FoundationTools.Definitions.Single(d=>d.Name=="ListPlcBlocks"),new PayloadWorker(payload));
-        var request=new RequestContext<CallToolRequestParams>(server) { Params=new CallToolRequestParams { Name="ListPlcBlocks",Arguments=new Dictionary<string,JsonElement> { ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC/CPU") } } };
+        var request=
+            new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name="ListPlcBlocks",Arguments=new Dictionary<string,JsonElement> { ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC/CPU") } });
         var response=await tool.InvokeAsync(request);
         var json=JsonNode.Parse(response.Content.OfType<TextContentBlock>().Single().Text)!;
         string Wire(string s)=>McpJsonUtilities.DefaultOptions.PropertyNamingPolicy?.ConvertName(s)??s;
@@ -100,31 +111,42 @@ internal static class V17ContractTests
             var nativeDto=new BlockExample { ModifiedDate=rawDate };
             var workerJson=Newtonsoft.Json.JsonConvert.SerializeObject(nativeDto);
             var roundtrip=Newtonsoft.Json.JsonConvert.DeserializeObject<BlockExample>(workerJson)!;
-            check(roundtrip.ModifiedDate.Kind==kind && roundtrip.ModifiedDate.Ticks==rawDate.Ticks,"Actual worker Newtonsoft serializer preserves timestamp ticks and Kind "+kind);
+            check(roundtrip.ModifiedDate.Kind==kind && roundtrip.ModifiedDate.Ticks==rawDate.Ticks,
+                    "Actual worker Newtonsoft serializer preserves timestamp ticks and Kind "+kind);
             var dated=JsonNode.Parse(workerJson)!;
             var datedResult=V17ReadEnvelope.Wrap("GetPlcBlockInfo","BlockInfo",dated);
-            check(datedResult[Wire("ModifiedDate")]!.ToJsonString()==dated["ModifiedDate"]!.ToJsonString(),"Read envelope preserves native timestamp representation without timezone coercion "+kind);
+            check(datedResult[Wire("ModifiedDate")]!.ToJsonString()==dated["ModifiedDate"]!.ToJsonString(),
+                    "Read envelope preserves native timestamp representation without timezone coercion "+kind);
         }
         var tags=V17ReadEnvelope.Wrap("ListPlcTagTables","Items",new JsonArray("Table_A","Table_B"));
         check(tags[Wire("Items")]![1]!.GetValue<string>()=="Table_B","Tag list contains strings, not foundation DTOs");
         foreach(var names in new[]{new JsonArray(),new JsonArray("Source.scl","source.scl","UDT_1.udt")})
         {
             var sourceResult=V17ReadEnvelope.Wrap("ListPlcExternalSources","Items",names);
-            check(sourceResult[Wire("Meta")]?["manualReconciliation"]?.GetValue<string>()=="closed-ordinary-plc" && sourceResult[Wire("Meta")]?["manualScope"]?.GetValue<string>()?.Contains("root external-source names only")==true,"External source manual closure has exact root-read scope");
-            check(JsonNode.DeepEquals(sourceResult[Wire("Items")],names),"External source names preserve native order, spelling, case and genuine empty collection");
+            check(sourceResult[Wire("Meta")]?["manualReconciliation"]?.GetValue<string>()=="closed-ordinary-plc" && sourceResult[Wire("Meta")]?["manualScope"]?
+                    .GetValue<string>()?.Contains("root external-source names only")==true,"External source manual closure has exact root-read scope");
+            check(JsonNode.DeepEquals(sourceResult[Wire("Items")],names),
+                    "External source names preserve native order, spelling, case and genuine empty collection");
         }
-        foreach(var bad in new JsonNode?[]{null,new JsonObject(),new JsonArray(1),new JsonArray((JsonNode?)null),new JsonArray(""),new JsonArray("valid.scl",new JsonObject())})
+        foreach(var bad in new JsonNode?[]{
+                null,new JsonObject(),new JsonArray(1),new JsonArray((JsonNode?)null),new JsonArray(""),new JsonArray("valid.scl",new JsonObject())})
         {
             try { V17ReadEnvelope.Wrap("ListPlcExternalSources","Items",bad); throw new Exception("Malformed name list accepted"); }
             catch(InvalidDataException) { check(true,"External source malformed/mixed list cannot claim empty success"); }
         }
-        var sourceRequest=new RequestContext<CallToolRequestParams>(server) { Params=new CallToolRequestParams { Name="ListPlcExternalSources",Arguments=new Dictionary<string,JsonElement> { ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC/CPU") } } };
-        var sourceTool=new FoundationTool(FoundationTools.Definitions.Single(d=>d.Name=="ListPlcExternalSources"),new PayloadWorker(new JsonArray("Source.scl")));
+        var sourceRequest=
+            new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name="ListPlcExternalSources",Arguments=new Dictionary<string,JsonElement> {
+                    ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC/CPU") }
+            });
+        var sourceTool=
+            new FoundationTool(FoundationTools.Definitions.Single(d=>d.Name=="ListPlcExternalSources"),new PayloadWorker(new JsonArray("Source.scl")));
         var sourceResponse=await sourceTool.InvokeAsync(sourceRequest);
-        check(JsonNode.Parse(sourceResponse.Content.OfType<TextContentBlock>().Single().Text)![Wire("Items")]![0]!.GetValue<string>()=="Source.scl","External source actual MCP SDK envelope preserves V17 Items strings");
+        check(JsonNode.Parse(sourceResponse.Content.OfType<TextContentBlock>().Single().Text)![Wire("Items")]![0]!.GetValue<string>()=="Source.scl",
+                "External source actual MCP SDK envelope preserves V17 Items strings");
         sourceTool=new FoundationTool(FoundationTools.Definitions.Single(d=>d.Name=="ListPlcExternalSources"),new ErrorWorker(-32603));
         try { await sourceTool.InvokeAsync(sourceRequest); throw new Exception("Read failure swallowed"); }
-        catch(McpException ex) { check(ex.ErrorCode==McpErrorCode.InternalError,"External source failure is explicit MCP error"); }
+        catch(McpProtocolException ex) { check(ex.ErrorCode==McpErrorCode.InternalError,"External source failure is explicit MCP error"); }
         UnsettledOutcomeAssertions
             .Failure(new WorkerOperationException("read failed", -32603, "read-failed"), true, false, false, check, "External-source read failure");
         var hierarchy=V17ReadEnvelope
@@ -135,12 +157,13 @@ internal static class V17ContractTests
         check(hierarchy[Wire("Root")]![Wire("Groups")]![0]![Wire("Name")]!.GetValue<string>()=="Empty","Empty hierarchy groups retained");
         tool=new FoundationTool(FoundationTools.Definitions.Single(d=>d.Name=="ListPlcBlocks"),new PayloadWorker(new JsonObject()));
         try { await tool.InvokeAsync(request); throw new Exception("Bad DTO accepted"); }
-        catch(McpException ex) { check(ex.ErrorCode==McpErrorCode.InternalError,"Bad backend shape maps to InternalError"); }
+        catch(McpProtocolException ex) { check(ex.ErrorCode==McpErrorCode.InternalError,"Bad backend shape maps to InternalError"); }
         foreach(var code in new[]{-32602,-32603})
         {
             tool=new FoundationTool(FoundationTools.Definitions.Single(d=>d.Name=="ListPlcBlocks"),new ErrorWorker(code));
             try { await tool.InvokeAsync(request); throw new Exception("Worker failure accepted"); }
-            catch(McpException ex) { check((int)ex.ErrorCode==code && ex.Message=="native read failure","Classified worker failure preserved through MCP boundary"); }
+            catch(McpProtocolException ex) {
+                check((int)ex.ErrorCode==code && ex.Message=="native read failure","Classified worker failure preserved through MCP boundary"); }
         }
     }
 }

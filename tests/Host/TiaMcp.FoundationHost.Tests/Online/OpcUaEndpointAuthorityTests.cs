@@ -5,6 +5,7 @@ using Workstation.ServiceModel.Ua;
 using Workstation.ServiceModel.Ua.Channels;
 using Xunit;
 using Xunit.Abstractions;
+using TiaMcp.McpSdk;
 
 public sealed class OpcUaEndpointAuthorityTests(ITestOutputHelper output)
 {
@@ -16,7 +17,7 @@ public sealed class OpcUaEndpointAuthorityTests(ITestOutputHelper output)
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
         var body = (await fixture.Call("GetPlcLiveValuesOpcUa", new {
-            endpointUrl = server.CheckedUrl, nodeIds = new[] { "i=2258" }, timeoutMs = 120000 })).StructuredContent!;
+            endpointUrl = server.CheckedUrl, nodeIds = new[] { "i=2258" }, timeoutMs = 120000 })).Structured()!;
         await server.Completion;
         Assert.DoesNotContain("online-target-", body.ToJsonString());
         Assert.Equal(1, server.DiscoveryReplies);

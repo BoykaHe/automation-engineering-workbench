@@ -7,6 +7,7 @@ using TiaMcp.Adapters;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class TagTableBatchExportTests
 {
@@ -27,7 +28,7 @@ public sealed class TagTableBatchExportTests
         {
             var args = new JsonObject { ["dryRun"] = true, ["offset"] = offset.Value, ["limit"] = 32 };
             var result = FoundationV4Result.Worker("21", definition, Guid.NewGuid().ToString("N"), args, raw, validated);
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.True((bool?)body["ok"]);
             Assert.True(((TextContentBlock)result.Content.Single()).Text.Length < 40000);
             Assert.Equal(preview.InventoryHash, (string?)body["data"]!["inventoryHash"]);
@@ -168,7 +169,7 @@ public sealed class TagTableBatchExportTests
     public void Existing_batch_policy_and_dispatch_guards_include_tag_tables()
     {
         BatchExportTests.Run((passed, message) => Assert.True(passed, message), message => Assert.Fail(message));
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
+        var server = SdkRequests.NewDetached();
         BatchExportDispatchTests.Run(server, (passed, message) => Assert.True(passed, message)).GetAwaiter().GetResult();
     }
 
@@ -179,14 +180,14 @@ public sealed class TagTableBatchExportTests
         Directory.CreateDirectory(directory);
         using var worker = new InventoryWorker();
         var tool = FoundationTools.Create(worker).Single(tool => tool.ProtocolTool.Name == "ExportPlcTagTables");
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
+        var server = SdkRequests.NewDetached();
         async Task<JsonNode> Preview(string group, bool recursive,bool stripVolatile=false)
         {
-            var request = new RequestContext<CallToolRequestParams>(server) { Params = new() {
+            var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() {
                 Name = tool.ProtocolTool.Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(new {
                     softwarePath = "devices/PLC/CPU", groupPath = group, recursive, exportPath = directory,stripVolatile
                 }))
-            } };
+            });
             var response = await tool.InvokeAsync(request);
             Assert.Equal("ExportTagTables", worker.Operation);
             Assert.Equal(group, (string?)worker.Arguments!["groupPath"]);

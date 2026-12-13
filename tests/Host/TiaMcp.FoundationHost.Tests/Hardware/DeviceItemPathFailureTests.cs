@@ -11,6 +11,7 @@ using AddressesTools = TiaMcp.ToolPipeline.ModelContextProtocol.AddressesTools;
 using NetworkContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareToolContract;
 using ResponseJsonReport = TiaMcp.ToolPipeline.ModelContextProtocol.ResponseJsonReport;
 using ResponseMeta = TiaMcp.Logic.ModelContextProtocol.ResponseMeta;
+using TiaMcp.McpSdk;
 
 public sealed class DeviceItemPathFailureTests
 {
@@ -50,7 +51,7 @@ public sealed class DeviceItemPathFailureTests
         }, () => true, () => "C:/Fixture/Fixture.ap21");
         var result = new AddressesTools(service).SetDeviceItemIoAddressV4("PLC_A/DI_1", "Input", 20);
         AssertFailure(result, "INVALID_ARGUMENT", "PLC_A/DI_1/DI_1 → Input 0(len 16)");
-        Assert.Equal("/ioType", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
+        Assert.Equal("/ioType", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
     }
 
     [Fact]
@@ -72,13 +73,13 @@ public sealed class DeviceItemPathFailureTests
         }, () => true, () => "C:/Projects/original.ap21");
         var tools = new AddressesTools(service);
         var preview = tools.SetDeviceItemIoAddressV4("PLC/DI", "Input", 2);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         Assert.Equal(64, hash.Length);
         var stale = tools.SetDeviceItemIoAddressV4("PLC/DI", "Input", 4, false, hash, "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent?["error"]?["code"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()?["error"]?["code"]);
         Assert.Equal(0, writes);
         var applied = tools.SetDeviceItemIoAddressV4("PLC/DI", "Input", 2, false, hash, "C:/Projects/original.ap21");
-        Assert.True((bool?)applied.StructuredContent?["ok"], applied.StructuredContent?.ToJsonString());
+        Assert.True((bool?)applied.Structured()?["ok"], applied.Structured()?.ToJsonString());
         Assert.Equal(1, writes);
     }
 
@@ -118,22 +119,22 @@ public sealed class DeviceItemPathFailureTests
         Assert.Equal(new[] { "Plc", "PlcSim" }, target.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         var args = new JsonObject { ["softwarePath"] = "PLC_A", ["objectPaths"] = new JsonArray("Main"), ["objectKind"] = "blocks",
             ["targetOption"] = "", ["filePath"] = "C:/Fixture/Loadable.bin", ["dryRun"] = true };
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = "GeneratePlcLoadableFile",
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "GeneratePlcLoadableFile",
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
         var result = await tool.InvokeAsync(request);
         Assert.True(result.IsError);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("targetOption", result.StructuredContent?["error"]?.ToJsonString(), StringComparison.Ordinal);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("targetOption", result.Structured()?["error"]?.ToJsonString(), StringComparison.Ordinal);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
     private static void AssertFailure(CallToolResult result, string code, string message)
     {
         Assert.True(result.IsError);
-        Assert.Equal(code, (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains(message, (string?)result.StructuredContent?["error"]?["message"], StringComparison.Ordinal);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal(code, (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains(message, (string?)result.Structured()?["error"]?["message"], StringComparison.Ordinal);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 }

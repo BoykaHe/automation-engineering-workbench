@@ -15,6 +15,8 @@ using TiaMcp.Logic.V4.Hmi;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.Offline.Tests
 {
@@ -32,7 +34,8 @@ namespace TiaMcp.Offline.Tests
         internal sealed class Optional<T>
         {
             [McpServerTool(Name = "ListToolCategories"), Description("[READ] Optional typed admission fixture.")]
-            public static CallToolResult Read([Description(InputDescription)] T input = default!) { calls++; return McpServer.V4Result("ListToolCategories", new JsonObject { ["omitted"] = input == null }); }
+            public static CallToolResult Read([Description(InputDescription)] T input = default!) {
+                calls++; return McpServer.V4Result("ListToolCategories", new JsonObject { ["omitted"] = input == null }); }
         }
 
         internal sealed class ArtifactUnion
@@ -65,8 +68,8 @@ namespace TiaMcp.Offline.Tests
         public void Dispose() => ToolBridgeFixture.Configure();
         private static JsonElement Json(string text) => JsonSerializer.Deserialize<JsonElement>(text);
         private static RequestContext<CallToolRequestParams> Request(string name, string text) =>
-            new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ToolCatalogServerProxy>())
-            { Params = new CallToolRequestParams { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(text) } };
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(text) });
         private static JsonObject Body(CallToolResult result) => McpServer.ResultBody(result)!.AsObject();
         private static List<McpServerTool> Register(Type type)
             => RegisterTools(typeof(Required<>).MakeGenericType(type), typeof(Optional<>).MakeGenericType(type));
@@ -107,7 +110,8 @@ namespace TiaMcp.Offline.Tests
                 "{\"members\":[{\"name\":\"x\",\"datatype\":\"Bool\",\"startValue\":\"1\"}]}", "{\"members\":[],\"name\":\"secret\\u0000\"}" })
                 yield return new object[] { spec, "INVALID_ARGUMENT", 0, 0 };
             yield return new object[] { "{\"members\":[],\"name\":\"" + new string('x', 4097) + "\"}", "LIMIT_EXCEEDED", 4096, 4097 };
-            yield return new object[] { "{\"members\":[" + string.Join(",", Enumerable.Repeat("{\"name\":\"x\",\"datatype\":\"Bool\"}", 1001)) + "]}", "LIMIT_EXCEEDED", 1000, 1001 };
+            yield return new object[] {
+                "{\"members\":[" + string.Join(",", Enumerable.Repeat("{\"name\":\"x\",\"datatype\":\"Bool\"}", 1001)) + "]}", "LIMIT_EXCEEDED", 1000, 1001 };
             yield return new object[] { new string('[', 17) + "0" + new string(']', 17), "LIMIT_EXCEEDED", 16, 17 };
         }
 
@@ -131,7 +135,8 @@ namespace TiaMcp.Offline.Tests
         [Fact]
         public void V4NullDefaultCleanupVisitsSchemasAndPreservesExampleData()
         {
-            const string json = "{\"properties\":{\"input\":{\"default\":null,\"anyOf\":[{\"type\":\"array\",\"items\":{\"type\":\"string\",\"default\":null}}],\"examples\":[{\"default\":null}]}},\"$defs\":{\"child\":{\"type\":\"string\",\"default\":null}}}";
+            const string json =
+                "{\"properties\":{\"input\":{\"default\":null,\"anyOf\":[{\"type\":\"array\",\"items\":{\"type\":\"string\",\"default\":null}}],\"examples\":[{\"default\":null}]}},\"$defs\":{\"child\":{\"type\":\"string\",\"default\":null}}}";
             var schema = JsonNode.Parse(json)!.AsObject();
             McpServer.NormalizeInputSchema(schema, "14sp1");
             Assert.False(schema["properties"]!["input"]!.AsObject().ContainsKey("default"));

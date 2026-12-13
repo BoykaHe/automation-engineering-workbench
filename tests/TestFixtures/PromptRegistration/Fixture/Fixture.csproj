@@ -7,5 +7,6 @@
     <ProjectReference Include="../OptionalDependency/OptionalDependency.csproj" />
     <Compile Include="../../../../src/Host/Pipeline/ModelContextProtocol/McpPrompts.cs" Link="McpPrompts.cs" />
     <Compile Include="../../../../src/Host/Pipeline/ModelContextProtocol/McpPromptRegistration.cs" Link="McpPromptRegistration.cs" />
+    <Compile Include="../../../../src/Host/Pipeline/ModelContextProtocol/SdkRequests.cs" Link="SdkRequests.cs" />
   </ItemGroup>
 </Project>

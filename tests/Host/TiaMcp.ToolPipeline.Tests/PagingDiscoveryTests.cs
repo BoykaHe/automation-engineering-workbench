@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed partial class PipelineTests
 {
@@ -40,7 +41,7 @@ public sealed partial class PipelineTests
         var result = await fixture.Call(bridge ? "CallTool" : "GetSessionState",
             bridge ? "{\"name\":\"GetSessionState\",\"arguments\":{}}" : "{}");
         Assert.True(((ModelContextProtocol.Protocol.TextContentBlock)result.Content.Single()).Text.Length <= 20000);
-        var first = result.StructuredContent!.AsObject();
+        var first = result.Structured()!.AsObject();
         Assert.Equal("GetSessionState", (string?)first["meta"]!["tool"]);
         Assert.Equal("GetExportContent", (string?)first["data"]!["continuation"]!["name"]);
         var text = new StringBuilder((string)first["data"]!["text"]!);
@@ -52,7 +53,7 @@ public sealed partial class PipelineTests
             var args = new JsonObject { ["exportId"] = id, ["offset"] = offset };
             var next = await fixture.Call("CallTool", new JsonObject { ["name"] = "GetExportContent", ["arguments"] = args }.ToJsonString());
             Assert.True(((ModelContextProtocol.Protocol.TextContentBlock)next.Content.Single()).Text.Length <= 20000);
-            page = next.StructuredContent!;
+            page = next.Structured()!;
             Assert.Equal(id, (string?)page["data"]!["export"]!["id"]);
             text.Append((string?)page["data"]!["text"]);
         }

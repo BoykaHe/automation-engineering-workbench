@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Xunit;
 using Native = adaptertests::TiaMcp.Adapters.Contracts.Tests.WriteRollbackProductionTests;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class WritePreviewJournalRound2Tests
@@ -16,7 +17,7 @@ public sealed class WritePreviewJournalRound2Tests
         using var scope = EngineHostParity.EnterScope();
         var native = JsonNode.Parse(Native.LegacyFailureJson(tool, failure))!;
         var result = Host.HardwareContract.Run(tool, () => new Host.ResponseMessage {
-            Message = (string?)native["Message"], Meta = native["Meta"]!.AsObject() }, true, false).StructuredContent!;
+            Message = (string?)native["Message"], Meta = native["Meta"]!.AsObject() }, true, false).Structured()!;
         Assert.Equal("unknown", (string?)result["meta"]!["outcome"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)result["error"]!["code"]);
     }
@@ -27,7 +28,7 @@ public sealed class WritePreviewJournalRound2Tests
         using var scope = EngineHostParity.EnterScope();
         var native = JsonNode.Parse(Native.GroupFailureJson())!;
         var result = Host.PlcToolContract.Run("ManagePlcUserGroup", true, true, () => new Host.ResponseMessage {
-            Message = (string?)native["Message"], Meta = native["Meta"]!.AsObject() }).StructuredContent!;
+            Message = (string?)native["Message"], Meta = native["Meta"]!.AsObject() }).Structured()!;
         Assert.Equal("failed", (string?)result["meta"]!["outcome"]);
         Assert.False((bool?)result["data"]!["evidence"]!["mayHaveChanged"]);
     }
@@ -42,7 +43,7 @@ public sealed class WritePreviewJournalRound2Tests
         var evidence = new JsonObject { ["success"] = false, ["operationSuccess"] = false, ["mayHaveChanged"] = true,
             ["rollbackCompleted"] = false, ["rollbackRefused"] = refused, ["rollbackReachable"] = reachable,
             ["cleanupRequired"] = new JsonArray(new JsonObject { ["target"] = "PLC/Node" }) };
-        var result = Host.HardwareContract.Run("EnsureSubnet", () => new Host.ResponseMessage { Meta = evidence }, true, false).StructuredContent!;
+        var result = Host.HardwareContract.Run("EnsureSubnet", () => new Host.ResponseMessage { Meta = evidence }, true, false).Structured()!;
         Assert.Equal(expected, (string?)result["meta"]!["outcome"]);
         Assert.Equal(expected == "unknown", (string?)result["meta"]!["outcome"] == "unknown");
     }

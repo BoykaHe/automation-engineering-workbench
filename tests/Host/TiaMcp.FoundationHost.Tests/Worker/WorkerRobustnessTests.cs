@@ -11,6 +11,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Journal = TiaMcpServer.ModelContextProtocol.InvocationJournal;
 using Foundation = TiaMcp.FoundationHost;
 using Engine = TiaMcp.FoundationHost;
+using TiaMcp.McpSdk;
 
 // Scope sets the process-wide data directory and fault variables. Classes running beside it read
 // DataLocations.Current (approval settings, audit directory) and observed that directory mid-test.
@@ -185,9 +186,11 @@ public sealed class WorkerRobustnessTests
             var args = tool.ProtocolTool.Name == "ListTestSuiteCases" ? new JsonObject { ["category"] = "application", ["name"] = payload ?? "" }
                 : new JsonObject { ["softwarePath"] = "PLC" };
             if (ReferenceEquals(tool, shared)) args["regexName"] = payload ?? "";
-            var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
-            var request = new RequestContext<CallToolRequestParams>(server) { Params = JsonSerializer.Deserialize<CallToolRequestParams>(new JsonObject {
-                ["name"] = tool.ProtocolTool.Name, ["arguments"] = args }.ToJsonString()) };
+            var server = SdkRequests.NewDetached();
+            var request =
+                new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), JsonSerializer
+                    .Deserialize<CallToolRequestParams>(new JsonObject {
+                ["name"] = tool.ProtocolTool.Name, ["arguments"] = args }.ToJsonString())!);
             return session.OperatorTools.Single(entry => entry.ProtocolTool.Name == tool.ProtocolTool.Name).InvokeAsync(request, token).AsTask();
         }
         internal void ClearFault() => Environment.SetEnvironmentVariable(faultVariable, null);
@@ -223,7 +226,7 @@ public sealed class WorkerRobustnessTests
             var process = (System.Diagnostics.Process?)Worker.Client.GetType().GetField("process", flags)!.GetValue(Worker.Client);
             var channel = (ChannelClient?)Worker.Client.GetType().GetField("channel", flags)!.GetValue(Worker.Client);
             var stderr = (Queue<string>)Worker.Client.GetType().GetField("diagnostics", flags)!.GetValue(Worker.Client)!;
-            var details = new JsonObject { ["result"] = result?.StructuredContent?.DeepClone(), ["worker"] = Worker.Snapshot(),
+            var details = new JsonObject { ["result"] = result?.Structured()?.DeepClone(), ["worker"] = Worker.Snapshot(),
                 ["faultReason"] = channel?.LastFault?.ToString(), ["workerExited"] = process?.HasExited,
                 ["workerExitCode"] = process?.HasExited == true ? process.ExitCode : null,
                 ["spillDirectory"] = SpillsDirectory, ["spillDirectoryExists"] = Directory.Exists(SpillsDirectory) };
@@ -299,9 +302,9 @@ public sealed class WorkerRobustnessTests
         var result = await scope.Call(shared);
         bool draining = mode == "hang";
         bool faulted = !draining && mode != "tia-lost";
-        Assert.Equal(draining ? "in-progress" : "read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        if (draining) Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.NotEmpty(result.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Equal(draining ? "in-progress" : "read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
+        if (draining) Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.Structured()?["error"]?["code"]);
+        Assert.NotEmpty(result.Structured()!["meta"]!["warnings"]!.AsArray());
         var previous = scope.Worker.Snapshot();
         Assert.Equal(faulted, (string?)previous["state"] == "Faulted");
         Assert.Null(previous["sessionLocked"]);
@@ -311,15 +314,15 @@ public sealed class WorkerRobustnessTests
         var next = await scope.Call(!shared);
         if (draining)
         {
-            Assert.Equal("PRECONDITION_FAILED", (string?)next.StructuredContent?["error"]?["code"]);
-            Assert.Equal("worker-call-running", (string?)next.StructuredContent?["error"]?["details"]?["condition"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)next.Structured()?["error"]?["code"]);
+            Assert.Equal("worker-call-running", (string?)next.Structured()?["error"]?["details"]?["condition"]);
             scope.Release();
             await scope.WaitCompleted();
         }
         else
         {
-            Assert.True((bool?)next.StructuredContent?["ok"], scope.FailureDetails(next));
-            Assert.Contains(next.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
+            Assert.True((bool?)next.Structured()?["ok"], scope.FailureDetails(next));
+            Assert.Contains(next.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         }
         object key = scope.Worker.SessionKey;
         long generationBeforeRestart = (long)scope.Worker.Snapshot()["generation"]!;
@@ -339,7 +342,7 @@ public sealed class WorkerRobustnessTests
         Assert.False(scope.Worker.Faulted);
         await scope.Worker.Call("Attach", new() { ["processId"] = 123 }, CancellationToken.None);
         Assert.NotNull(scope.Worker.Binding);
-        Assert.True((bool?)(await scope.Call(shared)).StructuredContent?["ok"]);
+        Assert.True((bool?)(await scope.Call(shared)).Structured()?["ok"]);
     }
     [Theory, InlineData(false), InlineData(true)]
     public async Task Cancellation_before_dispatch_is_a_queue_refusal(bool shared)
@@ -347,9 +350,9 @@ public sealed class WorkerRobustnessTests
         using var scope = new Scope("slow"); using var held = await scope.Worker.Acquire(CancellationToken.None);
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         var result = await scope.Call(shared, token: cancel.Token);
-        Assert.Equal("CANCELLED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.Equal("tool-queue", (string?)result.StructuredContent?["error"]?["details"]?["stage"]);
+        Assert.Equal("CANCELLED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.Equal("tool-queue", (string?)result.Structured()?["error"]?["details"]?["stage"]);
         Assert.False(scope.Worker.Faulted);
     }
     [Theory, InlineData(false), InlineData(true)]
@@ -374,9 +377,9 @@ public sealed class WorkerRobustnessTests
             cancel.Cancel();
             File.WriteAllText(Path.Combine(gate, "release"), "");
             var result = await call;
-            Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString()); Assert.False(scope.Worker.Faulted);
+            Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString()); Assert.False(scope.Worker.Faulted);
             Assert.Contains(scope.Rows, row => (string?)row["phase"] == "RETURNED_AFTER_CANCELLATION");
-            Assert.True((bool?)(await scope.Call(shared)).StructuredContent?["ok"]);
+            Assert.True((bool?)(await scope.Call(shared)).Structured()?["ok"]);
         }
         finally
         {
@@ -389,8 +392,8 @@ public sealed class WorkerRobustnessTests
     {
         using var scope = new Scope("crash");
         var result = await scope.Call(shared, payload: new string('x', ChannelLimits.RequestBytes));
-        Assert.Equal("LIMIT_EXCEEDED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("LIMIT_EXCEEDED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.False(scope.Worker.Faulted);
     }
     public static IEnumerable<object[]> ExportReleases()
@@ -479,9 +482,9 @@ public sealed class WorkerRobustnessTests
     }
     private static void AssertReadableExport(Scope scope, CallToolResult result)
     {
-        Assert.True((bool?)result.StructuredContent?["ok"], scope.FailureDetails(result));
+        Assert.True((bool?)result.Structured()?["ok"], scope.FailureDetails(result));
         Assert.False(scope.Worker.Faulted, scope.FailureDetails(result));
-        string id = (string)result.StructuredContent!["data"]!["export"]!["id"]!;
+        string id = (string)result.Structured()!["data"]!["export"]!["id"]!;
         var entry = Engine.SessionExportStore.Get(id);
         Assert.NotNull(entry); Assert.Contains(new string('x', 1000), entry.Content);
         Assert.True(entry.Content.Length > ChannelLimits.ResponseBytes);

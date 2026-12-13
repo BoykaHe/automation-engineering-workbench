@@ -8,6 +8,7 @@ using TiaMcp.FoundationHost;
 using Xunit;
 using Engine = TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class ArgumentPointerTests
 {
@@ -28,10 +29,11 @@ public sealed class ArgumentPointerTests
             ["softwarePath"] = "HMI",
             ["objectPath"] = new JsonArray(new JsonObject { ["property"] = "Screens", ["name"] = "Main" }),
             ["properties"] = new JsonObject { [key] = true }, ["dryRun"] = true };
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = tool.ProtocolTool.Name,
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } });
-        var body = result.StructuredContent!;
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = tool.ProtocolTool.Name,
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }));
+        var body = result.Structured()!;
         Assert.Equal(1, worker.Calls);
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
         Assert.Equal("The request could not be admitted; inspect the retained evidence.", (string?)body["error"]!["message"]);
@@ -70,11 +72,12 @@ public sealed class ArgumentPointerTests
         using var pipeline = new Engine.ToolHostPipeline(release, contextWorker, tools);
         using var session = pipeline.EnterSession();
         var tool = tools.Single(t => t.ProtocolTool.Name == "SetUnifiedObjectProperties");
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = tool.ProtocolTool.Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = tool.ProtocolTool.Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                 "{\"softwarePath\":\"HMI\",\"objectPath\":[{\"property\":\"Screens\",\"name\":\"Main\"}],"
-                    + "\"properties\":{\"Visible\":false},\"dryRun\":true}") } });
-        var body = result.StructuredContent!;
+                    + "\"properties\":{\"Visible\":false},\"dryRun\":true}") }));
+        var body = result.Structured()!;
         Assert.Equal(1, worker.Calls);
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
         Assert.Equal("The Visible property is read-only.", (string?)body["data"]!["evidence"]!["message"]);
@@ -126,10 +129,10 @@ public sealed class ArgumentPointerTests
         arguments["dryRun"] = true;
         if (name == "ExportUnifiedEngineeringList")
             arguments["destinationDirectory"] = TiaMcp.Core.Protocol.Locations.DataLocations.Current.OutputRoot;
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name,
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } });
-        var body = result.StructuredContent!;
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }));
+        var body = result.Structured()!;
         Assert.True(worker.Refusals == before + 1, body.ToJsonString());
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
         Assert.Equal("", (string?)body["error"]!["details"]!["parameter"]);
@@ -166,14 +169,14 @@ public sealed class ArgumentPointerTests
                 arguments["name"] = "List";
                 arguments["destinationDirectory"] = TiaMcp.Core.Protocol.Locations.DataLocations.Current.OutputRoot;
             }
-            var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } });
-            var details = result.StructuredContent!["error"]!["details"]!;
+            var result = await tool
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }));
+            var details = result.Structured()!["error"]!["details"]!;
             Assert.Equal("/" + field, (string?)details["parameter"]);
             Assert.Equal("one of the allowed values", (string?)details["expected"]);
             Assert.Equal(allowed, details["allowedValues"]!.AsArray().Select(v => (string?)v));
-            Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+            Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         }
         Assert.Equal(0, worker.Refusals);
     }
@@ -204,18 +207,20 @@ public sealed class ArgumentPointerTests
     {
         var tool = new FoundationV4Tool(new ThrowingArgumentTool(parameter), "21",
             readinessForTest: () => new JsonObject { ["ready"] = true });
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = "GetPlcBlockInfo",
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"softwarePath\":\"PLC\"}") } });
-        Assert.True((string?)result.StructuredContent!["error"]!["code"] == "INVALID_ARGUMENT", result.StructuredContent.ToJsonString());
-        Assert.Equal(pointer, (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
-        Assert.Equal("Invalid Foundation argument. Nothing was executed.", (string?)result.StructuredContent["error"]!["message"]);
-        Assert.DoesNotContain("Private input value.", result.StructuredContent.ToJsonString());
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "GetPlcBlockInfo",
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"softwarePath\":\"PLC\"}") }));
+        Assert.True((string?)result.Structured()!["error"]!["code"] == "INVALID_ARGUMENT", result.Structured()!.ToJsonString());
+        Assert.Equal(pointer, (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Equal("Invalid Foundation argument. Nothing was executed.", (string?)result.Structured()!["error"]!["message"]);
+        Assert.DoesNotContain("Private input value.", result.Structured()!.ToJsonString());
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
     }
 
     private sealed class ThrowingArgumentTool(string parameter) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = "GetPlcBlockInfo", InputSchema = JsonSerializer.Deserialize<JsonElement>(
             "{\"type\":\"object\",\"properties\":{\"softwarePath\":{\"type\":\"string\"}},\"required\":[\"softwarePath\"]}") };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
@@ -245,9 +250,9 @@ public sealed class ArgumentPointerTests
                 Host.DriveToolContract.Check(() => Reject("PLC"));
                 return new Host.ResponseMessage();
             });
-        Assert.Equal("/softwarePath", (string?)result.StructuredContent!["error"]!["details"]!["parameter"]);
-        Assert.Equal("Input does not satisfy the declared contract.", (string?)result.StructuredContent["error"]!["message"]);
-        Assert.DoesNotContain("Private input value.", result.StructuredContent.ToJsonString());
+        Assert.Equal("/softwarePath", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Equal("Input does not satisfy the declared contract.", (string?)result.Structured()!["error"]!["message"]);
+        Assert.DoesNotContain("Private input value.", result.Structured()!.ToJsonString());
     }
 
     [Theory]
@@ -282,15 +287,16 @@ public sealed class ArgumentPointerTests
                 arguments["name"] = "List";
                 arguments["destinationDirectory"] = "C:/fixture";
             }
-            var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new CallToolRequestParams { Name = name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } });
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-            var details = result.StructuredContent["error"]!["details"]!;
+            var result = await tool
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                        Name = name,
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }));
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+            var details = result.Structured()!["error"]!["details"]!;
             Assert.Equal("/" + parameter, (string?)details["parameter"]);
             Assert.Equal("one of the allowed values", (string?)details["expected"]);
             Assert.Equal(allowed, details["allowedValues"]!.AsArray().Select(v => (string?)v));
-            Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+            Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         }
         Assert.Equal(0, worker.Calls);
     }
@@ -312,10 +318,11 @@ public sealed class ArgumentPointerTests
             var definition = FoundationTools.Definitions.Single(d => d.Name == "GetPlcBlockInfo");
             var tool = new FoundationV4Tool(new FoundationTool(definition, worker), release,
                 readinessForTest: () => new JsonObject { ["ready"] = true });
-            var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new CallToolRequestParams { Name = definition.Name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"softwarePath\":\"PLC\",\"blockPath\":\"Main\"}") } });
-            var body = result.StructuredContent!;
+            var result = await tool
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                        Name = definition.Name,
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"softwarePath\":\"PLC\",\"blockPath\":\"Main\"}") }));
+            var body = result.Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
             Assert.Equal(parameter == "softwarePath" ? "/softwarePath" : "", (string?)body["error"]!["details"]!["parameter"]);
             Assert.True(body["error"]!["details"]!.AsObject().ContainsKey("expected"));

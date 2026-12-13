@@ -10,6 +10,7 @@ using Xunit;
 using UnsettledCalls = TiaMcp.FoundationHost.UnsettledCalls;
 using LateCalls = TiaMcp.FoundationHost.LateCalls;
 using UnknownSettlement = TiaMcp.FoundationHost.UnknownSettlement;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -157,9 +158,9 @@ public sealed class UnknownSettlementTests
 
     private static FoundationV4Tool Tool(Worker worker, string release, string name)
         => new(new FoundationTool(FoundationTools.Definitions.Single(row => row.Name == name), worker), release, () => new(false, 1));
-    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) => new(
-        DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
     private static JsonObject CreateArguments(Worker worker) => new() { ["plc"] = "PLC_1", ["group"] = "", ["name"] = "SettledTable",
         ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = worker.Project };
 
@@ -206,7 +207,7 @@ public sealed class UnknownSettlementTests
             var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(item => item.ProtocolTool.Name == "ExportProjectTexts");
             var result = await tool.InvokeAsync(Request("ExportProjectTexts", new() { ["filePath"] = Path.Combine(files.Root, "texts.xlsx"),
                 ["sourceCulture"] = "en-US", ["targetCulture"] = "zh-CN", ["dryRun"] = false }));
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.True((string?)body["error"]?["code"] == "OUTCOME_UNKNOWN", body.ToJsonString());
             Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
             Assert.Equal(1, worker.Exports);
@@ -219,7 +220,7 @@ public sealed class UnknownSettlementTests
                     release, () => new(false, 1));
                 var saved = await save.InvokeAsync(Request("SaveProject", new() { ["dryRun"] = false, ["confirm"] = true,
                     ["expectedProjectFile"] = "C:/fixture.ap" + release }));
-                Assert.Contains(saved.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "UNSETTLED_CALLS");
+                Assert.Contains(saved.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "UNSETTLED_CALLS");
                 return;
             }
             Assert.Equal("not-applied", (string?)body["data"]?["settlement"]?["outcome"]);
@@ -234,13 +235,13 @@ public sealed class UnknownSettlementTests
         using var worker = new Worker(release);
         var result = await Tool(worker, release, "CreatePlcTagTable").InvokeAsync(Request("CreatePlcTagTable", CreateArguments(worker)));
         Assert.True(result.IsError);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("applied", (string?)result.StructuredContent?["data"]?["settlement"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("applied", (string?)result.Structured()?["data"]?["settlement"]?["outcome"]);
         Assert.Equal(new[] { "CreateTagTable", "ReadTagTableNames" }, worker.Operations);
         Assert.Empty(worker.Unsettled.Snapshot());
-        string id = (string)result.StructuredContent!["meta"]!["requestId"]!;
-        Assert.Equal("applied", (string?)worker.LateResults.Read(release, id, worker.Unsettled)?.StructuredContent?["data"]?["settlement"]?["outcome"]);
+        string id = (string)result.Structured()!["meta"]!["requestId"]!;
+        Assert.Equal("applied", (string?)worker.LateResults.Read(release, id, worker.Unsettled)?.Structured()?["data"]?["settlement"]?["outcome"]);
         Assert.Single(SharedSessionState.For(worker).Snapshot(release)["settled"]!.AsArray());
     }
 
@@ -251,8 +252,8 @@ public sealed class UnknownSettlementTests
         await Tool(worker, release, "CreatePlcTagTable").InvokeAsync(Request("CreatePlcTagTable", CreateArguments(worker)));
         var result = await Tool(worker, release, "SaveProject").InvokeAsync(Request("SaveProject", new() {
             ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = worker.Project }));
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        Assert.DoesNotContain(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "UNSETTLED_CALLS");
+        Assert.True((bool?)result.Structured()?["ok"]);
+        Assert.DoesNotContain(result.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "UNSETTLED_CALLS");
         Assert.Empty(worker.Unsettled.Snapshot());
     }
 
@@ -261,8 +262,8 @@ public sealed class UnknownSettlementTests
     {
         using var worker = new Worker(release) { ReadFails = true };
         var result = await Tool(worker, release, "CreatePlcTagTable").InvokeAsync(Request("CreatePlcTagTable", CreateArguments(worker)));
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Null(result.StructuredContent?["data"]?["settlement"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Null(result.Structured()?["data"]?["settlement"]);
         Assert.Single(worker.Unsettled.Snapshot());
         Assert.Empty(worker.Unsettled.SettledJson());
         Assert.Equal(new[] { "CreateTagTable", "ReadTagTableNames" }, worker.Operations);
@@ -276,7 +277,7 @@ public sealed class UnknownSettlementTests
         var args = CreateArguments(worker);
         await tool.InvokeAsync(Request("CreatePlcTagTable", args));
         var refused = await tool.InvokeAsync(Request("CreatePlcTagTable", args));
-        Assert.Equal("same-call-unsettled", (string?)refused.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("same-call-unsettled", (string?)refused.Structured()?["error"]?["details"]?["condition"]);
         Assert.Equal(new[] { "CreateTagTable", "ReadTagTableNames" }, worker.Operations);
     }
 
@@ -295,14 +296,14 @@ public sealed class UnknownSettlementTests
         }
         var refused = await tool.InvokeAsync(Request("CreatePlcTagTable", args));
         Assert.Null(worker.LateResults.Running);
-        Assert.Equal("same-call-unsettled", (string?)refused.StructuredContent?["error"]?["details"]?["condition"]);
-        string id = (string)result.StructuredContent!["meta"]!["requestId"]!;
-        Assert.Equal("applied", (string?)worker.LateResults.Read(release, id, worker.Unsettled)?.StructuredContent?["data"]?["settlement"]?["outcome"]);
+        Assert.Equal("same-call-unsettled", (string?)refused.Structured()?["error"]?["details"]?["condition"]);
+        string id = (string)result.Structured()!["meta"]!["requestId"]!;
+        Assert.Equal("applied", (string?)worker.LateResults.Read(release, id, worker.Unsettled)?.Structured()?["data"]?["settlement"]?["outcome"]);
         string digest = UnsettledCalls.WriteDigest("CreatePlcTagTable", args, worker.Project);
         Assert.Null(worker.Unsettled.FindWrite(digest));
         Assert.Null(worker.LateResults.FindUnread(digest));
         var next = await tool.InvokeAsync(Request("CreatePlcTagTable", args));
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)next.StructuredContent?["error"]?["code"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)next.Structured()?["error"]?["code"]);
         Assert.Equal(2, worker.Operations.Count(operation => operation == "CreateTagTable"));
     }
 
@@ -319,7 +320,7 @@ public sealed class UnknownSettlementTests
         await UnknownSettlement.Run(calls, results, "old", (_, _) => Task.FromResult<JsonNode?>(applied ? new JsonArray("SettledTable") : new JsonArray()));
         Assert.Equal(applied, calls.FindWrite("old-digest") != null);
         Assert.Equal(applied, results.FindUnread("old-digest") != null);
-        var summary = results.Read(release, "old", calls)!.StructuredContent!;
+        var summary = results.Read(release, "old", calls)!.Structured()!;
         Assert.True((bool?)summary["data"]?["fullResultEvicted"]);
         Assert.Equal("unknown", (string?)summary["meta"]?["outcome"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)summary["error"]?["code"]);
@@ -337,8 +338,8 @@ public sealed class UnknownSettlementTests
         var results = new LateCalls();
         var child = FoundationV4Result.LateFailure(release, "CreatePlcTagTable", "child");
         var batch = FoundationV4Result.LateFailure(release, "ApplyToolBatch", "batch");
-        batch.StructuredContent!["data"] = new JsonObject { ["items"] = new JsonArray(new JsonObject {
-            ["result"] = child.StructuredContent!.DeepClone() }) };
+        batch.EditStructured(body => body["data"] = new JsonObject { ["items"] = new JsonArray(new JsonObject {
+            ["result"] = child.Structured()!.DeepClone() }) });
         using var invocation = results.CreateInvocation("ApplyToolBatch", "batch", CancellationToken.None);
         using (invocation.Enter())
         {
@@ -349,11 +350,11 @@ public sealed class UnknownSettlementTests
         await UnknownSettlement.Run(calls, results, "child", (_, _) => Task.FromResult<JsonNode?>(new JsonArray()));
         Assert.Equal("batch", results.FindUnread("batch-digest"));
         Assert.Equal("batch", calls.FindWrite("batch-digest")?.RequestId);
-        var original = results.Read(release, "child", calls)!.StructuredContent!;
+        var original = results.Read(release, "child", calls)!.Structured()!;
         Assert.Equal("unknown", (string?)original["meta"]?["outcome"]);
         Assert.Null(original["data"]?["settlement"]);
         Assert.Equal("not-applied", (string?)original["data"]?["items"]?[0]?["result"]?["data"]?["settlement"]?["outcome"]);
-        Assert.Null(batch.StructuredContent!["data"]?["items"]?[0]?["result"]?["data"]?["settlement"]);
+        Assert.Null(batch.Structured()!["data"]?["items"]?[0]?["result"]?["data"]?["settlement"]);
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -370,14 +371,14 @@ public sealed class UnknownSettlementTests
             result = await tool.InvokeAsync(Request("CreatePlcTagTable", args));
             invocation.Complete(result, worker.Unsettled);
         }
-        Assert.Equal("not-applied", (string?)result.StructuredContent?["data"]?["settlement"]?["outcome"]);
+        Assert.Equal("not-applied", (string?)result.Structured()?["data"]?["settlement"]?["outcome"]);
         Assert.Null(worker.LateResults.FindUnread(digest));
         Assert.Null(worker.LateResults.Running);
         Assert.Null(worker.Unsettled.FindWrite(digest));
         Assert.Empty(worker.Unsettled.Snapshot());
         worker.Applied = true;
         var next = await tool.InvokeAsync(Request("CreatePlcTagTable", args));
-        Assert.Equal("applied", (string?)next.StructuredContent?["data"]?["settlement"]?["outcome"]);
+        Assert.Equal("applied", (string?)next.Structured()?["data"]?["settlement"]?["outcome"]);
         Assert.Equal(new[] { "CreateTagTable", "ReadTagTableNames", "CreateTagTable", "ReadTagTableNames" }, worker.Operations);
     }
 
@@ -387,9 +388,9 @@ public sealed class UnknownSettlementTests
         using var worker = new Worker(release);
         var result = await Tool(worker, release, "CompilePlcSoftware").InvokeAsync(Request("CompilePlcSoftware", new() {
             ["softwarePath"] = "PLC_1", ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = worker.Project }));
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Single(worker.Unsettled.Snapshot());
-        Assert.Null(result.StructuredContent?["data"]?["settlement"]);
+        Assert.Null(result.Structured()?["data"]?["settlement"]);
         Assert.Equal(new[] { "CompileSoftware" }, worker.Operations);
     }
 
@@ -485,7 +486,7 @@ public sealed class UnknownSettlementTests
     {
         using var worker = new Worker(release) { Faulted = true };
         var result = await Tool(worker, release, "CreatePlcTagTable").InvokeAsync(Request("CreatePlcTagTable", CreateArguments(worker)));
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Equal(new[] { "CreateTagTable" }, worker.Operations);
         Assert.Single(worker.Unsettled.Snapshot());
         Assert.Empty(worker.Unsettled.SettledJson());
@@ -544,7 +545,7 @@ public sealed class UnknownSettlementTests
                 Assert.DoesNotContain("adapter.SaveProject", methods);
                 Assert.Single(worker.Unsettled.Snapshot());
                 Assert.Empty(worker.Unsettled.SettledJson());
-                Assert.Equal("unknown", (string?)worker.LateResults.Read(release, "lost-create", worker.Unsettled)?.StructuredContent?["meta"]?["outcome"]);
+                Assert.Equal("unknown", (string?)worker.LateResults.Read(release, "lost-create", worker.Unsettled)?.Structured()?["meta"]?["outcome"]);
                 return;
             }
             Assert.True(Array.IndexOf(methods, "adapter.ReadTagTableNames") < Array.IndexOf(methods, "adapter.ReadBlocks"));
@@ -553,8 +554,8 @@ public sealed class UnknownSettlementTests
             Assert.Equal(outcome == "applied", worker.LateResults.FindUnread("digest") != null);
             Assert.Equal(outcome == "applied", worker.Unsettled.FindWrite("digest") != null);
             var result = worker.LateResults.Read(release, "lost-create", worker.Unsettled)!;
-            Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-            Assert.Equal(outcome, (string?)result.StructuredContent?["data"]?["settlement"]?["outcome"]);
+            Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+            Assert.Equal(outcome, (string?)result.Structured()?["data"]?["settlement"]?["outcome"]);
         }
         finally { foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value); }
     }

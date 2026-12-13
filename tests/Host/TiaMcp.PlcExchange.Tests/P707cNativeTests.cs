@@ -11,6 +11,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.V4;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace PlcExchangeTests
 {
@@ -54,7 +55,7 @@ namespace PlcExchangeTests
                             "PlcExchangeContract" => new object?[] { "native-fixture", response, true, true, null },
                             _ => new object?[] { "native-fixture", response, true, true }
                         };
-                        var body = ((CallToolResult)method.Invoke(null, args)!).StructuredContent!;
+                        var body = ((CallToolResult)method.Invoke(null, args)!).Structured()!;
                         bool unknown = kind is NativeStateKind.Unexpected or NativeStateKind.Partial || kind == NativeStateKind.Failure && changesProject;
                         Assert.Equal(success ? "succeeded" : unknown ? "unknown" : "failed", (string?)body["meta"]?["outcome"]);
                         Assert.Equal(unknown, (string?)body["meta"]?["outcome"] == "unknown");
@@ -79,7 +80,7 @@ namespace PlcExchangeTests
                 "HmiInspectionContract" => new object?[] { tool, new ResponseMessage { Meta = evidence }, true, true, null, 0, null },
                 _ => new object?[] { tool, new ResponseMessage { Meta = evidence }, true, true }
             };
-            var body = ((CallToolResult)method.Invoke(null, args)!).StructuredContent!;
+            var body = ((CallToolResult)method.Invoke(null, args)!).Structured()!;
             Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
             Assert.Equal("987654", (string?)body["error"]?["details"]?["evidence"]?["nativeState"]);
         }

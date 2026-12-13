@@ -3,6 +3,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.Tests.Shared;
 using Xunit;
 using Xunit.Sdk;
+using TiaMcp.McpSdk;
 
 [XunitTestCaseDiscoverer("TiaMcp.Tests.Shared.CheckTheoryDiscoverer", "TiaMcp.FoundationHost.Tests")]
 public sealed class CheckTheoryAttribute : TheoryAttribute { }
@@ -31,26 +32,26 @@ public sealed class FoundationChecks
 
     public static IEnumerable<object[]> PassiveHostDiagnosticsRows()
     {
-        var server=DispatchProxy.Create<IMcpServer,ServerProxy>();
+        var server=SdkRequests.NewDetached();
         return CheckSuite.Run(nameof(PassiveHostDiagnosticsTests), check => PassiveHostDiagnosticsTests.Run(server,check).GetAwaiter().GetResult());
     }
 
     public static IEnumerable<object[]> ToolUsageRows()
     {
-        var server=DispatchProxy.Create<IMcpServer,ServerProxy>();
+        var server=SdkRequests.NewDetached();
         return CheckSuite.Run(nameof(ToolUsageTests), check => ToolUsageTests.Run(server,check,ToolUsageTests.FirstReleases,false).GetAwaiter().GetResult());
     }
 
     public static IEnumerable<object[]> LaterToolUsageRows()
     {
-        var server=DispatchProxy.Create<IMcpServer,ServerProxy>();
+        var server=SdkRequests.NewDetached();
         return CheckSuite.Run(nameof(ToolUsageTests), check => ToolUsageTests.Run(server,check,ToolUsageTests.LastReleases,true).GetAwaiter().GetResult());
     }
 
     public static IEnumerable<object[]> Rows()
     {
         // Preserve the original console runner's suite and dispatch order.
-        var server=DispatchProxy.Create<IMcpServer,ServerProxy>();
+        var server=SdkRequests.NewDetached();
         foreach (var row in CheckSuite.Run(nameof(DisconnectTests), check => DisconnectTests.Run(server,check).GetAwaiter().GetResult())) yield return row;
         foreach (var row in CheckSuite.Run(nameof(DocumentImportTests), check => DocumentImportTests.Run(check))) yield return row;
         foreach (var row in CheckSuite.Run(nameof(BatchDocumentImportTests), check => BatchDocumentImportTests.Run(check))) yield return row;

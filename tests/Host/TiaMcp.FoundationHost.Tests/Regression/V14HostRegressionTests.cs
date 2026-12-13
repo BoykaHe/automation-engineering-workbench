@@ -7,6 +7,7 @@ using Builders = TiaMcp.Logic.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using TiaMcp.Logic.Runtime;
 using TiaMcp.OnlineChannels.Runtime;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -26,7 +27,7 @@ public sealed class V14HostRegressionTests
         var data = original["data"]!.AsObject();
         string tool = (string)original["meta"]!["tool"]!;
         var report = new Host.OpenPipeReport { Ok = false, Data = data, ConnectionFailure = OpenPipeConnectionFailure.TimedOut };
-        var result = Host.RuntimeToolContract.Map(tool, report, true, true).StructuredContent!;
+        var result = Host.RuntimeToolContract.Map(tool, report, true, true).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
         Assert.Equal("hmi-runtime-pipe", (string?)result["error"]?["details"]?["condition"]);
         Assert.Equal((string?)data["pipeName"], (string?)result["error"]?["details"]?["target"]);
@@ -51,7 +52,7 @@ public sealed class V14HostRegressionTests
         };
         Assert.Equal(OpenPipeConnectionFailure.TimedOut, Assert.IsType<Host.OpenPipeReport>(report).ConnectionFailure);
         report.Data!["error"] = report.Message = "Localized diagnostic";
-        var body = Host.RuntimeToolContract.Map(name, report, readOnly, false).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map(name, report, readOnly, false).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("hmi-runtime-pipe", (string?)body["error"]?["details"]?["condition"]);
         Assert.Equal(pipe, (string?)body["error"]?["details"]?["target"]);
@@ -63,7 +64,7 @@ public sealed class V14HostRegressionTests
     {
         var data = JsonNode.Parse(File.ReadAllText(Capture("222-GetUnifiedRuntimeTags")))!["body"]!["data"]!.AsObject();
         var report = new Host.OpenPipeReport { Ok = false, Data = data };
-        var body = Host.RuntimeToolContract.Map("GetUnifiedRuntimeTags", report, true, false).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map("GetUnifiedRuntimeTags", report, true, false).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
     }
 
@@ -79,7 +80,7 @@ public sealed class V14HostRegressionTests
             return new OpenPipeExchange { Connected = true, Response = RuntimeChannelsLogic.ParseResponseLine(response.ToJsonString(), cookie) };
         } };
         var report = tools.WriteUnifiedRuntimeTags("""[{"name":"Fixture","value":true}]""", "fixture", confirmWrite: true, dryRun: false);
-        var body = Host.RuntimeToolContract.Map("WriteUnifiedRuntimeTags", report, false, true).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map("WriteUnifiedRuntimeTags", report, false, true).Structured()!;
         Assert.Equal(new[] { "ReadTag", "WriteTag" }, commands);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("hmi-runtime-pipe", (string?)body["error"]?["details"]?["condition"]);
@@ -98,10 +99,10 @@ public sealed class V14HostRegressionTests
         var request = TiaMcp.Logic.V4.Domain.DomainValidation.Read<TiaMcp.Logic.V4.Domain.OpenPipeRequest>(
             """{"message":"WriteTag","params":{"tags":[{"name":"Fixture","value":true}]}}""");
         var result = tools.UnifiedOpenPipeRequestV4(request, "fixture", 5000, confirmWrite: true, dryRun: false);
-        Assert.True((bool?)result.StructuredContent?["data"]?["connected"], result.StructuredContent!.ToJsonString());
+        Assert.True((bool?)result.Structured()?["data"]?["connected"], result.Structured()!.ToJsonString());
         Assert.Equal("WriteTag", (string?)JsonNode.Parse(Assert.Single(received))!["Message"]);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent!["error"]?["code"]);
-        Assert.True((bool?)result.StructuredContent["data"]?["mayHaveChanged"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()!["error"]?["code"]);
+        Assert.True((bool?)result.Structured()!["data"]?["mayHaveChanged"]);
     }
 
     [Theory]
@@ -114,7 +115,7 @@ public sealed class V14HostRegressionTests
         using var session = fixture.Pipeline.EnterSession();
         var evidence = new JsonObject { ["success"] = false, ["releaseApiUrl"] = "https://example.invalid/releases",
             ["httpStatus"] = status, ["apiProblem"] = apiProblem };
-        var result = Host.SessionToolContract.Map("CheckProductUpdate", new Host.ResponseStringList { Meta = evidence }, false, false).StructuredContent!;
+        var result = Host.SessionToolContract.Map("CheckProductUpdate", new Host.ResponseStringList { Meta = evidence }, false, false).Structured()!;
         Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result["error"]?["code"]);
         Assert.Contains(message, (string?)result["error"]?["message"]);
         Assert.Equal("read-failed", (string?)result["meta"]?["outcome"]);
@@ -131,7 +132,7 @@ public sealed class V14HostRegressionTests
         foreach (var result in new[] { tools.BuildReleaseDiagnosticReportV4(path), tools.BuildReleaseManifestV4(path),
             tools.BuildReleaseRunbookV4(path), tools.RebuildReleaseHandoffArtifactsV4(path, output) })
         {
-            var error = result.StructuredContent!["error"];
+            var error = result.Structured()!["error"];
             Assert.Equal("INVALID_ARGUMENT", (string?)error?["code"]);
             Assert.Equal("/offlineReleaseSuiteJsonPath", (string?)error?["details"]?["parameter"]);
             Assert.Contains("OfflineReleaseValidationSuite", (string?)error?["message"]);
@@ -166,7 +167,7 @@ public sealed class V14HostRegressionTests
                 (tools.BuildReleaseRunbookV4(path), "tia-mcp-release-runbook-v1"),
                 (tools.RebuildReleaseHandoffArtifactsV4(path, Path.Combine(workspace.FullName, "handoff")), "tia-mcp-release-handoff-artifacts-v1") })
             {
-                var body = result.StructuredContent!;
+                var body = result.Structured()!;
                 Assert.True((bool?)body["ok"], body.ToJsonString());
                 Assert.Equal(format, (string?)body["data"]?["format"]);
             }
@@ -190,12 +191,12 @@ public sealed class V14HostRegressionTests
         foreach (var result in new[] { tools.BuildReleaseDiagnosticReportV4(path), tools.BuildReleaseManifestV4(path),
             tools.BuildReleaseRunbookV4(path), tools.RebuildReleaseHandoffArtifactsV4(path, output) })
         {
-            Assert.Equal("NOT_FOUND", (string?)result.StructuredContent!["error"]?["code"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent["meta"]?["execution"]);
+            Assert.Equal("NOT_FOUND", (string?)result.Structured()!["error"]?["code"]);
+            Assert.Equal("not-started", (string?)result.Structured()!["meta"]?["execution"]);
         }
         Assert.False(Directory.Exists(output));
         var writeFailure = Host.OfflineContracts.Run("BuildReleaseHandoffArtifacts", () => throw new FileNotFoundException(), writes: true);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)writeFailure.StructuredContent!["error"]?["code"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)writeFailure.Structured()!["error"]?["code"]);
     }
 
     [Fact]
@@ -232,7 +233,7 @@ public sealed class V14HostRegressionTests
         using var session = fixture.Pipeline.EnterSession();
         var response = new Host.ResponseMessage { Meta = new JsonObject {
             ["success"] = true, ["dataComplete"] = true, ["offset"] = offset, ["limit"] = 1, [countField] = 2 } };
-        var result = Host.OfflineContracts.Map(tool, response).StructuredContent!;
+        var result = Host.OfflineContracts.Map(tool, response).Structured()!;
         Assert.True((bool?)result["data"]?["dataComplete"]);
         Assert.Equal(lastPage, (bool?)result["meta"]?["paging"]?["complete"]);
         Assert.Equal(completeness, (string?)result["meta"]?["completeness"]);
@@ -268,7 +269,7 @@ public sealed class V14HostRegressionTests
         var service = new Services.ReflectionPortService((_, _) => new JsonObject { ["Observation"] = new JsonObject {
             ["ObjectKind"] = kind, ["ObjectPath"] = path, ["Meta"] = new JsonObject { ["success"] = false, ["v4Rejection"] = "NOT_FOUND" } } }, () => "");
         var tools = new Host.ReflectionTools(service);
-        var result = (tool == "InvokeObject" ? tools.InvokeObjectV4(kind, path, member) : tools.DescribeServiceV4(kind, path, member)).StructuredContent!;
+        var result = (tool == "InvokeObject" ? tools.InvokeObjectV4(kind, path, member) : tools.DescribeServiceV4(kind, path, member)).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)result["error"]?["code"]);
         Assert.Equal(member, (string?)result["error"]?["details"]?["target"]);
         Assert.Contains(kind, (string?)result["error"]?["message"]);
@@ -282,7 +283,7 @@ public sealed class V14HostRegressionTests
         using var session = fixture.Pipeline.EnterSession();
         var call = Host.McpServer.PrecheckBeforeApproval("WritePlcWebVars", """{"dryRun":false}""",
             _ => throw new InvalidOperationException("The tool must refuse before preview."), CancellationToken.None);
-        var result = (await call)!.StructuredContent!;
+        var result = (await call)!.Structured()!;
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)result["error"]?["code"]);
         Assert.Contains("confirmWrite=true", (string?)result["error"]?["message"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -302,7 +303,7 @@ public sealed class V14HostRegressionTests
         using var session = fixture.Pipeline.EnterSession();
         var call = Host.McpServer.PrecheckBeforeApproval("WritePlcWebVars", """{"dryRun":false,"confirmWrite":""" + confirmation + "}",
             _ => throw new InvalidOperationException("Invalid confirmation reached the preview."), CancellationToken.None);
-        var body = (await call)!.StructuredContent!;
+        var body = (await call)!.Structured()!;
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)body["error"]?["code"]);
         Assert.Contains("confirmWrite=true", (string?)body["error"]?["message"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -334,7 +335,7 @@ public sealed class V14HostRegressionTests
         using var fixture = new PreviewHostFixture("14sp1");
         using var session = fixture.Pipeline.EnterSession();
         var args = new ToolArguments(JsonSerializer.SerializeToElement(new { softwarepath = "MCP_RC_PLC", bogus = 1 }));
-        var data = Host.McpServer.PreviewToolCall("ListPlcBlocks", args).StructuredContent!["data"]!;
+        var data = Host.McpServer.PreviewToolCall("ListPlcBlocks", args).Structured()!["data"]!;
         Assert.Single(data["caseFixes"]!.AsArray());
         Assert.DoesNotContain("Missing required", data.ToJsonString());
         Assert.Equal(2, data["validationErrors"]!.AsArray().Count);
@@ -349,7 +350,7 @@ public sealed class V14HostRegressionTests
         using var session = fixture.EnterSession();
         string target = Path.Combine(fixture.Root, "reports");
         var result = (await fixture.Call("GenerateErrorReport", new { errorCode = "Fixture", summary = "Fixture", exportDirectory = target }))
-            .StructuredContent!;
+            .Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         foreach (string key in new[] { "markdownPath", "jsonPath" })
         {
@@ -370,7 +371,7 @@ public sealed class V14HostRegressionTests
             "resolvedBlockPath", "pinnedBlockNumber" }) native[field] = capture[field]?.DeepClone();
         var port = new Services.PlcOrganisationPortService((_, _) => new JsonObject { ["Data"] = native }, () => true, () => "");
         var preview = new Host.PlcOrganisationTools(port).DeletePlcBlockV4("MCP_RC_PLC", (string)native["resolvedBlockPath"]!, crossReferences: true);
-        var data = preview.StructuredContent!["data"]!;
+        var data = preview.Structured()!["data"]!;
         Assert.DoesNotContain("ExportPlcBlockDocuments", data.ToJsonString());
         Assert.Contains("Back up the block", data["warnings"]!.ToJsonString());
         Assert.Contains("CrossReferenceService requires V18 or later", data["warnings"]!.ToJsonString());
@@ -382,7 +383,7 @@ public sealed class V14HostRegressionTests
         using var fixture = new PreviewHostFixture("14sp1");
         using var session = fixture.Pipeline.EnterSession();
         var data = JsonNode.Parse(File.ReadAllText(Capture("007-ManageClassicHmiScript")))!["body"]!["data"]!.AsObject();
-        var result = Host.ClassicMotionToolContract.Map("ManageClassicHmiScript", new Host.ResponseMessage { Meta = data }, true, true).StructuredContent!;
+        var result = Host.ClassicMotionToolContract.Map("ManageClassicHmiScript", new Host.ResponseMessage { Meta = data }, true, true).Structured()!;
         Assert.Equal("UnsupportedOnTarget", (string?)result["data"]?["status"]);
         Assert.Contains("cannot run on the selected object", (string?)result["error"]?["message"]);
         Assert.DoesNotContain("Unified", result.ToJsonString());
@@ -464,7 +465,7 @@ public sealed class V14HostRegressionTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture(release);
         using var session = fixture.EnterSession();
-        async Task<JsonNode> Usage(string tool) => (await fixture.Call("GetToolUsage", new { toolName = tool })).StructuredContent!["data"]!;
+        async Task<JsonNode> Usage(string tool) => (await fixture.Call("GetToolUsage", new { toolName = tool })).Structured()!["data"]!;
         Assert.Equal(connect, (await Usage("CompareSoftwareToOnline"))["description"]!.ToString().Contains("ConnectOnlinePlc"));
         Assert.Equal(export, (await Usage("DeletePlcBlock"))["description"]!.ToString().Contains("ExportPlcBlockDocuments"));
         string gsd = (await Usage("SearchInstalledGsdDevices"))["description"]!.ToString();

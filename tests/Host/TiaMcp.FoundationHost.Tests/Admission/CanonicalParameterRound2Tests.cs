@@ -11,6 +11,7 @@ using TiaMcp.Logic.V4.Inputs;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Context = TiaMcp.FoundationHost.HostConfiguration;
+using TiaMcp.McpSdk;
 
 public sealed class CanonicalParameterRound2Tests
 {
@@ -45,7 +46,7 @@ public sealed class CanonicalParameterRound2Tests
             Assert.True((bool?)report.Meta!["ok"], report.Message);
             Assert.Empty(report.Meta["missing"]!.AsArray());
             var preview = Host.PreviewToolCall("SaveExportContent", new ToolArguments(JsonSerializer.SerializeToElement(args)));
-            Assert.True((bool?)preview.StructuredContent!["ok"], preview.StructuredContent.ToJsonString());
+            Assert.True((bool?)preview.Structured()!["ok"], preview.Structured()!.ToJsonString());
         }
         var descriptor = Context.Current.Catalog!.Find("SaveExportContent")!;
         Assert.All(descriptor.Parameters.Where(parameter => parameter.Name is "outputPath" or "exportFile"),
@@ -79,7 +80,7 @@ public sealed class CanonicalParameterRound2Tests
             var inner = new Capture();
             var tool = new TiaMcp.FoundationHost.CanonicalParameterTool(inner, release);
             var result = await tool.InvokeAsync(Request(tool, new JsonObject()));
-            Assert.True((bool?)result.StructuredContent!["ok"], result.StructuredContent.ToJsonString());
+            Assert.True((bool?)result.Structured()!["ok"], result.Structured()!.ToJsonString());
             string output = (string)inner.Last!["outputPath"]!;
             Assert.Equal(locations.OutputRoot, Path.GetDirectoryName(Path.GetDirectoryName(output)));
             Assert.True(CallerInputFiles.IsInsideOutputRoot(output, locations.OutputRoot));
@@ -102,13 +103,13 @@ public sealed class CanonicalParameterRound2Tests
             var inner = new Capture();
             var tool = new TiaMcp.FoundationHost.CanonicalParameterTool(inner, release);
             var refused = await tool.InvokeAsync(Request(tool, new JsonObject()));
-            Assert.False((bool?)refused.StructuredContent!["ok"]);
-            Assert.Equal(missing ? "INVALID_ARGUMENT" : "IO_FAILED", (string?)refused.StructuredContent["error"]!["code"]);
-            Assert.Contains(missing ? "explicitly" : "Could not create", (string?)refused.StructuredContent["error"]!["message"]);
-            Assert.Equal("not-started", (string?)refused.StructuredContent["meta"]!["execution"]);
+            Assert.False((bool?)refused.Structured()!["ok"]);
+            Assert.Equal(missing ? "INVALID_ARGUMENT" : "IO_FAILED", (string?)refused.Structured()!["error"]!["code"]);
+            Assert.Contains(missing ? "explicitly" : "Could not create", (string?)refused.Structured()!["error"]!["message"]);
+            Assert.Equal("not-started", (string?)refused.Structured()!["meta"]!["execution"]);
             Assert.Equal(0, inner.Calls);
             var explicitTarget = await tool.InvokeAsync(Request(tool, new JsonObject { ["exportFile"] = Path.Combine(fixture.Root, "out.txt") }));
-            Assert.True((bool?)explicitTarget.StructuredContent!["ok"]);
+            Assert.True((bool?)explicitTarget.Structured()!["ok"]);
             Assert.Equal(1, inner.Calls);
         }
     }
@@ -165,13 +166,13 @@ public sealed class CanonicalParameterRound2Tests
         var tool = WorkbenchControlTools.Create(worker, "21", client).Single(tool => tool.ProtocolTool.Name == "PrefillWorkbenchForm");
         var result = await tool.InvokeAsync(Request(tool, new JsonObject { ["form"] = form, ["mode"] = mode,
             ["fields"] = JsonNode.Parse(fields) }));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Equal("/fields", (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Equal("/fields", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
     }
 
     private static RequestContext<CallToolRequestParams> Request(McpServerTool tool, JsonObject input) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = tool.ProtocolTool.Name,
-            Arguments = input.Deserialize<Dictionary<string, JsonElement>>() } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = tool.ProtocolTool.Name,
+            Arguments = input.Deserialize<Dictionary<string, JsonElement>>() });
 
     private sealed class Fixture : IDisposable
     {
@@ -199,6 +200,7 @@ public sealed class CanonicalParameterRound2Tests
     {
         internal int Calls;
         internal JsonObject? Last;
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = "SaveExportContent", InputSchema = JsonSerializer.SerializeToElement(
             new { type = "object", additionalProperties = false, required = new[] { "outputPath" },
                 properties = new { outputPath = new { type = "string" } } }) };
@@ -210,7 +212,7 @@ public sealed class CanonicalParameterRound2Tests
                 new Meta(DateTimeOffset.UtcNow, "21", "SaveExportContent", "test", Outcome.Succeeded, Execution.Completed, BehaviorPolicy.NotApplicable,
                     Completeness.Complete, null, Array.Empty<Warning>());
             var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(new { written = true }, null, meta)))!;
-            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = body,
+            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } });
         }
     }

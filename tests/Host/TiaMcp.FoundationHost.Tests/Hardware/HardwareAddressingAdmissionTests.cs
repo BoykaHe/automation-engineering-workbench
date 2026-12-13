@@ -12,6 +12,7 @@ using AddressesTools = TiaMcp.ToolPipeline.ModelContextProtocol.AddressesTools;
 using AddressService = TiaMcp.ToolPipeline.ModelContextProtocol.IHardwareAddressingService;
 using HostContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract;
 using HostResponse = TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage;
+using TiaMcp.McpSdk;
 
 public sealed class HardwareAddressingAdmissionTests
 {
@@ -28,11 +29,11 @@ public sealed class HardwareAddressingAdmissionTests
     private static JsonObject Arguments() => new() { ["devicePath"] = new JsonArray("PLC_1"),
         ["itemPath"] = new JsonArray("CPU"), ["ioType"] = "Input", ["startAddress"] = 0 };
     private static RequestContext<CallToolRequestParams> Request(JsonObject args) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = "SetDeviceAddress",
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "SetDeviceAddress",
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
     private static JsonObject Body(CallToolResult result)
     {
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
         Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         Assert.Equal(!(bool)body["ok"]!, result.IsError);
         return body;

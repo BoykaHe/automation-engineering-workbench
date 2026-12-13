@@ -8,6 +8,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class NativeFailureDiagnosticsTests
 {
@@ -18,8 +19,8 @@ public sealed class NativeFailureDiagnosticsTests
         var error = new WorkerOperationException("Refused private source", -32603, "rejected-before-operation", new JsonObject {
             ["Value"] = new JsonObject { ["Meta"] = meta } }.ToJsonString());
         var result = FoundationV4Result.Failure("21", "SetUnifiedGlobalScript", "fixture", true, true, null, error);
-        Assert.DoesNotContain("private source", result.StructuredContent!.ToJsonString());
-        Assert.Equal("import", (string?)result.StructuredContent["data"]?["evidence"]?["phase"]);
+        Assert.DoesNotContain("private source", result.Structured()!.ToJsonString());
+        Assert.Equal("import", (string?)result.Structured()!["data"]?["evidence"]?["phase"]);
         var data = new JsonObject {
             ["unavailable"] = new JsonArray("Read failed: password=private-value"),
             ["item"] = new JsonObject { ["unavailable"] = "Read failed: password=private-value" } };
@@ -51,7 +52,7 @@ public sealed class NativeFailureDiagnosticsTests
         var response = new Host.ResponseExportDeviceAml { Messages = new[] { message }, State = "Error", Meta = new JsonObject {
             ["success"] = false, ["nativeStateType"] = "Siemens.Engineering.Cax.TransferResultState", ["nativeResultReturned"] = true,
             ["nativeState"] = "Error", ["mayHaveChanged"] = false, ["nativeMessages"] = new JsonArray(message) } };
-        var body = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).StructuredContent!;
+        var body = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).Structured()!;
         Assert.Equal(expected, (string?)body["error"]?["details"]?["evidence"]?["nativeMessages"]?[0]);
         Assert.Equal(expected, (string?)body["data"]?["messages"]?[0]);
         Assert.Equal(expected, (string?)body["data"]?["evidence"]?["nativeMessages"]?[0]);
@@ -66,13 +67,13 @@ public sealed class NativeFailureDiagnosticsTests
         var response = new Host.ResponseExportDeviceAml { Success = false, State = "Error", Messages = messages, Meta = new JsonObject {
             ["success"] = false, ["nativeStateType"] = "Siemens.Engineering.Cax.TransferResultState", ["nativeResultReturned"] = true,
             ["nativeState"] = "Error", ["mayHaveChanged"] = false, ["nativeMessages"] = System.Text.Json.JsonSerializer.SerializeToNode(messages) } };
-        var body = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).StructuredContent!;
+        var body = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Contains(reason, (string?)body["error"]?["message"]);
         Assert.Equal("Error", (string?)body["error"]?["details"]?["nativeCode"]);
 
         response.Meta["nativeMessages"]!.AsArray().Insert(1, "[Error] password is private");
-        var scrubbed = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).StructuredContent!;
+        var scrubbed = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).Structured()!;
         Assert.DoesNotContain("private", (string?)scrubbed["error"]?["message"]);
         Assert.Contains(reason, (string?)scrubbed["error"]?["message"]);
     }
@@ -85,7 +86,7 @@ public sealed class NativeFailureDiagnosticsTests
         var response = new Host.ResponseExportDeviceAml { Success = true, State = "Success", Messages = new[] { message }, Meta = new JsonObject {
             ["success"] = true, ["nativeStateType"] = "Siemens.Engineering.Cax.TransferResultState", ["nativeResultReturned"] = true,
             ["nativeState"] = "Success", ["nativeMessages"] = new JsonArray(message) } };
-        var body = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).StructuredContent!;
+        var body = Host.HardwareContract.Map("ExportDeviceAml", response, true, true).Structured()!;
         Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
         Assert.Equal(message, (string?)body["data"]?["messages"]?[0]);
         Assert.Equal(message, (string?)body["data"]?["evidence"]?["nativeMessages"]?[0]);
@@ -120,7 +121,7 @@ public sealed class NativeFailureDiagnosticsTests
             return WorkerOperationException.FromChannelFailure(new TiaMcp.WorkerChannel.ChannelFailureException(
                 cause.Message, classified.Code, classified.Outcome, TiaMcp.PlcWorker.WorkerJson.Evidence(cause)));
         };
-        var body = (await fixture.Call("ValidateAutomationContext", new JsonObject { ["expectedPlcSoftwarePath"] = "Absent" })).StructuredContent!;
+        var body = (await fixture.Call("ValidateAutomationContext", new JsonObject { ["expectedPlcSoftwarePath"] = "Absent" })).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
     }
 
@@ -137,7 +138,7 @@ public sealed class NativeFailureDiagnosticsTests
         fixture.Worker.Failure = Failure;
         var direct = FoundationV4Result.Failure("21", "ListDriveObjects", "fixture", true, false, null, Failure());
         var registered = await fixture.Call("ListDriveObjects", new JsonObject { ["devicePath"] = new JsonArray("PLC"), ["itemPath"] = new JsonArray("CPU") });
-        foreach (var body in new[] { direct.StructuredContent!, registered.StructuredContent! })
+        foreach (var body in new[] { direct.Structured()!, registered.Structured()! })
         {
             Assert.Equal(target ? "UNSUPPORTED_CAPABILITY" : "NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal(target ? "rejected-before-operation" : "read-failed", (string?)body["meta"]?["outcome"]);
@@ -176,7 +177,7 @@ public sealed class NativeFailureDiagnosticsTests
                 calls.Add((actual, arguments));
                 return reply.DeepClone();
             };
-            var body = (await fixture.Call(tool, args)).StructuredContent!;
+            var body = (await fixture.Call(tool, args)).Structured()!;
             var call = Assert.Single(calls);
             Assert.Equal(operation, call.Operation);
             WorkerProtocol.ValidateExchangeResult(call.Operation, call.Arguments, reply);
@@ -202,7 +203,7 @@ public sealed class NativeFailureDiagnosticsTests
             : new JsonObject { ["devicePath"] = new JsonArray("PLC") };
         if (tool is "ListDriveObjects" or "ListDccCharts" or "ManageDeviceUsers") args["itemPath"] = new JsonArray("CPU");
         if (tool == "ManageDeviceUsers") args["family"] = "webserver";
-        var body = (await fixture.Call(tool, args)).StructuredContent!;
+        var body = (await fixture.Call(tool, args)).Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Contains(target ? "cannot run on the selected object" : "is unavailable on TIA V21", (string?)body["error"]?["message"]);
         Assert.Equal(tool, (string?)body["error"]?["details"]?["capability"]);
@@ -275,7 +276,7 @@ public sealed class NativeFailureDiagnosticsTests
             ["Failure"] = new JsonObject { ["Code"] = "InvalidParams", ["Message"] = reason,
                 ["Evidence"] = new JsonObject { ["parameter"] = "collectionProperty" } }
         }, () => "C:/Fixture.ap21");
-        var body = new Host.ReflectionTools(service).ListObjectChildrenV4("HmiScripts", "", "ScriptModules", "HMI").StructuredContent!;
+        var body = new Host.ReflectionTools(service).ListObjectChildrenV4("HmiScripts", "", "ScriptModules", "HMI").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/collectionProperty", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal(reason, (string?)body["error"]?["message"]);
@@ -291,7 +292,7 @@ public sealed class NativeFailureDiagnosticsTests
                 ["phase"] = "get-certificate-template", ["usage"] = "WebServer", ["deviceItem"] = "PLC_A",
                 ["operationSuccess"] = false, ["mayHaveChanged"] = false, ["nativeMessage"] = "Security configuration unavailable",
                 ["status"] = "ReadOrWriteFailed", ["apiCallSuccess"] = false }
-        }, true, false).StructuredContent!;
+        }, true, false).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result["error"]?["code"]);
         string message = (string)result["error"]!["message"]!;
         Assert.Contains("WebServer", message);
@@ -368,12 +369,12 @@ public sealed class NativeFailureDiagnosticsTests
             ? JsonValue.Create(spec.ToJsonString())! : spec;
         var result = await fixture.Call("BuildProjectScaffold", new JsonObject { ["spec"] = input, ["dryRun"] = false });
         Assert.Equal(1, writes);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.True((bool?)result.StructuredContent?["data"]?["earlierMutationMayHaveChanged"]);
-        Assert.NotNull(result.StructuredContent?["data"]?["evidence"]);
-        Assert.Null(result.StructuredContent?["data"]?["evidence"]?["workerMessage"]);
-        Assert.Null(result.StructuredContent?["error"]?["innererror"]);
-        Assert.DoesNotContain("scaffold-fixture-secret", result.StructuredContent!.ToJsonString());
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
+        Assert.True((bool?)result.Structured()?["data"]?["earlierMutationMayHaveChanged"]);
+        Assert.NotNull(result.Structured()?["data"]?["evidence"]);
+        Assert.Null(result.Structured()?["data"]?["evidence"]?["workerMessage"]);
+        Assert.Null(result.Structured()?["error"]?["innererror"]);
+        Assert.DoesNotContain("scaffold-fixture-secret", result.Structured()!.ToJsonString());
         Assert.All(result.Content.OfType<TextContentBlock>(), text => Assert.DoesNotContain("scaffold-fixture-secret", text.Text));
     }
 
@@ -386,13 +387,13 @@ public sealed class NativeFailureDiagnosticsTests
         var args = new JsonObject { ["devicePath"] = new JsonArray("PLC"), ["itemPath"] = new JsonArray(), ["family"] = "webserver",
             ["action"] = "setPassword", ["userName"] = "fixture", ["password"] = "old-fixture-secret", ["dryRun"] = false };
         var written = await fixture.Call("ManageDeviceUsers", args);
-        Assert.True((bool?)written.StructuredContent?["ok"], written.StructuredContent?.ToJsonString());
+        Assert.True((bool?)written.Structured()?["ok"], written.Structured()?.ToJsonString());
         args["action"] = "read";
         args["password"] = "current-fixture-secret";
         fixture.Worker.Failure = () => new WorkerOperationException("Rejected current-fixture-secret. PasswordValidity: 9\n   at private.stack",
             -32603, "read-failed", """{"exceptionType":"EngineeringException","hResult":-123}""");
         var result = await fixture.Call("ManageDeviceUsers", args);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.NotNull(body["error"]?["innererror"]);
         Assert.NotNull(body["error"]?["details"]?["evidence"]);
@@ -412,8 +413,8 @@ public sealed class NativeFailureDiagnosticsTests
             ["nativeExceptionType"] = "PasswordPolicySettingsException" } };
         var result = await fixture.Call("ManagePasswordPolicy", new JsonObject { ["action"] = "update", ["target"] = "umac",
             ["properties"] = new JsonObject { ["PasswordValidity"] = 9 }, ["confirmChange"] = true, ["dryRun"] = false });
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("PasswordValidity: 9 out of range.", (string?)result.StructuredContent?["error"]?["details"]?["nativeMessage"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("PasswordValidity: 9 out of range.", (string?)result.Structured()?["error"]?["details"]?["nativeMessage"]);
     }
 
     [Theory, MemberData(nameof(ReleasesAndRoutes))]
@@ -424,7 +425,7 @@ public sealed class NativeFailureDiagnosticsTests
             """{"exceptionType":"EngineeringTargetInvocationException","hResult":-2146233088,"parameter":null,"isArgument":null}""");
         var result = await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") });
         EnvelopeSchemaValidator.AssertReply(fixture.Tools.Single(t => t.ProtocolTool.Name == "GetDeviceAddressing").ProtocolTool, result, release);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("Native address read failed.", (string?)body["error"]?["details"]?["nativeMessage"]);
         Assert.Equal("EngineeringTargetInvocationException", (string?)body["error"]?["innererror"]?["exceptionType"]);
@@ -443,7 +444,7 @@ public sealed class NativeFailureDiagnosticsTests
     {
         using var fixture = new Fixture(release);
         fixture.Worker.Failure = () => new WorkerOperationException("Worker reported the native read failed.", -32603, "read-failed");
-        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).StructuredContent!;
+        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).Structured()!;
         Assert.Equal("Worker reported the native read failed.", (string?)body["error"]?["details"]?["nativeMessage"]);
         Assert.Null(body["error"]?["innererror"]?["exceptionType"]);
         Assert.Null(body["error"]?["innererror"]?["hResult"]);
@@ -462,7 +463,7 @@ public sealed class NativeFailureDiagnosticsTests
                 TiaMcp.PlcWorker.WorkerJson.Evidence(cause));
             return WorkerOperationException.FromChannelFailure(failure);
         };
-        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).StructuredContent!;
+        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(nameof(IOException), (string?)body["error"]?["innererror"]?["exceptionType"]);
         Assert.Equal(native.HResult, (int?)body["error"]?["innererror"]?["hResult"]);
@@ -475,7 +476,7 @@ public sealed class NativeFailureDiagnosticsTests
         using var fixture = new Fixture("21");
         fixture.Worker.Failure = () => new WorkerOperationException("Native failure.", -32603, "read-failed",
             "{\"exceptionType\":\"EngineeringException\",\"hResult\":" + hResult + "}");
-        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).StructuredContent!;
+        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Null(body["error"]?["innererror"]?["hResult"]);
     }
@@ -486,13 +487,13 @@ public sealed class NativeFailureDiagnosticsTests
         using var fixture = new Fixture("21");
         var first = await fixture.Call("GetNativeInvocationLog", new JsonObject());
         Assert.Empty(Page(first)["records"]!.AsArray());
-        string earlierId = (string)first.StructuredContent!["meta"]!["requestId"]!;
+        string earlierId = (string)first.Structured()!["meta"]!["requestId"]!;
         var second = await fixture.Call("GetNativeInvocationLog", new JsonObject());
         var page = Page(second);
         Assert.Equal(2, (int?)page["matchedRecords"]);
         Assert.All(page["records"]!.AsArray(), row => Assert.Equal(earlierId, (string?)row?["id"]));
         Assert.All(page["records"]!.AsArray(), row => Assert.Equal("GetNativeInvocationLog", (string?)row?["tool"]));
-        Assert.DoesNotContain(page["records"]!.AsArray(), row => (string?)row?["id"] == (string?)second.StructuredContent?["meta"]?["requestId"]);
+        Assert.DoesNotContain(page["records"]!.AsArray(), row => (string?)row?["id"] == (string?)second.Structured()?["meta"]?["requestId"]);
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -508,7 +509,7 @@ public sealed class NativeFailureDiagnosticsTests
         foreach (var limit in new[] { (Name: "take", Value: 501, Maximum: "500"), (Name: "offset", Value: 10001, Maximum: "10000"),
             (Name: "take", Value: 0, Maximum: "500"), (Name: "offset", Value: -1, Maximum: "10000") })
         {
-            var refused = (await fixture.Call("GetNativeInvocationLog", new JsonObject { [limit.Name] = limit.Value })).StructuredContent!;
+            var refused = (await fixture.Call("GetNativeInvocationLog", new JsonObject { [limit.Name] = limit.Value })).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)refused["error"]?["code"]);
             Assert.Equal("/" + limit.Name, (string?)refused["error"]?["details"]?["parameter"]);
             Assert.Contains(limit.Maximum, (string?)refused["error"]?["message"]);
@@ -564,7 +565,7 @@ public sealed class NativeFailureDiagnosticsTests
             ["operationSuccess"] = false, ["nativeMessage"] = "Actual native reason.\nsecond line",
             ["nativeExceptionType"] = "EngineeringException", ["hResult"] = -123,
             ["Probe"] = new JsonObject { ["nativeMessage"] = "Recovered probe.", ["nativeExceptionType"] = "ProbeException" } } };
-        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).StructuredContent!;
+        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).Structured()!;
         Assert.Equal("Actual native reason.", (string?)body["error"]?["details"]?["nativeMessage"]);
         Assert.Equal("EngineeringException", (string?)body["error"]?["innererror"]?["exceptionType"]);
         Assert.Equal(-123, (int?)body["error"]?["innererror"]?["hResult"]);
@@ -578,7 +579,7 @@ public sealed class NativeFailureDiagnosticsTests
             ["nativeMessage"] = "Recovered root probe.", ["nativeExceptionType"] = "ProbeException",
             ["Failure"] = new JsonObject { ["Code"] = "NativeFailure", ["Message"] = "Reported worker failure.",
                 ["Evidence"] = new JsonObject { ["exceptionType"] = "Siemens.Engineering.EngineeringException", ["hResult"] = -123 } } };
-        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).StructuredContent!;
+        var body = (await fixture.Call("GetDeviceAddressing", new JsonObject { ["devicePath"] = new JsonArray("PLC") })).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("Reported worker failure.", (string?)body["error"]?["details"]?["nativeMessage"]);
         Assert.Equal("EngineeringException", (string?)body["error"]?["innererror"]?["exceptionType"]);
@@ -634,7 +635,7 @@ public sealed class NativeFailureDiagnosticsTests
         using var call = TiaMcpServer.ModelContextProtocol.InvocationJournal.Observe(id, "fixture", "host", "21", false,
             () => JsonSerializer.Serialize(new { password = "ab" }));
         var body = FoundationV4Result.Failure("21", "GetDeviceAddressing", id, true, false, null,
-            new WorkerOperationException("Refused ab.", -32603, "read-failed")).StructuredContent!;
+            new WorkerOperationException("Refused ab.", -32603, "read-failed")).Structured()!;
         Assert.Equal(id, (string?)body["meta"]?["requestId"]);
         Assert.Equal(id, (string?)body["error"]?["innererror"]?["diagnosticId"]);
         Assert.DoesNotContain("ab", (string?)body["error"]?["details"]?["nativeMessage"]);
@@ -646,7 +647,7 @@ public sealed class NativeFailureDiagnosticsTests
         var evidence = new Dictionary<string, JsonElement> { ["nativeMessage"] = JsonSerializer.SerializeToElement(" ") };
         var result = FoundationV4Result.Composite("21", "GetDeviceAddressing", "blank-reason", new JsonObject(), Outcome.ReadFailed,
             Execution.ReadOnly, new Error("The native read did not complete.", new NativeOperationFailedDetails(null, "", evidence)));
-        Assert.Equal("The native read did not complete.", (string?)result.StructuredContent?["error"]?["details"]?["nativeMessage"]);
+        Assert.Equal("The native read did not complete.", (string?)result.Structured()?["error"]?["details"]?["nativeMessage"]);
     }
 
     [Fact]
@@ -655,7 +656,7 @@ public sealed class NativeFailureDiagnosticsTests
         using var fixture = new Fixture("21");
         var cause = new IOException("Wrapped native reason.");
         var body = Host.SessionToolContract.Run("GetDeviceAddressing", false, true,
-            () => { TiaMcpServer.ModelContextProtocol.InvocationJournal.NativeCallStarted(); throw new TargetInvocationException(cause); }).StructuredContent!;
+            () => { TiaMcpServer.ModelContextProtocol.InvocationJournal.NativeCallStarted(); throw new TargetInvocationException(cause); }).Structured()!;
         Assert.Equal("IOException", (string?)body["error"]?["innererror"]?["exceptionType"]);
         Assert.Equal(cause.HResult, (int?)body["error"]?["innererror"]?["hResult"]);
         Assert.Equal("Wrapped native reason.", (string?)body["error"]?["details"]?["nativeMessage"]);
@@ -666,7 +667,7 @@ public sealed class NativeFailureDiagnosticsTests
     {
         using var fixture = new Fixture("21");
         Exception error = io ? new IOException("IO failure\nstack") : new InvalidOperationException("Private worker failure");
-        var body = Host.SessionToolContract.Failure("SetDeviceItemIoAddress", error, true, true).StructuredContent!;
+        var body = Host.SessionToolContract.Failure("SetDeviceItemIoAddress", error, true, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal(io ? "IO failure" : null, (string?)body["data"]?["evidence"]?["workerMessage"]);
         Assert.Null(body["error"]?["innererror"]);
@@ -678,7 +679,7 @@ public sealed class NativeFailureDiagnosticsTests
         using var call = TiaMcpServer.ModelContextProtocol.InvocationJournal.Observe("legacy-journal", "fixture", "host", "21", false,
             () => "legacy argument text");
         var body = FoundationV4Result.Failure("21", "GetDeviceAddressing", "legacy-journal", true, false, null,
-            new WorkerOperationException("Native read failed.", -32603, "read-failed")).StructuredContent!;
+            new WorkerOperationException("Native read failed.", -32603, "read-failed")).Structured()!;
         Assert.Equal("legacy-journal", (string?)body["error"]?["innererror"]?["diagnosticId"]);
         Assert.Equal("Native read failed.", (string?)body["error"]?["details"]?["nativeMessage"]);
     }
@@ -688,8 +689,8 @@ public sealed class NativeFailureDiagnosticsTests
     {
         var result = Host.SecurityToolContract.MapResult("ManageDeviceUsers", new Host.ResponseMessage {
             Message = "Accepted " + secret, Meta = new JsonObject { ["success"] = true, ["value"] = "Value " + secret } }, true, false, secret);
-        Assert.Equal("Accepted [redacted]", (string?)result.StructuredContent?["data"]?["summary"]);
-        Assert.Equal("Value [redacted]", (string?)result.StructuredContent?["data"]?["value"]);
+        Assert.Equal("Accepted [redacted]", (string?)result.Structured()?["data"]?["summary"]);
+        Assert.Equal("Value [redacted]", (string?)result.Structured()?["data"]?["value"]);
     }
 
     [Theory, InlineData("x"), InlineData("🔑")]
@@ -697,9 +698,9 @@ public sealed class NativeFailureDiagnosticsTests
     {
         var result = Host.SecurityToolContract.MapResult("ManageDeviceUsers", new Host.ResponseMessage {
             Message = "Native reason " + secret, Meta = new JsonObject { ["success"] = false } }, true, false, secret);
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("Native reason [redacted]", (string?)result.StructuredContent?["error"]?["message"]);
-        Assert.Equal("Native reason [redacted]", (string?)result.StructuredContent?["error"]?["details"]?["nativeMessage"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("Native reason [redacted]", (string?)result.Structured()?["error"]?["message"]);
+        Assert.Equal("Native reason [redacted]", (string?)result.Structured()?["error"]?["details"]?["nativeMessage"]);
         Assert.All(result.Content.OfType<TextContentBlock>(), text => Assert.DoesNotContain("Native reason " + secret, text.Text));
     }
 
@@ -708,8 +709,8 @@ public sealed class NativeFailureDiagnosticsTests
     {
         var result = Host.SecurityToolContract.Invoke("ManageDeviceUsers", true, false,
             () => throw new System.IO.IOException("{\"a\":1,\"a\":2,\"password\":\"Hunter2\"}"));
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.DoesNotContain("Hunter2", result.StructuredContent!.ToJsonString());
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.DoesNotContain("Hunter2", result.Structured()!.ToJsonString());
     }
 
     [Theory, InlineData("x"), InlineData("🔑")]
@@ -717,13 +718,13 @@ public sealed class NativeFailureDiagnosticsTests
     {
         var result = Host.SecurityToolContract.Invoke("ManageDeviceUsers", true, false,
             () => throw new System.IO.IOException("Native reason " + secret), secret);
-        Assert.Equal("Native reason " + secret, (string?)result.StructuredContent?["error"]?["details"]?["nativeMessage"]);
+        Assert.Equal("Native reason " + secret, (string?)result.Structured()?["error"]?["details"]?["nativeMessage"]);
     }
 
     private static JsonObject Page(CallToolResult result)
     {
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        return result.StructuredContent!["data"]!["evidence"]!.AsObject();
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        return result.Structured()!["data"]!["evidence"]!.AsObject();
     }
 
     private static string Row(string id, int second) => new JsonObject { ["utc"] = $"2026-11-13T00:00:{second:00}Z", ["id"] = id,
@@ -779,9 +780,9 @@ public sealed class NativeFailureDiagnosticsTests
             Tools = tools;
         }
         internal async Task<CallToolResult> Call(string name, JsonObject args)
-            => await Tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(new RequestContext<CallToolRequestParams>(
-                DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new() { Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } });
+            => await Tools.Single(t => t.ProtocolTool.Name == name)
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() }));
         internal void PauseJournalCapture()
         {
             TiaMcpServer.ModelContextProtocol.InvocationJournal.ConfigureOutput(_ => { });

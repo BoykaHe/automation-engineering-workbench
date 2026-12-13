@@ -6,6 +6,7 @@ using TiaMcp.PlcWorker;
 using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class V151RegressionTests
 {
@@ -58,12 +59,12 @@ public sealed class V151RegressionTests
             {"devicePath":["MCP_RC_PLC"],"action":"setAccessLevel","accessLevel":"ReadAccess","dryRun":false,"confirmChange":true}
             """)!.AsObject();
         if (explicitDefaults) { args["itemPath"] = new JsonArray(); args["password"] = ""; args["newPassword"] = ""; }
-        var result = (await fixture.Call(tool, args)).StructuredContent!;
+        var result = (await fixture.Call(tool, args)).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.Equal(new[] { "preview", "approval", "apply" }, sequence);
         Assert.Equal("ReadAccess", (string?)result["data"]?["after"]?["accessLevel"]);
         args["accessLevel"] = "Invalid";
-        var refusal = (await fixture.Call(tool, args)).StructuredContent!;
+        var refusal = (await fixture.Call(tool, args)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)refusal["error"]?["code"]);
         Assert.Equal("/accessLevel", (string?)refusal["error"]?["details"]?["parameter"]);
         Assert.Equal(3, sequence.Count);
@@ -77,10 +78,10 @@ public sealed class V151RegressionTests
             (_, _) => throw new InvalidOperationException("Unexpected worker dispatch."), () => true, () => "C:/Fixture/Project.ap15_1");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareServicesTools(hardware);
         string[] device = { "MCP_RC_PLC" };
-        var credential = tools.ManagePlcProtection(device, action: "setAccessPassword", accessLevel: "FullAccess").StructuredContent!;
+        var credential = tools.ManagePlcProtection(device, action: "setAccessPassword", accessLevel: "FullAccess").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)credential["error"]?["code"]);
         Assert.Equal("/password", (string?)credential["error"]?["details"]?["parameter"]);
-        var confirmation = tools.ManagePlcProtection(device, action: "setAccessLevel", accessLevel: "ReadAccess", dryRun: false).StructuredContent!;
+        var confirmation = tools.ManagePlcProtection(device, action: "setAccessLevel", accessLevel: "ReadAccess", dryRun: false).Structured()!;
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)confirmation["error"]?["code"]);
         Assert.Contains("confirmChange", (string?)confirmation["error"]?["message"]);
     }
@@ -116,7 +117,7 @@ public sealed class V151RegressionTests
         using var session = fixture.EnterSession();
         string filePath = Path.Combine(fixture.Root, "RC-15.1-A-opcua.xml");
         var result = (await fixture.Call("ManageHardwareUtilities", new { action = "exportOpcUa", devicePath = new[] { "MCP_RC_PLC" },
-            itemPath = new[] { "MCP_RC_PLC" }, filePath, dryRun = false })).StructuredContent!;
+            itemPath = new[] { "MCP_RC_PLC" }, filePath, dryRun = false })).Structured()!;
         Assert.Equal(1, exports);
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result["error"]?["code"]);
         Assert.Equal("failed", (string?)result["meta"]?["outcome"]);
@@ -144,7 +145,7 @@ public sealed class V151RegressionTests
             return JsonNode.Parse(WorkerJson.Serialize(reply));
         }, () => true, () => "C:/Fixture/Project.ap15_1");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareServicesPortTools(service);
-        var body = tools.ManageHardwareUtilities("exportCardReaderPsc", devicePath: new[] { "PLC" }, filePath: filePath, dryRun: false).StructuredContent!;
+        var body = tools.ManageHardwareUtilities("exportCardReaderPsc", devicePath: new[] { "PLC" }, filePath: filePath, dryRun: false).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(filePath, (string?)body["data"]?["filePath"]);
@@ -177,7 +178,7 @@ public sealed class V151RegressionTests
                     ["Code"] = "NotFound", ["Message"] = "HMI software not found: HMI_RT_1" } };
             }, () => "C:/Fixture/Project.ap15_1");
             var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.HmiExchangeTools(service);
-            var result = tool.ImportHmiTagTableV4("HMI_RT_1", "", file).StructuredContent!;
+            var result = tool.ImportHmiTagTableV4("HMI_RT_1", "", file).Structured()!;
             Assert.Equal(1, checks);
             Assert.Equal("NOT_FOUND", (string?)result["error"]?["code"]);
             Assert.Null(result["data"]?["planHash"]);
@@ -192,14 +193,14 @@ public sealed class V151RegressionTests
         using var session = fixture.EnterSession();
         var plan = await fixture.Call("PlanHardwareNetworkConfiguration", new { plan = new { operations = new[] { new {
             type = "EnsureSubnet", subnetName = "MCP_RC_PN", subnetType = "Modbus", anchorDeviceItemPath = "MCP_RC_PLC" } } } });
-        Assert.Equal("INVALID_ARGUMENT", (string?)plan.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/plan/operations/0/subnetType", (string?)plan.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Contains("subnetType", (string?)plan.StructuredContent?["error"]?["message"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)plan.Structured()?["error"]?["code"]);
+        Assert.Equal("/plan/operations/0/subnetType", (string?)plan.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Contains("subnetType", (string?)plan.Structured()?["error"]?["message"]);
         var transfer = await fixture.Call("ManageTransferArea", new { devicePath = new[] { "MCP_RC_PLC2" },
             itemPath = new[] { "MCP_RC_PLC2", "PROFINET 接口_1" }, action = "create", kind = "standard", name = "MCP_RC_TA2", type = "IN", dryRun = true });
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)transfer.StructuredContent?["error"]?["code"]);
-        Assert.Contains("V15.1", (string?)transfer.StructuredContent?["error"]?["message"]);
-        Assert.Contains("CD", (string?)transfer.StructuredContent?["error"]?["message"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)transfer.Structured()?["error"]?["code"]);
+        Assert.Contains("V15.1", (string?)transfer.Structured()?["error"]?["message"]);
+        Assert.Contains("CD", (string?)transfer.Structured()?["error"]?["message"]);
     }
 
     [Theory, InlineData("ValidateAutomationContext", "NOT_FOUND"), InlineData("ListDriveObjects", "UNSUPPORTED_CAPABILITY")]
@@ -216,9 +217,9 @@ public sealed class V151RegressionTests
         dispatch.Call("ReadState", new JsonObject());
         Assert.Null(dispatch.LastFailure);
         var result = dispatch.CaughtRefusal("15.1", tool, "read-probe", false, true);
-        Assert.Equal(code, (string?)result?.StructuredContent?["error"]?["code"]);
+        Assert.Equal(code, (string?)result?.Structured()?["error"]?["code"]);
         if (tool == "ValidateAutomationContext")
-            Assert.Equal("expectedPlcSoftwarePath", (string?)result?.StructuredContent?["error"]?["details"]?["target"]);
+            Assert.Equal("expectedPlcSoftwarePath", (string?)result?.Structured()?["error"]?["details"]?["target"]);
         dispatch.Call("hardware-devices.HardwareCreateDevice", new JsonObject());
         Assert.Null(dispatch.CaughtRefusal("15.1", tool, "write", true, true));
     }

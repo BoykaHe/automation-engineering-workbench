@@ -11,6 +11,7 @@ using NativeItem = adaptertests::Siemens.Engineering.HW.DeviceItem;
 using NativeGroup = adaptertests::Siemens.Engineering.HW.DeviceUserGroup;
 using NativeUngrouped = adaptertests::Siemens.Engineering.HW.DeviceGroup;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class DevicePathHostConversionTests
 {
@@ -99,10 +100,10 @@ public sealed class DevicePathHostConversionTests
     {
         var tool = new HostParameters(inner, release);
         var args = new JsonObject { ["devicePath"] = path };
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(
-            DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new() { Name = tool.ProtocolTool.Name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } });
-        return result.StructuredContent!;
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = tool.ProtocolTool.Name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() }));
+        return result.Structured()!;
     }
 
     private sealed class LookupTool : McpServerTool
@@ -128,6 +129,7 @@ public sealed class DevicePathHostConversionTests
                 ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("devicePath"),
                 ["properties"] = new JsonObject { ["devicePath"] = new JsonObject { ["type"] = "string" } } }) };
         }
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => protocol;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -139,7 +141,7 @@ public sealed class DevicePathHostConversionTests
                 new Meta(DateTimeOffset.UtcNow, release, protocol.Name, "fixture", Outcome.Succeeded, Execution.ReadOnly, BehaviorPolicy.NotApplicable,
                     Completeness.Complete, null, Array.Empty<Warning>());
             var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(new { found = Selected != null }, null, meta)))!;
-            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = body,
+            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } });
         }
     }

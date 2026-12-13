@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 // RepairAndReimportPlcBlock and ImportPlcTagTablesFromDirectory are registered as canonical batch tools (CanonicalBatchTools.Apply).
 // Their host implementations (PlcReadModifyTools, PlcSoftwarePortService) import through the worker's artifact actions or
@@ -28,7 +29,7 @@ public sealed class ShadowedHostImportPathTests
             ["expectedProjectFile"] = Project, ["expectedPlanHash"] = new string('0', 64) };
         if (tool == "RepairAndReimportPlcBlock") { arguments["importPath"] = CatalogExampleFiles.BlockXml; arguments["compileAfter"] = false; }
         else { arguments["folderPath"] = ""; arguments["sourceDirectory"] = dir; }
-        var body = (await fixture.Call(tool, arguments)).StructuredContent!;
+        var body = (await fixture.Call(tool, arguments)).Structured()!;
         Assert.True((string?)body["error"]?["code"] == "PLAN_STALE", body.ToJsonString());
         Assert.Equal("batch-plan", (string?)body["error"]?["details"]?["reason"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);

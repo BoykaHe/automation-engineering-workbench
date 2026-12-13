@@ -6,6 +6,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed partial class ReadBatchAdmissionTests
 {
@@ -23,14 +24,14 @@ public sealed partial class ReadBatchAdmissionTests
         {
             var result = await fixture.CallResult("PreviewToolBatch", new JsonObject { ["expectedProject"] = "Fixture",
                 ["operations"] = new JsonArray(new JsonObject { ["name"] = name, ["arguments"] = arguments }) });
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-            Assert.Equal("/operations/0/name", (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
-            Assert.Equal(new[] { "/operations/0/name" }, result.StructuredContent["error"]!["details"]!["parameters"]!
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+            Assert.Equal("/operations/0/name", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+            Assert.Equal(new[] { "/operations/0/name" }, result.Structured()!["error"]!["details"]!["parameters"]!
                 .AsArray().Select(value => (string?)value));
-            Assert.Contains(reason, (string?)result.StructuredContent["error"]!["message"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent["meta"]!["execution"]);
-            Assert.Null(result.StructuredContent["data"]);
-            Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+            Assert.Contains(reason, (string?)result.Structured()!["error"]!["message"]);
+            Assert.Equal("not-started", (string?)result.Structured()!["meta"]!["execution"]);
+            Assert.Null(result.Structured()!["data"]);
+            Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         }
         fixture.AssertNothingDispatched();
     }
@@ -43,10 +44,10 @@ public sealed partial class ReadBatchAdmissionTests
         using var fixture = new Fixture("21");
         var result = await fixture.CallResult("PreviewToolCall", new JsonObject { ["name"] = "CompareProjects",
             ["arguments"] = new JsonObject { ["kind"] = "software", [key] = "PLC" } });
-        Assert.Equal(new[] { expected }, result.StructuredContent!["data"]!["unknown"]!.AsArray().Select(v => (string?)v));
-        Assert.DoesNotContain(key, result.StructuredContent.ToJsonString(), StringComparison.Ordinal);
+        Assert.Equal(new[] { expected }, result.Structured()!["data"]!["unknown"]!.AsArray().Select(v => (string?)v));
+        Assert.DoesNotContain(key, result.Structured()!.ToJsonString(), StringComparison.Ordinal);
         Assert.DoesNotContain(key, ((TextContentBlock)result.Content.Single()).Text, StringComparison.Ordinal);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         fixture.AssertNothingDispatched();
     }
 
@@ -62,10 +63,10 @@ public sealed partial class ReadBatchAdmissionTests
         args["softwarePath"] = false;
         if (!unknownFirst) args["unknownFixtureKey"] = 1;
         var result = await fixture.CallResult("CallTool", new JsonObject { ["name"] = "CompareProjects", ["arguments"] = args });
-        var details = result.StructuredContent!["error"]!["details"]!;
+        var details = result.Structured()!["error"]!["details"]!;
         Assert.Equal("/softwarePath", (string?)details["parameter"]);
         Assert.All(names, name => Assert.Contains(name, details["allowedValues"]!.AsArray().Select(v => (string?)v)));
-        Assert.DoesNotContain("unknownFixtureKey", result.StructuredContent.ToJsonString());
+        Assert.DoesNotContain("unknownFixtureKey", result.Structured()!.ToJsonString());
         fixture.AssertNothingDispatched();
     }
 
@@ -85,8 +86,8 @@ public sealed partial class ReadBatchAdmissionTests
         foreach (var (tool, json) in cases)
         {
             var result = await fixture.CallResult(tool, JsonNode.Parse(json)!.AsObject());
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-            Assert.DoesNotContain(key, result.StructuredContent.ToJsonString(), StringComparison.Ordinal);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+            Assert.DoesNotContain(key, result.Structured()!.ToJsonString(), StringComparison.Ordinal);
             Assert.DoesNotContain(key, ((TextContentBlock)result.Content.Single()).Text, StringComparison.Ordinal);
         }
         var ambiguousInput = new JsonObject { [key] = 1 };
@@ -94,7 +95,7 @@ public sealed partial class ReadBatchAdmissionTests
         foreach (var child in new[] { new JsonObject { [key] = 1 }, ambiguousInput })
         {
             var preview = await fixture.CallResult("PreviewToolCall", new JsonObject { ["name"] = "CompareProjects", ["arguments"] = child });
-            Assert.DoesNotContain(key, preview.StructuredContent!.ToJsonString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(key, preview.Structured()!.ToJsonString(), StringComparison.Ordinal);
             Assert.DoesNotContain(key, ((TextContentBlock)preview.Content.Single()).Text, StringComparison.Ordinal);
         }
         using var session = fixture.EnterSession();
@@ -104,14 +105,14 @@ public sealed partial class ReadBatchAdmissionTests
         var error = invoker.ValidateArguments(target, duplicate, target.Tool.InputSchema)!;
         Assert.Equal("", ((InvalidArgumentDetails)error.Details).Parameter);
         var refusal = McpServer.V4Reject("CompareProjects", error);
-        Assert.DoesNotContain(key, refusal.StructuredContent!.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(key, refusal.Structured()!.ToJsonString(), StringComparison.Ordinal);
         Assert.DoesNotContain(key, ((TextContentBlock)refusal.Content.Single()).Text, StringComparison.Ordinal);
         var ambiguous = new ToolArguments(JsonSerializer.Deserialize<JsonElement>(
             "{\"kind\":\"software\",\"Kind\":\"software\",\"" + key + "\":1}"));
         var duplicateName = invoker.Bind("CompareProjects", ambiguous, out _)!;
         Assert.Equal("", ((InvalidArgumentDetails)duplicateName.Details).Parameter);
         var duplicateRefusal = McpServer.V4Reject("CompareProjects", duplicateName);
-        Assert.DoesNotContain(key, duplicateRefusal.StructuredContent!.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(key, duplicateRefusal.Structured()!.ToJsonString(), StringComparison.Ordinal);
         Assert.DoesNotContain(key, ((TextContentBlock)duplicateRefusal.Content.Single()).Text, StringComparison.Ordinal);
         fixture.AssertNothingDispatched();
     }
@@ -122,7 +123,7 @@ public sealed partial class ReadBatchAdmissionTests
         using var fixture = new Fixture(release);
         var result = await fixture.CallResult("RunReadOnlyToolBatch", JsonNode.Parse(
             "{\"operations\":[{\"name\":\"CompareProjects\",\"arguments\":{\"kind\":\"software\",\"devicePath\":[\"one\",\"two\",3]}}]}")!.AsObject());
-        Assert.Equal("/operations/0/arguments/devicePath/2", (string?)result.StructuredContent!["error"]!["details"]!["parameter"]);
+        Assert.Equal("/operations/0/arguments/devicePath/2", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
         fixture.AssertNothingDispatched();
     }
 
@@ -133,8 +134,8 @@ public sealed partial class ReadBatchAdmissionTests
         var result = await fixture.CallResult("PreviewToolBatch", JsonNode.Parse(
             "{\"expectedProject\":\"Fixture\",\"operations\":[{\"name\":\"GetProjectInfo\",\"arguments\":{}},"
                 + "{\"name\":\"BuildUnifiedHmiThemeDesign\",\"arguments\":{\"theme\":{\"palette\":false}}}]}")!.AsObject());
-        Assert.Equal("/operations/1/arguments/theme/palette", (string?)result.StructuredContent!["error"]!["details"]!["parameter"]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.Equal("/operations/1/arguments/theme/palette", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         fixture.AssertNothingDispatched();
     }
 
@@ -144,9 +145,9 @@ public sealed partial class ReadBatchAdmissionTests
         using var fixture = new Fixture(release);
         var result = await fixture.CallResult("CallTool", JsonNode.Parse(
             "{\"name\":\"CompareProjects\",\"arguments\":{\"kind\":\"software\",\"softwarePath\":false}}")!.AsObject());
-        Assert.Equal("Invalid: softwarePath.", (string?)result.StructuredContent!["error"]!["message"]);
-        Assert.Equal("/softwarePath", (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
-        Assert.Contains(result.StructuredContent["meta"]!["warnings"]!.AsArray(), w => (string?)w!["code"] == "RECOVERY_GUIDANCE");
+        Assert.Equal("Invalid: softwarePath.", (string?)result.Structured()!["error"]!["message"]);
+        Assert.Equal("/softwarePath", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w!["code"] == "RECOVERY_GUIDANCE");
         fixture.AssertNothingDispatched();
     }
 }

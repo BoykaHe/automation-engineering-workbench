@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class WritePreviewJournalTests
@@ -14,8 +15,8 @@ public sealed class WritePreviewJournalTests
             new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage { Message = "setter refused", Meta = new JsonObject {
                 ["success"] = false, ["operationSuccess"] = false, ["rollbackCompleted"] = true,
                 ["mayHaveChanged"] = false, ["cleanupRequired"] = new JsonArray() } }, true, false);
-        Assert.Equal("failed", (string?)result.StructuredContent!["meta"]!["outcome"]);
-        Assert.False((bool?)result.StructuredContent["data"]!["evidence"]!["mayHaveChanged"]);
+        Assert.Equal("failed", (string?)result.Structured()!["meta"]!["outcome"]);
+        Assert.False((bool?)result.Structured()!["data"]!["evidence"]!["mayHaveChanged"]);
     }
 
     [Theory]
@@ -42,7 +43,7 @@ public sealed class WritePreviewJournalTests
             ["operationSuccess"] = false, ["mayHaveChanged"] = false, ["status"] = "NotFound", ["parameter"] = parameter,
             ["target"] = "MissingTag", ["missingDeviceTarget"] = "MissingTag"
         } };
-        var result = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map(tool, reply, true, true).StructuredContent!;
+        var result = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map(tool, reply, true, true).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)result["error"]?["code"]);
         Assert.Equal("MissingTag", (string?)result["error"]?["details"]?["target"]);
         Assert.Equal("rejected-before-operation", (string?)result["meta"]?["outcome"]);

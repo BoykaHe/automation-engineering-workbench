@@ -6,6 +6,7 @@ using TiaMcpServer.ModelContextProtocol;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed partial class PipelineTests
 {
@@ -29,18 +30,18 @@ public sealed partial class PipelineTests
         ModelContextProtocol.Protocol.CallToolResult preview;
         using (McpServer.BeginReadOnlyApprovalPreview())
             preview = await McpServer.CallToolAsync("GetPlcBlockFingerprints", new ToolArguments(args));
-        Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent?.ToJsonString());
+        Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()?.ToJsonString());
         string token = HostConfiguration.Current.BatchPlans.Add(new BatchPlanStore.Plan {
             Project = "Fixture", State = BatchPlanStore.BindingState(binding), Operations = new JsonArray(new JsonObject {
                 ["name"] = "GetPlcBlockFingerprints", ["arguments"] = JsonSerializer.SerializeToNode(args) }),
-            Previews = new JsonArray(preview.StructuredContent!.DeepClone()) }, DateTime.UtcNow);
+            Previews = new JsonArray(preview.Structured()!.DeepClone()) }, DateTime.UtcNow);
         using var nativeCall = InvocationJournal.BeginNativeCallScope();
         InvocationJournal.NativeCallStarted();
         var result = await McpServer.ApplyToolBatchAsync(token);
-        var child = result.StructuredContent!["data"]!["items"]![0]!["result"]!;
+        var child = result.Structured()!["data"]!["items"]![0]!["result"]!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)child["error"]?["code"]);
         Assert.Contains("Invalid password", (string?)child["error"]?["details"]?["nativeMessage"]);
-        Assert.DoesNotContain("Hunter2", result.StructuredContent.ToJsonString());
+        Assert.DoesNotContain("Hunter2", result.Structured()!.ToJsonString());
         Assert.All(result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>(), text => Assert.DoesNotContain("Hunter2", text.Text));
         Assert.Equal((string?)child["meta"]?["requestId"], (string?)child["error"]?["innererror"]?["diagnosticId"]);
     }
@@ -66,15 +67,15 @@ public sealed partial class PipelineTests
         ModelContextProtocol.Protocol.CallToolResult preview;
         using (McpServer.BeginReadOnlyApprovalPreview())
             preview = await McpServer.CallToolAsync("CreatePlcTypeGroup", new ToolArguments(arguments));
-        Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent?.ToJsonString());
+        Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()?.ToJsonString());
         var operation = new JsonObject { ["name"] = "CreatePlcTypeGroup", ["arguments"] = JsonSerializer.SerializeToNode(arguments) };
         string token = HostConfiguration.Current.BatchPlans.Add(new BatchPlanStore.Plan {
             Project = "Fixture", State = BatchPlanStore.BindingState(binding),
             Operations = new JsonArray(operation.DeepClone(), operation.DeepClone()),
-            Previews = new JsonArray(preview.StructuredContent!.DeepClone(), preview.StructuredContent.DeepClone()) }, DateTime.UtcNow);
+            Previews = new JsonArray(preview.Structured()!.DeepClone(), preview.Structured()!.DeepClone()) }, DateTime.UtcNow);
         var result = await McpServer.ApplyToolBatchAsync(token);
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["data"]?["items"]?[0]?["result"]?["error"]?["code"]);
-        var children = result.StructuredContent!["data"]!["items"]!.AsArray().Select(row => row!["result"]!).ToArray();
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["data"]?["items"]?[0]?["result"]?["error"]?["code"]);
+        var children = result.Structured()!["data"]!["items"]!.AsArray().Select(row => row!["result"]!).ToArray();
         Assert.Equal(2, children.Length);
         var ids = new List<string>();
         foreach (var child in children)

@@ -9,6 +9,8 @@ using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Shared;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 public sealed partial class PipelineTests
 {
@@ -68,7 +70,8 @@ public sealed partial class PipelineTests
         var acquire = lanes.GetMethod("AcquireForSession", BindingFlags.Static | BindingFlags.NonPublic)!;
         using var held = await (Task<IDisposable?>)acquire.Invoke(null, new object[] { "GetSessionState", first.Worker.SessionKey, CancellationToken.None })!;
         using var second = new Fixture();
-        using var independent = await ((Task<IDisposable?>)acquire.Invoke(null, new object[] { "GetSessionState", second.Worker.SessionKey, CancellationToken.None })!)
+        using var independent =
+            await ((Task<IDisposable?>)acquire.Invoke(null, new object[] { "GetSessionState", second.Worker.SessionKey, CancellationToken.None })!)
             .WaitAsync(TestDeadlines.Hang);
     }
 
@@ -78,12 +81,13 @@ public sealed partial class PipelineTests
         using var fixture = new Fixture();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var grant = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        fixture.Wait = async (pending, _, token) => { entered.TrySetResult(); await grant.Task.WaitAsync(token); return new ApprovalOutcome(pending, false, null); };
+        fixture.Wait = async (pending, _, token) => {
+            entered.TrySetResult(); await grant.Task.WaitAsync(token); return new ApprovalOutcome(pending, false, null); };
         var write = Task.Run(() => fixture.Call("SaveProject", "{}"));
         try
         {
             await entered.Task.WaitAsync(TestDeadlines.Hang);
-            Assert.True((bool?)(await Task.Run(() => fixture.Call("GetSessionState", "{}")).WaitAsync(TestDeadlines.Hang)).StructuredContent?["ok"]);
+            Assert.True((bool?)(await Task.Run(() => fixture.Call("GetSessionState", "{}")).WaitAsync(TestDeadlines.Hang)).Structured()?["ok"]);
             Assert.DoesNotContain("SaveProject", fixture.Worker.Calls);
         }
         finally { grant.TrySetResult(); }
@@ -134,7 +138,8 @@ public sealed partial class PipelineTests
     [InlineData("open"), InlineData("closed"), InlineData("expired"), InlineData("restarted"), InlineData("unknown"), InlineData("active")]
     public void HttpStagingOwnersRetainCleanupAdmissionAfterSessionEnd(string state)
     {
-        var root = Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "staging-lifecycle-" + Guid.NewGuid().ToString("N"));
+        var root = Path
+            .Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "staging-lifecycle-" + Guid.NewGuid().ToString("N"));
         try
         {
             using var owner = new TiaMcp.Logic.ModelContextProtocol.ImportStagingSession("session-a");
@@ -173,11 +178,11 @@ public sealed partial class PipelineTests
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
-    private static RequestContext<CallToolRequestParams> Request(string name) => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-        Params = new() { Name = name, Arguments = new Dictionary<string, JsonElement>() }
-    };
+    private static RequestContext<CallToolRequestParams> Request(string name) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name, Arguments = new Dictionary<string, JsonElement>() });
     private sealed class ConcurrentTool(string name, Func<CancellationToken, Task> action) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => new() { Name = name, InputSchema = JsonSerializer.SerializeToElement(new { type = "object" }) };
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken token = default)
         {

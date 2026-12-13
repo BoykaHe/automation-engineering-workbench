@@ -11,6 +11,8 @@ using TiaMcp.Core.Protocol.Audit;
 using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using TiaMcp.Shared;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 public sealed class ApprovalHostTests
 {
@@ -52,17 +54,17 @@ public sealed class ApprovalHostTests
     private static CloseHost.FoundationTool CloseTool(CloseWorker worker, string release = "19") =>
         new(CloseHost.FoundationTools.ForRelease(CloseHost.FoundationTools.Definitions.Single(d => d.Name == "CloseProject"), release), worker);
 
-    private static IMcpServer CloseClient() => System.Reflection.DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>();
+    private static SdkMcpServer CloseClient() => SdkRequests.NewDetached();
 
     private static JsonObject DiscardApply(JsonNode preview) => new() {
         ["discardChanges"] = true, ["dryRun"] = false, ["confirm"] = true,
         ["expectedProjectFile"] = preview["data"]!["projectFile"]!.DeepClone(), ["expectedPlanHash"] = preview["data"]!["planHash"]!.DeepClone() };
 
-    private static async Task<JsonNode> Close(McpServerTool tool, IMcpServer client, JsonObject arguments)
+    private static async Task<JsonNode> Close(McpServerTool tool, SdkMcpServer client, JsonObject arguments)
     {
-        var request = new RequestContext<CallToolRequestParams>(client) { Params = new CallToolRequestParams {
-            Name = "CloseProject", Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() } };
-        return (await tool.InvokeAsync(request)).StructuredContent!;
+        var request = new RequestContext<CallToolRequestParams>(client, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+            Name = "CloseProject", Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() });
+        return (await tool.InvokeAsync(request)).Structured()!;
     }
 
     [Theory, InlineData(true, false), InlineData(true, true), InlineData(false, false), InlineData(false, true)]
@@ -239,8 +241,10 @@ public sealed class ApprovalHostTests
             Assert.NotEmpty(log.Read()); Assert.All(log.Read(), row => Assert.Equal(human ? "workbench" : "mcp", row.Actor));
             var projected = rows.Select(row => JsonNode.Parse(row)!).Where(row => (int?)row["callProjection"] == 1).ToArray();
             Assert.Equal(2, projected.Length);
-            Assert.All(projected, row => { Assert.Equal(human ? "workbench" : "mcp", (string?)row["actor"]); Assert.Equal(ActorScope.McpSession, (string?)row["mcpSession"]); });
-            Assert.Null(result.StructuredContent?["meta"]?["actor"]);
+            Assert
+                .All(projected, row => {
+                    Assert.Equal(human ? "workbench" : "mcp", (string?)row["actor"]); Assert.Equal(ActorScope.McpSession, (string?)row["mcpSession"]); });
+            Assert.Null(result.Structured()?["meta"]?["actor"]);
         }
         finally { TiaMcpServer.ModelContextProtocol.InvocationJournal.ConfigureOutput(null); if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
@@ -255,15 +259,16 @@ public sealed class ApprovalHostTests
         {
             var worker = new Worker(); var definition = FoundationTools.Definitions.Single(d => d.Name == source);
             var tool = new FoundationV4Tool(new FoundationTool(definition, worker), "19", () => new ApprovalSettings(true, 1));
-            var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, "{\"dryRun\":false,\"confirm\":true,\"expectedProjectFile\":\"C:/fixture.ap19\"}"));
-            Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+            var result = await tool
+                .InvokeAsync(Request(tool.ProtocolTool.Name, "{\"dryRun\":false,\"confirm\":true,\"expectedProjectFile\":\"C:/fixture.ap19\"}"));
+            Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+            Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
             Assert.Equal(1, worker.Calls);
 
             tool = new FoundationV4Tool(new FoundationTool(definition, worker), "19", () => new ApprovalSettings(false, 1));
             result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, "{\"dryRun\":false,\"confirm\":true,\"expectedProjectFile\":\"C:/fixture.ap19\"}"));
-            Assert.Single(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), row => (string?)row?["code"] == "APPROVAL_DISABLED");
+            Assert.Single(result.Structured()!["meta"]!["warnings"]!.AsArray(), row => (string?)row?["code"] == "APPROVAL_DISABLED");
         }
         finally { before.Save(ApprovalSettings.SettingsPath); }
     }
@@ -276,7 +281,7 @@ public sealed class ApprovalHostTests
         var worker = new Worker(); var definition = FoundationTools.Definitions.Single(d => d.Name == source);
         var tool = new FoundationV4Tool(new FoundationTool(definition, worker), "19", () => new ApprovalSettings(true, 1));
         var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, arguments));
-        Assert.NotEqual("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.NotEqual("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
         Assert.True(worker.Calls > 0);
     }
 
@@ -287,7 +292,7 @@ public sealed class ApprovalHostTests
         var definition = FoundationTools.Definitions.Single(d => d.Name == "SaveProject");
         var tool = new FoundationV4Tool(new FoundationTool(definition, worker), "19", () => new ApprovalSettings(false, 1));
         var result = await tool.InvokeAsync(Request("SaveProject", """{"dryRun":false,"unexpected":true}"""));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         var codes = body["meta"]!["warnings"]!.AsArray().Select(w => (string?)w!["code"]);
         Assert.Equal(new[] { "RECOVERY_GUIDANCE", "APPROVAL_DISABLED" }, codes.Where(code => code is "RECOVERY_GUIDANCE" or "APPROVAL_DISABLED"));
@@ -321,7 +326,7 @@ public sealed class ApprovalHostTests
         var args = new JsonObject { ["dryRun"] = false, ["confirm"] = true,
             ["expectedProjectFile"] = @"C:\fixture.ap19" };
         var result = await tool.InvokeAsync(Request("SaveProject", args.ToJsonString()));
-        string requestId = (string)result.StructuredContent!["meta"]!["requestId"]!;
+        string requestId = (string)result.Structured()!["meta"]!["requestId"]!;
         var rows = audit.Read();
         string[] expected = decision switch
         {
@@ -359,8 +364,8 @@ public sealed class ApprovalHostTests
 
         Assert.Equal(0, waits);
         Assert.Equal(2, worker.Calls);
-        Assert.Equal("succeeded", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("succeeded", (string?)defaultPreview.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("succeeded", (string?)defaultPreview.Structured()?["meta"]?["outcome"]);
         Assert.Empty(audit.Read());
     }
 
@@ -380,13 +385,14 @@ public sealed class ApprovalHostTests
                 waits++;
                 return Task.FromResult(new ApprovalOutcome(pending, false, "denied"));
             });
-        var isWrite = typeof(FoundationV4Tool).GetMethod("IsApprovalWrite", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var isWrite = typeof(FoundationV4Tool)
+            .GetMethod("IsApprovalWrite", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         Assert.True((bool)isWrite.Invoke(tool, new object[] { JsonNode.Parse("{\"plc\":\"PLC_1\",\"dryRun\":" + dryRun + "}")!.AsObject() })!);
         Assert.False((bool)isWrite.Invoke(tool, new object[] { JsonNode.Parse("{\"plc\":\"PLC_1\",\"dryRun\":true}")!.AsObject() })!);
         Assert.False((bool)isWrite.Invoke(tool, new object[] { JsonNode.Parse("{\"plc\":\"PLC_1\"}")!.AsObject() })!);
         var result = await tool.InvokeAsync(Request("CreatePlcTagTable", "{\"plc\":\"PLC_1\",\"group\":\"\",\"name\":\"Typed\",\"dryRun\":" + dryRun + "}"));
-        Assert.NotEqual("succeeded", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.NotEqual("succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
         Assert.Equal(0, waits);
     }
@@ -395,7 +401,8 @@ public sealed class ApprovalHostTests
     public void Download_approval_request_lists_every_prompt_answer_the_call_will_give()
     {
         var pending = PendingApproval.Create("foundation", "21", "DownloadPlc",
-            "{\"softwarePath\":\"PLC_1\",\"keepActualValues\":false,\"allowExpandedDownload\":true,\"allowNonTlsLogin\":true,\"password\":\"fixture-cpu-secret\"}", null, 120);
+            "{\"softwarePath\":\"PLC_1\",\"keepActualValues\":false,\"allowExpandedDownload\":true,\"allowNonTlsLogin\":true,\"password\":\"fixture-cpu-secret\"}",
+                null, 120);
         var display = JsonNode.Parse(pending.ParametersJson)!;
         var plan = display["promptAnswerPlan"]!;
         var answers = plan["answers"]!.AsObject();
@@ -409,8 +416,12 @@ public sealed class ApprovalHostTests
         Assert.Contains("allowNonTlsLogin=true", (string?)plan["loginChannel"], StringComparison.Ordinal);
         Assert.True((bool)display["allowNonTlsLogin"]!);
         Assert.DoesNotContain("fixture-cpu-secret", pending.ParametersJson, StringComparison.Ordinal);
-        Assert.Null(JsonNode.Parse(PendingApproval.Create("foundation", "21", "CreatePlcTag", "{\"softwarePath\":\"PLC_1\"}", null, 120).ParametersJson)!["promptAnswerPlan"]);
-        var upload = JsonNode.Parse(PendingApproval.Create("foundation", "21", "UploadStationFromPlc", "{\"targetIpAddress\":\"192.0.2.1\"}", null, 120).ParametersJson)!;
+        Assert
+            .Null(JsonNode
+                .Parse(PendingApproval.Create("foundation", "21", "CreatePlcTag", "{\"softwarePath\":\"PLC_1\"}", null, 120)
+                    .ParametersJson)!["promptAnswerPlan"]);
+        var upload = JsonNode
+            .Parse(PendingApproval.Create("foundation", "21", "UploadStationFromPlc", "{\"targetIpAddress\":\"192.0.2.1\"}", null, 120).ParametersJson)!;
         Assert.Equal("TryUpload", (string?)upload["promptAnswerPlan"]!["answers"]!["UploadMissingProducts"]!["answer"]);
     }
 
@@ -447,11 +458,11 @@ public sealed class ApprovalHostTests
             }, () => FoundationPassiveDiagnostics.Readiness("19", _ => null, () => true));
 
         var result = await tool.InvokeAsync(Request("CreatePlcTagTable", "{\"plc\":\"PLC_1\",\"group\":\"\",\"name\":\"Blocked\",\"dryRun\":true}"));
-        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("tia-openness-environment", (string?)result.StructuredContent?["error"]?["details"]?["resource"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.False((bool)result.StructuredContent!["data"]!["environment"]!["ready"]!);
+        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("tia-openness-environment", (string?)result.Structured()?["error"]?["details"]?["resource"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.False((bool)result.Structured()!["data"]!["environment"]!["ready"]!);
         Assert.Equal(0, waits);
         Assert.Equal(0, worker.Calls);
     }
@@ -468,13 +479,15 @@ public sealed class ApprovalHostTests
         {
             Calls++;
             if (Reply != null) return Task.FromResult(Reply(operation, arguments));
-            return Task.FromResult<JsonNode?>(new JsonObject { ["Executed"] = arguments["dryRun"]?.GetValue<bool>() != true, ["ProjectFile"] = @"C:\fixture.ap19" });
+            return Task.FromResult<JsonNode
+                ?>(new JsonObject { ["Executed"] = arguments["dryRun"]?.GetValue<bool>() != true, ["ProjectFile"] = @"C:\fixture.ap19" });
         }
         public void Dispose() { }
     }
     private static RequestContext<CallToolRequestParams> Request(string tool, string json)
-        => new(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>())
-        { Params = new CallToolRequestParams { Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+        =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
 
     [Fact]
     public async Task Approved_protected_block_overwrite_succeeds_with_the_named_backup_warning()
@@ -509,7 +522,7 @@ public sealed class ApprovalHostTests
             () => new ApprovalSettings(true, 1), (pending, _, _) => { cards++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); });
         var args = new { softwarePath = "devices/CPU", groupPath = group, importPath = CatalogExampleFiles.BlockXml, overwrite = true,
             dryRun = false, confirm = true, expectedProjectFile = project };
-        var result = (await tool.InvokeAsync(Request("ImportPlcBlock", JsonSerializer.Serialize(args)))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request("ImportPlcBlock", JsonSerializer.Serialize(args)))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.Equal(1, cards);
         Assert.Equal(2, worker.Calls);
@@ -550,7 +563,7 @@ public sealed class ApprovalHostTests
             });
         var args = new { softwarePath = "devices/CPU", groupPath = "", importPath = CatalogExampleFiles.BlockXml, overwrite = true,
             dryRun = false, confirm = true, expectedProjectFile = project, expectedPlanHash = expected };
-        var result = (await tool.InvokeAsync(Request("ImportPlcBlock", JsonSerializer.Serialize(args)))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request("ImportPlcBlock", JsonSerializer.Serialize(args)))).Structured()!;
         Assert.Equal("PLAN_STALE", (string?)result["error"]?["code"]);
         Assert.Equal("arguments-or-target", (string?)result["error"]?["details"]?["reason"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -597,7 +610,7 @@ public sealed class ApprovalHostTests
             ["importPath"] = Path.Combine(CatalogExampleFiles.Repository, importPath), ["overwrite"] = true, ["confirm"] = true,
             ["expectedProjectFile"] = project, ["dryRun"] = false };
         if (staleBeforeCard) input["expectedPlanHash"] = editedHash;
-        var body = (await tool.InvokeAsync(Request(toolName, input.ToJsonString()))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(toolName, input.ToJsonString()))).Structured()!;
         Assert.Equal(!approval, (bool?)body["ok"]);
         Assert.Equal(approval && !staleBeforeCard ? 1 : 0, cards);
         Assert.Equal(approval && !staleBeforeCard ? 2 : 1, worker.Calls);
@@ -621,8 +634,10 @@ public sealed class ApprovalHostTests
     {
         var worker = new Worker(); var definition = FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlock");
         var tool = new FoundationV4Tool(new FoundationTool(definition, worker), "19", () => new ApprovalSettings(true, 1));
-        var result = await tool.InvokeAsync(Request("ImportPlcBlock", "{\"softwarePath\":\"PLC\",\"groupPath\":\"\",\"importPath\":\"C:\\\\fixture.xml\",\"dryRun\":" + dryRun.ToString().ToLowerInvariant() + "}"));
-        var body = result.StructuredContent!;
+        var result = await tool
+            .InvokeAsync(Request("ImportPlcBlock", "{\"softwarePath\":\"PLC\",\"groupPath\":\"\",\"importPath\":\"C:\\\\fixture.xml\",\"dryRun\":" + dryRun
+                    .ToString().ToLowerInvariant() + "}"));
+        var body = result.Structured()!;
         if (dryRun)
         {
             Assert.NotEqual("CONFIRMATION_REQUIRED", (string?)body["error"]?["code"]);
@@ -642,7 +657,7 @@ public sealed class ApprovalHostTests
         var worker = new Worker(); var definition = FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlock");
         var tool = new FoundationV4Tool(new FoundationTool(definition, worker), "19", () => new ApprovalSettings(true, 1));
         var result = await tool.InvokeAsync(Request("ImportPlcBlock", "{\"unexpected\":true}"));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(0, worker.Calls);
     }
 }

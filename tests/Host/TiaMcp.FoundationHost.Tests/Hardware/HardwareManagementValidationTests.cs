@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -74,7 +75,7 @@ public sealed class HardwareManagementValidationTests
         }, () => { calls++; return true; }, () => Project);
         var result = new Host.HardwareManagementTools(service).ManageHardwareObjectV4(action,
             device.Length == 0 ? null : new[] { device }, item.Length == 0 ? null : new[] { item },
-            typeIdentifier: type, subnetName: subnet).StructuredContent!;
+            typeIdentifier: type, subnetName: subnet).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         Assert.Equal("/" + parameter, (string?)result["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -93,7 +94,7 @@ public sealed class HardwareManagementValidationTests
         var service = new Services.HardwareManagementService((_, _) => throw new InvalidOperationException("No dispatch expected."),
             () => throw new InvalidOperationException("No project lookup expected."), () => Project);
         var result = new Host.HardwareManagementTools(service).ManageHardwareObjectV4(action, new[] { "PLC" }, new[] { "CPU" },
-            destination ? new[] { "Target" } : null, position: position).StructuredContent!;
+            destination ? new[] { "Target" } : null, position: position).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
     }
@@ -161,10 +162,10 @@ public sealed class HardwareManagementValidationTests
             return new JsonObject { ["Message"] = "Subnet preview", ["Meta"] = new JsonObject { ["operationSuccess"] = true } };
         }, () => true, () => Project);
         var tool = new Host.HardwareManagementTools(service);
-        var preview = tool.ManageHardwareObjectV4("createSubnet", typeIdentifier: "System:Subnet.Ethernet", subnetName: "New").StructuredContent!;
+        var preview = tool.ManageHardwareObjectV4("createSubnet", typeIdentifier: "System:Subnet.Ethernet", subnetName: "New").Structured()!;
         var result = tool.ManageHardwareObjectV4("createSubnet", dryRun: false, typeIdentifier: "System:Subnet.Ethernet",
             subnetName: changed == "plan" ? "Changed" : "New", expectedPlanHash: (string)preview["data"]!["planHash"]!,
-            expectedProjectFile: changed == "project" ? "C:/Projects/Other.ap21" : Project).StructuredContent!;
+            expectedProjectFile: changed == "project" ? "C:/Projects/Other.ap21" : Project).Structured()!;
         Assert.Equal(changed == "plan" ? "PLAN_STALE" : "IDENTITY_MISMATCH", (string?)result["error"]?["code"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
         Assert.Equal(1, calls);
@@ -188,12 +189,12 @@ public sealed class HardwareManagementValidationTests
         string[]? device = subnet ? null : new[] { "Group/one", "PLC,exact" };
         string[]? item = subnet || action == "deleteDevice" ? null : new[] { "CPU%one", "接口/一" };
         var preview = tool.ManageHardwareObjectV4(action, device, item, new[] { "Destination" }, new[] { "Rack" }, 2,
-            typeIdentifier: Type, subnetName: "PN/IE %1").StructuredContent!;
+            typeIdentifier: Type, subnetName: "PN/IE %1").Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         Assert.Matches("^[0-9a-f]{64}$", (string)preview["data"]!["planHash"]!);
         Assert.False((bool?)preview["data"]?["mayHaveChanged"]);
         var applied = tool.ManageHardwareObjectV4(action, device, item, new[] { "Destination" }, new[] { "Rack" }, 2, false,
-            Type, "PN/IE %1", (string)preview["data"]!["planHash"]!, Project).StructuredContent!;
+            Type, "PN/IE %1", (string)preview["data"]!["planHash"]!, Project).Structured()!;
         Assert.True((bool?)applied["ok"], applied.ToJsonString());
         Assert.Equal("completed", (string?)applied["meta"]?["execution"]);
         Assert.Equal(2, calls.Count);
@@ -227,9 +228,9 @@ public sealed class HardwareManagementValidationTests
                 ["verified"] = (bool)arguments["dryRun"]!, ["postStateKnown"] = known,
                 ["readbackTypeIdentifier"] = "Different" } }, () => true, () => Project);
         var tool = new Host.HardwareManagementTools(service);
-        var preview = tool.ManageHardwareObjectV4("changeType", new[] { "PLC" }, new[] { "CPU" }, typeIdentifier: Type).StructuredContent!;
+        var preview = tool.ManageHardwareObjectV4("changeType", new[] { "PLC" }, new[] { "CPU" }, typeIdentifier: Type).Structured()!;
         var result = tool.ManageHardwareObjectV4("changeType", new[] { "PLC" }, new[] { "CPU" }, dryRun: false, typeIdentifier: Type,
-            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: Project).StructuredContent!;
+            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: Project).Structured()!;
         Assert.False((bool?)result["ok"]);
         Assert.Equal(known ? "failed" : "unknown", (string?)result["meta"]?["outcome"]);
         Assert.True((bool?)result["data"]?["evidence"]?["mayHaveChanged"]);

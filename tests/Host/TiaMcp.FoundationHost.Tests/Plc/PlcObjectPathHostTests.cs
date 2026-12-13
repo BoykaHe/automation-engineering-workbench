@@ -8,6 +8,7 @@ using PathEngine = plcpathfixture::TiaMcp.Adapters.AdapterRoot;
 using Engine = TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class PlcObjectPathHostTests
 {
@@ -57,7 +58,7 @@ public sealed class PlcObjectPathHostTests
         using var selected = Host.HardwareContract.UseRelease(release);
         var engine = new PathEngine(release);
         var service = CreateService(engine, release);
-        var result = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "G/Missing").StructuredContent!;
+        var result = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "G/Missing").Structured()!;
         Assert.Equal("NOT_FOUND", (string?)result["error"]?["code"]);
         Assert.Equal("/blockPath", (string?)result["error"]?["details"]?["target"]);
         Assert.Equal("rejected-before-operation", (string?)result["meta"]?["outcome"]);
@@ -80,7 +81,7 @@ public sealed class PlcObjectPathHostTests
         var tools = new Host.PlcReadModifyTools(CreateService(engine, release));
         foreach (string path in new[] { "G//B", "G/A/B/C" })
         {
-            var result = tools.DescribeBlockLogicV4("PLC", path).StructuredContent!;
+            var result = tools.DescribeBlockLogicV4("PLC", path).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
             Assert.Equal("/blockPath", (string?)result["error"]?["details"]?["parameter"]);
             if (path == "G/A/B/C")
@@ -123,7 +124,7 @@ public sealed class PlcObjectPathHostTests
             File.WriteAllText(Path.Combine(directory, "Example.xml"), "<Document><Interface/><ObjectList>" + unit + "</ObjectList></Document>");
             return JsonSerializer.SerializeToNode(new { Data = new { Name = "Example", ProgrammingLanguage = "LAD", Warnings = Array.Empty<string>() } });
         }, () => true, () => "fixture.ap16");
-        var result = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "Example").StructuredContent!;
+        var result = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "Example").Structured()!;
         Assert.Equal(1, exports);
         Assert.True((bool?)result["ok"]);
         Assert.Contains("程序段 1", (string?)result["data"]!["readable"]);
@@ -152,7 +153,7 @@ public sealed class PlcObjectPathHostTests
         var text = "";
         while (true)
         {
-            var page = new Host.ExportTools().GetExport(id, text.Length).StructuredContent!;
+            var page = new Host.ExportTools().GetExport(id, text.Length).Structured()!;
             Assert.True((bool?)page["ok"], page.ToJsonString());
             text += (string)page["data"]!["text"]!;
             if ((bool?)page["meta"]!["paging"]!["complete"] == true) return text;
@@ -173,7 +174,7 @@ public sealed class PlcObjectPathHostTests
         {
             for (int read = 0; read < 40; read++)
             {
-                var id = (string)tools.DescribeBlockLogicV4("PLC", "Example").StructuredContent!["data"]!["networkSourceId"]!;
+                var id = (string)tools.DescribeBlockLogicV4("PLC", "Example").Structured()!["data"]!["networkSourceId"]!;
                 issued.Add(id);
                 Assert.Null(TiaMcp.Logic.ModelContextProtocol.ExportStore.Get(id));
                 // Every other read is abandoned before its pages are read; the next read replaces it.
@@ -197,7 +198,7 @@ public sealed class PlcObjectPathHostTests
         var large = new global::ModelContextProtocol.Protocol.CallToolResult { Content = new[] {
             new global::ModelContextProtocol.Protocol.TextContentBlock { Text = "\"" + new string('x', 50000) + "\"" } } };
         var parked = Host.ResponseGuardTool.Shrink(large, "DescribePlcBlockLogic", "Example", force: true);
-        var id = (string)parked.StructuredContent!["meta"]!["exportId"]!;
+        var id = (string)parked.Structured()!["meta"]!["exportId"]!;
         Assert.Equal(!workbench, TiaMcp.Logic.ModelContextProtocol.ExportStore.Get(id) != null);
         Assert.Equal(50002, ReadExport(id).Length);
         Assert.Equal(!workbench, Engine.SessionExportStore.Get(id) != null);
@@ -213,7 +214,7 @@ public sealed class PlcObjectPathHostTests
         using var actor = TiaMcp.Core.Security.ActorScope.EnterWorkbench("panel");
         // An ended session refuses new handles.
         Engine.HostConfiguration.Current.Exports.Dispose();
-        var result = LogicTools("LAD").DescribeBlockLogicV4("PLC", "Example").StructuredContent!;
+        var result = LogicTools("LAD").DescribeBlockLogicV4("PLC", "Example").Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.Contains("程序段 1", (string?)result["data"]!["readable"]);
         Assert.False(result["data"]!.AsObject().ContainsKey("networkSourceId"));
@@ -227,12 +228,12 @@ public sealed class PlcObjectPathHostTests
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "16");
         string id;
         using (TiaMcp.Core.Security.ActorScope.EnterWorkbench("panel"))
-            id = (string)LogicTools("LAD").DescribeBlockLogicV4("PLC", "Example").StructuredContent!["data"]!["networkSourceId"]!;
+            id = (string)LogicTools("LAD").DescribeBlockLogicV4("PLC", "Example").Structured()!["data"]!["networkSourceId"]!;
         var exports = new Host.ExportTools();
         foreach (var refused in new[] { exports.GetExport(id), exports.SaveExport(id, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xml")),
             exports.DeleteExport(id) })
         {
-            var body = refused.StructuredContent!;
+            var body = refused.Structured()!;
             Assert.False((bool?)body["ok"]);
             Assert.Equal("NOT_FOUND", (string?)body["error"]!["code"]);
         }
@@ -252,10 +253,10 @@ public sealed class PlcObjectPathHostTests
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "16");
         using var actor = TiaMcp.Core.Security.ActorScope.EnterWorkbench("panel");
         string comment = new('x', TiaMcp.Logic.ModelContextProtocol.PlcProgramRenderer.MaxNetworkSourceChars);
-        var result = LogicTools("LAD", comment).DescribeBlockLogicV4("PLC", "Example").StructuredContent!;
+        var result = LogicTools("LAD", comment).DescribeBlockLogicV4("PLC", "Example").Structured()!;
         Assert.True((bool?)result["ok"], result["error"]?.ToJsonString());
         Assert.False(result["data"]!.AsObject().ContainsKey("networkSourceId"));
-        Assert.NotNull(LogicTools("LAD", "short").DescribeBlockLogicV4("PLC", "Example").StructuredContent!["data"]!["networkSourceId"]);
+        Assert.NotNull(LogicTools("LAD", "short").DescribeBlockLogicV4("PLC", "Example").Structured()!["data"]!["networkSourceId"]);
     }
 
     [Fact]
@@ -265,7 +266,7 @@ public sealed class PlcObjectPathHostTests
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "16");
         using var actor = TiaMcp.Core.Security.ActorScope.EnterWorkbench("panel");
-        var id = (string?)LogicTools("F_LAD").DescribeBlockLogicV4("PLC", "Example").StructuredContent!["data"]!["networkSourceId"];
+        var id = (string?)LogicTools("F_LAD").DescribeBlockLogicV4("PLC", "Example").Structured()!["data"]!["networkSourceId"];
         Assert.NotNull(id);
         Assert.Contains("<ProgrammingLanguage>F_LAD</ProgrammingLanguage>", Engine.SessionExportStore.Get(id)!.Content);
     }
@@ -289,7 +290,7 @@ public sealed class PlcObjectPathHostTests
             File.WriteAllText(Path.Combine((string)request["FilePath"]!, "FC_Ready.xml"), xml);
             return JsonSerializer.SerializeToNode(new { Data = new { Name = "FC_Ready", ProgrammingLanguage = "SCL", capability.Warnings } });
         }, () => true, () => "fixture.ap" + release);
-        var body = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "FC_Ready").StructuredContent!;
+        var body = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "FC_Ready").Structured()!;
         Assert.True((bool?)body["ok"]);
         var warnings = body["meta"]!["warnings"]!.AsArray();
         Assert.Equal(interfaceOnly, warnings.Any(row => (string?)row!["code"] == "NATIVE_CAPABILITY_LIMIT"));

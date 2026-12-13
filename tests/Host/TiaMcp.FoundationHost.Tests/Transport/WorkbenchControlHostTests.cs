@@ -14,6 +14,7 @@ using TiaMcp.Core.Protocol;
 using Xunit;
 using Taxonomy = TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy;
 using Descriptor = TiaMcp.ToolPipeline.ModelContextProtocol.ToolDescriptor;
+using TiaMcp.McpSdk;
 
 public sealed class WindowsWorkbenchTheoryAttribute : TheoryAttribute
 {
@@ -61,8 +62,8 @@ public sealed class WorkbenchControlHostTests
         _ => new()
     };
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) { Params = new() { Name = name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        => new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
     private static FoundationV4Tool Tool(int index, Worker worker, WorkbenchControlClient client)
         =>
             new(WorkbenchControlTools.Create(worker, "21", client).ElementAt(index), "21", () => throw new Exception("Approval settings are forbidden."),
@@ -84,7 +85,7 @@ public sealed class WorkbenchControlHostTests
             Data = new() { Session = new() { Source = WorkbenchSessionSource.SharedMcpSession, Connected = false, SessionKey = "other" } } } };
         var client = new WorkbenchControlClient(() => server, () => "fixture-sid", () => "C:/bundle/runtime/studio/TiaOpenness.exe");
         var result = await Tool(5, worker, client).InvokeAsync(Request("GetWorkbenchState", new()));
-        var data = result.StructuredContent!["data"]!;
+        var data = result.Structured()!["data"]!;
         Assert.True((bool?)data["session"]?["connected"]);
         Assert.Equal(new string('a', 32), (string?)data["session"]?["sessionKey"]);
         Assert.Equal(worker.Project, (string?)data["session"]?["project"]?["path"]);
@@ -95,7 +96,7 @@ public sealed class WorkbenchControlHostTests
         Assert.False((bool?)data["selectedMatchesCaller"]);
         Assert.Contains(new string('a', 32), (string?)data["nextStep"]);
         var next = await Tool(0, worker, client).InvokeAsync(Request("ShowWorkbenchPage", Arguments(0)));
-        Assert.True((bool?)next.StructuredContent?["ok"]);
+        Assert.True((bool?)next.Structured()?["ok"]);
         Assert.Equal(2, server.Requests);
     }
 
@@ -109,7 +110,7 @@ public sealed class WorkbenchControlHostTests
             Status = WorkbenchControlStatus.Done, Workbench = new() { Version = "fixture" },
             Data = new() { Session = new() { Source = WorkbenchSessionSource.SharedMcpSession, SessionKey = caller } } } };
         var result = await Tool(5, worker, Client(server)).InvokeAsync(Request("GetWorkbenchState", new()));
-        var data = result.StructuredContent!["data"]!;
+        var data = result.Structured()!["data"]!;
         Assert.True((bool?)data["selectedMatchesCaller"]);
         Assert.Equal(caller, (string?)data["callerSessionKey"]);
         Assert.Null(data["nextStep"]);
@@ -137,7 +138,7 @@ public sealed class WorkbenchControlHostTests
             Data = new() { Workbench = new() { Version = "fixture", BlockedBy = blocker },
                 Session = new() { Source = WorkbenchSessionSource.SharedMcpSession, SessionKey = "other" } } } };
         var result = await Tool(5, worker, Client(server)).InvokeAsync(Request("GetWorkbenchState", new()));
-        var data = result.StructuredContent!["data"]!;
+        var data = result.Structured()!["data"]!;
         Assert.Equal(blocker, (string?)data["workbench"]?["blockedBy"]);
         Assert.Contains(guidance, (string?)data["nextStep"]);
         Assert.Contains(caller, (string?)data["nextStep"]);
@@ -154,7 +155,7 @@ public sealed class WorkbenchControlHostTests
             Status = WorkbenchControlStatus.Refused, Workbench = new() { Version = "fixture" },
             Refusal = new() { Code = WorkbenchControlError.PreconditionFailed, Target = "project", Expected = worker.Project,
                 Condition = "workbench-project-not-selected", SelectedSessionKey = selected ? caller : null } } };
-        var result = (await Tool(1, worker, Client(server)).InvokeAsync(Request(WorkbenchControlTools.Names[1], Arguments(1)))).StructuredContent!;
+        var result = (await Tool(1, worker, Client(server)).InvokeAsync(Request(WorkbenchControlTools.Names[1], Arguments(1)))).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
         Assert.Equal(caller, (string?)result["data"]?["callerSessionKey"]);
         Assert.Equal(selected, (bool?)result["data"]?["selectedMatchesCaller"]);
@@ -226,15 +227,15 @@ public sealed class WorkbenchControlHostTests
         var beforeCall = DateTimeOffset.UtcNow;
         var result = await Tool(index, worker, Client(server)).InvokeAsync(Request(WorkbenchControlTools.Names[index], Arguments(index)));
         var afterCall = DateTimeOffset.UtcNow;
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        Assert.Equal(server.Request!.RequestId, (string?)result.StructuredContent?["meta"]?["requestId"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
+        Assert.Equal(server.Request!.RequestId, (string?)result.Structured()?["meta"]?["requestId"]);
         Assert.Equal(Environment.ProcessId, server.Request.Origin.HostProcessId);
         Assert.Equal(worker.Project, server.Request.Origin.BoundProjectFile);
         Assert.Matches("^[0-9a-f]{16}$", server.Request.Origin.McpSession);
         Assert.Equal((WorkbenchControlOperation)index, server.Request.Operation);
         AssertDeadlineWindow(server.Request.DeadlineUtc, beforeCall, afterCall, index);
-        Assert.Equal("not-applicable", (string?)result.StructuredContent?["meta"]?["behaviorPolicy"]);
-        Assert.NotEqual("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("not-applicable", (string?)result.Structured()?["meta"]?["behaviorPolicy"]);
+        Assert.NotEqual("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Equal(before.Keys.Order(), Directory.GetFiles(audit).Order());
         foreach (var pair in before) Assert.Equal(pair.Value, File.ReadAllBytes(pair.Key));
     }
@@ -267,7 +268,7 @@ public sealed class WorkbenchControlHostTests
             Refusal = new() { Code = code, Condition = "workbench-user-active", Target = "project", Candidates = new[] { "A", "B" },
                 Expected = "expected", Actual = "actual", Capability = "workbench-control.v1", Stage = "workbench-ui", DiagnosticId = request.RequestId } } };
         var result = await Tool(0, worker, Client(server)).InvokeAsync(Request("ShowWorkbenchPage", Arguments(0)));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         failed &= code != WorkbenchControlError.Timeout;
         string expected = JsonSerializer.SerializeToElement(code, WorkbenchControlProtocol.Json).GetString()!;
         Assert.Equal(expected, (string?)body["error"]?["code"]);
@@ -284,8 +285,8 @@ public sealed class WorkbenchControlHostTests
     {
         using var worker = new Worker(); using var server = new FakeServer { ConnectError = new TimeoutException("private-path") };
         var result = await Tool(index, worker, Client(server)).InvokeAsync(Request(WorkbenchControlTools.Names[index], Arguments(index)));
-        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal(0, server.Written.Length); Assert.DoesNotContain("private-path", result.StructuredContent!.ToJsonString());
+        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal(0, server.Written.Length); Assert.DoesNotContain("private-path", result.Structured()!.ToJsonString());
     }
     [Theory, InlineData(false), InlineData(true)]
     public async Task Identity_failure_writes_no_bytes(bool denied)
@@ -293,8 +294,8 @@ public sealed class WorkbenchControlHostTests
         using var worker = new Worker(); using var server = new FakeServer { Identity = false };
         var client = denied ? new WorkbenchControlClient(() => server, () => throw new UnauthorizedAccessException("private"), () => "unused") : Client(server);
         var result = await Tool(0, worker, client).InvokeAsync(Request("ShowWorkbenchPage", Arguments(0)));
-        Assert.Equal("ACCESS_DENIED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("pipe-owner", (string?)result.StructuredContent?["error"]?["details"]?["target"]);
+        Assert.Equal("ACCESS_DENIED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("pipe-owner", (string?)result.Structured()?["error"]?["details"]?["target"]);
         Assert.Equal(0, server.Written.Length);
     }
     [Theory, InlineData(0), InlineData(1), InlineData(2)]
@@ -302,8 +303,8 @@ public sealed class WorkbenchControlHostTests
     {
         using var worker = new Worker(); using var server = new FakeServer { Malformed = kind == 0, WrongId = kind == 1, WrongVersion = kind == 2 };
         var result = await Tool(5, worker, Client(server)).InvokeAsync(Request("GetWorkbenchState", new()));
-        Assert.Equal("INTERNAL_ERROR", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("INTERNAL_ERROR", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("failed", (string?)result.Structured()?["meta"]?["outcome"]);
     }
     [Theory, InlineData(0), InlineData(5)]
     public async Task Missing_response_times_out_at_the_correct_stage(int index)
@@ -315,8 +316,8 @@ public sealed class WorkbenchControlHostTests
             Origin = new() { ReleaseKey = "21", HostProcessId = Environment.ProcessId, McpSession = new string('a', 16) } };
         var result = WorkbenchControlTool
             .Map(await Client(server).Send(request, default), "21", WorkbenchControlTools.Names[index], request.RequestId, request.Operation);
-        Assert.Equal("TIMEOUT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal(index == 0 ? "workbench-ui" : "workbench-read", (string?)result.StructuredContent?["error"]?["details"]?["stage"]);
+        Assert.Equal("TIMEOUT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal(index == 0 ? "workbench-ui" : "workbench-read", (string?)result.Structured()?["error"]?["details"]?["stage"]);
     }
     [Fact]
     public async Task Selection_paging_moves_to_meta_and_retains_bridge_source_and_read_only_switch()
@@ -325,18 +326,18 @@ public sealed class WorkbenchControlHostTests
             Workbench = new() { Version = "fixture" }, Data = new() { Paging = new() { Offset = 0, Limit = 1, Total = 2 },
                 Workbench = new() { Version = "fixture", ControlEnabled = false }, Session = new() { Source = WorkbenchSessionSource.WorkbenchBridge } } } };
         var result = await Tool(6, worker, Client(server)).InvokeAsync(Request("GetWorkbenchSelection", new() { ["limit"] = 1 }));
-        Assert.False((bool?)result.StructuredContent?["meta"]?["paging"]?["complete"]);
-        Assert.Equal(1, (int?)result.StructuredContent?["meta"]?["paging"]?["nextOffset"]);
-        Assert.False((bool?)result.StructuredContent?["data"]?["workbench"]?["controlEnabled"]);
-        Assert.Equal("workbench-bridge", (string?)result.StructuredContent?["data"]?["session"]?["source"]);
-        Assert.Null(result.StructuredContent?["data"]?["paging"]);
+        Assert.False((bool?)result.Structured()?["meta"]?["paging"]?["complete"]);
+        Assert.Equal(1, (int?)result.Structured()?["meta"]?["paging"]?["nextOffset"]);
+        Assert.False((bool?)result.Structured()?["data"]?["workbench"]?["controlEnabled"]);
+        Assert.Equal("workbench-bridge", (string?)result.Structured()?["data"]?["session"]?["source"]);
+        Assert.Null(result.Structured()?["data"]?["paging"]);
     }
     [Theory, InlineData("mcp"), InlineData("settings"), InlineData("approvals")]
     public async Task Protected_pages_are_rejected_before_connect(string page)
     {
         using var worker = new Worker(); using var server = new FakeServer();
         var result = await Tool(0, worker, Client(server)).InvokeAsync(Request("ShowWorkbenchPage", new() { ["page"] = page }));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]); Assert.Equal(0, server.Written.Length);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]); Assert.Equal(0, server.Written.Length);
     }
     [Theory, InlineData("inspectionRules", "namePattern"), InlineData("blockFilter", "filter"), InlineData("blockSelection", "softwarePath")]
     public async Task Prefill_closed_fields_set_clear_and_no_execution(string form, string field)
@@ -347,11 +348,11 @@ public sealed class WorkbenchControlHostTests
         {
             var result = await Tool(7, worker, Client(server)).InvokeAsync(Request("PrefillWorkbenchForm", new() { ["form"] = form, ["mode"] = mode,
                 ["fields"] = mode == "set" ? fields.DeepClone() : new JsonObject() }));
-            Assert.True((bool?)result.StructuredContent?["ok"]);
+            Assert.True((bool?)result.Structured()?["ok"]);
         }
         var invalid = await Tool(7, worker, Client(server))
             .InvokeAsync(Request("PrefillWorkbenchForm", new() { ["form"] = form, ["mode"] = "set", ["fields"] = new JsonObject { ["execute"] = true } }));
-        Assert.Equal("INVALID_ARGUMENT", (string?)invalid.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)invalid.Structured()?["error"]?["code"]);
     }
     [Theory, InlineData("connectProject"), InlineData("exportBlocks"), InlineData("importBlocks")]
     public async Task Mcp_prefill_forms_remain_closed_UI_operations_without_worker_or_approval(string form)
@@ -367,13 +368,13 @@ public sealed class WorkbenchControlHostTests
         {
             var result = await Tool(7, worker, Client(server)).InvokeAsync(Request("PrefillWorkbenchForm", new() { ["form"] = form,
                 ["mode"] = mode, ["fields"] = mode == "set" ? fields.DeepClone() : new JsonObject() }));
-            Assert.True((bool?)result.StructuredContent?["ok"]);
-            Assert.Equal("completed", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.True((bool?)result.Structured()?["ok"]);
+            Assert.Equal("completed", (string?)result.Structured()?["meta"]?["execution"]);
         }
         fields["execute"] = true;
         var invalid = await Tool(7, worker, Client(server)).InvokeAsync(Request("PrefillWorkbenchForm", new() { ["form"] = form,
             ["mode"] = "set", ["fields"] = fields }));
-        Assert.Equal("INVALID_ARGUMENT", (string?)invalid.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)invalid.Structured()?["error"]?["code"]);
         Assert.True(server.Verified);
     }
     private sealed class EmptyCatalog : TiaMcp.ToolPipeline.ModelContextProtocol.IToolCatalogView
@@ -392,8 +393,8 @@ public sealed class WorkbenchControlHostTests
         var paths = new JsonArray(Enumerable.Range(0, 100).Select(index => (JsonNode)JsonValue.Create(new string('a', 4090) + index)!).ToArray());
         var result = await Tool(7, worker, client).InvokeAsync(Request("PrefillWorkbenchForm", new() { ["form"] = "blockSelection",
             ["mode"] = "set", ["fields"] = new JsonObject { ["softwarePath"] = "PLC", ["blockPaths"] = paths } }));
-        Assert.Equal("LIMIT_EXCEEDED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("LIMIT_EXCEEDED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"),
@@ -532,7 +533,7 @@ public sealed class WorkbenchControlHostTests
         var plan = new TiaMcp.Logic.ModelContextProtocol.BatchPlanStore.Plan { Operations = new JsonArray(new JsonObject {
             ["name"] = WorkbenchControlTools.Names[index], ["arguments"] = Arguments(index) }) };
         string token = context.BatchPlans.Add(plan, DateTime.UtcNow);
-        var result = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.ApplyToolBatch(token).StructuredContent!;
+        var result = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.ApplyToolBatch(token).Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result["error"]?["code"]);
         Assert.Equal("workbench-ui-batch", (string?)result["error"]?["details"]?["capability"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -562,7 +563,7 @@ public sealed class WorkbenchControlHostTests
         using var worker = new Worker();
         var client = new WorkbenchControlClient(() => new RealConnection(name), () => LocalPipeSecurity.CurrentSid, () => Environment.ProcessPath!);
         var result = await Tool(index, worker, client).InvokeAsync(Request(WorkbenchControlTools.Names[index], Arguments(index)), timeout.Token);
-        Assert.True((bool?)result.StructuredContent?["ok"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
         await serving;
     }
 }

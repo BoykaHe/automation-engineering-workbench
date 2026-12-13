@@ -9,6 +9,7 @@ using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class OnlineTargetAdmissionTests
 {
@@ -25,11 +26,11 @@ public sealed class OnlineTargetAdmissionTests
         var tool = FamilyToolContract.Create(worker, release).OfType<FoundationTool>()
             .Single(tool => tool.ProtocolTool.Name == operation);
         Assert.Contains(tool.ProtocolTool.InputSchema.GetProperty("required").EnumerateArray(), item => item.GetString() == Parameter(operation));
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>());
+        var request = new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), null!);
         using var call = Host.McpServer.UseProgressRequest(request, CancellationToken.None);
         bool refuses(JsonElement arguments)
         {
-            var body = Host.McpServer.CallTool(operation, new TiaMcp.Logic.V4.Inputs.ToolArguments(arguments)).StructuredContent!;
+            var body = Host.McpServer.CallTool(operation, new TiaMcp.Logic.V4.Inputs.ToolArguments(arguments)).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
             Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
             return (string?)body["error"]?["details"]?["parameter"] == "/" + Parameter(operation);
@@ -60,7 +61,7 @@ public sealed class OnlineTargetAdmissionTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture(release);
         using var session = fixture.EnterSession();
         var arguments = Arguments(operation, address, dryRun);
-        var body = (await fixture.Call(operation, arguments)).StructuredContent!;
+        var body = (await fixture.Call(operation, arguments)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/" + Parameter(operation), (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -85,7 +86,7 @@ public sealed class OnlineTargetAdmissionTests
             await fixture.Call("GetOnlineState", new { softwarePath = "PLC_1" });
             Assert.Equal(0, listener.Reads);
             Assert.Equal(1, fixture.Worker.Calls);
-            var body = (await fixture.Call("ConnectOnlinePlc", Arguments("ConnectOnlinePlc", "192.168.1.10", true))).StructuredContent!;
+            var body = (await fixture.Call("ConnectOnlinePlc", Arguments("ConnectOnlinePlc", "192.168.1.10", true))).Structured()!;
             Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal("online-target-list-invalid", (string?)body["error"]?["details"]?["condition"]);
             Assert.Equal(1, listener.Reads);
@@ -130,7 +131,7 @@ public sealed class OnlineTargetAdmissionTests
         using var session = fixture.EnterSession();
         var arguments = Arguments(operation, "192.168.1.10", true);
         var body = (await fixture.Call(nested ? "CallTool" : operation,
-            nested ? new { name = operation, arguments } : (object)arguments)).StructuredContent!;
+            nested ? new { name = operation, arguments } : (object)arguments)).Structured()!;
         if (scenario == "listed")
         {
             Assert.Equal(1, fixture.Worker.Calls);

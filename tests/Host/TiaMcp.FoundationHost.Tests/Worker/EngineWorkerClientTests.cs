@@ -5,6 +5,7 @@ using System.Diagnostics;
 using TiaMcp.FoundationHost;
 using Options = TiaMcp.FoundationHost.HostOptions;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
 public sealed class EngineWorkerClientTests
@@ -71,7 +72,7 @@ public sealed class EngineWorkerClientTests
         {
             if (afterRefusedConnect) await Assert.ThrowsAnyAsync<Exception>(() => worker.Call("Attach", new JsonObject { ["processId"] = 901 }, CancellationToken.None));
             var error = await Assert.ThrowsAsync<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(() => worker.Call("BindProject", args, CancellationToken.None));
-            var body = FoundationV4Result.Failure(release, "AttachOpenProject", "fixture", true, true, null, error).StructuredContent!;
+            var body = FoundationV4Result.Failure(release, "AttachOpenProject", "fixture", true, true, null, error).Structured()!;
             Assert.Contains("ConnectPortal", (string?)body["error"]?["message"]);
             Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);

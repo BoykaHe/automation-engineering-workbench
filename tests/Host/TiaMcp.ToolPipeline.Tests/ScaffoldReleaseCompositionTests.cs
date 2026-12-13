@@ -7,6 +7,7 @@ using TiaMcp.FoundationHost;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -86,7 +87,7 @@ public sealed class ScaffoldReleaseCompositionTests
             Assert.Throws<NotSupportedException>(() => tools.ScaffoldProject(plan.ToJsonString(), false));
             foreach (bool preview in new[] { true, false })
             {
-                var envelope = tools.BuildProjectScaffoldV4(plan.ToJsonString(), preview).StructuredContent!;
+                var envelope = tools.BuildProjectScaffoldV4(plan.ToJsonString(), preview).Structured()!;
                 Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)envelope["error"]?["code"]);
                 Assert.Equal("rejected-before-operation", (string?)envelope["meta"]?["outcome"]);
                 Assert.Equal("not-started", (string?)envelope["meta"]?["execution"]);
@@ -116,8 +117,8 @@ public sealed class ScaffoldReleaseCompositionTests
         {
             var fake = new ScaffoldWorkerFake(release);
             var tools = Tools(fake);
-            var expected = SessionToolContract.Run("BuildProjectScaffold", false, true, () => tools.ScaffoldProject(spec)).StructuredContent!;
-            var actual = tools.BuildProjectScaffoldV4(spec).StructuredContent!;
+            var expected = SessionToolContract.Run("BuildProjectScaffold", false, true, () => tools.ScaffoldProject(spec)).Structured()!;
+            var actual = tools.BuildProjectScaffoldV4(spec).Structured()!;
             Assert.NotNull(expected["error"]);
             Assert.True(JsonNode.DeepEquals(expected["error"], actual["error"]));
             foreach (string key in new[] { "outcome", "execution", "completeness" })
@@ -139,7 +140,7 @@ public sealed class ScaffoldReleaseCompositionTests
         var tools = Tools(fake);
         foreach (bool dryRun in new[] { true, false })
         {
-            var envelope = tools.BuildProjectScaffoldV4(spec, dryRun).StructuredContent!;
+            var envelope = tools.BuildProjectScaffoldV4(spec, dryRun).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)envelope["error"]?["code"]);
             Assert.Equal("/spec", (string?)envelope["error"]?["details"]?["parameter"]);
             Assert.Equal("not-started", (string?)envelope["meta"]?["execution"]);

@@ -9,6 +9,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Tools = TiaMcp.ToolPipeline.ModelContextProtocol.PlcTestLibraryTools;
 using TiaMcp.Logic;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 // Persisted records come from PlcTestLibraryRunner with synthetic native replies. No native execution.
 [Collection(BundleSelectionCollection.Name)]
@@ -307,8 +308,8 @@ public sealed class PlcTestReportTests : IDisposable
         run.Save(Path.Combine(root, "runs"));
         var tool = new Tools(() => root, () => Path.Combine(root, "runs"));
         var result = tool.ExportPlcTestReport(format: "junit", exportDirectory: Path.Combine(root, "report"));
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        string xml = File.ReadAllText((string)result.StructuredContent!["data"]!["files"]![0]!);
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        string xml = File.ReadAllText((string)result.Structured()!["data"]!["files"]![0]!);
         Assert.DoesNotContain("Max Mustermann", xml);
         Assert.DoesNotContain(@"C:\", xml);
         var test = System.Xml.Linq.XDocument.Parse(xml).Descendants("testcase").Single();
@@ -370,16 +371,16 @@ public sealed class PlcTestReportTests : IDisposable
         File.WriteAllText(Path.Combine(root, "library", "cases", "start.json"), Scenario);
         var tool = new Tools(() => Path.Combine(root, "library"), () => Path.Combine(root, "runs"));
         var result = tool.ExportPlcTestReport(format: format, exportDirectory: Path.Combine(root, "report"));
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        var paths = result.StructuredContent!["data"]!["files"]!.AsArray().Select(p => (string)p!).ToArray();
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        var paths = result.Structured()!["data"]!["files"]!.AsArray().Select(p => (string)p!).ToArray();
         Assert.Equal(format == "junit" ? 1 : 2, paths.Length);
         Assert.All(paths, path => Assert.True(File.Exists(path)));
         if (format == "junit") Assert.Equal(PlcTestReportBuilder.WriteJUnit(run), File.ReadAllText(paths[0]));
         else Assert.Equal(run.RunId, (string?)JsonNode.Parse(File.ReadAllText(paths[1]))?["runId"]);
         var previous = paths.ToDictionary(path => path, File.ReadAllBytes);
         var again = tool.ExportPlcTestReport(format: format, exportDirectory: Path.Combine(root, "report"));
-        Assert.False(again.IsError, again.StructuredContent?.ToJsonString());
-        var next = again.StructuredContent!["data"]!["files"]!.AsArray().Select(p => (string)p!).ToArray();
+        Assert.False(again.IsError, again.Structured()?.ToJsonString());
+        var next = again.Structured()!["data"]!["files"]!.AsArray().Select(p => (string)p!).ToArray();
         Assert.Equal(paths.Length * 2, paths.Concat(next).Distinct().Count());
         Assert.All(previous, pair => Assert.Equal(pair.Value, File.ReadAllBytes(pair.Key)));
         Assert.All(paths.Concat(next), path => Assert.Matches("-[0-9a-f]{32}\\.(xml|md|json)$", path));
@@ -428,7 +429,7 @@ public sealed class PlcTestReportTests : IDisposable
             Host.McpServer.ApprovalWaitOverrideForTests = Wait;
             using var fixture = new VersionControlAdmissionTests.FileToolFixture("21", approvalWait: Wait);
             var result = await fixture.Call("ExportPlcTestReport", new { runId = "latest", format = "fat", exportDirectory = root });
-            Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
+            Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
             Assert.Equal(1, cards);
             Assert.False(Directory.Exists(root));
             Assert.Equal(0, fixture.Worker.Calls);

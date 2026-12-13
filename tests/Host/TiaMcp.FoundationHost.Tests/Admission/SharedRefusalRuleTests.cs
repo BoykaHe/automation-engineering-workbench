@@ -6,6 +6,7 @@ using TiaMcpServer.Siemens;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Adapters.Contracts.Siemens;
+using TiaMcp.McpSdk;
 
 public sealed class SharedRefusalRuleTests
 {
@@ -29,8 +30,8 @@ public sealed class SharedRefusalRuleTests
         if (changed.HasValue) evidence["mayHaveChanged"] = changed.Value;
         if (conflict != null) evidence[conflict] = true;
         var reply = new Host.ResponseMessage { Meta = evidence };
-        Envelope(Host.EngineeringToolContract.Map("ManageTechnologyObject", reply, true).StructuredContent!, code);
-        Envelope(Host.EngineeringToolContract.Map("CompareProjects", reply, false).StructuredContent!, "PRECONDITION_FAILED");
+        Envelope(Host.EngineeringToolContract.Map("ManageTechnologyObject", reply, true).Structured()!, code);
+        Envelope(Host.EngineeringToolContract.Map("CompareProjects", reply, false).Structured()!, "PRECONDITION_FAILED");
     }
 
     [Theory]
@@ -56,7 +57,7 @@ public sealed class SharedRefusalRuleTests
         var evidence = JsonNode.Parse(failure.EvidenceJson!)!;
         Assert.Equal(rejected ? "Ambiguous" : null, (string?)evidence["status"]);
         Assert.Equal(rejected ? false : (bool?)null, (bool?)evidence["mayHaveChanged"]);
-        Envelope(Host.HardwareContract.Run("ExportDeviceAml", () => throw wrapper, true, true).StructuredContent!, code);
+        Envelope(Host.HardwareContract.Run("ExportDeviceAml", () => throw wrapper, true, true).Structured()!, code);
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public sealed class SharedRefusalRuleTests
             reads++;
             throw new InvalidOperationException("Unexpected S7 read.");
         });
-        var body = runtime.ReadPlcLiveValuesS7V4("127.0.0.1", ["M0.0"], devicePath: "G/X").StructuredContent!;
+        var body = runtime.ReadPlcLiveValuesS7V4("127.0.0.1", ["M0.0"], devicePath: "G/X").Structured()!;
         Assert.Equal(0, reads);
         Envelope(body, "TARGET_AMBIGUOUS");
     }
@@ -97,7 +98,7 @@ public sealed class SharedRefusalRuleTests
         }, () => true, () => "Project.ap16");
 
         var body = Host.EngineeringToolContract.Run("ManagePlcSoftwareUnit", true, () =>
-            service.ManagePlcSoftwareUnit("PLC", "create", "Unit", dryRun: false, unitKind: "safety")).StructuredContent!;
+            service.ManagePlcSoftwareUnit("PLC", "create", "Unit", dryRun: false, unitKind: "safety")).Structured()!;
         Assert.Equal(0, dispatches);
         Envelope(body, "UNSUPPORTED_CAPABILITY");
     }
@@ -111,7 +112,7 @@ public sealed class SharedRefusalRuleTests
         Host.ResponseMessage Archive() => service.ManageSinumerikArchive("fAddressArchive", Path.GetFullPath("fixture.dsf"), dryRun: false);
         var error = Assert.Throws<NotSupportedException>(() => Archive());
         Assert.Equal(true, error.Data["foundationKnownNoMutation"]);
-        Envelope(Host.OptionalPackageContract.Run("ManageSinumerikArchive", true, Archive).StructuredContent!, "UNSUPPORTED_CAPABILITY");
+        Envelope(Host.OptionalPackageContract.Run("ManageSinumerikArchive", true, Archive).Structured()!, "UNSUPPORTED_CAPABILITY");
     }
 
     [Fact]
@@ -121,7 +122,7 @@ public sealed class SharedRefusalRuleTests
         int calls = 0;
         var service = new TiaMcp.Shared.OptionalProductsPortService((_, _) => { calls++; return null; }, () => "Project.ap20");
         var body = Host.OptionalPackageContract.Run("ExportScadaData", true, () =>
-            service.ExportScadaData(Path.GetFullPath("fixture.xml"), dryRun: false)).StructuredContent!;
+            service.ExportScadaData(Path.GetFullPath("fixture.xml"), dryRun: false)).Structured()!;
         Assert.Equal(1, calls);
         Envelope(body, "OUTCOME_UNKNOWN");
         Assert.Equal(nameof(InvalidOperationException), (string?)body["data"]?["failureType"]);
@@ -136,7 +137,7 @@ public sealed class SharedRefusalRuleTests
             (_, _) => { calls++; return null; }, () => "Project.ap21");
         var tool = new Host.OptionalEngineeringTools(service);
         var refused = tool.ManageSivarcRule("screen", [new TiaMcp.Logic.V4.Inputs.PropertyStep("Parent")], "Rule", "create", dryRun: false);
-        Envelope(refused.StructuredContent!, "INVALID_ARGUMENT");
+        Envelope(refused.Structured()!, "INVALID_ARGUMENT");
         Host.ResponseMessage Manage(string path) => service.ManageSiVArcRule("screen", path, "Rule", "create", dryRun: false);
         var invalid = Assert.Throws<ArgumentException>(() => Manage("[{}]"));
         Assert.Equal(true, invalid.Data["foundationKnownNoMutation"]);
@@ -155,7 +156,7 @@ public sealed class SharedRefusalRuleTests
             Data = new JsonObject { ["ok"] = false, ["items"] = new JsonArray(new JsonObject { ["title"] = "PLC-HMI sync", ["ok"] = false }) },
             Meta = new JsonObject { ["success"] = false, ["offlineOnly"] = true }
         };
-        JsonNode Map() => Host.OfflineContracts.Map(tool, reply, writes: true).StructuredContent!;
+        JsonNode Map() => Host.OfflineContracts.Map(tool, reply, writes: true).Structured()!;
         foreach (bool reportsFiles in new[] { false, true })
         {
             if (reportsFiles) reply.Meta["mayHaveWrittenFiles"] = true;
@@ -176,9 +177,9 @@ public sealed class SharedRefusalRuleTests
     public void Offline_write_failure_without_status_or_evidence_is_unknown()
     {
         var reply = new Host.ResponseMessage { Meta = new JsonObject { ["success"] = false } };
-        Envelope(Host.OfflineContracts.Map("RenderPlcVisualDiff", reply, writes: true).StructuredContent!, "OUTCOME_UNKNOWN");
+        Envelope(Host.OfflineContracts.Map("RenderPlcVisualDiff", reply, writes: true).Structured()!, "OUTCOME_UNKNOWN");
         reply.Meta["mayHaveChanged"] = false;
-        var unchanged = Host.OfflineContracts.Map("RenderPlcVisualDiff", reply, writes: true).StructuredContent!;
+        var unchanged = Host.OfflineContracts.Map("RenderPlcVisualDiff", reply, writes: true).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)unchanged["error"]?["code"]);
         Assert.Equal("failed", (string?)unchanged["meta"]?["outcome"]);
     }
@@ -188,7 +189,7 @@ public sealed class SharedRefusalRuleTests
     {
         var reply = new Host.PlcDocumentationTools().RenderPlcBlockDocument(blockPath: "Main", maxChars: 0);
         Assert.Equal(false, (bool?)reply.Meta!["mayHaveChanged"]);
-        Envelope(Host.OfflineContracts.Map("RenderPlcBlockDocument", reply, writes: true).StructuredContent!, "INVALID_ARGUMENT");
+        Envelope(Host.OfflineContracts.Map("RenderPlcBlockDocument", reply, writes: true).Structured()!, "INVALID_ARGUMENT");
     }
 
     [Theory]
@@ -202,14 +203,14 @@ public sealed class SharedRefusalRuleTests
             throw new ArgumentException("Invalid template row.");
         });
         Assert.Equal(started ? (bool?)null : false, (bool?)reply.Meta!["mayHaveChanged"]);
-        Envelope(Host.OfflineContracts.Map(tool, reply, writes: true).StructuredContent!, code);
+        Envelope(Host.OfflineContracts.Map(tool, reply, writes: true).Structured()!, code);
     }
 
     [Fact]
     public void Optional_package_legacy_not_started_flag_alone_cannot_settle_a_write()
     {
         var reply = new Host.ResponseMessage { Meta = new JsonObject { ["operationNotStarted"] = true, ["rejectionCode"] = "INVALID_ARGUMENT" } };
-        Envelope(Host.OptionalPackageContract.Map("ExportScadaData", reply, writes: true).StructuredContent!, "OUTCOME_UNKNOWN");
+        Envelope(Host.OptionalPackageContract.Map("ExportScadaData", reply, writes: true).Structured()!, "OUTCOME_UNKNOWN");
     }
 
     [Fact]
@@ -219,10 +220,10 @@ public sealed class SharedRefusalRuleTests
         var service = new TiaMcp.ToolPipeline.Siemens.Services.PlcOrganisationPortService(
             (_, _) => throw new InvalidOperationException("Unexpected worker call."), () => false, () => "");
         var body = Host.EngineeringToolContract.Run("ManagePlcSoftwareUnit", true, () =>
-            service.ManagePlcSoftwareUnit("PLC", "create", "Unit", dryRun: false)).StructuredContent!;
+            service.ManagePlcSoftwareUnit("PLC", "create", "Unit", dryRun: false)).Structured()!;
         Envelope(body, "PROJECT_NOT_BOUND");
         var plc = Host.PlcToolContract.Run("ManagePlcUserGroup", true, true, () =>
-            service.ManagePlcUserGroup("PLC", "blocks", "Group", "create", dryRun: false)).StructuredContent!;
+            service.ManagePlcUserGroup("PLC", "blocks", "Group", "create", dryRun: false)).Structured()!;
         Envelope(plc, "PROJECT_NOT_BOUND");
     }
 
@@ -231,7 +232,7 @@ public sealed class SharedRefusalRuleTests
     {
         var runtime = new Host.RuntimeChannelTools();
         var body = Host.RuntimeToolContract.Run("WritePlcWebVars", false, true, () =>
-            runtime.WritePlcWebVars("127.0.0.1", "", "", """[{"name":"A","value":1}]""", confirmWrite: true, dryRun: false)).StructuredContent!;
+            runtime.WritePlcWebVars("127.0.0.1", "", "", """[{"name":"A","value":1}]""", confirmWrite: true, dryRun: false)).Structured()!;
         Envelope(body, "INVALID_ARGUMENT");
     }
 
@@ -242,7 +243,7 @@ public sealed class SharedRefusalRuleTests
             ["status"] = "PreconditionFailed", ["precondition"] = "document", ["operationSuccess"] = false, ["mayHaveChanged"] = true,
             ["filesFailed"] = 1, ["files"] = new JsonArray(new JsonObject { ["written"] = true })
         } };
-        var body = Host.OfflineContracts.Map("ManagePlcBlockDocuments", reply, writes: true).StructuredContent!;
+        var body = Host.OfflineContracts.Map("ManagePlcBlockDocuments", reply, writes: true).Structured()!;
         Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]?["code"]);
         Assert.Equal("partial", (string?)body["meta"]?["outcome"]);
     }
@@ -261,7 +262,7 @@ public sealed class SharedRefusalRuleTests
         if (unknown.HasValue) reply["OutcomeUnknown"] = unknown.Value;
         var service = new TiaMcp.ToolPipeline.Siemens.Services.PlcOrganisationPortService((_, _) => reply, () => true, () => "Project.ap21");
         var body = Host.EngineeringToolContract.Run("ManagePlcSoftwareUnit", true, () =>
-            service.ManagePlcSoftwareUnit("PLC", "create", "Unit", dryRun: false)).StructuredContent!;
+            service.ManagePlcSoftwareUnit("PLC", "create", "Unit", dryRun: false)).Structured()!;
         Envelope(body, expected);
     }
 
@@ -275,7 +276,7 @@ public sealed class SharedRefusalRuleTests
         int reads = 0;
         var runtime = new Host.RuntimeTools(path => Host.RuntimeTools.PutGetResult(path, new JsonObject { ["error"] = refusal }), true,
             (_, _, _, _, _) => { reads++; throw new InvalidOperationException("Unexpected S7 read."); });
-        var body = runtime.ReadPlcLiveValuesS7V4("127.0.0.1", ["M0.0"], devicePath: "G/X").StructuredContent!;
+        var body = runtime.ReadPlcLiveValuesS7V4("127.0.0.1", ["M0.0"], devicePath: "G/X").Structured()!;
         Assert.Equal(0, reads);
         Envelope(body, "TARGET_AMBIGUOUS");
         Assert.Equal("G/X", (string?)body["error"]?["details"]?["target"]);
@@ -349,7 +350,7 @@ public sealed class SharedRefusalRuleTests
             "ImportHmiScreen" => Host.HmiExchangeContract.Run(tool, writes, true, () => throw error),
             "ConnectOnlinePlc" => Host.RuntimeToolContract.Run(tool, !writes, true, () => throw error),
             _ => Host.EngineeringToolContract.Run(tool, writes, () => throw error)
-        }).StructuredContent!;
+        }).Structured()!;
 
         Envelope(Call(false), code);
         Envelope(Call(true), "OUTCOME_UNKNOWN");
@@ -396,7 +397,7 @@ public sealed class SharedRefusalRuleTests
             "ManageTechnologyObject" => Host.EngineeringToolContract.Map(tool, reply, writes),
             "ManageLibraryType" => Host.LibraryToolContract.Map(tool, reply, writes),
             _ => Host.RuntimeToolContract.Map(tool, reply, !writes, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Envelope(Call(false), code);
         Envelope(Call(true), "OUTCOME_UNKNOWN");
         evidence["mayHaveChanged"] = false;

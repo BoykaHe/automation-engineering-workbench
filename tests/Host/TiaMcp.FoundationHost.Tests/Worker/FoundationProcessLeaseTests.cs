@@ -9,6 +9,7 @@ using TiaMcp.Tests.Shared;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Logic.Siemens;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class FoundationProcessLeaseTests
 {
@@ -213,7 +214,7 @@ public sealed class FoundationProcessLeaseTests
             foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
             {
                 var body = FoundationV4Result.Failure(release, "ConnectPortal", "held", true, true, null,
-                    WorkerOperationException.FromChannelFailure(refusal)).StructuredContent!;
+                    WorkerOperationException.FromChannelFailure(refusal)).Structured()!;
                 Assert.Equal(expected, (string?)body["error"]?["message"]);
                 Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
                 Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -375,7 +376,7 @@ public sealed class FoundationProcessLeaseTests
         string[] expected = truncateBetweenWrites ? new[] { "next", "prior" } : new[] { "next" };
         Assert.Equal(expected, raw["PreviousOwnerRequests"]!.AsArray().Select(value => (string)value!));
         var body = FoundationV4Result.Worker("19", FoundationTools.Definitions.Single(row => row.Name == "ConnectPortal"),
-            "recovered-record", new(), raw, null).StructuredContent!;
+            "recovered-record", new(), raw, null).Structured()!;
         Assert.Contains(body["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "PREVIOUS_OWNER_UNCLEAN");
     }
 
@@ -611,7 +612,7 @@ public sealed class FoundationProcessLeaseTests
     {
         var error = WorkerOperationException.FromChannelFailure(Rejection(message));
         Assert.Equal(message, FoundationV4Result.WorkerRejection(error).Message);
-        var body = FoundationV4Result.Failure("19", "ConnectPortal", "fixture", true, true, null, error).StructuredContent!;
+        var body = FoundationV4Result.Failure("19", "ConnectPortal", "fixture", true, true, null, error).Structured()!;
         Assert.Equal(message, (string?)body["error"]?["message"]);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -658,7 +659,7 @@ public sealed class FoundationProcessLeaseTests
         var raw = System.Text.Json.Nodes.JsonNode.Parse(response.ResultJson)!;
         Assert.Equal(state, (string?)raw["PreviousOwnerState"]);
         var definition = FoundationTools.Definitions.Single(row => row.Name == "ConnectPortal");
-        var body = FoundationV4Result.Worker("19", definition, "connect", new(), raw, null).StructuredContent!;
+        var body = FoundationV4Result.Worker("19", definition, "connect", new(), raw, null).Structured()!;
         Assert.Equal(state is "BUSY" or "UNCERTAIN" or "ACTIVE", body["meta"]!["warnings"]!.AsArray()
             .Any(w => (string?)w?["code"] == "PREVIOUS_OWNER_UNCLEAN"));
     }
@@ -677,7 +678,7 @@ public sealed class FoundationProcessLeaseTests
         Assert.Empty(result["previousOwner"]!["unsettledRequests"]!.AsArray());
         Assert.Null(result["previousOwnerEndedIdle"]);
         var definition = FoundationTools.Definitions.Single(row => row.Name == "ConnectPortal");
-        var body = FoundationV4Result.Worker("19", definition, "connect", new(), raw, result).StructuredContent!;
+        var body = FoundationV4Result.Worker("19", definition, "connect", new(), raw, result).Structured()!;
         Assert.DoesNotContain(body["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "PREVIOUS_OWNER_UNCLEAN");
         lease.ReleaseCleanly();
     }

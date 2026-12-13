@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using TiaMcp.Adapters.Contracts;
 using Xunit;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class HmiDryRunTests
 {
@@ -11,7 +12,7 @@ public sealed class HmiDryRunTests
         int calls = 0;
         var service = new UnifiedHmiService((_, _) => { calls++; throw new InvalidOperationException("Native result unavailable."); }, () => "fixture");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiTools(service);
-        var error = Assert.Throws<ModelContextProtocol.McpException>(() => tools.EnsureUnifiedHmiScreen("HMI", "Screen", dryRun: false));
+        var error = Assert.Throws<ModelContextProtocol.McpProtocolException>(() => tools.EnsureUnifiedHmiScreen("HMI", "Screen", dryRun: false));
         Assert.Equal(ModelContextProtocol.McpErrorCode.InternalError, error.ErrorCode);
         Assert.IsType<InvalidOperationException>(error.InnerException);
         Assert.Equal(1, calls);
@@ -29,7 +30,7 @@ public sealed class HmiDryRunTests
         var service = new UnifiedHmiService((_, _) => { calls++; throw new InvalidOperationException("Unexpected worker call."); },
             () => { identities++; return "fixture"; });
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiTools(service);
-        var error = Assert.Throws<ModelContextProtocol.McpException>(() => {
+        var error = Assert.Throws<ModelContextProtocol.McpProtocolException>(() => {
             switch (operation)
             {
                 case "screen": tools.EnsureUnifiedHmiScreen("HMI", "/"); break;
@@ -68,7 +69,7 @@ public sealed class HmiDryRunTests
         }
         var wrapper = new TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiTools(service);
         var connectionPreview = wrapper.EnsureUnifiedHmiConnectionV4("HMI_RT_1", "Configured", "ExactPLC");
-        var envelope = Assert.IsType<JsonObject>(connectionPreview.StructuredContent);
+        var envelope = Assert.IsType<JsonObject>(connectionPreview.Structured());
         Assert.True((bool)envelope["data"]!["evidence"]!["dryRun"]!);
         Assert.NotNull(envelope["data"]!["evidence"]!["plannedChanges"]);
         Assert.Equal("read-only", (string?)envelope["meta"]!["execution"]);

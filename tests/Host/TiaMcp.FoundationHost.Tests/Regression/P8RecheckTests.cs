@@ -7,6 +7,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class P8RecheckTests
 {
@@ -227,13 +228,14 @@ public sealed class P8RecheckTests
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == "ListPlcSystemGroups");
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = tool.ProtocolTool.Name, Arguments = new Dictionary<string, JsonElement> {
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = tool.ProtocolTool.Name, Arguments = new Dictionary<string, JsonElement> {
                 ["softwarePath"] = JsonSerializer.SerializeToElement("PLC"), ["unitName"] = JsonSerializer.SerializeToElement("U"),
-                ["unitKind"] = JsonSerializer.SerializeToElement(unitKind) } } };
+                ["unitKind"] = JsonSerializer.SerializeToElement(unitKind) } });
         var result = await tool.InvokeAsync(request);
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -260,12 +262,13 @@ public sealed class P8RecheckTests
             var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == name);
             async Task<CallToolResult> Invoke(JsonObject args)
             {
-                var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                    Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+                var request =
+                    new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
                 var result = await tool.InvokeAsync(request);
-                Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-                Assert.Equal("current", (string?)result.StructuredContent?["meta"]?["behaviorPolicy"]);
-                Assert.Equal(release, (string?)result.StructuredContent?["meta"]?["releaseKey"]);
+                Assert.False(result.IsError, result.Structured()?.ToJsonString());
+                Assert.Equal("current", (string?)result.Structured()?["meta"]?["behaviorPolicy"]);
+                Assert.Equal(release, (string?)result.Structured()?["meta"]?["releaseKey"]);
                 return result;
             }
             if (name == "ValidatePlcDocumentSchemas")
@@ -276,12 +279,15 @@ public sealed class P8RecheckTests
                     "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'><xs:element name='Sections'/></xs:schema>");
                 File.WriteAllText(source, "<Document><Sections xmlns='http://www.siemens.com/automation/Openness/SW/Interface/v" + version + "'/></Document>");
                 var result = await Invoke(new JsonObject { ["filePath"] = source, ["schemaDirectory"] = scratch });
-                Assert.Contains("\"fragmentSchemasPassed\":true", result.StructuredContent!.ToJsonString());
+                Assert.Contains("\"fragmentSchemasPassed\":true", result.Structured()!.ToJsonString());
             }
             else if (name == "BuildClassicHmiScreen")
             {
-                var result = await Invoke(JsonNode.Parse("{\"design\":{\"screen\":{\"name\":\"Overview\",\"width\":800,\"height\":480},\"items\":[{\"type\":\"Text\",\"name\":\"StatusText\",\"left\":20,\"top\":20,\"width\":160,\"height\":40,\"text\":\"Ready\"}]}}")!.AsObject());
-                var xml = System.Xml.Linq.XDocument.Parse((string)result.StructuredContent!["data"]!["xml"]!);
+                var result =
+                    await Invoke(JsonNode
+                        .Parse("{\"design\":{\"screen\":{\"name\":\"Overview\",\"width\":800,\"height\":480},\"items\":[{\"type\":\"Text\",\"name\":\"StatusText\",\"left\":20,\"top\":20,\"width\":160,\"height\":40,\"text\":\"Ready\"}]}}")!
+                        .AsObject());
+                var xml = System.Xml.Linq.XDocument.Parse((string)result.Structured()!["data"]!["xml"]!);
                 Assert.Equal("V18", (string?)xml.Root!.Element("Engineering")!.Attribute("version"));
             }
             else if (name == "ManageUnifiedCwcPackage")
@@ -289,7 +295,9 @@ public sealed class P8RecheckTests
                 string directory = Path.Combine(scratch, "source");
                 Directory.CreateDirectory(Path.Combine(directory, "control"));
                 File.WriteAllText(Path.Combine(directory, "control/index.html"), "<html/> ");
-                File.WriteAllText(Path.Combine(directory, "manifest.json"), "{\"mver\":\"1.2.0\",\"control\":{\"identity\":{\"name\":\"Test\",\"displayname\":\"Test\",\"version\":\"1.0\",\"type\":\"guid://551BF148-2F0D-4293-8E10-C9C3A1A6A073\"}}}");
+                File
+                    .WriteAllText(Path.Combine(directory, "manifest.json"),
+                        "{\"mver\":\"1.2.0\",\"control\":{\"identity\":{\"name\":\"Test\",\"displayname\":\"Test\",\"version\":\"1.0\",\"type\":\"guid://551BF148-2F0D-4293-8E10-C9C3A1A6A073\"}}}");
                 var inspect = await Invoke(new JsonObject { ["directory"] = directory, ["action"] = "inspect" });
                 var preview = global::TiaMcp.Logic.ModelContextProtocol.UnifiedCwcPackage.Run(directory, "inspect", "", true, "");
                 string output = Path.Combine(scratch, (string)preview["suggestedFileName"]!);
@@ -306,10 +314,13 @@ public sealed class P8RecheckTests
                 string source = Path.Combine(scratch, "tags.xml");
                 string reports = Path.Combine(scratch, "reports");
                 Directory.CreateDirectory(templates);
-                File.WriteAllText(source, "<Document><Engineering version='V19'/><SW.Tags.PlcTagTable><AttributeList><Name>Tags</Name></AttributeList><ObjectList><SW.Tags.PlcTag><AttributeList><Name>Ready</Name><DataType>Bool</DataType><LogicalAddress>%M0.0</LogicalAddress></AttributeList></SW.Tags.PlcTag></ObjectList></SW.Tags.PlcTagTable></Document>");
+                File
+                    .WriteAllText(source,
+                        "<Document><Engineering " +
+                        "version='V19'/><SW.Tags.PlcTagTable><AttributeList><Name>Tags</Name></AttributeList><ObjectList><SW.Tags.PlcTag><AttributeList><Name>Ready</Name><DataType>Bool</DataType><LogicalAddress>%M0.0</LogicalAddress></AttributeList></SW.Tags.PlcTag></ObjectList></SW.Tags.PlcTagTable></Document>");
                 var result = await Invoke(new JsonObject { ["templateDirectory"] = templates, ["plcXmlPath"] = source, ["reportDirectory"] = reports });
                 Assert.NotEmpty(Directory.GetFiles(reports));
-                Assert.Contains("\"plcSymbolCount\":1", result.StructuredContent!.ToJsonString());
+                Assert.Contains("\"plcSymbolCount\":1", result.Structured()!.ToJsonString());
             }
             Assert.Equal(0, worker.Calls);
         }

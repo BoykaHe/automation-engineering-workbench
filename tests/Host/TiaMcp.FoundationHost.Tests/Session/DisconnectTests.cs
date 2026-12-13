@@ -8,10 +8,12 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Xunit;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class DisconnectTests
 {
-    internal static async Task Run(IMcpServer server,Action<bool,string> check,[System.Runtime.CompilerServices.CallerFilePath] string sourceFile="")
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> check,[System.Runtime.CompilerServices.CallerFilePath] string sourceFile="")
     {
         void Reject(Action action,string title) {
             try { action(); throw new Exception("Accepted: "+title);
@@ -120,8 +122,9 @@ internal static class DisconnectTests
             DisconnectContract.Validate(await worker.Call("Disconnect",new JsonObject(),CancellationToken.None),false,null,true);
         }
         var fake=new FakeWorker();var tool=FoundationTools.Create(fake).Single(t=>t.ProtocolTool.Name=="DisconnectPortal");
-        var request=new RequestContext<CallToolRequestParams>(server) {
-            Params=new CallToolRequestParams{Name="DisconnectPortal",Arguments=new Dictionary<string,JsonElement>()} };
+        var request=
+            new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams{
+                Name="DisconnectPortal",Arguments=new Dictionary<string,JsonElement>()});
         await tool.InvokeAsync(request);
         check(fake.Operation=="Disconnect" && fake.Arguments!.Count==0,"Public Disconnect requires no project or dryRun");
     }
@@ -132,7 +135,7 @@ public sealed class FoundationRecoveryTests
 {
     [Fact]
     public Task Disconnect_contract_checks_run_through_the_registered_tool()
-        => DisconnectTests.Run(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>(),
+        => DisconnectTests.Run(SdkRequests.NewDetached(),
             (passed, message) => Assert.True(passed, message));
 
     [Fact]
@@ -196,7 +199,7 @@ public sealed class FoundationRecoveryTests
         Assert.True(error.OutcomeUnknown);
         Assert.Equal(true, error.Data["foundationRequestSent"]);
         Assert.Equal(true, error.Data["workerOutcomeUnknown"]);
-        var body = FoundationV4Result.Failure("19", "ConnectPortal", "reconnect", true, true, null, error).StructuredContent!;
+        var body = FoundationV4Result.Failure("19", "ConnectPortal", "reconnect", true, true, null, error).Structured()!;
         Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal(2, (long?)worker.OperatorSnapshot()["generation"]);
@@ -226,11 +229,9 @@ public sealed class FoundationRecoveryTests
         string sessionKey = session.SessionKey;
         async Task<JsonNode> Call(string name, object arguments)
         {
-            var request = new RequestContext<CallToolRequestParams>(
-                System.Reflection.DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new() { Name = name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments)) } };
-            var result = (await session.Tools.Single(tool => tool.ProtocolTool.Name == name).InvokeAsync(request)).StructuredContent!;
+            var request = new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments)) });
+            var result = (await session.Tools.Single(tool => tool.ProtocolTool.Name == name).InvokeAsync(request)).Structured()!;
             Assert.True((bool?)result["ok"], result.ToJsonString());
             return result;
         }
@@ -337,7 +338,7 @@ public sealed class FoundationRecoveryTests
                 using var worker = new WorkerClient(release, exe, AppContext.BaseDirectory, true) { Bundled = false };
                 var raw = await worker.Call("Attach", new() { ["processId"] = 123 }, CancellationToken.None);
                 var body = FoundationV4Result.Worker(release, FoundationTools.Definitions.Single(row => row.Name == "ConnectPortal"),
-                    "damaged-owner", new(), raw, null).StructuredContent!;
+                    "damaged-owner", new(), raw, null).Structured()!;
                 Assert.Contains(body["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "PREVIOUS_OWNER_UNCLEAN");
                 string[] expected = contents == record ? new[] { "a", "b", "c" } : new[] { "a", "b" };
                 Assert.Equal(expected, worker.Unsettled.Snapshot().Select(call => call.RequestId));
@@ -378,9 +379,10 @@ public sealed class FoundationRecoveryTests
             var tool = new FoundationV4Tool(new FoundationTool(
                 FoundationTools.Definitions.Single(row => row.Name == "ListPortalProcessProjects"), worker), release,
                 () => new(false, 1), readinessForTest: () => new JsonObject { ["ready"] = true });
-            var request = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = "ListPortalProcessProjects", Arguments = new Dictionary<string, JsonElement>() } };
-            var discovered = (await tool.InvokeAsync(request)).StructuredContent!;
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "ListPortalProcessProjects", Arguments = new Dictionary<string, JsonElement>() });
+            var discovered = (await tool.InvokeAsync(request)).Structured()!;
             Assert.True((bool?)discovered["ok"], discovered.ToJsonString());
             Assert.NotEqual(previousPid, (int?)worker.OperatorSnapshot()["pid"]);
             Assert.Equal(2, (long?)worker.OperatorSnapshot()["generation"]);
@@ -396,10 +398,10 @@ public sealed class FoundationRecoveryTests
                 var arguments = operation == "CreateProject"
                     ? new JsonObject { ["directoryPath"] = AppContext.BaseDirectory, ["projectName"] = "fixture", ["dryRun"] = true }
                     : new JsonObject { ["path"] = inputPath, ["dryRun"] = true };
-                var projectRequest = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                    Params = new() { Name = operation,
-                        Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
-                var project = (await projectTool.InvokeAsync(projectRequest)).StructuredContent!;
+                var projectRequest =
+                    new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = operation,
+                        Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
+                var project = (await projectTool.InvokeAsync(projectRequest)).Structured()!;
                 Assert.True((bool?)project["ok"], project.ToJsonString());
                 Assert.Equal("read-only", (string?)project["meta"]?["execution"]);
                 Assert.False(worker.Faulted);
@@ -446,7 +448,7 @@ public sealed class FoundationRecoveryTests
             using var worker = new WorkerClient(release, exe, AppContext.BaseDirectory, true) { Bundled = false };
             var definition = FoundationTools.Definitions.Single(row => row.Name == "ConnectPortal");
             var raw = await worker.Call("Attach", new JsonObject { ["processId"] = 123 }, CancellationToken.None);
-            var body = FoundationV4Result.Worker(release, definition, "connect", new(), raw, null).StructuredContent!;
+            var body = FoundationV4Result.Worker(release, definition, "connect", new(), raw, null).Structured()!;
             Assert.Equal(state, (string?)body["data"]?["previousOwner"]?["leaseState"]);
             Assert.Equal("prior-write", (string?)body["data"]?["previousOwner"]?["unsettledRequests"]?[0]?["requestId"]);
             Assert.Equal("previous-owner", (string?)body["data"]?["previousOwner"]?["unsettledRequests"]?[0]?["origin"]);
@@ -457,9 +459,10 @@ public sealed class FoundationRecoveryTests
             Assert.True(inherited.FromPreviousOwner);
             var saveTool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(row => row.Name == "SaveProject"), worker),
                 release, () => new(false, 1), readinessForTest: () => new JsonObject { ["ready"] = true });
-            var saveRequest = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = "SaveProject", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"dryRun\":true}") } };
-            var saved = (await saveTool.InvokeAsync(saveRequest)).StructuredContent!;
+            var saveRequest =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "SaveProject", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"dryRun\":true}") });
+            var saved = (await saveTool.InvokeAsync(saveRequest)).Structured()!;
             Assert.True((bool?)saved["ok"], saved.ToJsonString());
             Assert.Contains(saved["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "UNSETTLED_CALLS");
             await worker.Call("Disconnect", new(), CancellationToken.None);

@@ -6,6 +6,8 @@ using Xunit;
 using Foundation = TiaMcp.FoundationHost;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 // A shared host implementation takes its tool's reviewed classification (ToolMetadata), as a declaration does.
 // Batch admission and the outcome of a failure depend on it; before P8-04k3b the host synthesized
@@ -85,7 +87,7 @@ public sealed class SharedClassificationTests
             using var worker = new MetadataWorker();
             var shared = Foundation.LegacyHostToolRegistry.Create(worker, release, false, hostPorts: false);
             using var session = HostConfiguration.Enter(new HostSessionContext(new SessionWorker()) { Catalog = new FoundationCatalog(release, shared) });
-            var result = McpServer.TargetFailure(tool, new InvalidOperationException("fixture failure"), issued: true).StructuredContent!;
+            var result = McpServer.TargetFailure(tool, new InvalidOperationException("fixture failure"), issued: true).Structured()!;
             Assert.Equal((code, outcome, execution), ((string?)result["error"]?["code"], (string?)result["meta"]?["outcome"], (string?)result["meta"]?["execution"]));
         }
         finally { HostConfiguration.ReleaseKey = previous; }

@@ -4,6 +4,7 @@ using TiaMcp.Adapters.Contracts;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -23,7 +24,7 @@ public sealed class CompileDevicePreviewTests
         var service = new Services.PlcOrganisationPortService((_, _) => {
             calls++; throw new InvalidOperationException("Preview must not dispatch a compile.");
         }, () => throw new InvalidOperationException("Preview must use only the cached binding."), () => Project);
-        var body = new Host.PlcCompilePortTools(service).CompileDevice(new[] { "PLC_1" }).StructuredContent!;
+        var body = new Host.PlcCompilePortTools(service).CompileDevice(new[] { "PLC_1" }).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.True((bool?)body["data"]?["dryRun"]);
         Assert.Matches("^[0-9a-f]{64}$", (string)body["data"]!["planHash"]!);
@@ -46,13 +47,13 @@ public sealed class CompileDevicePreviewTests
             calls++; throw new InvalidOperationException("Unreviewed compile must not dispatch.");
         }, () => true, () => Project);
         var tools = new Host.PlcCompilePortTools(service);
-        var missing = tools.CompileDevice(new[] { "PLC_1" }, dryRun: false).StructuredContent!;
+        var missing = tools.CompileDevice(new[] { "PLC_1" }, dryRun: false).Structured()!;
         Assert.False((bool?)missing["ok"]);
         Assert.Equal("INVALID_ARGUMENT", (string?)missing["error"]?["code"]);
         Assert.Equal("/expectedProjectFile", (string?)missing["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started", (string?)missing["meta"]?["execution"]);
         var stale = tools.CompileDevice(new[] { "PLC_1" }, dryRun: false,
-            expectedPlanHash: new string('0', 64), expectedProjectFile: Project).StructuredContent!;
+            expectedPlanHash: new string('0', 64), expectedProjectFile: Project).Structured()!;
         Assert.False((bool?)stale["ok"]);
         Assert.Equal("PLAN_STALE", (string?)stale["error"]?["code"]);
         Assert.Equal("not-started", (string?)stale["meta"]?["execution"]);
@@ -74,11 +75,11 @@ public sealed class CompileDevicePreviewTests
         }, () => true, () => Project);
         var tools = new Host.PlcCompilePortTools(service);
         string[] device = { "PLC/one,exact" }, item = { "CPU", "Module" };
-        var preview = tools.CompileDevice(device, item).StructuredContent!;
+        var preview = tools.CompileDevice(device, item).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         Assert.True((bool?)preview["data"]?["targetBound"]);
         Assert.Empty(requests);
-        var body = tools.CompileDevice(device, item, false, (string)preview["data"]!["planHash"]!, Project).StructuredContent!;
+        var body = tools.CompileDevice(device, item, false, (string)preview["data"]!["planHash"]!, Project).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal((string?)preview["data"]?["planHash"], (string?)body["data"]?["planHash"]);
         var request = Assert.Single(requests);

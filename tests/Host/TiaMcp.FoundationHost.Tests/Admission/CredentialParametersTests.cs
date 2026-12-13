@@ -10,6 +10,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class CredentialParametersTests
 {
@@ -27,14 +28,14 @@ public sealed class CredentialParametersTests
             throw new IOException(ioMessage);
         });
         var tool = new FoundationTool(definition, worker);
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = definition.Name, Arguments = new Dictionary<string, JsonElement> {
-                ["path"] = JsonSerializer.SerializeToElement("Fixture.ap21"), ["umacUserType"] = JsonSerializer.SerializeToElement("Project") } }
-        };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = definition.Name, Arguments = new Dictionary<string, JsonElement> {
+                ["path"] = JsonSerializer.SerializeToElement("Fixture.ap21"), ["umacUserType"] = JsonSerializer.SerializeToElement("Project") } });
         string expected = argument ? "umacUserType applies together with umacUserName + umacPassword." : ioMessage;
         if (hasResponseMember)
         {
-            var error = await Assert.ThrowsAsync<McpException>(() => tool.InvokeAsync(request).AsTask());
+            var error = await Assert.ThrowsAsync<McpProtocolException>(() => tool.InvokeAsync(request).AsTask());
             Assert.Equal(argument ? McpErrorCode.InvalidParams : McpErrorCode.InternalError, error.ErrorCode);
             Assert.Equal(expected, error.Message);
         }
@@ -55,13 +56,13 @@ public sealed class CredentialParametersTests
         const string args = """{"action":"read","password":"fixture"}""";
         const string tool = "ManagePlcBlockWriteProtection";
         var refusal = Assert.Throws<ArgumentException>(() => EngineeringCredentialRules.ValidateBlockWritePassword("read", "fixture"));
-        var rejected = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.TargetFailure(tool, refusal, false, args).StructuredContent!;
+        var rejected = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.TargetFailure(tool, refusal, false, args).Structured()!;
         Assert.Equal("The request argument was refused before operation.", (string?)rejected["error"]?["message"]);
         Assert.Equal("/password", (string?)rejected["error"]?["details"]?["parameter"]);
         Assert.Null(rejected["data"]!["evidence"]!["workerMessage"]);
 
         var io = new IOException("Fixture read failed.");
-        var failed = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.TargetFailure(tool, io, true, args).StructuredContent!;
+        var failed = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.TargetFailure(tool, io, true, args).Structured()!;
         Assert.Equal(io.Message, (string?)failed["data"]?["evidence"]?["workerMessage"]);
     }
 
@@ -189,7 +190,7 @@ public sealed class CredentialParametersTests
         Assert.Contains("call the tool directly", error.Message);
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21", approvalWait: (_, _, _) =>
             throw new InvalidOperationException("Batch admission must precede credential approval."));
-        var body = (await fixture.Call(batch, args)).StructuredContent!;
+        var body = (await fixture.Call(batch, args)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/operations/1/arguments/password", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Equal(0, fixture.Worker.Calls);

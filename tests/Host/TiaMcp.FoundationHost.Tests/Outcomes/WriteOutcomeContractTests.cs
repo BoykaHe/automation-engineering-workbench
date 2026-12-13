@@ -9,6 +9,7 @@ using TiaMcp.WorkerChannel;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Foundation = TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class WriteOutcomeContractTests
 {
@@ -21,9 +22,10 @@ public sealed class WriteOutcomeContractTests
         using var worker = new ConnectWorker(mapped);
         var method = typeof(Host.VersionControlTools).GetMethod(nameof(Host.VersionControlTools.ConnectProjectToWorkspaceV4))!;
         var entry = new Foundation.FoundationV4Tool(new Foundation.FoundationTool(worker, "20", method, tool), "20", () => new(false, 1));
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{"dryRun":false}""") } };
-        var body = (await entry.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{"dryRun":false}""") });
+        var body = (await entry.InvokeAsync(request)).Structured()!;
         Assert.Equal(1, worker.Applies);
         Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
         Assert.Equal(code, (string?)body["error"]?["code"]);
@@ -56,12 +58,13 @@ public sealed class WriteOutcomeContractTests
             ["overwrite"] = true, ["dryRun"] = dryRun };
         if (name == "ImportPlcBlockDocuments") args["fileNameWithoutExtension"] = "DB_Flags";
         else args["fileNamesWithoutExtension"] = new JsonArray("DB_Flags");
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() });
         var result = await tool.InvokeAsync(request);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains(TiaMcp.Adapters.Contracts.SdBlockOverridePolicy.RejectOverwrite, (string?)result.StructuredContent?["error"]?["message"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains(TiaMcp.Adapters.Contracts.SdBlockOverridePolicy.RejectOverwrite, (string?)result.Structured()?["error"]?["message"]);
         Assert.Equal(0, worker.Applies);
     }
 
@@ -109,7 +112,7 @@ public sealed class WriteOutcomeContractTests
             "ManageGlobalLibrary" => Host.LibraryToolContract.Map(tool, reply, true),
             _ => Host.EngineeringToolContract.Map(tool, reply, true)
         };
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
@@ -128,7 +131,7 @@ public sealed class WriteOutcomeContractTests
     {
         var reply = new Host.ResponseMessage { Meta = new JsonObject { ["operationSuccess"] = false, ["mayHaveChanged"] = true,
             ["nativeResultReturned"] = true, ["writeReturned"] = true, ["nativeState"] = "Error", ["nativeMessages"] = new JsonArray("Import refused.") } };
-        var body = Host.EngineeringToolContract.Map("ManagePlcBlockDocuments", reply, true).StructuredContent!;
+        var body = Host.EngineeringToolContract.Map("ManagePlcBlockDocuments", reply, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.DoesNotContain(body["meta"]!["warnings"]!.AsArray(), w => (string?)w?["details"]?["reason"] == "readback-failed");
     }
@@ -142,7 +145,7 @@ public sealed class WriteOutcomeContractTests
         if (flag == "rollbackOutcome") meta[flag] = "unknown";
         else if (flag != "writeNotReturned") meta[flag] = true;
         var body = Host.HardwareToolContract.MapResult("ManageCommunicationConnection", new Host.ResponseMessage { Meta = meta }, false, true)
-            .StructuredContent!;
+            .Structured()!;
         Assert.DoesNotContain(body["meta"]!["warnings"]!.AsArray(), w => (string?)w?["details"]?["reason"] == "readback-failed");
     }
 
@@ -168,7 +171,7 @@ public sealed class WriteOutcomeContractTests
             "ManageLibraryType" => Host.LibraryToolContract.Run(tool, true, true, () => throw error),
             _ => Host.HardwareContract.Run(tool, () => throw error, true, true)
         };
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         var evidence = body["error"]!["details"]!["evidence"]!;
         Assert.Equal("Error", (string?)evidence["nativeResult"]);
@@ -200,7 +203,7 @@ public sealed class WriteOutcomeContractTests
             "ExchangeUnifiedTags" => Host.HmiExchangeContract.Map(tool, response, true, true),
             "ManageLibraryType" => Host.LibraryToolContract.Map(tool, response, true),
             _ => Host.SecurityToolContract.MapResult(tool, response, false, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("TIA refused the write.", (string?)body["error"]?["message"]);
@@ -216,7 +219,7 @@ public sealed class WriteOutcomeContractTests
         Assert.Equal(false, reply.Meta["operationSuccess"]);
         Assert.Equal(true, reply.Meta["apiCallSuccess"]);
         var response = new Host.ResponseMessage { Message = reply.Message, Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() };
-        var body = Host.HardwareContract.Run("ImportDeviceAml", () => response, true, true).StructuredContent!;
+        var body = Host.HardwareContract.Run("ImportDeviceAml", () => response, true, true).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
@@ -236,7 +239,7 @@ public sealed class WriteOutcomeContractTests
     {
         var step = adaptertests::TiaMcp.Adapters.Contracts.Tests.WriteReadbackTests.MissingBlockGroup();
         var reply = new Host.ResponseMessage { Message = step.Message, Meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject() };
-        var body = Host.PlcToolContract.Map(tool, reply, true, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map(tool, reply, true, true).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
     }
@@ -251,7 +254,7 @@ public sealed class WriteOutcomeContractTests
             ["alreadyMapped"] = 2, ["queryRefusals"] = failed - foundAfter - (unanswered ? 1 : 0),
             ["mapped"] = mapped, ["mappedAfterFailure"] = foundAfter, ["mayHaveChanged"] = exports > 0, ["writeOutcomeUnknown"] = unanswered,
             ["nativeMessage"] = "VCI refused the object" } };
-        var body = Host.LibraryToolContract.Map("ConnectProjectToWorkspace", reply, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("ConnectProjectToWorkspace", reply, true).Structured()!;
         Assert.Equal(expected, (string?)body["meta"]?["outcome"]);
         if (unanswered) Assert.Equal("VCI refused the object", (string?)body["error"]?["details"]?["evidence"]?["nativeMessage"]);
         if (expected == "partial")
@@ -277,7 +280,7 @@ public sealed class WriteOutcomeContractTests
         var reply = new Host.ResponseStringList { Meta = new JsonObject { ["success"] = false, ["synchronized"] = ok, ["failed"] = failed,
             ["exportsIssued"] = ok + failed, ["mayHaveChanged"] = true, ["unconfirmed"] = unconfirmed,
             ["writeOutcomeUnknown"] = unconfirmed > 0, ["nativeMessage"] = "VCI refused the object" } };
-        var body = Host.LibraryToolContract.Map("SynchronizeVersionControlWorkspace", reply, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("SynchronizeVersionControlWorkspace", reply, true).Structured()!;
         Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
         Assert.Equal(code, (string?)body["error"]?["code"]);
         var details = body["error"]!["details"]!;
@@ -302,7 +305,7 @@ public sealed class WriteOutcomeContractTests
             ["unconfirmed"] = 0, ["writeOutcomeUnknown"] = false, ["mayHaveChanged"] = mappingsAfterFailure > 0,
             ["nativeMessage"] = "The file is deleted"
         } };
-        var body = Host.LibraryToolContract.Map(tool, reply, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map(tool, reply, true).Structured()!;
         Assert.Equal(code, (string?)body["error"]?["code"]);
         Assert.Equal(mappingsAfterFailure > 0 ? "partial" : "failed", (string?)body["meta"]?["outcome"]);
         Assert.Contains("The file is deleted", (string?)body["error"]?["message"]);
@@ -316,7 +319,7 @@ public sealed class WriteOutcomeContractTests
             ["success"] = false, ["synchronized"] = 2, ["unconfirmed"] = 1, ["failed"] = 1, ["exportsIssued"] = 3,
             ["mayHaveChanged"] = true, ["writeOutcomeUnknown"] = true
         } };
-        var body = Host.LibraryToolContract.Map("SynchronizeVersionControlWorkspace", reply, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("SynchronizeVersionControlWorkspace", reply, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal(2, (int?)body["error"]?["details"]?["evidence"]?["synchronized"]);
         Assert.Equal(1, (int?)body["error"]?["details"]?["evidence"]?["unconfirmed"]);
@@ -359,5 +362,5 @@ public sealed class WriteOutcomeContractTests
 
     private static JsonNode MapVci(string tool, TiaMcp.Adapters.Contracts.VersionControlResult reply, bool writes)
         => Host.LibraryToolContract.Map(tool, new Host.ResponseStringList { Message = reply.Message,
-            Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() }, writes).StructuredContent!;
+            Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() }, writes).Structured()!;
 }

@@ -6,6 +6,7 @@ using TiaMcp.Core.Protocol.V4;
 using Xunit;
 using TiaMcp.Shared;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -15,7 +16,7 @@ public sealed class LateCallsTests
         ["sinceUtc"] = DateTimeOffset.UtcNow.ToString("O") };
     private static CallToolResult Completed(string id, string outcome = "succeeded") => new() {
         Content = new[] { new TextContentBlock { Text = "original content" } },
-        StructuredContent = new JsonObject { ["meta"] = new JsonObject { ["requestId"] = id, ["outcome"] = outcome } } };
+        StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["meta"] = new JsonObject { ["requestId"] = id, ["outcome"] = outcome } }) };
 
     [Fact]
     public void Duplicate_returned_request_id_reads_the_latest_completion()
@@ -27,7 +28,7 @@ public sealed class LateCallsTests
             call.Complete(Completed("duplicate", outcome));
         }
         var result = store.Read("21", "duplicate", new UnsettledCalls());
-        Assert.Equal("partial", (string?)result?.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("partial", (string?)result?.Structured()?["meta"]?["outcome"]);
     }
 
     [Fact]
@@ -45,7 +46,7 @@ public sealed class LateCallsTests
         for (int i = 1; i < 17; i++)
         {
             var result = store.Read("21", "read-" + i, unsettled)!;
-            Assert.Equal("read-" + i, (string?)result.StructuredContent?["meta"]?["requestId"]);
+            Assert.Equal("read-" + i, (string?)result.Structured()?["meta"]?["requestId"]);
             Assert.Equal("original content", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
         }
         Assert.Equal("unknown", store.FindUnread("digest"));
@@ -68,7 +69,7 @@ public sealed class LateCallsTests
         Assert.Empty(unsettled.Snapshot());
         store.RecordUnknown("second", "SaveProject", "same-write", Completed("second", "unknown"));
         unsettled.Record("second", "SaveProject", "same-write", DateTimeOffset.UtcNow);
-        Assert.Equal("succeeded", (string?)store.Read("21", "first", unsettled)!.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("succeeded", (string?)store.Read("21", "first", unsettled)!.Structured()?["meta"]?["outcome"]);
         Assert.Equal("second", store.FindUnread("same-write"));
         Assert.True(unsettled.IsUnread("second"));
     }
@@ -141,11 +142,12 @@ public sealed class LateCallsTests
         var gate = typeof(LateCalls).GetField("gate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(store)!;
         bool? locked = null;
         var result = Completed("read");
-        result.StructuredContent!["data"] = JsonValue.Create(new SerializationProbe(() => { locked = Monitor.IsEntered(gate); return 42; }));
+        // SDK 2.x structured content is a JsonElement, serialized when it is set; Meta is still serialized with the result.
+        result.Meta = new JsonObject { ["data"] = JsonValue.Create(new SerializationProbe(() => { locked = Monitor.IsEntered(gate); return 42; })) };
         using var read = store.CreateInvocation("GetProjectInfo", "read", CancellationToken.None);
         read.Complete(result);
         Assert.False(locked);
-        Assert.Equal(42, (int?)store.Read("21", "read", new UnsettledCalls())!.StructuredContent?["data"]?["value"]);
+        Assert.Equal(42, (int?)store.Read("21", "read", new UnsettledCalls())!.Meta?["data"]?["value"]);
     }
 
     [Theory, InlineData(false), InlineData(true)]
@@ -168,7 +170,8 @@ public sealed class LateCallsTests
             else LateCalls.ObserveUnsettled("inner");
             return 42;
         });
-        result.StructuredContent!["data"] = new JsonObject { ["probe"] = JsonValue.Create(probe) };
+        // SDK 2.x structured content is a JsonElement, serialized when it is set; Meta is still serialized with the result.
+        result.Meta = new JsonObject { ["probe"] = JsonValue.Create(probe) };
         call.Complete(result, unsettled);
         string guardedId = detached ? "active" : "final";
         Assert.Equal(guardedId, (string?)Assert.Single(store.Snapshot())!["requestId"]);
@@ -188,7 +191,9 @@ public sealed class LateCallsTests
         var meta = new Meta(DateTimeOffset.UtcNow, "21", tool, "large", write ? Outcome.Failed : Outcome.Succeeded,
             write ? Execution.Completed : Execution.ReadOnly, BehaviorPolicy.NotApplicable, Completeness.Complete, null, Array.Empty<Warning>());
         var error = write ? new Error("Save failed.", new NativeOperationFailedDetails(null, null, new Dictionary<string, JsonElement>())) : null;
-        var result = new CallToolResult { IsError = write, StructuredContent = JsonNode.Parse(V4Json.Serialize(Envelope.Create(new JsonObject(), error, meta))),
+        var result = new CallToolResult {
+            IsError = write, StructuredContent = StructuredContentBoundary
+                .ToElement(JsonNode.Parse(V4Json.Serialize(Envelope.Create(new JsonObject(), error, meta)))),
             Content = new[] { new TextContentBlock { Text = "" } } };
         var options = global::ModelContextProtocol.McpJsonUtilities.DefaultOptions;
         int overhead = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(result, options).Length;
@@ -208,8 +213,8 @@ public sealed class LateCallsTests
             Assert.Equal(!write, summary.Ok);
             Assert.Equal(write, stored.IsError);
             Assert.Equal(error?.Code, summary.Error?.Code);
-            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), stored.StructuredContent));
-            var data = stored.StructuredContent?["data"];
+            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), stored.Structured()));
+            var data = stored.Structured()?["data"];
             Assert.Equal(tool, (string?)data?["tool"]);
             Assert.Equal(write ? "failed" : "succeeded", (string?)data?["outcome"]);
             Assert.Equal(write ? "NATIVE_OPERATION_FAILED" : null, (string?)data?["errorCode"]);
@@ -225,7 +230,7 @@ public sealed class LateCallsTests
         var store = new LateCalls();
         using var call = store.CreateInvocation("SaveProject", "write", CancellationToken.None);
         var body = new JsonObject { ["meta"] = new JsonObject { ["outcome"] = "failed" }, ["error"] = new JsonObject { ["code"] = "NATIVE_OPERATION_FAILED" } };
-        call.Complete(new CallToolResult { IsError = true, StructuredContent = body,
+        call.Complete(new CallToolResult { IsError = true, StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = new string('x', TiaMcp.WorkerChannel.ChannelLimits.ResponseBytes) } } });
         var stored = store.Read("21", "write", new UnsettledCalls())!;
         var summary = V4Json.Deserialize<Envelope>(Assert.IsType<TextContentBlock>(Assert.Single(stored.Content)).Text);
@@ -233,8 +238,8 @@ public sealed class LateCallsTests
         Assert.False(summary.Ok);
         Assert.Equal(Outcome.ReadFailed, summary.Meta.Outcome);
         Assert.Equal(ErrorCode.LimitExceeded, summary.Error!.Code);
-        Assert.Equal("failed", (string?)stored.StructuredContent?["data"]?["outcome"]);
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)stored.StructuredContent?["data"]?["errorCode"]);
+        Assert.Equal("failed", (string?)stored.Structured()?["data"]?["outcome"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)stored.Structured()?["data"]?["errorCode"]);
     }
 
     [Theory, InlineData(false), InlineData(true)]
@@ -248,12 +253,12 @@ public sealed class LateCallsTests
             LateCalls.IdentifyWrite("digest");
             if (detached) LateCalls.Detach(Running("active"));
             var result = Completed("actual", "unknown");
-            result.StructuredContent!["meta"]!["tool"] = "SetUnifiedGlobalScript";
+            result.EditStructured(body => body["meta"]!["tool"] = "SetUnifiedGlobalScript");
             call.Complete(result, unsettled);
         }
         Assert.Equal("SetUnifiedGlobalScript", (string?)Assert.Single(store.Snapshot())!["tool"]);
         Assert.Equal("SetUnifiedGlobalScript", Assert.Single(unsettled.Snapshot()).Tool);
-        Assert.Equal("SetUnifiedGlobalScript", (string?)store.Read("21", "actual", unsettled)!.StructuredContent!["meta"]!["tool"]);
+        Assert.Equal("SetUnifiedGlobalScript", (string?)store.Read("21", "actual", unsettled)!.Structured()!["meta"]!["tool"]);
     }
 
     [Fact]
@@ -270,12 +275,12 @@ public sealed class LateCallsTests
         using (other.Enter())
             Assert.False(store.ContinuesCurrentCall);
         Assert.Equal("active-id", store.FindUnread("digest"));
-        Assert.Equal("in-progress", (string?)store.Read("21", "active-id", unsettled)!.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("in-progress", (string?)store.Read("21", "active-id", unsettled)!.Structured()?["meta"]?["outcome"]);
         Assert.Equal("active-id", store.FindUnread("digest"));
         call.Complete(Completed("final-id"), unsettled);
         Assert.Equal("SaveProject", (string?)Assert.Single(store.Snapshot())!["tool"]);
-        Assert.Equal("succeeded", (string?)store.Read("21", "active-id", unsettled)!.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("final-id", (string?)store.Read("21", "final-id", unsettled)!.StructuredContent?["meta"]?["requestId"]);
+        Assert.Equal("succeeded", (string?)store.Read("21", "active-id", unsettled)!.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("final-id", (string?)store.Read("21", "final-id", unsettled)!.Structured()?["meta"]?["requestId"]);
         Assert.NotNull(store.Read("21", "outer-id", unsettled));
         Assert.Equal("original content", Assert.IsType<TextContentBlock>(store.Read("21", "final-id", unsettled)!.Content.Single()).Text);
         Assert.Null(store.FindUnread("digest"));
@@ -303,7 +308,7 @@ public sealed class LateCallsTests
         var entry = Assert.Single(unsettled.Snapshot());
         Assert.Equal("unknown", entry.RequestId);
         Assert.Null(entry.Digest);
-        Assert.Equal("unknown", (string?)store.Read("21", entry.RequestId, unsettled)!.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)store.Read("21", entry.RequestId, unsettled)!.Structured()?["meta"]?["outcome"]);
         Assert.Single(unsettled.Snapshot());
         Assert.False(unsettled.IsUnread(entry.RequestId));
     }
@@ -316,7 +321,7 @@ public sealed class LateCallsTests
         unsettled.Record("unknown", "SaveProject", null, DateTimeOffset.UtcNow);
         store.RecordUnknown("unknown", "SaveProject", null, Completed("unknown", "unknown"));
         Assert.Single(store.Snapshot());
-        Assert.Equal("unknown", (string?)store.Read("21", "unknown", unsettled)!.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)store.Read("21", "unknown", unsettled)!.Structured()?["meta"]?["outcome"]);
         Assert.Single(unsettled.Snapshot());
         Assert.False(unsettled.IsUnread("unknown"));
     }
@@ -369,7 +374,7 @@ public sealed class LateCallsTests
         }
         Assert.Equal(17, EntryCount(store));
         Assert.Equal("write", store.FindUnread("digest"));
-        Assert.True((bool?)store.Read("21", "write", unsettled)!.StructuredContent?["data"]?["fullResultEvicted"]);
+        Assert.True((bool?)store.Read("21", "write", unsettled)!.Structured()?["data"]?["fullResultEvicted"]);
         Assert.Null(store.FindUnread("digest"));
         Assert.Null(unsettled.FindWrite("digest"));
         Assert.Equal(16, EntryCount(store));
@@ -385,7 +390,7 @@ public sealed class LateCallsTests
         store.RecordUnknown("unknown", "SaveProject", "digest", Completed("unknown", "unknown"));
         Assert.Null(store.Read("21", "unknown", new UnsettledCalls()));
         call.Complete(Completed("unknown", "unknown"));
-        Assert.Equal("unknown", (string?)store.Read("21", "unknown", new UnsettledCalls())!.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)store.Read("21", "unknown", new UnsettledCalls())!.Structured()?["meta"]?["outcome"]);
     }
 
     [Fact]
@@ -399,7 +404,7 @@ public sealed class LateCallsTests
         Assert.Equal(16, store.Snapshot().Count);
         Assert.NotNull(store.Read("21", "completed-0", new UnsettledCalls()));
         Assert.Equal("running", (string?)store.Running?["requestId"]);
-        Assert.Equal("in-progress", (string?)store.Read("21", "running", new UnsettledCalls())!.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("in-progress", (string?)store.Read("21", "running", new UnsettledCalls())!.Structured()?["meta"]?["outcome"]);
     }
 
     [Fact]
@@ -457,10 +462,10 @@ public sealed class LateCallsTests
         Assert.Equal(16, store.Snapshot().Count);
         Assert.Equal("completed-0", store.FindUnread("digest-0"));
         var summary = store.Read("21", "completed-0", new UnsettledCalls());
-        Assert.True((bool?)summary!.StructuredContent?["data"]?["fullResultEvicted"]);
-        Assert.Equal("succeeded", (string?)summary.StructuredContent?["meta"]?["outcome"]);
+        Assert.True((bool?)summary!.Structured()?["data"]?["fullResultEvicted"]);
+        Assert.Equal("succeeded", (string?)summary!.Structured()?["meta"]?["outcome"]);
         Assert.Null(store.FindUnread("digest-0"));
-        using (var lookup = store.CreateInvocation("GetCallResult", "lookup", CancellationToken.None)) lookup.Complete(summary);
+        using (var lookup = store.CreateInvocation("GetCallResult", "lookup", CancellationToken.None)) lookup.Complete(summary!);
         Assert.DoesNotContain(store.Snapshot(), row => (string?)row?["requestId"] == "completed-0");
         Assert.NotNull(store.Read("21", "completed-1", new UnsettledCalls()));
         Assert.Null(store.FindUnread("digest-1"));
@@ -485,10 +490,10 @@ public sealed class LateCallsTests
         for (int index = 0; index < 16; index++)
             store.RecordUnknown("later-" + index, "SaveProject", "digest-" + index, Completed("later-" + index));
         var summary = store.Read("21", "evicted", new UnsettledCalls())!;
-        Assert.DoesNotContain("original-payload-only", summary.StructuredContent!.ToJsonString());
-        Assert.Equal("SaveProject", (string?)summary.StructuredContent["data"]?["tool"]);
-        Assert.NotNull(summary.StructuredContent["data"]?["utc"]);
-        Assert.NotNull(V4Json.Deserialize<Envelope>(summary.StructuredContent.ToJsonString()));
+        Assert.DoesNotContain("original-payload-only", summary.Structured()!.ToJsonString());
+        Assert.Equal("SaveProject", (string?)summary.Structured()!["data"]?["tool"]);
+        Assert.NotNull(summary.Structured()!["data"]?["utc"]);
+        Assert.NotNull(V4Json.Deserialize<Envelope>(summary.Structured()!.ToJsonString()));
         Assert.Null(store.FindUnread("digest"));
     }
 
@@ -501,12 +506,12 @@ public sealed class LateCallsTests
             new Meta(DateTimeOffset.UtcNow, "21", "SaveProject", "limited", Outcome.Failed, Execution.Completed, BehaviorPolicy.NotApplicable, Completeness
                     .None, null, Array.Empty<Warning>()));
         store.RecordUnknown("limited", "SaveProject", "digest", new CallToolResult {
-            StructuredContent = JsonNode.Parse(V4Json.Serialize(envelope)) });
+            StructuredContent = StructuredContentBoundary.ToElement(JsonNode.Parse(V4Json.Serialize(envelope))) });
         for (int index = 0; index < 16; index++)
             store.RecordUnknown("later-" + index, "SaveProject", "digest-" + index, Completed("later-" + index));
         var summary = store.Read("21", "limited", new UnsettledCalls())!;
-        Assert.True(UnsettledCalls.HasUnknownOutcome(summary.StructuredContent!));
-        Assert.NotNull(V4Json.Deserialize<Envelope>(summary.StructuredContent!.ToJsonString()));
+        Assert.True(UnsettledCalls.HasUnknownOutcome(summary.Structured()!));
+        Assert.NotNull(V4Json.Deserialize<Envelope>(summary.Structured()!.ToJsonString()));
         Assert.Null(store.FindUnread("digest"));
     }
 
@@ -518,11 +523,11 @@ public sealed class LateCallsTests
         unsettled.Record("inner", "SaveProject", "inner-digest", DateTimeOffset.UtcNow);
         var result = store.Read("21", "inner", unsettled);
         Assert.NotNull(result);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("SaveProject", (string?)result.StructuredContent?["data"]?["tool"]);
-        Assert.True((bool?)result.StructuredContent?["data"]?["fullResultEvicted"]);
-        Assert.Null(result.StructuredContent?["data"]?["nativeOutcomeUnknown"]);
-        Assert.NotNull(V4Json.Deserialize<Envelope>(result.StructuredContent!.ToJsonString()));
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("SaveProject", (string?)result.Structured()?["data"]?["tool"]);
+        Assert.True((bool?)result.Structured()?["data"]?["fullResultEvicted"]);
+        Assert.Null(result.Structured()?["data"]?["nativeOutcomeUnknown"]);
+        Assert.NotNull(V4Json.Deserialize<Envelope>(result.Structured()!.ToJsonString()));
         Assert.Null(unsettled.FindWrite("inner-digest"));
     }
 
@@ -541,8 +546,8 @@ public sealed class LateCallsTests
         Assert.NotNull(store.Read("21", "outer", unsettled));
         Assert.Null(unsettled.FindWrite("inner-digest"));
         Assert.Null(unsettled.FindWrite("second-digest"));
-        Assert.Equal("outer", (string?)store.Read("21", "inner", unsettled)!.StructuredContent?["meta"]?["requestId"]);
-        Assert.Equal("outer", (string?)store.Read("21", "inner-second", unsettled)!.StructuredContent?["meta"]?["requestId"]);
+        Assert.Equal("outer", (string?)store.Read("21", "inner", unsettled)!.Structured()?["meta"]?["requestId"]);
+        Assert.Equal("outer", (string?)store.Read("21", "inner-second", unsettled)!.Structured()?["meta"]?["requestId"]);
         Assert.Equal(2, unsettled.Snapshot().Count);
     }
 

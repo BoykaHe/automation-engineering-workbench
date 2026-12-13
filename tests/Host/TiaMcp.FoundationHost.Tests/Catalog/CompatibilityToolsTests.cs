@@ -7,6 +7,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper output)
 {
@@ -125,8 +126,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
     }
 
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() {
-            Name = name, Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() });
 
     [Theory]
     [InlineData("CreateDevice", "{\"orderNumber\":\"6ES7 512-1DK01-0AB0\",\"version\":\"V2.9\",\"deviceName\":\"CPU\"}")]
@@ -163,15 +164,16 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
     {
         var mapping = CompatibilityTools.Mappings[name];
         var canonical = new SpyTool(mapping.Target);
-        canonical.Result.StructuredContent = new JsonObject { ["ok"] = true, ["meta"] = new JsonObject { ["tool"] = mapping.Target } };
+        canonical.Result.StructuredContent = StructuredContentBoundary
+            .ToElement(new JsonObject { ["ok"] = true, ["meta"] = new JsonObject { ["tool"] = mapping.Target } });
         var alias = new CompatibilityTools.Forwarder(new Tool { Name = name }, canonical, mapping, "21");
         var input = new JsonObject { ["deviceName"] = "CPU" };
         if (name == "CreateDevice") { input["orderNumber"] = "6ES7 512-1DK01-0AB0"; input["version"] = "V2.9"; }
         else input["keyword"] = "OrderNumber:6ES7 512-1DK01-0AB0/V2.9";
         var result = await alias.InvokeAsync(Request(name, input));
-        Assert.Equal(name, (string?)result.StructuredContent?["meta"]?["tool"]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
-        Assert.Equal(mapping.Target, (string?)canonical.Result.StructuredContent?["meta"]?["tool"]);
+        Assert.Equal(name, (string?)result.Structured()?["meta"]?["tool"]);
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.Equal(mapping.Target, (string?)canonical.Result.Structured()?["meta"]?["tool"]);
     }
 
     [Theory]
@@ -197,8 +199,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         var response = new { imported = Array.Empty<string>(), failed = new[] { new { path = "C:/exports/Axis.xml", error = "I/O failed" } },
             meta = new JsonObject { ["operationSuccess"] = false, ["mayHaveChanged"] = false, ["mayHaveWrittenFiles"] = started } };
         var result = TiaMcp.ToolPipeline.ModelContextProtocol.EngineeringToolContract.Map("ExportTechnologyObjectsToDirectory", response, true);
-        Assert.Equal(outcome, (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal(reset, (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown");
+        Assert.Equal(outcome, (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal(reset, (string?)result.Structured()?["meta"]?["outcome"] == "unknown");
     }
 
     [Fact]
@@ -272,7 +274,7 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             foreach (string key in new[] { "confirm", "expectedPlanHash", "expectedProjectFile" }) schema["properties"]!.AsObject().Remove(key);
             destination.ProtocolTool.InputSchema = JsonSerializer.SerializeToElement(schema);
         }
-        destination.Result.StructuredContent = new JsonObject { ["ok"] = true, ["data"] = new JsonObject() };
+        destination.Result.StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["ok"] = true, ["data"] = new JsonObject() });
         var binding = new JsonObject { ["processId"] = 17, ["projectPath"] = "C:/Projects/Demo.ap21" };
         var forward = new CompatibilityTools.ActionForwarder(source,
             new Dictionary<string, McpServerTool> { [destination.ProtocolTool.Name] = destination }, "21", () => binding);
@@ -283,7 +285,7 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             args["filePath"] = "C:/Sources/MCP_RC_Keep.scl";
         }
         var preview = await forward.InvokeAsync(Request(tool, args));
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         Assert.Equal(64, hash.Length);
         args["confirm"] = true; args["dryRun"] = false; args["expectedPlanHash"] = hash;
         args["expectedProjectFile"] = "C:/Projects/Other.ap21";
@@ -291,7 +293,7 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         args["expectedProjectFile"] = binding["projectPath"]!.DeepClone(); args["name"] = "Changed";
         var stale = await forward.InvokeAsync(Request(tool, args));
         Assert.True(stale.IsError);
-        Assert.Equal(hash, (string?)stale.StructuredContent?["error"]?["details"]?["planHash"]);
+        Assert.Equal(hash, (string?)stale.Structured()?["error"]?["details"]?["planHash"]);
         Assert.Equal(1, destination.Calls);
         args["name"] = "Original";
         Assert.Same(destination.Result, await forward.InvokeAsync(Request(tool, args)));
@@ -321,8 +323,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             [field] = new Scalar(JsonSerializer.SerializeToElement(expected ?? "Ready for operation")) });
         var result = tool.ManagePlcTagDefinitionV4("PLC_1", "Default tag table", "Ready", kind, "update",
             addressOrValue: field == "addressOrValue" ? expected! : "", properties: properties, dryRun: true);
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        var data = Assert.IsType<JsonObject>(result.StructuredContent?["data"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
+        var data = Assert.IsType<JsonObject>(result.Structured()?["data"]);
         Assert.Equal(expected, (string?)data["addressOrValue"]);
         Assert.Equal(expected != null, data.ContainsKey("addressOrValue"));
         Assert.Equal(1, calls);
@@ -382,8 +384,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         }
         else
         {
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal(missing, (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal(missing, (string?)result.Structured()?["error"]?["details"]?["parameter"]);
             Assert.Equal(0, target.Calls);
         }
         Assert.Equal(0, source.Calls);
@@ -416,10 +418,10 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service).MoveBlockToGroupV4("PLC", "Source/Motor", "Target");
         Assert.True(result.IsError); Assert.NotNull(attempted);
         Assert.Contains("plc-move-", attempted, StringComparison.Ordinal);
-        Assert.Null(result.StructuredContent?["data"]?["evidence"]?["recoveryExportPath"]);
-        Assert.Equal("unconfirmed", (string?)result.StructuredContent?["data"]?["evidence"]?["recoveryExportStatus"]);
-        Assert.False((bool?)result.StructuredContent?["data"]?["evidence"]?["nativeMutationIssued"]);
-        Assert.NotEqual("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Null(result.Structured()?["data"]?["evidence"]?["recoveryExportPath"]);
+        Assert.Equal("unconfirmed", (string?)result.Structured()?["data"]?["evidence"]?["recoveryExportStatus"]);
+        Assert.False((bool?)result.Structured()?["data"]?["evidence"]?["nativeMutationIssued"]);
+        Assert.NotEqual("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
     }
 
     [Theory]
@@ -434,10 +436,10 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             () => true, () => "C:/Project.ap21");
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service)
             .MoveBlockToGroupV4("PLC", "Motor", "Target", true, false, true, new string('a', 64), "C:/Project.ap21");
-        Assert.True(result.IsError); Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal(path, (string?)result.StructuredContent?["data"]?["evidence"]?["recoveryExportPath"]);
-        Assert.Equal(retained, (bool?)result.StructuredContent?["data"]?["evidence"]?["originalRetained"]);
-        Assert.Equal(stage, (string?)result.StructuredContent?["data"]?["evidence"]?["stage"]);
+        Assert.True(result.IsError); Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal(path, (string?)result.Structured()?["data"]?["evidence"]?["recoveryExportPath"]);
+        Assert.Equal(retained, (bool?)result.Structured()?["data"]?["evidence"]?["originalRetained"]);
+        Assert.Equal(stage, (string?)result.Structured()?["data"]?["evidence"]?["stage"]);
     }
 
     [Theory]
@@ -452,12 +454,12 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             () => true, () => "C:/Project.ap21");
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service)
             .MoveBlockToGroupV4("PLC", "Motor", "Target", true, false, true, new string('a', 64), "C:/Project.ap21");
-        Assert.True(result.IsError); Assert.Equal(restored, (bool?)result.StructuredContent?["data"]?["evidence"]?["restored"]);
-        Assert.True((bool?)result.StructuredContent?["data"]?["evidence"]?["mayHaveChanged"]);
-        Assert.Equal(path, (string?)result.StructuredContent?["data"]?["evidence"]?["recoveryExportPath"]);
+        Assert.True(result.IsError); Assert.Equal(restored, (bool?)result.Structured()?["data"]?["evidence"]?["restored"]);
+        Assert.True((bool?)result.Structured()?["data"]?["evidence"]?["mayHaveChanged"]);
+        Assert.Equal(path, (string?)result.Structured()?["data"]?["evidence"]?["recoveryExportPath"]);
         if (!restored) {
-            Assert.Contains(path, (string?)result.StructuredContent?["error"]?["message"], StringComparison.Ordinal); Assert
-                .Contains("only verified recovery copy", (string?)result.StructuredContent?["error"]?["message"], StringComparison.Ordinal);
+            Assert.Contains(path, (string?)result.Structured()?["error"]?["message"], StringComparison.Ordinal); Assert
+                .Contains("only verified recovery copy", (string?)result.Structured()?["error"]?["message"], StringComparison.Ordinal);
         }
     }
 
@@ -471,8 +473,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             },
             () => true, () => "C:/Project.ap21");
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service).MoveBlockToGroupV4("PLC", "Motor", "Target");
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
     }
 
     [Theory]
@@ -493,9 +495,9 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service)
             .MoveBlockToGroupV4("PLC", "Motor", "Target", false, false, true, new string('a', 64), "C:/Project.ap21");
         Assert.Equal(1, calls);
-        Assert.Equal(expected, (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Null(result.StructuredContent?["data"]?["evidence"]?["recoveryExportPath"]);
+        Assert.Equal(expected, (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Null(result.Structured()?["data"]?["evidence"]?["recoveryExportPath"]);
     }
 
     [Theory]
@@ -516,13 +518,13 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
             ["autoCreateGroup"] = false, ["dryRun"] = false, ["confirm"] = true,
             ["expectedPlanHash"] = new string('a', 64), ["expectedProjectFile"] = "C:/Project.ap21" };
         var result = await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args));
-        Assert.Equal(expected, (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        Assert.Equal(expected, (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "APPROVAL_DISABLED");
         Assert.Equal(1, worker.MoveCalls);
         args["dryRun"] = true;
-        Assert.True((bool?)(await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args))).StructuredContent?["ok"]);
+        Assert.True((bool?)(await tool.InvokeAsync(Request(tool.ProtocolTool.Name, args))).Structured()?["ok"]);
         Assert.Equal(2, worker.MoveCalls);
     }
 
@@ -554,10 +556,10 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         }, () => true, () => "C:/Project.ap21");
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOrganisationTools(service)
             .MoveBlockToGroupV4("PLC", "Motor", "Target", true, false, true, new string('a', 64), "C:/Project.ap21");
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.NotNull(attempted);
-        Assert.Equal(attempted, (string?)result.StructuredContent?["data"]?["evidence"]?["recoveryExportPath"]);
+        Assert.Equal(attempted, (string?)result.Structured()?["data"]?["evidence"]?["recoveryExportPath"]);
     }
 
     [Theory]
@@ -574,16 +576,16 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
                 ["Meta"] = new JsonObject { ["operationSuccess"] = true, ["planHash"] = hash, ["mayHaveChanged"] = false } } };
         }, () => true, () => project);
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcTechnologyTools(service);
-        Assert.True((bool?)tools.ExportTechnologyObjectsToDirectoryV4("PLC", "C:/Exports").StructuredContent?["ok"]);
+        Assert.True((bool?)tools.ExportTechnologyObjectsToDirectoryV4("PLC", "C:/Exports").Structured()?["ok"]);
         Assert.True((bool?)calls[0]["request"]?["DryRun"]);
         Assert.True((bool?)tools.ExportTechnologyObjectsToDirectoryV4("PLC", "C:/Exports", dryRun: false,
-            confirm: true, expectedPlanHash: hash, expectedProjectFile: project).StructuredContent?["ok"]);
+            confirm: true, expectedPlanHash: hash, expectedProjectFile: project).Structured()?["ok"]);
         Assert.False((bool?)calls[1]["request"]?["DryRun"]);
         Assert.Equal(hash, (string?)calls[1]["request"]?["ExpectedPlanHash"]);
         Assert.Equal(project, (string?)calls[1]["expectedProjectFile"]);
         var wrong = tools.ExportTechnologyObjectsToDirectoryV4("PLC", "C:/Exports", dryRun: false,
             confirm: true, expectedPlanHash: hash, expectedProjectFile: "C:/Other.ap21");
-        Assert.Equal("rejected-before-operation", (string?)wrong.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("rejected-before-operation", (string?)wrong.Structured()?["meta"]?["outcome"]);
         Assert.Equal(2, calls.Count);
     }
 
@@ -669,8 +671,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         var tool = pipeline.AllTools.Single(candidate => candidate.ProtocolTool.Name == name);
         var result = await tool.InvokeAsync(Request(name, new JsonObject { ["SnapshotReject"] = true, ["snapshotReject"] = true }));
         Assert.True(result.IsError);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.Single(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "RECOVERY_GUIDANCE");
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.Single(result.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "RECOVERY_GUIDANCE");
     }
 
     private sealed class ActionSpy(string name) : McpServerTool
@@ -678,6 +680,7 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
         internal int Calls;
         internal JsonNode? Arguments;
         internal readonly CallToolResult Result = new();
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() {
             Name = name, InputSchema = JsonSerializer.SerializeToElement(new JsonObject { ["type"] = "object", ["properties"] = new JsonObject {
             ["action"] = new JsonObject { ["type"] = "string" }, ["kind"] = new JsonObject { ["type"] = "string" },
@@ -702,7 +705,8 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
     {
         private readonly Tool tool;
         internal int Calls; internal string? Name; internal JsonNode? Arguments; internal CancellationToken Token; internal Exception? Failure;
-        internal readonly CallToolResult Result = new() { IsError = true, StructuredContent = new JsonObject { ["error"] = "unchanged native diagnostics" } };
+        internal readonly CallToolResult Result = new() {
+            IsError = true, StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["error"] = "unchanged native diagnostics" }) };
         internal SpyTool(string name)
         {
             var properties = new JsonObject();
@@ -718,6 +722,7 @@ public sealed class CompatibilityToolsTests(Xunit.Abstractions.ITestOutputHelper
                 ["properties"] = properties, ["required"] = name == "CreateHardwareDevice" ? new JsonArray("preferredMlfb", "preferredVersion", "deviceName")
                     : new JsonArray("softwarePath", "groupPath") }) };
         }
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {

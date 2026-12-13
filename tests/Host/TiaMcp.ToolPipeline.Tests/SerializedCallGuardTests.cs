@@ -10,6 +10,8 @@ using TiaMcp.FoundationHost;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 // The direct SDK dispatch guard: SerializedCallTool turns an SDK tool's exception, legacy result or pre-call cancellation into one typed V4 error
 // without leaking arguments. Moved from the net48 engine harness (DispatchGuardChecks.SerializedCallGuardTests), which can no longer load the
@@ -21,13 +23,14 @@ public sealed class SerializedCallGuardTests(ApprovalDataDirectory data)
     private sealed class SdkGuardFixture(bool write, bool legacy) : McpServerTool
     {
         internal int Calls;
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => new() { Name = write ? "RestartOpennessWorker" : "GetSessionState" };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {
             Calls++;
             if (legacy) return new ValueTask<CallToolResult>(new CallToolResult {
                 Content = [new TextContentBlock { Text = "{\"message\":\"old\",\"meta\":{\"success\":true}}" }] });
-            throw new McpException("SECRET-fixture-argument", McpErrorCode.InternalError);
+            throw new McpProtocolException("SECRET-fixture-argument", McpErrorCode.InternalError);
         }
     }
 
@@ -84,7 +87,7 @@ public sealed class SerializedCallGuardTests(ApprovalDataDirectory data)
         var tool = new SerializedCallTool(fixture);
         using var cancellation = new CancellationTokenSource();
         if (scenario == "cancel-before-call") cancellation.Cancel();
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, PipelineTests.ServerProxy>())
+        var request = new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), null!)
         {
             // RestartOpennessWorker is a write only with confirmRestart=true (HostBehavior.IsReadOnlyInvocation); without it the call is a read.
             Params = new() { Name = tool.ProtocolTool.Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
@@ -93,7 +96,7 @@ public sealed class SerializedCallGuardTests(ApprovalDataDirectory data)
         var result = await tool.InvokeAsync(request, cancellation.Token);
         var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
         var body = JsonNode.Parse(text)!.AsObject();
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, body) && (int?)body["schemaVersion"] == 4 && (bool?)body["ok"] == false
+        Assert.True(JsonNode.DeepEquals(result.Structured(), body) && (int?)body["schemaVersion"] == 4 && (bool?)body["ok"] == false
             && result.IsError == true, "SDK guard is not a matching V4 error");
         var error = body["error"]!.AsObject();
         var meta = body["meta"]!.AsObject();

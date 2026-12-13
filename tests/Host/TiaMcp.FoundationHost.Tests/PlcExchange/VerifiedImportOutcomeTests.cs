@@ -17,6 +17,7 @@ using Foundation = TiaMcp.FoundationHost;
 using TestPaths = TiaMcp.Tests.Shared.TestPaths;
 using Xunit;
 using TiaMcp.PlcWorker.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class VerifiedImportOutcomeTests
 {
@@ -55,7 +56,7 @@ public sealed class VerifiedImportOutcomeTests
             var response = new Host.ResponseMessage { Message = step.Message, Meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject() };
             foreach (var result in new[] { Host.OfflineContracts.Map(tool, response, true, true), Host.EngineeringToolContract.Map(tool, response, true) })
             {
-                var body = result.StructuredContent!;
+                var body = result.Structured()!;
                 Assert.False((bool?)body["ok"]);
                 string outcome = scenario switch { "refused" => "rejected-before-operation", "different" => "failed", _ => "unknown" };
                 Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
@@ -122,7 +123,7 @@ public sealed class VerifiedImportOutcomeTests
         {
             string file = Path.Combine(directory.FullName, "Real.s7dcl");
             File.WriteAllText(file, "FUNCTION_BLOCK Real\n#value := 'open\nEND_FUNCTION_BLOCK\nFUNCTION_BLOCK Hidden\n'closed';");
-            var result = new Host.EngineeringDiagnosticsTools().InspectSimaticSdCompatibilityV4(file, major, 4).StructuredContent!;
+            var result = new Host.EngineeringDiagnosticsTools().InspectSimaticSdCompatibilityV4(file, major, 4).Structured()!;
             Assert.True((bool?)result["ok"]);
             var evidence = result["data"]!["evidence"]!;
             string problem = (string)evidence["scanProblem"]!;
@@ -303,7 +304,7 @@ public sealed class VerifiedImportOutcomeTests
             Assert.Equal(1, exports);
             Assert.Equal(0, imports);
             var wire = JsonSerializer.Deserialize<PlcSoftwareReply>(response.ResultJson)!;
-            var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", wire, true, true).StructuredContent!;
+            var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", wire, true, true).Structured()!;
             Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal("preview-stale", (string?)body["error"]?["details"]?["condition"]);
             Assert.Equal("previewToken", (string?)body["error"]?["details"]?["parameter"]);
@@ -341,7 +342,7 @@ public sealed class VerifiedImportOutcomeTests
             Assert.False(state.Uncertain);
             Assert.Null(completed.Failure);
             Assert.Equal(1, imports);
-            var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", step, true, true).StructuredContent!;
+            var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", step, true, true).Structured()!;
             Assert.True((bool?)body["ok"]);
             Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
             Assert.True((bool?)body["data"]?["evidence"]?["verificationSuccess"]);
@@ -386,7 +387,7 @@ public sealed class VerifiedImportOutcomeTests
             var request = new ChannelRequest(1, "adapter.plc-software.ExecutePlcOrganisation", """{"dryRun":false}""", (_, _) => { });
             var response = recovery.Dispatch(request, _ => WorkerOperationResponse.Complete(reply, false, state));
             var wire = JsonSerializer.Deserialize<PlcSoftwareReply>(response.ResultJson)!;
-            var body = Host.PlcToolContract.Map(tool, wire, true, true).StructuredContent!;
+            var body = Host.PlcToolContract.Map(tool, wire, true, true).Structured()!;
             var synchronized = recovery.Synchronize(request, response);
             Assert.Equal(inconsistentBefore ? 0 : 1, imports);
             Assert.False(state.Uncertain);
@@ -436,7 +437,7 @@ public sealed class VerifiedImportOutcomeTests
         using var calls = TiaMcpServer.ModelContextProtocol.InvocationJournal.BeginNativeCallScope();
         TiaMcpServer.ModelContextProtocol.InvocationJournal.NativeCallStarted();
         var failure = new InvalidOperationException("Fixture failure after dispatch.");
-        var body = Host.McpServer.TargetFailure(tool, failure, true, arguments).StructuredContent!;
+        var body = Host.McpServer.TargetFailure(tool, failure, true, arguments).Structured()!;
         Assert.Equal(preview ? "NATIVE_OPERATION_FAILED" : "OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal(preview ? "read-failed" : "unknown", (string?)body["meta"]?["outcome"]);
         Assert.Equal(preview ? "read-only" : "unknown", (string?)body["meta"]?["execution"]);
@@ -452,7 +453,7 @@ public sealed class VerifiedImportOutcomeTests
         foreach (bool preview in new[] { true, false })
         {
             var body = Host.McpServer.TargetFailure("DeletePlcBlock", new InvalidOperationException("Fixture error"), true,
-                new JsonObject { ["dryRun"] = preview }.ToJsonString()).StructuredContent!;
+                new JsonObject { ["dryRun"] = preview }.ToJsonString()).Structured()!;
             Assert.Equal(!preview, (string?)body["error"]?["code"] == "OUTCOME_UNKNOWN");
         }
     }
@@ -468,7 +469,7 @@ public sealed class VerifiedImportOutcomeTests
             throw AdapterPreconditionException.Failed(reason, "plc-text-lists", "softwarePath");
         });
         Assert.False(reply.OutcomeUnknown);
-        var body = Host.EngineeringToolContract.Map(tool, reply, true).StructuredContent!;
+        var body = Host.EngineeringToolContract.Map(tool, reply, true).Structured()!;
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("plc-text-lists", (string?)body["error"]?["details"]?["condition"]);
@@ -482,13 +483,13 @@ public sealed class VerifiedImportOutcomeTests
     {
         var meta = new JsonObject { ["action"] = "export", ["mayHaveChanged"] = false, ["mayHaveWrittenFiles"] = false,
             ["operationSuccess"] = true, [count] = 0, ["files"] = new JsonArray() };
-        var reply = Host.HmiExchangeContract.Map(tool, new { Meta = meta }, true, true).StructuredContent!;
+        var reply = Host.HmiExchangeContract.Map(tool, new { Meta = meta }, true, true).Structured()!;
         Assert.True((bool?)reply["ok"]);
         Assert.Empty(reply["data"]!["evidence"]!["files"]!.AsArray());
         meta["operationSuccess"] = false;
         meta["mayHaveWrittenFiles"] = true;
         meta["nativeMessage"] = "Output unavailable.";
-        var failed = Host.HmiExchangeContract.Map(tool, new { Meta = meta }, true, true).StructuredContent!;
+        var failed = Host.HmiExchangeContract.Map(tool, new { Meta = meta }, true, true).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)failed["error"]?["code"]);
         Assert.Equal("Output unavailable.", (string?)failed["error"]?["details"]?["nativeMessage"]);
         Assert.True((bool?)failed["data"]?["evidence"]?["mayHaveWrittenFiles"]);
@@ -502,7 +503,7 @@ public sealed class VerifiedImportOutcomeTests
         foreach (string status in new[] { "unknown", "rejected-before-operation" })
         {
             var failure = new WorkerOperationException(reason, -32603, status, wire.ToJsonString());
-            var body = FoundationV4Result.Failure("21", "ImportPlcBlock", "single-block", true, true, null, failure).StructuredContent!;
+            var body = FoundationV4Result.Failure("21", "ImportPlcBlock", "single-block", true, true, null, failure).Structured()!;
             Assert.Equal(status == "unknown" ? "OUTCOME_UNKNOWN" : "NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal(reason, (string?)body["data"]?["evidence"]?["nativeMessage"]);
         }
@@ -526,7 +527,7 @@ public sealed class VerifiedImportOutcomeTests
                 ["softwarePath"] = "PLC", ["groupPath"] = "", ["importPath"] = path, ["dryRun"] = false,
                 ["confirm"] = true, ["expectedProjectFile"] = "C:/fixture.ap18" });
             var result = await host.InvokeAsync(request);
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal(new[] { "import", "read:Motor" }, worker.Calls);
             Assert.True(result.IsError);
             Assert.Equal(code, (string?)body["error"]?["code"]);
@@ -634,7 +635,7 @@ public sealed class VerifiedImportOutcomeTests
             Host.LibraryToolContract.Map("GenerateSivarc", response, true, true),
             Host.LibraryToolContract.Run("GenerateSivarc", true, true, () => throw reported) })
         {
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
             Assert.Equal(reason, (string?)body["error"]?["details"]?["evidence"]?["nativeMessage"]);
             Assert.DoesNotContain("Rebuild the session", (string)body["error"]!["message"]!);
@@ -646,13 +647,13 @@ public sealed class VerifiedImportOutcomeTests
     {
         var meta = new JsonObject { ["action"] = "export", ["success"] = true, ["mayHaveChanged"] = false,
             ["mayHaveWrittenFiles"] = true, ["file"] = new JsonObject { ["bytes"] = 87, ["sha256"] = new string('a', 64) } };
-        var opc = Host.EngineeringToolContract.Map("ExportOpcUaInterface", new Host.ResponseMessage { Meta = meta }, true).StructuredContent!;
+        var opc = Host.EngineeringToolContract.Map("ExportOpcUaInterface", new Host.ResponseMessage { Meta = meta }, true).Structured()!;
         Assert.True((bool?)opc["ok"]);
         Assert.Equal(87, (int?)opc["data"]?["evidence"]?["file"]?["bytes"]);
 
         meta["action"] = "archive"; meta["success"] = false; meta["apiCallSuccess"] = false;
         meta["nativeMessage"] = "Archive is not supported in this PLC context.";
-        var archive = Host.OptionalPackageContract.Map("ManageSinumerikArchive", new Host.ResponseMessage { Meta = meta }, true).StructuredContent!;
+        var archive = Host.OptionalPackageContract.Map("ManageSinumerikArchive", new Host.ResponseMessage { Meta = meta }, true).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)archive["error"]?["code"]);
         Assert.Equal((string?)meta["nativeMessage"], (string?)archive["error"]?["details"]?["nativeMessage"]);
     }
@@ -662,7 +663,7 @@ public sealed class VerifiedImportOutcomeTests
     {
         var meta = new { operationSuccess = true, mayHaveChanged = true, existsVerified = true, dataComplete = false,
             readbackWarning = "Verification export failed on FC_A." };
-        var body = Host.EngineeringToolContract.Map("ManagePlcBlockDocuments", new { Meta = meta }, true).StructuredContent!;
+        var body = Host.EngineeringToolContract.Map("ManagePlcBlockDocuments", new { Meta = meta }, true).Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
@@ -674,14 +675,14 @@ public sealed class VerifiedImportOutcomeTests
     {
         var extra = new TextContentBlock { Text = "Additional result" };
         var body = new JsonObject { ["meta"] = new JsonObject(), ["data"] = new JsonObject { ["completed"] = true } };
-        var result = FoundationV4Result.WarnStatusUnavailable(new CallToolResult { StructuredContent = body,
+        var result = FoundationV4Result.WarnStatusUnavailable(new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = body.ToJsonString() }, extra } });
-        var warning = Assert.Single(result.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        var warning = Assert.Single(result.Structured()!["meta"]!["warnings"]!.AsArray());
         Assert.Contains("session status read failed", (string)warning!["message"]!);
-        Assert.True((bool?)result.StructuredContent["data"]?["completed"]);
+        Assert.True((bool?)result.Structured()!["data"]?["completed"]);
         Assert.Equal(2, result.Content.Count);
         Assert.Same(extra, result.Content[1]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(Assert.IsType<TextContentBlock>(result.Content[0]).Text)));
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(Assert.IsType<TextContentBlock>(result.Content[0]).Text)));
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -700,9 +701,9 @@ public sealed class VerifiedImportOutcomeTests
         Assert.Empty(worker.Unsettled.Snapshot());
         var result = FoundationV4Result.WarnStatusUnavailable(FoundationV4Result.HostSessionState(release, scope.Id,
             new JsonObject { ["completed"] = reply.DeepClone() }));
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        Assert.True((bool?)result.StructuredContent?["data"]?["completed"]?["Executed"]);
-        Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), row =>
+        Assert.True((bool?)result.Structured()?["ok"]);
+        Assert.True((bool?)result.Structured()?["data"]?["completed"]?["Executed"]);
+        Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(), row =>
             ((string?)row?["message"])?.Contains("session status read failed", StringComparison.Ordinal) == true);
         Assert.True((bool?)(await worker.Observe("status", new JsonObject(), CancellationToken.None))?["readiness"]?["ready"]);
     }
@@ -719,7 +720,7 @@ public sealed class VerifiedImportOutcomeTests
             var meta = new Dictionary<string, object?> { [flag] = false, ["success"] = false };
             object reply = tool == "DownloadPlc" ? new OnlineDownloadResult { Meta = meta, Message = reason }
                 : new OnlineStateResult { Meta = meta, State = "Unknown", Message = reason };
-            var body = Host.RuntimeToolContract.Map(tool, reply, false, true).StructuredContent!;
+            var body = Host.RuntimeToolContract.Map(tool, reply, false, true).Structured()!;
             Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal(reason, (string?)body["error"]?["message"]);
             Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -729,7 +730,7 @@ public sealed class VerifiedImportOutcomeTests
         foreach (var reply in new[] { Host.PlcToolContract.Failure("ImportPlcBlock", failure, true, true),
             Host.HmiInspectionContract.Run("InvokeObject", true, true, () => throw failure) })
         {
-            var body = reply.StructuredContent!;
+            var body = reply.Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
             Assert.Equal("import", (string?)body["error"]?["details"]?["evidence"]?["phase"]);
             Assert.Equal("Native FC_A import failed.", (string?)body["error"]?["details"]?["evidence"]?["nativeMessage"]);

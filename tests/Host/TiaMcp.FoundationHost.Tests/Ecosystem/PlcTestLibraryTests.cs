@@ -8,6 +8,7 @@ using TiaMcp.Logic.Testing;
 using Xunit;
 using Tools = TiaMcp.ToolPipeline.ModelContextProtocol.PlcTestLibraryTools;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 // Replies below use synthetic values with the real PlcSimAdvancedAdapter and TestSuiteAdapter field names/nesting.
 [Collection(BundleSelectionCollection.Name)]
@@ -27,10 +28,10 @@ public sealed class PlcTestLibraryTests : IDisposable
         Store.Save(PlcTestCaseDocument.Parse(Scenario));
         using var locked = File.Open(Path.Combine(Library, "cases", "conveyor-start.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         Assert.Equal(nameof(IOException), (string?)Store.List()["items"]![0]!["error"]);
-        var result = Tool.ManagePlcTestLibrary("read", id: "conveyor-start").StructuredContent!;
+        var result = Tool.ManagePlcTestLibrary("read", id: "conveyor-start").Structured()!;
         Assert.Contains(nameof(IOException), (string)result["error"]!["message"]!);
         Assert.DoesNotContain(Library, result.ToJsonString(), StringComparison.OrdinalIgnoreCase);
-        var missing = Tool.ManagePlcTestLibrary("save").StructuredContent!;
+        var missing = Tool.ManagePlcTestLibrary("save").Structured()!;
         Assert.Equal("/testCase", (string?)missing["error"]!["details"]!["parameter"]);
     }
 
@@ -41,13 +42,13 @@ public sealed class PlcTestLibraryTests : IDisposable
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "21");
         Store.Save(PlcTestCaseDocument.Parse(Scenario));
         var tool = Tool;
-        var preview = tool.RunPlcTestLibrary().StructuredContent!;
+        var preview = tool.RunPlcTestLibrary().Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         string path = Path.Combine(root, "unavailable-audit");
         File.WriteAllText(path, "fixture");
         using var audit = TiaMcp.Core.Protocol.Audit.AuditInvocation.Begin(true, "fixture", "21", "RunPlcTestLibrary",
             log: new TiaMcp.Core.Protocol.Audit.AuditLog(path));
-        var result = tool.RunPlcTestLibrary(dryRun: false, expectedPlanHash: (string)preview["data"]!["planHash"]!).StructuredContent!;
+        var result = tool.RunPlcTestLibrary(dryRun: false, expectedPlanHash: (string)preview["data"]!["planHash"]!).Structured()!;
         Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result["error"]?["code"]);
         Assert.Contains("audit start", (string?)result["error"]?["message"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -153,7 +154,7 @@ public sealed class PlcTestLibraryTests : IDisposable
         var response = new { ok = true, data = new { trace, steps = new[] { new { kind = "cycles", ok = true } }, verdict = "passed" },
             meta = new { dataComplete = true, writeOutcomeKnown = true } };
         var result = TiaMcp.ToolPipeline.ModelContextProtocol.RuntimeToolContract.Map("RunPlcSimAdvancedTestScenario", response, false, true);
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
         Assert.Equal(completeness, (string?)body["meta"]!["completeness"]);
         Assert.True((bool?)body["ok"]);
         var evidence = PlcTestEvidence.Normalize(body, "passed");
@@ -279,8 +280,8 @@ public sealed class PlcTestLibraryTests : IDisposable
         Assert.Throws<ArgumentException>(() => PlcTestCaseDocument.ValidateId(id));
         Assert.Throws<ArgumentException>(() => Store.Read(id));
         Assert.Throws<ArgumentException>(() => Store.Delete(id));
-        Assert.Equal("INVALID_ARGUMENT", (string?)Tool.ManagePlcTestLibrary("read", id: id).StructuredContent!["error"]?["code"]);
-        Assert.Equal("INVALID_ARGUMENT", (string?)Tool.ManagePlcTestLibrary("delete", id: id).StructuredContent!["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)Tool.ManagePlcTestLibrary("read", id: id).Structured()!["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)Tool.ManagePlcTestLibrary("delete", id: id).Structured()!["error"]?["code"]);
         Assert.False(Directory.Exists(Library));
     }
 
@@ -363,11 +364,11 @@ public sealed class PlcTestLibraryTests : IDisposable
         var rows = Store.List(new[] { "CONVEYOR" })["items"]!.AsArray();
         Assert.Equal(3, rows.Count);
         Assert.Equal(2, rows.Count(r => (bool?)r?["valid"] == false && !string.IsNullOrEmpty((string?)r?["error"])));
-        var page = Tool.ManagePlcTestLibrary("list", tags: new[] { "CONVEYOR" }, limit: 1).StructuredContent!;
+        var page = Tool.ManagePlcTestLibrary("list", tags: new[] { "CONVEYOR" }, limit: 1).Structured()!;
         Assert.Equal(3, (int?)page["data"]?["matchingCount"]);
         Assert.Single(page["data"]!["items"]!.AsArray());
         Assert.Equal(1, (int?)page["meta"]?["paging"]?["nextOffset"]);
-        Assert.Equal("INVALID_ARGUMENT", (string?)Tool.ManagePlcTestLibrary("list", offset: 5).StructuredContent!["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)Tool.ManagePlcTestLibrary("list", offset: 5).Structured()!["error"]?["code"]);
     }
 
     [Fact]
@@ -376,15 +377,15 @@ public sealed class PlcTestLibraryTests : IDisposable
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "21");
         var original = PlcTestCaseDocument.Parse(Scenario);
-        var saved = Tool.ManagePlcTestLibrary("save", testCase: original).StructuredContent!;
+        var saved = Tool.ManagePlcTestLibrary("save", testCase: original).Structured()!;
         Assert.True((bool?)saved["ok"], saved.ToJsonString());
-        var refused = Tool.ManagePlcTestLibrary("save", testCase: original).StructuredContent!;
+        var refused = Tool.ManagePlcTestLibrary("save", testCase: original).Structured()!;
         Assert.False((bool?)refused["ok"]);
         var changed = original.Document;
         changed["title"] = "Updated";
         var overwritten = Store.Save(PlcTestCaseDocument.Parse(changed.ToJsonString()), overwrite: true);
         Assert.Equal(original.Sha256, (string?)overwritten["previousSha256"]);
-        var deleted = Tool.ManagePlcTestLibrary("delete", id: original.Id).StructuredContent!;
+        var deleted = Tool.ManagePlcTestLibrary("delete", id: original.Id).Structured()!;
         Assert.Equal("Updated", (string?)deleted["data"]?["testCase"]?["title"]);
         Assert.Empty(Store.List()["items"]!.AsArray());
         Store.Save(PlcTestCaseDocument.Parse(deleted["data"]!["testCase"]!.ToJsonString()));
@@ -458,17 +459,17 @@ public sealed class PlcTestLibraryTests : IDisposable
         old.Status = "completed"; old.Save(Runs);
         var latest = Run("20261117-083000-1a2b3c4d");
         latest.Status = "running"; latest.Save(Runs);
-        var listed = Tool.ManagePlcTestLibrary("listRuns", limit: 1).StructuredContent!;
+        var listed = Tool.ManagePlcTestLibrary("listRuns", limit: 1).Structured()!;
         Assert.Equal(latest.RunId, (string?)listed["data"]?["items"]?[0]?["runId"]);
         Assert.Equal(5, (int?)listed["data"]?["items"]?[0]?["exitCode"]);
-        var read = Tool.ManagePlcTestLibrary("readRun").StructuredContent!;
+        var read = Tool.ManagePlcTestLibrary("readRun").Structured()!;
         Assert.Equal(latest.RunId, (string?)read["data"]?["run"]?["runId"]);
         Assert.Equal(5, (int?)read["data"]?["run"]?["exitCode"]);
         Assert.Equal(0, PlcTestRunRecord.Read(Runs, old.RunId).ExitCode);
         Assert.Equal(latest.CanonicalJson, PlcTestRunRecord.Read(Runs, latest.RunId).CanonicalJson);
-        Assert.Equal("NOT_FOUND", (string?)Tool.ManagePlcTestLibrary("read", id: "missing").StructuredContent!["error"]?["code"]);
+        Assert.Equal("NOT_FOUND", (string?)Tool.ManagePlcTestLibrary("read", id: "missing").Structured()!["error"]?["code"]);
         Assert.Equal("NOT_FOUND", (string?)Tool.ManagePlcTestLibrary("readRun", runId: "20261118-083000-1a2b3c4d")
-            .StructuredContent!["error"]?["code"]);
+            .Structured()!["error"]?["code"]);
     }
 
     [Fact]
@@ -482,7 +483,7 @@ public sealed class PlcTestLibraryTests : IDisposable
         File.Delete(Path.Combine(Runs, ids[2], "run.json"));
         File.WriteAllText(Path.Combine(Runs, ids[1], "run.json"), "{}");
         using var locked = new FileStream(Path.Combine(Runs, ids[4], "run.json"), FileMode.Open, FileAccess.Read, FileShare.None);
-        var page = Tool.ManagePlcTestLibrary("listRuns", limit: 2).StructuredContent!;
+        var page = Tool.ManagePlcTestLibrary("listRuns", limit: 2).Structured()!;
         Assert.True((bool?)page["ok"], page.ToJsonString());
         Assert.Equal(5, (int?)page["data"]?["matchingCount"]);
         Assert.Equal(2, page["data"]!["items"]!.AsArray().Count);
@@ -493,12 +494,12 @@ public sealed class PlcTestLibraryTests : IDisposable
             Assert.DoesNotMatch(@"[A-Za-z]:", (string)row["error"]!);
         });
         Assert.Equal(2, (int?)page["meta"]?["paging"]?["nextOffset"]);
-        var missingAndInvalid = Tool.ManagePlcTestLibrary("listRuns", offset: 2, limit: 2).StructuredContent!;
+        var missingAndInvalid = Tool.ManagePlcTestLibrary("listRuns", offset: 2, limit: 2).Structured()!;
         Assert.All(missingAndInvalid["data"]!["items"]!.AsArray(), row => Assert.False((bool?)row?["valid"]));
         Assert.Equal(ids[0], PlcTestRunRecord.Read(Runs, "latest").RunId);
-        var latest = Tool.ManagePlcTestLibrary("readRun").StructuredContent!;
+        var latest = Tool.ManagePlcTestLibrary("readRun").Structured()!;
         Assert.Equal(ids[0], (string?)latest["data"]?["run"]?["runId"]);
-        var exactBad = Tool.ManagePlcTestLibrary("readRun", runId: ids[4]).StructuredContent!;
+        var exactBad = Tool.ManagePlcTestLibrary("readRun", runId: ids[4]).Structured()!;
         Assert.Equal("IO_FAILED", (string?)exactBad["error"]?["code"]);
         Assert.Contains(ids[4], (string)exactBad["error"]!["message"]!);
         Assert.Equal("Cannot read PLC test run '" + ids[4] + "': IOException", (string?)exactBad["error"]?["message"]);
@@ -508,7 +509,7 @@ public sealed class PlcTestLibraryTests : IDisposable
         File.Delete(Path.Combine(Runs, ids[0], "run.json"));
         var error = Assert.Throws<PlcTestRunReadException>(() => PlcTestRunRecord.Read(Runs, "latest"));
         Assert.Equal(ids[4], error.RunId);
-        var allBad = Tool.ManagePlcTestLibrary("readRun").StructuredContent!;
+        var allBad = Tool.ManagePlcTestLibrary("readRun").Structured()!;
         Assert.Equal("IO_FAILED", (string?)allBad["error"]?["code"]);
         Assert.Contains(ids[4], (string)allBad["error"]!["message"]!);
         Assert.Null(allBad["error"]?["details"]?["path"]);

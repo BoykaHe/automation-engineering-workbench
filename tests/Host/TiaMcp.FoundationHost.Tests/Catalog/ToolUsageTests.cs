@@ -4,6 +4,8 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Logic;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class ToolUsageTests
 {
@@ -49,7 +51,7 @@ internal static class ToolUsageTests
         };
     }
 
-    internal static async Task Run(IMcpServer server, Action<bool,string> check, IReadOnlyList<string> releases, bool catalogChecks)
+    internal static async Task Run(SdkMcpServer server, Action<bool,string> check, IReadOnlyList<string> releases, bool catalogChecks)
     {
         // Schema export has process-wide initialization. Preserve serial registry
         // construction, including cold starts, and overlap only usage retrieval.
@@ -70,8 +72,9 @@ internal static class ToolUsageTests
         async Task RunRelease(string release, Action<bool,string> check, FakeWorker worker, IReadOnlyList<McpServerTool> roster)
         {
             var guide = roster.Single(t => t.ProtocolTool.Name == "GetToolUsage");
-            async Task<CallToolResult> Call(string args) => await guide.InvokeAsync(new RequestContext<CallToolRequestParams>(server) {
-                Params = new CallToolRequestParams { Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args) } });
+            async Task<CallToolResult> Call(string args) => await guide
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                        Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args) }));
             foreach (var (name, operation) in ReviewedExamples)
             {
                 if (!roster.Any(entry => entry.ProtocolTool.Name == name)) continue;
@@ -176,7 +179,8 @@ internal static class ToolUsageTests
                     check((string?)usage["example"]!["request"]!["params"]!["arguments"]!["outputReleaseKey"]==release,
                         "Foundation declaration example selects the serving release");
                 if (tool.ProtocolTool.Name is "ExportPlcBlocks" or "ExportPlcTypes" or "ImportPlcBlocksFromDirectory" or "ImportPlcProgramFromDirectory")
-                    check(((string?)usage["example"]!["request"]!["params"]!["arguments"]!["softwarePath"])?.Contains("exact softwarePath from GetProjectTree") == true,
+                    check(((string?)usage["example"]!["request"]!["params"]!["arguments"]!["softwarePath"])?
+                            .Contains("exact softwarePath from GetProjectTree") == true,
                         "batch usage binds the exact software path: " + release + "/" + tool.ProtocolTool.Name);
             }
             var connect = JsonNode.Parse(((TextContentBlock)(await Call("{\"toolName\":\"ConnectPortal\"}")).Content.Single()).Text)!["data"]!;
@@ -192,7 +196,7 @@ internal static class ToolUsageTests
             }
             check(await Rejected("{\"toolName\":\"__test_unregistered_tool__\"}"), "foundation must reject unavailable full-engine usage: " + release);
             var missing = await Call("{\"toolName\":\"__test_unregistered_tool__\"}");
-            var message = (string?)missing.StructuredContent?["error"]?["message"];
+            var message = (string?)missing.Structured()?["error"]?["message"];
             check(message?.Contains("not registered on TIA " + TiaMcp.Versioning.TiaVersionCatalog.Get(release).DisplayName) == true,
                 "usage identifies the missing registration and selected release: " + release);
             check(await Rejected("{\"offset\":-1}"), "invalid page is an argument error: " + release);
@@ -210,7 +214,7 @@ internal static class ToolUsageTests
         check(ToolUsageCatalog.Mapping("ManageStartdriveParameter")["documents"]!.AsArray().Count > 0, "caller cannot corrupt shared catalog");
     }
 
-    private static async Task RunUnifiedTableSequences(IMcpServer server, Action<bool, string> check, string release)
+    private static async Task RunUnifiedTableSequences(SdkMcpServer server, Action<bool, string> check, string release)
     {
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         IReadOnlyList<McpServerTool>? published = null;
@@ -219,9 +223,9 @@ internal static class ToolUsageTests
         published = pipeline.AllTools;
         using var session = pipeline.EnterSession();
         var guide = published.Single(tool => tool.ProtocolTool.Name == "GetToolUsage");
-        async Task<CallToolResult> Call(string args) => await guide.InvokeAsync(new RequestContext<CallToolRequestParams>(server) {
-            Params = new CallToolRequestParams { Name = "GetToolUsage",
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args) } });
+        async Task<CallToolResult> Call(string args) => await guide
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams { Name = "GetToolUsage",
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args) }));
         foreach (var topic in new[] { "unified-alarms-excel", "unified-tags-excel" })
         {
             if (release is "19" or "20" or "21")

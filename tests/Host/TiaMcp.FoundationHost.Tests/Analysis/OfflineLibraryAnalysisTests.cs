@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class OfflineLibraryAnalysisTests : IDisposable
 {
@@ -20,7 +21,7 @@ public sealed class OfflineLibraryAnalysisTests : IDisposable
         var tools = new Host.LibraryTools(null!);
         foreach (bool preview in new[] { true, false })
         {
-            var body = tools.ImportMasterCopyFromGlobalLibraryV4("Lib.al21", "Valve", "Panel", "Main", dryRun: preview).StructuredContent!;
+            var body = tools.ImportMasterCopyFromGlobalLibraryV4("Lib.al21", "Valve", "Panel", "Main", dryRun: preview).Structured()!;
             Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
             Assert.Null(body["data"]?["planHash"]);
         }
@@ -40,7 +41,7 @@ public sealed class OfflineLibraryAnalysisTests : IDisposable
         return library;
     }
 
-    private static JsonObject Analyze(string path) => new Host.HmiOfflineTools().AnalyzeGlobalLibraryPackageV4(path).StructuredContent!.AsObject();
+    private static JsonObject Analyze(string path) => new Host.HmiOfflineTools().AnalyzeGlobalLibraryPackageV4(path).Structured()!.AsObject();
 
     [Fact]
     public void Outer_folder_does_not_claim_to_be_a_global_library_package()
@@ -108,7 +109,7 @@ public sealed class OfflineLibraryAnalysisTests : IDisposable
     public void Template_analysis_with_no_templates_completes(string release)
     {
         using var scope = Host.HardwareContract.UseRelease(release);
-        var body = new Host.HmiOfflineTools().AnalyzeHmiTemplateReferenceV4(root, Path.Combine(root, "Project"), NewLibrary()).StructuredContent!;
+        var body = new Host.HmiOfflineTools().AnalyzeHmiTemplateReferenceV4(root, Path.Combine(root, "Project"), NewLibrary()).Structured()!;
         Assert.True((bool)body["ok"]!);
         Assert.False((bool)body["data"]!["templatesFound"]!);
         Assert.NotNull(body["data"]?["readiness"]);
@@ -120,7 +121,7 @@ public sealed class OfflineLibraryAnalysisTests : IDisposable
     public void Missing_template_folder_is_not_found(string release)
     {
         using var scope = Host.HardwareContract.UseRelease(release);
-        var body = new Host.HmiOfflineTools().AnalyzeHmiTemplateReferenceV4(Path.Combine(root, "missing"), root, NewLibrary()).StructuredContent!;
+        var body = new Host.HmiOfflineTools().AnalyzeHmiTemplateReferenceV4(Path.Combine(root, "missing"), root, NewLibrary()).Structured()!;
         Assert.False((bool)body["ok"]!);
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);

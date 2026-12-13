@@ -5,6 +5,7 @@ using Xunit;
 using HardwareContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract;
 using HardwareTools = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools;
 using HardwareService = TiaMcp.ToolPipeline.Siemens.Services.HardwareNetworkPortService;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests.Operator;
 
@@ -18,7 +19,7 @@ public sealed class HardwareReadFlagsTests
     public void Network_info_unreadable_attribute_is_partial(string release)
     {
         using var selected = HardwareContract.UseRelease(release);
-        var body = new HardwareTools(NativeNetworkService(release, "attribute")).GetDeviceItemNetworkInfo("PLC/CPU").StructuredContent!;
+        var body = new HardwareTools(NativeNetworkService(release, "attribute")).GetDeviceItemNetworkInfo("PLC/CPU").Structured()!;
         Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
         Assert.Contains(body["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "INCOMPLETE_DATA");
@@ -31,7 +32,7 @@ public sealed class HardwareReadFlagsTests
     public void Network_info_failed_observation_is_read_failed(string release, string failure)
     {
         using var selected = HardwareContract.UseRelease(release);
-        var body = new HardwareTools(NativeNetworkService(release, failure)).GetDeviceItemNetworkInfo("PLC/CPU").StructuredContent!;
+        var body = new HardwareTools(NativeNetworkService(release, failure)).GetDeviceItemNetworkInfo("PLC/CPU").Structured()!;
         Assert.Equal("read-failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("unknown", (string?)body["meta"]?["completeness"]);
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
@@ -43,14 +44,14 @@ public sealed class HardwareReadFlagsTests
         using var selected = HardwareContract.UseRelease(release);
         var service = new HardwareService((_, _) => throw new InvalidOperationException("An unbound host must not dispatch."),
             () => false, () => "fixture");
-        ProjectRefusal(new HardwareTools(service).GetDeviceItemNetworkInfo("PLC/CPU").StructuredContent!);
+        ProjectRefusal(new HardwareTools(service).GetDeviceItemNetworkInfo("PLC/CPU").Structured()!);
     }
 
     [Theory, MemberData(nameof(Releases))]
     public void Network_info_without_a_worker_project_is_project_not_bound(string release)
     {
         using var selected = HardwareContract.UseRelease(release);
-        ProjectRefusal(new HardwareTools(NativeNetworkService(release, "no-project")).GetDeviceItemNetworkInfo("PLC/CPU").StructuredContent!);
+        ProjectRefusal(new HardwareTools(NativeNetworkService(release, "no-project")).GetDeviceItemNetworkInfo("PLC/CPU").Structured()!);
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public sealed class HardwareReadFlagsTests
         using var selected = HardwareContract.UseRelease(release);
         var service = NetworkService(JsonNode.Parse("[{\"Name\":\"Address\",\"Value\":\"192.0.2.1\",\"DataType\":\"String\",\"IsWritable\":false}]"));
         var result = new HardwareTools(service).GetDeviceItemNetworkInfo("PLC/CPU");
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.False(result.IsError);
         Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
         Assert.Equal("read-only", (string?)body["meta"]?["execution"]);
@@ -106,7 +107,7 @@ public sealed class HardwareReadFlagsTests
     {
         using var selected = HardwareContract.UseRelease(release);
         var result = new HardwareTools(NetworkService(null)).GetDeviceItemNetworkInfo("PLC/Missing");
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True(result.IsError);
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("/deviceItemPath", (string?)body["error"]?["details"]?["target"]);
@@ -119,7 +120,7 @@ public sealed class HardwareReadFlagsTests
     public void Network_info_empty_selection_is_complete(string release)
     {
         using var selected = HardwareContract.UseRelease(release);
-        var body = new HardwareTools(NetworkService(new JsonArray())).GetDeviceItemNetworkInfo("PLC/CPU").StructuredContent!;
+        var body = new HardwareTools(NetworkService(new JsonArray())).GetDeviceItemNetworkInfo("PLC/CPU").Structured()!;
         Assert.Equal("complete", (string?)body["meta"]?["completeness"]);
         Assert.Empty(body["data"]!["attributes"]!.AsArray());
     }
@@ -138,7 +139,7 @@ public sealed class HardwareReadFlagsTests
                 (int)arguments["offset"]!, (int)arguments["limit"]!));
         }, () => true, () => "fixture");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareServicesPortTools(service);
-        var body = tools.GetHardwareFeatures(new[] { "PLC" }, new[] { "CPU" }).StructuredContent!;
+        var body = tools.GetHardwareFeatures(new[] { "PLC" }, new[] { "CPU" }).Structured()!;
         Assert.True((bool?)body["data"]?["dataComplete"]);
         var unprobed = body["data"]!["records"]!.AsArray().Single(row => (string?)row?["feature"] == "AddressController");
         Assert.True(unprobed!.AsObject().ContainsKey("present"));
@@ -146,7 +147,7 @@ public sealed class HardwareReadFlagsTests
         Assert.Equal("type absent on this version", (string?)unprobed["skipped"]);
         Assert.Contains(release, (string?)body["data"]?["scope"], StringComparison.Ordinal);
         Assert.DoesNotContain("V21 XML", (string?)body["data"]?["scope"], StringComparison.Ordinal);
-        var page = tools.GetHardwareFeatures(new[] { "PLC" }, new[] { "CPU" }, limit: 1).StructuredContent!;
+        var page = tools.GetHardwareFeatures(new[] { "PLC" }, new[] { "CPU" }, limit: 1).Structured()!;
         Assert.False((bool?)page["data"]?["dataComplete"]);
         Assert.Equal("partial", (string?)page["meta"]?["completeness"]);
     }

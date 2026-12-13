@@ -11,6 +11,7 @@ using TiaMcp.WorkerChannel;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
 public sealed class NoLockRecoveryTests
@@ -273,12 +274,12 @@ public sealed class NoLockRecoveryTests
         Assert.NotNull(scope.Worker.LateResults.Read(release, "prior-unknown", scope.Worker.Unsettled));
         Assert.Equal(scope.ProjectFile, (string?)SharedSessionState.For(scope.Worker).Identity?["projectPath"]);
         var stateRead = FoundationV4Result.HostSessionState(release, "host-state", new());
-        Assert.Single(scope.Worker.ParkResult(stateRead, "GetSessionState").StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        Assert.Single(scope.Worker.ParkResult(stateRead, "GetSessionState").Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         var result = FoundationV4Result.HostSessionState(release, "recovered-read", new());
-        Assert.DoesNotContain(scope.Worker.ParkResult(result, "ListPlcBlocks").StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        Assert.DoesNotContain(scope.Worker.ParkResult(result, "ListPlcBlocks").Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "WORKER_RESTARTED");
-        Assert.DoesNotContain(scope.Worker.ParkResult(result, "ListPlcBlocks").StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        Assert.DoesNotContain(scope.Worker.ParkResult(result, "ListPlcBlocks").Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         Assert.True((bool?)SharedSessionState.For(scope.Worker).Snapshot(release)["workerRecovery"]?["rebound"]);
     }
@@ -293,7 +294,7 @@ public sealed class NoLockRecoveryTests
         await scope.Arm("SaveProject");
         var args = new JsonObject { ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = scope.ProjectFile };
         var error = await Assert.ThrowsAnyAsync<Exception>(() => scope.Worker.Call("SaveProject", args, CancellationToken.None));
-        var result = FoundationV4Result.Failure(release, "SaveProject", "failed-write", true, true, null, error).StructuredContent!;
+        var result = FoundationV4Result.Failure(release, "SaveProject", "failed-write", true, true, null, error).Structured()!;
         Assert.Equal("unknown", (string?)result["meta"]?["outcome"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)result["error"]?["code"]);
         scope.ClearFault();
@@ -325,7 +326,7 @@ public sealed class NoLockRecoveryTests
         using var request = FoundationWorkerRequest.Use("failed-read", "ListPlcBlocks");
         await scope.Arm("ReadBlocks");
         var error = await Assert.ThrowsAnyAsync<Exception>(() => scope.Worker.Call("ReadBlocks", new(), CancellationToken.None));
-        var result = FoundationV4Result.Failure(release, "ListPlcBlocks", "failed-read", true, false, null, error).StructuredContent!;
+        var result = FoundationV4Result.Failure(release, "ListPlcBlocks", "failed-read", true, false, null, error).Structured()!;
         Assert.Equal("read-failed", (string?)result["meta"]?["outcome"]);
         Assert.Equal("read-only", (string?)result["meta"]?["execution"]);
     }
@@ -420,7 +421,7 @@ public sealed class NoLockRecoveryTests
         {
             var error = await Assert.ThrowsAsync<AdapterPreconditionException>(() => scope.Worker.Call("ReadBlocks", new(), CancellationToken.None));
             Assert.Equal("tia-process-gone", error.Condition);
-            var body = FoundationV4Result.Failure("19", "ListPlcBlocks", "gone", false, false, null, error).StructuredContent!;
+            var body = FoundationV4Result.Failure("19", "ListPlcBlocks", "gone", false, false, null, error).Structured()!;
             Assert.Equal($"TIA PID {Environment.ProcessId} is gone. The next binding call will try again. Project: <path>",
                 (string?)body["error"]?["message"]);
             Assert.Equal(2, (long?)scope.Worker.OperatorSnapshot()["generation"]);
@@ -467,9 +468,9 @@ public sealed class NoLockRecoveryTests
         var failure = await Assert.ThrowsAsync<WorkerOperationException>(() => scope.Worker.Call(operation, args, CancellationToken.None));
         Assert.True(scope.Worker.RecoveryNeeded);
         var result = FoundationV4Result.Failure("19", tool, "loss", true, mutation, null, failure);
-        var error = result.StructuredContent!["error"]!;
+        var error = result.Structured()!["error"]!;
         Assert.Equal(code, (string?)error["code"]);
-        Assert.True((bool?)result.StructuredContent["data"]?["evidence"]?["Ok"]);
+        Assert.True((bool?)result.Structured()!["data"]?["evidence"]?["Ok"]);
         Assert.Contains("TIA process exited during this call. The session is lost.", (string?)error["message"]);
         Assert.Contains("ConnectIsolatedPortal", (string?)error["message"]);
         Assert.Contains("DisconnectPortal then ConnectPortal", (string?)error["message"]);
@@ -494,13 +495,13 @@ public sealed class NoLockRecoveryTests
             ["softwarePath"] = JsonSerializer.SerializeToElement("PLC_1"),
             ["exportPath"] = JsonSerializer.SerializeToElement(Path.Combine(scope.Gate, "alarms.xlsx"))
         };
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = arguments }
-        };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name, Arguments = arguments
+            });
         var result = await tool.InvokeAsync(request);
-        var error = result.StructuredContent!["error"]!;
-        Assert.False((bool?)result.StructuredContent["ok"]);
-        Assert.Equal("read-failed", (string?)result.StructuredContent["meta"]?["outcome"]);
+        var error = result.Structured()!["error"]!;
+        Assert.False((bool?)result.Structured()!["ok"]);
+        Assert.Equal("read-failed", (string?)result.Structured()!["meta"]?["outcome"]);
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)error["code"]);
         Assert.Equal("FixtureNonRecoverableException", (string?)error["details"]?["evidence"]?["portalLost"]);
         Assert.Contains("ConnectIsolatedPortal", (string?)error["message"]);
@@ -519,14 +520,14 @@ public sealed class NoLockRecoveryTests
         const string name = "GetPlcBlockEditCapabilities";
         var tool = FamilyToolContract.Create(scope.Worker, "19").Single(candidate => candidate.ProtocolTool.Name == name);
         var path = Path.Combine(TestPaths.RepositoryRoot(AppContext.BaseDirectory), "content", "templates", "plc", "block-xml", "DB_HMI_Interface.xml");
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = new Dictionary<string, JsonElement> { ["filePath"] = JsonSerializer.SerializeToElement(path) } }
-        };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = new Dictionary<string, JsonElement> { ["filePath"] = JsonSerializer.SerializeToElement(path) } });
         var services = FoundationHostPorts.CreateServices(scope.Worker, "19", () => new() { ["ready"] = true }, AppContext.BaseDirectory);
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("19", services, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
         var result = await tool.InvokeAsync(request);
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
         Assert.True(scope.Worker.RecoveryNeeded);
         Assert.DoesNotContain(scope.Trace, IsProcessRead);
         Assert.DoesNotContain(scope.Trace, row => (string?)row["method"] == "adapter.plc-analysis.ExportBlockDocument");
@@ -656,11 +657,11 @@ public sealed class NoLockRecoveryTests
         CallToolResult Execute() { writes++; return Host.V4Result("CreateDevice", new JsonObject(), completed: true); }
         var arguments = new JsonObject { ["name"] = "Device" };
         var preview = Host.RunWritePreview("CreateDevice", true, arguments, Execute);
-        Assert.True((bool?)preview.StructuredContent?["ok"]);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        Assert.True((bool?)preview.Structured()?["ok"]);
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         scope.StopOwnedChild();
         await scope.Worker.Call("ReadBlocks", new(), CancellationToken.None);
-        var stale = Host.RunWritePreview("CreateDevice", false, arguments, Execute, hash, scope.ProjectFile).StructuredContent!;
+        var stale = Host.RunWritePreview("CreateDevice", false, arguments, Execute, hash, scope.ProjectFile).Structured()!;
         Assert.Equal("PLAN_STALE", (string?)stale["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)stale["meta"]?["outcome"]);
         Assert.Equal(0, writes);
@@ -958,20 +959,21 @@ public sealed class NoLockRecoveryTests
         scope.StopOwnedChild();
         using var request = FoundationWorkerRequest.Use("without-warnings", "ListPlcBlocks");
         await scope.Worker.Call("ReadBlocks", new(), CancellationToken.None);
-        var noWarnings = new CallToolResult { StructuredContent = new JsonObject { ["meta"] = new JsonObject { ["requestId"] = "without-warnings" } } };
+        var noWarnings = new CallToolResult {
+            StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["meta"] = new JsonObject { ["requestId"] = "without-warnings" } }) };
         Assert.Same(noWarnings, scope.Worker.ParkResult(noWarnings, "ListPlcBlocks"));
         var next = FoundationV4Result.HostSessionState(release, "next-request", new());
-        Assert.Single(scope.Worker.ParkResult(next, "GetSessionState").StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        Assert.Single(scope.Worker.ParkResult(next, "GetSessionState").Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "WORKER_RESTARTED");
-        Assert.DoesNotContain(scope.Worker.ParkResult(next, "GetSessionState").StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        Assert.DoesNotContain(scope.Worker.ParkResult(next, "GetSessionState").Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         Assert.True((bool?)SharedSessionState.For(scope.Worker).Snapshot(release)["workerRecovery"]?["rebound"]);
     }
 
     private static RequestContext<CallToolRequestParams> WriteRequest(JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = "SaveProject", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }
-        };
+        =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "SaveProject", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     [Theory, MemberData(nameof(ReleasesAndFlags))]
     public async Task An_approved_write_after_recovery_records_the_generation_it_ran_on(string release, bool shared)
@@ -994,7 +996,7 @@ public sealed class NoLockRecoveryTests
             }, readinessForTest: () => new() { ["ready"] = true });
         var arguments = new JsonObject { ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = scope.ProjectFile };
         var result = await tool.InvokeAsync(WriteRequest(arguments));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
         Assert.Equal(1, approvals);
         Assert.Equal(2, (long?)scope.Worker.OperatorSnapshot()["generation"]);
         Assert.NotEqual(before, scope.Worker.ApprovalIdentity);
@@ -1004,7 +1006,7 @@ public sealed class NoLockRecoveryTests
         Assert.NotNull(identity[epoch]);
         Assert.True(JsonNode.DeepEquals(identity[epoch], approved[epoch]));
         Assert.Single(scope.Trace, row => (string?)row["method"] == "adapter.SaveProject" && (bool?)row["arguments"]?["dryRun"] == false);
-        Assert.Single(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
+        Assert.Single(result.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -1024,8 +1026,8 @@ public sealed class NoLockRecoveryTests
             }, readinessForTest: () => new() { ["ready"] = true });
         var arguments = new JsonObject { ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = scope.ProjectFile };
         var result = await tool.InvokeAsync(WriteRequest(arguments));
-        Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("Target changed while awaiting confirmation.", (string?)result.StructuredContent?["error"]?["message"]);
+        Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("Target changed while awaiting confirmation.", (string?)result.Structured()?["error"]?["message"]);
         Assert.Equal(1, approvals);
         Assert.Equal(2, (long?)scope.Worker.OperatorSnapshot()["generation"]);
         Assert.DoesNotContain(scope.Trace, row => (string?)row["method"] == "adapter.SaveProject" && (bool?)row["arguments"]?["dryRun"] == false);

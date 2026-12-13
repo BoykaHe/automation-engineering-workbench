@@ -5,6 +5,8 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Adapters;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class SpecialExportDispatchTests
 {
@@ -47,7 +49,7 @@ internal static class SpecialExportDispatchTests
         }
         public void Dispose(){}
     }
-    internal static async Task Run(IMcpServer server,Action<bool,string> check)
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> check)
     {
         var root=Path.Combine(Path.GetTempPath(),"tia-special-dispatch-"+Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         try
@@ -60,7 +62,7 @@ internal static class SpecialExportDispatchTests
                     ["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC"),
                     [operation=="ExportPlcWatchTable"?"watchTableName":"toName"]=JsonSerializer.SerializeToElement("folder/object"),
                     ["exportPath"]=JsonSerializer.SerializeToElement(Path.Combine(root,operation+".xml")) };
-                RequestContext<CallToolRequestParams> Request()=>new(server){Params=new(){Name=operation,Arguments=args}};
+                RequestContext<CallToolRequestParams> Request()=>new(server, SdkRequests.JsonRpc("tools/call"), new(){Name=operation,Arguments=args});
                 async Task Refuse(string reason) {try {await tool.InvokeAsync(Request());throw new Exception("Accepted "+reason);}catch(McpException){check(true,operation+": "+reason);}}
                 var preview=await tool.InvokeAsync(Request());
                 var plan=JsonNode.Parse(preview.Content.OfType<TextContentBlock>().Single().Text)!;
@@ -77,16 +79,16 @@ internal static class SpecialExportDispatchTests
                 var applyTool = new FoundationV4Tool((FoundationTool)tool, "17", () => new(false, 1));
                 var failed=await applyTool.InvokeAsync(Request());
                 check(!worker.LastReply!["OutcomeUnknown"]!.GetValue<bool>() && worker.Publications==1
-                    && (string?)failed.StructuredContent?["meta"]?["outcome"] == "failed",operation+": failed export returned once");
+                    && (string?)failed.Structured()?["meta"]?["outcome"] == "failed",operation+": failed export returned once");
                 var replay = await applyTool.InvokeAsync(Request());
-                check((string?)replay.StructuredContent?["meta"]?["outcome"] == "rejected-before-operation", operation
+                check((string?)replay.Structured()?["meta"]?["outcome"] == "rejected-before-operation", operation
                         + ": existing destination refuses an identical apply");
                 int refusedCalls = operation == "ExportTechnologyObject" ? 2 : 3;
                 check(worker.Calls==refusedCalls && worker.Publications==1,operation+": replay cannot dispatch or republish");
                 args["dryRun"] = JsonSerializer.SerializeToElement(true);
                 args["exportPath"] = JsonSerializer.SerializeToElement(Path.Combine(root,operation+"-preview.xml"));
                 var next = await applyTool.InvokeAsync(Request());
-                check((bool?)next.StructuredContent?["ok"] == true && worker.Calls == refusedCalls+1 && worker.Publications == 1,
+                check((bool?)next.Structured()?["ok"] == true && worker.Calls == refusedCalls+1 && worker.Publications == 1,
                     operation + ": independent preview reaches the worker without replaying the apply");
                 worker=new SpecialWorker{WrongTarget=true};tool=FoundationTools.Create(worker).Single(t=>t.ProtocolTool.Name==operation);
                 args["dryRun"]=JsonSerializer.SerializeToElement(true);

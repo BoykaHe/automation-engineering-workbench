@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class EngineeringQualityAuditSemanticTests : IDisposable
@@ -136,7 +137,7 @@ public sealed class EngineeringQualityAuditSemanticTests : IDisposable
     {
         using var release = Host.HardwareContract.UseRelease(releaseKey);
         Copy("FB_Case.xml");
-        var body = new Host.QualityAuditTools().AuditEngineeringExportsV4(root, semanticRules: true).StructuredContent!;
+        var body = new Host.QualityAuditTools().AuditEngineeringExportsV4(root, semanticRules: true).Structured()!;
         Assert.True((bool)body["ok"]!);
         Assert.True((bool)body["data"]!["semanticScope"]!["semanticRules"]!);
         Assert.Equal(EngineeringQualityAudit.Audit(root, "[]", "", 100)["scope"]!.GetValue<string>(), (string?)body["data"]!["scope"]);

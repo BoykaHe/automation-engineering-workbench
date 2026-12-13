@@ -18,6 +18,8 @@ using Options = TiaMcp.FoundationHost.HostOptions;
 using EngineHost = TiaMcp.FoundationHost.SharedReleaseHost;
 using TiaMcp.Logic;
 using TiaMcp.Shared;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class OperatorSessionTestsPlc
@@ -68,7 +70,8 @@ public sealed class OperatorSessionTestsPlc
         }
     }
 
-    [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
+    [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"),
+            InlineData("21")]
     public async Task Operator_stream_shares_one_existing_worker_and_disconnect_state(string release)
     {
         using var fixture = new Fixture(release);
@@ -103,7 +106,8 @@ public sealed class OperatorSessionTestsPlc
         await other.Tool("DisconnectPortal");
     }
 
-    [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
+    [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"),
+            InlineData("21")]
     public async Task Ai_disconnect_and_operator_detach_have_distinct_lifetimes(string release)
     {
         using var fixture = new Fixture(release); using var session = await fixture.Create();
@@ -165,12 +169,13 @@ public sealed class OperatorSessionTestsPlc
         await panel.State(s => (string?)s["lane"]?["actor"] == "mcp");
         string? requestId = (string?)session.Snapshot()["lane"]?["requestId"];
         using var cancellation = new CancellationTokenSource();
-        var request = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new CallToolRequestParams { Name = SessionFixtureTool.Name, Arguments = new Dictionary<string, JsonElement>() } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = SessionFixtureTool.Name, Arguments = new Dictionary<string, JsonElement>() });
         var queued = session.OperatorTools.Single(t => t.ProtocolTool.Name == SessionFixtureTool.Name).InvokeAsync(request, cancellation.Token);
         cancellation.Cancel();
         var cancelled = await queued.AsTask().WaitAsync(Peer.RequestBudget);
-        Assert.Equal("CANCELLED", (string?)cancelled.StructuredContent?["error"]?["code"]);
+        Assert.Equal("CANCELLED", (string?)cancelled.Structured()?["error"]?["code"]);
         var ordered = panel.Tool(SessionFixtureTool.Name);
         await Task.Delay(50); Assert.False(ordered.IsCompleted);
         fixture.ReleaseRunning();
@@ -195,7 +200,8 @@ public sealed class OperatorSessionTestsPlc
         await using var panel = await Peer.Operator(registration, session.SessionKey);
         var arguments = new Dictionary<string, object?> { ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = @"C:\fixture.ap19" };
         await panel.Tool("SaveProject", arguments, false);
-        Assert.True(pending != null, session.Snapshot().ToJsonString()); Assert.Equal(2, pending!.Version); Assert.Equal("workbench", pending.Actor); Assert.NotNull(pending.OperatorCallId);
+        Assert.True(pending != null, session.Snapshot().ToJsonString()); Assert.Equal(2, pending!.Version); Assert.Equal("workbench", pending.Actor); Assert
+            .NotNull(pending.OperatorCallId);
         await pair.Tool("SaveProject", arguments, false);
         Assert.Equal(1, pending.Version); Assert.Equal("mcp", pending.EffectiveActor); Assert.Null(pending.OperatorCallId);
     }
@@ -237,23 +243,30 @@ public sealed class OperatorSessionTestsPlc
         worker.StagingProvider = () => { using var scope = pipeline.EnterSession();
             return TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.SharedStagingOwner; };
         using var staging = pipeline.RegisterHttpSession("real-ai-id");
-        var request = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new CallToolRequestParams { Name = "GetSessionState", Arguments = new Dictionary<string, JsonElement>() } };
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await pipeline.Tools.Single(t => t.ProtocolTool.Name == "GetSessionState").InvokeAsync(request).AsTask().WaitAsync(Peer.RequestBudget));
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = "GetSessionState", Arguments = new Dictionary<string, JsonElement>() });
+        await Assert
+            .ThrowsAsync<InvalidOperationException>(async () => await pipeline.Tools.Single(t => t.ProtocolTool.Name == "GetSessionState").InvokeAsync(request)
+                .AsTask().WaitAsync(Peer.RequestBudget));
         using var actor = ActorScope.EnterWorkbench("real-ai-id");
-        var result = await pipeline.OperatorTools.Single(t => t.ProtocolTool.Name == "GetSessionState").InvokeAsync(request).AsTask().WaitAsync(Peer.RequestBudget);
-        Assert.True((bool?)result.StructuredContent?["ok"]);
+        var result = await pipeline.OperatorTools.Single(t => t.ProtocolTool.Name == "GetSessionState").InvokeAsync(request).AsTask()
+            .WaitAsync(Peer.RequestBudget);
+        Assert.True((bool?)result.Structured()?["ok"]);
         Assert.Null(request.Server.SessionId);
         Assert.Null(TiaMcp.FoundationHost.HostConfiguration.OperatorSession.Value);
         using var approval = new DisabledApproval(fixture.Options.BundleRoot);
         request.Params = new CallToolRequestParams { Name = "StageImportFiles", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-            "{\"files\":[{\"fileName\":\"operator.scl\",\"kind\":\"scl\",\"content\":\"FUNCTION Operator : Void\\nBEGIN\\nEND_FUNCTION\"}],\"dryRun\":false}") };
-        var staged = await pipeline.OperatorTools.Single(t => t.ProtocolTool.Name == "StageImportFiles").InvokeAsync(request).AsTask().WaitAsync(Peer.RequestBudget);
-        Assert.True((bool?)staged.StructuredContent?["ok"], staged.StructuredContent?.ToJsonString());
+            "{\"files\":[{\"fileName\":\"operator.scl\",\"kind\":\"scl\",\"content\":\"FUNCTION Operator : Void\\nBEGIN\\nEND_FUNCTION\"}],\"dryRun\":false}")
+            };
+        var staged = await pipeline.OperatorTools.Single(t => t.ProtocolTool.Name == "StageImportFiles").InvokeAsync(request).AsTask()
+            .WaitAsync(Peer.RequestBudget);
+        Assert.True((bool?)staged.Structured()?["ok"], staged.Structured()?.ToJsonString());
         request.Params = new CallToolRequestParams { Name = "ListStagedImportFiles" };
-        var listing = await pipeline.OperatorTools.Single(t => t.ProtocolTool.Name == "ListStagedImportFiles").InvokeAsync(request).AsTask().WaitAsync(Peer.RequestBudget);
-        Assert.Contains("real-ai-id", listing.StructuredContent!.ToJsonString());
-        Assert.Contains("\"currentSession\":true", listing.StructuredContent!.ToJsonString());
+        var listing = await pipeline.OperatorTools.Single(t => t.ProtocolTool.Name == "ListStagedImportFiles").InvokeAsync(request).AsTask()
+            .WaitAsync(Peer.RequestBudget);
+        Assert.Contains("real-ai-id", listing.Structured()!.ToJsonString());
+        Assert.Contains("\"currentSession\":true", listing.Structured()!.ToJsonString());
     }
 
     private static async Task WaitUntilBusy(Fixture fixture)
@@ -277,7 +290,8 @@ public sealed class OperatorSessionTestsPlc
             string exe = Path.Combine(AppContext.BaseDirectory, "TiaMcp.FoundationHost.Tests.exe");
             // Parallel shards share this output directory and hash the identity while their workers start: install it atomically and
             // leave it in place. Truncating, restoring or deleting it here refused or killed another shard's worker (P8-stab-1).
-            TiaMcp.Tests.Shared.TestPaths.WriteFixtureFile(Path.Combine(AppContext.BaseDirectory, "TiaMcp.Adapter." + release + ".dll"), "offline session fixture");
+            TiaMcp.Tests.Shared.TestPaths
+                .WriteFixtureFile(Path.Combine(AppContext.BaseDirectory, "TiaMcp.Adapter." + release + ".dll"), "offline session fixture");
             Options = new Options { ReleaseKey = release, WorkerExe = exe, ApiDirectory = AppContext.BaseDirectory, BundledWorker = false,
                 BundleRoot = TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), NativeEnabled = true,
                 Profile = profile };
@@ -313,15 +327,15 @@ public sealed class OperatorSessionTestsPlc
         internal static readonly TimeSpan HandshakeBudget = TestDeadlines.Hang;
         internal static readonly TimeSpan RequestBudget = TimeSpan.FromSeconds(120);
         internal static readonly TimeSpan ShutdownBudget = TestDeadlines.Hang;
-        internal readonly IMcpClient Client;
+        internal readonly McpClient Client;
         private readonly Stream hostStream, clientStream;
         internal OperatorHandshakeResult? Handshake;
         private readonly CancellationTokenSource stopping;
         private readonly Task running;
-        private readonly IMcpServer? server;
+        private readonly SdkMcpServer? server;
         private readonly System.Collections.Concurrent.ConcurrentQueue<JsonObject> states = new();
         private readonly IAsyncDisposable subscription;
-        private Peer(IMcpClient client, Task running, CancellationTokenSource stopping, IMcpServer? server, Stream hostStream, Stream clientStream)
+        private Peer(McpClient client, Task running, CancellationTokenSource stopping, SdkMcpServer? server, Stream hostStream, Stream clientStream)
         {
             this.hostStream = hostStream; this.clientStream = clientStream;
             Client = client; this.running = running; this.stopping = stopping; this.server = server;
@@ -333,13 +347,14 @@ public sealed class OperatorSessionTestsPlc
         {
             var (host, client) = Streams(); var stopping = new CancellationTokenSource();
             var collection = new McpServerPrimitiveCollection<McpServerTool>(); foreach (var tool in session.Tools) collection.Add(tool);
-            var server = McpServerFactory.Create(new StreamServerTransport(host, host), new McpServerOptions { ServerInfo = new Implementation { Name = "fixture", Version = "1" },
-                Capabilities = new ServerCapabilities { Tools = new ToolsCapability { ToolCollection = collection } } });
+            var server = SdkMcpServer
+                .Create(new StreamServerTransport(host, host), new McpServerOptions { ServerInfo = new Implementation { Name = "fixture", Version = "1" },
+                Capabilities = new ServerCapabilities { Tools = new ToolsCapability() }, ToolCollection = collection }.WithToolErrors());
             var running = server.RunAsync(stopping.Token);
             try
             {
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token); deadline.CancelAfter(HandshakeBudget);
-                var mcp = await Startup(McpClientFactory.CreateAsync(new StreamClientTransport(client, client), cancellationToken: deadline.Token), running);
+                var mcp = await Startup(McpClient.CreateAsync(new StreamClientTransport(client, client), cancellationToken: deadline.Token), running);
                 session.BindAi(server);
                 return new Peer(mcp, running, stopping, server, host, client);
             }
@@ -354,9 +369,13 @@ public sealed class OperatorSessionTestsPlc
             try
             {
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token); deadline.CancelAfter(HandshakeBudget);
-                await OperatorProtocol.Write(client, new OperatorHandshake { Action = action, SessionKey = key, Workbench = new OperatorWorkbench { Pid = Environment.ProcessId, Version = "fixture" } }, deadline.Token);
-                var result = await Startup(OperatorProtocol.Read<OperatorHandshakeResult>(client, deadline.Token), running); Assert.True(result.Accepted, result.Error);
-                var mcp = await Startup(McpClientFactory.CreateAsync(new StreamClientTransport(client, client), cancellationToken: deadline.Token), running);
+                await OperatorProtocol
+                    .Write(client, new OperatorHandshake {
+                        Action = action, SessionKey = key, Workbench = new OperatorWorkbench { Pid = Environment.ProcessId, Version = "fixture" } }, deadline
+                        .Token);
+                var result = await Startup(OperatorProtocol.Read<OperatorHandshakeResult>(client, deadline.Token), running); Assert
+                    .True(result.Accepted, result.Error);
+                var mcp = await Startup(McpClient.CreateAsync(new StreamClientTransport(client, client), cancellationToken: deadline.Token), running);
                 return new Peer(mcp, running, stopping, null, host, client) { Handshake = result };
             }
             catch (Exception error) { await FailedStartup(error, stopping, host, client, running, null); throw; }
@@ -370,7 +389,8 @@ public sealed class OperatorSessionTestsPlc
             }
             return await exchange;
         }
-        private static async Task FailedStartup(Exception error, CancellationTokenSource stopping, Stream host, Stream client, Task running, IMcpServer? server)
+        private static async Task FailedStartup(Exception error, CancellationTokenSource stopping, Stream host, Stream client, Task running, SdkMcpServer
+                ? server)
         {
             stopping.Cancel(); client.Dispose(); host.Dispose();
             try { await running.WaitAsync(ShutdownBudget); }
@@ -383,7 +403,7 @@ public sealed class OperatorSessionTestsPlc
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token); deadline.CancelAfter(RequestBudget);
             var result = await Client.CallToolAsync(name, args, cancellationToken: deadline.Token).AsTask().WaitAsync(RequestBudget);
-            var body = result.StructuredContent?.AsObject() ?? new JsonObject();
+            var body = result.Structured()?.AsObject() ?? new JsonObject();
             Assert.True(ok == (bool?)body["ok"], JsonSerializer.Serialize(result, McpJsonUtilities.DefaultOptions)); return body;
         }
         internal async Task<IList<McpClientTool>> ListTools()
@@ -422,7 +442,8 @@ public sealed class OperatorSessionTestsPlc
     private sealed class ApprovalWorker : TiaMcp.FoundationHost.IFoundationWorker
     {
         public Task<JsonNode?> Call(string operation, JsonObject arguments, CancellationToken token)
-            => Task.FromResult<JsonNode?>(new JsonObject { ["Executed"] = arguments["dryRun"]?.GetValue<bool>() != true, ["ProjectFile"] = @"C:\fixture.ap19" });
+            => Task.FromResult<JsonNode
+                ?>(new JsonObject { ["Executed"] = arguments["dryRun"]?.GetValue<bool>() != true, ["ProjectFile"] = @"C:\fixture.ap19" });
         public void Dispose() { }
     }
     private sealed class DisabledApproval : IDisposable
@@ -431,8 +452,11 @@ public sealed class OperatorSessionTestsPlc
         private readonly byte[]? prior;
         internal DisabledApproval(string root)
         {
-            Assert.True(Path.GetFullPath(path).StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-                || Path.GetFullPath(path).StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase), "Tests require an isolated TIA_MCP_DATA_DIRECTORY: " + path);
+            Assert
+                .True(Path.GetFullPath(path)
+                    .StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                || Path.GetFullPath(path).StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase),
+                    "Tests require an isolated TIA_MCP_DATA_DIRECTORY: " + path);
             prior = File.Exists(path) ? File.ReadAllBytes(path) : null;
             File.WriteAllText(path, "enabled=false\ntimeoutSeconds=1\n");
         }
@@ -442,8 +466,10 @@ public sealed class OperatorSessionTestsPlc
     public async Task Attached_panel_and_ai_share_generation_fence_before_approval(string release)
     {
         using var fixture = new Fixture(release); var worker = new GenerationFenceWorker(release); int approvals = 0;
-        var tools = TiaMcp.FoundationHost.FoundationTools.Create(worker, release).Select(t => (McpServerTool)new TiaMcp.FoundationHost.FoundationV4Tool(t, release,
-            () => new ApprovalSettings(false, 1), (pending, _, _) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, true, null)); })).ToArray();
+        var tools = TiaMcp.FoundationHost.FoundationTools.Create(worker, release)
+            .Select(t => (McpServerTool)new TiaMcp.FoundationHost.FoundationV4Tool(t, release,
+            () => new ApprovalSettings(false, 1), (pending, _, _) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, true, null)); }))
+                .ToArray();
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline(release, worker, tools);
         using var session = new Session(release, "fence fixture", false, pipeline.Tools.ToArray(), pipeline.OperatorTools,
             () => new JsonObject(), pipeline.Dispose);
@@ -470,7 +496,8 @@ public sealed class OperatorSessionTestsPlc
     public void Host_shutdown_releases_active_generation_fence(string release)
     {
         var worker = new GenerationFenceWorker(release);
-        var tools = TiaMcp.FoundationHost.FoundationTools.Create(worker, release).Select(t => (McpServerTool)new TiaMcp.FoundationHost.FoundationV4Tool(t, release)).ToArray();
+        var tools = TiaMcp.FoundationHost.FoundationTools.Create(worker, release)
+            .Select(t => (McpServerTool)new TiaMcp.FoundationHost.FoundationV4Tool(t, release)).ToArray();
         var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline(release, worker, tools);
         using var fence = GenerationWriteFence.Acquire(worker.SessionKey, "shutdown-run");
         Assert.Equal("shutdown-run", GenerationWriteFence.RefusedRun(worker.SessionKey, "19", "SaveProject", "{}"));
@@ -490,15 +517,16 @@ public sealed class OperatorSessionTestsPlc
         });
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline(release, worker, [tool]);
         using var session = pipeline.EnterSession();
-        var request = new RequestContext<CallToolRequestParams>(System.Reflection.DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new CallToolRequestParams { Name = "SaveProject", Arguments = new Dictionary<string, JsonElement> {
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = "SaveProject", Arguments = new Dictionary<string, JsonElement> {
                 ["dryRun"] = JsonSerializer.SerializeToElement(false), ["confirm"] = JsonSerializer.SerializeToElement(true),
-                ["expectedProjectFile"] = JsonSerializer.SerializeToElement("C:/Fixture.ap" + release) } } };
+                ["expectedProjectFile"] = JsonSerializer.SerializeToElement("C:/Fixture.ap" + release) } });
         try
         {
             var result = await tool.InvokeAsync(request).AsTask().WaitAsync(Peer.RequestBudget);
-            Assert.Equal("generation-run-active", (string?)result.StructuredContent?["error"]?["details"]?["condition"]);
-            Assert.Equal("queued-run", (string?)result.StructuredContent?["data"]?["runId"]);
+            Assert.Equal("generation-run-active", (string?)result.Structured()?["error"]?["details"]?["condition"]);
+            Assert.Equal("queued-run", (string?)result.Structured()?["data"]?["runId"]);
             Assert.Equal(1, approvals); Assert.Equal(0, worker.Writes);
         }
         finally { fence?.Dispose(); }
@@ -526,8 +554,16 @@ public sealed class OperatorSessionTestsPlc
             => throw new NotSupportedException();
         public Task<JsonNode?> Call(string operation, JsonObject args, CancellationToken token)
         {
-            if (operation == "ReadState") return Task.FromResult<JsonNode?>(new JsonObject { ["ReleaseKey"] = release, ["IsAttached"] = true, ["ProcessId"] = 123, ["ProjectFile"] = "C:/Fixture.ap" + release, ["OwnsProject"] = false, ["IsLocalSession"] = false, ["IdentityStatus"] = "unverified-cached-pid", ["RuntimeConnectionStatus"] = "not-probed" });
-            if (operation == "SaveProject") { Writes++; return Task.FromResult<JsonNode?>(new JsonObject { ["Executed"] = true, ["Operation"] = "SaveProject", ["NativeCallIssued"] = true, ["ProjectFile"] = "C:/Fixture.ap" + release }); }
+            if (operation == "ReadState") return Task.FromResult<JsonNode
+                ?>(new JsonObject {
+                    ["ReleaseKey"] = release, ["IsAttached"] = true, ["ProcessId"] = 123, ["ProjectFile"] = "C:/Fixture.ap" + release, ["OwnsProject"] = false,
+                        ["IsLocalSession"] = false, ["IdentityStatus"] = "unverified-cached-pid", ["RuntimeConnectionStatus"] = "not-probed"
+                });
+            if (operation == "SaveProject") {
+                Writes++; return Task.FromResult<JsonNode
+                    ?>(new JsonObject {
+                        ["Executed"] = true, ["Operation"] = "SaveProject", ["NativeCallIssued"] = true, ["ProjectFile"] = "C:/Fixture.ap" + release });
+            }
             throw new NotSupportedException(operation);
         }
         public void Dispose() { }
@@ -536,7 +572,8 @@ public sealed class OperatorSessionTestsPlc
     private sealed class Duplex(Stream read, Stream write) : Stream
     {
         public override bool CanRead => true; public override bool CanWrite => true; public override bool CanSeek => false;
-        public override long Length => throw new NotSupportedException(); public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override long Length => throw new NotSupportedException(); public override long Position {
+            get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush()
         {
             using var timeout = new CancellationTokenSource(Peer.RequestBudget);
@@ -557,7 +594,8 @@ public sealed class OperatorSessionTestsPlc
         }
         public override Task WriteAsync(byte[] bytes, int offset, int count, CancellationToken token) => write.WriteAsync(bytes, offset, count, token);
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken token = default) => write.WriteAsync(bytes, token);
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException(); public override void SetLength(long value) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException(); public override void SetLength(long value) =>
+            throw new NotSupportedException();
         protected override void Dispose(bool disposing) { if (disposing) { read.Dispose(); write.Dispose(); } base.Dispose(disposing); }
     }
 }

@@ -7,6 +7,7 @@ using TiaMcp.Core.Protocol;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -27,7 +28,7 @@ public sealed class V151BatchRegressionTests
         service.LiveRead = (_, _, _, _, _) => throw new InvalidOperationException("Unexpected S7 read.");
         var tools = new Host.PlcWatchTools(service);
         var body = (monitoring ? tools.MonitorWatchTableLiveS7V4("MCP_RC_PLC3", "MCP_RC_Watch", "192.168.0.1")
-            : tools.ReadPlcWatchTableCurrentValuesReadOnlyV4("MCP_RC_PLC3", "MCP_RC_Watch")).StructuredContent!;
+            : tools.ReadPlcWatchTableCurrentValuesReadOnlyV4("MCP_RC_PLC3", "MCP_RC_Watch")).Structured()!;
         Assert.Equal(monitoring, (bool?)body["ok"]);
         Assert.Equal(monitoring ? "partial" : "none", (string?)body["meta"]?["completeness"]);
         Assert.Null(body["data"]?["entryCount"]);
@@ -58,7 +59,7 @@ public sealed class V151BatchRegressionTests
             ["Ok"] = false, ["Data"] = new JsonObject { ["registeredBefore"] = false, ["instance"] = "MCP_RC_SIM" },
             ["Meta"] = new JsonObject { ["status"] = "NOT_FOUND", ["operationSuccess"] = false, ["parameter"] = "instanceName",
                 ["nativeMessage"] = reason } });
-        var body = new Host.PlcSimAdvancedTools(service).ManagePlcSimAdvancedInstanceV4("MCP_RC_SIM", "powerOn").StructuredContent!;
+        var body = new Host.PlcSimAdvancedTools(service).ManagePlcSimAdvancedInstanceV4("MCP_RC_SIM", "powerOn").Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("/instanceName", (string?)body["error"]?["details"]?["target"]);
         Assert.Equal(reason, (string?)body["error"]?["message"]);
@@ -74,7 +75,7 @@ public sealed class V151BatchRegressionTests
         ToolCall Call(string name, object args) => new(name, new ToolArguments(JsonSerializer.SerializeToElement(args)));
         var calls = new[] { Call("ManagePlcExternalSources", group), Call("ManagePlcTagDefinition", new { softwarePath = "MCP_RC_PLC3",
             tablePath = "MCP_RC_Tags", name = "MCP_RC_DTag2", kind = "tag", action = "create", dataType = "Bool", addressOrValue = "%M110.1" }) };
-        var body = Host.McpServer.PreviewToolBatch(calls, "Fixture").StructuredContent!;
+        var body = Host.McpServer.PreviewToolBatch(calls, "Fixture").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal($"/operations/{index}/arguments/confirm", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Null(body["data"]?["previewToken"]);
@@ -119,7 +120,7 @@ public sealed class V151BatchRegressionTests
         var tools = new Host.ExportTools();
         foreach (int offset in new[] { 0, 4 })
         {
-            var body = tools.GetExport(id, offset, 4).StructuredContent!;
+            var body = tools.GetExport(id, offset, 4).Structured()!;
             Assert.Equal(offset == 4, (bool?)body["meta"]?["paging"]?["complete"]);
             Assert.Equal(offset == 4 ? "complete" : "partial", (string?)body["meta"]?["completeness"]);
         }
@@ -166,7 +167,7 @@ public sealed class V151BatchRegressionTests
         finally { TiaMcpServer.ModelContextProtocol.InvocationJournal.ConfigureOutput(null); }
         var missing = WorkbenchControlTool.Map(new WorkbenchControlResponse { Status = WorkbenchControlStatus.Refused,
             Refusal = new() { Code = WorkbenchControlError.TargetAmbiguous, Condition = "call-not-found", Target = "call" } },
-            "15.1", "ShowWorkbenchCall", id, WorkbenchControlOperation.DisplayCall).StructuredContent!;
+            "15.1", "ShowWorkbenchCall", id, WorkbenchControlOperation.DisplayCall).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)missing["error"]?["code"]);
         Assert.Equal("NOT_FOUND", (string?)missing["data"]?["controlRefusal"]?["code"]);
     }
@@ -179,7 +180,7 @@ public sealed class V151BatchRegressionTests
         var report = new Host.ResponseMessage { Meta = new JsonObject { ["v4FailureCode"] = "NOT_FOUND", ["status"] = "ReadOrWriteFailed",
             ["mayHaveChanged"] = false, ["operationSuccess"] = false, ["parameter"] = "targetIpAddress", ["knownTargetAddresses"] = "192.168.0.1",
             ["nativeMessage"] = "No such target on the selected interface." } };
-        var body = Host.RuntimeToolContract.Map("UploadStationFromPlc", report, true, true).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map("UploadStationFromPlc", report, true, true).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("/targetIpAddress", (string?)body["error"]?["details"]?["target"]);
         Assert.Equal("192.168.0.1", (string?)body["data"]?["knownTargetAddresses"]);
@@ -195,11 +196,11 @@ public sealed class V151BatchRegressionTests
             string xml = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SimaticMl", "17", "MCP_RC_FC.xml");
             foreach (string name in new[] { "First.xml", "Second.xml" }) File.Copy(xml, Path.Combine(directory, name));
             var tool = new Host.PlcOfflineTools();
-            var body = tool.AnalyzePlcReferencesV4(directory, "callers", "MCP_RC_FC").StructuredContent!;
+            var body = tool.AnalyzePlcReferencesV4(directory, "callers", "MCP_RC_FC").Structured()!;
             Assert.Equal("TARGET_AMBIGUOUS", (string?)body["error"]?["code"]);
             Assert.Equal("MCP_RC_FC", (string?)body["error"]?["details"]?["target"]);
             Assert.Equal(new[] { "First.xml", "Second.xml" }, body["error"]!["details"]!["candidates"]!.Deserialize<string[]>());
-            Assert.True((bool?)tool.AnalyzePlcReferencesV4(directory, "callers", "First.xml").StructuredContent?["ok"]);
+            Assert.True((bool?)tool.AnalyzePlcReferencesV4(directory, "callers", "First.xml").Structured()?["ok"]);
         }
         finally { Directory.Delete(directory, true); }
     }
@@ -217,7 +218,7 @@ public sealed class V151BatchRegressionTests
     {
         var tool = new Host.PlcWatchTools(new Services.PlcOrganisationPortService((_, _) => throw new InvalidOperationException("Unexpected dispatch."),
             () => true, () => "C:/Project.ap15_1"));
-        var body = tool.PlanOnlineReadOnlyMonitoringV4("MCP_RC_PLC3", [address]).StructuredContent!;
+        var body = tool.PlanOnlineReadOnlyMonitoringV4("MCP_RC_PLC3", [address]).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
     }
 
@@ -226,7 +227,7 @@ public sealed class V151BatchRegressionTests
     {
         var tool = new Host.PlcWatchTools(new Services.PlcOrganisationPortService((_, _) => throw new InvalidOperationException("Unexpected dispatch."),
             () => true, () => "C:/Project.ap15_1"));
-        var body = tool.PlanOnlineReadOnlyMonitoringV4("MCP_RC_PLC3", [symbol]).StructuredContent!;
+        var body = tool.PlanOnlineReadOnlyMonitoringV4("MCP_RC_PLC3", [symbol]).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal(symbol, (string?)Assert.Single(body["data"]!["acceptedTags"]!.AsArray()));
     }

@@ -8,6 +8,7 @@ using TiaMcp.WorkerChannel;
 using TiaMcp.Logic.V4.Inputs;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class VmDefectRegressionTests
 {
@@ -21,10 +22,10 @@ public sealed class VmDefectRegressionTests
         using var scope = EngineHostParity.EnterScope();
         var result = Host.McpServer.CallTool("GetUnifiedRuntimeSettings", new ToolArguments(JsonSerializer.SerializeToElement(
             new { softwarePath = "HMI_RT_1", expectedProject = project })));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/expectedProject", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Contains("NAME", (string)result.StructuredContent!["error"]!["message"]!);
-        Assert.NotEqual("unknown", (string?)result.StructuredContent["meta"]!["outcome"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/expectedProject", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Contains("NAME", (string)result.Structured()!["error"]!["message"]!);
+        Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
     }
 
     [Fact]
@@ -35,9 +36,9 @@ public sealed class VmDefectRegressionTests
             ["success"] = false, ["operationSuccess"] = false, ["mayHaveChanged"] = true,
             ["tagCreateConfirmed"] = true, ["v4FailureCode"] = "UNSUPPORTED_CAPABILITY" } };
         var result = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiTag", response, true, true);
-        Assert.Equal("PARTIAL_FAILURE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("partial", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Contains("no rollback", (string)result.StructuredContent["data"]!["partialWrite"]!);
+        Assert.Equal("PARTIAL_FAILURE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("partial", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Contains("no rollback", (string)result.Structured()!["data"]!["partialWrite"]!);
     }
 
     public static string CreatePrimitive(string identifier, string name) => identifier + ":" + name;
@@ -156,17 +157,17 @@ public sealed class VmDefectRegressionTests
         error.Data["foundationRequestSent"] = true;
         error.Data["foundationSessionPoisoned"] = true;
         var result = FoundationV4Result.Failure("21", tool, "vm-read", true, false, null, error);
-        Assert.Equal("read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Null(result.StructuredContent["data"]?["recovery"]);
-        Assert.Equal("Native option unavailable", (string?)result.StructuredContent["error"]?["details"]?["nativeMessage"]);
+        Assert.Equal("read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Null(result.Structured()!["data"]?["recovery"]);
+        Assert.Equal("Native option unavailable", (string?)result.Structured()!["error"]?["details"]?["nativeMessage"]);
         error.Data["foundationSessionPoisoned"] = false;
         var ordinary = FoundationV4Result.Failure("21", tool, "vm-read", true, false, null, error);
-        Assert.NotEqual("unknown", (string?)ordinary.StructuredContent!["meta"]!["outcome"]);
+        Assert.NotEqual("unknown", (string?)ordinary.Structured()!["meta"]!["outcome"]);
 
         var reconciled = FoundationV4Result.ReconcileWorker(ordinary,
             new JsonObject { ["exceptionType"] = "EngineeringTargetInvocationException", ["nativeMessage"] = "Native option unavailable" });
-        Assert.Equal("read-failed", (string?)reconciled.StructuredContent["meta"]?["outcome"]);
-        Assert.True(JsonNode.DeepEquals(reconciled.StructuredContent, JsonNode.Parse(
+        Assert.Equal("read-failed", (string?)reconciled.Structured()!["meta"]?["outcome"]);
+        Assert.True(JsonNode.DeepEquals(reconciled.Structured(), JsonNode.Parse(
             ((global::ModelContextProtocol.Protocol.TextContentBlock)Assert.Single(reconciled.Content)).Text)));
     }
 
@@ -178,9 +179,9 @@ public sealed class VmDefectRegressionTests
         error.Data["foundationSessionPoisoned"] = true;
         error.Data["workerOutcomeUnknown"] = true;
         var result = FoundationV4Result.Failure("21", "SearchInstalledGsdDevices", "vm-timeout", true, false, null, error);
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.NotEqual("unknown", (string?)result.StructuredContent!["meta"]!["outcome"]);
-        Assert.Null(result.StructuredContent["data"]?["recovery"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
+        Assert.Null(result.Structured()!["data"]?["recovery"]);
         Assert.Equal(TimeSpan.FromSeconds(120), WorkerTimeoutPolicy.Defaults["default"]);
 
     }

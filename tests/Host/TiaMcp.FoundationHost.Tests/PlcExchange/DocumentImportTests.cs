@@ -5,6 +5,7 @@ using TiaMcp.WorkerChannel;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using TiaMcp.McpSdk;
 internal static class DocumentImportTests
 {
     private static readonly string FixtureRoot=Path.Combine(Path.GetTempPath(),"tia-document-import-tests");
@@ -135,7 +136,7 @@ foreach(var kind in new[]{"null","exception","partial","failure","zero","extra",
       ? FoundationV4Result.Failure("21",importDefinition.Name,"absent-import",true,true,wire,
           WorkerOperationException.FromChannelFailure(failure))
       : FoundationV4Result.Worker("21",importDefinition,"absent-import",attemptedRequest,wire,wire);
-  Check((string?)mapped.StructuredContent?["meta"]?["outcome"]==(outcomeUnknown?"unknown":"failed")
+  Check((string?)mapped.Structured()?["meta"]?["outcome"]==(outcomeUnknown?"unknown":"failed")
       ,"Absent import maps using native evidence "+kind);
   if(outcomeUnknown)
   {

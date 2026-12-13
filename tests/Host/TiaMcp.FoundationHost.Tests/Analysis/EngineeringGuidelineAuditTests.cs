@@ -6,6 +6,7 @@ using TiaMcp.Tests.Shared;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class EngineeringGuidelineAuditTests : IDisposable
@@ -170,16 +171,16 @@ public sealed class EngineeringGuidelineAuditTests : IDisposable
         var tool = new Host.QualityAuditTools();
         foreach (string value in new[] { "safety-f", "foo" })
         {
-            var refusal = tool.AuditEngineeringExportsV4(root, guidelineProfile: value).StructuredContent!;
+            var refusal = tool.AuditEngineeringExportsV4(root, guidelineProfile: value).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)refusal["error"]?["code"]);
             Assert.Equal("/guidelineProfile", (string?)refusal["error"]?["details"]?["parameter"]);
             Assert.Equal("not-started", (string?)refusal["meta"]?["execution"]);
         }
         const string summary = "Audit executed. Inspect qualityPassed, dataComplete, findings and notEvaluated rules.";
-        var plain = tool.AuditEngineeringExportsV4(root, guidelineProfile: "").StructuredContent!;
+        var plain = tool.AuditEngineeringExportsV4(root, guidelineProfile: "").Structured()!;
         Assert.Equal(summary, (string?)plain["data"]!["summary"]);
         Assert.Null(plain["data"]!["guideline"]);
-        var profiled = tool.AuditEngineeringExportsV4(root, guidelineProfile: Profile).StructuredContent!;
+        var profiled = tool.AuditEngineeringExportsV4(root, guidelineProfile: Profile).Structured()!;
         Assert.True((bool)profiled["ok"]!);
         Assert.Equal(summary + " Read data.guideline for guideline hints; they do not affect qualityPassed.", (string?)profiled["data"]!["summary"]);
         Assert.NotNull(profiled["data"]!["guideline"]);

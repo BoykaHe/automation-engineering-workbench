@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using TiaMcp.Adapters.Contracts;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.Offline.Tests
 {
@@ -269,7 +270,7 @@ namespace TiaMcp.Offline.Tests
             Assert.Equal("importPath", error.ParamName);
             Assert.True(error.IsArgument);
             var refusal = McpServer.TargetFailure("ImportHmiTagTable", error, issued: false);
-            Assert.Equal("INVALID_ARGUMENT", (string?)refusal.StructuredContent?["error"]?["code"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)refusal.Structured()?["error"]?["code"]);
             Assert.Contains("control characters", error.Message);
         }
 

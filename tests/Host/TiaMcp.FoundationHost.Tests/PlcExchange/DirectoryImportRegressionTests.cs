@@ -8,6 +8,7 @@ using Engine = TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Organisation = TiaMcp.ToolPipeline.Siemens.Services.PlcOrganisationPortService;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class DirectoryImportRegressionTests
@@ -32,7 +33,7 @@ public sealed class DirectoryImportRegressionTests
                     Failure = new { Code = "ImportFailed", Message = "Tag table refused.", Evidence = new { verifiedAbsent = true } } });
             }, () => true, () => "Fixture.ap15_1");
             var reply = Host.PlcToolContract.Run("ImportPlcTagTablesFromDirectory", true, true,
-                () => service.ImportPlcTagTablesFromDirectory("PLC", "", dir.FullName)).StructuredContent!;
+                () => service.ImportPlcTagTablesFromDirectory("PLC", "", dir.FullName)).Structured()!;
             Assert.Equal(prior + 1, calls);
             Assert.Equal(outcome, (string?)reply["meta"]?["outcome"]);
             Assert.Equal(prior, reply["data"]!["imported"]!.AsArray().Count);
@@ -56,7 +57,7 @@ public sealed class DirectoryImportRegressionTests
         var service = new Organisation((_, _) => JsonSerializer.SerializeToNode(new { Batch = batch, MayHaveChanged = names.Count > 0,
             OutcomeUnknown = unconfirmed }), () => true, () => "Fixture.ap16");
         var tools = new Host.PlcTechnologyTools(service);
-        var body = Host.EngineeringToolContract.Run(tool, true, () => tools.ImportTechnologyObjectsFromDirectory("PLC", "", "inputs")).StructuredContent!;
+        var body = Host.EngineeringToolContract.Run(tool, true, () => tools.ImportTechnologyObjectsFromDirectory("PLC", "", "inputs")).Structured()!;
         Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
         Assert.Equal(reason, (string?)body["data"]?["failed"]?[0]?["error"]);
         Assert.Equal(names.Count, body["data"]!["imported"]!.AsArray().Count);
@@ -88,7 +89,7 @@ public sealed class DirectoryImportRegressionTests
                     Failure = new { Code = "ImportFailed", Message = "No confirmed import." } });
             }, () => true, () => "Fixture.ap15_1");
             var body = Host.PlcToolContract.Run(tool, true, true,
-                () => service.ImportPlcTagTablesFromDirectory("PLC", "", root)).StructuredContent!;
+                () => service.ImportPlcTagTablesFromDirectory("PLC", "", root)).Structured()!;
             Assert.Equal(completed + 1, calls);
             Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
             Assert.Equal(Path.Combine(root, $"{completed}.xml"), (string?)body["data"]?["failed"]?[0]?["path"]);
@@ -247,13 +248,13 @@ public sealed class DirectoryImportRegressionTests
         File.WriteAllText(Path.Combine(fixture.Root, "tagtable__默认变量表.xml"),
             "<Document><Engineering version='V15.1'/><Hmi.Tag.TagTable ID='0'><AttributeList><Name>默认变量表</Name></AttributeList></Hmi.Tag.TagTable></Document>");
         var args = new JsonObject { ["softwarePath"] = "HMI_RT_1", ["folderPath"] = "", ["dir"] = fixture.Root };
-        var preview = (await fixture.Call(tool, args)).StructuredContent!;
+        var preview = (await fixture.Call(tool, args)).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         args["dryRun"] = false;
         Assert.True((bool?)preview["data"]?["targetBound"], preview.ToJsonString());
         args["expectedPlanHash"] = preview["data"]!["planHash"]!.DeepClone();
         args["expectedProjectFile"] = Worker.Project;
-        var body = (await fixture.Call(tool, args)).StructuredContent!;
+        var body = (await fixture.Call(tool, args)).Structured()!;
         Assert.Equal(1, applies);
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -283,7 +284,7 @@ public sealed class DirectoryImportRegressionTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("15.1", worker: worker, replacementTool: gated);
         using var session = fixture.EnterSession();
         var result = (await fixture.Call(tool, new { devicePath = new[] { "MCP_RC_PLC" }, action = "setAccessLevel",
-            accessLevel = "ReadAccess", dryRun = false, confirmChange = true })).StructuredContent!;
+            accessLevel = "ReadAccess", dryRun = false, confirmChange = true })).Structured()!;
         Assert.Equal(1, previews);
         Assert.Equal(1, approvals);
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)result["error"]?["code"]);

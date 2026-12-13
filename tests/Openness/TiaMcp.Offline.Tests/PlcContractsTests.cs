@@ -8,6 +8,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Domain;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.Offline.Tests
 {
@@ -16,10 +17,10 @@ namespace TiaMcp.Offline.Tests
         private static JsonObject Body(CallToolResult result)
         {
             var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
-            Assert.Equal(result.StructuredContent!.ToJsonString(), JsonNode.Parse(text)!.ToJsonString());
+            Assert.Equal(result.Structured()!.ToJsonString(), JsonNode.Parse(text)!.ToJsonString());
             var envelope = V4Json.Deserialize<Envelope>(text);
             Assert.Equal(!envelope.Ok, result.IsError);
-            return result.StructuredContent!.AsObject();
+            return result.Structured()!.AsObject();
         }
 
         [Theory]

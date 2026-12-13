@@ -16,6 +16,8 @@ using TiaMcp.Core.Protocol.Settings;
 using TiaMcp.Shared;
 using TiaMcp.ToolPipeline;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.Offline.Tests
 {
@@ -83,7 +85,8 @@ namespace TiaMcp.Offline.Tests
                             ["code"] = "NATIVE_WARNING", ["message"] = "Native diagnostics include warnings; see data.warnings.", ["details"] = new JsonObject()
                         });
                     return new CallToolResult {
-                        IsError = baseResult.IsError, StructuredContent = body, Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
+                        IsError = baseResult.IsError, StructuredContent = StructuredContentBoundary.ToElement(body), Content = new[] {
+                            new TextContentBlock { Text = body.ToJsonString() } } };
                 }
                 BehaviorParityCases.ExportAdmission(scenario);
                 if (scenario.StartsWith("blocked-export", StringComparison.Ordinal))
@@ -141,7 +144,7 @@ namespace TiaMcp.Offline.Tests
                         .Result(BehaviorParityCases.BatchData(scenario), McpServer.ReleaseKey, "ImportPlcBlocksFromDirectory", "fixture", dryRun);
                     var wire = TiaMcp.Core.Protocol.V4.McpResult.From(envelope);
                     return new CallToolResult {
-                        IsError = wire.IsError, StructuredContent = JsonNode.Parse(wire.StructuredContent.GetRawText()), Content = new[] {
+                        IsError = wire.IsError, StructuredContent = wire.StructuredContent, Content = new[] {
                             new TextContentBlock { Text = wire.Content[0].Text } }
                     };
                 }
@@ -164,7 +167,7 @@ namespace TiaMcp.Offline.Tests
                 var result=TiaMcp.Core.Protocol.V4.McpResult
                     .From(TiaMcp.Logic.V4.PlcBatchImportResultMapping.Result(data,McpServer.ReleaseKey,tool,"fixture",false));
                 return new CallToolResult {
-                    IsError=result.IsError,StructuredContent=JsonNode.Parse(result.StructuredContent.GetRawText()),Content=new[]{
+                    IsError=result.IsError,StructuredContent=result.StructuredContent,Content=new[]{
                         new TextContentBlock { Text=result.Content[0].Text }}
                 };
             }

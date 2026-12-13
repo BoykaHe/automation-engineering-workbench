@@ -11,6 +11,7 @@ using Xunit;
 using Foundation = TiaMcp.FoundationHost;
 using Engine = TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using TiaMcp.McpSdk;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
 public sealed class NoLockRunningTests
@@ -59,8 +60,8 @@ public sealed class NoLockRunningTests
         Assert.Null(acknowledgement["requests"]);
         Assert.Equal(expected, scope.Worker.Unsettled.Snapshot().Select(call => call.RequestId));
         var state = await scope.Call(session, "GetSessionState", new());
-        Assert.True((bool?)state.StructuredContent?["ok"]);
-        var remaining = state.StructuredContent!["data"]!["sessionState"]!["unsettled"]!.AsArray();
+        Assert.True((bool?)state.Structured()?["ok"]);
+        var remaining = state.Structured()!["data"]!["sessionState"]!["unsettled"]!.AsArray();
         Assert.Equal(expected, remaining.Select(call => (string?)call!["requestId"]));
         Assert.Equal(initial.Select(call => ((string?)call!["tool"],
                 DateTimeOffset.Parse((string)call["utc"]!, CultureInfo.InvariantCulture), (bool?)call["fromPreviousOwner"])),
@@ -99,16 +100,16 @@ public sealed class NoLockRunningTests
         int pid = scope.Pid;
         var result = await scope.Call(session, "SaveProject", scope.WriteArguments);
         Assert.Equal("in-progress", Outcome(result));
-        var running = result.StructuredContent!["data"]!["running"]!;
+        var running = result.Structured()!["data"]!["running"]!;
         Assert.Equal("TIA reported an unanswered dialog.", (string?)running["message"]);
         Assert.Equal("Export dialog", (string?)running["dialog"]?["caption"]);
-        Assert.Contains("reported at 2026-11-13T00:00:00Z, and it may still be open", (string?)result.StructuredContent["error"]?["message"]);
-        Assert.DoesNotContain("dialog-secret-7f3", result.StructuredContent.ToJsonString());
+        Assert.Contains("reported at 2026-11-13T00:00:00Z, and it may still be open", (string?)result.Structured()!["error"]?["message"]);
+        Assert.DoesNotContain("dialog-secret-7f3", result.Structured()!.ToJsonString());
         Assert.False(scope.Worker.Faulted);
         Assert.False(scope.Child.HasExited);
         Assert.Equal(pid, scope.Pid);
-        string id = (string)result.StructuredContent["data"]!["activeRequestId"]!;
-        Assert.Equal("Export dialog", (string?)scope.Read(id).StructuredContent?["data"]?["running"]?["dialog"]?["caption"]);
+        string id = (string)result.Structured()!["data"]!["activeRequestId"]!;
+        Assert.Equal("Export dialog", (string?)scope.Read(id).Structured()?["data"]?["running"]?["dialog"]?["caption"]);
         scope.Release();
         await scope.WaitCompleted(session);
         Assert.Equal("succeeded", Outcome(scope.Read(id)));
@@ -138,8 +139,8 @@ public sealed class NoLockRunningTests
         Assert.Contains("may still be open", busy.Message);
         Assert.DoesNotContain("dialog-secret-7f3", busy.Message);
         Assert.Equal("Export dialog", (string?)session.Snapshot()["running"]?["dialog"]?["caption"]);
-        string id = (string)first.StructuredContent!["data"]!["activeRequestId"]!;
-        Assert.Equal("Export dialog", (string?)scope.Read(id).StructuredContent?["data"]?["running"]?["dialog"]?["caption"]);
+        string id = (string)first.Structured()!["data"]!["activeRequestId"]!;
+        Assert.Equal("Export dialog", (string?)scope.Read(id).Structured()?["data"]?["running"]?["dialog"]?["caption"]);
         scope.Release();
         await scope.WaitCompleted(session);
         Assert.Equal("succeeded", Outcome(scope.Read(id)));
@@ -160,7 +161,7 @@ public sealed class NoLockRunningTests
         var tool = scope.Tool("SaveProject");
         using var session = scope.Session(tool);
         var first = await scope.Call(session, "SaveProject", scope.WriteArguments);
-        Assert.True((bool?)first.StructuredContent?["data"]?["running"]?["window"]?["mainWindowDisabled"]);
+        Assert.True((bool?)first.Structured()?["data"]?["running"]?["window"]?["mainWindowDisabled"]);
         probes = 0;
         Assert.True(scope.Worker.CallRunning);
         Assert.Equal(0, probes);
@@ -186,10 +187,10 @@ public sealed class NoLockRunningTests
         Dialog(scope, "unanswered");
         var first = await scope.Call(session, "DisconnectPortal", new());
         Assert.Equal("in-progress", Outcome(first));
-        Assert.Equal("TIA reported an unanswered dialog.", (string?)first.StructuredContent?["data"]?["running"]?["message"]);
+        Assert.Equal("TIA reported an unanswered dialog.", (string?)first.Structured()?["data"]?["running"]?["message"]);
         Assert.False(scope.Child.HasExited);
         Assert.False(scope.Worker.Faulted);
-        string id = (string)first.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)first.Structured()!["data"]!["activeRequestId"]!;
         scope.Release();
         await scope.WaitCompleted(session);
         Assert.Equal("succeeded", Outcome(scope.Read(id)));
@@ -234,13 +235,13 @@ public sealed class NoLockRunningTests
         int pid = scope.Pid;
         var result = await scope.Call(session, tool.ProtocolTool.Name, scope.WriteArguments);
         Assert.Equal("in-progress", Outcome(result));
-        Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.False((bool?)result.StructuredContent?["ok"]);
+        Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.Structured()?["error"]?["code"]);
+        Assert.False((bool?)result.Structured()?["ok"]);
         Assert.False(scope.Worker.Faulted);
         Assert.Equal(pid, scope.Pid);
         Assert.False(scope.Child.HasExited);
         Assert.Equal("Busy", (string?)scope.Worker.SupervisorSnapshot(new JsonObject())["state"]);
-        string id = (string)result.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)result.Structured()!["data"]!["activeRequestId"]!;
         var busy = await Assert.ThrowsAsync<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(() =>
             scope.Worker.Call("ReadBlocks", new(), CancellationToken.None));
         Assert.Equal("worker-call-running", busy.Condition);
@@ -252,7 +253,7 @@ public sealed class NoLockRunningTests
         await scope.WaitCompleted(session);
         var final = scope.Read(id);
         Assert.Equal("succeeded", Outcome(final));
-        Assert.Equal(id, (string?)final.StructuredContent?["meta"]?["requestId"]);
+        Assert.Equal(id, (string?)final.Structured()?["meta"]?["requestId"]);
         Assert.Null(scope.Worker.Running);
         Assert.NotEqual("Busy", (string?)scope.Worker.SupervisorSnapshot(new JsonObject())["state"]);
         await scope.Worker.Call("ReadState", new(), CancellationToken.None);
@@ -266,15 +267,15 @@ public sealed class NoLockRunningTests
         var tool = scope.Tool("SaveProject");
         using var session = scope.Session(tool);
         var first = await scope.Call(session, "SaveProject", scope.WriteArguments);
-        string id = (string)first.StructuredContent!["meta"]!["requestId"]!;
+        string id = (string)first.Structured()!["meta"]!["requestId"]!;
         var same = await scope.Call(session, "SaveProject", scope.WriteArguments);
-        Assert.Equal("same-call-unsettled", (string?)same.StructuredContent?["error"]?["details"]?["condition"]);
-        Assert.Equal("not-started", (string?)same.StructuredContent?["meta"]?["execution"]);
-        Assert.Equal(id, (string?)same.StructuredContent?["error"]?["details"]?["target"]);
+        Assert.Equal("same-call-unsettled", (string?)same.Structured()?["error"]?["details"]?["condition"]);
+        Assert.Equal("not-started", (string?)same.Structured()?["meta"]?["execution"]);
+        Assert.Equal(id, (string?)same.Structured()?["error"]?["details"]?["target"]);
         scope.Release();
         await scope.WaitCompleted(session);
         var unread = await scope.Call(session, "SaveProject", scope.WriteArguments);
-        Assert.Equal("same-call-unsettled", (string?)unread.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("same-call-unsettled", (string?)unread.Structured()?["error"]?["details"]?["condition"]);
         Assert.Equal("succeeded", Outcome(scope.Read(id)));
         Assert.Equal("succeeded", Outcome(await scope.Call(session, "SaveProject", scope.WriteArguments)));
     }
@@ -289,14 +290,14 @@ public sealed class NoLockRunningTests
         Assert.Equal("completed-0", scope.Worker.LateResults.FindUnread("digest-0"));
         var evicted = scope.Read("completed-0");
         Assert.Equal("unknown", Outcome(evicted));
-        Assert.True((bool?)evicted.StructuredContent?["data"]?["fullResultEvicted"]);
+        Assert.True((bool?)evicted.Structured()?["data"]?["fullResultEvicted"]);
         Assert.Null(scope.Worker.LateResults.FindUnread("digest-0"));
         Assert.Equal(16, scope.Worker.LateResults.Snapshot().Count);
         scope.Worker.Unsettled.Record("unretained", "SaveProject", "unretained-digest", DateTimeOffset.UtcNow);
         var unretained = scope.Read("unretained");
         Assert.Equal("unknown", Outcome(unretained));
-        Assert.True((bool?)unretained.StructuredContent?["data"]?["fullResultEvicted"]);
-        Assert.NotNull(V4Json.Deserialize<Envelope>(unretained.StructuredContent!.ToJsonString()));
+        Assert.True((bool?)unretained.Structured()?["data"]?["fullResultEvicted"]);
+        Assert.NotNull(V4Json.Deserialize<Envelope>(unretained.Structured()!.ToJsonString()));
         Assert.Null(scope.Worker.Unsettled.FindWrite("unretained-digest"));
     }
 
@@ -309,20 +310,20 @@ public sealed class NoLockRunningTests
         using var session = scope.Session(tool);
         var first = await scope.Call(session, "SaveProject", scope.WriteArguments);
         Assert.Equal("unknown", Outcome(first));
-        string id = (string)first.StructuredContent!["meta"]!["requestId"]!;
+        string id = (string)first.Structured()!["meta"]!["requestId"]!;
         var same = await scope.Call(session, "SaveProject", scope.WriteArguments);
-        Assert.Equal("same-call-unsettled", (string?)same.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("same-call-unsettled", (string?)same.Structured()?["error"]?["details"]?["condition"]);
         Assert.Equal("unknown", Outcome(scope.Read(id)));
         Assert.Single(scope.Worker.Unsettled.Snapshot());
         Assert.Equal("unknown", Outcome(await scope.Call(session, "SaveProject", scope.WriteArguments)));
         var preview = (JsonObject)scope.WriteArguments.DeepClone();
         preview["dryRun"] = true;
         Assert.NotEqual("same-call-unsettled", (string?)(await scope.Call(session, "SaveProject", preview))
-            .StructuredContent?["error"]?["details"]?["condition"]);
+            .Structured()?["error"]?["details"]?["condition"]);
         var different = (JsonObject)scope.WriteArguments.DeepClone();
         different["expectedProjectFile"] = "C:/other.ap" + release;
         Assert.NotEqual("same-call-unsettled", (string?)(await scope.Call(session, "SaveProject", different))
-            .StructuredContent?["error"]?["details"]?["condition"]);
+            .Structured()?["error"]?["details"]?["condition"]);
     }
 
     [Fact]
@@ -333,7 +334,7 @@ public sealed class NoLockRunningTests
         using var session = scope.Session(tool);
         var response = await scope.Call(session, "DisconnectPortal", new());
         Assert.Equal("in-progress", Outcome(response));
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
         Assert.StartsWith(Path.GetFullPath(TestPaths.RepositoryRoot(AppContext.BaseDirectory)) + Path.DirectorySeparatorChar,
             Path.GetFullPath(scope.Child.MainModule!.FileName), StringComparison.OrdinalIgnoreCase);
         scope.Child.Kill();
@@ -341,8 +342,8 @@ public sealed class NoLockRunningTests
         await scope.WaitCompleted(session);
         var final = scope.Read(id);
         Assert.Equal("unknown", Outcome(final));
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)final.StructuredContent?["error"]?["code"]);
-        Assert.Equal("unknown", (string?)final.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)final.Structured()?["error"]?["code"]);
+        Assert.Equal("unknown", (string?)final.Structured()?["meta"]?["execution"]);
     }
 
     [Fact]
@@ -388,7 +389,7 @@ public sealed class NoLockRunningTests
         var tool = scope.Tool("SaveProject");
         using var session = scope.Session(tool);
         var response = await scope.Call(session, "SaveProject", scope.WriteArguments);
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
         Task<TiaMcp.Adapters.Contracts.AdapterPreconditionException> BusyDisconnect() =>
             Assert.ThrowsAsync<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(() => scope.Worker.Call("Disconnect", new(), CancellationToken.None));
         var running = await BusyDisconnect();
@@ -435,7 +436,7 @@ public sealed class NoLockRunningTests
         using var session = scope.Session(tool);
         var response = await scope.Call(session, tool.ProtocolTool.Name, read ? new JsonObject() : scope.WriteArguments);
         Assert.Equal("in-progress", Outcome(response));
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
         Assert.True(scope.Worker.CallRunning);
         File.WriteAllText(Path.Combine(scope.DirectoryPath, "after-gate-fault"), fault);
         scope.Release();
@@ -474,7 +475,7 @@ public sealed class NoLockRunningTests
         int pid = scope.Pid;
         var response = await scope.Call(session, "SaveProject", scope.WriteArguments);
         Assert.Equal("in-progress", Outcome(response));
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
         await scope.WaitProgressDropped();
         Assert.False(scope.Channel.Poisoned);
         Assert.True(scope.Worker.CallRunning);
@@ -555,8 +556,8 @@ public sealed class NoLockRunningTests
             Engine.WriteDigest.Create("ExportPlcBlock", args, target.BoundProjectFile), DateTimeOffset.UtcNow);
         args["exportPath"] = path;
         var result = await scope.Call(session, "ExportPlcBlock", args);
-        Assert.Equal("same-call-unsettled", (string?)result.StructuredContent?["error"]?["details"]?["condition"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("same-call-unsettled", (string?)result.Structured()?["error"]?["details"]?["condition"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     private sealed class DisposalReceipt : IDisposable
@@ -617,7 +618,7 @@ public sealed class NoLockRunningTests
         Assert.False(scope.Child.HasExited);
         scope.Release();
         await scope.WaitCompleted(session);
-        Assert.Equal("succeeded", Outcome(scope.Read((string)result.StructuredContent!["meta"]!["requestId"]!)));
+        Assert.Equal("succeeded", Outcome(scope.Read((string)result.Structured()!["meta"]!["requestId"]!)));
     }
 
     [Fact]
@@ -650,7 +651,7 @@ public sealed class NoLockRunningTests
         scope.Release();
         await scope.WaitCompleted(session);
         Assert.Equal(2, tool.CompletedSteps);
-        Assert.Equal("succeeded", Outcome(scope.Read((string)first.StructuredContent!["data"]!["activeRequestId"]!)));
+        Assert.Equal("succeeded", Outcome(scope.Read((string)first.Structured()!["data"]!["activeRequestId"]!)));
     }
 
     [Fact]
@@ -663,9 +664,9 @@ public sealed class NoLockRunningTests
         Assert.Equal("in-progress", Outcome(first));
         scope.Release();
         await scope.WaitCompleted(session);
-        var final = scope.Read((string)first.StructuredContent!["data"]!["activeRequestId"]!);
+        var final = scope.Read((string)first.Structured()!["data"]!["activeRequestId"]!);
         Assert.Equal("unknown", Outcome(final));
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)final.StructuredContent?["error"]?["code"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)final.Structured()?["error"]?["code"]);
         Assert.Single(scope.Worker.Unsettled.Snapshot());
         Assert.Equal(1, tool.CompletedSteps);
     }
@@ -678,9 +679,9 @@ public sealed class NoLockRunningTests
         using var session = scope.Session(tool);
         var first = await scope.Call(session, "SaveProject", scope.WriteArguments);
         Assert.Equal("in-progress", Outcome(first));
-        Assert.Equal("active-request", (string?)first.StructuredContent?["data"]?["activeRequestId"]);
+        Assert.Equal("active-request", (string?)first.Structured()?["data"]?["activeRequestId"]);
         Assert.Equal("succeeded", Outcome(scope.Read("active-request")));
-        Assert.Equal("final-request", (string?)scope.Read("final-request").StructuredContent?["meta"]?["requestId"]);
+        Assert.Equal("final-request", (string?)scope.Read("final-request").Structured()?["meta"]?["requestId"]);
     }
 
     [Fact]
@@ -694,7 +695,7 @@ public sealed class NoLockRunningTests
         scope.Release();
         await scope.WaitCompleted(session);
         Assert.Equal(123, (int?)scope.Worker.OperatorSnapshot()["binding"]?["processId"]);
-        Assert.Equal("succeeded", Outcome(scope.Read((string)first.StructuredContent!["data"]!["activeRequestId"]!)));
+        Assert.Equal("succeeded", Outcome(scope.Read((string)first.Structured()!["data"]!["activeRequestId"]!)));
     }
 
     [Fact]
@@ -737,7 +738,7 @@ public sealed class NoLockRunningTests
             var approved = await completion.WaitAsync(TestDeadlines.Hang);
             Assert.Equal("result", approved.Kind);
             Assert.Equal("succeeded", approved.Outcome);
-            Assert.Equal((string?)first.StructuredContent?["meta"]?["requestId"], approved.RequestId);
+            Assert.Equal((string?)first.Structured()?["meta"]?["requestId"], approved.RequestId);
         }
         catch (Exception error) { throw new InvalidOperationException(traceText.ToString(), error); }
         finally { Trace.Listeners.Remove(trace); }
@@ -750,14 +751,15 @@ public sealed class NoLockRunningTests
         var catalog = new Engine.FoundationCatalog(release, Array.Empty<McpServerTool>());
         Assert.Equal("host", catalog.All["GetCallResult"].Execution);
         Assert.Contains(catalog.Lite, tool => tool.Name == "GetCallResult");
-        Assert.Equal("NOT_FOUND", (string?)scope.Read("missing-call").StructuredContent?["error"]?["code"]);
+        Assert.Equal("NOT_FOUND", (string?)scope.Read("missing-call").Structured()?["error"]?["code"]);
     }
 
-    internal static string? Outcome(CallToolResult result) => (string?)result.StructuredContent?["meta"]?["outcome"];
+    internal static string? Outcome(CallToolResult result) => (string?)result.Structured()?["meta"]?["outcome"];
 
     private sealed class DialogDisconnect(Scope scope, string release) : McpServerTool
     {
         private readonly Foundation.Definition definition = Foundation.FoundationTools.Definitions.Single(tool => tool.Name == "DisconnectPortal");
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => scope.Tool("DisconnectPortal").ProtocolTool;
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -773,6 +775,7 @@ public sealed class NoLockRunningTests
 
     private sealed class DisconnectAfterBudget(Scope scope) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => scope.Tool("DisconnectPortal").ProtocolTool;
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -797,6 +800,7 @@ public sealed class NoLockRunningTests
 
     private sealed class ImmediatelyCompleted(McpServerTool metadata) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => metadata.Metadata;
         public override Tool ProtocolTool => metadata.ProtocolTool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -807,7 +811,7 @@ public sealed class NoLockRunningTests
                 new Meta(DateTimeOffset.UtcNow, "19", "SaveProject", "final-request", TiaMcp.Core.Protocol.V4.Outcome.Succeeded,
                     Execution.Completed, BehaviorPolicy.NotApplicable, Completeness.Complete, null, Array.Empty<Warning>()));
             var body = JsonNode.Parse(V4Json.Serialize(envelope));
-            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = body,
+            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body!.ToJsonString() } } });
         }
     }
@@ -815,6 +819,7 @@ public sealed class NoLockRunningTests
     private sealed class FollowingStep(McpServerTool inner, Foundation.WorkerClient worker, bool fail = false) : McpServerTool
     {
         internal int CompletedSteps;
+        public override IReadOnlyList<object> Metadata => inner.Metadata;
         public override Tool ProtocolTool => inner.ProtocolTool;
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -915,9 +920,9 @@ public sealed class NoLockRunningTests
             bool ai = false, CancellationToken token = default)
         {
             using var context = pipeline.EnterSession();
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new CallToolRequestParams { Name = name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams { Name = name,
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
             var tools = ai ? session.Tools : session.OperatorTools;
             return await tools.Single(tool => tool.ProtocolTool.Name == name).InvokeAsync(request, token).AsTask().WaitAsync(TestDeadlines.Hang);
         }

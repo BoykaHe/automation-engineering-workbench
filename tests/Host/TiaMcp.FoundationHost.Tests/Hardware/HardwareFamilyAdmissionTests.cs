@@ -6,6 +6,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class HardwareFamilyAdmissionTests
 {
@@ -48,7 +49,7 @@ public sealed class HardwareFamilyAdmissionTests
         }, () => true, () => "fixture.ap21");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareDevicesTools(service);
         var result = limit == 50 ? tools.SearchInstalledGsdDevicesV4("FIXTURE") : tools.SearchInstalledGsdDevicesV4("FIXTURE", limit);
-        var data = result.StructuredContent!["data"]!;
+        var data = result.Structured()!["data"]!;
         Assert.Equal(Math.Min(total, limit), data["items"]!.AsArray().Count);
         Assert.Equal(total, (int?)data["evidence"]?["total"]);
         Assert.Equal(total > limit, (bool?)data["evidence"]?["truncated"]);
@@ -93,11 +94,11 @@ public sealed class HardwareFamilyAdmissionTests
         }, () => true, () => "C:/Fixture/Fixture.ap21");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareDevicesTools(service);
         var preview = limit == 50 ? tools.CreateGsdDeviceV4(exact, "ENC_1") : tools.CreateGsdDeviceV4(exact, "ENC_1", limit: limit);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
-        string project = (string)preview.StructuredContent["data"]!["targetIdentity"]!["identity"]!["projectPath"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
+        string project = (string)preview.Structured()!["data"]!["targetIdentity"]!["identity"]!["projectPath"]!;
         var result = limit == 50 ? tools.CreateGsdDeviceV4(exact, "ENC_1", dryRun: false, expectedPlanHash: hash, expectedProjectFile: project)
             : tools.CreateGsdDeviceV4(exact, "ENC_1", dryRun: false, expectedPlanHash: hash, expectedProjectFile: project, limit: limit);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool)body["ok"]!, body.ToJsonString());
         Assert.Equal(1, calls);
         Assert.Equal(Math.Min(total, limit), body["data"]!["candidates"]!.AsArray().Count);
@@ -121,7 +122,7 @@ public sealed class HardwareFamilyAdmissionTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21", worker: worker);
         using var session = fixture.EnterSession();
         var result = await fixture.Call("CreateGsdDevice", new { keyword = "GSD:FIXTURE.XML/DAP/1", deviceName = "ENC_1", limit = 65 });
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool)body["ok"]!, body.ToJsonString());
         Assert.NotNull(body["data"]?["planHash"]);
         Assert.Equal(65, (int?)body["data"]?["plannedChanges"]?["limit"]);
@@ -141,8 +142,8 @@ public sealed class HardwareFamilyAdmissionTests
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareDevicesTools(service);
         foreach (var result in new[] { tools.SearchInstalledGsdDevicesV4("FIXTURE", limit), tools.CreateGsdDeviceV4("FIXTURE", "ENC_1", limit: limit) })
         {
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]?["code"]);
-            Assert.Equal("/limit", (string?)result.StructuredContent["error"]?["details"]?["parameter"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]?["code"]);
+            Assert.Equal("/limit", (string?)result.Structured()!["error"]?["details"]?["parameter"]);
         }
     }
 
@@ -203,7 +204,7 @@ public sealed class HardwareFamilyAdmissionTests
             "Result: NOT CONNECTED: exclusive access refused; nothing changed. Fixture refusal\nRollback evidence: " +
             "{\"operationSuccess\":false,\"failureCode\":\"PRECONDITION_FAILED\",\"mayHaveChanged\":false}"), () => true, () => "fixture");
         var result = ApplyConnection(new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools(service), "PLC", "HMI",
-            release: release).StructuredContent!;
+            release: release).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)result["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -220,8 +221,8 @@ public sealed class HardwareFamilyAdmissionTests
             (_, _) => throw new InvalidOperationException("No native dispatch is expected."), () => false, () => "");
         var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools(service);
         var result = ApplyConnection(tool, "Fixture/CPU", "Fixture/HMI", release: release);
-        Assert.Equal("PROJECT_NOT_BOUND", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("PROJECT_NOT_BOUND", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     // Device creation refusals (no exact type, name collision, TIA refusal with an unchanged inventory) are typed preconditions
@@ -272,10 +273,10 @@ public sealed class HardwareFamilyAdmissionTests
             throw DeviceCreationRules.TiaRefusal("OrderNumber:6ES7 513-1AM03-0AB0/V9.9", "PLC_2", "Invalid TypeIdentifier", candidates, "orderNumber/version", new InvalidOperationException("native"));
         }, () => true, () => "C:/Fixture/Fixture.ap21");
         var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareDevicesTools(service);
-        var preview = tool.CreateDeviceV4("6ES7 513-1AM03-0AB0", "V9.9", "PLC_2").StructuredContent!;
+        var preview = tool.CreateDeviceV4("6ES7 513-1AM03-0AB0", "V9.9", "PLC_2").Structured()!;
         var result = tool.CreateDeviceV4("6ES7 513-1AM03-0AB0", "V9.9", "PLC_2", dryRun: false, confirm: true,
             expectedPlanHash: (string)preview["data"]!["planHash"]!,
-            expectedProjectFile: (string)preview["data"]!["targetIdentity"]!["identity"]!["projectPath"]!).StructuredContent!;
+            expectedProjectFile: (string)preview["data"]!["targetIdentity"]!["identity"]!["projectPath"]!).Structured()!;
         Assert.Equal(1, calls);
         Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)result["meta"]?["outcome"]);
@@ -361,11 +362,12 @@ public sealed class HardwareFamilyAdmissionTests
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == toolName);
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = toolName, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = toolName, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
         var result = await tool.InvokeAsync(request);
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -410,7 +412,7 @@ public sealed class HardwareFamilyAdmissionTests
         {
             var service = new TiaMcp.ToolPipeline.Siemens.Services.HardwareNetworkPortService((_, _) => JsonValue.Create(report), () => true, () =>
                 "fixture");
-            var body = ApplyConnection(new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools(service), "PLC", "HMI").StructuredContent!;
+            var body = ApplyConnection(new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools(service), "PLC", "HMI").Structured()!;
             Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
             Assert.Equal(code, (string?)body["error"]?["code"]);
             Assert.Equal(outcome == "unknown", (string?)body["meta"]?["outcome"] == "unknown");
@@ -429,7 +431,7 @@ public sealed class HardwareFamilyAdmissionTests
             var service = new TiaMcp.ToolPipeline.Siemens.Services.HardwareNetworkPortService((_, _) => { calls++;
                 return JsonValue.Create("Result: ConnectToSubnet: OK"); }, () => true, () => "fixture");
             var body = ApplyConnection(new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools(service), "PLC", "HMI", subnet)
-                .StructuredContent!;
+                .Structured()!;
             Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
             Assert.Equal(0, calls);
@@ -441,7 +443,7 @@ public sealed class HardwareFamilyAdmissionTests
         using var selected = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract.UseRelease(release);
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline(release, worker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
-        var preview = tools.ConnectDeviceNodesToProfinetSubnet(first, second, subnet).StructuredContent!;
+        var preview = tools.ConnectDeviceNodesToProfinetSubnet(first, second, subnet).Structured()!;
         return tools.ConnectDeviceNodesToProfinetSubnet(first, second, subnet, dryRun: false,
             expectedPlanHash: (string)preview["data"]!["planHash"]!,
             expectedProjectFile: (string)preview["data"]!["targetIdentity"]!["identity"]!["projectPath"]!);

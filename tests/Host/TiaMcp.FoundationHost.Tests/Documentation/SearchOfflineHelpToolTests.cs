@@ -12,6 +12,7 @@ using TiaMcp.Core.Protocol.Locations;
 using Xunit;
 using HelpTools = TiaMcp.ToolPipeline.ModelContextProtocol.OfflineHelpTools;
 using Server = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using TiaMcp.McpSdk;
 
 // SearchOfflineHelp (FEAT-PROD-d2) through the served tool roster. The installation is a temporary folder named by TiaPortalLocation
 // holding synthetic help zips in the verified V20/V21 layout (<install>\Help\<culture>\*.zip); the data root is temporary and gets
@@ -225,9 +226,10 @@ public sealed class SearchOfflineHelpToolTests : IDisposable
         using var cancelled = new CancellationTokenSource();
         // Cancel during the call, after the framework has started it: the probe runs inside the tool method before the search.
         var tool = new OfflineHelpTool(Name, "21", () => { cancelled.Cancel(); return Install; });
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"query\":\"MB_CLIENT\"}") } };
-        var reply = (await tool.InvokeAsync(request, cancelled.Token)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = Name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"query\":\"MB_CLIENT\"}") });
+        var reply = (await tool.InvokeAsync(request, cancelled.Token)).Structured()!;
         Assert.Equal("CANCELLED", (string?)reply["error"]?["code"]);
         Assert.Equal("read-only", (string?)reply["meta"]!["execution"]);
         string cache = Path.Combine(Data, "cache");

@@ -16,6 +16,7 @@ using Xunit;
 using Xunit.Abstractions;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class LadRungReleaseTests(ITestOutputHelper output)
 {
@@ -43,7 +44,10 @@ public sealed class LadRungReleaseTests(ITestOutputHelper output)
         ["inputs"] = new JsonArray(new JsonObject { ["name"] = "Local", ["datatype"] = "Int" }),
         ["outputs"] = new JsonArray(),
         ["networks"] = new JsonArray(rungJson.Length == 0
-            ? new JsonObject { ["call"] = JsonNode.Parse("""{"callName":"FC_User","parameters":[{"name":"Value","section":"Input","dataType":"Int","sourceKind":"constant","constantValue":"1"},{"name":"Result","section":"Output","dataType":"Int","symbolPath":["DB","Value"]}]}""") }
+            ? new JsonObject {
+                ["call"] = JsonNode
+                    .Parse("""{"callName":"FC_User","parameters":[{"name":"Value","section":"Input","dataType":"Int","sourceKind":"constant","constantValue":"1"},{"name":"Result","section":"Output","dataType":"Int","symbolPath":["DB","Value"]}]}""")
+            }
             : new JsonObject { ["rung"] = JsonNode.Parse(rungJson) })
     };
 
@@ -194,13 +198,12 @@ public sealed class LadRungReleaseTests(ITestOutputHelper output)
         using var worker = new FakeWorker();
         var roster = LegacyHostToolRegistry.Create(worker, release, false);
         var guide = roster.Single(t => t.ProtocolTool.Name == "GetToolUsage");
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
+        var server = SdkRequests.NewDetached();
         async Task<JsonNode> Call(string args)
         {
-            var result = await guide.InvokeAsync(new RequestContext<CallToolRequestParams>(server)
-            {
-                Params = new() { Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args) }
-            });
+            var result = await guide
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args) }));
             return JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)!;
         }
         var sequence = await Call("""{"exampleId":"sequence/plc-lad-rung-build-import"}""");

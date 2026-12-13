@@ -124,6 +124,7 @@ internal static class AdapterIntegrationChecks
         private readonly Type diagnostics;
         private readonly Type facade;
         internal JournalTool(Type diagnostics, Type facade) { this.diagnostics = diagnostics; this.facade = facade; }
+        public override System.Collections.Generic.IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => new Tool { Name = "AdapterJournalFixture" };
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {

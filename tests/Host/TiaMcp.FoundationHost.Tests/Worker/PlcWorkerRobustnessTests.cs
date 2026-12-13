@@ -9,6 +9,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.PlcWorker;
 using TiaMcp.WorkerChannel;
 using Xunit;
+using TiaMcp.McpSdk;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
 public sealed class PlcFixtureWorkerRobustnessTests
@@ -209,29 +210,29 @@ public sealed class PlcFixtureWorkerRobustnessTests
                 scope.Arm("plc-paging.ReadBlockPage").GetAwaiter().GetResult();
                 return new JsonObject { ["ready"] = true };
             });
-        var server = DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>();
-        var request = new RequestContext<CallToolRequestParams>(server) { Params = JsonSerializer.Deserialize<CallToolRequestParams>(
+        var server = SdkRequests.NewDetached();
+        var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), JsonSerializer.Deserialize<CallToolRequestParams>(
             new JsonObject { ["name"] = tool.ProtocolTool.Name, ["arguments"] = new JsonObject { ["softwarePath"] = "PLC", ["regexName"] = "" } }
-                .ToJsonString()) };
+                .ToJsonString())!);
         var result = await scope.Call(tool, request);
-        Assert.Equal(mode == "hang" ? "in-progress" : "read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        if (mode == "hang") Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.NotEmpty(result.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Equal(mode == "hang" ? "in-progress" : "read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
+        if (mode == "hang") Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.Structured()?["error"]?["code"]);
+        Assert.NotEmpty(result.Structured()!["meta"]!["warnings"]!.AsArray());
         Assert.Equal(mode is not ("hang" or "tia-lost"), scope.Worker.Faulted);
         if (mode == "hang")
         {
             var refused = await scope.Call(tool, request);
-            Assert.Equal("PRECONDITION_FAILED", (string?)refused.StructuredContent?["error"]?["code"]);
-            Assert.Equal("worker-call-running", (string?)refused.StructuredContent?["error"]?["details"]?["condition"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)refused.Structured()?["error"]?["code"]);
+            Assert.Equal("worker-call-running", (string?)refused.Structured()?["error"]?["details"]?["condition"]);
         }
         else
         {
             Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", null);
             using var production = new ProductionWorkerBudgets(scope.Worker);
             var recovered = await scope.Call(tool, request);
-            Assert.True((bool?)recovered.StructuredContent?["ok"]);
+            Assert.True((bool?)recovered.Structured()?["ok"]);
             Assert.Equal(2, (long?)scope.Worker.OperatorSnapshot()["generation"]);
-            Assert.Contains(recovered.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
+            Assert.Contains(recovered.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         }
     }
 
@@ -246,29 +247,29 @@ public sealed class PlcFixtureWorkerRobustnessTests
                 scope.Prechecks(release).GetAwaiter().GetResult();
                 return new JsonObject { ["ready"] = true };
             });
-        var server = DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>();
-        var request = new RequestContext<CallToolRequestParams>(server) { Params = JsonSerializer.Deserialize<CallToolRequestParams>(
+        var server = SdkRequests.NewDetached();
+        var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), JsonSerializer.Deserialize<CallToolRequestParams>(
             new JsonObject { ["name"] = tool.ProtocolTool.Name, ["arguments"] = new JsonObject { ["softwarePath"] = "PLC", ["regexName"] = "" } }
-                .ToJsonString()) };
+                .ToJsonString())!);
         var result = await scope.Call(tool, request);
-        Assert.Equal(mode == "hang" ? "in-progress" : "read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        if (mode == "hang") Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.NotEmpty(result.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Equal(mode == "hang" ? "in-progress" : "read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
+        if (mode == "hang") Assert.Equal("OPERATION_IN_PROGRESS", (string?)result.Structured()?["error"]?["code"]);
+        Assert.NotEmpty(result.Structured()!["meta"]!["warnings"]!.AsArray());
         Assert.Equal(mode is not ("hang" or "tia-lost"), scope.Worker.Faulted);
         if (mode == "hang")
         {
             var refused = await scope.Call(tool, request);
-            Assert.Equal("PRECONDITION_FAILED", (string?)refused.StructuredContent?["error"]?["code"]);
-            Assert.Equal("worker-call-running", (string?)refused.StructuredContent?["error"]?["details"]?["condition"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)refused.Structured()?["error"]?["code"]);
+            Assert.Equal("worker-call-running", (string?)refused.Structured()?["error"]?["details"]?["condition"]);
         }
         else
         {
             Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", null);
             using var production = new ProductionWorkerBudgets(scope.Worker);
             var recovered = await scope.Call(tool, request);
-            Assert.True((bool?)recovered.StructuredContent?["ok"]);
+            Assert.True((bool?)recovered.Structured()?["ok"]);
             Assert.Equal(2, (long?)scope.Worker.OperatorSnapshot()["generation"]);
-            Assert.Contains(recovered.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
+            Assert.Contains(recovered.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         }
     }
 

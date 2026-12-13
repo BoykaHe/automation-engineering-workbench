@@ -6,6 +6,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -28,7 +29,7 @@ public sealed class UnsettledStateTests
         }, "CallTool");
         var bridge = Assert.Single(Host.WrapWithAuditCalls(new[] { inner }));
         var result = await bridge.InvokeAsync(Request("CallTool", new JsonObject { ["name"] = "GetToolUsage" }), cancellation.Token);
-        var warnings = result.StructuredContent!["meta"]!["warnings"]!.AsArray();
+        var warnings = result.Structured()!["meta"]!["warnings"]!.AsArray();
         var hint = Assert.Single(warnings, row => (string?)row?["code"] == "RECOVERY_GUIDANCE");
         Assert.Equal("GetToolUsage", (string?)hint?["details"]?["getToolUsage"]?["toolName"]);
     }
@@ -59,20 +60,20 @@ public sealed class UnsettledStateTests
             ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = "C:/fixture.ap21" };
         var invocation = new JsonObject { ["name"] = name, ["arguments"] = args };
         var result = await pipeline.AllTools.Single(tool => tool.ProtocolTool.Name == "CallTool").InvokeAsync(Request("CallTool", invocation));
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
         var target = Assert.Single(scope.Worker.Unsettled.Snapshot());
         Assert.Equal(name, target.Tool);
         Assert.Equal(scope.Worker.FoundationId, target.RequestId);
-        var outer = result.StructuredContent!.DeepClone();
+        var outer = result.Structured()!.DeepClone();
         outer["meta"]!["requestId"] = "wrapper-id";
-        var observed = new CallToolResult { StructuredContent = outer, IsError = true,
+        var observed = new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(outer), IsError = true,
             Content = new[] { new TextContentBlock { Text = outer.ToJsonString() } } };
         Host.ObserveSessionOutcome("CallTool", observed, true, invocation.ToJsonString());
         Assert.Equal(target, Assert.Single(scope.Worker.Unsettled.Snapshot()));
         Assert.Equal(1, scope.Worker.FoundationWrites);
         var save = Host.ObserveSessionOutcome("CallTool", Host.V4Result("SaveProject", new JsonObject()), true,
             """{"name":"SaveProject","arguments":{}}""");
-        Assert.Contains(save.StructuredContent!["meta"]!["warnings"]!.AsArray(), item => (string?)item?["code"] == "UNSETTLED_CALLS");
+        Assert.Contains(save.Structured()!["meta"]!["warnings"]!.AsArray(), item => (string?)item?["code"] == "UNSETTLED_CALLS");
     }
 
     [Fact]
@@ -105,7 +106,7 @@ public sealed class UnsettledStateTests
             var refused = await Assert.ThrowsAsync<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(() => worker.Call(operation, args,
                 CancellationToken.None));
             var result = FoundationV4Result.Failure("20", operation == "Attach" ? "ConnectPortal" : "AttachOpenProject",
-                "refused", true, true, null, refused).StructuredContent!;
+                "refused", true, true, null, refused).Structured()!;
             Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
             Assert.Equal("session-lost", (string?)result["error"]?["details"]?["condition"]);
             Assert.Contains("DisconnectPortal", (string?)result["error"]?["message"]);
@@ -121,10 +122,10 @@ public sealed class UnsettledStateTests
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("20", services, new[] { stateTool });
         using var context = pipeline.EnterSession();
         var current = await stateTool.InvokeAsync(Request("GetSessionState"));
-        var settled = current.StructuredContent!["data"]!["sessionState"]!["settled"]!.AsArray();
+        var settled = current.Structured()!["data"]!["sessionState"]!["settled"]!.AsArray();
         Assert.Equal(3, settled.Count);
         worker.LateResults.RecordUnknown(late, "CreatePlcTag", "late-digest", FoundationV4Result.LateFailure("20", "CreatePlcTag", late));
-        var saved = worker.Unsettled.WarnOnSave("SaveProject", Host.V4Result("SaveProject", new JsonObject()).StructuredContent!);
+        var saved = worker.Unsettled.WarnOnSave("SaveProject", Host.V4Result("SaveProject", new JsonObject()).Structured()!);
         var warning = Assert.Single(saved["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "UNSETTLED_CALLS");
         foreach (var (id, digest) in new[] { ("unknown-target", "digest"), (retained, "retained-digest"), (late, "late-digest") })
         {
@@ -134,7 +135,7 @@ public sealed class UnsettledStateTests
             Assert.Contains("Inspect the project", (string?)row["message"]);
             Assert.Contains(warning!["details"]!["unsettled"]!.AsArray(), item => (string?)item?["requestId"] == id);
             Assert.Equal(id, worker.Unsettled.FindWrite(digest)?.RequestId);
-            var result = Host.GetCallResult(id).StructuredContent!;
+            var result = Host.GetCallResult(id).Structured()!;
             Assert.Equal("unknown", (string?)result["meta"]?["outcome"]);
             Assert.True(JsonNode.DeepEquals(row, result["data"]?["settlement"]), $"Session row {row} and call result {result} differ.");
             Assert.Null(worker.Unsettled.FindWrite(digest));
@@ -152,8 +153,8 @@ public sealed class UnsettledStateTests
         var inner = new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetSessionState"), worker);
         inner.Unsettled.Record("unknown-request", "CreatePlcTag", "digest", DateTimeOffset.UtcNow);
         var result = await new FoundationV4Tool(inner, release).InvokeAsync(Request("GetSessionState"));
-        Assert.True((bool?)result.StructuredContent?["ok"]);
-        Assert.Equal("unknown-request", (string?)Assert.Single(result.StructuredContent!["data"]!["sessionState"]!["unsettled"]!.AsArray())!["requestId"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
+        Assert.Equal("unknown-request", (string?)Assert.Single(result.Structured()!["data"]!["sessionState"]!["unsettled"]!.AsArray())!["requestId"]);
         Assert.Null(worker.OperatorSnapshot()["pid"]);
     }
 
@@ -183,7 +184,7 @@ public sealed class UnsettledStateTests
             return ValueTask.FromResult(Host.V4Result(name, new JsonObject()));
         }, name, schema) }).Single();
         var result = await tool.InvokeAsync(Request(name, name == "SaveProjectCopy" ? new() { ["newProjectPath"] = "C:/FixtureCopy" } : new()));
-        Assert.True((bool?)result.StructuredContent?["ok"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
         Assert.Equal(1, calls);
         Assert.Equal(name == "SaveProjectCopy" ? 1 : 0, approvals);
         Assert.Single(Host.Worker.Unsettled.Snapshot());
@@ -198,13 +199,13 @@ public sealed class UnsettledStateTests
         inner.Unsettled.Record("unknown-request", "CreatePlcTag", "digest", DateTimeOffset.UtcNow);
         var result = await new FoundationV4Tool(inner, "21").InvokeAsync(Request("PlanOnlineReadOnlyMonitoring", new JsonObject {
             ["softwarePath"] = "PLC_1", ["tagPaths"] = new JsonArray("DB_Status.Ready") }));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        Assert.NotEqual("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Null(result.StructuredContent?["data"]?["recovery"]);
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        Assert.NotEqual("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Null(result.Structured()?["data"]?["recovery"]);
     }
 
-    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject? arguments = null) => new(
-        DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-                (arguments ?? new JsonObject()).ToJsonString()) } };
+    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject? arguments = null) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                (arguments ?? new JsonObject()).ToJsonString()) });
 }

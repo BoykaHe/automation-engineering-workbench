@@ -11,6 +11,7 @@ using TiaMcp.WorkerChannel;
 using Xunit;
 using Pipeline = TiaMcp.FoundationHost.ToolHostPipeline;
 using Server = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class SharedWorkerRegressionTests
@@ -62,8 +63,8 @@ public sealed class SharedWorkerRegressionTests
         var observed = await services.Observe("assemblies", new(), CancellationToken.None);
         Assert.Equal(copied, (string?)Assert.Single(observed!.AsArray())!["location"]);
         var response = new TiaMcp.ToolPipeline.ModelContextProtocol.EngineeringDiagnosticsTools().GetOpennessCompatibilityV4();
-        Assert.False(response.IsError == true, response.StructuredContent?.ToJsonString());
-        Assert.DoesNotContain("v20OptionWrappersCompiled", response.StructuredContent!.ToJsonString(), StringComparison.Ordinal);
+        Assert.False(response.IsError == true, response.Structured()?.ToJsonString());
+        Assert.DoesNotContain("v20OptionWrappersCompiled", response.Structured()!.ToJsonString(), StringComparison.Ordinal);
     }
 
     public static IEnumerable<object[]> DisconnectCases() => new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }
@@ -104,16 +105,16 @@ public sealed class SharedWorkerRegressionTests
         using var context = pipeline.EnterSession();
         var cached = await new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetSessionState"), worker), release)
             .InvokeAsync(Request("GetSessionState"));
-        Assert.True((bool?)cached.StructuredContent?["ok"]);
+        Assert.True((bool?)cached.Structured()?["ok"]);
         var next = await new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetProjectInfo"), worker), release)
             .InvokeAsync(Request("GetProjectInfo"));
         Assert.Null(worker.OperatorSnapshot()["sessionLocked"]);
 
-        Assert.False((bool?)next.StructuredContent?["ok"], next.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)next.StructuredContent?["error"]?["code"]);
+        Assert.False((bool?)next.Structured()?["ok"], next.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)next.Structured()?["error"]?["code"]);
         Assert.Equal("NotStarted", (string?)services.Snapshot()["state"]);
         Assert.Equal(1, (long?)worker.OperatorSnapshot()["generation"]);
-        Assert.DoesNotContain(next.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
+        Assert.DoesNotContain(next.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "WORKER_RESTARTED");
         Assert.False(services.Faulted);
         using var production = fixture.ProductionWorker();
         await production.Status(CancellationToken.None);
@@ -140,8 +141,8 @@ public sealed class SharedWorkerRegressionTests
         }
         await production.Call("Disconnect", new(), CancellationToken.None);
         var error = await Assert.ThrowsAnyAsync<Exception>(() => production.Call("ReadState", new(), CancellationToken.None));
-        var expected = FoundationV4Result.Failure(release, "GetSessionState", "compare", false, false, null, error).StructuredContent!;
-        Assert.True(JsonNode.DeepEquals(expected["error"], next.StructuredContent?["error"]));
+        var expected = FoundationV4Result.Failure(release, "GetSessionState", "compare", false, false, null, error).Structured()!;
+        Assert.True(JsonNode.DeepEquals(expected["error"], next.Structured()?["error"]));
         Assert.Equal((string?)production.Snapshot()["state"], (string?)services.Snapshot()["state"]);
         Assert
             .Equal(((TiaMcp.FoundationHost.IFoundationWorkerSupervisor)production.Client).OperatorSnapshot().ToJsonString(), worker
@@ -225,8 +226,8 @@ public sealed class SharedWorkerRegressionTests
         if (diagnostic == "doctor")
         {
             var result = await Server.GetEnvironmentDiagnosticsV4(fix: false);
-            Assert.False(result.IsError == true, result.StructuredContent?.ToJsonString());
-            var data = result.StructuredContent!["data"]!;
+            Assert.False(result.IsError == true, result.Structured()?.ToJsonString());
+            var data = result.Structured()!["data"]!;
             Assert.False((bool?)data["ready"]);
             Assert.Contains(data["checks"]!.AsArray(), check => !string.IsNullOrEmpty((string?)check?["fix"]));
             Assert.False(string.IsNullOrEmpty((string?)data["recommendedFixZh"]));
@@ -241,7 +242,7 @@ public sealed class SharedWorkerRegressionTests
         else
         {
             var result = new TiaMcp.ToolPipeline.ModelContextProtocol.EngineeringDiagnosticsTools().GetOpennessCompatibilityV4();
-            Assert.False(result.IsError == true, result.StructuredContent?.ToJsonString());
+            Assert.False(result.IsError == true, result.Structured()?.ToJsonString());
         }
         Assert.Null(worker.OperatorSnapshot()["pid"]);
         Assert.False(services.Faulted);
@@ -339,8 +340,8 @@ public sealed class SharedWorkerRegressionTests
         Assert.False(deadline.IsCancellationRequested, "deadlinePool=" + Volatile.Read(ref deadlinePool) + "; returnedPool=" + PoolState()
             + "; elapsedMs=" + elapsed.Elapsed.TotalMilliseconds + "; worker=" + worker.SupervisorSnapshot(new JsonObject { ["ready"] = false })
                 .ToJsonString());
-        Assert.NotEqual("CANCELLED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.True((bool?)worker.SharedStatus?["readiness"]?["ready"], result.StructuredContent?.ToJsonString());
+        Assert.NotEqual("CANCELLED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.True((bool?)worker.SharedStatus?["readiness"]?["ready"], result.Structured()?.ToJsonString());
     }
 
     private static string PoolState()
@@ -437,7 +438,7 @@ public sealed class SharedWorkerRegressionTests
             return await pipeline.AllTools.Single(t => t.ProtocolTool.Name == "CallTool").InvokeAsync(request);
         });
         Console.WriteLine(new JsonObject { ["maximumWorkers"] = maximum, ["ready"] = worker.SharedStatus?["readiness"]?["ready"]?.DeepClone(),
-            ["result"] = result.StructuredContent?.DeepClone() }.ToJsonString());
+            ["result"] = result.Structured()?.DeepClone() }.ToJsonString());
         return 0;
     }
 
@@ -587,8 +588,8 @@ public sealed class SharedWorkerRegressionTests
     }
 
     private static T Field<T>(object value, string name) => (T)value.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(value)!;
-    private static RequestContext<CallToolRequestParams> Request(string name) => new(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-        Params = new() { Name = name, Arguments = new Dictionary<string, JsonElement>() } };
+    private static RequestContext<CallToolRequestParams> Request(string name) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name, Arguments = new Dictionary<string, JsonElement>() });
     private sealed class Fixture : IDisposable
     {
         private readonly string release;

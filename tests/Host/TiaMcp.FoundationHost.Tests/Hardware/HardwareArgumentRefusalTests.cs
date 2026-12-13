@@ -10,6 +10,7 @@ using NativeEngine = adaptertests::TiaMcp.Adapters.AdapterRoot;
 using HardwareTools = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools;
 using HardwareService = TiaMcp.ToolPipeline.Siemens.Services.HardwareNetworkPortService;
 using HardwareContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests.Operator;
 
@@ -42,7 +43,7 @@ public sealed class HardwareArgumentRefusalTests
         var result = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareToolContract.MapResult("ManageHardwareUtilities",
             new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage {
                 Message = native.Message, Meta = JsonSerializer.SerializeToNode(native.Meta)!.AsObject()
-            }, readOnly: dryRun, current: true).StructuredContent!;
+            }, readOnly: dryRun, current: true).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         Assert.Equal("/itemPath", (string?)result["error"]?["details"]?["parameter"]);
         Assert.Equal("rejected-before-operation", (string?)result["meta"]?["outcome"]);
@@ -60,8 +61,8 @@ public sealed class HardwareArgumentRefusalTests
     {
         using var selected = HardwareContract.UseRelease(release);
         var tool = ForbiddenTools();
-        Refusal(tool.ListIoSystems().StructuredContent!, "subnetName", "exactly one");
-        Refusal(tool.ListIoSystems("PN_IE_1", new[] { "PLC" }).StructuredContent!, "subnetName", "exactly one");
+        Refusal(tool.ListIoSystems().Structured()!, "subnetName", "exactly one");
+        Refusal(tool.ListIoSystems("PN_IE_1", new[] { "PLC" }).Structured()!, "subnetName", "exactly one");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -73,7 +74,7 @@ public sealed class HardwareArgumentRefusalTests
             Assert.Equal("hardware-network.HardwareReadIoSystems", operation);
             return JsonSerializer.SerializeToNode(engine.HardwareNetwork.HardwareReadIoSystems(devicePathJson: new[] { "PLC" }, itemPathJson: new[] { "CPU" }));
         }, () => true, () => "fixture");
-        var body = new HardwareTools(service).ListIoSystems(devicePath: new[] { "PLC" }, itemPath: new[] { "CPU" }).StructuredContent!;
+        var body = new HardwareTools(service).ListIoSystems(devicePath: new[] { "PLC" }, itemPath: new[] { "CPU" }).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Contains("itemPath", (string?)body["error"]?["message"], StringComparison.Ordinal);
         Assert.DoesNotContain("itemPathJson", (string?)body["error"]?["message"], StringComparison.Ordinal);
@@ -85,7 +86,7 @@ public sealed class HardwareArgumentRefusalTests
     {
         using var selected = HardwareContract.UseRelease(release);
         Refusal(ForbiddenTools().ManageNetworkDomain("PN_IE_1", "sync", "addParticipant", "Sync")
-            .StructuredContent!, "participantDevicePath", "addParticipant");
+            .Structured()!, "participantDevicePath", "addParticipant");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -94,7 +95,7 @@ public sealed class HardwareArgumentRefusalTests
         using var selected = HardwareContract.UseRelease(release);
         foreach (var identity in new[] { (IoType: "", Number: -1), (IoType: "Input", Number: 0) })
             Refusal(ForbiddenTools().SetDeviceItemChannel(new[] { "PLC" }, new[] { "CPU" }, "", identity.IoType, identity.Number,
-                V4Json.Deserialize<AttributeMap<Scalar>>("{\"ChannelAddress\":1}"), dryRun: false).StructuredContent!,
+                V4Json.Deserialize<AttributeMap<Scalar>>("{\"ChannelAddress\":1}"), dryRun: false).Structured()!,
                 "channelType", "channelNumber");
     }
 
@@ -103,7 +104,7 @@ public sealed class HardwareArgumentRefusalTests
     {
         using var selected = HardwareContract.UseRelease(release);
         Refusal(ForbiddenTools().SetDeviceItemChannel(new[] { "PLC" }, new[] { "CPU" }, "Digital", "Input", 0,
-            V4Json.Deserialize<AttributeMap<Scalar>>("{}"), dryRun: false).StructuredContent!, "attributes", "nonempty");
+            V4Json.Deserialize<AttributeMap<Scalar>>("{}"), dryRun: false).Structured()!, "attributes", "nonempty");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -112,7 +113,7 @@ public sealed class HardwareArgumentRefusalTests
         using var selected = HardwareContract.UseRelease(release);
         foreach (string action in new[] { "connect", "disconnect" })
             Refusal(ForbiddenTools().ManagePortInterconnection(new[] { "PLC" }, new[] { "CPU" }, action, dryRun: false)
-                .StructuredContent!, "partnerDevicePath", "partnerDevicePath");
+                .Structured()!, "partnerDevicePath", "partnerDevicePath");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -124,7 +125,7 @@ public sealed class HardwareArgumentRefusalTests
             Assert.Equal("hardware-network.HardwareReadDeviceItemChannels", operation);
             return JsonSerializer.SerializeToNode(engine.HardwareNetwork.HardwareReadDeviceItemChannels(new[] { "PLC" }, Array.Empty<string>()));
         }, () => true, () => "fixture");
-        Refusal(new HardwareTools(service).ListDeviceItemChannels(new[] { "PLC" }, Array.Empty<string>()).StructuredContent!,
+        Refusal(new HardwareTools(service).ListDeviceItemChannels(new[] { "PLC" }, Array.Empty<string>()).Structured()!,
             "itemPath", "DeviceItem");
     }
 
@@ -156,7 +157,7 @@ public sealed class HardwareArgumentRefusalTests
         }), () => true, () => "fixture");
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareServicesPortTools(service);
         Refusal(tools.ManageCommunicationConnection(new[] { "PLC" }, Array.Empty<string>(), "create", "S7Connection")
-            .StructuredContent!, declaredName, "2 nodes");
+            .Structured()!, declaredName, "2 nodes");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -173,7 +174,7 @@ public sealed class HardwareArgumentRefusalTests
             Assert.Equal("hardware-network.HardwareEnsureSubnet", operation);
             return JsonSerializer.SerializeToNode(engine.HardwareDevice.HardwareEnsureSubnet("PLC/CPU", "Unknown", "PN_IE_1"));
         }, () => true, () => "C:/Fixture/Fixture.ap21"));
-        var preview = tool.EnsureSubnet("PLC/CPU", "Unknown", "PN_IE_1").StructuredContent!;
+        var preview = tool.EnsureSubnet("PLC/CPU", "Unknown", "PN_IE_1").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)preview["error"]?["code"]);
         Assert.Equal("/subnetType", (string?)preview["error"]?["details"]?["parameter"]);
         Assert.Null(preview["data"]?["planHash"]);
@@ -188,7 +189,7 @@ public sealed class HardwareArgumentRefusalTests
         var body = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareToolContract.MapResult("EnsureSubnet",
             new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage {
                 Message = refused.Message, Meta = JsonSerializer.SerializeToNode(refused.Meta)!.AsObject()
-            }, readOnly: false, current: true).StructuredContent!;
+            }, readOnly: false, current: true).Structured()!;
         Refusal(body, "subnetType", "PROFINET");
         foreach (string allowed in new[] { "PROFINET", "PN", "IndustrialEthernet", "Industrial Ethernet", "PN/IE" })
         {

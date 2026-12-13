@@ -12,6 +12,7 @@ using ModelContextProtocol.Server;
 using System.Reflection;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using Foundation = TiaMcp.FoundationHost;
+using TiaMcp.McpSdk;
 
 public sealed class HonestWriteOutcomeTests
 {
@@ -197,9 +198,10 @@ public sealed class HonestWriteOutcomeTests
         using var worker = new ProjectTextWorker(outcome);
         var method = typeof(Host.EngineeringServicesTools).GetMethod(nameof(Host.EngineeringServicesTools.ImportProjectTextsV4))!;
         var registered = new Foundation.FoundationV4Tool(new Foundation.FoundationTool(worker, "18", method, tool), "18", () => new(false, 1));
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-                """{"filePath":"C:/fixture/texts.xlsx","updateSourceLanguage":false,"dryRun":false}""") } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = tool, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                """{"filePath":"C:/fixture/texts.xlsx","updateSourceLanguage":false,"dryRun":false}""") });
         var body = Body(await registered.InvokeAsync(request));
         Assert.Equal(1, worker.Imports);
         Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
@@ -271,7 +273,7 @@ public sealed class HonestWriteOutcomeTests
             "ExchangeMotionCamData" => Host.ClassicMotionToolContract.Map(tool, response, false, true),
             "ManageSinumerikSafetyMode" => Host.OptionalPackageContract.Map(tool, response, true),
             _ => Host.SecurityToolContract.MapResult(tool, response, false, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Equal(target ? tool + " cannot run on the selected object: " + reason
             : CapabilityMessage(release, action == null ? tool : tool + "." + action, reason), (string?)body["error"]?["message"]);
@@ -373,7 +375,7 @@ public sealed class HonestWriteOutcomeTests
             throw new PlcSoftwareException("NotFound", "Exact UMC user not found in the project: Operator") { Data = { ["parameter"] = "name" } };
         });
         var response = new Host.ResponseMessage { Message = reply.Message, Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() };
-        var body = Host.SecurityToolContract.MapResult("ManageUmcUsers", response, false, true).StructuredContent!;
+        var body = Host.SecurityToolContract.MapResult("ManageUmcUsers", response, false, true).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
     }
@@ -396,7 +398,7 @@ public sealed class HonestWriteOutcomeTests
         if (status == "PreconditionFailed")
         { evidence["precondition"] = "project-open"; evidence["refusal"] = "Close the open project/session explicitly.\npassword=hunter2"; }
         var body = Host.SecurityToolContract.MapResult("RetrieveProjectArchive",
-            new Host.ResponseMessage { Message = "RetrieveProjectArchive failed", Meta = evidence }, dryRun, true, "hunter2").StructuredContent!;
+            new Host.ResponseMessage { Message = "RetrieveProjectArchive failed", Meta = evidence }, dryRun, true, "hunter2").Structured()!;
         Assert.Equal(status switch { "AlreadyExists" => "ALREADY_EXISTS", "InvalidParams" => "INVALID_ARGUMENT", "NotFound" => "NOT_FOUND",
             _ => "PRECONDITION_FAILED" }, (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -445,7 +447,7 @@ public sealed class HonestWriteOutcomeTests
             "classic-motion" => Host.ClassicMotionToolContract.Map(tool, response, !writes, true),
             "hmi-exchange" => Host.HmiExchangeContract.Map(tool, response, writes, true),
             _ => Host.HmiInspectionContract.Map(tool, response, writes, true)
-        }).StructuredContent!;
+        }).Structured()!;
     }
 
     [Theory, MemberData(nameof(KnownRefusals))]
@@ -574,7 +576,7 @@ public sealed class HonestWriteOutcomeTests
                 ["operationStarted"] = true, ["operationSuccess"] = false,
                 ["nativeMessage"] = "Chart protection could not be verified.\n   password=hunter2"
             } };
-        var body = Host.OptionalPackageContract.Map("ManageCfcChartProtection", reply, true).StructuredContent!;
+        var body = Host.OptionalPackageContract.Map("ManageCfcChartProtection", reply, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("Chart protection could not be verified.", (string?)body["error"]?["details"]?["evidence"]?["nativeMessage"]);
         Assert.Null(body["data"]?["nativeMessage"]);
@@ -588,7 +590,7 @@ public sealed class HonestWriteOutcomeTests
             ["nativeResultReturned"] = true, ["nativeState"] = "Failure", ["mayHaveChanged"] = true,
             ["nativeMessage"] = "The supervision import returned errors.\n   password=hunter2"
         } };
-        var body = Host.OptionalPackageContract.Map("ExchangePlcSupervisions", reply, true).StructuredContent!;
+        var body = Host.OptionalPackageContract.Map("ExchangePlcSupervisions", reply, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("The native operation returned Failure; partial project changes are possible. Inspect the target and evidence; "
             + "the call stays on GetSessionState.unsettled. Do not replay it.", (string?)body["error"]?["message"]);
@@ -608,7 +610,7 @@ public sealed class HonestWriteOutcomeTests
                 ["operationNotStarted"] = true, ["operationSuccess"] = false, ["rejectionCode"] = "PRECONDITION_FAILED",
                 ["nativeMessage"] = "The chart is protected.\n   password=hunter2"
             } };
-        JsonNode Map() => Host.OptionalPackageContract.Map("ManageCfcChartProtection", reply, true).StructuredContent!;
+        JsonNode Map() => Host.OptionalPackageContract.Map("ManageCfcChartProtection", reply, true).Structured()!;
         var unknown = Map();
         Assert.Equal("OUTCOME_UNKNOWN", (string?)unknown["error"]?["code"]);
         Assert.Equal("The operation's outcome is unknown. Inspect the target before retrying. Do not replay this call automatically.",
@@ -672,7 +674,7 @@ public sealed class HonestWriteOutcomeTests
         var response = new Host.ResponseMessage { Meta = new JsonObject { ["operationSuccess"] = true,
             ["messageData"] = new JsonObject { ["text"] = "Reason\n   password=hunter2", ["detailText"] = "Detail\n   password=hunter2" },
             ["detailMessageData"] = new JsonArray(new JsonObject { ["text"] = "Inner\n   password=hunter2" }) } };
-        var body = Host.PlcToolContract.Map("DescribePlcBlockLogic", response, false, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("DescribePlcBlockLogic", response, false, true).Structured()!;
         Assert.Equal("Reason", (string?)body["data"]?["evidence"]?["messageData"]?["text"]);
         Assert.Equal("Inner", (string?)body["data"]?["evidence"]?["detailMessageData"]?[0]?["text"]);
         Assert.DoesNotContain("hunter2", body.ToJsonString(), StringComparison.Ordinal);
@@ -685,7 +687,7 @@ public sealed class HonestWriteOutcomeTests
             ["status"] = "ReadOrWriteFailed", ["nativeMessage"] = "Native reason", ["messageData"] = new JsonObject {
                 ["detailText"] = "Native reason\n   at Private.Native.Invoke()" },
             ["detailMessageData"] = new JsonArray(new JsonObject { ["detailText"] = "Inner reason\nPrivate diagnostic continuation" }) } };
-        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", response, true, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", response, true, true).Structured()!;
         Assert.Equal("Native reason", (string?)body["data"]?["evidence"]?["messageData"]?["detailText"]);
         Assert.Equal("Inner reason", (string?)body["data"]?["evidence"]?["detailMessageData"]?[0]?["detailText"]);
         Assert.DoesNotContain("Private", body.ToJsonString(), StringComparison.Ordinal);
@@ -707,7 +709,7 @@ public sealed class HonestWriteOutcomeTests
         using var scope = Host.HardwareContract.UseRelease(release);
         var response = new Host.ResponseBlockLogic { Readable = text, Language = language,
             Meta = new JsonObject { ["operationSuccess"] = true } };
-        var body = Host.PlcToolContract.Map("DescribePlcBlockLogic", response, false, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("DescribePlcBlockLogic", response, false, true).Structured()!;
         Assert.Equal(text, (string?)body["data"]?["readable"]);
     }
 
@@ -719,7 +721,7 @@ public sealed class HonestWriteOutcomeTests
         var response = new { readable = text, scriptCode = text, globalDefinitionAreaScriptCode = text,
             meta = new JsonObject { ["operationSuccess"] = true } };
         var body = (contract == "session" ? Host.SessionToolContract.Map("GetPortalInfo", response, false, true)
-            : Host.HmiExchangeContract.Map("GetHmiProgramInfo", response, false, true)).StructuredContent!;
+            : Host.HmiExchangeContract.Map("GetHmiProgramInfo", response, false, true)).Structured()!;
         foreach (string key in new[] { "readable", "scriptCode", "globalDefinitionAreaScriptCode" })
             Assert.Equal(text, (string?)body["data"]?[key]);
     }
@@ -737,7 +739,7 @@ public sealed class HonestWriteOutcomeTests
             "plc" => Host.PlcToolContract.Map("DescribePlcBlockLogic", response, false, true),
             "session" => Host.SessionToolContract.Map("GetPortalInfo", response, false, true),
             _ => Host.HmiExchangeContract.Map("ListHmiTags", response, false, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal("KeyNotFoundException: The given key was not present.", (string?)body["data"]?["evidence"]?["nativeMessage"]);
         Assert.DoesNotContain("Private.Method", body.ToJsonString(), StringComparison.Ordinal);
     }
@@ -749,7 +751,7 @@ public sealed class HonestWriteOutcomeTests
             Array.Empty<string>());
         var response = new Host.ResponseMessage { Meta = new JsonObject { ["operationSuccess"] = false, ["apiCallSuccess"] = false,
             ["mayHaveChanged"] = false, ["status"] = "ReadOrWriteFailed", ["nativeMessage"] = text } };
-        var body = Host.LibraryToolContract.Map("ImportLibraryTypeDocuments", response, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("ImportLibraryTypeDocuments", response, true).Structured()!;
         Assert.Contains("Action is not supported within ExclusiveAccess.", (string?)body["error"]?["message"], StringComparison.Ordinal);
     }
 
@@ -760,7 +762,7 @@ public sealed class HonestWriteOutcomeTests
         using var scope = Host.HardwareContract.UseRelease(release);
         var response = new Host.ResponseMessage { Meta = new JsonObject { ["operationSuccess"] = false,
             ["mayHaveChanged"] = false, ["status"] = "NotSupportedOnVersion", ["nativeMessage"] = "Provider is unavailable for this CPU." } };
-        var body = Host.PlcToolContract.Map("GetPlcBlockFingerprints", response, false, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("GetPlcBlockFingerprints", response, false, true).Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal(CapabilityMessage(release, "GetPlcBlockFingerprints", "Provider is unavailable for this CPU."), (string?)body["error"]?["message"]);
@@ -816,7 +818,7 @@ public sealed class HonestWriteOutcomeTests
             ["operationSuccess"] = false, ["apiCallSuccess"] = false, ["mayHaveChanged"] = false,
             ["status"] = "ReadOrWriteFailed", ["v4FailureCode"] = code, ["nativeMessage"] = "Captured refusal."
         } };
-        var body = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiScreen", response, true, true).StructuredContent!;
+        var body = Host.UnifiedHmiContract.Map("EnsureUnifiedHmiScreen", response, true, true).Structured()!;
         Assert.Equal(code, (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
     }
@@ -826,7 +828,7 @@ public sealed class HonestWriteOutcomeTests
     {
         using var scope = EngineHostParity.EnterScope();
         var body = Host.PlcExchangeContract.Run("ImportPlcBlocksDocuments",
-            () => throw new AdapterPreconditionException("Refused before native write.", "fixture", null), true, true).StructuredContent!;
+            () => throw new AdapterPreconditionException("Refused before native write.", "fixture", null), true, true).Structured()!;
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("admission", (string?)body["data"]?["executionEvidence"]?["stage"]);
         Assert.Equal(0, (int?)body["data"]?["executionEvidence"]?["issued"]);
@@ -847,7 +849,7 @@ public sealed class HonestWriteOutcomeTests
             MayHaveChanged = false, OutcomeUnknown = false }))!;
          WorkerProtocol.ValidateExchangeResult("libraries.ExecuteLibrary", new(), json);
         var response = JsonSerializer.Deserialize<Host.ResponseMessage>(json["Step"]!.ToJsonString())!;
-        var body = Host.LibraryToolContract.Map("ImportLibraryTypeDocuments", response, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("ImportLibraryTypeDocuments", response, true).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Contains("Action is not supported within ExclusiveAccess.", body.ToJsonString(), StringComparison.Ordinal);
         Assert.Contains("No version created.", body.ToJsonString(), StringComparison.Ordinal);
@@ -869,7 +871,7 @@ public sealed class HonestWriteOutcomeTests
             return json;
         }, () => true, () => "fixture");
         var body = Host.PlcToolContract.Run("CreatePlcTypeGroup", true, true,
-            () => service.CreatePlcTypeGroup("PLC", "Group", false)).StructuredContent!;
+            () => service.CreatePlcTypeGroup("PLC", "Group", false)).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
 
@@ -894,7 +896,7 @@ public sealed class HonestWriteOutcomeTests
             "plc" => Host.PlcToolContract.Map("ManagePlcBlockProtection", response, true, true),
             "engineering" => Host.EngineeringToolContract.Map("ManagePlcBlockProtection", response, true),
             _ => Host.SecurityToolContract.MapResult("ManagePlcProtection", response, false, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal(refusal ? "PRECONDITION_FAILED" : "NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.NotEqual("unknown", (string?)body["meta"]!["outcome"]);
 
@@ -905,7 +907,7 @@ public sealed class HonestWriteOutcomeTests
         var service = new Services.PlcOrganisationPortService(
             (_, _) => throw new System.InvalidOperationException("No worker call expected."), () => true, () => "fixture");
         var body = Host.PlcToolContract.Run("CreatePlcTypeGroup", true, true,
-            () => service.CreatePlcTypeGroup("PLC", "", false)).StructuredContent!;
+            () => service.CreatePlcTypeGroup("PLC", "", false)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
     }
@@ -924,7 +926,7 @@ public sealed class HonestWriteOutcomeTests
                 (_, _) => { workerCalls++; throw new InvalidOperationException("No worker call expected."); },
                 () => { projectChecks++; return hasProject; }, () => "fixture");
             var body = Host.PlcToolContract.Run("DeleteEmptyPlcBlockGroup", true, true,
-                () => service.DeleteEmptyPlcBlockGroup("PLC", "Program blocks", false)).StructuredContent!;
+                () => service.DeleteEmptyPlcBlockGroup("PLC", "Program blocks", false)).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
             Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
             Assert.Equal((0, 0), (projectChecks, workerCalls));
@@ -947,7 +949,7 @@ public sealed class HonestWriteOutcomeTests
                 (_, _) => throw new InvalidOperationException("No worker call expected."),
                 () => throw new InvalidOperationException("No project lookup expected."), () => "fixture");
             var body = Host.PlcToolContract.Run("ManagePlcUserGroup", true, true,
-                () => service.ManagePlcUserGroup("PLC", family, path, action, "Next", false)).StructuredContent!;
+                () => service.ManagePlcUserGroup("PLC", family, path, action, "Next", false)).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
             Assert.Equal("/groupPath", (string?)body["error"]?["details"]?["parameter"]);
         }
@@ -981,7 +983,7 @@ public sealed class HonestWriteOutcomeTests
             "library" => Host.LibraryToolContract.Map("ImportLibraryTypeDocuments", response, true),
             "security" => Host.SecurityToolContract.MapResult("ManagePlcProtection", response, false, true),
             _ => Host.OptionalPackageContract.Map("ManageCfcChartProtection", response, true) };
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal(kind == "refusal" ? "PRECONDITION_FAILED" : kind == "unchanged" ? "NATIVE_OPERATION_FAILED" : "OUTCOME_UNKNOWN",
             (string?)body["error"]?["code"]);
         Assert.Equal(kind == "refusal" ? "rejected-before-operation" : kind == "unchanged" ? "failed" : "unknown", (string?)body["meta"]?["outcome"]);
@@ -1063,7 +1065,7 @@ public sealed class HonestWriteOutcomeTests
     {
         var result = Host.RuntimeToolContract.Map("DownloadPlcToFolder", new Host.ResponseMessage {
             Meta = new JsonObject { ["operationSuccess"] = true, ["dryRun"] = preview, ["mayHaveChanged"] = !preview }
-        }, preview, true).StructuredContent!;
+        }, preview, true).Structured()!;
         Assert.Equal(preview ? "succeeded" : "unknown", (string?)result["meta"]?["outcome"]);
     }
     [Fact]
@@ -1086,7 +1088,7 @@ public sealed class HonestWriteOutcomeTests
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
     }
-    private static JsonObject Body(CallToolResult result) => result.StructuredContent!.AsObject();
+    private static JsonObject Body(CallToolResult result) => result.Structured()!.AsObject();
     private sealed class ValidationService : Services.UnifiedHmiPortService
     {
         internal ValidationService() : base((_, _) => throw new InvalidOperationException("No worker dispatch expected."), () => "fixture") { }

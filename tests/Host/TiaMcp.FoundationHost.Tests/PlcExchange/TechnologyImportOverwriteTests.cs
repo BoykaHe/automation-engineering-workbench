@@ -4,6 +4,7 @@ using TiaMcp.Adapters.Contracts;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -21,11 +22,11 @@ public sealed class TechnologyImportOverwriteTests
         using var fixture = new ImportFixture(release);
         var properties = Host.McpServer.CatalogView.Find("ImportTechnologyObjectsFromDirectory")!.Tool.InputSchema.GetProperty("properties");
         Assert.False(properties.GetProperty("overwrite").GetProperty("default").GetBoolean());
-        var preview = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory).StructuredContent!;
+        var preview = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         Assert.Empty(fixture.Requests);
         var body = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, dryRun: false,
-            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).StructuredContent!;
+            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         var request = Assert.Single(fixture.Requests);
         Assert.Equal("ImportTechnologyObjectsFromDirectory", request.Operation);
@@ -37,11 +38,11 @@ public sealed class TechnologyImportOverwriteTests
     public void Directory_import_overwrites_only_when_asked(string release)
     {
         using var fixture = new ImportFixture(release);
-        var preview = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, overwrite: true).StructuredContent!;
+        var preview = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, overwrite: true).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         Assert.Empty(fixture.Requests);
         var body = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, overwrite: true, dryRun: false,
-            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).StructuredContent!;
+            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.True(Assert.Single(fixture.Requests).Overwrite);
     }
@@ -54,9 +55,9 @@ public sealed class TechnologyImportOverwriteTests
             ["Imported"] = imported ? new JsonArray("EarlierObject") : new JsonArray(),
             ["Failed"] = new JsonArray(new JsonObject { ["Path"] = Path.Combine(fixture.Directory, "Object.xml"),
                 ["Error"] = "Technology object already exists. Batch stopped; later files were not attempted." }) };
-        var preview = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory).StructuredContent!;
+        var preview = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory).Structured()!;
         var body = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, dryRun: false,
-            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).StructuredContent!;
+            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).Structured()!;
         Assert.False((bool?)body["ok"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
@@ -73,23 +74,23 @@ public sealed class TechnologyImportOverwriteTests
         var properties = Host.McpServer.CatalogView.Find("ImportTechnologyObject")!.Tool.InputSchema.GetProperty("properties");
         Assert.False(properties.GetProperty("overwrite").GetProperty("default").GetBoolean());
         string file = Path.Combine(fixture.Directory, "Object.xml");
-        var preview = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file).StructuredContent!;
+        var preview = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         Assert.True(Assert.Single(fixture.Requests).DryRun);
         fixture.Existing = true;
         var apply = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file, dryRun: false,
-            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).StructuredContent!;
+            expectedPlanHash: (string)preview["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).Structured()!;
         Assert.False((bool?)apply["ok"]);
         Assert.False(fixture.Requests.Last().Overwrite);
-        var refused = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file).StructuredContent!;
+        var refused = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file).Structured()!;
         Assert.False((bool?)refused["ok"]);
         Assert.Equal("PRECONDITION_FAILED", (string?)refused["error"]?["code"]);
         Assert.Contains("already exists", (string?)refused["error"]?["message"], StringComparison.Ordinal);
         Assert.Equal("PRECONDITION_FAILED", (string?)apply["error"]?["code"]);
-        var replace = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file, overwrite: true).StructuredContent!;
+        var replace = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file, overwrite: true).Structured()!;
         Assert.True((bool?)replace["ok"], replace.ToJsonString());
         var replaced = fixture.Tools.ImportTechnologyObjectV4("PLC_1", "", file, overwrite: true, dryRun: false,
-            expectedPlanHash: (string)replace["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).StructuredContent!;
+            expectedPlanHash: (string)replace["data"]!["planHash"]!, expectedProjectFile: ImportFixture.Project).Structured()!;
         Assert.True((bool?)replaced["ok"], replaced.ToJsonString());
         Assert.True(fixture.Requests.Last().Overwrite);
     }
@@ -100,7 +101,7 @@ public sealed class TechnologyImportOverwriteTests
         using var fixture = new ImportFixture("20");
         string root = TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory);
         File.Copy(Path.Combine(root, "content", "templates", "mcp-full-e2e-verify", "import", "MCP_E2E_Tags.xml"), Path.Combine(fixture.Directory, "Tags.xml"));
-        var result = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory).StructuredContent!;
+        var result = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory).Structured()!;
         Assert.False((bool?)result["ok"]);
         Assert.Empty(fixture.Requests);
     }
@@ -113,7 +114,7 @@ public sealed class TechnologyImportOverwriteTests
         using var fixture = new ImportFixture("20");
         string missing = Path.Combine(fixture.Directory, "missing");
         var body = fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", missing, "[", dryRun: dryRun,
-            expectedPlanHash: new string('a', 64), expectedProjectFile: ImportFixture.Project).StructuredContent!;
+            expectedPlanHash: new string('a', 64), expectedProjectFile: ImportFixture.Project).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/regexName", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Empty(fixture.Requests);
@@ -128,7 +129,7 @@ public sealed class TechnologyImportOverwriteTests
         var nested = Directory.CreateDirectory(Path.Combine(fixture.Directory, "Nested"));
         File.WriteAllText(Path.Combine(nested.FullName, "Object.xml"), "<Document/>");
         File.WriteAllText(Path.Combine(fixture.Directory, "Other.xml"), "<Document/>");
-        JsonNode Preview(string filter) => fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, filter).StructuredContent!;
+        JsonNode Preview(string filter) => fixture.Tools.ImportTechnologyObjectsFromDirectoryV4("PLC_1", "", fixture.Directory, filter).Structured()!;
         Assert.True((bool?)Preview("^Object$")["ok"]);
         Assert.False((bool?)Preview("^Absent$")["ok"]);
         File.WriteAllText(file, xml.Replace("<Name>Fixture</Name>", "<Name/>"));

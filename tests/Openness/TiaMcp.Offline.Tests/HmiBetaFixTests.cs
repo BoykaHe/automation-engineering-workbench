@@ -11,6 +11,7 @@ using TiaMcp.Adapters.Native.Hmi;
 using TiaMcp.Adapters.Native.Engineering;
 using System.Drawing;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.Adapters.Contracts.Tests
 {
@@ -74,7 +75,7 @@ namespace TiaMcp.Adapters.Contracts.Tests
             var response = new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage { Meta = new JsonObject {
                 ["operationSuccess"] = false, ["mayHaveChanged"] = false, ["v4FailureCode"] = error.Code,
                 ["nativeMessage"] = error.Message } };
-            var body = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map("EnsureUnifiedHmiTag", response, true, true).StructuredContent!;
+            var body = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map("EnsureUnifiedHmiTag", response, true, true).Structured()!;
             Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         }
 
@@ -87,7 +88,7 @@ namespace TiaMcp.Adapters.Contracts.Tests
                 ["setMeta"] = new JsonObject { ["operationSuccess"] = true, ["mayHaveChanged"] = setChanged },
                 ["ensureMessage"] = "Button event handler exists.", ["setMessage"] = "Script verified."
             } };
-            var body = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map("EnsureUnifiedHmiButtonAction", response, true, true).StructuredContent!;
+            var body = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map("EnsureUnifiedHmiButtonAction", response, true, true).Structured()!;
             var evidence = body["data"]!["evidence"]!;
             Assert.True((bool?)evidence["mayHaveChanged"]);
             Assert.Equal("Button event handler exists.", (string?)evidence["ensureMessage"]);

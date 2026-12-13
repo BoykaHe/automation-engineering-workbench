@@ -13,6 +13,7 @@ using TiaMcp.Core.Protocol.Audit;
 using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class ScopedCompileContractTests
 {
@@ -42,7 +43,7 @@ public sealed class ScopedCompileContractTests
         Assert.False((bool?)legacy[Wire("Meta")]?["dataComplete"]);
         Assert.Contains(warning, (string?)legacy[Wire("Message")]);
         var definition = FoundationTools.Definitions.Single(d => d.Name == tool);
-        var body = FoundationV4Result.Worker("20", definition, "fixture", args, native, legacy).StructuredContent!;
+        var body = FoundationV4Result.Worker("20", definition, "fixture", args, native, legacy).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
         Assert.Contains("3 errors and 2 warnings", (string?)body["error"]?["message"]);
@@ -75,7 +76,7 @@ public sealed class ScopedCompileContractTests
         var legacy = V17CompileEnvelope.Wrap("CompilePlcSoftware", native, false, args);
         Assert.Equal(incomplete, (bool?)legacy["meta"]?["dataComplete"] == false);
         var definition = FoundationTools.Definitions.Single(d => d.Name == "CompilePlcSoftware");
-        var result = FoundationV4Result.Worker("20", definition, "fixture", args, native, legacy).StructuredContent!;
+        var result = FoundationV4Result.Worker("20", definition, "fixture", args, native, legacy).Structured()!;
         Assert.Equal(incomplete ? "partial" : "complete", (string?)result["meta"]?["completeness"]);
     }
 
@@ -148,7 +149,7 @@ public sealed class ScopedCompileContractTests
                             Assert.NotEqual(other.ArgumentDigest, pending.ArgumentDigest);
                             return Task.FromResult(new ApprovalOutcome(pending, false, "denied"));
                         });
-                    var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+                    var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
                     bool denied = enabled && !preview && !string.IsNullOrEmpty(password);
                     Assert.Equal(denied ? 1 : 0, decisions);
                     Assert.Equal(!denied, (bool?)body["ok"]);
@@ -172,7 +173,7 @@ public sealed class ScopedCompileContractTests
             arguments["password"] = JsonSerializer.SerializeToElement("second");
             return Task.FromResult(new ApprovalOutcome(pending, false, null));
         });
-        var result = (await tool.InvokeAsync(request)).StructuredContent!;
+        var result = (await tool.InvokeAsync(request)).Structured()!;
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)result["error"]?["code"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
         Assert.Equal(1, worker.Calls);
@@ -205,7 +206,7 @@ public sealed class ScopedCompileContractTests
                 grants++;
                 return Task.FromResult(new ApprovalOutcome(pending, false, null));
             });
-            var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+            var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
             Assert.True((bool?)body["ok"], body.ToJsonString());
             Assert.Equal(1, grants);
             Assert.Equal(2, worker.Calls);
@@ -241,7 +242,7 @@ public sealed class ScopedCompileContractTests
                 (_, _, _) => throw new InvalidOperationException("Unexpected approval request."));
             var args = new JsonObject { ["softwarePath"] = "CPU", ["dryRun"] = preview, ["confirm"] = true,
                 ["expectedProjectFile"] = Project, ["password"] = "fixture" };
-            var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+            var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
             Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
             Assert.Contains(release, (string?)body["error"]?["message"]);
             Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -285,7 +286,7 @@ public sealed class ScopedCompileContractTests
                 var tool = new FoundationV4Tool(native, release, () => new ApprovalSettings(false, 2));
                 var args = new JsonObject { ["softwarePath"] = "CPU", ["dryRun"] = false, ["confirm"] = true,
                     ["expectedProjectFile"] = Project, ["password"] = password };
-                var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+                var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
                 bool denied = readback == false;
                 Assert.Equal(denied ? "ACCESS_DENIED" : "OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
                 Assert.Equal(denied ? "rejected-before-operation" : "unknown", (string?)body["meta"]?["outcome"]);
@@ -333,7 +334,7 @@ public sealed class ScopedCompileContractTests
             var tool = new FoundationV4Tool(native, release, () => new ApprovalSettings(false, 2));
             var args = new JsonObject { ["softwarePath"] = "CPU", ["password"] = "fixture-login-password", ["dryRun"] = false,
                 ["confirm"] = true, ["expectedProjectFile"] = Project };
-            var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+            var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
             Assert.Equal("tool-call", (string?)body["error"]?["details"]?["stage"]);
             Assert.Null(body["data"]?["evidence"]?["compileStarted"]);
@@ -351,7 +352,7 @@ public sealed class ScopedCompileContractTests
         var tool = new FoundationV4Tool(native, "21", () => new ApprovalSettings(false, 2));
         var args = new JsonObject { ["softwarePath"] = "CPU", ["password"] = "fixture-login-password", ["dryRun"] = false,
             ["confirm"] = true, ["expectedProjectFile"] = Project };
-        var body = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(name, args))).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Contains("connection was lost", (string?)body["error"]?["message"]);
         Assert.False((bool?)body["data"]?["evidence"]?["compileStarted"]);
@@ -393,8 +394,8 @@ public sealed class ScopedCompileContractTests
     }
     private static FoundationTool Tool(string name, Worker worker) => new(FoundationTools.Definitions.Single(d => d.Name == name), worker);
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() {
-            Name = name, Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() });
     public class ServerProxy : DispatchProxy
     {
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
@@ -433,7 +434,7 @@ public sealed class ScopedCompileContractTests
         var arguments = new JsonObject { ["softwarePath"] = "CPU" };
         if (explicitDefaults) { arguments["scope"] = "software"; arguments["scopePath"] = ""; arguments["unitName"] = ""; }
         var response = await tool.InvokeV4Async(Request(name, arguments), "21", "test", CancellationToken.None);
-        Assert.False(response.IsError, response.StructuredContent?.ToJsonString());
+        Assert.False(response.IsError, response.Structured()?.ToJsonString());
         Assert.Equal(8, worker.Arguments!.Count);
         Assert.Equal("software", (string?)worker.Arguments["scope"]);
         Assert.Equal("", (string?)worker.Arguments["scopePath"]); Assert.Equal("", (string?)worker.Arguments["unitName"]);
@@ -444,7 +445,7 @@ public sealed class ScopedCompileContractTests
         Assert
             .Equal("{\"softwarePath\":\"CPU\",\"password\":\"\",\"dryRun\":true,\"confirm\":false,\"expectedProjectFile\":\"\"}", worker.Arguments!
                 .ToJsonString());
-        Assert.DoesNotContain("compilable", response.StructuredContent!.ToJsonString(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("compilable", response.Structured()!.ToJsonString(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -473,7 +474,7 @@ public sealed class ScopedCompileContractTests
         using var worker = new Worker(); var tool = Tool(name, worker);
         var arguments = new JsonObject { ["softwarePath"] = "CPU", ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = Project };
         var response = await tool.InvokeV4Async(Request(name, arguments), "21", "test", CancellationToken.None);
-        Assert.False(response.IsError, response.StructuredContent?.ToJsonString()); Assert.Equal(1, worker.Calls);
+        Assert.False(response.IsError, response.Structured()?.ToJsonString()); Assert.Equal(1, worker.Calls);
         Assert.Equal(8, worker.Arguments!.Count); Assert.Equal("software", (string?)worker.Arguments["scope"]);
         Assert.Equal("", (string?)worker.Arguments["scopePath"]); Assert.Equal("", (string?)worker.Arguments["unitName"]);
         Assert.True((bool?)worker.Arguments["confirm"]); Assert.Equal(Project, (string?)worker.Arguments["expectedProjectFile"]);
@@ -498,11 +499,11 @@ public sealed class ScopedCompileContractTests
         var args = new JsonObject { ["softwarePath"] = "devices/D/CPU", ["scope"] = "block", ["scopePath"] = "Group%2fone/Main",
             ["dryRun"] = dryRun, ["confirm"] = !dryRun, ["expectedProjectFile"] = dryRun ? "" : Project };
         var response = await tool.InvokeV4Async(Request(name, args), "21", "test", CancellationToken.None);
-        Assert.False(response.IsError, response.StructuredContent?.ToJsonString()); Assert.Equal(1, worker.Calls);
+        Assert.False(response.IsError, response.Structured()?.ToJsonString()); Assert.Equal(1, worker.Calls);
         Assert.Equal("block", (string?)worker.Arguments?["scope"]); Assert.False(worker.Arguments!.ContainsKey("expectedPlanHash"));
-        string text = response.StructuredContent!.ToJsonString(); Assert.Contains("devices/D/CPU/blocks/Group%2Fone/Main", text);
+        string text = response.Structured()!.ToJsonString(); Assert.Contains("devices/D/CPU/blocks/Group%2Fone/Main", text);
         Assert.Contains("compilable", text, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(dryRun ? Array.Empty<string>() : new[] { "D", "CPU" }, response.StructuredContent["data"]!["compiledRoots"]!.Deserialize<string[]>());
+        Assert.Equal(dryRun ? Array.Empty<string>() : new[] { "D", "CPU" }, response.Structured()!["data"]!["compiledRoots"]!.Deserialize<string[]>());
     }
 
     [Theory]
@@ -514,7 +515,7 @@ public sealed class ScopedCompileContractTests
         var args = new JsonObject { ["softwarePath"] = "devices/D/CPU", ["scope"] = scope,
             ["scopePath"] = scope == "group" ? "Group%2fone" : "Group%2fone/Main", ["dryRun"] = false,
             ["confirm"] = true, ["expectedProjectFile"] = Project };
-        var reply = (await Tool(name, worker).InvokeV4Async(Request(name, args), "21", "test", CancellationToken.None)).StructuredContent!;
+        var reply = (await Tool(name, worker).InvokeV4Async(Request(name, args), "21", "test", CancellationToken.None)).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)reply["error"]?["code"]);
         Assert.Equal("compile-scope-mismatch", (string?)reply["error"]?["details"]?["condition"]);
         Assert.True((bool?)reply["data"]?["executed"]); Assert.Equal(0, (int?)reply["data"]?["errorCount"]);
@@ -560,7 +561,7 @@ public sealed class ScopedCompileContractTests
         var args = new JsonObject { ["softwarePath"] = "CPU", ["scope"] = scope, ["scopePath"] = path, ["dryRun"] = false,
             ["confirm"] = true, ["expectedProjectFile"] = Project };
         const string tool = "CompilePlcDiagnostics";
-        var body = (await Tool(tool, worker).InvokeV4Async(Request(tool, args), "21", "fixture", CancellationToken.None)).StructuredContent!;
+        var body = (await Tool(tool, worker).InvokeV4Async(Request(tool, args), "21", "fixture", CancellationToken.None)).Structured()!;
         Assert.Equal(1, (int?)worker.Dispatched?["compileCalls"]);
         Assert.Equal("Unknown", (string?)worker.Dispatched?["outcome"]);
         Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
@@ -575,7 +576,7 @@ public sealed class ScopedCompileContractTests
         var args = new JsonObject { ["softwarePath"] = "CPU", ["scope"] = "block", ["scopePath"] = "Group%2Fone/Main",
             ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = Project };
         var response = await tool.InvokeV4Async(Request("CompilePlcSoftware", args), "21", "test", CancellationToken.None);
-        Assert.True(response.IsError); Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)response.StructuredContent?["error"]?["code"]);
+        Assert.True(response.IsError); Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)response.Structured()?["error"]?["code"]);
         Assert.Equal(1, worker.Calls); Assert.False(worker.Arguments!.ContainsKey("expectedPlanHash"));
     }
 

@@ -9,6 +9,7 @@ using Xunit;
 using TiaMcp.Logic;
 using TiaMcp.Shared;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -54,7 +55,7 @@ public sealed class GenerationExecutionTests : IDisposable
         Assert.Equal(Path.Combine(root, "data"), Environment.GetEnvironmentVariable("TIA_MCP_DATA_DIRECTORY"));
         var session = Session("19");
         var result = Apply(session, Plan(session, "19"));
-        string run = (string)result.StructuredContent!["data"]!["runId"]!;
+        string run = (string)result.Structured()!["data"]!["runId"]!;
         Assert.True(File.Exists(Path.Combine(root, "runs", run + ".jsonl")));
         Assert.Equal("succeeded", (string?)new GenerationRunStore(Path.Combine(root, "runs")).Read(run)["status"]);
     }
@@ -169,11 +170,11 @@ public sealed class GenerationExecutionTests : IDisposable
     private static CallToolResult Result(string name, JsonObject data, string completeness = "complete")
     {
         var result = McpServer.V4Result(name, data);
-        result.StructuredContent!["meta"]!["completeness"] = completeness;
+        result.EditStructured(body => body["meta"]!["completeness"] = completeness);
         return result;
     }
     private JsonObject Plan(GenerationExecutionSession session, string release)
-        => session.Plan(package, Machine(release).ToJsonString()).StructuredContent!["data"]!["plan"]!.AsObject();
+        => session.Plan(package, Machine(release).ToJsonString()).Structured()!["data"]!["plan"]!.AsObject();
     private static CallToolResult Apply(GenerationExecutionSession session, JsonObject plan, bool preview = false)
         => session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, (string)plan["target"]!["projectIdentity"]!, null, preview);
     public static IEnumerable<object[]> Releases => new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }.Select(r => new object[] { r });
@@ -232,10 +233,10 @@ public sealed class GenerationExecutionTests : IDisposable
         string empty = plan["phases"]!.AsArray().Select(phase => (string)phase!).Except(populated).Except(unavailable).First();
         var result = session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, (string)plan["target"]!["projectIdentity"]!,
             new[] { empty }, false);
-        Assert.Equal(false, (bool?)result.StructuredContent!["data"]!["dryRun"]);
-        Assert.Equal(false, (bool?)result.StructuredContent!["data"]!["wouldChange"]);
-        Assert.Equal(false, (bool?)result.StructuredContent!["data"]!["attempted"]);
-        Assert.Equal(false, (bool?)result.StructuredContent!["data"]!["executed"]);
+        Assert.Equal(false, (bool?)result.Structured()!["data"]!["dryRun"]);
+        Assert.Equal(false, (bool?)result.Structured()!["data"]!["wouldChange"]);
+        Assert.Equal(false, (bool?)result.Structured()!["data"]!["attempted"]);
+        Assert.Equal(false, (bool?)result.Structured()!["data"]!["executed"]);
         Assert.Equal(0, writes);
         Assert.Equal(0, approvals);
     }
@@ -252,10 +253,10 @@ public sealed class GenerationExecutionTests : IDisposable
             Environment.SetEnvironmentVariable("TIA_MCP_MAX_RESPONSE_CHARS", "6000");
             var machine = new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(Machine("17")));
             var planResult = tool.PlanProjectGeneration("tiamcp.basic", "1.0.0", machine);
-            Assert.NotNull(planResult.StructuredContent!["data"]!["export"]!["id"]);
+            Assert.NotNull(planResult.Structured()!["data"]!["export"]!["id"]);
             var plan = Plan(session, "17");
             var preview = tool.ApplyGenerationPlan((string)plan["planId"]!, (string)plan["planHash"]!, (string)plan["target"]!["projectIdentity"]!);
-            Assert.NotNull(preview.StructuredContent!["data"]!["export"]!["id"]);
+            Assert.NotNull(preview.Structured()!["data"]!["export"]!["id"]);
             Assert.Equal(0, writes);
         }
         finally { Environment.SetEnvironmentVariable("TIA_MCP_MAX_RESPONSE_CHARS", previous); }
@@ -296,7 +297,7 @@ public sealed class GenerationExecutionTests : IDisposable
     {
         var session = Session(release); var first = Plan(session, release); var second = Plan(session, release);
         Assert.Equal(first.ToJsonString(), second.ToJsonString());
-        Assert.True((bool?)Apply(session, first, true).StructuredContent!["ok"]);
+        Assert.True((bool?)Apply(session, first, true).Structured()!["ok"]);
         Assert.Equal(0, approvals); Assert.Equal(0, writes); Assert.False(Directory.Exists(Path.Combine(root, "runs")));
     }
     [Theory, MemberData(nameof(Releases))]
@@ -305,18 +306,18 @@ public sealed class GenerationExecutionTests : IDisposable
         failure = "failed";
         var session = Session(release); var plan = Plan(session, release); var result = Apply(session, plan);
         Assert.Equal(2, writes); Assert.Equal(1, approvals);
-        Assert.Equal("partial", (string?)result.StructuredContent!["meta"]!["outcome"]);
-        var steps = result.StructuredContent!["data"]!["steps"]!.AsArray();
+        Assert.Equal("partial", (string?)result.Structured()!["meta"]!["outcome"]);
+        var steps = result.Structured()!["data"]!["steps"]!.AsArray();
         Assert.Equal("succeeded", (string?)steps[0]!["status"]); Assert.Equal("failed", (string?)steps[1]!["status"]);
         Assert.All(steps.Skip(2), step => Assert.Equal("NOT_EXECUTED", (string?)step!["status"]));
         var restart = new GenerationRunStore(Path.Combine(root, "runs"));
-        Assert.Equal("failed", (string?)restart.Read((string)result.StructuredContent["data"]!["runId"]!)["status"]);
+        Assert.Equal("failed", (string?)restart.Read((string)result.Structured()!["data"]!["runId"]!)["status"]);
     }
     [Theory, MemberData(nameof(Releases))]
     public void UnknownNeverRetriesOrReplays(string release)
     {
         failure = "unknown"; var session = Session(release); var plan = Plan(session, release); var result = Apply(session, plan);
-        Assert.Equal("unknown", (string?)result.StructuredContent!["meta"]!["outcome"]); Assert.Equal(2, writes);
+        Assert.Equal("unknown", (string?)result.Structured()!["meta"]!["outcome"]); Assert.Equal(2, writes);
         Apply(session, plan); Assert.Equal(2, writes);
     }
     public static IEnumerable<object[]> Refusals => Releases.SelectMany(r => new[] { "denied", "timeout" }.Select(reason => new object[] { r[0], reason }));
@@ -324,14 +325,14 @@ public sealed class GenerationExecutionTests : IDisposable
     public void ApprovalRefusalHasNoDispatchAndPersists(string release, string reason)
     {
         approvalReason = reason; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Equal(0, writes); Assert.Equal(1, approvals); Assert.Equal("rejected-before-operation", (string?)result.StructuredContent["data"]!["status"]);
+        Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Equal(0, writes); Assert.Equal(1, approvals); Assert.Equal("rejected-before-operation", (string?)result.Structured()!["data"]!["status"]);
     }
     [Theory, MemberData(nameof(Releases))]
     public void IdentityChangesBetweenStepsStopBeforeNextWrite(string release)
     {
         changeIdentity = true; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal(1, writes); Assert.Equal("partial", (string?)result.StructuredContent!["meta"]!["outcome"]);
+        Assert.Equal(1, writes); Assert.Equal("partial", (string?)result.Structured()!["meta"]!["outcome"]);
     }
     [Theory, MemberData(nameof(Releases))]
     public void StaleHashAndWrongProjectRefuseBeforeApproval(string release)
@@ -345,7 +346,7 @@ public sealed class GenerationExecutionTests : IDisposable
     public void ArgumentMismatchStopsBeforeDispatch(string release)
     {
         mismatch = true; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal(0, writes); Assert.Equal(1, approvals); Assert.Equal("rejected-before-operation", (string?)result.StructuredContent!["meta"]!["outcome"]);
+        Assert.Equal(0, writes); Assert.Equal(1, approvals); Assert.Equal("rejected-before-operation", (string?)result.Structured()!["meta"]!["outcome"]);
     }
     [Theory, MemberData(nameof(Releases))]
     public void UnregisteredStepMakesItsPhaseUnavailable(string release)
@@ -377,16 +378,16 @@ public sealed class GenerationExecutionTests : IDisposable
     public void DispatchExceptionIsUnknownAndRetainsEvidence(string release)
     {
         failure = "throw"; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal("unknown", (string?)result.StructuredContent!["meta"]!["outcome"]);
-        Assert.Contains("Injected dispatch failure", result.StructuredContent["data"]!.ToJsonString());
+        Assert.Equal("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
+        Assert.Contains("Injected dispatch failure", result.Structured()!["data"]!.ToJsonString());
         Assert.Equal(2, writes);
     }
     [Theory, MemberData(nameof(Releases))]
     public void FirstStepFailureKeepsFailedOutcome(string release)
     {
         failure = "failed"; stopAt = 1; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal("failed", (string?)result.StructuredContent!["meta"]!["outcome"]); Assert.Equal(1, writes);
-        Assert.All(result.StructuredContent["data"]!["steps"]!.AsArray().Skip(1), s => Assert.Equal("NOT_EXECUTED", (string?)s!["status"]));
+        Assert.Equal("failed", (string?)result.Structured()!["meta"]!["outcome"]); Assert.Equal(1, writes);
+        Assert.All(result.Structured()!["data"]!["steps"]!.AsArray().Skip(1), s => Assert.Equal("NOT_EXECUTED", (string?)s!["status"]));
     }
     [Fact]
     public void ApplyRequestCarriesPlanHashBeforeItsStartRow()
@@ -395,7 +396,7 @@ public sealed class GenerationExecutionTests : IDisposable
         var log = new AuditLog(Path.Combine(root, "apply-audit"));
         using var useLog = AuditInvocation.UseLog(log);
         using (var invocation = AuditInvocation.Begin(true, "foundation", "19", "ApplyGenerationPlan"))
-            invocation!.Complete(Apply(session, plan).StructuredContent!.ToJsonString());
+            invocation!.Complete(Apply(session, plan).Structured()!.ToJsonString());
         var rows = log.Read();
         Assert.Equal(new[] { "request", "start", "end" }, rows.Select(row => row.Event));
         Assert.Equal((string?)plan["planHash"], rows[0].PlanHash);
@@ -419,17 +420,17 @@ public sealed class GenerationExecutionTests : IDisposable
     public void ExpiryIsCheckedAfterApprovalButNotBetweenWrites(string release)
     {
         advanceAfterWrite = true; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal("succeeded", (string?)result.StructuredContent!["data"]!["status"]);
+        Assert.Equal("succeeded", (string?)result.Structured()!["data"]!["status"]);
         writes = 0; advanceAfterWrite = false; expireAtApproval = true; session = Session(release);
         result = Apply(session, Plan(session, release)); Assert.Equal(0, writes);
-        Assert.Contains("expired", result.StructuredContent!["data"]!["stoppingReason"]!.ToString());
+        Assert.Contains("expired", result.Structured()!["data"]!["stoppingReason"]!.ToString());
     }
     [Theory, MemberData(nameof(Releases))]
     public void CancellationHasItsOwnStopTypeAndKeepsEarlierSteps(string release)
     {
         cancelBetweenSteps = true; var session = Session(release); var result = Apply(session, Plan(session, release));
-        Assert.Equal("cancelled", (string?)result.StructuredContent!["data"]!["status"]);
-        Assert.Equal("partial", (string?)result.StructuredContent!["meta"]!["outcome"]); Assert.Equal(1, writes);
+        Assert.Equal("cancelled", (string?)result.Structured()!["data"]!["status"]);
+        Assert.Equal("partial", (string?)result.Structured()!["meta"]!["outcome"]); Assert.Equal(1, writes);
     }
     [Fact]
     public void StepAuditHashMeansOnlyTheToolHash()
@@ -539,7 +540,7 @@ public sealed class GenerationExecutionTests : IDisposable
         const string project = "C:/Projects/Library.ap21";
         var fixture = LibraryFixture(project);
         var session = LibrarySession(fixture, project);
-        var plan = session.Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine)).StructuredContent!["data"]!["plan"]!.AsObject();
+        var plan = session.Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine)).Structured()!["data"]!["plan"]!.AsObject();
         Assert.Empty(plan["unavailable"]!.AsArray());
         Assert.Equal(new[] { "ManageGlobalLibrary", "GetLibraryOverview", "ManageLibraryMasterCopy", "GetLibraryType", "GetLibraryType" },
             libraryCalls.Select(c => c.Name).Where(n => n.Contains("Library", StringComparison.Ordinal)));
@@ -557,7 +558,7 @@ public sealed class GenerationExecutionTests : IDisposable
 
         libraryCalls.Clear();
         var result = session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, project, new[] { "project", "plcLibraryTypes", "plcLibrary" }, false);
-        Assert.Equal("succeeded", (string?)result.StructuredContent!["data"]!["status"]);
+        Assert.Equal("succeeded", (string?)result.Structured()!["data"]!["status"]);
         Assert.Equal(1, approvals);
         var writes = libraryCalls.Where(c => c.Name is "ManagePlcDocuments" or "ManageLibraryTypeVersion" or "ManageLibraryMasterCopy").ToArray();
         Assert.Equal(new[] { ("ManagePlcDocuments", false), ("ManageLibraryTypeVersion", true), ("ManageLibraryTypeVersion", false),
@@ -572,11 +573,11 @@ public sealed class GenerationExecutionTests : IDisposable
         const string project = "C:/Projects/Library.ap21";
         var fixture = LibraryFixture(project);
         var session = LibrarySession(fixture, project);
-        var plan = session.Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine)).StructuredContent!["data"]!["plan"]!.AsObject();
+        var plan = session.Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine)).Structured()!["data"]!["plan"]!.AsObject();
         libraryRequestIds.Clear();
         var result = session.Apply((string)plan["planId"]!, (string)plan["planHash"]!, project, new[] { "project", "plcLibraryTypes", "plcLibrary" }, false);
-        Assert.Equal("succeeded", (string?)result.StructuredContent!["data"]!["status"]);
-        string run = (string)result.StructuredContent!["data"]!["runId"]!;
+        Assert.Equal("succeeded", (string?)result.Structured()!["data"]!["status"]);
+        string run = (string)result.Structured()!["data"]!["runId"]!;
         var events = File.ReadAllLines(Path.Combine(root, "runs", run + ".jsonl")).Select(line => JsonNode.Parse(line)!).ToArray();
         string[] Ids(string kind) => events.Where(e => (string?)e["event"] == kind).Select(e => (string)e["requestId"]!).ToArray();
         var steps = libraryRequestIds.Where(c => c.Name is "ManagePlcDocuments" or "ManageLibraryTypeVersion" or "ManageLibraryMasterCopy").ToArray();
@@ -596,7 +597,7 @@ public sealed class GenerationExecutionTests : IDisposable
         libraryOpen = "Other";
         var fixture = LibraryFixture(project);
         var session = LibrarySession(fixture, project);
-        var plan = session.Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine)).StructuredContent!["data"]!["plan"]!.AsObject();
+        var plan = session.Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine)).Structured()!["data"]!["plan"]!.AsObject();
         Assert.Contains("Open library libs/Std_V21.al21 with ManageGlobalLibrary(action=open, openMode=ReadOnly) and replan.",
             plan["unavailable"]!.ToJsonString());
         Assert.Equal(new[] { "ManageGlobalLibrary" }, libraryCalls.Select(c => c.Name).Where(n => n.Contains("Library", StringComparison.Ordinal)));
@@ -610,7 +611,7 @@ public sealed class GenerationExecutionTests : IDisposable
         string project = "C:/Projects/Library.ap" + release;
         var fixture = LibraryFixture(project, release);
         var plan = LibrarySession(fixture, project).Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine))
-            .StructuredContent!["data"]!["plan"]!.AsObject();
+            .Structured()!["data"]!["plan"]!.AsObject();
         Assert.Empty(plan["unavailable"]!.AsArray());
         var steps = plan["steps"]!.AsArray().Select(s => s!.AsObject())
             .Where(s => (string?)s["tool"] is "ManagePlcDocuments" or "ManageLibraryTypeVersion" or "ManageLibraryMasterCopy").ToArray();
@@ -664,7 +665,7 @@ public sealed class GenerationExecutionTests : IDisposable
             new JsonObject { ["contentName"] = "DB_Valve", ["contentType"] = "Siemens.Engineering.SW.Blocks.InstanceDB" });
         var fixture = LibraryFixture(project);
         var plan = LibrarySession(fixture, project).Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine))
-            .StructuredContent!["data"]!["plan"]!.AsObject();
+            .Structured()!["data"]!["plan"]!.AsObject();
         Assert.Contains("shows master copy Blocks/FB_Valve in library Std_V21 contains FB_Valve, DB_Valve; the plan expects exactly the block FB_Valve.",
             (string?)plan["unavailable"]!.AsArray().Single(u => (string?)u!["phase"] == "plcLibrary")!["reason"]);
         Assert.DoesNotContain(plan["steps"]!.AsArray(), s => (string?)s!["tool"] == "ManageLibraryMasterCopy");
@@ -678,7 +679,7 @@ public sealed class GenerationExecutionTests : IDisposable
         fixture.Emits.Clear();
         fixture.Emits.Add(JsonNode.Parse("""{"kind":"plc.type","type":"lib:fixture.planning/fc.helper@^1"}"""));
         var plan = LibrarySession(fixture, project).Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine))
-            .StructuredContent!["data"]!["plan"]!.AsObject();
+            .Structured()!["data"]!["plan"]!.AsObject();
         Assert.Empty(plan["unavailable"]!.AsArray());
         Assert.Equal(new[] { "ManageGlobalLibrary", "GetLibraryType", "GetLibraryType" },
             libraryCalls.Select(c => c.Name).Where(n => n.Contains("Library", StringComparison.Ordinal)));
@@ -691,7 +692,7 @@ public sealed class GenerationExecutionTests : IDisposable
         overviewTruncated = true;
         var fixture = LibraryFixture(project);
         var plan = LibrarySession(fixture, project).Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine))
-            .StructuredContent!["data"]!["plan"]!.AsObject();
+            .Structured()!["data"]!["plan"]!.AsObject();
         Assert.Contains("GetLibraryOverview listed only part of the master copies of library Std_V21 (more than 5000 items or 16 folder levels) and not " +
             "Blocks/FB_Valve", (string?)plan["unavailable"]!.AsArray().Single(u => (string?)u!["phase"] == "plcLibrary")!["reason"]);
         Assert.DoesNotContain(plan["steps"]!.AsArray(), s => (string?)s!["tool"] == "ManageLibraryMasterCopy");
@@ -710,7 +711,7 @@ public sealed class GenerationExecutionTests : IDisposable
         fixture.Documents["library.json"]["types"]!.AsArray().Single(t => (string?)t!["id"] == "fb.valve")!["implementations"]![0]!["masterCopyPath"] =
             "Valves 100%/FB_Valve";
         var plan = LibrarySession(fixture, project).Plan(fixture.Package(), GenerationDocuments.Canonical(fixture.Machine))
-            .StructuredContent!["data"]!["plan"]!.AsObject();
+            .Structured()!["data"]!["plan"]!.AsObject();
         if (!present)
         {
             Assert.Contains("GetLibraryOverview does not list master copy Valves 100%/FB_Valve in library Std_V21",

@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -39,9 +41,13 @@ internal sealed class Sink : McpServerTool
     internal int Calls;
     internal CancellationToken LastToken;
     internal Sink(string name) { tool = new Tool { Name = name, InputSchema = JsonSerializer.SerializeToElement(new { type = "object" }) }; }
+    public override IReadOnlyList<object> Metadata => [];
     public override Tool ProtocolTool => tool;
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
-    { Calls++; LastToken = cancellationToken; return new ValueTask<CallToolResult>(new CallToolResult { Content = new List<ContentBlock> { new TextContentBlock { Text = "called" } } }); }
+    {
+        Calls++; LastToken = cancellationToken;
+        return new ValueTask<CallToolResult>(new CallToolResult { Content = new List<ContentBlock> { new TextContentBlock { Text = "called" } } });
+    }
 }
 internal static class VersionPolicyTests
 {
@@ -49,13 +55,14 @@ internal static class VersionPolicyTests
 
     private static async Task RunAsync(Action<bool, string> Check)
     {
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
+        var server = SdkRequests.NewDetached();
         var sink = new Sink("Visible");
         var tools = McpServer.Build(new List<McpServerTool> { sink, new Sink("Hidden") });
         Check(tools.Count == 1, "unavailable tool filtered");
         Check(ReferenceEquals(tools[0].ProtocolTool, sink.ProtocolTool), "schema identity preserved");
-        var request = new RequestContext<CallToolRequestParams>(server)
-        { Params = new CallToolRequestParams { Name = "Visible", Arguments = new Dictionary<string, JsonElement> { ["ACTION"] = JsonSerializer.SerializeToElement("import") } } };
+        var request =
+            new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = "Visible", Arguments = new Dictionary<string, JsonElement> { ["ACTION"] = JsonSerializer.SerializeToElement("import") } });
         McpServer.Refusal = new CallToolResult { IsError = true,
             Content = new List<ContentBlock> { new TextContentBlock { Text = "V4 admission refusal" } } };
         var denial = await tools[0].InvokeAsync(request);

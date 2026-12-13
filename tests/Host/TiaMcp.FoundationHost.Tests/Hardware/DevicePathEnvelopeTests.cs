@@ -7,6 +7,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class DevicePathEnvelopeTests
 {
@@ -36,9 +37,9 @@ public sealed class DevicePathEnvelopeTests
         var response = new Host.ResponseMessage { Meta = Evidence("NotFound") };
         string tool = read ? "GetDeviceAddressing" : "SetDeviceAddress";
         foreach (var body in new[] {
-            Host.HardwareToolContract.MapResult(tool, response, read, true).StructuredContent!,
-            Host.HardwareContract.Map(tool, response, !read, true).StructuredContent!,
-            Host.EngineeringToolContract.Map("CompareProjects", response, !read).StructuredContent! })
+            Host.HardwareToolContract.MapResult(tool, response, read, true).Structured()!,
+            Host.HardwareContract.Map(tool, response, !read, true).Structured()!,
+            Host.EngineeringToolContract.Map("CompareProjects", response, !read).Structured()! })
         {
             Refusal(body, "NOT_FOUND");
             Assert.Contains("G/B", (string?)body["error"]?["message"]);
@@ -52,10 +53,10 @@ public sealed class DevicePathEnvelopeTests
         using var scope = Host.HardwareContract.UseRelease(release);
         var response = new Host.ResponseMessage { Meta = Evidence("Ambiguous") };
         foreach (var body in new[] {
-            Host.HardwareToolContract.MapResult(read ? "GetDeviceAddressing" : "SetDeviceAddress", response, read, true).StructuredContent!,
-            Host.HardwareContract.Map("GetDeviceInfo", response, !read, true).StructuredContent!,
-            Host.EngineeringToolContract.Map("CompareProjects", response, !read).StructuredContent!,
-            Host.HardwareToolContract.MapResult("CompileDevice", response, read, true).StructuredContent! })
+            Host.HardwareToolContract.MapResult(read ? "GetDeviceAddressing" : "SetDeviceAddress", response, read, true).Structured()!,
+            Host.HardwareContract.Map("GetDeviceInfo", response, !read, true).Structured()!,
+            Host.EngineeringToolContract.Map("CompareProjects", response, !read).Structured()!,
+            Host.HardwareToolContract.MapResult("CompileDevice", response, read, true).Structured()! })
         {
             Refusal(body, "TARGET_AMBIGUOUS");
             Assert.Equal(new[] { "A", "G/B" }, body["error"]!["details"]!["candidates"]!.AsArray().Select(c => (string)c!));
@@ -79,12 +80,12 @@ public sealed class DevicePathEnvelopeTests
         error.Data["mayHaveChanged"] = false;
         var wrapped = new InvalidOperationException("Native lookup wrapper", error);
         var body = tool == "GetPlcLiveValuesS7"
-            ? Host.RuntimeToolContract.Run(tool, true, false, () => throw wrapped).StructuredContent!
+            ? Host.RuntimeToolContract.Run(tool, true, false, () => throw wrapped).Structured()!
             : tool == "DescribeObject"
-                ? Host.EngineeringToolContract.Run(tool, false, () => throw wrapped).StructuredContent!
+                ? Host.EngineeringToolContract.Run(tool, false, () => throw wrapped).Structured()!
                 : tool is "GetPlcPutGetAccess" or "SetPlcPutGetAccess"
-                    ? Host.HardwareToolContract.Invoke(tool, tool == "GetPlcPutGetAccess", true, () => throw wrapped).StructuredContent!
-                    : Host.HardwareContract.Run(tool, () => throw wrapped, tool == "ExportDeviceAml", false).StructuredContent!;
+                    ? Host.HardwareToolContract.Invoke(tool, tool == "GetPlcPutGetAccess", true, () => throw wrapped).Structured()!
+                    : Host.HardwareContract.Run(tool, () => throw wrapped, tool == "ExportDeviceAml", false).Structured()!;
         Refusal(body, "TARGET_AMBIGUOUS");
     }
 
@@ -93,10 +94,10 @@ public sealed class DevicePathEnvelopeTests
     {
         var error = new InvalidOperationException("Worker wrapper");
         error.Data["nativeResultEvidence"] = Evidence("Ambiguous");
-        Refusal(Host.HardwareContract.Run("GetDeviceInfo", () => throw error, false, false).StructuredContent!, "TARGET_AMBIGUOUS");
+        Refusal(Host.HardwareContract.Run("GetDeviceInfo", () => throw error, false, false).Structured()!, "TARGET_AMBIGUOUS");
         error.Data["foundationPriorMutation"] = true;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)Host.HardwareContract.Run("ExportDeviceAml", () => throw error, true, false)
-            .StructuredContent!["error"]?["code"]);
+            .Structured()!["error"]?["code"]);
     }
 
     [Fact]
@@ -105,16 +106,16 @@ public sealed class DevicePathEnvelopeTests
         var evidence = Evidence("Ambiguous"); evidence["mayHaveChanged"] = true;
         var response = new Host.ResponseMessage { Meta = evidence };
         foreach (var body in new[] {
-            Host.HardwareToolContract.MapResult("SetDeviceAddress", response, false, true).StructuredContent!,
-            Host.HardwareContract.Map("SetDeviceAddress", response, true, true).StructuredContent!,
-            Host.EngineeringToolContract.Map("ShowObjectInEditor", response, true).StructuredContent! })
+            Host.HardwareToolContract.MapResult("SetDeviceAddress", response, false, true).Structured()!,
+            Host.HardwareContract.Map("SetDeviceAddress", response, true, true).Structured()!,
+            Host.EngineeringToolContract.Map("ShowObjectInEditor", response, true).Structured()! })
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         var error = new PlcSoftwareException("Ambiguous", "Device path G/X is ambiguous.", new[] { "A", "G/B" });
         error.Data["target"] = "G/X"; error.Data["mayHaveChanged"] = true;
         Assert.Equal(TiaMcp.WorkerChannel.ChannelOutcome.Unknown, WorkerFailurePolicy.Classify(error, true, false).Outcome);
         Assert.Null(JsonNode.Parse(TiaMcp.PlcWorker.WorkerJson.Evidence(error))!["status"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)Host.HardwareContract.Run("ExportDeviceAml", () => throw error, true, true)
-            .StructuredContent!["error"]?["code"]);
+            .Structured()!["error"]?["code"]);
     }
 
     [Theory]
@@ -127,11 +128,11 @@ public sealed class DevicePathEnvelopeTests
         var tool = new TiaMcp.FoundationHost.CanonicalParameterTool(
             new FoundationV4Tool(inner, release, () => new TiaMcp.Core.Protocol.Settings.ApprovalSettings(false, 1)), release);
         var args = new JsonObject { ["devicePath"] = new JsonArray("G", "X") };
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(
-            DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new() { Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } });
-        Refusal(result.StructuredContent!, "TARGET_AMBIGUOUS");
-        Assert.Equal(release, (string?)result.StructuredContent!["meta"]?["releaseKey"]);
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() }));
+        Refusal(result.Structured()!, "TARGET_AMBIGUOUS");
+        Assert.Equal(release, (string?)result.Structured()!["meta"]?["releaseKey"]);
         Assert.Equal(1, worker.Lookups);
     }
 
@@ -141,7 +142,7 @@ public sealed class DevicePathEnvelopeTests
         var error = new PlcSoftwareException("Ambiguous", "Device path G/X matches more than one device: A; G/B.", new[] { "A", "G/B" });
         error.Data["target"] = "G/X";
         var runtime = new Host.RuntimeTools(_ => throw error, true);
-        Refusal(runtime.ReadPlcLiveValuesS7V4("127.0.0.1", new[] { "M0.0" }, devicePath: "G/X").StructuredContent!, "TARGET_AMBIGUOUS");
+        Refusal(runtime.ReadPlcLiveValuesS7V4("127.0.0.1", new[] { "M0.0" }, devicePath: "G/X").Structured()!, "TARGET_AMBIGUOUS");
     }
 
     private sealed class AmbiguousWorker : IFoundationWorker
@@ -173,9 +174,9 @@ public sealed class DevicePathEnvelopeTests
             ["mayHaveChanged"] = false, ["operationSuccess"] = false, ["apiCallSuccess"] = false };
         var response = new Host.ResponseMessage { Meta = evidence };
         foreach (var body in new[] {
-            Host.HardwareToolContract.MapResult("CompileDevice", response, read, true).StructuredContent!,
-            Host.HardwareContract.Map("CompileDevice", response, !read, true).StructuredContent!,
-            Host.EngineeringToolContract.Map("ManagePasswordPolicy", response, !read).StructuredContent! })
+            Host.HardwareToolContract.MapResult("CompileDevice", response, read, true).Structured()!,
+            Host.HardwareContract.Map("CompileDevice", response, !read, true).Structured()!,
+            Host.EngineeringToolContract.Map("ManagePasswordPolicy", response, !read).Structured()! })
         {
             Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
             Assert.Null(body["error"]?["details"]?["target"]);

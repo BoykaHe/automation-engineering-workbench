@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class SecondaryProjectAbsenceTests
 {
@@ -23,7 +24,7 @@ public sealed class SecondaryProjectAbsenceTests
         Assert.True((bool?)meta[Wire("SecondaryProjectGone")]);
         Assert.Contains("no operation executed", (string?)envelope[Wire("Message")]);
         var definition = FoundationTools.ForRelease(FoundationTools.Definitions.Single(d => d.Name == "CloseProject"), "21");
-        var body = FoundationV4Result.Worker("21", definition, "absent", Request(preview), raw, envelope).StructuredContent!;
+        var body = FoundationV4Result.Worker("21", definition, "absent", Request(preview), raw, envelope).Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.False((bool?)body["data"]?["executed"]);
         Assert.True((bool?)body["data"]?["secondaryProjectGone"]);

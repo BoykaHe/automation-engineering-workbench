@@ -13,6 +13,7 @@ using Engine = TiaMcp.FoundationHost;
 using Session = TiaMcp.FoundationHost.HostSession;
 using ResponseGuard = TiaMcp.ToolPipeline.ModelContextProtocol.ResponseGuardTool;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class CallTimingTests
@@ -24,7 +25,7 @@ public sealed class CallTimingTests
         if (retained)
             unsettled.ImportPreviousOwner(new[] { new Engine.UnsettledCall("previous", "fixture", null, DateTimeOffset.UtcNow) { OriginalElapsedMs = 42 } });
         else unsettled.ImportPreviousOwner(new[] { "previous" });
-        var body = new Engine.LateCalls().Read("21", "previous", unsettled)!.StructuredContent!;
+        var body = new Engine.LateCalls().Read("21", "previous", unsettled)!.Structured()!;
         Assert.True((long?)body["meta"]?["elapsedMs"] >= 0);
         Assert.Equal(retained ? "original-call" : "result-lookup", (string?)body["data"]?["elapsedMsSource"]);
         if (retained) Assert.Equal(42, (long?)body["meta"]?["elapsedMs"]);
@@ -43,7 +44,7 @@ public sealed class CallTimingTests
             return Task.FromResult(FoundationV4Result.Composite("19", "ExportPlcWatchTable", "preview",
                 new JsonObject { ["planHash"] = PreviewHash() }, Outcome.Succeeded, Execution.ReadOnly));
         });
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal(expected, (string?)body["data"]?["planHash"]);
         Assert.Equal(13, (long?)body["meta"]?["elapsedMs"]);
         Assert.False(body["meta"]!.AsObject().ContainsKey("approvalWaitMs"));
@@ -92,8 +93,8 @@ public sealed class CallTimingTests
         using var session = new Session("19", "", true, [], [original, lookup], () => new JsonObject(), () => { },
             lateResults: late, unsettled: worker.Unsettled, clock: clock);
         var interim = await InvokeTool(session, name, preview ? true : null);
-        Assert.Equal("in-progress", (string?)interim.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal(12, (long?)interim.StructuredContent?["meta"]?["elapsedMs"]);
+        Assert.Equal("in-progress", (string?)interim.Structured()?["meta"]?["outcome"]);
+        Assert.Equal(12, (long?)interim.Structured()?["meta"]?["elapsedMs"]);
         var polling = await InvokeTool(session, "GetCallResult");
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         session.StateChanged += () => { if (late.Running == null) completed.TrySetResult(); };
@@ -102,7 +103,7 @@ public sealed class CallTimingTests
         await completed.Task.WaitAsync(TestDeadlines.Hang);
         clock.Advance(TimeSpan.FromMinutes(3));
         var read = await InvokeTool(session, "GetCallResult");
-        var body = read.StructuredContent!;
+        var body = read.Structured()!;
         Assert.Equal(lateFailure, read.IsError);
         if (preview) Assert.Null(body["meta"]!["stages"]);
         else if (lateFailure)
@@ -111,15 +112,15 @@ public sealed class CallTimingTests
             Assert.Equal("unknown", (string?)stages["save"]);
             Assert.All(stages.Where(field => field.Key != "save"), field => Assert.Equal("not-applicable", (string?)field.Value));
         }
-        Assert.Null(interim.StructuredContent!["meta"]!["stages"]);
+        Assert.Null(interim.Structured()!["meta"]!["stages"]);
         Assert.Equal(name, (string?)body["meta"]?["tool"]);
         Assert.Equal(id, (string?)body["meta"]?["requestId"]);
         Assert.Equal(83, (long?)body["meta"]?["elapsedMs"]);
         Assert.Equal(61, (long?)body["meta"]?["approvalWaitMs"]);
         Assert.Equal(49, (long?)body["meta"]?["workerElapsedMs"]);
         Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(Assert.IsType<TextContentBlock>(Assert.Single(read.Content)).Text)));
-        Assert.Equal("in-progress", (string?)polling.StructuredContent?["meta"]?["outcome"]);
-        Assert.False(polling.StructuredContent!["meta"]!.AsObject().ContainsKey("elapsedMs"));
+        Assert.Equal("in-progress", (string?)polling.Structured()?["meta"]?["outcome"]);
+        Assert.False(polling.Structured()!["meta"]!.AsObject().ContainsKey("elapsedMs"));
     }
 
     [Theory]
@@ -152,10 +153,10 @@ public sealed class CallTimingTests
                     HostBehavior.Confirmation(reason, pending.PlanHash, pending.RequestId, false));
         });
         Assert.Equal(answer == "denied", result.IsError);
-        Assert.True(result.StructuredContent != null, ((TextContentBlock)result.Content[0]).Text);
+        Assert.True(result.Structured() != null, ((TextContentBlock)result.Content[0]).Text);
         await decision.WaitAsync(deadline.Token);
-        Assert.Equal(8000, (long?)result.StructuredContent?["meta"]?["approvalWaitMs"]);
-        Assert.Equal(15, (long?)result.StructuredContent?["meta"]?["elapsedMs"]);
+        Assert.Equal(8000, (long?)result.Structured()?["meta"]?["approvalWaitMs"]);
+        Assert.Equal(15, (long?)result.Structured()?["meta"]?["elapsedMs"]);
     }
 
     [Theory]
@@ -205,9 +206,9 @@ public sealed class CallTimingTests
             return Task.FromResult(FoundationV4Result.Composite("19", "GetSessionState", "timing",
                 new JsonObject(), Outcome.Succeeded, Execution.ReadOnly));
         });
-        var meta = result.StructuredContent!["meta"]!.AsObject();
+        var meta = result.Structured()!["meta"]!.AsObject();
         Assert.Equal(total.HasValue, meta.ContainsKey("workerElapsedMs"));
-        Assert.Equal((long?)total, V4Json.Deserialize<Envelope>(result.StructuredContent.ToJsonString()).Meta.WorkerElapsedMs);
+        Assert.Equal((long?)total, V4Json.Deserialize<Envelope>(result.Structured()!.ToJsonString()).Meta.WorkerElapsedMs);
     }
 
     [Fact]
@@ -223,7 +224,7 @@ public sealed class CallTimingTests
             return Task.FromResult(ResponseGuard.Shrink(large, "GetSessionState", "fixture"));
         });
         string text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True(text.Length <= 20000);
         Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(text)));
         Assert.Equal("GetExportContent", (string?)body["data"]?["continuation"]?["name"]);
@@ -254,7 +255,8 @@ public sealed class CallTimingTests
         var disclosed = BehaviorCapabilities.Disclose(original, currentTarget: true);
         Assert.Equal(BehaviorPolicy.Current, disclosed.Meta.BehaviorPolicy);
         var body = EnvelopeMutation.Decorate(JsonNode.Parse(V4Json.Serialize(disclosed))!, true, null);
-        var retained = new CallToolResult { StructuredContent = body, Content = [new TextContentBlock { Text = body.ToJsonString() }] };
+        var retained = new CallToolResult {
+            StructuredContent = StructuredContentBoundary.ToElement(body), Content = [new TextContentBlock { Text = body.ToJsonString() }] };
         var page = await Invoke(new FixtureSessionClock(), () => Task.FromResult(ResponseGuard.Shrink(retained, "GetSessionState", "fixture")));
         var visible = V4Json.Deserialize<Envelope>(Assert.IsType<TextContentBlock>(Assert.Single(page.Content)).Text);
         Assert.NotNull(visible.Meta.Paging);
@@ -262,7 +264,7 @@ public sealed class CallTimingTests
         Assert.Equal(91, visible.Meta.ElapsedMs);
         Assert.Equal(19, visible.Meta.ApprovalWaitMs);
         Assert.Equal(87, visible.Meta.WorkerElapsedMs);
-        Assert.True(JsonNode.DeepEquals(page.StructuredContent, JsonNode.Parse(V4Json.Serialize(visible))));
+        Assert.True(JsonNode.DeepEquals(page.Structured(), JsonNode.Parse(V4Json.Serialize(visible))));
     }
 
     [Fact]
@@ -286,14 +288,16 @@ public sealed class CallTimingTests
 
     private static async Task<CallToolResult> InvokeTool(Session session, string name, bool? preview = null)
     {
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new CallToolRequestParams { Name = name, Arguments = preview.HasValue
-                ? new Dictionary<string, JsonElement> { ["dryRun"] = JsonSerializer.SerializeToElement(preview.Value) } : null } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = name, Arguments = preview.HasValue
+                ? new Dictionary<string, JsonElement> { ["dryRun"] = JsonSerializer.SerializeToElement(preview.Value) } : null });
         return await session.OperatorTools.Single(tool => tool.ProtocolTool.Name == name).InvokeAsync(request);
     }
 
     private sealed class FixtureTool(Func<Task<CallToolResult>> invoke, string name = "TimingFixture") : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = name };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
             => new(invoke());

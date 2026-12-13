@@ -8,6 +8,7 @@ using TiaMcp.Logic.V4.Construction;
 using TiaMcp.Tests.Shared;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class LadRungBoxBuilderTests
 {
@@ -52,7 +53,7 @@ public sealed class LadRungBoxBuilderTests
     [Fact]
     public async Task ExistingOfflineLadderChecksKeepEveryAssertion()
     {
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
+        var server = SdkRequests.NewDetached();
         await OfflineLadderTests.Run(server, (passed, message) => Assert.True(passed, message));
     }
 

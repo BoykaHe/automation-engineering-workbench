@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using View = TiaMcp.ToolPipeline.ModelContextProtocol.IToolCatalogView;
 using Descriptor = TiaMcp.ToolPipeline.ModelContextProtocol.ToolDescriptor;
 using Parameter = TiaMcp.ToolPipeline.ModelContextProtocol.ToolParameterDescriptor;
+using TiaMcp.McpSdk;
 
 // This descriptor lives only in the test assembly; the internal test entry replaces
 // the registered tool after the production registry has been built.
@@ -32,6 +33,7 @@ internal static class SessionFixtureTool
     private sealed class PlcTool(TiaMcp.FoundationHost.IFoundationSessionWorker worker, Tool tool)
         : global::ModelContextProtocol.Server.McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override async ValueTask<CallToolResult> InvokeAsync(
             global::ModelContextProtocol.Server.RequestContext<CallToolRequestParams> request, CancellationToken token = default)
@@ -42,7 +44,7 @@ internal static class SessionFixtureTool
             var reply = await worker.Call("FixtureInvoke", new JsonObject { ["name"] = Name,
                 ["requestId"] = id, ["arguments"] = args }, token);
             var result = JsonSerializer.Deserialize<CallToolResult>(reply!["result"]!.ToJsonString(), global::ModelContextProtocol.McpJsonUtilities.DefaultOptions)!;
-            if ((string?)result.StructuredContent?["meta"]?["outcome"] == "unknown")
+            if ((string?)result.Structured()?["meta"]?["outcome"] == "unknown")
                 worker.Unsettled.Record(id, Name,
                     TiaMcp.FoundationHost.UnsettledCalls.WriteDigest(Name, args, null), DateTimeOffset.UtcNow);
             return result;

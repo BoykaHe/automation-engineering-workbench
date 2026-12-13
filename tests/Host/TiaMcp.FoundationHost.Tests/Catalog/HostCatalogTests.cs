@@ -8,6 +8,7 @@ using Xunit;
 using Catalog = TiaMcp.FoundationHost.FoundationCatalog;
 using Data = TiaMcp.FoundationHost.ReleaseCatalogData;
 using TiaMcp.Logic;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -33,9 +34,9 @@ public sealed class HostCatalogTests : IDisposable
         {
             var result = FoundationV4Result.Reject(release, descriptor.Name, "roster-disclosure",
                 FoundationV4Result.Invalid("fixture"), suppliedCurrent);
-            bool current = (string?)result.StructuredContent?["meta"]?["behaviorPolicy"] == "current";
+            bool current = (string?)result.Structured()?["meta"]?["behaviorPolicy"] == "current";
             Assert.Equal(descriptor.Tool.Description!.Contains(TiaMcp.Logic.V4.BehaviorCapabilities.CurrentDisclosure, StringComparison.Ordinal), current);
-            Assert.Equal(current, result.StructuredContent!["meta"]!["warnings"]!.AsArray()
+            Assert.Equal(current, result.Structured()!["meta"]!["warnings"]!.AsArray()
                 .Any(warning => (string?)warning?["code"] == "UNVERIFIED_BEHAVIOR"));
         }
         using var worker = new MetadataWorker();
@@ -79,7 +80,7 @@ public sealed class HostCatalogTests : IDisposable
         var raw = new JsonObject { ["Executed"] = false, ["ProjectFile"] = @"C:\Reference\Line1.ap21", ["SecondaryProjectGone"] = gone };
         var validated = V17ProjectEnvelope.Wrap("CloseProject", "ProjectMutation", raw, true);
         var body = FoundationV4Result.Worker("21", definition, "secondary-preview", new JsonObject { ["dryRun"] = true }, raw, validated)
-            .StructuredContent!;
+            .Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.Equal(gone, (bool?)body["data"]?["secondaryProjectGone"]);
     }

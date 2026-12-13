@@ -8,6 +8,7 @@ using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Engine = TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class HmiTagPathContractTests : IClassFixture<HmiTagPathContractTests.RegistryFixture>
@@ -29,11 +30,10 @@ public sealed class HmiTagPathContractTests : IClassFixture<HmiTagPathContractTe
         Assert.False(schema.TryGetProperty("enum", out _));
         Assert.Matches(schema.GetProperty("pattern").GetString()!, path);
         var args = new JsonObject { ["softwarePath"] = "HMI", ["tagTablePath"] = path, ["tagName"] = "Tag" };
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-        {
-            Params = new() { Name = "DeleteHmiTag", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) },
-        });
-        Assert.True((bool)result.StructuredContent!["ok"]!, result.StructuredContent.ToJsonString());
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "DeleteHmiTag", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) }));
+        Assert.True((bool)result.Structured()!["ok"]!, result.Structured()!.ToJsonString());
         Assert.Equal(before + 1, worker.Requests.Count);
         var bound = worker.Requests.Last();
         Assert.Equal("DeleteHmiTag", bound.Operation);

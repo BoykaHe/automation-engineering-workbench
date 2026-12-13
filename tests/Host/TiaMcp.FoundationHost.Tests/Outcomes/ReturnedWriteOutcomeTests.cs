@@ -12,6 +12,7 @@ using Fixture = adaptertests::TiaMcp.Adapters.Contracts.Tests.HardwareWriteFailu
 using Step = adaptertests::TiaMcp.Adapters.Contracts.Tests.MutationEvidenceTests;
 using Xunit;
 using TiaMcp.PlcWorker.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class ReturnedWriteOutcomeTests
 {
@@ -34,7 +35,7 @@ public sealed class ReturnedWriteOutcomeTests
             "ExportHmiScreen" => tools.ExportHmiScreenV4("HMI", "Overview", "new.xml"),
             "ExportHmiTagTable" => tools.ExportHmiTagTableV4("HMI", "Tags", "new.xml"),
             _ => Host.HmiExchangeContract.Run(tool, true, true, () => tools.ImportHmiTagTable("HMI", "/", "tags.xml"))
-        }).StructuredContent!;
+        }).Structured()!;
         var body = Run();
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -63,7 +64,7 @@ public sealed class ReturnedWriteOutcomeTests
             "DescribeHmiTagTable" => tools.DescribeHmiTagTableV4("HMI", "Table"),
             "DescribeHmiTag" => tools.DescribeHmiTagV4("HMI", "Table", "Tag"),
             _ => tools.DescribeHmiScreenItemV4("HMI", "Screen", "Item")
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal(0, engine.NativeCalls);
@@ -77,7 +78,7 @@ public sealed class ReturnedWriteOutcomeTests
             MayHaveChanged = changed, OutcomeUnknown = changed, Failure = new PlcSoftwareFailure { Code = missing.GetType().Name, Message = missing.Message,
                 Evidence = new() { ["status"] = StepFailureStatus.Of(missing), ["parameter"] = missing.ParamName } }
         }), () => true, () => "Project.ap15_1");
-        var body = new Host.PlcCompilePortTools(service).CompileAndDiagnoseHmiV4("HMI").StructuredContent!;
+        var body = new Host.PlcCompilePortTools(service).CompileAndDiagnoseHmiV4("HMI").Structured()!;
         Assert.Equal(changed ? "OUTCOME_UNKNOWN" : "NOT_FOUND", (string?)body["error"]?["code"]);
         Assert.Equal(changed ? "unknown" : "not-started", (string?)body["meta"]?["execution"]);
     }
@@ -97,7 +98,7 @@ public sealed class ReturnedWriteOutcomeTests
                 Success = false, NativeBooleanResult = false, LogFilePath = log, Messages = ["CAx Export returned bool; native log: " + log] };
             return JsonNode.Parse(WorkerOperationResponse.Complete(reply, false, state).ResultJson);
         }, () => true, () => "Project.ap16");
-        var body = new Host.HardwareAmlTools(service).ExportDeviceAmlV4("MCP_RC_HMI", output).StructuredContent!;
+        var body = new Host.HardwareAmlTools(service).ExportDeviceAmlV4("MCP_RC_HMI", output).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
@@ -128,12 +129,12 @@ public sealed class ReturnedWriteOutcomeTests
             readinessForTest: () => new JsonObject { ["ready"] = true });
         var args = new JsonObject { ["devicePath"] = "PLC", ["exportPath"] = Path.Combine(files.Root, "Device.aml") };
         var result = await export.InvokeAsync(SharedPipelineTests.Scope.Request("ExportDeviceAml", args));
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(1, worker.ExportCalls);
         var query = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetSessionState"), worker), "16");
         var state = await query.InvokeAsync(SharedPipelineTests.Scope.Request("GetSessionState", new()));
-        Assert.True((bool?)state.StructuredContent?["ok"], state.StructuredContent?.ToJsonString());
-        Assert.Empty(state.StructuredContent!["data"]!["sessionState"]!["unsettled"]!.AsArray());
+        Assert.True((bool?)state.Structured()?["ok"], state.Structured()?.ToJsonString());
+        Assert.Empty(state.Structured()!["data"]!["sessionState"]!["unsettled"]!.AsArray());
     }
 
     private sealed class FalseExportWorker : IFoundationWorker
@@ -169,7 +170,7 @@ public sealed class ReturnedWriteOutcomeTests
         Assert.DoesNotContain("fixture-secret", wire.ToJsonString());
         var service = new Services.HardwareAmlService((_, _) => wire, () => true, () => "Project.ap15_1");
         var body = Host.HardwareContract.Map("ImportDeviceAml", service.ImportDeviceAml(source, "cax.log", confirmImport: true, dryRun: false),
-            true, true).StructuredContent!;
+            true, true).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
@@ -205,12 +206,12 @@ public sealed class ReturnedWriteOutcomeTests
         });
         Assert.False(step.OutcomeUnknown); Assert.True(step.MayHaveChanged);
         var meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject();
-        var body = Host.HardwareContract.Map("ImportDeviceAml", new Host.ResponseMessage { Meta = meta }, true, true).StructuredContent!;
+        var body = Host.HardwareContract.Map("ImportDeviceAml", new Host.ResponseMessage { Meta = meta }, true, true).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
         Assert.Equal("Error: device rejected <path>", (string?)body["error"]?["details"]?["evidence"]?["messages"]?[0]);
         meta["writeOutcomeUnknown"] = true;
-        var unknown = Host.HardwareContract.Map("ImportDeviceAml", new Host.ResponseMessage { Meta = meta }, true, true).StructuredContent!;
+        var unknown = Host.HardwareContract.Map("ImportDeviceAml", new Host.ResponseMessage { Meta = meta }, true, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)unknown["error"]?["code"]);
     }
 
@@ -248,7 +249,7 @@ public sealed class ReturnedWriteOutcomeTests
             MayHaveChanged = step.MayHaveChanged, OutcomeUnknown = step.OutcomeUnknown }, false, state);
         Assert.False(state.Uncertain);
         var reply = JsonSerializer.Deserialize<PlcSoftwareReply>(response.ResultJson)!;
-        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", reply, true, true).StructuredContent!;
+        var body = Host.PlcToolContract.Map("ImportPlcBlockVerified", reply, true, true).Structured()!;
         Assert.Equal(1, imports);
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
@@ -260,7 +261,7 @@ public sealed class ReturnedWriteOutcomeTests
         Assert.Equal(xml, File.ReadAllText(Path.Combine((string)body["data"]!["evidence"]!["evidenceDirectory"]!, "before.xml")));
         var meta = JsonSerializer.SerializeToNode(step.Meta)!.AsObject();
         meta["cleanupRequired"]![0]!["restoreFrom"] = Path.Combine(files.Root, "outside.xml");
-        var outside = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = meta }, true, true).StructuredContent!;
+        var outside = Host.PlcToolContract.Map("ImportPlcBlockVerified", new Host.ResponseMessage { Meta = meta }, true, true).Structured()!;
         Assert.Equal("<path>", (string?)outside["data"]?["evidence"]?["cleanupRequired"]?[0]?["restoreFrom"]);
     }
 
@@ -271,7 +272,7 @@ public sealed class ReturnedWriteOutcomeTests
         using var release = Host.HardwareContract.UseRelease("15.1");
         var output = Path.Combine(files.Root, "interface.xml");
         var service = new Services.OpcUaService((_, _) => new JsonObject { ["Data"] = Fixture.FailedGeneration(output, partial) }, () => "Project.ap15_1");
-        var body = new Host.OpcUaTools(service).GenerateOpcUaModelledInterfaceV4("PLC", "Interface", "urn:fixture", output, dryRun: false).StructuredContent!;
+        var body = new Host.OpcUaTools(service).GenerateOpcUaModelledInterfaceV4("PLC", "Interface", "urn:fixture", output, dryRun: false).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
         var evidence = body["data"]!["evidence"]!;
@@ -290,7 +291,7 @@ public sealed class ReturnedWriteOutcomeTests
         var output = Path.Combine(files.Root, "new.xml");
         var service = new Services.OpcUaService((_, _) => new JsonObject { ["Data"] = Fixture.FailedGeneration(output, true, unreadable: true) },
             () => "Project.ap15_1");
-        var body = new Host.OpcUaTools(service).GenerateOpcUaModelledInterfaceV4("PLC", "Main", "urn:fixture", output, dryRun: false).StructuredContent!;
+        var body = new Host.OpcUaTools(service).GenerateOpcUaModelledInterfaceV4("PLC", "Main", "urn:fixture", output, dryRun: false).Structured()!;
         Assert.Null(body["data"]?["evidence"]?["outputExists"]);
         Assert.True((bool?)body["data"]?["evidence"]?["mayHaveChanged"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
@@ -306,7 +307,7 @@ public sealed class ReturnedWriteOutcomeTests
             Failure = new PlcSoftwareFailure { Code = type, Message = "Fixture generator admission refusal.",
                 Evidence = new() { ["v4FailureCode"] = expectedCode, ["parameter"] = "interfaceName" } }
         }), () => "Project.ap15_1");
-        var body = new Host.OpcUaTools(service).GenerateOpcUaModelledInterfaceV4("PLC", "Main", "urn:fixture", "new.xml", dryRun: false).StructuredContent!;
+        var body = new Host.OpcUaTools(service).GenerateOpcUaModelledInterfaceV4("PLC", "Main", "urn:fixture", "new.xml", dryRun: false).Structured()!;
         Assert.Equal(expectedCode, (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
     }

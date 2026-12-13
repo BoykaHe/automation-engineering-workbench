@@ -79,7 +79,7 @@ public sealed class WorkerScaffoldCompositionTests
     {
         Run(release, (tools, fake, spec) => {
             fake.FailedProbe = true;
-            var error = Assert.Throws<McpException>(() => tools.ScaffoldProject(spec.ToJsonString(), false));
+            var error = Assert.Throws<McpProtocolException>(() => tools.ScaffoldProject(spec.ToJsonString(), false));
             Assert.Equal("PLC device add failed: fixture probe failure", error.Message);
             Assert.Equal(new[] { "connect", "createProject", "addDevice" }, fake.Primitives);
         });
@@ -98,7 +98,7 @@ public sealed class WorkerScaffoldCompositionTests
             var dry = tools.ScaffoldProject(spec.ToJsonString());
             Assert.False(dry.Ok);
             Assert.Contains(dry.Steps, step => step.Step == "addDevicePlc" && step.Status == "failed" && step.Detail!.Contains("plcMlfb is required", StringComparison.Ordinal));
-            var error = Assert.Throws<McpException>(() => tools.ScaffoldProject(spec.ToJsonString(), false));
+            var error = Assert.Throws<McpProtocolException>(() => tools.ScaffoldProject(spec.ToJsonString(), false));
             Assert.Contains("plcMlfb is required", error.Message, StringComparison.Ordinal);
             Assert.Empty(fake.Primitives);
             Assert.Empty(fake.DeviceRequests);

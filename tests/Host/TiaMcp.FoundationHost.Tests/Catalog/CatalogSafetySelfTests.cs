@@ -9,6 +9,7 @@ using Xunit.Sdk;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Safety = CatalogApprovalSafetyTests;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class CatalogSafetySelfTests
@@ -45,7 +46,7 @@ public sealed class CatalogSafetySelfTests
         TiaMcp.Core.Protocol.V4.ErrorDetails reason = deny ? new TiaMcp.Core.Protocol.V4
             .ConfirmationRequiredDetails("denied", pending.PlanHash, pending.RequestId)
             : new TiaMcp.Core.Protocol.V4.InvalidArgumentDetails("filePath", []);
-        var reply = Host.V4Reject("FixtureOutput", new TiaMcp.Core.Protocol.V4.Error("Fixture refusal.", reason)).StructuredContent!;
+        var reply = Host.V4Reject("FixtureOutput", new TiaMcp.Core.Protocol.V4.Error("Fixture refusal.", reason)).Structured()!;
         Safety.CheckDenied("FixtureOutput", args, reply, fixture.Worker, decisions, []);
         string output = DataLocations.Current.OutputRoot;
         Assert.Equal(Path.Combine(fixture.Root, "data", "exports"), output);
@@ -164,6 +165,7 @@ public sealed class CatalogSafetySelfTests
 
     private sealed class FaultyWrite(string name, CatalogCallHarness fixture) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = name, Description = "[L2][Meta][WRITE] Catalog guard fixture.",
             InputSchema = JsonSerializer.SerializeToElement(new { type = "object", properties = new { dryRun = new { type = "boolean", @default = true } } }) };
 

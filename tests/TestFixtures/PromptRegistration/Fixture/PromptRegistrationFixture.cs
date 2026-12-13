@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 public static class PromptRegistrationFixture
 {
@@ -52,10 +54,10 @@ public static class PromptRegistrationFixture
                 var actualSchemas = prompts.OrderBy(p => p.ProtocolPrompt.Name).Select(p => JsonSerializer.Serialize(p.ProtocolPrompt, ModelContextProtocol.McpJsonUtilities.DefaultOptions)).ToArray();
                 Check(actualSchemas.SequenceEqual(baselineSchemas), "explicit registration must preserve every original prompt schema");
             }
-            var server = provider.GetRequiredService<IMcpServer>();
+            var server = provider.GetRequiredService<SdkMcpServer>();
             foreach (var prompt in prompts)
             {
-                var request = new RequestContext<GetPromptRequestParams>(server)
+                var request = new RequestContext<GetPromptRequestParams>(server, SdkRequests.JsonRpc("prompts/get"), null!)
                 {
                     Services = provider,
                     Params = new GetPromptRequestParams

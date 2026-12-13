@@ -7,6 +7,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Engine = TiaMcp.FoundationHost;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class ApprovalStatusTests
 {
@@ -22,7 +23,7 @@ public sealed class ApprovalStatusTests
         Assert.Null(Host.CurrentApprovalStatusSession());
         Assert.Throws<InvalidOperationException>(() => Host.OnlinePlanRefusal("WritePlcWebVars",
             new JsonObject { ["dryRun"] = false, ["expectedPlanHash"] = new string('a', 64) }));
-        var status = Host.GetApprovalStatus().StructuredContent!["data"]!;
+        var status = Host.GetApprovalStatus().Structured()!["data"]!;
         Assert.Empty(status["pending"]!.AsArray());
         Assert.Empty(status["recent"]!.AsArray());
     }
@@ -42,8 +43,8 @@ public sealed class ApprovalStatusTests
         Assert.Contains(catalog.Lite, tool => tool.Name == "GetApprovalStatus");
         Assert.False(TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy.UsesOpennessLane("GetApprovalStatus"));
         var usage = await fixture.Call("GetToolUsage", new { toolName = "GetApprovalStatus" });
-        Assert.False(usage.IsError, usage.StructuredContent?.ToJsonString());
-        Assert.Contains("GetApprovalStatus", usage.StructuredContent!.ToJsonString(), StringComparison.Ordinal);
+        Assert.False(usage.IsError, usage.Structured()?.ToJsonString());
+        Assert.Contains("GetApprovalStatus", usage.Structured()!.ToJsonString(), StringComparison.Ordinal);
 
         var decision = new TaskCompletionSource<ApprovalOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = new TaskCompletionSource<PendingApproval>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -56,8 +57,8 @@ public sealed class ApprovalStatusTests
             waiting = Host.WaitForApproval("WritePlcSimAdvancedTags", "{\"dryRun\":false,\"password\":\"synthetic-private\"}", CancellationToken.None);
             pending = await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
             var result = await fixture.Call("GetApprovalStatus", new { }).WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-            var data = result.StructuredContent!["data"]!;
+            Assert.False(result.IsError, result.Structured()?.ToJsonString());
+            var data = result.Structured()!["data"]!;
             var row = Assert.Single(data["pending"]!.AsArray());
             Assert.Equal(pending.RequestId, (string?)row!["requestId"]);
             Assert.Equal("WritePlcSimAdvancedTags", (string?)row["tool"]);
@@ -80,7 +81,7 @@ public sealed class ApprovalStatusTests
             try
             {
                 Host.ApprovalSessionKeyForTests = () => new object();
-                var other = Host.GetApprovalStatus().StructuredContent!["data"]!;
+                var other = Host.GetApprovalStatus().Structured()!["data"]!;
                 Assert.Empty(other["pending"]!.AsArray());
                 Assert.Empty(other["recent"]!.AsArray());
             }
@@ -88,7 +89,7 @@ public sealed class ApprovalStatusTests
 
             decision.SetResult(new ApprovalOutcome(pending, false, "denied"));
             await waiting;
-            var after = (await fixture.Call("GetApprovalStatus", new { })).StructuredContent!["data"]!;
+            var after = (await fixture.Call("GetApprovalStatus", new { })).Structured()!["data"]!;
             Assert.Empty(after["pending"]!.AsArray());
             Assert.Equal("denied", (string?)Assert.Single(after["recent"]!.AsArray())!["outcome"]);
         }
@@ -113,17 +114,17 @@ public sealed class ApprovalStatusTests
             ["pgPcInterface"] = "PLCSIM", ["confirmPhysicalTarget"] = true, ["dryRun"] = true };
         var preview = await fixture.Call("DownloadPlc", args);
         args["dryRun"] = false;
-        args["expectedPlanHash"] = preview.StructuredContent!["data"]!["planHash"]!.DeepClone();
+        args["expectedPlanHash"] = preview.Structured()!["data"]!["planHash"]!.DeepClone();
         args["expectedProjectFile"] = "C:/Fixture/P.ap21";
         var call = fixture.Call("DownloadPlc", args);
         var pending = await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         try
         {
-            var status = (await fixture.Call("GetApprovalStatus", new { }).WaitAsync(TimeSpan.FromSeconds(10))).StructuredContent!["data"]!;
+            var status = (await fixture.Call("GetApprovalStatus", new { }).WaitAsync(TimeSpan.FromSeconds(10))).Structured()!["data"]!;
             Assert.Equal(pending.RequestId, (string?)Assert.Single(status["pending"]!.AsArray())!["requestId"]);
         }
         finally { decision.TrySetResult(new ApprovalOutcome(pending, false, "denied")); await call; }
-        var recent = (await fixture.Call("GetApprovalStatus", new { })).StructuredContent!["data"]!["recent"]!.AsArray();
+        var recent = (await fixture.Call("GetApprovalStatus", new { })).Structured()!["data"]!["recent"]!.AsArray();
         Assert.Equal("denied", (string?)Assert.Single(recent)!["outcome"]);
     }
 
@@ -163,8 +164,8 @@ public sealed class ApprovalStatusTests
         using var targets = new OnlineTargetSettingsScope("not-a-list");
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         var result = await fixture.Call("GetApprovalStatus", new { });
-        Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
-        var data = result.StructuredContent!["data"]!;
+        Assert.False(result.IsError, result.Structured()?.ToJsonString());
+        var data = result.Structured()!["data"]!;
         Assert.True((bool?)data["onlineTargets"]!["configured"]);
         Assert.False((bool?)data["onlineTargets"]!["valid"]);
         Assert.DoesNotContain("not-a-list", data.ToJsonString());
@@ -201,9 +202,9 @@ public sealed class ApprovalStatusTests
         }
         internal IDisposable EnterSession() => pipeline.EnterSession();
         internal Task<CallToolResult> Call(string name, object args) => tools.Single(tool => tool.ProtocolTool.Name == name).InvokeAsync(
-            new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() }
-            }).AsTask();
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() }))
+                .AsTask();
         public void Dispose()
         {
             pipeline.Dispose();

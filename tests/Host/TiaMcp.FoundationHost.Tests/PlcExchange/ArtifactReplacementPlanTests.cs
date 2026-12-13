@@ -3,6 +3,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.Core.Protocol.Settings;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 // BuildAndImportPlcArtifact with overwrite=true: the preview reads the object the artifact would replace and issues a plan hash; a
 // replacing apply needs it. The fake worker answers the artifact actions like PlcOrganisationAdapter (ArtifactPlanDispatchTests drives
@@ -80,7 +81,7 @@ public sealed class ArtifactReplacementPlanTests
         var entry = new FoundationV4Tool(raw, "15.1", () => new ApprovalSettings(false, 5));
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("15.1", worker: worker, replacementTool: entry);
         using var session = fixture.EnterSession();
-        return (await fixture.Call(Tool, arguments)).StructuredContent!;
+        return (await fixture.Call(Tool, arguments)).Structured()!;
     }
 
     private async Task<string> Preview()
@@ -141,7 +142,7 @@ public sealed class ArtifactReplacementPlanTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("15.1");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call(Tool, Arguments(true))).StructuredContent!;
+        var body = (await fixture.Call(Tool, Arguments(true))).Structured()!;
         Assert.True((string?)body["error"]?["code"] == "PROJECT_NOT_BOUND", body.ToJsonString());
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
     }

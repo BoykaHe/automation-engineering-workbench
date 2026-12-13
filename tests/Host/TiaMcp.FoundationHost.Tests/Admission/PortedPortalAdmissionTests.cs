@@ -11,6 +11,7 @@ using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Engine = TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class PortedPortalAdmissionTests
 {
@@ -19,7 +20,7 @@ public sealed class PortedPortalAdmissionTests
     {
         var reply = adaptertests::TiaMcp.Adapters.Contracts.Tests.OptionalAuditRegressionTests.MissingGenerationConnection(dryRun, false);
         var response = new Host.ResponseMessage { Message = reply.Message, Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() };
-        var body = Host.LibraryToolContract.Map("GenerateSivarc", response, !dryRun).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("GenerateSivarc", response, !dryRun).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("hmi-software-missing", (string?)body["error"]?["details"]?["condition"]);
         Assert.Contains("MCP_B5_HMI", (string?)body["error"]?["message"]);
@@ -31,7 +32,7 @@ public sealed class PortedPortalAdmissionTests
         var reply = adaptertests::TiaMcp.Adapters.Contracts.Tests.OptionalAuditRegressionTests.MissingGenerationConnection(dryRun);
         Assert.False(reply.OutcomeUnknown);
         var response = new Host.ResponseMessage { Message = reply.Message, Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() };
-        var body = Host.LibraryToolContract.Map("GenerateSivarc", response, !dryRun).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("GenerateSivarc", response, !dryRun).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("missing-plc-connection", (string?)body["error"]?["details"]?["condition"]);
         Assert.Contains("PLC_1", (string?)body["error"]?["message"]);
@@ -49,7 +50,7 @@ public sealed class PortedPortalAdmissionTests
         var tool = FamilyToolContract.Create(worker, "20").OfType<FoundationTool>().Single(item => item.ProtocolTool.Name == name);
         var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(new JsonObject {
             ["action"] = action, ["family"] = family, ["dryRun"] = true }.ToJsonString())!;
-        var body = tool.RefuseFamilyCapability(args)!.StructuredContent!;
+        var body = tool.RefuseFamilyCapability(args)!.Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Contains(reason, (string?)body["error"]?["message"]);
     }
@@ -77,10 +78,10 @@ public sealed class PortedPortalAdmissionTests
             args["devicePath"] = new JsonArray("PLC_1"); args["itemPath"] = new JsonArray("PLC_1");
             args["typeIdentifier"] = "OrderNumber:6ES7 513-1AM03-0AB0/V3.0";
         }
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = "ManageHardwareObject",
-                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
-        var body = (await tool.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "ManageHardwareObject",
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
+        var body = (await tool.InvokeAsync(request)).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Matches("^[0-9a-f]{64}$", (string)body["data"]!["planHash"]!);
         var mapped = Assert.Single(worker.ManagementCalls);
@@ -121,10 +122,10 @@ public sealed class PortedPortalAdmissionTests
             if (action is "createSubnet" or "deleteSubnet") { args["devicePath"] = new JsonArray(); args["itemPath"] = new JsonArray(); }
             if (projectPresent) args["expectedProjectFile"] = "C:/Projects/Fixture.ap21";
             else args["expectedPlanHash"] = new string('a', 64);
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = "ManageHardwareObject",
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
-            var body = (await tool.InvokeAsync(request)).StructuredContent!;
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "ManageHardwareObject",
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
+            var body = (await tool.InvokeAsync(request)).Structured()!;
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
             Assert.Equal(projectPresent ? "/expectedPlanHash" : "/expectedProjectFile", (string?)body["error"]?["details"]?["parameter"]);
             Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -168,10 +169,10 @@ public sealed class PortedPortalAdmissionTests
             var tool = tools.Single(t => t.ProtocolTool.Name == "ManageTechnologyObject");
             var args = new JsonObject { ["softwarePath"] = "PLC", ["objectPath"] = "Axis", ["action"] = "create",
                 ["typeIdentifier"] = type, ["version"] = version, ["dryRun"] = true };
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = "ManageTechnologyObject",
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
-            var body = (await Invoke(tool, request, combined)).StructuredContent!;
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "ManageTechnologyObject",
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
+            var body = (await Invoke(tool, request, combined)).Structured()!;
             if (refused)
             {
                 Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
@@ -202,9 +203,10 @@ public sealed class PortedPortalAdmissionTests
             Catalog = catalog, Invoker = new Engine.WorkerToolInvoker(catalog, contextWorker, lifetime, tools) });
         var tool = tools.Single(t => t.ProtocolTool.Name == name);
         var args = new JsonObject { ["name"] = "G", ["action"] = "create", ["dryRun"] = true, ["groupPath"] = new JsonArray("MCP_B5_ATG") };
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
-        var body = (await tool.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
+        var body = (await tool.InvokeAsync(request)).Structured()!;
         Assert.True((bool?)body["ok"] == true, body.ToJsonString());
         Assert.True(JsonNode.DeepEquals(args["groupPath"], Assert.Single(worker.Requests)!["GroupPath"]));
         Assert.True(JsonNode.DeepEquals(args["groupPath"], worker.AdapterPath));
@@ -297,13 +299,14 @@ public sealed class PortedPortalAdmissionTests
             var arguments = refusal ? new JsonObject { ["hmiSoftwarePath"] = "HMI", ["tagTableName"] = "Tags", ["tagName"] = "Flag",
                 ["plcName"] = "", ["plcTag"] = "DB.Flag", ["dryRun"] = false }
                 : new JsonObject { ["softwarePath"] = "PLC", ["groupPath"] = "NewGroup", ["dryRun"] = false };
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
             var result = await tool.InvokeAsync(request);
             result = Host.McpServer.ObserveSessionOutcome(name, result, true, "{}");
             Assert.Equal(!refusal, TiaMcpServer.ModelContextProtocol.InvocationJournal.NativeCallIssued);
-            Assert.Equal(refusal ? "rejected-before-operation" : "unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-            Assert.Equal(!refusal, (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown");
+            Assert.Equal(refusal ? "rejected-before-operation" : "unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+            Assert.Equal(!refusal, (string?)result.Structured()?["meta"]?["outcome"] == "unknown");
             Assert.Equal(refusal ? 0 : 1, Host.McpServer.Worker.Unsettled.Snapshot().Count);
         }
         finally { Host.McpServer.ApprovalSessionKeyForTests = previous; }
@@ -359,10 +362,11 @@ public sealed class PortedPortalAdmissionTests
             bool unadmittedDesign = name is "ApplyUnifiedHmiScreenDesign" or "ApplyUnifiedHmiLayout";
             if (unadmittedDesign) Assert.NotNull(validation);
             else Assert.Null(validation);
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
             var result = await Invoke(tool, request, combined);
-            var body = result.StructuredContent!.AsObject();
+            var body = result.Structured()!.AsObject();
             bool portalNeeded = name == "EnsureUnifiedHmiDynamization" && release == "20";
             Assert
                 .Equal(unadmittedDesign ? "INVALID_ARGUMENT" : portalNeeded ? "PRECONDITION_FAILED" : "UNSUPPORTED_CAPABILITY", (string?)body["error"]
@@ -397,7 +401,7 @@ public sealed class PortedPortalAdmissionTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
         var args = new { softwarePath = "PLC_1", tag = "Ready", channel = "plcsimAdvanced", instanceName = "MCP_SIM" };
-        var body = (await fixture.Call("TraceTagCauseLive", args)).StructuredContent!;
+        var body = (await fixture.Call("TraceTagCauseLive", args)).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("connect-portal", (string?)body["error"]?["details"]?["condition"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -426,10 +430,11 @@ public sealed class PortedPortalAdmissionTests
         var invoker = new Engine.WorkerToolInvoker(catalog, worker, lifetime, tools);
         using var context = Engine.HostConfiguration.Enter(new Engine.HostSessionContext(worker) { Catalog = catalog, Invoker = invoker });
         Assert.Null(invoker.ValidateArguments(catalog.All[name], JsonSerializer.SerializeToElement(arguments), tool.ProtocolTool.InputSchema));
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
         var result = await Invoke(tool, request, combined);
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
         if (Environment.GetEnvironmentVariable("TIA_MCP_PORTAL_ADMISSION_EVIDENCE") is { Length: > 0 } directory)
         {
             Directory.CreateDirectory(directory);

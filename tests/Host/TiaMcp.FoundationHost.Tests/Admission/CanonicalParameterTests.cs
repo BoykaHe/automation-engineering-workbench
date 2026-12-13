@@ -8,6 +8,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class CanonicalParameterTests
 {
@@ -40,12 +41,12 @@ public sealed class CanonicalParameterTests
             {
                 var result = await tool.InvokeAsync(Request(tool, new JsonObject { [field] = file }));
                 Assert.True(result.IsError);
-                Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-                Assert.Equal("/" + field, (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
-                Assert.Equal(new[] { "/" + field }, result.StructuredContent["error"]!["details"]!["parameters"]!
+                Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+                Assert.Equal("/" + field, (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+                Assert.Equal(new[] { "/" + field }, result.Structured()!["error"]!["details"]!["parameters"]!
                     .AsArray().Select(value => (string?)value));
-                Assert.Equal(field == "exportPath" ? 1 : 0, result.StructuredContent["meta"]!["warnings"]!.AsArray().Count);
-                Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+                Assert.Equal(field == "exportPath" ? 1 : 0, result.Structured()!["meta"]!["warnings"]!.AsArray().Count);
+                Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
             }
             Assert.Equal("<Document />", File.ReadAllText(file));
         }
@@ -64,22 +65,23 @@ public sealed class CanonicalParameterTests
                 new[] { "/" + legacy, "/other" }, "fixture target")));
         var input = new JsonObject { [canonical] = "C:/Exports/Target" };
         var result = TiaMcp.FoundationHost.CanonicalParameterTool.Decorate(name, input, original);
-        Assert.Equal("/" + canonical, (string?)result.StructuredContent!["error"]!["details"]!["parameter"]);
-        Assert.Equal(new[] { "/" + canonical, "/other" }, result.StructuredContent["error"]!["details"]!["parameters"]!
+        Assert.Equal("/" + canonical, (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Equal(new[] { "/" + canonical, "/other" }, result.Structured()!["error"]!["details"]!["parameters"]!
             .AsArray().Select(value => (string?)value));
-        Assert.Equal("fixture target", (string?)result.StructuredContent["error"]!["details"]!["expected"]);
-        Assert.Equal("/" + legacy, (string?)original.StructuredContent!["error"]!["details"]!["parameter"]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.Equal("fixture target", (string?)result.Structured()!["error"]!["details"]!["expected"]);
+        Assert.Equal("/" + legacy, (string?)original.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         var omitted = TiaMcp.FoundationHost.CanonicalParameterTool.Decorate(name, new JsonObject(), original);
         Assert.Same(original, omitted);
         input[legacy] = "C:/Exports/Legacy";
         var both = TiaMcp.FoundationHost.CanonicalParameterTool.Decorate(name, input, original);
-        Assert.Equal("/" + legacy, (string?)both.StructuredContent!["error"]!["details"]!["parameter"]);
-        Assert.Single(both.StructuredContent["meta"]!["warnings"]!.AsArray());
+        Assert.Equal("/" + legacy, (string?)both.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Single(both.Structured()!["meta"]!["warnings"]!.AsArray());
     }
 
     private sealed class RefusingExportTool(string release) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => new CapturingTool("ExportPlcTagTable", "exportPath", true, release).ProtocolTool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -128,14 +130,14 @@ public sealed class CanonicalParameterTests
         const string path = "C:/Exports/Tags.xml";
         var canonical = await tool.InvokeAsync(Request(tool, new JsonObject { ["exportFile"] = path }));
         Assert.Equal(path, (string?)inner.Last!["exportPath"]);
-        Assert.Empty(canonical.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Empty(canonical.Structured()!["meta"]!["warnings"]!.AsArray());
         var legacy = await tool.InvokeAsync(Request(tool, new JsonObject { ["exportPath"] = path }));
         Assert.Equal(path, (string?)inner.Last!["exportPath"]);
-        var warning = Assert.Single(legacy.StructuredContent!["meta"]!["warnings"]!.AsArray())!;
+        var warning = Assert.Single(legacy.Structured()!["meta"]!["warnings"]!.AsArray())!;
         Assert.Equal("DEPRECATED_PARAMETER", (string?)warning["code"]);
         Assert.Equal("/exportPath", (string?)warning["details"]!["parameter"]);
         Assert.Equal(2, inner.Calls);
-        Assert.Equal(release, (string?)legacy.StructuredContent!["meta"]!["releaseKey"]);
+        Assert.Equal(release, (string?)legacy.Structured()!["meta"]!["releaseKey"]);
     }
 
     [Theory]
@@ -148,8 +150,8 @@ public sealed class CanonicalParameterTests
         var inner = new CapturingTool("ExportPlcTagTable", "exportPath", true);
         var tool = new TiaMcp.FoundationHost.CanonicalParameterTool(inner, "21");
         var result = await tool.InvokeAsync(Request(tool, JsonNode.Parse(json)!.AsObject()));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent!["meta"]!["execution"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Equal("not-started", (string?)result.Structured()!["meta"]!["execution"]);
         Assert.Equal(0, inner.Calls);
     }
 
@@ -162,7 +164,7 @@ public sealed class CanonicalParameterTests
         Assert.False(inner.Last!.ContainsKey("outputPath"));
         var legacy = await tool.InvokeAsync(Request(tool, new JsonObject { ["outputPath"] = "" }));
         Assert.Equal("", (string?)inner.Last!["outputPath"]);
-        Assert.Single(legacy.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Single(legacy.Structured()!["meta"]!["warnings"]!.AsArray());
     }
 
     [Fact]
@@ -190,10 +192,10 @@ public sealed class CanonicalParameterTests
         var tool = new TiaMcp.FoundationHost.CanonicalParameterTool(inner, release);
         var canonical = await tool.InvokeAsync(Request(tool, new JsonObject { ["devicePath"] = new JsonArray("Group", "Station") }));
         Assert.Equal("device-groups/Group/devices/Station", (string?)inner.Last!["devicePath"]);
-        Assert.Empty(canonical.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Empty(canonical.Structured()!["meta"]!["warnings"]!.AsArray());
         var legacy = await tool.InvokeAsync(Request(tool, new JsonObject { ["devicePath"] = "Station" }));
         Assert.Equal("Station", (string?)inner.Last!["devicePath"]);
-        Assert.Single(legacy.StructuredContent!["meta"]!["warnings"]!.AsArray());
+        Assert.Single(legacy.Structured()!["meta"]!["warnings"]!.AsArray());
     }
 
     [Fact]
@@ -263,8 +265,8 @@ public sealed class CanonicalParameterTests
     }
 
     private static RequestContext<CallToolRequestParams> Request(McpServerTool tool, JsonObject arguments) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = tool.ProtocolTool.Name,
-            Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = tool.ProtocolTool.Name,
+            Arguments = arguments.Deserialize<Dictionary<string, JsonElement>>() });
 
     private sealed class ReleaseScope : IDisposable
     {
@@ -297,6 +299,7 @@ public sealed class CanonicalParameterTests
                 ["required"] = required ? new JsonArray(parameter) : new JsonArray()
             }) };
         }
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -307,7 +310,7 @@ public sealed class CanonicalParameterTests
                 new Meta(DateTimeOffset.UtcNow, release, tool.Name, "test", Outcome.Succeeded, Execution.ReadOnly, BehaviorPolicy.NotApplicable, Completeness
                     .Complete, null, Array.Empty<Warning>());
             var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(new { value = true }, null, meta)))!;
-            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = body,
+            return ValueTask.FromResult(new CallToolResult { IsError = false, StructuredContent = StructuredContentBoundary.ToElement(body),
                 Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } });
         }
     }

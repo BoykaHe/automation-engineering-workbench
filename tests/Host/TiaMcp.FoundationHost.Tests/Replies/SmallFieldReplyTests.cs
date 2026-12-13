@@ -4,6 +4,7 @@ using TiaMcp.PlcWorker;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class SmallFieldReplyTests
 {
@@ -77,7 +78,7 @@ public sealed class SmallFieldReplyTests
         var response = new Host.ResponseMessage { Message = "Synthetic precondition refusal.", Meta = new JsonObject {
             ["operationSuccess"] = false, ["mayHaveChanged"] = false, ["mayHaveWrittenFiles"] = false } };
         if (!beforeWrite) response.Meta["v4FailureCode"] = "PRECONDITION_FAILED";
-        var body = Host.ClassicMotionToolContract.Map(tool, response, false, true).StructuredContent!;
+        var body = Host.ClassicMotionToolContract.Map(tool, response, false, true).Structured()!;
 
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]!["code"]);
         Assert.Equal(family + (beforeWrite ? "-before-write" : ""), (string?)body["error"]!["details"]!["condition"]);

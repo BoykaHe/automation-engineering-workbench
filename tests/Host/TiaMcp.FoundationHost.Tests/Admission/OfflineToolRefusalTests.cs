@@ -6,6 +6,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.V4.Domain;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class OfflineToolRefusalTests : IDisposable
@@ -57,7 +58,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
     public void Audit_with_a_relative_directory_names_directoryPath_and_says_why(string release)
     {
         using var scope = Host.HardwareContract.UseRelease(release);
-        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4("rel").StructuredContent!, "/directoryPath", "absolute");
+        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4("rel").Structured()!, "/directoryPath", "absolute");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -65,7 +66,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         string output = Path.Combine(root, "report.txt");
-        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4(root, reportPath: output).StructuredContent!, "/reportPath", ".html");
+        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4(root, reportPath: output).Structured()!, "/reportPath", ".html");
         Assert.False(File.Exists(output));
     }
 
@@ -74,8 +75,8 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         var rules = new[] { new XPathRule(JsonSerializer.SerializeToElement(new { id = "r", xpath = "[" })) };
-        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4(root, rules).StructuredContent!, "/rules", "XPath");
-        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4(root, maxNetworks: 0).StructuredContent!, "/maxNetworks", "1..10000");
+        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4(root, rules).Structured()!, "/rules", "XPath");
+        Refused(new Host.QualityAuditTools().AuditEngineeringExportsV4(root, maxNetworks: 0).Structured()!, "/maxNetworks", "1..10000");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -86,7 +87,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
         string existing = Path.Combine(root, "existing.html");
         File.WriteAllText(existing, "keep");
         foreach (string output in new[] { "relative.html", existing, Path.Combine(root, "missing", "report.html") })
-            Refused(audit.AuditEngineeringExportsV4(root, reportPath: output).StructuredContent!, "/reportPath", "absolute");
+            Refused(audit.AuditEngineeringExportsV4(root, reportPath: output).Structured()!, "/reportPath", "absolute");
         Assert.Equal("keep", File.ReadAllText(existing));
     }
 
@@ -95,7 +96,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         var body = new Host.TemplateTools().InstantiatePlcXmlTemplatesV4(Template(),
-            Rows("{\"Name\":\"FC_1\",\"caller_private_key_11a\":\"value\"}"), root).StructuredContent!;
+            Rows("{\"Name\":\"FC_1\",\"caller_private_key_11a\":\"value\"}"), root).Structured()!;
         Refused(body, "/rows/0/values", "not used");
         Assert.DoesNotContain("caller_private_key_11a", body.ToJsonString());
         Assert.False(File.Exists(Path.Combine(root, "FC_1.xml")));
@@ -105,7 +106,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
     public void Template_apply_with_a_missing_token_is_rejected_not_unknown(string release)
     {
         using var scope = Host.HardwareContract.UseRelease(release);
-        Refused(new Host.TemplateTools().InstantiatePlcXmlTemplatesV4(Template(), Rows("{}"), root, dryRun: false).StructuredContent!,
+        Refused(new Host.TemplateTools().InstantiatePlcXmlTemplatesV4(Template(), Rows("{}"), root, dryRun: false).Structured()!,
             "/rows/0/values", "template token 'Name'");
         Assert.False(File.Exists(Path.Combine(root, "FC_1.xml")));
     }
@@ -116,10 +117,10 @@ public sealed class OfflineToolRefusalTests : IDisposable
         using var scope = Host.HardwareContract.UseRelease(release);
         var tools = new Host.TemplateTools();
         var rows = Rows("{\"Name\":\"FC_1\"}");
-        Refused(tools.InstantiatePlcXmlTemplatesV4("relative.xml", rows, root, false).StructuredContent!, "/templatePath", "absolute");
-        Refused(tools.InstantiatePlcXmlTemplatesV4(Template(), rows, "relative", false).StructuredContent!, "/outputDirectory", "absolute");
+        Refused(tools.InstantiatePlcXmlTemplatesV4("relative.xml", rows, root, false).Structured()!, "/templatePath", "absolute");
+        Refused(tools.InstantiatePlcXmlTemplatesV4(Template(), rows, "relative", false).Structured()!, "/outputDirectory", "absolute");
         string existing = Path.Combine(root, "FC_1.xml"); File.WriteAllText(existing, "keep");
-        Refused(tools.InstantiatePlcXmlTemplatesV4(Template(), rows, root, false).StructuredContent!, "/outputDirectory", "existing output");
+        Refused(tools.InstantiatePlcXmlTemplatesV4(Template(), rows, root, false).Structured()!, "/outputDirectory", "existing output");
         Assert.Equal("keep", File.ReadAllText(existing));
     }
 
@@ -128,8 +129,8 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         var tools = new Host.V21EcosystemTools(); string source = Package();
-        string hash = (string)tools.ManageUnifiedCwcPackageV4(source).StructuredContent!["data"]!["data"]!["packageFingerprint"]!;
-        Refused(tools.ManageUnifiedCwcPackageV4(source, "build", "relative.zip", false, hash).StructuredContent!, "/outputPath", "absolute");
+        string hash = (string)tools.ManageUnifiedCwcPackageV4(source).Structured()!["data"]!["data"]!["packageFingerprint"]!;
+        Refused(tools.ManageUnifiedCwcPackageV4(source, "build", "relative.zip", false, hash).Structured()!, "/outputPath", "absolute");
         Assert.Empty(Directory.GetFiles(root, "*.zip"));
     }
 
@@ -137,14 +138,14 @@ public sealed class OfflineToolRefusalTests : IDisposable
     public void Cwc_inspect_of_a_missing_directory_names_directory(string release)
     {
         using var scope = Host.HardwareContract.UseRelease(release);
-        Refused(new Host.V21EcosystemTools().ManageUnifiedCwcPackageV4(Path.Combine(root, "missing")).StructuredContent!, "/sourceDirectory", "existing");
+        Refused(new Host.V21EcosystemTools().ManageUnifiedCwcPackageV4(Path.Combine(root, "missing")).Structured()!, "/sourceDirectory", "existing");
     }
 
     [Theory, MemberData(nameof(CwcReleases))]
     public void Cwc_build_requires_the_matching_public_package_hash(string release)
     {
         using var scope = Host.HardwareContract.UseRelease(release);
-        Refused(new Host.V21EcosystemTools().ManageUnifiedCwcPackageV4(Package(), "build", Path.Combine(root, PackageName), false).StructuredContent!,
+        Refused(new Host.V21EcosystemTools().ManageUnifiedCwcPackageV4(Package(), "build", Path.Combine(root, PackageName), false).Structured()!,
             "/expectedPackageHash", "inspect");
         Assert.Empty(Directory.GetFiles(root, "*.zip"));
     }
@@ -158,7 +159,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
         foreach (string invalid in new[] { "{", "[]", "{\"control\":{}}", "{\"caller_private_key_11a\":1,\"caller_private_key_11a\":2}" })
         {
             File.WriteAllText(manifest, invalid);
-            var body = tools.ManageUnifiedCwcPackageV4(source, "build", Path.Combine(root, PackageName), false).StructuredContent!;
+            var body = tools.ManageUnifiedCwcPackageV4(source, "build", Path.Combine(root, PackageName), false).Structured()!;
             Refused(body, "/sourceDirectory", "manifest");
             Assert.DoesNotContain("caller_private_key_11a", body.ToJsonString());
             Assert.DoesNotContain(root, (string)body["error"]!["message"]!);
@@ -171,10 +172,10 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         string source = Package(); var tools = new Host.V21EcosystemTools();
-        string hash = (string)tools.ManageUnifiedCwcPackageV4(source).StructuredContent!["data"]!["data"]!["packageFingerprint"]!;
+        string hash = (string)tools.ManageUnifiedCwcPackageV4(source).Structured()!["data"]!["data"]!["packageFingerprint"]!;
         string existing = Path.Combine(root, PackageName); File.WriteAllText(existing, "keep");
         foreach (string output in new[] { existing, Path.Combine(root, "missing", PackageName), Path.Combine(source, PackageName) })
-            Refused(tools.ManageUnifiedCwcPackageV4(source, "build", output, false, hash).StructuredContent!, "/outputPath", "existing");
+            Refused(tools.ManageUnifiedCwcPackageV4(source, "build", output, false, hash).Structured()!, "/outputPath", "existing");
         Assert.Equal("keep", File.ReadAllText(existing));
     }
 
@@ -183,7 +184,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         var result = await new Host.EcosystemTools().RunPlcCompanionToolV4("relative");
-        Refused(result.StructuredContent!, "/workingDirectory", "absolute");
+        Refused(result.Structured()!, "/workingDirectory", "absolute");
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -194,7 +195,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
         try
         {
             Environment.SetEnvironmentVariable("TIA_MCP_PLC_TOOLS_PYTHON", Path.Combine(root, "missing-python.exe"));
-            var body = (await new Host.EcosystemTools().RunPlcCompanionToolV4(root)).StructuredContent!;
+            var body = (await new Host.EcosystemTools().RunPlcCompanionToolV4(root)).Structured()!;
             Assert.Equal("RESOURCE_UNAVAILABLE", (string?)body["error"]?["code"]);
             Assert.Equal("companion-python-runtime", (string?)body["error"]?["details"]?["resource"]);
             Assert.Contains("install-plc-tools", (string)body["error"]!["message"]!);
@@ -209,7 +210,7 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         var body = Host.OfflineContracts.Run("InstantiatePlcTemplates", () => throw new ArgumentException("No proof of write status."),
-            writes: true).StructuredContent!;
+            writes: true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("unknown", (string?)body["meta"]?["execution"]);
     }
@@ -230,9 +231,9 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         string template = Template(); var rows = Rows("{\"Name\":\"FC_1\"}"); var tools = new Host.TemplateTools();
-        var preview = tools.InstantiatePlcXmlTemplatesV4(template, rows, root).StructuredContent!;
+        var preview = tools.InstantiatePlcXmlTemplatesV4(template, rows, root).Structured()!;
         Assert.True((bool)preview["ok"]!); Assert.False(File.Exists(Path.Combine(root, "FC_1.xml")));
-        var applied = tools.InstantiatePlcXmlTemplatesV4(template, rows, root, false).StructuredContent!;
+        var applied = tools.InstantiatePlcXmlTemplatesV4(template, rows, root, false).Structured()!;
         Assert.True((bool)applied["ok"]!);
         Assert.Contains("<Name>FC_1</Name>", File.ReadAllText(Path.Combine(root, "FC_1.xml")));
     }
@@ -242,11 +243,11 @@ public sealed class OfflineToolRefusalTests : IDisposable
     {
         using var scope = Host.HardwareContract.UseRelease(release);
         var tools = new Host.V21EcosystemTools(); string source = Package();
-        var preview = tools.ManageUnifiedCwcPackageV4(source).StructuredContent!;
+        var preview = tools.ManageUnifiedCwcPackageV4(source).Structured()!;
         Assert.True((bool)preview["ok"]!);
         string hash = (string)preview["data"]!["data"]!["packageFingerprint"]!;
         string output = Path.Combine(root, PackageName);
-        var applied = tools.ManageUnifiedCwcPackageV4(source, "build", output, false, hash).StructuredContent!;
+        var applied = tools.ManageUnifiedCwcPackageV4(source, "build", output, false, hash).Structured()!;
         Assert.True((bool)applied["ok"]!);
         using var archive = ZipFile.OpenRead(output);
         Assert.Equal(new[] { "control/index.html", "manifest.json" }, archive.Entries.Select(entry => entry.FullName));

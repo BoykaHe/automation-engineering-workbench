@@ -4,6 +4,7 @@ using System.Text.Json;
 using TiaMcp.PlcWorker;
 using TiaMcp.WorkerChannel;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class WorkerSessionRecoveryTests
 {
@@ -73,7 +74,7 @@ public sealed class WorkerSessionRecoveryTests
         var definition = TiaMcp.FoundationHost.FoundationTools.Definitions.Single(d => d.Name == "ImportPlcBlockDocuments");
         var mapped = TiaMcp.FoundationHost.FoundationV4Result.Worker("21", definition, "retained", new() { ["dryRun"] = false },
             System.Text.Json.Nodes.JsonNode.Parse(response.ResultJson), null);
-        Assert.Equal("unknown", (string?)mapped.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)mapped.Structured()?["meta"]?["outcome"]);
     }
 
     [Fact]

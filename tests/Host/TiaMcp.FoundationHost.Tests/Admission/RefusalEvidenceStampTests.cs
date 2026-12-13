@@ -8,6 +8,7 @@ using TiaMcp.Logic.V4.Inputs;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class RefusalEvidenceStampTests
 {
@@ -48,7 +49,7 @@ public sealed class RefusalEvidenceStampTests
             using var script = new Script(release, new JsonObject { ["reply"] = wire });
             var service = new Host.HardwareAddressingService(script.Call, () => true, Project);
             var response = service.UpdateDeviceAddress("[\"PLC\"]", "[]", "Input", 1, "{}", "{}", "", "", false);
-            Outcome(Host.HardwareContract.Map("SetDeviceAddress", response, true, false).StructuredContent!, "PROJECT_NOT_BOUND");
+            Outcome(Host.HardwareContract.Map("SetDeviceAddress", response, true, false).Structured()!, "PROJECT_NOT_BOUND");
             Assert.False((bool?)script.Reply!["Meta"]?["mayHaveChanged"]);
         }
     }
@@ -60,7 +61,7 @@ public sealed class RefusalEvidenceStampTests
         using var script = new Script(release, Failure("InvalidState"));
         var service = new Services.HmiExchangeService(script.Call, Project);
         var error = Assert.Throws<TiaMcpServer.Siemens.PortalException>(() => service.ImportHmiScreen("HMI", "", "Screen.xml"));
-        Outcome(Host.HmiExchangeContract.Run("ImportHmiScreen", true, false, () => throw error).StructuredContent!, "PROJECT_NOT_BOUND");
+        Outcome(Host.HmiExchangeContract.Run("ImportHmiScreen", true, false, () => throw error).Structured()!, "PROJECT_NOT_BOUND");
         Assert.Equal(true, error.Data["foundationKnownNoMutation"]);
     }
 
@@ -70,7 +71,7 @@ public sealed class RefusalEvidenceStampTests
         using var scope = Host.HardwareContract.UseRelease("14sp1");
         var service = new Services.HmiDescribeService(Unexpected, Project);
         var error = Assert.Throws<NotSupportedException>(() => service.DescribeHmiScreenItem("HMI", "Main", "Button"));
-        var body = Host.HmiInspectionContract.Run("DescribeHmiScreenItem", false, false, () => throw error).StructuredContent!;
+        var body = Host.HmiInspectionContract.Run("DescribeHmiScreenItem", false, false, () => throw error).Structured()!;
         Assert.Equal("read-failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(true, error.Data["foundationKnownNoMutation"]);
@@ -78,7 +79,7 @@ public sealed class RefusalEvidenceStampTests
 
     private static JsonNode UnifiedWrite(Services.UnifiedUiModelService service, string property = "Screens") =>
         new Host.UnifiedUiModelTools(service).ManageUnifiedDynamizationV4("HMI", [new PropertyStep(property, "Main")],
-            "Visible", "create", "Expression", dryRun: false).StructuredContent!;
+            "Visible", "create", "Expression", dryRun: false).Structured()!;
 
     private static Exception? UnifiedServiceFailure(Services.UnifiedUiModelService service, string property = "Screens") =>
         Record.Exception(() => service.ManageUnifiedDynamization("HMI", JsonSerializer.Serialize(new[] { new { property, name = "Main" } }),
@@ -124,7 +125,7 @@ public sealed class RefusalEvidenceStampTests
         using var scope = Host.HardwareContract.UseRelease("21");
         using var script = new Script("21", new JsonObject { ["scenario"] = "after-dynamization-write" });
         var service = new Services.UnifiedUiModelService(script.Call, Project);
-        var body = new Host.UnifiedUiModelTools(service).ManageUnifiedDynamizationV4("HMI", [], "Position", "create", "Tag", dryRun: false).StructuredContent!;
+        var body = new Host.UnifiedUiModelTools(service).ManageUnifiedDynamizationV4("HMI", [], "Position", "create", "Tag", dryRun: false).Structured()!;
         Assert.Equal("Lost reply after creating Position", (string?)script.Reply?["Failure"]?["Message"]);
         Assert.True((bool?)script.Reply?["MayHaveChanged"]);
         Assert.True((bool?)script.Reply?["OutcomeUnknown"]);
@@ -168,13 +169,13 @@ public sealed class RefusalEvidenceStampTests
         if (release == "14sp1")
         {
             var unavailable = Assert.Throws<NotSupportedException>(() => service.GoOnline("PLC", null, null, null, null, "primary", null, false));
-            Outcome(Host.RuntimeToolContract.Run("ConnectOnlinePlc", false, true, () => throw unavailable).StructuredContent!, "UNSUPPORTED_CAPABILITY");
+            Outcome(Host.RuntimeToolContract.Run("ConnectOnlinePlc", false, true, () => throw unavailable).Structured()!, "UNSUPPORTED_CAPABILITY");
             Assert.Equal(true, unavailable.Data["foundationKnownNoMutation"]);
         }
         else
         {
             var error = Assert.Throws<ArgumentException>(() => service.DownloadToPlc("PLC", promptAnswersJson: """{"ExpandDownload":true}"""));
-            Outcome(Host.RuntimeToolContract.Run("DownloadPlc", false, true, () => throw error).StructuredContent!, "INVALID_ARGUMENT");
+            Outcome(Host.RuntimeToolContract.Run("DownloadPlc", false, true, () => throw error).Structured()!, "INVALID_ARGUMENT");
             Assert.Equal(true, error.Data["foundationKnownNoMutation"]);
         }
     }
@@ -188,7 +189,7 @@ public sealed class RefusalEvidenceStampTests
             using var script = new Script(release, new JsonObject { ["scenario"] = method });
             var service = new Services.ReflectionPortService(script.Call, Project);
             var body = Host.HmiInspectionContract.Run("InvokeObject", true, true, () =>
-                service.InvokeObject("device", "PLC", method, new JsonArray(1), allowWrite: true)).StructuredContent!;
+                service.InvokeObject("device", "PLC", method, new JsonArray(1), allowWrite: true)).Structured()!;
             Outcome(body, method == "Missing" ? "NOT_FOUND" : "INVALID_ARGUMENT");
             Assert.False((bool?)script.Reply!["Observation"]?["Meta"]?["mayHaveChanged"]);
         }
@@ -210,7 +211,7 @@ public sealed class RefusalEvidenceStampTests
                 using var script = new Script(release, new JsonObject { ["scenario"] = scenario, ["directory"] = path });
                 var service = new Services.HmiExchangeService(script.Call, Project);
                 var body = Host.HmiExchangeContract.Run("ImportHmiScreensFromDirectory", true, true, () =>
-                    service.ImportHmiScreensFromDirectory("HMI", "", path)).StructuredContent!;
+                    service.ImportHmiScreensFromDirectory("HMI", "", path)).Structured()!;
                 Outcome(body, code);
                 var item = script.Reply!["Value"]!["Meta"]!["items"]![0]!["evidence"]!;
                 if (scenario == "issued") { Assert.True((bool?)item["writeOutcomeUnknown"]); Assert.Null(item["mayHaveChanged"]); }
@@ -230,7 +231,7 @@ public sealed class RefusalEvidenceStampTests
             using var script = new Script(release, new JsonObject { ["reply"] = native["Reply"]!.DeepClone() });
             var service = new Host.HardwareAddressingService(script.Call, () => true, Project);
             var response = service.UpdateDeviceAddress("[\"" + target + "\"]", "[]", "Input", 1, "{}", "{}", "", "", false);
-            Outcome(Host.HardwareContract.Map("SetDeviceAddress", response, true, false).StructuredContent!,
+            Outcome(Host.HardwareContract.Map("SetDeviceAddress", response, true, false).Structured()!,
                 target == "PLC" ? "TARGET_AMBIGUOUS" : "NOT_FOUND");
             Assert.False((bool?)native["LookupMayHaveChanged"]);
         }
@@ -242,7 +243,7 @@ public sealed class RefusalEvidenceStampTests
         using var scope = Host.HardwareContract.UseRelease(release);
         var offline = Host.OfflineToolExecution.RunOfflineAnalysisTool("ConvertEngineeringTable",
             _ => throw AdapterPreconditionException.OutputParentMissing("exportFile"));
-        Outcome(Host.EngineeringToolContract.Map("ConvertEngineeringTable", offline, true).StructuredContent!, "PRECONDITION_FAILED");
+        Outcome(Host.EngineeringToolContract.Map("ConvertEngineeringTable", offline, true).Structured()!, "PRECONDITION_FAILED");
         Assert.NotNull(offline.Meta);
         Assert.False((bool?)offline.Meta["mayHaveChanged"]);
 
@@ -255,7 +256,7 @@ public sealed class RefusalEvidenceStampTests
         var response = script.Call("plc-software.ExecutePlcOrganisation", new JsonObject { ["request"] = JsonSerializer.SerializeToNode(
             new PlcSoftwareRequest { Operation = "ManageTechnologyObject" }), ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = Project() });
         var mapped = new Host.ResponseMessage { Message = (string?)response!["Message"], Meta = response["Meta"]!.AsObject() };
-        Outcome(Host.EngineeringToolContract.Map("ManageTechnologyObject", mapped, true).StructuredContent!, "PRECONDITION_FAILED");
+        Outcome(Host.EngineeringToolContract.Map("ManageTechnologyObject", mapped, true).Structured()!, "PRECONDITION_FAILED");
         Assert.Equal(false, step.Meta["mayHaveChanged"]);
     }
 }

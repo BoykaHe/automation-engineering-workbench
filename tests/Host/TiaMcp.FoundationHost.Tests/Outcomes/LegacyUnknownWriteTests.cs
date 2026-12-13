@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class LegacyUnknownWriteTests
 {
@@ -21,7 +22,7 @@ public sealed class LegacyUnknownWriteTests
                 "ImportAlarmClasses" => service.ImportAlarmClasses("PLC", source),
                 "ImportAlarmTextLists" => service.ImportAlarmTextLists("PLC", source),
                 _ => service.ImportOpcUaInterface("PLC", source) });
-            Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+            Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         }
         finally { File.Delete(source); }
     }
@@ -33,7 +34,7 @@ public sealed class LegacyUnknownWriteTests
             ["apiCallSuccess"] = true, ["mayHaveChanged"] = true, ["nativeResult"] = "Unknown",
             ["cleanupRequired"] = new JsonArray(new JsonObject { ["action"] = "inspect devices per log" }) } };
         var result = Host.HardwareToolContract.MapResult("ImportDeviceAml", response, false, true);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
     }
 
     public static IEnumerable<object[]> Mappers => new[] { "drive", "engineering", "library", "optional", "hmi-exchange", "hmi-inspection",
@@ -61,7 +62,7 @@ public sealed class LegacyUnknownWriteTests
             "offline" => Host.OfflineContracts.Map(tool, response, writes, true),
             "session" => Host.SessionToolContract.Map(tool, response, writes, true),
             _ => throw new ArgumentOutOfRangeException(nameof(mapper)) };
-        Assert.Equal(writes ? "unknown" : "succeeded", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal(writes ? "unknown" : "succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
         UnsettledOutcomeAssertions.Result(tool, result, writes, writes, (ok, message) => Assert.True(ok, message), mapper);
     }
 
@@ -71,7 +72,7 @@ public sealed class LegacyUnknownWriteTests
         using var release = Host.HardwareContract.UseRelease("21");
         var result = Host.HmiExchangeContract.Map("CreateHmiTag", new Host.ResponseMessage { Meta = new JsonObject {
             ["operationSuccess"] = true, ["connectionUnavailable"] = true } }, true, true);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         UnsettledOutcomeAssertions.Result("CreateHmiTag", result, true, true, (ok, message) => Assert.True(ok, message), "HMI connection evidence");
     }
 
@@ -90,7 +91,7 @@ public sealed class LegacyUnknownWriteTests
             string tool = writes ? "ImportAlarmClasses" : "GetPlcOpcUaConfiguration";
             var result = Host.EngineeringToolContract.Run(tool, writes,
                 () => writes ? service.ImportAlarmClasses("PLC", file) : service.GetOpcUaConfig("PLC"));
-            Assert.Equal(writes ? "unknown" : "read-failed", (string?)result.StructuredContent?["meta"]?["outcome"]);
+            Assert.Equal(writes ? "unknown" : "read-failed", (string?)result.Structured()?["meta"]?["outcome"]);
             UnsettledOutcomeAssertions.Result(tool, result, writes, writes, (ok, message) => Assert.True(ok, message), "PLC B5 legacy evidence");
         }
         finally { File.Delete(file); }

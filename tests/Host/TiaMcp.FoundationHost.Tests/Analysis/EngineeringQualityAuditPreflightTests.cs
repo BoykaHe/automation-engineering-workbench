@@ -6,6 +6,7 @@ using TiaMcp.Tests.Shared;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class EngineeringQualityAuditPreflightTests : IDisposable
@@ -305,14 +306,14 @@ public sealed class EngineeringQualityAuditPreflightTests : IDisposable
         Copy("MCP_RC_FB.xml");
         var tool = new Host.QualityAuditTools();
         const string summary = "Audit executed. Inspect qualityPassed, dataComplete, findings and notEvaluated rules";
-        var disabled = tool.AuditEngineeringExportsV4(root, preflight: false).StructuredContent!;
+        var disabled = tool.AuditEngineeringExportsV4(root, preflight: false).Structured()!;
         Assert.Equal(summary + ".", (string?)disabled["data"]!["summary"]);
-        var result = tool.AuditEngineeringExportsV4(root, preflight: true, schemaDirectory: Schemas()).StructuredContent!;
+        var result = tool.AuditEngineeringExportsV4(root, preflight: true, schemaDirectory: Schemas()).Structured()!;
         Assert.True((bool)result["ok"]!);
         Assert.Equal(summary + " and data.preflight.passed, checks and notRun.", (string?)result["data"]!["summary"]);
         Assert.NotEmpty(Findings(result["data"]!, "xsd"));
         Assert.Equal("failed", (string?)Check(result["data"]!, "schemaAndNames")["status"]);
-        var refusal = tool.AuditEngineeringExportsV4(root, preflight: true, schemaDirectory: "relative").StructuredContent!;
+        var refusal = tool.AuditEngineeringExportsV4(root, preflight: true, schemaDirectory: "relative").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)refusal["error"]?["code"]);
         Assert.Equal("/schemaDirectory", (string?)refusal["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started", (string?)refusal["meta"]?["execution"]);

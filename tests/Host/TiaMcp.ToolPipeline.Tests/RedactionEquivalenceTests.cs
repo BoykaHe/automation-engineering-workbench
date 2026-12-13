@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using TiaMcp.Tests.Redaction;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -62,7 +63,7 @@ public sealed class RedactionEquivalenceTests
     // The per-process diagnostic identifier is replaced by a placeholder.
     private static string Body(CallToolResult result)
     {
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         string text = (body["data"]?.ToJsonString() ?? "null") + "\n-- error: " + (body["error"]?.ToJsonString() ?? "null");
         return System.Text.RegularExpressions.Regex.Replace(text, "\"diagnosticId\":\"[0-9a-f]+\"", "\"diagnosticId\":\"<id>\"");
     }

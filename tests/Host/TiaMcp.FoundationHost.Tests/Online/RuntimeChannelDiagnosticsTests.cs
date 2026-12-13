@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using TiaMcp.Tests.Shared;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class RuntimeChannelDiagnosticsTests
 {
@@ -45,7 +46,7 @@ public sealed class RuntimeChannelDiagnosticsTests
                 ["beforeError"] = reason
             };
             var result = Host.RuntimeToolContract.Map(tool, new Host.ResponseJsonReport { Ok = false, Data = data }, true, false);
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             string native = body["error"]!["details"]!["nativeMessage"]!.GetValue<string>();
             Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal("read-failed", (string?)body["meta"]?["outcome"]);
@@ -78,7 +79,7 @@ public sealed class RuntimeChannelDiagnosticsTests
         } };
         var result = Host.RuntimeToolContract.Map("WritePlcWebVars", report, true, false);
         var text = Assert.IsType<ModelContextProtocol.Protocol.TextContentBlock>(Assert.Single(result.Content));
-        foreach (var body in new[] { result.StructuredContent!, JsonNode.Parse(text.Text)! })
+        foreach (var body in new[] { result.Structured()!, JsonNode.Parse(text.Text)! })
         {
             Assert.True((bool?)body["ok"]);
             var data = body["data"]!;
@@ -102,7 +103,7 @@ public sealed class RuntimeChannelDiagnosticsTests
             () => JsonSerializer.Serialize(new { password = "10" }));
         var tools = new Host.RuntimeChannelTools();
         var read = await Task.Run(() => tools.ReadPlcWebVarsV4(fixture.Host, "fixture", "10", new[] { "MotorKey" }, true));
-        var body = read.StructuredContent!;
+        var body = read.Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.True(JsonNode.DeepEquals(value, body["data"]?["items"]?[0]?["value"]));
         Assert.Equal(new[] { "Api.Login", "PlcProgram.Read" }, fixture.Methods.ToArray());
@@ -113,15 +114,15 @@ public sealed class RuntimeChannelDiagnosticsTests
     {
         var report = new Host.ResponseJsonReport { Ok = false, Data = new JsonObject {
             ["error"] = "Connection refused.", ["items"] = new JsonArray(new JsonObject { ["error"] = "Item refused." }) } };
-        var read = Host.RuntimeToolContract.Map("GetPlcWebVars", report, true, false).StructuredContent!;
+        var read = Host.RuntimeToolContract.Map("GetPlcWebVars", report, true, false).Structured()!;
         Assert.Equal("Connection refused.", (string?)read["error"]?["details"]?["nativeMessage"]);
         report.Data!["writeAttempted"] = true;
-        var write = Host.RuntimeToolContract.Map("WritePlcWebVars", report, false, true).StructuredContent!;
+        var write = Host.RuntimeToolContract.Map("WritePlcWebVars", report, false, true).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)write["error"]?["code"]);
         Assert.Equal("unknown", (string?)write["meta"]?["outcome"]);
         Assert.Equal("Connection refused.", (string?)write["data"]?["error"]);
         report.Data["writeOutcomeKnown"] = true;
-        var known = Host.RuntimeToolContract.Map("WritePlcWebVars", report, false, true).StructuredContent!;
+        var known = Host.RuntimeToolContract.Map("WritePlcWebVars", report, false, true).Structured()!;
         Assert.Equal("failed", (string?)known["meta"]?["outcome"]);
         Assert.Equal("Connection refused.", (string?)known["error"]?["details"]?["nativeMessage"]);
     }
@@ -157,7 +158,7 @@ public sealed class RuntimeChannelDiagnosticsTests
         var names = new[] { "GetPlcWebVars", "WritePlcWebVars", "GetPlcWebDiagnostics", "SetPlcWebOperatingMode" };
         for (int i = 0; i < reports.Length; i++)
         {
-            var mapped = Host.RuntimeToolContract.Map(names[i], reports[i], true, false).StructuredContent!;
+            var mapped = Host.RuntimeToolContract.Map(names[i], reports[i], true, false).Structured()!;
             Assert.Equal("PRECONDITION_FAILED", (string?)mapped["error"]?["code"]);
             Assert.Equal(host, (string?)mapped["error"]?["details"]?["target"]);
         }
@@ -181,7 +182,7 @@ public sealed class RuntimeChannelDiagnosticsTests
             Assert.False((bool?)report.Data?["safety"]?["certificateValidated"]);
             Assert.True((bool?)report.Meta?["dryRun"]);
             Assert.False((bool?)report.Meta?["mayHaveChanged"]);
-            var mapped = Host.RuntimeToolContract.Map(tool, report, true, true).StructuredContent!;
+            var mapped = Host.RuntimeToolContract.Map(tool, report, true, true).Structured()!;
             Assert.True((bool?)mapped["data"]?["contactedDevice"]);
             Assert.Equal(release, (string?)mapped["meta"]?["releaseKey"]);
         }
@@ -232,7 +233,7 @@ public sealed class RuntimeChannelDiagnosticsTests
         Assert.True((bool?)disconnected.Data?["reusedSession"]);
         Assert.False((bool?)disconnected.Data?["safety"]?["connected"]);
         Assert.Null(disconnected.Data?["safety"]?["certificateValidated"]);
-        var mapped = Host.RuntimeToolContract.Map("GetPlcWebVars", disconnected, true, false).StructuredContent!;
+        var mapped = Host.RuntimeToolContract.Map("GetPlcWebVars", disconnected, true, false).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)mapped["error"]?["code"]);
         Assert.False(string.IsNullOrWhiteSpace((string?)mapped["error"]?["details"]?["nativeMessage"]));
         Assert.Equal(release, (string?)mapped["meta"]?["releaseKey"]);

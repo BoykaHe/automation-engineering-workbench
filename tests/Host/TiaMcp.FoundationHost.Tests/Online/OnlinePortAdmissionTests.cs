@@ -10,6 +10,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Engine = TiaMcp.FoundationHost;
 using Service = TiaMcp.ToolPipeline.Siemens.Services.OnlineDownloadService;
+using TiaMcp.McpSdk;
 
 public sealed class OnlinePortAdmissionTests
 {
@@ -85,7 +86,8 @@ public sealed class OnlinePortAdmissionTests
     [InlineData("20", "ManagePlcDataBlockSnapshot", "{\"softwarePath\":\"PLC_1\",\"blockPath\":\"DB1\",\"action\":\"createSnapshot\"}")]
     [InlineData("16", "ConnectOnlinePlc", "{\"softwarePath\":\"PLC_1\",\"userName\":\"fixture\"}")]
     [InlineData("14sp1", "ConnectOnlinePlc", "{\"softwarePath\":\"PLC_1\",\"ipAddress\":\"127.0.0.1\"}")]
-    [InlineData("18", "GeneratePlcLoadableFile", "{\"softwarePath\":\"PLC_1\",\"objectPaths\":[\"Unit1\"],\"objectKind\":\"units\",\"targetOption\":\"Plc\",\"filePath\":\"C:/fixture/unit.loadable\"}")]
+    [InlineData("18", "GeneratePlcLoadableFile",
+                "{\"softwarePath\":\"PLC_1\",\"objectPaths\":[\"Unit1\"],\"objectKind\":\"units\",\"targetOption\":\"Plc\",\"filePath\":\"C:/fixture/unit.loadable\"}")]
     public async Task Missing_online_actions_are_refused_before_even_managed_worker_state(string release, string name, string json)
     {
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
@@ -99,20 +101,20 @@ public sealed class OnlinePortAdmissionTests
             return;
         }
         var tool = tools.Single(t => t.ProtocolTool.Name == name);
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(
-            DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } });
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) }));
         if (release == "18" && name == "GeneratePlcLoadableFile")
         {
-            Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent!["error"]?["code"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()!["error"]?["code"]);
             Assert.Equal(1, worker.Calls); // Admitted API; managed ReadState finds no project.
-            Assert.NotEqual("unknown", (string?)result.StructuredContent["meta"]!["outcome"]);
+            Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
             return;
         }
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent!["error"]?["code"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()!["error"]?["code"]);
         if (release == "18" && name == "ManagePlcDataBlockSnapshot")
-            Assert.Contains("ValueService", (string?)result.StructuredContent["error"]?["message"], StringComparison.Ordinal);
-        Assert.NotEqual("unknown", (string?)result.StructuredContent["meta"]!["outcome"]);
+            Assert.Contains("ValueService", (string?)result.Structured()!["error"]?["message"], StringComparison.Ordinal);
+        Assert.NotEqual("unknown", (string?)result.Structured()!["meta"]!["outcome"]);
         Assert.Equal(0, worker.Calls);
     }
 

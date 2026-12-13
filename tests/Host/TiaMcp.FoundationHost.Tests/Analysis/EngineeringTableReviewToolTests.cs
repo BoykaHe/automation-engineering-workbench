@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using Xunit;
 using TiaMcp.Logic.Exchange;
+using TiaMcp.McpSdk;
 
 public sealed class EngineeringTableReviewToolTests
 {
@@ -25,7 +26,7 @@ public sealed class EngineeringTableReviewToolTests
             new XElement(tag.Descendants("MultilingualTextItem").First()));
         document.Save(source);
         var result = (await fixture.Call("ConvertEngineeringTable", new { kind = "plcTagTable", direction = "toTable", inputPath = source,
-            format = "csv", exportFile = output, dryRun = false })).StructuredContent!;
+            format = "csv", exportFile = output, dryRun = false })).Structured()!;
         Invalid(result, source); Assert.False(File.Exists(output));
         Assert.Equal(2, (int?)result["data"]?["location"]?["row"]); Assert.Equal(column, (int?)result["data"]?["location"]?["column"]);
     }
@@ -42,7 +43,7 @@ public sealed class EngineeringTableReviewToolTests
             document.Descendants().Where(e => e.Name.LocalName == "row").Last().SetAttributeValue("r", "2147483648");
             entry.Delete(); using var output = zip.CreateEntry("xl/worksheets/sheet1.xml").Open(); document.Save(output);
         }
-        var result = (await fixture.Call("ConvertEngineeringTable", new { kind = "rows", direction = "fromTable", inputPath = source })).StructuredContent!;
+        var result = (await fixture.Call("ConvertEngineeringTable", new { kind = "rows", direction = "fromTable", inputPath = source })).Structured()!;
         Invalid(result, source);
         Assert.Equal(2, (int?)result["data"]?["location"]?["row"]); Assert.Equal(1, (int?)result["data"]?["location"]?["column"]);
     }
@@ -55,7 +56,7 @@ public sealed class EngineeringTableReviewToolTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         string output = Path.Combine(fixture.Root, "invalid." + format);
         var result = (await fixture.Call("ConvertEngineeringTable", new { kind = "rows", direction = "toTable", format,
-            rows = new[] { new { Name = "\u0001" } }, exportFile = output, dryRun = false })).StructuredContent!;
+            rows = new[] { new { Name = "\u0001" } }, exportFile = output, dryRun = false })).Structured()!;
         Invalid(result, output); Assert.False(File.Exists(output));
         Assert.Contains("row 2, column 1", (string?)result["error"]?["message"]);
     }
@@ -86,7 +87,7 @@ public sealed class EngineeringTableReviewToolTests
         }
         var args = new JsonObject { ["kind"] = "plcTagTable", ["direction"] = "fromTable", ["inputPath"] = input, ["templatePath"] = template };
         if (!defaultOutput) args["exportFile"] = Path.Combine(fixture.Root, "output.xml");
-        var result = (await fixture.Call("ConvertEngineeringTable", args)).StructuredContent!;
+        var result = (await fixture.Call("ConvertEngineeringTable", args)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         string message = (string)result["error"]!["message"]!;
         Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(message, "bad-template\\.xml").Count);
@@ -105,7 +106,7 @@ public sealed class EngineeringTableReviewToolTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         string input = Path.Combine(fixture.Root, "large.xlsx"); File.Copy(Fixture("shared-logical-limit.xlsx"), input);
-        var result = (await fixture.Call("ConvertEngineeringTable", new { kind = "rows", direction = "fromTable", inputPath = input })).StructuredContent!;
+        var result = (await fixture.Call("ConvertEngineeringTable", new { kind = "rows", direction = "fromTable", inputPath = input })).Structured()!;
         Invalid(result, input); Assert.Contains("64 Mi logical characters", (string?)result["error"]?["message"]);
         Assert.Equal(2050, (int?)result["data"]?["location"]?["row"]);
     }

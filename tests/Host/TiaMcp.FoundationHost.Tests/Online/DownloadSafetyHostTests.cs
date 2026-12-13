@@ -6,6 +6,7 @@ using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class DownloadSafetyHostTests
 {
@@ -428,14 +429,14 @@ public sealed class DownloadSafetyHostTests
             using var session = fixture.EnterSession();
             var args = new { softwarePath = "PLC_1", action = writing ? "change" : "read" };
             var preview = Host.RunWritePreview(tool, true, args, () => Host.V4Result(tool, new JsonObject()), writing: writing);
-            string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
-            Assert.NotNull(preview.StructuredContent["data"]!["expiresUtc"]);
+            string hash = (string)preview.Structured()!["data"]!["planHash"]!;
+            Assert.NotNull(preview.Structured()!["data"]!["expiresUtc"]);
             now = now.AddMinutes(15);
             int issued = 0;
             var result = Host.RunWritePreview(tool, false, args, () => { issued++; return Host.V4Result(tool, new JsonObject()); },
                 hash, BoundWorker.Project, writing);
-            Assert.Equal("PLAN_STALE", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal("expired", (string?)result.StructuredContent?["error"]?["details"]?["reason"]);
+            Assert.Equal("PLAN_STALE", (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal("expired", (string?)result.Structured()?["error"]?["details"]?["reason"]);
             Assert.Equal(0, issued);
         }
         finally { Host.OnlinePlanClockForTests = previousClock; }
@@ -454,18 +455,18 @@ public sealed class DownloadSafetyHostTests
             using var session = fixture.EnterSession();
             var args = new { softwarePath = "PLC_1", pgPcInterface = "PLCSIM" };
             var first = Host.RunWritePreview("DownloadPlc", true, args, () => throw new InvalidOperationException());
-            string firstHash = (string)first.StructuredContent!["data"]!["planHash"]!;
+            string firstHash = (string)first.Structured()!["data"]!["planHash"]!;
             now = now.AddMinutes(15);
             var second = Host.RunWritePreview("DownloadPlc", true, args, () => throw new InvalidOperationException());
-            string secondHash = (string)second.StructuredContent!["data"]!["planHash"]!;
+            string secondHash = (string)second.Structured()!["data"]!["planHash"]!;
             Assert.NotEqual(firstHash, secondHash);
             int issued = 0;
             ModelContextProtocol.Protocol.CallToolResult Execute() { issued++; return Host.V4Result("DownloadPlc", new JsonObject()); }
             var expired = Host.RunWritePreview("DownloadPlc", false, args, Execute, firstHash, BoundWorker.Project);
-            Assert.Equal("expired", (string?)expired.StructuredContent?["error"]?["details"]?["reason"]);
+            Assert.Equal("expired", (string?)expired.Structured()?["error"]?["details"]?["reason"]);
             Assert.Equal(0, issued);
             var current = Host.RunWritePreview("DownloadPlc", false, args, Execute, secondHash, BoundWorker.Project);
-            Assert.True((bool?)current.StructuredContent?["ok"], current.StructuredContent?.ToJsonString());
+            Assert.True((bool?)current.Structured()?["ok"], current.Structured()?.ToJsonString());
             Assert.Equal(1, issued);
         }
         finally { Host.OnlinePlanClockForTests = previousClock; }
@@ -502,9 +503,9 @@ public sealed class DownloadSafetyHostTests
             using var fixture = new VersionControlAdmissionTests.FileToolFixture("21", worker: worker);
             using var session = fixture.EnterSession();
             var args = new { softwarePath = "PLC_1", targetIpAddress = "192.0.2.10" };
-            var first = Host.RunWritePreview("DownloadPlc", true, args, () => throw new InvalidOperationException()).StructuredContent!["data"]!;
+            var first = Host.RunWritePreview("DownloadPlc", true, args, () => throw new InvalidOperationException()).Structured()!["data"]!;
             now = now.AddSeconds(451);
-            var fresh = Host.RunWritePreview("DownloadPlc", true, args, () => throw new InvalidOperationException()).StructuredContent!["data"]!;
+            var fresh = Host.RunWritePreview("DownloadPlc", true, args, () => throw new InvalidOperationException()).Structured()!["data"]!;
             Assert.NotEqual((string?)first["planHash"], (string?)fresh["planHash"]);
             Assert.NotEqual((string?)first["expiresUtc"], (string?)fresh["expiresUtc"]);
             Assert.Equal(now.AddSeconds(900), DateTimeOffset.Parse((string)fresh["expiresUtc"]!, System.Globalization.CultureInfo.InvariantCulture));
@@ -541,8 +542,8 @@ public sealed class DownloadSafetyHostTests
         foreach (string topic in new[] { "download-physical", "download-plcsim" })
         {
             var result = await fixture.Call("GetToolUsage", new { exampleId = "sequence/" + topic, exampleKind = "all" });
-            Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-            var guide = Assert.Single(result.StructuredContent!["data"]!["examples"]!.AsArray())!;
+            Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+            var guide = Assert.Single(result.Structured()!["data"]!["examples"]!.AsArray())!;
             Assert.Equal(topic == "download-physical" ? release != "14sp1" : release is "20" or "21", (bool?)guide["available"]);
             Assert.Contains("V14 SP1", (string?)guide["notes"], StringComparison.Ordinal);
             var steps = guide["steps"]!.AsArray();
@@ -559,7 +560,7 @@ public sealed class DownloadSafetyHostTests
         }
         if (release != "14sp1")
         {
-            var usage = (await fixture.Call("GetToolUsage", new { toolName = "DownloadPlc" })).StructuredContent!;
+            var usage = (await fixture.Call("GetToolUsage", new { toolName = "DownloadPlc" })).Structured()!;
             Assert.True((bool?)usage["ok"], usage.ToJsonString());
             Assert.Equal("<exact PG/PC interface name from ListTransferRoutes>",
                 (string?)usage["data"]?["example"]?["request"]?["params"]?["arguments"]?["pgPcInterface"]);
@@ -569,7 +570,7 @@ public sealed class DownloadSafetyHostTests
 
     private static async Task<JsonNode> Call(VersionControlAdmissionTests.FileToolFixture fixture, bool nested, JsonObject args)
         => (await fixture.Call(nested ? "CallTool" : "DownloadPlc", nested ? new { name = "DownloadPlc", arguments = args } : (object)args))
-            .StructuredContent!;
+            .Structured()!;
 
     private static JsonObject Arguments(string adapter, bool confirmed) => new() { ["softwarePath"] = "PLC_1",
         ["targetIpAddress"] = "192.0.2.10", ["pgPcInterface"] = adapter, ["confirmPhysicalTarget"] = confirmed, ["dryRun"] = true };

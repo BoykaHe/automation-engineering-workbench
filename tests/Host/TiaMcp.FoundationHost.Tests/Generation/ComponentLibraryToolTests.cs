@@ -7,6 +7,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.Generation.Tests;
 using TiaMcp.Logic.Generation;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class ComponentLibraryToolTests : IDisposable
 {
@@ -14,9 +15,9 @@ public sealed class ComponentLibraryToolTests : IDisposable
     private StandardPackageStore Store => new(Path.GetDirectoryName(ComponentLibraryFixture.Basic)!, Path.Combine(root, "user"));
     public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
 
-    private static RequestContext<CallToolRequestParams> Request(string name, object args) => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-        Params = new CallToolRequestParams { Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() }
-    };
+    private static RequestContext<CallToolRequestParams> Request(string name, object args) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+            Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() });
 
     [Theory, MemberData(nameof(GenerationToolTests.Releases), MemberType = typeof(GenerationToolTests))]
     public async Task Served_switches_preview_without_writing(string release)
@@ -29,7 +30,7 @@ public sealed class ComponentLibraryToolTests : IDisposable
         Assert.Contains("disable", actions);
         ComponentLibraryFixture.Install(Store.UserRoot);
         var result = (await tool.InvokeAsync(Request(name, new {
-            action = "enable", packageId = ComponentLibraryFixture.Id, version = ComponentLibraryFixture.PackageVersion }))).StructuredContent!;
+            action = "enable", packageId = ComponentLibraryFixture.Id, version = ComponentLibraryFixture.PackageVersion }))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.True((bool?)result["data"]!["enabledForAi"]);
         Assert.StartsWith("sha256:", (string?)result["data"]!["planHash"]);
@@ -42,7 +43,7 @@ public sealed class ComponentLibraryToolTests : IDisposable
     {
         const string name = "ListStandardPackages";
         var tool = new GenerationTool(name, "21", () => Store);
-        var result = (await tool.InvokeAsync(Request(name, new { }))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request(name, new { }))).Structured()!;
         Assert.Equal(ComponentLibraryFixture.RepositoryOnlyList(Store).ToJsonString(), result["data"]!.ToJsonString());
         Assert.False(Directory.Exists(Store.UserRoot));
     }
@@ -60,12 +61,12 @@ public sealed class ComponentLibraryToolTests : IDisposable
         var tool = new GenerationTool(name, "21", () => Store, session);
         var machine = JsonNode.Parse(Store.Load("tiamcp.basic", "1.0.0").ReadFile("examples/machine.json"));
         var args = new { packageId = ComponentLibraryFixture.Id, version = ComponentLibraryFixture.PackageVersion, machine };
-        var result = (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request(name, args))).Structured()!;
         Assert.True((string?)result["error"]?["code"] == "INVALID_ARGUMENT", result.ToJsonString());
         Assert.Equal("/standard/package", (string?)result["data"]!["validationErrors"]![0]!["path"]);
         Assert.Equal("kind", (string?)result["data"]!["validationErrors"]![0]!["rule"]);
         var wrapper = new FoundationV4Tool(tool, "21");
-        var refusal = (await wrapper.InvokeAsync(Request(name, args))).StructuredContent!;
+        var refusal = (await wrapper.InvokeAsync(Request(name, args))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)refusal["error"]?["code"]);
         Assert.Equal("not-started", (string?)refusal["meta"]?["execution"]);
     }

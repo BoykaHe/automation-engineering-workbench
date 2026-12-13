@@ -6,6 +6,7 @@ using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class BehaviorDisclosureTests
 {
@@ -16,7 +17,7 @@ public sealed class BehaviorDisclosureTests
         using var selected = HardwareContract.UseRelease(release);
         var service = new AddressService();
         var result = new AddressesTools(service).GetDeviceAddressingV4(new[] { "PLC_1" });
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal("current", (string?)body["meta"]?["behaviorPolicy"]);
         Assert.Equal("read-only", (string?)body["meta"]?["execution"]);

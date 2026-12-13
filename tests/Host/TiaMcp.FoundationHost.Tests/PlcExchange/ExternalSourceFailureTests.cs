@@ -8,6 +8,7 @@ using TiaMcp.Tests.Shared;
 using TiaMcp.FoundationHost;
 using TiaMcp.Core.Protocol.V4;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class ExternalSourceFailureTests
 {
@@ -35,7 +36,7 @@ public sealed class ExternalSourceFailureTests
         return raw;
     }
 
-    private static JsonNode Envelope(JsonNode raw) => Response(raw).StructuredContent!;
+    private static JsonNode Envelope(JsonNode raw) => Response(raw).Structured()!;
 
     private static CallToolResult Response(JsonNode raw)
     {
@@ -156,7 +157,7 @@ public sealed class ExternalSourceFailureTests
         const string raw = "Line 000011: #MonKey := 1; invalid expression in FC11, operand #A_1.";
         const string expected = "Line 000011: #MonKey := ••••; invalid expression in FC11, operand #A_1.";
         var result = Response(FailedReply("21", raw));
-        var envelope = result.StructuredContent!;
+        var envelope = result.Structured()!;
         Assert.Equal(expected, (string?)envelope["error"]!["message"]);
         Assert.Equal(expected, (string?)envelope["error"]!["details"]!["nativeMessage"]);
         Assert.Equal(raw, (string?)envelope["data"]!["error"]);

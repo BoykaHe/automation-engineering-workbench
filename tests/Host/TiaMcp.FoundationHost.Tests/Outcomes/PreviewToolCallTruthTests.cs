@@ -5,6 +5,7 @@ using TiaMcp.Logic.V4.Inputs;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Context = TiaMcp.FoundationHost.HostConfiguration;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -39,7 +40,7 @@ public sealed class PreviewToolCallTruthTests
         using var session = fixture.Pipeline.EnterSession();
         var response = new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage { Message = "GitHub API rate limit reached.",
             Meta = new JsonObject { ["success"] = false, ["releaseApiUrl"] = "https://example.invalid/releases", ["httpStatus"] = 429 } };
-        var body = TiaMcp.ToolPipeline.ModelContextProtocol.SessionToolContract.Map("CheckProductUpdate", response, false, false).StructuredContent!;
+        var body = TiaMcp.ToolPipeline.ModelContextProtocol.SessionToolContract.Map("CheckProductUpdate", response, false, false).Structured()!;
         Assert.Equal("RESOURCE_UNAVAILABLE", (string?)body["error"]?["code"]);
         Assert.Equal("read-failed", (string?)body["meta"]?["outcome"]);
     }
@@ -52,8 +53,8 @@ public sealed class PreviewToolCallTruthTests
         var response = new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseMessage {
             Meta = new JsonObject { ["operationSuccess"] = false, ["status"] = "InvalidState", ["mayHaveChanged"] = false } };
         var result = TiaMcp.ToolPipeline.ModelContextProtocol.SecurityToolContract.MapResult("CompareProjects", response, true, false);
-        Assert.DoesNotContain("security", (string?)result.StructuredContent?["error"]?["message"], StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("security-state", (string?)result.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.DoesNotContain("security", (string?)result.Structured()?["error"]?["message"], StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("security-state", (string?)result.Structured()?["error"]?["details"]?["condition"]);
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public sealed class PreviewToolCallTruthTests
         using var fixture = new PreviewHostFixture("21");
         using var session = fixture.Pipeline.EnterSession();
         string id = TiaMcp.FoundationHost.SessionExportStore.PutAndSlice("fixture", "fixture", "retained", 4).id;
-        var body = new TiaMcp.ToolPipeline.ModelContextProtocol.ExportTools().GetExport(id, limit: 20001).StructuredContent!;
+        var body = new TiaMcp.ToolPipeline.ModelContextProtocol.ExportTools().GetExport(id, limit: 20001).Structured()!;
         var warnings = body["meta"]!["warnings"]!.AsArray();
         Assert.Equal(new[] { "PAGE_LIMIT_CAPPED", "UNVERIFIED_BEHAVIOR" }, warnings.Select(row => (string?)row?["code"]));
         var warning = Assert.Single(warnings, row => (string?)row?["code"] == "PAGE_LIMIT_CAPPED")!;
@@ -117,7 +118,7 @@ public sealed class PreviewToolCallTruthTests
         try
         {
             File.WriteAllText(path, """{"ok":true,"items":[]}""");
-            var refusal = tools.BuildReleaseDiagnosticReportV4(path).StructuredContent!;
+            var refusal = tools.BuildReleaseDiagnosticReportV4(path).Structured()!;
             Assert.False((bool?)refusal["ok"]);
             File.WriteAllText(path, """{"mode":"tia-mcp-offline-release-validation-suite","ok":false,"offlineOnly":true,"items":[]}""");
             var report = tools.BuildReleaseDiagnosticReport(path).Data!;
@@ -133,8 +134,8 @@ public sealed class PreviewToolCallTruthTests
         using var fixture = new PreviewHostFixture("21");
         using var session = fixture.Pipeline.EnterSession();
         var call = Host.CallTool("CallTool", new ToolArguments(JsonSerializer.SerializeToElement(new { name = "GetSessionState" })));
-        Assert.Equal("INVALID_ARGUMENT", (string?)call.StructuredContent?["error"]?["code"]);
-        Assert.Contains("cannot invoke itself", (string?)call.StructuredContent?["error"]?["message"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)call.Structured()?["error"]?["code"]);
+        Assert.Contains("cannot invoke itself", (string?)call.Structured()?["error"]?["message"]);
     }
 
     [Fact]
@@ -144,9 +145,9 @@ public sealed class PreviewToolCallTruthTests
         using var session = fixture.Pipeline.EnterSession();
         var args = new { form = "blockFilter", mode = "set", fields = new { projectPath = "fixture" } };
         var result = Host.PreviewToolCall("PrefillWorkbenchForm", new ToolArguments(JsonSerializer.SerializeToElement(args)));
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/fields", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["data"]?["validationError"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/fields", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["data"]?["validationError"]?["code"]);
         Assert.Equal(0, fixture.Worker.NativeCalls);
     }
 
@@ -159,7 +160,7 @@ public sealed class PreviewToolCallTruthTests
             {"action":"save","testCase":{"schemaVersion":1,"id":"interlocks","private-caller-key":1,"kind":"testSuite",
             "testSuite":{"category":"application","kind":"case","names":["TC_Interlock"],"runAll":false}}}
             """);
-        var body = Host.PreviewToolCall("ManagePlcTestLibrary", new ToolArguments(input)).StructuredContent!;
+        var body = Host.PreviewToolCall("ManagePlcTestLibrary", new ToolArguments(input)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/testCase/title", (string?)body["error"]?["details"]?["parameter"]);
         Assert.DoesNotContain("private-caller-key", body["error"]!.ToJsonString());
@@ -172,7 +173,7 @@ public sealed class PreviewToolCallTruthTests
         using var fixture = new PreviewHostFixture("21");
         using var session = fixture.Pipeline.EnterSession();
         var input = new ToolArguments(JsonSerializer.SerializeToElement(new { ExportId = "fixture" }));
-        var preview = Host.PreviewToolCall("GetExportContent", input).StructuredContent!;
+        var preview = Host.PreviewToolCall("GetExportContent", input).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)preview["error"]?["code"]);
         Assert.Equal("INVALID_ARGUMENT", (string?)preview["data"]?["validationError"]?["code"]);
         Assert.All(preview["data"]!["validationErrors"]!.AsArray(), error => Assert.Equal("INVALID_ARGUMENT", (string?)error?["code"]));
@@ -195,8 +196,8 @@ public sealed class PreviewToolCallTruthTests
         using var fixture = new PreviewHostFixture("21");
         using var session = fixture.Pipeline.EnterSession();
         var result = Host.TargetFailure("ManageDeviceUsers", new ArgumentException("Invalid arguments."), false, input);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/arguments", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/arguments", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
     }
 
     [Theory, MemberData(nameof(UnifiedHmiReleases))]
@@ -363,7 +364,7 @@ public sealed class PreviewToolCallTruthTests
     {
         Assert.NotNull(Host.CatalogView.Find(name));
         var result = Host.PreviewToolCall(name, new ToolArguments(JsonSerializer.SerializeToElement(arguments)));
-        return Assert.IsType<JsonObject>(result.StructuredContent!["data"]);
+        return Assert.IsType<JsonObject>(result.Structured()!["data"]);
     }
 }
 

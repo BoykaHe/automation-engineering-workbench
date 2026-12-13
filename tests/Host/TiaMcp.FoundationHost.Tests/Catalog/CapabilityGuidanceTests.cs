@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using TiaMcp.FoundationHost;
 using Xunit;
 using TiaMcp.Logic;
+using TiaMcp.McpSdk;
 
 public sealed class CapabilityGuidanceTests
 {
@@ -21,10 +22,9 @@ public sealed class CapabilityGuidanceTests
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "16");
         var tool = FamilyToolContract.Create(worker, "16").Single(item => item.ProtocolTool.Name == name);
         var args = new JsonObject { ["sourceKind"] = "block", ["sourcePath"] = "Group/Db", ["dryRun"] = preview, ["libraryName"] = library };
-        var result = await tool.InvokeAsync(new(System.Reflection.DispatchProxy.Create<ModelContextProtocol.Server.IMcpServer,
-            ApprovalPrecheckTests.ServerProxy>()) { Params = new() { Name = name, Arguments =
-                JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } });
-        var body = result.StructuredContent!;
+        var result = await tool.InvokeAsync(new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name, Arguments =
+                JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) }));
+        var body = result.Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
         Assert.Equal(0, worker.Calls);
@@ -50,7 +50,7 @@ public sealed class CapabilityGuidanceTests
             () => throw new InvalidOperationException("Unexpected write identity."));
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.StartdriveTools(service)
             .ReadDriveParameters(new[] { "Drive" }, new[] { "Axis" }, driveObjectIndex: 0, source: "read");
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -80,7 +80,7 @@ public sealed class CapabilityGuidanceTests
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "19");
         var tool = FamilyToolContract.Create(worker, "19").OfType<FoundationTool>().Single(item => item.ProtocolTool.Name == name);
         var result = tool.RefuseFamilyCapability(new Dictionary<string, JsonElement>());
-        var body = result!.StructuredContent!;
+        var body = result!.Structured()!;
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Contains(name + ".read", (string?)body["error"]?["message"]);
         Assert.Contains("V20", (string?)body["error"]?["message"]);
@@ -98,7 +98,7 @@ public sealed class CapabilityGuidanceTests
         var tool = FamilyToolContract.Create(worker, "20").OfType<FoundationTool>().Single(item => item.ProtocolTool.Name == name);
         var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(new JsonObject {
             ["action"] = action, ["family"] = family, ["dryRun"] = true }.ToJsonString())!;
-        var body = tool.RefuseFamilyCapability(args)!.StructuredContent!;
+        var body = tool.RefuseFamilyCapability(args)!.Structured()!;
         var message = (string?)body["error"]?["message"];
         Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);

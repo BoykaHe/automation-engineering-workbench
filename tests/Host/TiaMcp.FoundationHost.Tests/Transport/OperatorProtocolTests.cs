@@ -147,7 +147,7 @@ public sealed class OperatorProtocolTests
         using var stream = listener.Connect();
         await OperatorProtocol.Write(stream, Handshake("create"), deadline.Token).WaitAsync(SessionTests.Peer.HandshakeBudget);
         Assert.True((await OperatorProtocol.Read<OperatorHandshakeResult>(stream, deadline.Token).WaitAsync(SessionTests.Peer.HandshakeBudget)).Accepted);
-        var client = await McpClientFactory.CreateAsync(new StreamClientTransport(stream, stream), cancellationToken: deadline.Token).WaitAsync(SessionTests.Peer.HandshakeBudget);
+        var client = await McpClient.CreateAsync(new StreamClientTransport(stream, stream), cancellationToken: deadline.Token).WaitAsync(SessionTests.Peer.HandshakeBudget);
         try
         {
             await client.DisposeAsync().AsTask().WaitAsync(SessionTests.Peer.ShutdownBudget); stream.Dispose();

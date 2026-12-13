@@ -6,6 +6,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -20,7 +21,7 @@ public sealed class RoundTwoRegressionTests
         var tool = Tool(worker, "21", name);
         var reply = await tool.InvokeAsync(Request(name, Arguments(name, tool.ProtocolTool.InputSchema)));
         Assert.Equal(2, worker.Mutations);
-        Assert.Equal("unknown", (string?)reply.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)reply.Structured()?["meta"]?["outcome"]);
     }
 
     public static IEnumerable<object[]> ToolFailures()
@@ -40,11 +41,11 @@ public sealed class RoundTwoRegressionTests
         var result = await tool.InvokeAsync(Request(name, Arguments(name, tool.ProtocolTool.InputSchema)));
         bool supported = release != "14sp1" || name != "SaveProjectCopy";
         Assert.Equal(supported ? name == "SaveProjectCopy" ? 1 : 2 : 0, worker.Mutations);
-        Assert.Equal(supported ? "unknown" : "rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal(supported ? "unknown" : "not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.Equal(supported ? "OUTCOME_UNKNOWN" : "UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal(supported, (bool?)result.StructuredContent?["data"]?["earlierMutationMayHaveChanged"] ?? false);
-        Assert.Equal(supported, (string?)result.StructuredContent?["meta"]?["outcome"] == "unknown");
+        Assert.Equal(supported ? "unknown" : "rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal(supported ? "unknown" : "not-started", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.Equal(supported ? "OUTCOME_UNKNOWN" : "UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal(supported, (bool?)result.Structured()?["data"]?["earlierMutationMayHaveChanged"] ?? false);
+        Assert.Equal(supported, (string?)result.Structured()?["meta"]?["outcome"] == "unknown");
         Assert.Equal(supported ? 1 : 0, inner.Unsettled.Snapshot().Count);
     }
 
@@ -55,7 +56,7 @@ public sealed class RoundTwoRegressionTests
         using var worker = new FlowWorker(name, false, false, release, unchanged: true);
         var inner = Tool(worker, release, name);
         var tool = new FoundationV4Tool(inner, release, () => new(false, 1));
-        var body = (await tool.InvokeAsync(Request(name, Arguments(name, tool.ProtocolTool.InputSchema)))).StructuredContent!;
+        var body = (await tool.InvokeAsync(Request(name, Arguments(name, tool.ProtocolTool.InputSchema)))).Structured()!;
         Assert.Equal(2, worker.Mutations);
         Assert.NotEqual("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
@@ -78,8 +79,8 @@ public sealed class RoundTwoRegressionTests
         var tool = new FoundationV4Tool(inner, release, () => new(false, 1));
         var result = await tool.InvokeAsync(Request(name, Arguments(name, tool.ProtocolTool.InputSchema)));
         Assert.Equal(0, worker.Mutations);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Empty(inner.Unsettled.Snapshot());
     }
 
@@ -103,12 +104,12 @@ public sealed class RoundTwoRegressionTests
             ? JsonValue.Create(spec.ToJsonString()) : spec;
         var result = await tool.InvokeAsync(Request("BuildProjectScaffold", args));
         Assert.Equal(continueAfterRefusal ? 5 : 3, worker.Mutations);
-        Assert.False((bool?)result.StructuredContent?["data"]?["ok"]);
-        var steps = Assert.IsType<JsonArray>(result.StructuredContent?["data"]?["steps"]);
+        Assert.False((bool?)result.Structured()?["data"]?["ok"]);
+        var steps = Assert.IsType<JsonArray>(result.Structured()?["data"]?["steps"]);
         Assert.Contains(steps, step => (string?)step?["step"] == "createProject" && (string?)step?["status"] == "ok");
         Assert.Contains(steps, step => (string?)step?["step"] == "scl" && (string?)step?["status"] == "failed");
         Assert.Equal(continueAfterRefusal, steps.Any(step => (string?)step?["step"] == "scl" && (string?)step?["status"] == "ok"));
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
         Assert.Single(inner.Unsettled.Snapshot());
     }
 
@@ -117,13 +118,13 @@ public sealed class RoundTwoRegressionTests
     {
         using var session = EngineHostParity.EnterScope();
         var result = new Host.EngineeringDiagnosticsTools().GetNativeInvocationLogV4(sinceUtc: value);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/sinceUtc", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/sinceUtc", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
     }
 
     [Theory, InlineData("2026-11-04T12:00:00Z"), InlineData("2026-11-04T13:00:00+01:00")]
     public void Explicit_offsets_are_accepted(string value)
-        => Assert.True((bool?)new Host.EngineeringDiagnosticsTools().GetNativeInvocationLogV4(take: 1, sinceUtc: value).StructuredContent?["ok"]);
+        => Assert.True((bool?)new Host.EngineeringDiagnosticsTools().GetNativeInvocationLogV4(take: 1, sinceUtc: value).Structured()?["ok"]);
 
     [Theory, InlineData(false), InlineData(true)]
     public void Lost_read_reply_stays_a_read_failure(bool timeout)
@@ -132,7 +133,7 @@ public sealed class RoundTwoRegressionTests
         cause.Data["foundationRequestSent"] = true;
         cause.Data["workerOutcomeUnknown"] = true;
         if (timeout) cause.Data["workerReadTimeout"] = true;
-        var body = Host.PlcExchangeContract.Run("ManagePlcTagDefinition", () => throw cause, false, true).StructuredContent!;
+        var body = Host.PlcExchangeContract.Run("ManagePlcTagDefinition", () => throw cause, false, true).Structured()!;
         Assert.Equal("read-failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("read-only", (string?)body["meta"]?["execution"]);
         Assert.Equal(timeout ? "TIMEOUT" : "NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
@@ -148,7 +149,7 @@ public sealed class RoundTwoRegressionTests
         spec["sclSourceFiles"] = new JsonArray("bad.scl");
         args["spec"] = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty("spec").GetProperty("type").GetString() == "string"
             ? JsonValue.Create(spec.ToJsonString()) : spec;
-        return (await tool.InvokeAsync(Request(name, args))).StructuredContent!;
+        return (await tool.InvokeAsync(Request(name, args))).Structured()!;
     }
 
     private static FoundationTool Tool(IFoundationWorker worker, string release, string name)
@@ -170,9 +171,9 @@ public sealed class RoundTwoRegressionTests
             ? JsonValue.Create(spec.ToJsonString()) : spec, ["dryRun"] = false };
     }
 
-    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) => new(
-        DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+    private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) =>
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
 
     private sealed class FlowWorker(string tool, bool timeout, bool firstRefusal, string release, bool collectedSourceRefusal = false, bool unchanged = false)
         : IFoundationWorker

@@ -5,6 +5,8 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Adapters;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 internal static class BatchImportDispatchTests
 {
@@ -38,7 +40,7 @@ internal static class BatchImportDispatchTests
         }
         public void Dispose(){}
     }
-    internal static async Task Run(IMcpServer server,Action<bool,string> check)
+    internal static async Task Run(SdkMcpServer server,Action<bool,string> check)
     {
         var root=Path.Combine(Path.GetTempPath(),"tia-import-dispatch-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try
@@ -49,7 +51,7 @@ internal static class BatchImportDispatchTests
                 var worker=new Worker(root);var tool=FoundationTools.Create(worker).Single(t=>t.ProtocolTool.Name==name);
                 var args=new Dictionary<string,JsonElement> {["softwarePath"]=JsonSerializer.SerializeToElement("devices/PLC"),[name=="ImportPlcBlocksFromDirectory" ? "dir" : "sourceDir"]=JsonSerializer.SerializeToElement(root)};
                 if(name=="ImportPlcBlocksFromDirectory") args["groupPath"]=JsonSerializer.SerializeToElement("");
-                RequestContext<CallToolRequestParams> Request()=>new(server){Params=new(){Name=name,Arguments=args}};
+                RequestContext<CallToolRequestParams> Request()=>new(server, SdkRequests.JsonRpc("tools/call"), new(){Name=name,Arguments=args});
                 async Task Reject(string reason)
                 {try{await tool.InvokeAsync(Request());throw new Exception("Accepted "+reason);}catch(McpException){check(true,name+": "+reason);}}
                 JsonObject Payload(CallToolResult result)=>JsonNode.Parse(result.Content.OfType<TextContentBlock>().Single().Text)!.AsObject();
@@ -71,15 +73,15 @@ internal static class BatchImportDispatchTests
                 var applyTool = new FoundationV4Tool((FoundationTool)tool, "17", () => new(false, 1));
                 var unknown = await applyTool.InvokeAsync(Request());
                 var partial=worker.LastReply!;
-                check((string?)unknown.StructuredContent?["meta"]?["outcome"] == "unknown", name + ": partial apply reports its unknown outcome");
+                check((string?)unknown.Structured()?["meta"]?["outcome"] == "unknown", name + ": partial apply reports its unknown outcome");
                 check(partial["ImportedCount"]!.GetValue<int>()==1 && partial["FailedCount"]!.GetValue<int>()==1 && worker.Writes==2,name
                         +": partial result retained");
                 var replay = await applyTool.InvokeAsync(Request());
-                check((string?)replay.StructuredContent?["error"]?["details"]?["condition"] == "same-call-unsettled", name + ": identical apply is refused");
+                check((string?)replay.Structured()?["error"]?["details"]?["condition"] == "same-call-unsettled", name + ": identical apply is refused");
                 check(worker.Calls==3 && worker.Writes==2,name+": no replay or third write after uncertainty");
                 args["dryRun"] = JsonSerializer.SerializeToElement(true);
                 var next = await applyTool.InvokeAsync(Request());
-                check((bool?)next.StructuredContent?["ok"] == true && worker.Calls == 4 && worker.Writes == 2,
+                check((bool?)next.Structured()?["ok"] == true && worker.Calls == 4 && worker.Writes == 2,
                     name + ": independent preview reaches the worker without replaying the apply");
             }
         }

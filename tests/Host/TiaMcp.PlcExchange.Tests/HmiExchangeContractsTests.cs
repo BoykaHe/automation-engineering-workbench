@@ -18,6 +18,8 @@ using Xunit;
 using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace PlcExchangeTests
 {
@@ -81,11 +83,13 @@ namespace PlcExchangeTests
             var adapter = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(Engine.Location)!, reference.Name + ".dll"));
             var decoder = adapter.GetType("TiaMcp.Adapters.Native.Hmi.UnifiedRequestValues", true)!.GetField("Decoder", All)!;
             var decode = Engine.GetType("TiaMcp.ToolPipeline.Siemens.Services.UnifiedInputCodec", true)!.GetMethod("Decode", All)!;
-            Func<string, object> read = text => { using var document = JsonDocument.Parse(text); return decode.Invoke(null, new object[] { document.RootElement })!; };
+            Func<string, object> read = text => {
+                using var document = JsonDocument.Parse(text); return decode.Invoke(null, new object[] { document.RootElement })!; };
             var input = Expression.Parameter(typeof(string));
             decoder.SetValue(null, Expression.Lambda(decoder.FieldType,
                 Expression.Convert(Expression.Invoke(Expression.Constant(read), input), decoder.FieldType.GetGenericArguments()[1]), input).Compile());
-            return (string[])adapter.GetType("TiaMcp.Adapters.Native.Hmi.UnifiedExchangeLogic", true)!.GetMethod("ParseExpectedNames", All)!.Invoke(null, new object[] { json, 500 })!;
+            return (string[])adapter.GetType("TiaMcp.Adapters.Native.Hmi.UnifiedExchangeLogic", true)!.GetMethod("ParseExpectedNames", All)!
+                .Invoke(null, new object[] { json, 500 })!;
 #endif
         }
         public class ServerProxy : DispatchProxy
@@ -104,8 +108,8 @@ namespace PlcExchangeTests
             string text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
             var envelope = V4Json.Deserialize<Envelope>(text);
             Assert.Equal(!envelope.Ok, result.IsError);
-            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), result.StructuredContent));
-            return result.StructuredContent!.AsObject();
+            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), result.Structured()));
+            return result.Structured()!.AsObject();
         }
         public class InspectionSessionProxy : DispatchProxy
         {
@@ -346,9 +350,9 @@ namespace PlcExchangeTests
             var raw = (McpServerTool)ToolType("ToolCatalog").GetMethod("CreateTool", All)!.Invoke(null, new object?[] { method, null })!;
 #endif
             var direct = (McpServerTool)Boundary("WithSchemaHints", raw, "ExchangeUnifiedTags", method)!;
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new CallToolRequestParams { Name = "ExchangeUnifiedTags", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) }
-            };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = "ExchangeUnifiedTags", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
             var directResult = await direct.InvokeAsync(request);
             foreach (var result in new[] { directResult, (CallToolResult)Boundary("DispatchNestedTool", "ExchangeUnifiedTags", Args(json))! })
             {
@@ -366,7 +370,9 @@ namespace PlcExchangeTests
         [InlineData("ExpectedTagNames", "[]")]
         public void OldAndWrongCaseParametersAreRejected(string parameter, string value)
         {
-            var result = (CallToolResult)Boundary("DispatchNestedTool", "ExchangeUnifiedTags", Args("{\"softwarePath\":\"HMI\",\"action\":\"import\",\"directory\":\"C:/fixture\",\"" + parameter + "\":" + value + "}"))!;
+            var result =
+                (CallToolResult)Boundary("DispatchNestedTool", "ExchangeUnifiedTags",
+                    Args("{\"softwarePath\":\"HMI\",\"action\":\"import\",\"directory\":\"C:/fixture\",\"" + parameter + "\":" + value + "}"))!;
             Assert.Equal("INVALID_ARGUMENT", (string?)Body(result)["error"]!["code"]);
         }
 
@@ -409,7 +415,9 @@ namespace PlcExchangeTests
         [InlineData("{\"success\":false,\"partialArtifactExists\":true}", true, "partial", "partial", "partial")]
         public void ExplicitEvidenceControlsOutcome(string json, bool writes, string outcome, string execution, string completeness)
         {
-            var body = Body(Map("ExchangeUnifiedTags", new ResponseMessage { Message = "Success is only text", Meta = JsonNode.Parse(json)!.AsObject() }, writes, true));
+            var body =
+                Body(Map("ExchangeUnifiedTags", new ResponseMessage { Message = "Success is only text", Meta = JsonNode.Parse(json)!.AsObject() }, writes,
+                        true));
             Assert.Equal(outcome, (string?)body["meta"]!["outcome"]);
             Assert.Equal(execution, (string?)body["meta"]!["execution"]);
             Assert.Equal(completeness, (string?)body["meta"]!["completeness"]);
@@ -424,7 +432,10 @@ namespace PlcExchangeTests
         [InlineData("{\"operationSuccess\":false,\"mayHaveChanged\":true}", "unknown")]
         public void BatchPreservesOrderAndEarlierSuccessWithoutHidingPartialOrUnknown(string failed, string outcome)
         {
-            var meta = JsonNode.Parse("{\"success\":false,\"items\":[{\"target\":\"B\",\"evidence\":{\"success\":true,\"sha256\":\"hash\"}},{\"target\":\"A\",\"evidence\":" + failed + "}]}")!.AsObject();
+            var meta = JsonNode
+                .Parse("{\"success\":false,\"items\":[{\"target\":\"B\",\"evidence\":{\"success\":true,\"sha256\":\"hash\"}},{\"target\":\"A\",\"evidence\":"
+                    + failed + "}]}")!
+                .AsObject();
             var body = Body(Map("ExportHmiProgram", new ResponseBatchExport { Exported = new[] { "B" }, Failed = new[] { "A" }, Meta = meta }, true, true));
             Assert.Equal(outcome, (string?)body["meta"]!["outcome"]);
             Assert.Equal(new[] { "B", "A" }, body["data"]!["items"]!.AsArray().Select(i => (string)i!["target"]!).ToArray());
@@ -469,7 +480,9 @@ namespace PlcExchangeTests
         [Fact]
         public void ParentUnknownEvidenceOutranksKnownPartialItems()
         {
-            var meta = JsonNode.Parse("{\"writeOutcomeUnknown\":true,\"items\":[{\"target\":\"B\",\"evidence\":{\"success\":true}},{\"target\":\"A\",\"evidence\":{\"success\":false,\"capability\":\"unsupported\"}}]}")!.AsObject();
+            var meta = JsonNode
+                .Parse("{\"writeOutcomeUnknown\":true,\"items\":[{\"target\":\"B\",\"evidence\":{\"success\":true}},{\"target\":\"A\",\"evidence\":{\"success\":false,\"capability\":\"unsupported\"}}]}")!
+                .AsObject();
             var result = Body(Map("ExportHmiProgram", new ResponseMessage { Meta = meta }, true, true));
             Assert.Equal("unknown", (string?)result["meta"]!["outcome"]);
             Assert.Equal("OUTCOME_UNKNOWN", (string?)result["error"]!["code"]);
@@ -500,7 +513,8 @@ namespace PlcExchangeTests
             var result = Body(Map("DeleteHmiTag", new ResponseMessage { Meta = meta }, true, false));
             Assert.Equal("succeeded", (string?)result["meta"]!["outcome"]);
             Assert.True((bool)result["data"]!["evidence"]!["verifiedAbsent"]!);
-            meta = new JsonObject { ["status"] = "HmiReadSessionBlocked", ["success"] = false, ["lastFailure"] = new JsonObject { ["error"] = "failure\n   secret stack" } };
+            meta = new JsonObject {
+                ["status"] = "HmiReadSessionBlocked", ["success"] = false, ["lastFailure"] = new JsonObject { ["error"] = "failure\n   secret stack" } };
             result = Body(Map("DeleteHmiTag", new ResponseMessage { Meta = meta }, true, false));
             Assert.Equal("OUTCOME_UNKNOWN", (string?)result["error"]!["code"]);
             Assert.Equal("unknown", (string?)result["meta"]!["outcome"]);

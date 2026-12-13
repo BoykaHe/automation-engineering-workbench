@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <Compile Include="../../../src/Host/Pipeline/ModelContextProtocol/Tools/McpServer.VersionPolicy.cs" Link="McpServer.VersionPolicy.cs" />
+    <Compile Include="../../../src/Host/Pipeline/ModelContextProtocol/SdkRequests.cs" Link="SdkRequests.cs" />
   </ItemGroup>
 </Project>

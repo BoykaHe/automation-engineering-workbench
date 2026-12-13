@@ -5,6 +5,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
 using TiaMcp.Core.Protocol.V4;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class PlcRenderFoundationTests
 {
@@ -19,7 +20,10 @@ public sealed class PlcRenderFoundationTests
         try
         {
             string input = Path.Combine(root, "Main.xml");
-            File.WriteAllText(input, "<Document><Engineering version=\"V21\"/><SW.Blocks.FC><AttributeList><Name>Main</Name><Number>1</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList></SW.Blocks.FC></Document>");
+            File
+                .WriteAllText(input,
+                    "<Document><Engineering " +
+                    "version=\"V21\"/><SW.Blocks.FC><AttributeList><Name>Main</Name><Number>1</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList></SW.Blocks.FC></Document>");
             var worker = new FakeWorker();
             var tools = LegacyHostToolRegistry.Create(worker, release, false);
             foreach (string name in new[] { "RenderPlcBlock", "RenderPlcProgramAtlas" })
@@ -36,11 +40,12 @@ public sealed class PlcRenderFoundationTests
                 Assert.Contains("5.0", alias.GetProperty("description").GetString());
                 async Task<Envelope> Call(object args, CancellationToken cancellationToken = default)
                 {
-                    var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-                    { Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) } };
+                    var request =
+                        new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(args)) });
                     var result = await tool.InvokeAsync(request, cancellationToken);
                     string text = ((TextContentBlock)result.Content.Single()).Text;
-                    Assert.Equal(JsonDocument.Parse(text).RootElement.GetRawText(), result.StructuredContent!.ToJsonString());
+                    Assert.Equal(JsonDocument.Parse(text).RootElement.GetRawText(), result.Structured()!.ToJsonString());
                     return V4Json.Deserialize<Envelope>(text);
                 }
                 var result = await Call(new { inputPath = input, outputPath = Path.Combine(output, name + ".html") });

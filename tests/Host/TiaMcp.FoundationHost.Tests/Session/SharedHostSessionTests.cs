@@ -8,12 +8,14 @@ using Options = TiaMcp.FoundationHost.HostOptions;
 using Host = TiaMcp.FoundationHost.SharedReleaseHost;
 using Profile = TiaMcp.FoundationHost.ReleaseCatalogData;
 using SessionTests = OperatorSessionTestsPlc;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class SharedHostSessionTests
 {
     private sealed class GatedTool(Task gate) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = "GatedCall" };
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
             CancellationToken cancellationToken = default)
@@ -30,8 +32,8 @@ public sealed class SharedHostSessionTests
         var tool = new GatedTool(gate.Task);
         int disposals = 0;
         using var session = new HostSession("21", "fixture", true, [], [tool], () => new(), () => Interlocked.Increment(ref disposals));
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new() { Name = tool.ProtocolTool.Name } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = tool.ProtocolTool.Name });
         var call = session.OperatorTools.Single().InvokeAsync(request).AsTask();
         int disposingThread = Environment.CurrentManagedThreadId;
         bool completedDuringNotification = false;
@@ -148,7 +150,7 @@ public sealed class SharedHostSessionTests
         error.Data["foundationSessionEnded"] = true;
         error.Data["foundationRequestSent"] = false;
         Assert.IsType<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(error);
-        var result = TiaMcp.FoundationHost.FoundationV4Result.Failure(release, "GetSessionState", "disconnect-test", false, false, null, error).StructuredContent!;
+        var result = TiaMcp.FoundationHost.FoundationV4Result.Failure(release, "GetSessionState", "disconnect-test", false, false, null, error).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
         Assert.Equal(message, (string?)result["error"]?["message"]);
         Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
@@ -178,18 +180,20 @@ public sealed class SharedHostSessionTests
             var owner = worker.StagingProvider();
             TiaMcp.FoundationHost.FoundationTool Tool(string name) => new(
                 TiaMcp.FoundationHost.FoundationTools.Definitions.Single(d => d.Name == name), worker);
-            ModelContextProtocol.Server.RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> Request(string name, JsonObject args) => new(
-                System.Reflection.DispatchProxy.Create<ModelContextProtocol.Server.IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-                    Params = new() { Name = name, Arguments = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(args.ToJsonString()) } };
+            ModelContextProtocol.Server.RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> Request(string name, JsonObject args) =>
+                new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(args.ToJsonString())
+                });
             var stage = (await Tool("StageImportFiles").InvokeV4Async(Request("StageImportFiles", new JsonObject {
-                ["dryRun"] = false, ["files"] = new JsonArray(new JsonObject { ["fileName"] = "Main.scl", ["kind"] = "scl", ["content"] = "FUNCTION Main : Void\nBEGIN\nEND_FUNCTION" })
-            }), release, "stage", CancellationToken.None)).StructuredContent!;
+                ["dryRun"] = false, ["files"] =
+                    new JsonArray(new JsonObject { ["fileName"] = "Main.scl", ["kind"] = "scl", ["content"] = "FUNCTION Main : Void\nBEGIN\nEND_FUNCTION" })
+            }), release, "stage", CancellationToken.None)).Structured()!;
             Assert.True((bool?)stage["ok"], stage.ToJsonString());
             Assert.Equal(owner.SessionId, (string?)stage["data"]?["sessionId"]);
             var foundation = (await Tool("ListStagedImportFiles").InvokeV4Async(Request("ListStagedImportFiles", new JsonObject()),
-                release, "list", CancellationToken.None)).StructuredContent!;
+                release, "list", CancellationToken.None)).Structured()!;
             using var owned = TiaMcp.ToolPipeline.ModelContextProtocol.ImportStagingTools.UseOwnedSession(owner);
-            var host = new TiaMcp.ToolPipeline.ModelContextProtocol.ImportStagingTools().ListStagedImportFiles().StructuredContent!;
+            var host = new TiaMcp.ToolPipeline.ModelContextProtocol.ImportStagingTools().ListStagedImportFiles().Structured()!;
             Assert.Equal(host["data"]!.ToJsonString(), foundation["data"]!.ToJsonString());
             Assert.Equal("current", (string?)foundation["data"]?["batches"]?[0]?["ownerState"]);
             Assert.Null(worker.OperatorSnapshot()["pid"]);
@@ -263,10 +267,11 @@ public sealed class SharedHostSessionTests
             return TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.SharedStagingOwner; };
         using var context = pipeline.EnterSession();
         var definition = TiaMcp.FoundationHost.FoundationTools.Definitions.Single(d => d.Name == "GetSessionState");
-        TiaMcp.FoundationHost.FoundationV4Tool Tool(string operation) => new(new TiaMcp.FoundationHost.FoundationTool(definition with { Operation = operation }, worker), release, null, sharedSession: true);
-        ModelContextProtocol.Server.RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> Request() => new(
-            System.Reflection.DispatchProxy.Create<ModelContextProtocol.Server.IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-                Params = new() { Name = "GetSessionState", Arguments = new Dictionary<string, System.Text.Json.JsonElement>() } };
+        TiaMcp.FoundationHost.FoundationV4Tool Tool(string operation) =>
+            new(new TiaMcp.FoundationHost.FoundationTool(definition with { Operation = operation }, worker), release, null, sharedSession: true);
+        ModelContextProtocol.Server.RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> Request() =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "GetSessionState", Arguments = new Dictionary<string, System.Text.Json.JsonElement>() });
         var writeDefinition = TiaMcp.FoundationHost.FoundationTools.Definitions.Single(d => d.Name == "SaveProject")
             with { Operation = "FixtureUnknown" };
         var writeTool = new TiaMcp.FoundationHost.FoundationV4Tool(new TiaMcp.FoundationHost.FoundationTool(writeDefinition, worker),
@@ -278,12 +283,12 @@ public sealed class SharedHostSessionTests
             ["expectedProjectFile"] = System.Text.Json.JsonSerializer.SerializeToElement("C:/fixture.ap" + release) } };
         try
         {
-            var unknown = (await writeTool.InvokeAsync(writeRequest)).StructuredContent!;
+            var unknown = (await writeTool.InvokeAsync(writeRequest)).Structured()!;
             Assert.Equal("OUTCOME_UNKNOWN", (string?)unknown["error"]?["code"]);
             Assert.Equal("unknown", (string?)unknown["meta"]?["outcome"]);
             Assert.Single(worker.Unsettled.Snapshot());
             Assert.Null(services.Snapshot()["fault"]);
-            var state = (await Tool("ReadState").InvokeAsync(Request())).StructuredContent!;
+            var state = (await Tool("ReadState").InvokeAsync(Request())).Structured()!;
             Assert.True((bool?)state["ok"]);
             Assert.Single(state["data"]!["sessionState"]!["unsettled"]!.AsArray());
             Assert.Single(TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.Worker.Unsettled.Snapshot());
@@ -291,7 +296,7 @@ public sealed class SharedHostSessionTests
             Assert.True((bool?)restarted["success"]);
             Assert.Null(restarted["requiresExplicitRebind"]);
             Assert.Single(worker.Unsettled.Snapshot());
-            var recovered = (await Tool("ReadState").InvokeAsync(Request())).StructuredContent!;
+            var recovered = (await Tool("ReadState").InvokeAsync(Request())).Structured()!;
             Assert.True((bool?)recovered["ok"]);
             Assert.False((bool?)recovered["data"]?["sessionState"]?["connected"]);
         }
@@ -306,7 +311,8 @@ public sealed class SharedHostSessionTests
             string exe = Path.Combine(AppContext.BaseDirectory, "TiaMcp.FoundationHost.Tests.exe");
             // Parallel shards share this output directory and hash the identity while their workers start: install it atomically and
             // leave it in place. Truncating, restoring or deleting it here refused or killed another shard's worker (P8-stab-1).
-            TiaMcp.Tests.Shared.TestPaths.WriteFixtureFile(Path.Combine(AppContext.BaseDirectory, "TiaMcp.Adapter." + release + ".dll"), "offline session fixture");
+            TiaMcp.Tests.Shared.TestPaths
+                .WriteFixtureFile(Path.Combine(AppContext.BaseDirectory, "TiaMcp.Adapter." + release + ".dll"), "offline session fixture");
             Worker = new(release, exe, AppContext.BaseDirectory, native) { Bundled = false, SharedSession = true };
         }
         public void Dispose() => Worker.Dispose();

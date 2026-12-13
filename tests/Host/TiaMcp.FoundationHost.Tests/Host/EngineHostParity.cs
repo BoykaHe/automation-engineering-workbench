@@ -16,6 +16,7 @@ using IHostWorker = TiaMcp.FoundationHost.IHostWorker;
 using HostWorkerReply = TiaMcp.FoundationHost.HostWorkerReply;
 using TiaMcp.Shared;
 using EngineFixture = offlinefixture::TiaMcp.Offline.Tests.BehaviorParityEngine;
+using TiaMcp.McpSdk;
 
 internal sealed class EngineHostParity
 {
@@ -39,15 +40,18 @@ internal sealed class EngineHostParity
             // The shared-adapter route dispatches through the MCP request that carries the
             // call, as every served request does; the engine-host route does not use it.
             args = port?.Arguments(name, args) ?? args;
-            using var request = plcWorker ? HostMcp.UseProgressRequest(new global::ModelContextProtocol.Server.RequestContext<CallToolRequestParams>(
-                DispatchProxy.Create<global::ModelContextProtocol.Server.IMcpServer, WorkerRobustnessTests.ServerProxy>())
-                { Params = new CallToolRequestParams { Name = name } }, CancellationToken.None) : null;
+            using var request = plcWorker ? HostMcp
+                .UseProgressRequest(new global::ModelContextProtocol.Server
+                    .RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                        Name = name }),
+                    CancellationToken.None)
+                : null;
             var body = HostMcp.ResultBody(HostMcp.CallTool(name,
                 new TiaMcp.Logic.V4.Inputs.ToolArguments(JsonSerializer.SerializeToElement(args))))!;
             if (readUnknownResult && (string?)body["meta"]?["outcome"] == "unknown")
             {
                 var read = HostMcp.GetCallResult((string)body["meta"]!["requestId"]!);
-                Xunit.Assert.Equal("OUTCOME_UNKNOWN", (string?)read.StructuredContent?["error"]?["code"]);
+                Xunit.Assert.Equal("OUTCOME_UNKNOWN", (string?)read.Structured()?["error"]?["code"]);
             }
             return body;
         };
@@ -101,7 +105,8 @@ internal sealed class EngineHostParity
                     new TiaMcp.ToolPipeline.ModelContextProtocol.ImportStagingTools(store));
             HostMcp.ConfigureToolBridge(catalog, invoker, () => false, new HashSet<string>());
             HostMcp.ApprovalWaitOverrideForTests = (pending, settings, token) =>
-                ((Func<PendingApproval, ApprovalSettings, CancellationToken, Task<ApprovalOutcome>>)type.GetProperty("ApprovalWaitOverrideForTests", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!)(pending, settings, token);
+                ((Func<PendingApproval, ApprovalSettings, CancellationToken, Task<ApprovalOutcome>>)type
+                        .GetProperty("ApprovalWaitOverrideForTests", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!)(pending, settings, token);
             this.approvalContext = approvalContext;
             if (approvalContext) context = HostMcp.EnterMcpApprovalContext();
         }

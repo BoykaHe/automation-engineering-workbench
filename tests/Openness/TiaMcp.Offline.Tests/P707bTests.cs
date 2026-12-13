@@ -7,12 +7,13 @@ using TiaMcp.Logic.V4;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Logic.Siemens;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.Offline.Tests
 {
     public sealed class P707bTests
     {
-        private static JsonObject Body(CallToolResult result) => result.StructuredContent!.AsObject();
+        private static JsonObject Body(CallToolResult result) => result.Structured()!.AsObject();
 
         [Fact]
         public void SaveAsUsesTheSameSessionClassificationAsSaveAndClose()

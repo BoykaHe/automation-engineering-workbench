@@ -4,6 +4,7 @@ using System.Text;
 using System.Xml.Linq;
 using TiaMcp.Logic.Exchange;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class DataBlockStartValueToolTests
 {
@@ -106,7 +107,7 @@ public sealed class DataBlockStartValueToolTests
         Assert.Contains("row 2, column 2", refused.ToJsonString());
     }
 
-    private static JsonObject Body(CallToolResult result) => result.StructuredContent!.AsObject();
+    private static JsonObject Body(CallToolResult result) => result.Structured()!.AsObject();
 
     [Theory, MemberData(nameof(InvalidLiterals))]
     public async Task Invalid_literals_refuse_before_planning_with_file_row_column(string release, string type, string value, string message)

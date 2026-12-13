@@ -1,5 +1,6 @@
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class OnlineCompareRefusalTests
 {
@@ -24,7 +25,7 @@ public sealed class OnlineCompareRefusalTests
         var data = new System.Text.Json.Nodes.JsonObject { [field] = target, ["error"] = reason };
         if (tool == "ProbeS7CpuIdentity") data["connected"] = false;
         if (field == "host") data["safety"] = new System.Text.Json.Nodes.JsonObject { ["connected"] = false };
-        var body = Host.RuntimeToolContract.Map(tool, new Host.ResponseJsonReport { Ok = false, Data = data }, true, false).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map(tool, new Host.ResponseJsonReport { Ok = false, Data = data }, true, false).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("plc-online", (string?)body["error"]?["details"]?["condition"]);
         Assert.Equal(target, (string?)body["error"]?["details"]?["target"]);
@@ -41,7 +42,7 @@ public sealed class OnlineCompareRefusalTests
     {
         var data = new System.Text.Json.Nodes.JsonObject { ["ip"] = "192.0.2.10", ["host"] = "192.0.2.10",
             ["endpoint"] = "opc.tcp://192.0.2.10:4840", ["error"] = reason };
-        var body = Host.RuntimeToolContract.Map(tool, new Host.ResponseJsonReport { Ok = false, Data = data }, true, false).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map(tool, new Host.ResponseJsonReport { Ok = false, Data = data }, true, false).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
     }
 
@@ -53,7 +54,7 @@ public sealed class OnlineCompareRefusalTests
         var data = new System.Text.Json.Nodes.JsonObject { ["host"] = "192.0.2.10", ["writeAttempted"] = attempted,
             ["error"] = "Target not reachable", ["safety"] = new System.Text.Json.Nodes.JsonObject { ["connected"] = false } };
         var result = Host.RuntimeToolContract.Map("WritePlcWebVars", new Host.ResponseJsonReport { Ok = false, Data = data }, false, true);
-        var error = result.StructuredContent!["error"];
+        var error = result.Structured()!["error"];
         Assert.Equal(expected, (string?)error?["code"]);
         if (!attempted) Assert.Equal("192.0.2.10", (string?)error?["details"]?["target"]);
     }
@@ -64,7 +65,7 @@ public sealed class OnlineCompareRefusalTests
         using var scope = Host.HardwareContract.UseRelease(release);
         var body = Host.RuntimeToolContract.Map("CompareSoftwareToOnline", new Host.ResponseCompare {
             IsOnline = false, Message = "'PLC_A' is offline. Call ConnectOnlinePlc first."
-        }, true, true).StructuredContent!;
+        }, true, true).Structured()!;
         Assert.False((bool)body["ok"]!);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("plc-online", (string?)body["error"]?["details"]?["condition"]);
@@ -78,7 +79,7 @@ public sealed class OnlineCompareRefusalTests
         using var scope = Host.HardwareContract.UseRelease(release);
         var body = Host.RuntimeToolContract.Map("CompareSoftwareToOnline", new Host.ResponseCompare {
             IsOnline = true, Entries = Array.Empty<Host.CompareEntry>(), Summary = new Dictionary<string, int>(StringComparer.Ordinal)
-        }, true, true).StructuredContent!;
+        }, true, true).Structured()!;
         Assert.True((bool)body["ok"]!);
         Assert.Null(body["error"]);
         Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);

@@ -4,6 +4,7 @@ using TiaMcp.Tests.Shared;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -34,13 +35,13 @@ public sealed class VciExportFrameworkTests
         using var selected = Host.HardwareContract.UseRelease(release);
         var replies = await StatusReplies(release);
         var edited = replies["edited"]!;
-        var editedBody = Tools(edited).GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
+        var editedBody = Tools(edited).GetVersionControlStatusV4(changedOnly: false).Structured()!;
         var editedRow = editedBody["data"]!["evidence"]!["objects"]!.AsArray().Single()!;
         Assert.Equal(release == "16" ? "Unequal" : "Equal", (string?)editedRow["compareState"]);
         Assert.Null(editedRow["error"]);
         Calls(edited, "Motor", "UpdateStatus", "GetStatus");
         var status = replies["status"]!;
-        var body = Tools(status).GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
+        var body = Tools(status).GetVersionControlStatusV4(changedOnly: false).Structured()!;
         var evidence = body["data"]!["evidence"]!;
         var objects = evidence["objects"]!.AsArray().ToDictionary(row => (string)row!["name"]!);
         Assert.Equal("Unequal", (string?)objects["Motor"]!["compareState"]);
@@ -60,7 +61,7 @@ public sealed class VciExportFrameworkTests
         Assert.Equal(2, (int?)evidence["differing"]);
         Assert.Equal(false, (bool?)evidence["dataComplete"]);
         foreach (string name in objects.Keys) Calls(status, name, "UpdateStatus", "GetStatus");
-        var changed = Tools(replies["changedStatus"]!).GetVersionControlStatusV4().StructuredContent!;
+        var changed = Tools(replies["changedStatus"]!).GetVersionControlStatusV4().Structured()!;
         // Equal rows whose refresh was refused are not proven and stay listed.
         string[] unproven = release == "16" ? Array.Empty<string>() : new[] { "Refreshed", "Next" };
         var changedNames = changed["data"]!["evidence"]!["objects"]!.AsArray().Select(row => (string)row!["name"]!).ToArray();
@@ -87,7 +88,7 @@ public sealed class VciExportFrameworkTests
         }
         reply["Meta"]!["objects"] = rows;
         reply["Items"] = lines;
-        var data = Tools(scenario).GetVersionControlStatusV4(changedOnly: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).GetVersionControlStatusV4(changedOnly: false).Structured()!["data"]!;
         Assert.Equal(new[] { "Shared | Unknown(Types status unavailable) | file=Types/Shared.xml | format=xml",
             "Shared | Unknown(Blocks status unavailable) | file=Blocks/Shared.xml | format=xml" }, Strings(data["items"]));
     }
@@ -100,7 +101,7 @@ public sealed class VciExportFrameworkTests
         foreach (bool changedOnly in new[] { false, true })
         {
             var reply = scenario[changedOnly ? "filtered" : "reply"]!;
-            var body = Tools(new JsonObject { ["reply"] = reply.DeepClone() }).GetVersionControlStatusV4(changedOnly: changedOnly).StructuredContent!;
+            var body = Tools(new JsonObject { ["reply"] = reply.DeepClone() }).GetVersionControlStatusV4(changedOnly: changedOnly).Structured()!;
             Assert.True((bool?)body["ok"]);
             var data = body["data"]!;
             var evidence = data["evidence"]!;
@@ -137,7 +138,7 @@ public sealed class VciExportFrameworkTests
         // Reproduce the repeated text in rc.8 V17 row 61 while retaining its two distinct observations.
         var items = scenario["reply"]!["Items"]!.AsArray();
         items[1] = items[0]!.DeepClone();
-        var data = Tools(scenario).GetVersionControlStatusV4(changedOnly: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).GetVersionControlStatusV4(changedOnly: false).Structured()!["data"]!;
         var live = data["evidence"]!["objects"]![1]!;
         Assert.Equal("Equal", (string?)live["compareState"]);
         Assert.Equal($"{live["name"]} | Equal | file={live["filePath"]} | format=xml | refresh refused: {live["refreshMessage"]}",
@@ -149,7 +150,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var failures = (await StatusReplies(release))["probeFailures"]!;
-        var data = Tools(failures).GetVersionControlStatusV4(changedOnly: false).StructuredContent!["data"]!;
+        var data = Tools(failures).GetVersionControlStatusV4(changedOnly: false).Structured()!["data"]!;
         var objects = data["evidence"]!["objects"]!.AsArray().ToDictionary(row => (string)row!["name"]!);
         Assert.Equal("WorkspaceFileMissing", (string?)objects["MissingFile"]!["compareState"]);
         Assert.Null(objects["MissingFile"]!["error"]);
@@ -174,7 +175,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease("20");
         var status = (await StatusReplies("19"))["status"]!;
-        var body = Tools(status).GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
+        var body = Tools(status).GetVersionControlStatusV4(changedOnly: false).Structured()!;
         var row = body["data"]!["evidence"]!["objects"]!.AsArray().Single(item => (string?)item!["name"] == "Deleted");
         Assert.Equal("Unknown", (string?)row!["compareState"]);
         Assert.Equal("Native diagnostic details are retained in the server log.", (string?)row["error"]);
@@ -187,9 +188,9 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var replies = await StatusReplies(release);
-        var freshStatus = Tools(replies["freshStatus"]!).GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
-        var freshPreview = Tools(replies["freshPreview"]!).SynchronizeVersionControlWorkspaceV4(dryRun: true).StructuredContent!;
-        var freshApply = Tools(replies["freshApply"]!).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).StructuredContent!;
+        var freshStatus = Tools(replies["freshStatus"]!).GetVersionControlStatusV4(changedOnly: false).Structured()!;
+        var freshPreview = Tools(replies["freshPreview"]!).SynchronizeVersionControlWorkspaceV4(dryRun: true).Structured()!;
+        var freshApply = Tools(replies["freshApply"]!).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).Structured()!;
         foreach (var fresh in new[] { freshStatus, freshPreview, freshApply })
         {
             Assert.Equal(0, (int?)fresh["data"]!["evidence"]!["unverifiedEqual"]);
@@ -202,7 +203,7 @@ public sealed class VciExportFrameworkTests
             bool status = key is "storedStatus" or "storedFiltered";
             var tools = Tools(scenario);
             var body = (status ? tools.GetVersionControlStatusV4(changedOnly: key == "storedFiltered")
-                : tools.SynchronizeVersionControlWorkspaceV4(dryRun: key.EndsWith("Preview"), changedOnly: key.EndsWith("Preview"))).StructuredContent!;
+                : tools.SynchronizeVersionControlWorkspaceV4(dryRun: key.EndsWith("Preview"), changedOnly: key.EndsWith("Preview"))).Structured()!;
             var data = body["data"]!;
             var evidence = data["evidence"]!;
             bool apply = key.EndsWith("Apply");
@@ -248,13 +249,13 @@ public sealed class VciExportFrameworkTests
             Assert.Equal(expectedMessage, message);
             Assert.Contains(data["items"]!.AsArray(), item => ((string)item!).EndsWith(message, StringComparison.Ordinal));
         }
-        var statusRows = Tools(replies["status"]!).GetVersionControlStatusV4(changedOnly: false).StructuredContent!["data"]!["evidence"]!["objects"]!;
+        var statusRows = Tools(replies["status"]!).GetVersionControlStatusV4(changedOnly: false).Structured()!["data"]!["evidence"]!["objects"]!;
         Assert.False(statusRows.AsArray().Single(row => (string?)row!["name"] == "Refreshed")!.AsObject().ContainsKey("refreshMessage"));
-        var longRow = Tools(replies["longRefusal"]!).GetVersionControlStatusV4(changedOnly: false).StructuredContent!["data"]!["evidence"]!["objects"]![0]!;
+        var longRow = Tools(replies["longRefusal"]!).GetVersionControlStatusV4(changedOnly: false).Structured()!["data"]!["evidence"]!["objects"]![0]!;
         string bounded = (string)longRow["refreshMessage"]!;
         Assert.StartsWith("The file is deleted", bounded);
         Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(bounded), 1, 4096);
-        var equal = Tools(replies["equalPreview"]!).SynchronizeVersionControlWorkspaceV4(dryRun: true, changedOnly: false).StructuredContent!["data"]!;
+        var equal = Tools(replies["equalPreview"]!).SynchronizeVersionControlWorkspaceV4(dryRun: true, changedOnly: false).Structured()!["data"]!;
         Assert.Equal(release == "16" ? 0 : 1, (int?)equal["evidence"]!["unverifiedEqual"]);
         if (release == "16")
         {
@@ -268,7 +269,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease("17");
         var scenario = (await StatusReplies("17"))["storedReadback"]!;
-        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).Structured()!["data"]!;
         var evidence = data["evidence"]!;
         Assert.Equal(0, (int?)evidence["skippedEqual"]);
         Assert.Equal(1, (int?)evidence["unverifiedEqual"]);
@@ -284,7 +285,7 @@ public sealed class VciExportFrameworkTests
         Assert.Contains("Check the workspace files", (string?)data["summary"]);
 
         var distinct = (await StatusReplies("17"))["distinctReadback"]!;
-        var result = Tools(distinct).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).StructuredContent!["data"]!;
+        var result = Tools(distinct).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).Structured()!["data"]!;
         var selection = (string)result["evidence"]!["items"]![0]!["refreshMessage"]!;
         var after = (string)result["evidence"]!["failures"]![0]!["refreshMessage"]!;
         Assert.Contains("Selection refresh refused", selection);
@@ -300,7 +301,7 @@ public sealed class VciExportFrameworkTests
         using var selected = Host.HardwareContract.UseRelease("17");
         var replies = await StatusReplies("17");
         var scenario = replies["probeFailures"]!;
-        var body = Tools(scenario).GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
+        var body = Tools(scenario).GetVersionControlStatusV4(changedOnly: false).Structured()!;
         var rows = body["data"]!["evidence"]!["objects"]!.AsArray().ToDictionary(row => (string)row!["name"]!);
         foreach (var kind in new[] { "Disposed", "Aborted", "Disconnected", "Nonrecoverable" })
         {
@@ -311,7 +312,7 @@ public sealed class VciExportFrameworkTests
             Assert.False(fallback.AsObject().ContainsKey("refreshMessage"));
             Calls(scenario, "Fallback" + kind, "UpdateStatus", "GetStatus");
         }
-        var sync = Tools(replies["probePreview"]!).SynchronizeVersionControlWorkspaceV4(dryRun: true).StructuredContent!;
+        var sync = Tools(replies["probePreview"]!).SynchronizeVersionControlWorkspaceV4(dryRun: true).Structured()!;
         Assert.Equal((string)rows["BothRefused"]!["error"]!, (string?)sync["data"]!["evidence"]!["statusProbe"]!["nativeMessage"]);
     }
 
@@ -323,7 +324,7 @@ public sealed class VciExportFrameworkTests
         foreach (bool preview in new[] { true, false })
         {
             var scenario = replies[preview ? "equalPreview" : "equalApply"]!;
-            var body = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: preview, changedOnly: false).StructuredContent!;
+            var body = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: preview, changedOnly: false).Structured()!;
             var evidence = body["data"]!["evidence"]!;
             bool pending = release != "16";
             Assert.Equal(!pending || preview, (bool?)body["ok"]);
@@ -336,7 +337,7 @@ public sealed class VciExportFrameworkTests
             Calls(scenario, "Motor", "UpdateStatus", "GetStatus");
         }
         var changed = replies["changedSync"]!;
-        var changedBody = Tools(changed).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+        var changedBody = Tools(changed).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
         var counts = changedBody["data"]!["evidence"]!;
         Assert.Equal(release == "16" ? 2 : 0, (int?)counts["skippedEqual"]);
         Assert.Equal(release == "16" ? 0 : 2, (int?)counts["notVerified"]);
@@ -346,7 +347,7 @@ public sealed class VciExportFrameworkTests
         Calls(changed, "Deleted", "UpdateStatus", "GetStatus");
 
         var all = replies["allSync"]!;
-        var allBody = Tools(all).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).StructuredContent!;
+        var allBody = Tools(all).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).Structured()!;
         var result = allBody["data"]!["evidence"]!;
         Assert.Equal("PARTIAL_FAILURE", (string?)allBody["error"]!["code"]);
         Assert.Equal(release == "16" ? 4 : 0, (int?)result["skippedEqual"]);
@@ -386,10 +387,10 @@ public sealed class VciExportFrameworkTests
         var cases = (await ExportReplies(release))["proof"]!;
         foreach (var (key, scenario) in cases.AsObject())
         {
-            var evidence = Tools(scenario!).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+            var evidence = Tools(scenario!).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
             var data = evidence["data"]!["evidence"]!;
             var preview = Tools(new JsonObject { ["reply"] = scenario!["preview"]!.DeepClone() })
-                .SynchronizeVersionControlWorkspaceV4().StructuredContent!["data"]!;
+                .SynchronizeVersionControlWorkspaceV4().Structured()!["data"]!;
             Assert.Empty(Strings(scenario["previewEvents"]));
             Assert.True((bool?)scenario["cleaned"]);
             var row = data["items"]!.AsArray().Single(r => (string?)r!["name"] == "Motor")!;
@@ -413,7 +414,7 @@ public sealed class VciExportFrameworkTests
             {
                 var changed = scenario["preview"]!.DeepClone();
                 changed["Meta"]!["items"]![0]!["workspaceFileSha256"] = new string('f', 64);
-                var other = Tools(new JsonObject { ["reply"] = changed }).SynchronizeVersionControlWorkspaceV4().StructuredContent!["data"]!;
+                var other = Tools(new JsonObject { ["reply"] = changed }).SynchronizeVersionControlWorkspaceV4().Structured()!["data"]!;
                 Assert.NotNull(preview["planHash"]);
                 Assert.NotEqual((string?)preview["planHash"], (string?)other["planHash"]);
             }
@@ -493,7 +494,7 @@ public sealed class VciExportFrameworkTests
         }
         Assert.Contains("Original abort", (string?)cases["cleanup"]!["Meta"]!["nativeMessage"]);
         var sync = Tools(new JsonObject { ["reply"] = cases["inconsistent"]!.DeepClone() }).SynchronizeVersionControlWorkspaceV4(dryRun: false);
-        var line = Assert.Single(Strings(sync.StructuredContent!["data"]!["items"]), item => item.Contains(" | FAILED:"));
+        var line = Assert.Single(Strings(sync.Structured()!["data"]!["items"]), item => item.Contains(" | FAILED:"));
         Assert.Contains("Motor is not consistent", line);
         Assert.DoesNotContain("fixture-password", line);
         var stopped = cases["stop"]!;
@@ -506,7 +507,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var cases = await ExportReplies(release);
-        var body = Tools(cases["mixed-reuse"]!).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(cases["mixed-reuse"]!).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         var evidence = body["data"]!["evidence"]!;
         Assert.Equal(2, (int?)evidence["mapped"]);
@@ -515,7 +516,7 @@ public sealed class VciExportFrameworkTests
         Assert.Contains("MCP_RC_FC | mapped | reused existing file", Assert.Single(
             Strings(body["data"]!["items"]).Where(line => line.Contains("reused existing file"))));
 
-        var reuse = Tools(cases["reuse"]!).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var reuse = Tools(cases["reuse"]!).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.True((bool?)reuse["ok"], reuse.ToJsonString());
         var reuseEvidence = reuse["data"]!["evidence"]!;
         Assert.Equal(0, (int?)reuseEvidence["exportsIssued"]);
@@ -529,7 +530,7 @@ public sealed class VciExportFrameworkTests
         var cases = await ExportReplies(release);
         var scenario = release == "20" ? cases["disconnected-status"]!
             : new JsonObject { ["reply"] = cases["proof"]!["disconnected"]!["status"]!.DeepClone() };
-        var status = Tools(scenario).GetVersionControlStatusV4().StructuredContent!;
+        var status = Tools(scenario).GetVersionControlStatusV4().Structured()!;
         Assert.Contains("1 disconnected mapping(s) skipped: Motor.", (string?)status["data"]!["summary"]);
     }
 
@@ -541,7 +542,7 @@ public sealed class VciExportFrameworkTests
         foreach (string key in new[] { "inconsistent-no-write", "inconsistent-final-disposed", "inconsistent-final-different" })
         {
             var scenario = cases[key]!;
-            var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+            var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
             var row = data["evidence"]!["items"]!.AsArray().Single()!;
             Assert.Equal("not-verified", (string?)row["outcome"]);
             Assert.False((bool?)row["fileChanged"]);
@@ -571,7 +572,7 @@ public sealed class VciExportFrameworkTests
         foreach (bool interrupted in new[] { false, true })
         {
             var scenario = cases[interrupted ? "final-interrupted" : "final-refused"]!;
-            var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+            var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
             var row = Assert.Single(data["evidence"]!["items"]!.AsArray())!;
             Assert.Equal("not-verified", (string?)row["outcome"]);
             Assert.Equal(interrupted, (bool?)scenario["ComparisonInterrupted"]);
@@ -595,7 +596,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["sequences"]!["final-defaults-interrupted"]!;
-        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
         var row = Assert.Single(data["evidence"]!["items"]!.AsArray())!;
         Assert.True((bool?)scenario["ExportSucceeded"]);
         Assert.True((bool?)scenario["ComparisonInterrupted"]);
@@ -618,7 +619,7 @@ public sealed class VciExportFrameworkTests
         {
             var (key, syncs) = item;
             var scenario = cases[key]!;
-            var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+            var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
             var evidence = data["evidence"]!;
             var row = Assert.Single(evidence["items"]!.AsArray())!;
             Assert.True((bool?)scenario["ExportSucceeded"]);
@@ -649,7 +650,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["sequences"]!["final-first-refused"]!;
-        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
         var row = Assert.Single(data["evidence"]!["items"]!.AsArray())!;
         Assert.Equal("Final plain export refused", (string?)row["nativeMessage"]);
     }
@@ -660,7 +661,7 @@ public sealed class VciExportFrameworkTests
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["sequences"]!["plain-refused-then-both-refused"]!;
         Assert.Equal("Initial plain export refused", (string?)scenario["initialMessage"]);
-        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
         var row = Assert.Single(data["evidence"]!["items"]!.AsArray())!;
         Assert.True((bool?)scenario["Inconsistent"]);
         Assert.Contains("Recompile the block, then retry", (string?)row["nativeMessage"]);
@@ -672,7 +673,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["sequences"]!["defaults-refused-then-sync-refused"]!;
-        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
         var row = Assert.Single(data["evidence"]!["items"]!.AsArray())!;
         string? message = (string?)row["nativeMessage"];
         Assert.StartsWith("Comparison: Comparison export refused", message);
@@ -695,7 +696,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease("19");
         var scenario = (await ExportReplies("19"))["sequences"]!["final-local-disposal"]!;
-        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!["data"]!;
+        var data = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!["data"]!;
         var row = Assert.Single(data["evidence"]!["items"]!.AsArray())!;
         Assert.False((bool?)scenario["ComparisonInterrupted"]);
         Assert.True((bool?)scenario["Inconsistent"]);
@@ -712,7 +713,7 @@ public sealed class VciExportFrameworkTests
         foreach (var (key, count) in new[] { ("mapped", 0), ("twenty", 20), ("many", 205) })
         {
             var reply = cases[key]!;
-            var data = Tools(new JsonObject { ["reply"] = reply.DeepClone() }).GetVersionControlStatusV4().StructuredContent!["data"]!;
+            var data = Tools(new JsonObject { ["reply"] = reply.DeepClone() }).GetVersionControlStatusV4().Structured()!["data"]!;
             var evidence = data["evidence"]!;
             var names = Enumerable.Range(1, count).Select(i => $"Block{i:D3}.xml").ToArray();
             Assert.Equal(2, (int?)evidence["total"]);
@@ -733,7 +734,7 @@ public sealed class VciExportFrameworkTests
             }
             Assert.Equal(names.Take(200), Strings(evidence["unmappedFiles"]));
         }
-        var unavailable = Tools(new JsonObject { ["reply"] = cases["unavailable"]!.DeepClone() }).GetVersionControlStatusV4().StructuredContent!["data"]!;
+        var unavailable = Tools(new JsonObject { ["reply"] = cases["unavailable"]!.DeepClone() }).GetVersionControlStatusV4().Structured()!["data"]!;
         Assert.Contains("could not be checked", (string?)unavailable["summary"]);
         Assert.True(unavailable["evidence"]!.AsObject().ContainsKey("unmappedFiles"));
         Assert.Null(unavailable["evidence"]!["unmappedFiles"]);
@@ -748,7 +749,7 @@ public sealed class VciExportFrameworkTests
         {
             var (key, suffix) = item;
             var body = Tools(new JsonObject { ["reply"] = cases[key]!.DeepClone() })
-                .GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
+                .GetVersionControlStatusV4(changedOnly: false).Structured()!;
             Assert.True((bool?)body["ok"], body.ToJsonString());
             var data = body["data"]!;
             var evidence = data["evidence"]!;
@@ -766,7 +767,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var reply = (await ExportReplies(release, "--workspace-files"))["invalidMapping"]!;
-        var body = Tools(new JsonObject { ["reply"] = reply.DeepClone() }).GetVersionControlStatusV4(changedOnly: false).StructuredContent!;
+        var body = Tools(new JsonObject { ["reply"] = reply.DeepClone() }).GetVersionControlStatusV4(changedOnly: false).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         var data = body["data"]!;
         var evidence = data["evidence"]!;
@@ -796,10 +797,10 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["unlisted-status"]!;
-        var mapped = Tools(new JsonObject { ["reply"] = scenario["fullyMapped"]!.DeepClone() }).GetVersionControlStatusV4().StructuredContent!;
+        var mapped = Tools(new JsonObject { ["reply"] = scenario["fullyMapped"]!.DeepClone() }).GetVersionControlStatusV4().Structured()!;
         Assert.True((bool?)mapped["ok"]);
         Assert.DoesNotContain("without a mapping", (string?)mapped["data"]!["summary"]);
-        var body = Tools(scenario).GetVersionControlStatusV4().StructuredContent!;
+        var body = Tools(scenario).GetVersionControlStatusV4().Structured()!;
         Assert.True((bool?)body["ok"]);
         var summary = (string)body["data"]!["summary"]!;
         Assert.Contains("1 workspace file(s) without a mapping: MCP_RC_PLC_MCP_RC_FC2.XML.", summary);
@@ -816,7 +817,7 @@ public sealed class VciExportFrameworkTests
         var proofs = (await ExportReplies("19"))["proof"]!;
         var inconsistent = proofs["rc7-inconsistent"]!;
         var reply = inconsistent["reply"]!;
-        var alone = Tools(inconsistent).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+        var alone = Tools(inconsistent).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
         foreach (var summary in new[] { (string)reply["Message"]!, (string)alone["data"]!["summary"]! })
         {
             Assert.Contains("Not verified: Motor.", summary);
@@ -824,13 +825,13 @@ public sealed class VciExportFrameworkTests
             Assert.DoesNotContain("remove the stale workspace file", summary);
         }
         var mixed = new JsonObject { ["reply"] = inconsistent["mixedRecovery"]!.DeepClone() };
-        var body = Tools(mixed).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(mixed).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
         var advice = (string)body["data"]!["summary"]!;
         Assert.Contains("Recompile the block(s) Motor and synchronize again.", advice);
         Assert.Contains("Not verified: Other. Export the block", advice);
         Assert.Contains("remove the stale workspace file", advice);
         Assert.DoesNotContain("notVerifiedAdvice", body.ToJsonString());
-        var unavailable = Tools(proofs["export-refused"]!).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+        var unavailable = Tools(proofs["export-refused"]!).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
         Assert.DoesNotContain("remove the stale workspace file", (string?)unavailable["data"]!["summary"]);
     }
 
@@ -843,7 +844,7 @@ public sealed class VciExportFrameworkTests
         reply["Meta"]!["mayHaveChanged"] = true;
         var worker = new Host.VersionControlTools(new Services.VersionControlPortService((_, _) =>
             throws ? throw new WorkerFailure(reply) : reply, () => "Line.ap19"));
-        var failure = worker.SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+        var failure = worker.SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)failure["error"]!["code"]);
         var recovery = (string?)failure["error"]!["details"]!["evidence"]!["notVerifiedAdvice"];
         Assert.Contains("Not verified: Other. Export the block", recovery);
@@ -879,7 +880,7 @@ public sealed class VciExportFrameworkTests
                 Assert.Equal(1, (int?)scenario["preview"]!["Meta"]!["wouldRefuse"]);
                 Assert.Contains(Strings(scenario["preview"]!["Items"]), line => line.Contains("would refuse") && line.Contains(target));
             }
-            var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+            var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
             Assert.False((bool?)body["ok"]);
             Assert.Equal(0, (int?)body["data"]!["evidence"]!["exportsIssued"]);
             Assert.Contains(target, (string?)scenario["reply"]!["Meta"]!["nativeMessage"]);
@@ -899,8 +900,8 @@ public sealed class VciExportFrameworkTests
         Assert.Contains(Strings(reconnect["preview"]!["Items"]), line => line.Contains("would reuse"));
         Assert.Contains(Strings(reconnect["preview"]!["Items"]), line => line.Contains("would create a duplicate mapping") && line.Contains(file));
         Assert.True((bool?)reconnect["preserved"]);
-        var mapped = Tools(reconnect).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
-        var status = Tools(new JsonObject { ["reply"] = reconnect["status"]!.DeepClone() }).GetVersionControlStatusV4().StructuredContent!;
+        var mapped = Tools(reconnect).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
+        var status = Tools(new JsonObject { ["reply"] = reconnect["status"]!.DeepClone() }).GetVersionControlStatusV4().Structured()!;
         foreach (var body in new[] { mapped, status })
             Assert.Contains(Strings(body["data"]!["items"]),
                 line => line.Contains("duplicate mapping") && line.Contains(file) && line.Contains("mappings=2"));
@@ -919,7 +920,7 @@ public sealed class VciExportFrameworkTests
         {
             var scenario = replies[state]!;
             Assert.Empty(Strings(scenario["before"]));
-            var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+            var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
             var evidence = body["data"]!["evidence"]!;
             if (release is "20" or "21")
             {
@@ -953,7 +954,7 @@ public sealed class VciExportFrameworkTests
         var replies = await ExportReplies(release);
         var collision = replies["collision"]!;
         JsonNode Preview(string key) => Tools(new JsonObject { ["reply"] = collision[key]!.DeepClone() })
-            .ConnectProjectToWorkspaceV4().StructuredContent!["data"]!;
+            .ConnectProjectToWorkspaceV4().Structured()!["data"]!;
         var absent = Preview("absent");
         var occupied = Preview("preview");
         Assert.False((bool?)absent["evidence"]!["plannedFiles"]![0]!["fileExists"]);
@@ -965,7 +966,7 @@ public sealed class VciExportFrameworkTests
         foreach (var key in new[] { "collision", "exportRefused", "createRefused", "syncRefused" })
         {
             var scenario = replies[key]!;
-            var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+            var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
             var evidence = body["data"]!["evidence"]!;
             Assert.Equal(0, (int?)evidence["mapped"]);
             Assert.Equal(1, (int?)evidence["failed"]);
@@ -997,8 +998,8 @@ public sealed class VciExportFrameworkTests
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["repair"]!;
         var preview = Tools(new JsonObject { ["reply"] = scenario["preview"]!.DeepClone() })
-            .SynchronizeVersionControlWorkspaceV4(changedOnly: false).StructuredContent!["data"]!;
-        var body = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).StructuredContent!;
+            .SynchronizeVersionControlWorkspaceV4(changedOnly: false).Structured()!["data"]!;
+        var body = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false, changedOnly: false).Structured()!;
         foreach (var data in new[] { preview, body["data"]! })
         {
             Assert.DoesNotContain("fixture-password", data.ToJsonString());
@@ -1031,7 +1032,7 @@ public sealed class VciExportFrameworkTests
         Assert.False((bool?)scenario["storedFileExists"]);
         Assert.Equal(Enumerable.Repeat(new[] { "UpdateStatus", "GetStatus" }, 4).SelectMany(calls => calls), Strings(scenario["states"]![3]));
         var changed = Tools(new JsonObject { ["reply"] = scenario["changedPreview"]!.DeepClone() })
-            .SynchronizeVersionControlWorkspaceV4().StructuredContent!["data"]!["evidence"]!;
+            .SynchronizeVersionControlWorkspaceV4().Structured()!["data"]!["evidence"]!;
         Assert.Equal(release is "16" or "17" ? 2 : 1, (int?)changed["wouldSynchronize"]);
         Assert.Equal("existing contents", (string?)scenario["original"]);
         Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]!["code"]);
@@ -1047,7 +1048,7 @@ public sealed class VciExportFrameworkTests
             Assert.False((bool?)files[0]!["fileExists"]);
             Assert.True((bool?)files[1]!["fileExists"]);
             var present = Tools(new JsonObject { ["reply"] = scenario["presentPreview"]!.DeepClone() })
-                .SynchronizeVersionControlWorkspaceV4(changedOnly: false).StructuredContent!["data"]!;
+                .SynchronizeVersionControlWorkspaceV4(changedOnly: false).Structured()!["data"]!;
             Assert.True((bool?)present["evidence"]!["plannedFiles"]![0]!["fileExists"]);
             Assert.NotEqual((string?)preview["planHash"], (string?)present["planHash"]);
         }
@@ -1068,24 +1069,24 @@ public sealed class VciExportFrameworkTests
             Assert.Equal(new[] { "Legacy.txt", @"MissingFolder\Table.xml", "Next.xml" }, Strings(paths["events"]));
         }
         var reuse = cases["reuse"]!;
-        Assert.True((bool?)Tools(reuse).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!["ok"]);
+        Assert.True((bool?)Tools(reuse).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!["ok"]);
         Assert.Equal(new[] { "Export:object.xml:None", "Create:MCP_RC_PLC_MCP_RC_FC.xml" }, Strings(reuse["Calls"]));
         Assert.Contains(Strings(reuse["preview"]!["Items"]), line => line.Contains("will be compared"));
         foreach (string key in new[] { "reuse", "differentXml" })
         {
-            var preview = Tools(new JsonObject { ["reply"] = cases[key]!["preview"]!.DeepClone() }).ConnectProjectToWorkspaceV4().StructuredContent!;
+            var preview = Tools(new JsonObject { ["reply"] = cases[key]!["preview"]!.DeepClone() }).ConnectProjectToWorkspaceV4().Structured()!;
             var plan = preview["data"]!["evidence"]!;
             Assert.Equal(1, (int?)plan["willCompare"]);
             Assert.Equal(0, (int?)plan["mapped"]);
             Assert.Null(plan["wouldRefuse"]);
         }
         Assert.Contains(Strings(cases["sameName"]!["preview"]!["Items"]), line => line.Contains("duplicate planned target"));
-        var missing = Tools(cases["rc7-missing-workspace"]!).ConnectProjectToWorkspaceV4().StructuredContent!;
+        var missing = Tools(cases["rc7-missing-workspace"]!).ConnectProjectToWorkspaceV4().Structured()!;
         Assert.False((bool?)missing["ok"]);
         Assert.Contains("workspace folder is missing", (string?)missing["error"]!["message"]);
         Assert.DoesNotContain("MCP_RC_Ws", (string?)missing["error"]!["message"]);
         Assert.Contains(Strings(cases["rc7-member"]!["preview"]!["Items"]), line => line.Contains("would create a duplicate mapping"));
-        var stale = Tools(cases["rc7-member"]!).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var stale = Tools(cases["rc7-member"]!).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal("PARTIAL_FAILURE", (string?)stale["error"]!["code"]);
         Assert.StartsWith("Some objects were mapped to the workspace.", (string?)stale["error"]!["message"]);
         string remedy = (string)stale["error"]!["message"]!;
@@ -1095,12 +1096,12 @@ public sealed class VciExportFrameworkTests
         Assert.Contains("content differs", remedy);
         Assert.True((bool?)cases["rc7-member"]!["preserved"]);
         var different = cases["differentXml"]!;
-        Assert.False((bool?)Tools(different).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!["ok"]);
+        Assert.False((bool?)Tools(different).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!["ok"]);
         Assert.Contains("<Name>Other</Name>", (string?)different["contents"]);
         Assert.Equal(new[] { "Export:object.xml:None", "Export:defaults.xml:WithDefaults" }, Strings(different["Calls"]));
         Assert.Equal(0, (int?)different["reply"]!["Meta"]!["exportsIssued"]);
         var afterRead = cases["newStatusRefused"]!;
-        Assert.True((bool?)Tools(afterRead).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!["ok"]);
+        Assert.True((bool?)Tools(afterRead).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!["ok"]);
         Assert.Equal(new[] { "UpdateStatus", "GetStatus", "Synchronize:ProjectToWorkspace" }, Strings(afterRead["states"]![0]));
         foreach (string key in new[] { "seedDisposed", "seedAbort", "seedConnection", "seedNonrecoverable" })
         {
@@ -1116,7 +1117,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var scenario = (await ExportReplies(release))["nativeSuccess"]!;
-        var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(scenario).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.Equal(new[] { "Create:MCP_RC_PLC_MCP_RC_FC.xml" }, Strings(scenario["Calls"]));
         Assert.Equal(new[] { "Synchronize:ProjectToWorkspace" }, Strings(scenario["states"]![0]));
@@ -1129,7 +1130,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease("17");
         var scenario = (await ExportReplies("17"))["repairRefused"]!;
-        var body = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(scenario).SynchronizeVersionControlWorkspaceV4(dryRun: false).Structured()!;
         var evidence = body["data"]!["evidence"]!;
         Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]!["code"]);
         Assert.Equal(0, (int?)evidence["unconfirmed"]);
@@ -1168,7 +1169,7 @@ public sealed class VciExportFrameworkTests
         Assert.Equal(1, (int?)reply["Meta"]!["unconfirmed"]);
         Assert.Contains("<Name>MCP_RC_FC</Name>", (string?)fixture["contents"]);
         var tools = new Host.VersionControlTools(new Services.VersionControlPortService((_, _) => throw new WorkerFailure(reply), () => "Line.ap17"));
-        var body = tools.ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = tools.ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]!["code"]);
         var evidence = body["error"]!["details"]!["evidence"]!;
         Assert.Equal(1, (int?)evidence["filesWritten"]);
@@ -1185,7 +1186,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var row = (await ExportReplies(release))["rc7-inconsistent"]!;
-        var body = Tools(row).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(row).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         string? message = (string?)body["error"]!["message"];
         Assert.Contains("object(s) is not consistent", message);
         Assert.Contains("Recompile the block", message);
@@ -1199,7 +1200,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var row = (await ExportReplies(release))["rc7-fallback-differs"]!;
-        var body = Tools(row).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(row).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]!["code"]);
         var reason = (string)body["error"]!["message"]!;
         Assert.Contains("content differs", reason);
@@ -1214,7 +1215,7 @@ public sealed class VciExportFrameworkTests
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var cases = await ExportReplies(release);
-        var body = Tools(cases["multipleDisconnected"]!).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var body = Tools(cases["multipleDisconnected"]!).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]!["code"]);
         var message = (string)body["error"]!["message"]!;
         foreach (var id in new[] { "00", "01" })
@@ -1226,14 +1227,14 @@ public sealed class VciExportFrameworkTests
             Assert.Equal(message.IndexOf(remedy, StringComparison.Ordinal), message.LastIndexOf(remedy, StringComparison.Ordinal));
         }
 
-        var uncertain = Tools(cases["uncertainDisconnected"]!).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var uncertain = Tools(cases["uncertainDisconnected"]!).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)uncertain["error"]!["code"]);
         string uncertainMessage = (string)uncertain["error"]!["message"]!;
         Assert.Contains("Inspect the target", uncertainMessage);
         Assert.Contains("MCP_RC_PLC_MCP_RC_FC_00.xml", uncertainMessage);
         Assert.Contains("MCP_RC_PLC_MCP_RC_FC_01.xml", uncertainMessage);
 
-        var many = Tools(cases["manyDisconnected"]!).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+        var many = Tools(cases["manyDisconnected"]!).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
         Assert.Equal(32, (int?)many["data"]!["evidence"]!["failed"]);
         Assert.Equal(32, Strings(many["data"]!["items"]).Count(line => line.Contains("disconnected mapping of the same object")));
         var bounded = (string)many["error"]!["message"]!;
@@ -1249,7 +1250,7 @@ public sealed class VciExportFrameworkTests
         foreach (string key in new[] { "catch-direct", "catch-prior" })
         {
             var row = cases[key]!;
-            var body = Tools(row).ConnectProjectToWorkspaceV4(dryRun: false).StructuredContent!;
+            var body = Tools(row).ConnectProjectToWorkspaceV4(dryRun: false).Structured()!;
             Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]!["code"]);
             Assert.Equal(key == "catch-prior" ? 1 : 0, (int?)row["reply"]!["Meta"]!["queryRefusals"]);
             foreach (var native in new[] { row["reply"]!["Meta"]!["nativeMessage"], body["error"]!["details"]!["nativeMessage"], body["error"]!["message"] })
@@ -1274,7 +1275,7 @@ public sealed class VciExportFrameworkTests
             foreach (var dryRun in new[] { true, false })
             {
                 var row = scenario[dryRun ? "reply" : "apply"]!;
-                var body = Tools(new JsonObject { ["reply"] = row.DeepClone() }).ConnectProjectToWorkspaceV4(dryRun: dryRun).StructuredContent!;
+                var body = Tools(new JsonObject { ["reply"] = row.DeepClone() }).ConnectProjectToWorkspaceV4(dryRun: dryRun).Structured()!;
                 Assert.Equal("NOT_FOUND", (string?)body["error"]!["code"]);
                 if (key == "file-workspace")
                     Assert.Contains("A file occupies the workspace path. Select an existing workspace folder.", (string?)body["error"]!["message"]);

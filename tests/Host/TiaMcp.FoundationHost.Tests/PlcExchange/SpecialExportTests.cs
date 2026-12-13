@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.FoundationHost;
 using TiaMcp.Adapters;
+using TiaMcp.McpSdk;
 
 internal static class SpecialExportTests
 {
@@ -162,7 +163,7 @@ public sealed class PlannedExportDirectoryTests
         Xunit.Assert.IsType<IOException>(error.InnerException);
         Xunit.Assert.False(error.IsArgument); Xunit.Assert.Equal(0, publications); Xunit.Assert.False(Directory.Exists(root));
         var refusal = FoundationV4Result.Failure("20", "ExportPlcWatchTable", "mkdir-test", true, true, null, error);
-        Xunit.Assert.Equal("rejected-before-operation", (string?)refusal.StructuredContent?["meta"]?["outcome"]);
+        Xunit.Assert.Equal("rejected-before-operation", (string?)refusal.Structured()?["meta"]?["outcome"]);
     }
 
     [Xunit.Theory]

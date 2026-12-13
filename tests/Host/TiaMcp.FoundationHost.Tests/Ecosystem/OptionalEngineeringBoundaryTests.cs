@@ -10,6 +10,7 @@ using TiaMcp.Core.Protocol.V4;
 using Xunit;
 using HostContract = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract;
 using EngineConfiguration = TiaMcp.FoundationHost.HostConfiguration;
+using TiaMcp.McpSdk;
 
 public sealed class OptionalEngineeringBoundaryTests
 {
@@ -129,7 +130,7 @@ public sealed class OptionalEngineeringBoundaryTests
 
     private static JsonObject Body(CallToolResult result)
     {
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
         Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         Assert.Equal(!(bool)body["ok"]!, result.IsError);
         return body;

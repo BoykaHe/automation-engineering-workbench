@@ -6,6 +6,8 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Core.Protocol.V4;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 // Child-process entry for the wire characterisation tests (ADR 0058, 7A-1). It runs the product host through the same
 // test seam as the HTTP session fixture, on stdio or HTTP. Without --wire-inject the host is unchanged, so tools/list is the
@@ -92,8 +94,8 @@ internal static class WireFaultTools
         switch (mode)
         {
             case "coded-invalid-params":
-                throw new McpException("Wire fixture invalid params from the " + kind + " tool.", null, McpErrorCode.InvalidParams);
-            case "coded-internal": throw new McpException("Wire fixture internal error from the " + kind + " tool.", null, McpErrorCode.InternalError);
+                throw new McpProtocolException("Wire fixture invalid params from the " + kind + " tool.", null, McpErrorCode.InvalidParams);
+            case "coded-internal": throw new McpProtocolException("Wire fixture internal error from the " + kind + " tool.", null, McpErrorCode.InternalError);
             case "uncoded": throw new McpException("Wire fixture uncoded error from the " + kind + " tool.");
             case "unexpected": throw new InvalidOperationException("Wire fixture unexpected error from the " + kind + " tool.");
         }
@@ -107,7 +109,8 @@ internal static class WireFaultTools
             tool, Guid.NewGuid().ToString("N"), Outcome.Succeeded, Execution.ReadOnly, BehaviorPolicy.Current, Completeness.Complete, null,
             new[] { new Warning(WarningCode.UnverifiedBehavior, "Wire fixture behavior.", new Dictionary<string, JsonElement>()) }));
         string text = V4Json.Serialize(body);
-        return new CallToolResult { IsError = false, StructuredContent = JsonNode.Parse(text), Content = [new TextContentBlock { Text = text }] };
+        return new CallToolResult {
+            IsError = false, StructuredContent = StructuredContentBoundary.ToElement(JsonNode.Parse(text)), Content = [new TextContentBlock { Text = text }] };
     }
 
     // McpServerTool subclass, the shape of most product tools.
@@ -119,6 +122,7 @@ internal static class WireFaultTools
             InputSchema = JsonSerializer.SerializeToElement(new JsonObject { ["type"] = "object", ["properties"] = new JsonObject {
                 ["mode"] = new JsonObject { ["type"] = "string" } }, ["additionalProperties"] = false }),
         };
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                 default)

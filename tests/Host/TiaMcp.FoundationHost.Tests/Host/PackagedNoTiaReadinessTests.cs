@@ -13,6 +13,7 @@ using ReadinessGuard = TiaMcp.ToolPipeline.Dispatch.OpennessReadinessGuard;
 using Server = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 // The packaged worker cannot start without its Openness assemblies. Exercise the public pipeline with a missing
 // installation and assert native admission, capability precedence and a fault-free, cold worker on every release.
@@ -29,7 +30,7 @@ public sealed class PackagedNoTiaReadinessTests
         var tool = Assert.Single(ReadinessGuard.Wrap([Server.ToolInvoker.CreateTool(Server.CatalogView.Find(name)!)]));
         var args = new JsonObject { ["writes"] = new JsonArray(new JsonObject { ["name"] = "Ready", ["value"] = true }),
             ["confirmWrite"] = true, ["dryRun"] = preview };
-        var body = (await tool.InvokeAsync(SharedPipelineTests.Scope.Request(name, args))).StructuredContent!;
+        var body = (await tool.InvokeAsync(SharedPipelineTests.Scope.Request(name, args))).Structured()!;
         Assert.Equal("tia-openness-environment", (string?)body["error"]?["details"]?["resource"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
         if (preview) Assert.False(body["meta"]!.AsObject().ContainsKey("stages"));
@@ -209,7 +210,7 @@ public sealed class PackagedNoTiaReadinessTests
         var native = FoundationTools.Create(host.Worker, release).Concat(FamilyToolContract.Create(host.Worker, release))
             .Append(PlcCrossReferenceAnalysis.Create(host.Worker, release))
             .Select(tool => new FoundationV4Tool(tool, release, readinessForTest: () => environment))
-            .Where(tool => (string?)tool.ReadinessRefusal("parity")?.StructuredContent?["error"]?["details"]?["resource"] == "tia-openness-environment")
+            .Where(tool => (string?)tool.ReadinessRefusal("parity")?.Structured()?["error"]?["details"]?["resource"] == "tia-openness-environment")
             .Select(tool => tool.ProtocolTool.Name).ToHashSet(StringComparer.Ordinal);
         // Runtime and VCI host endpoints share the guard with the worker-backed host tools.
         // Inspect their public admission independently of the production taxonomy and family table.
@@ -260,7 +261,8 @@ public sealed class PackagedNoTiaReadinessTests
     public async Task Write_preview_stops_at_readiness_and_does_not_start_or_fault_the_worker(string release)
     {
         using var host = new Host(release);
-        var reply = await host.Call("CreatePlcTagTable", new JsonObject { ["plc"] = "PLC_1", ["group"] = "", ["name"] = "ExampleTags", ["dryRun"] = true, ["confirm"] = false });
+        var reply = await host
+            .Call("CreatePlcTagTable", new JsonObject { ["plc"] = "PLC_1", ["group"] = "", ["name"] = "ExampleTags", ["dryRun"] = true, ["confirm"] = false });
         Assert.True(reply["ok"]?.GetValue<bool>() == false, reply.ToJsonString());
         Assert.Equal("RESOURCE_UNAVAILABLE", (string?)reply["error"]?["code"]);
         Assert.Equal("tia-openness-environment", (string?)reply["error"]?["details"]?["resource"]);
@@ -349,14 +351,19 @@ public sealed class PackagedNoTiaReadinessTests
     public void Explicit_public_api_is_not_a_tia_installation(string release)
     {
         using var files = new ApiFiles(release);
-        var options = TiaMcp.FoundationHost.HostOptions.Parse(["--bundle-root", files.Bundle, "--release-key", release, "--public-api", files.Api, "--offline"], files.Bundle);
+        var options = TiaMcp.FoundationHost.HostOptions
+            .Parse(["--bundle-root", files.Bundle, "--release-key", release, "--public-api", files.Api, "--offline"], files.Bundle);
         Assert.True(options.PublicApiOption);
         Assert.Equal(files.Api, options.ApiDirectory);
         Assert.Equal(((string?)null, (string?)null), TiaMcp.FoundationHost.SharedReleaseHost.ReadinessInstallation(options));
-        options = TiaMcp.FoundationHost.HostOptions.Parse(["--bundle-root", files.Bundle, "--release-key", release, "--public-api", files.Api, "--tia-portal-location", files.Installation, "--offline"], files.Bundle);
+        options = TiaMcp.FoundationHost.HostOptions
+            .Parse(["--bundle-root", files.Bundle, "--release-key", release, "--public-api", files.Api, "--tia-portal-location", files.Installation,
+                    "--offline"],
+                files.Bundle);
         Assert.Equal((files.InstalledApi, "host-option"), TiaMcp.FoundationHost.SharedReleaseHost.ReadinessInstallation(options));
         // Without --public-api the API directory found from the TIA location stays the installation, as before.
-        options = TiaMcp.FoundationHost.HostOptions.Parse(["--bundle-root", files.Bundle, "--release-key", release, "--tia-portal-location", files.Installation, "--offline"], files.Bundle);
+        options = TiaMcp.FoundationHost.HostOptions
+            .Parse(["--bundle-root", files.Bundle, "--release-key", release, "--tia-portal-location", files.Installation, "--offline"], files.Bundle);
         Assert.False(options.PublicApiOption);
         Assert.Equal((files.InstalledApi, "host-option"), TiaMcp.FoundationHost.SharedReleaseHost.ReadinessInstallation(options));
     }
@@ -365,7 +372,8 @@ public sealed class PackagedNoTiaReadinessTests
     public void Sdk_only_directory_does_not_supply_an_old_release_installation(string release)
     {
         using var files = new ApiFiles(release);
-        var options = TiaMcp.FoundationHost.HostOptions.Parse(["--bundle-root", files.Bundle, "--release-key", release, "--public-api", files.Api, "--offline"], files.Bundle);
+        var options = TiaMcp.FoundationHost.HostOptions
+            .Parse(["--bundle-root", files.Bundle, "--release-key", release, "--public-api", files.Api, "--offline"], files.Bundle);
         Assert.Equal(((string?)null, (string?)null), TiaMcp.FoundationHost.SharedReleaseHost.ReadinessInstallation(options));
     }
 
@@ -405,12 +413,13 @@ public sealed class PackagedNoTiaReadinessTests
         internal async Task<JsonObject> Call(string name, JsonObject arguments)
         {
             var tool = pipeline.Tools.Single(t => t.ProtocolTool.Name == name);
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>())
-            { Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
             // As the MCP server's serialized-call wrapper does: a bridged target is invoked on the current call's server.
             using var call = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.UseProgressRequest(request, CancellationToken.None);
             var result = await tool.InvokeAsync(request);
-            return result.StructuredContent?.AsObject() ?? JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)!.AsObject();
+            return result.Structured()?.AsObject() ?? JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)!.AsObject();
         }
         public void Dispose()
         {

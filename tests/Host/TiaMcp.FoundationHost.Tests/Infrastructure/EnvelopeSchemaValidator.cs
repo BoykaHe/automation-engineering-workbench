@@ -3,13 +3,14 @@ using System.Text;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using Xunit;
+using TiaMcp.McpSdk;
 
 internal static class EnvelopeSchemaValidator
 {
     internal static void AssertReply(Tool tool, CallToolResult reply, string release)
     {
         Assert.True(tool.OutputSchema.HasValue, $"{release} {tool.Name} has no outputSchema.");
-        var actual = JsonSerializer.SerializeToElement(reply.StructuredContent);
+        var actual = JsonSerializer.SerializeToElement(reply.Structured());
         string? failure = Validate(tool.OutputSchema.Value, actual);
         Assert.True(failure == null, $"{release} {tool.Name}: {failure}");
     }

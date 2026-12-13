@@ -13,12 +13,19 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaOpenness.Gui.Services;
 using TiaMcp.Core.Protocol;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
+using TiaMcp.McpSdk;
 
 namespace TiaOpenness.Gui.Tests;
 
 internal sealed class McpOperatorFixture : IAsyncDisposable
 {
-    internal static string RepositoryRoot { get { var path = new DirectoryInfo(AppContext.BaseDirectory); while (path != null && !File.Exists(Path.Combine(path.FullName, "CLAUDE.md"))) path = path.Parent; return path?.FullName ?? throw new IOException("Repository root not found."); } }
+    internal static string RepositoryRoot {
+        get {
+            var path = new DirectoryInfo(AppContext.BaseDirectory); while (path != null && !File.Exists(Path.Combine(path.FullName, "CLAUDE.md"))) path = path
+                .Parent; return path?.FullName ?? throw new IOException("Repository root not found.");
+        }
+    }
     internal readonly string Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "tia-mcp-operator-fixture-" + Guid.NewGuid().ToString("N")));
     internal readonly string Key = Guid.NewGuid().ToString("N");
     internal readonly List<(string Name, JsonObject Arguments)> Calls = [];
@@ -42,8 +49,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal string? HandshakeError;
     internal string? ReturnedKey;
     internal int ExecutedWrites;
-    internal IMcpServer? Server;
-    private readonly List<IMcpServer> servers = [];
+    internal SdkMcpServer? Server;
+    private readonly List<SdkMcpServer> servers = [];
     internal FakeOwnedHost? Owner;
     internal ProcessStartInfo? Start;
     internal McpOperatorFixture(string release = "19")
@@ -105,7 +112,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                     SessionKey = request.Action == "list" ? null : ReturnedKey ?? Key, Sessions = [(JsonObject)state.DeepClone()] }, stopping.Token);
                 if (request.Action == "list" || HandshakeError != null) return;
                 var tools = new McpServerPrimitiveCollection<McpServerTool>();
-                var baseline = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot, "manifest", "contracts", "v4", "baseline", Host.ReleaseKey + ".json")))!;
+                var baseline = JsonNode
+                    .Parse(File.ReadAllText(Path.Combine(RepositoryRoot, "manifest", "contracts", "v4", "baseline", Host.ReleaseKey + ".json")))!;
                 foreach (var definition in baseline["tools"]!.AsArray().OfType<JsonObject>())
                 {
                     string name = (string)definition["name"]!;
@@ -115,8 +123,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                     tools.Add(new FixtureTool(new Tool { Name = name,
                         InputSchema = TiaMcp.Logic.V4.ParameterPresets.Schema(name, schema, Presets) }, this));
                 }
-                await using var server = McpServerFactory.Create(new StreamServerTransport(stream, stream, "fixture"), new McpServerOptions {
-                    ServerInfo = new() { Name = "operator fixture", Version = "1" }, Capabilities = new() { Tools = new() { ToolCollection = tools } } });
+                await using var server = SdkMcpServer.Create(new StreamServerTransport(stream, stream, "fixture"), new McpServerOptions {
+                    ServerInfo = new() { Name = "operator fixture", Version = "1" }, Capabilities = new() { Tools = new() }, ToolCollection = tools });
                 Server = server;
                 lock (servers) servers.Add(server);
                 try { await server.RunAsync(stopping.Token); }
@@ -131,7 +139,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
         change(state); state["revision"] = (long)state["revision"]! + 1; Publish();
         if (Server != null) await Server.SendNotificationAsync(OperatorProtocol.SessionStateNotification, state.DeepClone(), cancellationToken: stopping.Token);
         // Every attached client hears the notice, not only the last connection.
-        IMcpServer[] others; lock (servers) others = servers.Where(server => server != Server).ToArray();
+        SdkMcpServer[] others; lock (servers) others = servers.Where(server => server != Server).ToArray();
         foreach (var other in others)
         {
             // A connection that closed meanwhile must not fail the notice for the others.
@@ -196,8 +204,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
         if (TiaMcp.Logic.V4.ParameterPresets.Refusal(name, arguments, names, Presets) is { } presetError)
         {
             var refusal = Envelope(name, new(), "INVALID_ARGUMENT");
-            refusal.StructuredContent!["error"] = JsonNode.Parse(TiaMcp.Core.Protocol.V4.V4Json.Serialize(presetError));
-            refusal.Content = [new TextContentBlock { Text = refusal.StructuredContent.ToJsonString() }];
+            refusal.EditStructured(body => body["error"] = JsonNode.Parse(TiaMcp.Core.Protocol.V4.V4Json.Serialize(presetError)));
+            refusal.Content = [new TextContentBlock { Text = refusal.Structured()!.ToJsonString() }];
             return refusal;
         }
         foreach (string parameter in names.Where(parameter => TiaMcp.Logic.V4.ParameterPresets.PlcTarget(name, parameter, arguments)))
@@ -234,7 +242,11 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 ["targetIdentity"] = state["binding"]?.DeepClone(),
                 ["scope"] = "Normalized arguments and target identity; native validation/readback occurs during execution.",
                 ["dryRun"] = true, ["mayHaveChanged"] = false },
-            "ListPortalProcessProjects" => new() { ["processes"] = new JsonArray(new JsonObject { ["processId"] = 123, ["projectPath"] = @"D:\fixture\Line.ap19", ["osStartTimeUtc"] = "2026-10-10T12:00:00.0000000Z" }) },
+            "ListPortalProcessProjects" => new() {
+                ["processes"] =
+                    new JsonArray(new JsonObject {
+                        ["processId"] = 123, ["projectPath"] = @"D:\fixture\Line.ap19", ["osStartTimeUtc"] = "2026-10-10T12:00:00.0000000Z" })
+            },
             "GetProjectTree" => new() { ["value"] = "Line\n  PlcSoftware: PLC_1 [softwarePath=devices/Station/PLC_1]" },
             "ListPlcBlocks" => new() { ["items"] = new JsonArray(Block()) },
             "GetPlcBlockHierarchy" => new() { ["name"] = "Program blocks", ["blocks"] = new JsonArray(new JsonObject {
@@ -251,7 +263,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 ["unverifiedEqual"] = 1, ["objects"] = new JsonArray(new JsonObject {
                     ["name"] = "Main", ["filePath"] = "Main.xml", ["compareState"] = "Equal", ["refreshMessage"] = VciRefreshMessage }) } },
             "GetVersionControlStatus" => new() { ["evidence"] = new JsonObject { ["workspaceName"] = "git", ["rootPath"] = Root,
-                ["total"] = 1, ["differing"] = 1, ["objects"] = new JsonArray(new JsonObject { ["name"] = "Main", ["filePath"] = "Main.xml", ["compareState"] = "Unequal" }) } },
+                ["total"] = 1, ["differing"] = 1, ["objects"] =
+                    new JsonArray(new JsonObject { ["name"] = "Main", ["filePath"] = "Main.xml", ["compareState"] = "Unequal" }) } },
             "ConnectProjectToWorkspace" => new() { ["evidence"] = new JsonObject { ["mapped"] = 1, ["visited"] = 1 } },
             "SynchronizeVersionControlWorkspace" when VciRefreshMessage != null => new() { ["evidence"] = new JsonObject {
                 ["synchronized"] = 0, ["skippedEqual"] = 0, ["unverifiedEqual"] = 1, ["dataComplete"] = false,
@@ -299,10 +312,10 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             block["path"] = next ? "Folder/Second" : "Main";
             data["items"] = new JsonArray(block);
             var paged = Envelope(name, data);
-            paged.StructuredContent!["meta"]!["paging"] = new JsonObject {
+            paged.EditStructured(body => body["meta"]!["paging"] = new JsonObject {
                 ["mode"] = "cursor", ["offset"] = null, ["limit"] = 100, ["nextOffset"] = null,
-                ["cursor"] = next ? "next-page" : null, ["nextCursor"] = next ? null : "next-page", ["total"] = 2, ["complete"] = next };
-            paged.Content = [new TextContentBlock { Text = paged.StructuredContent.ToJsonString() }];
+                ["cursor"] = next ? "next-page" : null, ["nextCursor"] = next ? null : "next-page", ["total"] = 2, ["complete"] = next });
+            paged.Content = [new TextContentBlock { Text = paged.Structured()!.ToJsonString() }];
             return paged;
         }
         if (name == "SynchronizeVersionControlWorkspace" && apply && VciRefreshMessage != null) return Envelope(name, data, "NATIVE_OPERATION_FAILED");
@@ -314,7 +327,11 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     private CallToolResult Envelope(string name, JsonObject data, string? code = null, string condition = "fixture")
     {
         var envelope = new JsonObject { ["schemaVersion"] = 4, ["ok"] = code == null, ["data"] = data,
-            ["error"] = code == null ? null : new JsonObject { ["code"] = code, ["message"] = "fixture refusal", ["details"] = code == "PRECONDITION_FAILED" ? new JsonObject { ["condition"] = condition, ["target"] = null, ["parameter"] = null } : code == "PLAN_STALE" ? new JsonObject { ["planHash"] = null, ["reason"] = "fixture", ["previewToken"] = null } : new JsonObject { ["operation"] = name, ["target"] = null } },
+            ["error"] = code == null ? null : new JsonObject {
+                ["code"] = code, ["message"] = "fixture refusal", ["details"] = code == "PRECONDITION_FAILED" ? new JsonObject {
+                    ["condition"] = condition, ["target"] = null, ["parameter"] = null } : code == "PLAN_STALE" ? new JsonObject {
+                    ["planHash"] = null, ["reason"] = "fixture", ["previewToken"] = null } : new JsonObject { ["operation"] = name, ["target"] = null }
+            },
             ["meta"] = new JsonObject { ["timestamp"] = DateTime.UtcNow.ToString("O"), ["releaseKey"] = Host.ReleaseKey, ["tool"] = name,
                 ["requestId"] = Guid.NewGuid().ToString("N"), ["outcome"] = code == null ? "succeeded" : "rejected-before-operation",
                 ["execution"] = code == null ? "read-only" : "not-started", ["behaviorPolicy"] = "not-applicable",
@@ -327,10 +344,14 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             envelope["meta"]!["execution"] = "completed";
             envelope["meta"]!["completeness"] = "partial";
         }
-        return new() { IsError = code != null, StructuredContent = envelope, Content = [new TextContentBlock { Text = envelope.ToJsonString() }] };
+        return new() {
+            IsError = code != null, StructuredContent = StructuredContentBoundary.ToElement(envelope), Content =
+                [new TextContentBlock { Text = envelope.ToJsonString() }]
+        };
     }
     private sealed class FixtureTool(Tool tool, McpOperatorFixture fixture) : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken token = default)
             => fixture.Invoke(tool.Name, request.Params!, token);
@@ -363,7 +384,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     private sealed class Duplex(Stream read, Stream write) : Stream
     {
         public override bool CanRead => true; public override bool CanWrite => true; public override bool CanSeek => false;
-        public override long Length => throw new NotSupportedException(); public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override long Length => throw new NotSupportedException(); public override long Position {
+            get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush() => write.Flush(); public override Task FlushAsync(CancellationToken token) => write.FlushAsync(token);
         public override int Read(byte[] bytes, int offset, int count) => read.Read(bytes, offset, count);
         public override Task<int> ReadAsync(byte[] bytes, int offset, int count, CancellationToken token) => read.ReadAsync(bytes, offset, count, token);
@@ -371,7 +393,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
         public override void Write(byte[] bytes, int offset, int count) => write.Write(bytes, offset, count);
         public override Task WriteAsync(byte[] bytes, int offset, int count, CancellationToken token) => write.WriteAsync(bytes, offset, count, token);
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken token = default) => write.WriteAsync(bytes, token);
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException(); public override void SetLength(long value) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException(); public override void SetLength(long value) =>
+            throw new NotSupportedException();
         protected override void Dispose(bool disposing) { if (disposing) { read.Dispose(); write.Dispose(); } base.Dispose(disposing); }
     }
 }

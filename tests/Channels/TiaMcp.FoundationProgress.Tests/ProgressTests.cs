@@ -7,6 +7,7 @@ using ModelContextProtocol.Server;
 using TiaMcp.WorkerChannel;
 using Xunit;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using SdkMcpServer = global::ModelContextProtocol.Server.McpServer;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -21,7 +22,7 @@ public sealed class ProgressTests
         public override void Write(byte[] bytes, int offset, int count) { Owners.Add(Environment.CurrentManagedThreadId); base.Write(bytes, offset, count); }
     }
     private sealed class Services : IServiceProvider { public object? GetService(Type type) => null; }
-    private static async Task Operation(IMcpServer server, RequestContext<CallToolRequestParams> context, int notifications)
+    private static async Task Operation(SdkMcpServer server, RequestContext<CallToolRequestParams> context, int notifications)
     {
         await Task.Run(async () => {
             if (context.Params?.ProgressToken != null)

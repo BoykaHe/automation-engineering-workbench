@@ -10,6 +10,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Port = TiaMcp.ToolPipeline.Siemens.Services.OptionalEngineeringPort;
 using Service = TiaMcp.ToolPipeline.Siemens.Services.SivarcService;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class SivarcGuardTests
 {
@@ -29,13 +30,13 @@ public sealed class SivarcGuardTests
         }, () => "fixture.ap21");
         var tools = new Host.SivarcTools(service);
         string file = Path.Combine(Path.GetTempPath(), "G.yml");
-        var refused = tools.ManageSivarcScreenLayoutV4("HMI", "G", "import", file, dryRun: false).StructuredContent!;
+        var refused = tools.ManageSivarcScreenLayoutV4("HMI", "G", "import", file, dryRun: false).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)refused["error"]!["code"]);
         Assert.Equal("screen-items-would-be-removed", (string?)refused["error"]!["details"]!["condition"]);
         Assert.Equal("allowRemoveScreenItems", (string?)refused["error"]!["details"]!["parameter"]);
         Assert.Equal("rejected-before-operation", (string?)refused["meta"]!["outcome"]);
         Assert.False((bool?)refused["data"]!["evidence"]!["mayHaveChanged"]);
-        var invalid = tools.ManageSivarcScreenLayoutV4("HMI", "G", "export", file, allowRemoveScreenItems: true).StructuredContent!;
+        var invalid = tools.ManageSivarcScreenLayoutV4("HMI", "G", "export", file, allowRemoveScreenItems: true).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)invalid["error"]!["code"]);
         Assert.Equal(1, calls);
     }
@@ -52,7 +53,7 @@ public sealed class SivarcGuardTests
         }, () => throw new InvalidOperationException("Preview requested write identity."));
         var result = new Host.SivarcTools(service).ManageSivarcScreenLayoutV4("HMI", "G", "import", Path.Combine(Path.GetTempPath(), "G.yml"),
             allowRemoveScreenItems: true);
-        Assert.True((bool?)result.StructuredContent!["ok"], result.StructuredContent.ToJsonString());
+        Assert.True((bool?)result.Structured()!["ok"], result.Structured()!.ToJsonString());
     }
 
     [Fact]
@@ -66,7 +67,7 @@ public sealed class SivarcGuardTests
                 ["dryRun"] = true, ["mayHaveChanged"] = false, ["operationSuccess"] = true } };
         }, () => throw new InvalidOperationException("Preview requested write identity."));
         var result = new Host.SivarcTools(service).ManageSivarcScreenLayoutV4("HMI", "G", "export", Path.Combine(Path.GetTempPath(), "G.yml"));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal("read-only", (string?)body["meta"]!["execution"]);
         Assert.Null(body["data"]!["evidence"]!["mayHaveWrittenFiles"]);
@@ -78,7 +79,7 @@ public sealed class SivarcGuardTests
     {
         var reply = adaptertests::TiaMcp.Adapters.Contracts.Tests.SivarcNativeTests.ContainerRefusal(legacy, outcome);
         var response = new Host.ResponseMessage { Message = reply.Message, Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() };
-        var body = Host.LibraryToolContract.Map("ManageSivarcRuleContainer", response, true).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("ManageSivarcRuleContainer", response, true).Structured()!;
         Assert.Equal(outcome == "unchanged" ? "NATIVE_OPERATION_FAILED" : "OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Contains("Native SiVArc licence refused.", body["error"]!.ToJsonString());
     }
@@ -144,7 +145,7 @@ public sealed class SivarcGuardTests
 
         var result = manage ? tools.ManageSivarcBlockDefinitionV4("PLC", "Folder/FB_1", "tagDefinition", "Tag_1")
             : tools.ListSivarcBlockDefinitionsV4("PLC", "Folder/FB_1");
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
 
         Assert.Equal(0, calls);
         Assert.True(result.IsError);
@@ -290,7 +291,7 @@ public sealed class SivarcGuardTests
         var result = upgrade ? tools.UpgradeSivarcDefinitionsV4("PLC", dryRun)
             : tools.ResolveSivarcExpressionV4("PLC", "FC_1", new[] { "HMI" }, new[] { "Runtime" },
                 "masterCopy", "Screen_1", "Block.DB.SymbolicName");
-        var body = result.StructuredContent!.AsObject();
+        var body = result.Structured()!.AsObject();
 
         Assert.Equal(0, calls);
         Assert.True(result.IsError);
@@ -313,7 +314,7 @@ public sealed class SivarcGuardTests
         using var scope = release is "20" or "21" ? EngineHostParity.EnterScope() : null;
         var worker = new FakeWorker();
         var roster = LegacyHostToolRegistry.Create(worker, release, true);
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
+        var server = SdkRequests.NewDetached();
         var guide = roster.Single(tool => tool.ProtocolTool.Name == "GetToolUsage");
         foreach (string name in new[] { "ListSivarcBlockDefinitions", "ManageSivarcBlockDefinition", "ResolveSivarcExpression", "UpgradeSivarcDefinitions" })
             Assert.Equal(release == "21", roster.Any(tool => tool.ProtocolTool.Name == name));
@@ -321,14 +322,13 @@ public sealed class SivarcGuardTests
         {
             Assert.Equal(ReleaseToolFamilies.Available(release, name), roster.Any(tool => tool.ProtocolTool.Name == name));
             if (!ReleaseToolFamilies.Available(release, name)) continue;
-            var result = await guide.InvokeAsync(new RequestContext<CallToolRequestParams>(server) {
-                Params = new CallToolRequestParams {
+            var result = await guide
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
                     Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                         JsonSerializer.Serialize(new { toolName = name }))
-                }
-            });
+                }));
             Assert.False(result.IsError);
-            var usage = result.StructuredContent!["data"]!;
+            var usage = result.Structured()!["data"]!;
             Assert.Equal("FC_1", (string?)usage["example"]!["request"]!["params"]!["arguments"]!["blockPath"]);
             string guidance = (string)usage["inputSchema"]!["properties"]!["blockPath"]!["description"]!;
             Assert.Contains("Group/Subgroup/Name", guidance);

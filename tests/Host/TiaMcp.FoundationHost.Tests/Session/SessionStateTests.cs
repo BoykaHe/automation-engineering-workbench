@@ -13,6 +13,7 @@ using GenerationSession = TiaMcp.ToolPipeline.ModelContextProtocol.GenerationExe
 using Session = TiaMcp.FoundationHost.HostSession;
 using SessionTests = OperatorSessionTestsPlc;
 using ApprovalSettings = TiaMcp.Core.Protocol.Settings.ApprovalSettings;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class SessionStateTests
@@ -26,8 +27,8 @@ public sealed class SessionStateTests
         try
         {
             TiaMcp.ToolPipeline.ModelContextProtocol.ImportStagingTools.HttpTransport = true;
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new() { Name = "ConnectPortal" } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "ConnectPortal" });
             using var scope = ((IFoundationSessionWorker)worker).EnterRequest(request);
             Assert.Null(scope);
             Assert.Null(((IFoundationSessionWorker)worker).StagingOwner);
@@ -44,8 +45,8 @@ public sealed class SessionStateTests
         bool block = false;
         var tool = new HostOnlyTool(async token => {
             if (block) { entered.TrySetResult(true); await release.Task.WaitAsync(token); }
-            return new CallToolResult { Content = [], StructuredContent = new JsonObject { ["schemaVersion"] = 4,
-                ["ok"] = true, ["data"] = new JsonObject(), ["error"] = null, ["meta"] = new JsonObject { ["outcome"] = "succeeded" } } };
+            return new CallToolResult { Content = [], StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["schemaVersion"] = 4,
+                ["ok"] = true, ["data"] = new JsonObject(), ["error"] = null, ["meta"] = new JsonObject { ["outcome"] = "succeeded" } }) };
         });
         using var session = new Session("21", "host-only fixture", false, [tool], [], () => new JsonObject(), () => { });
         using var member = registration.Register(session);
@@ -105,8 +106,9 @@ public sealed class SessionStateTests
         session.StateChanged += Count;
         try
         {
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-                Params = new() { Name = tool.ProtocolTool.Name, Arguments = new Dictionary<string, JsonElement>() } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = tool.ProtocolTool.Name, Arguments = new Dictionary<string, JsonElement>() });
             var observed = setupFailure ? session.Tools.Single() : session.OperatorTools.Single();
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => observed.InvokeAsync(request).AsTask());
             Assert.Equal(setupFailure ? "AI clients cannot join an operator-owned session." : "Fixture host-only failure.", error.Message);
@@ -122,6 +124,7 @@ public sealed class SessionStateTests
     internal sealed class HostOnlyTool(Func<CancellationToken, ValueTask<CallToolResult>> invoke, string name = "FixtureHostOnly", JsonElement? schema = null)
         : McpServerTool
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = name, Description = "[L1][Project][READ] Offline fixture operation.",
             InputSchema = schema ?? JsonSerializer.SerializeToElement(new { type = "object", properties = new { }, additionalProperties = false }) };
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken token = default)
@@ -133,7 +136,8 @@ public sealed class SessionStateTests
     public void Legacy_projections_preserve_cached_unbinding_instead_of_the_previous_approval_target(string release)
     {
         using var worker = new WorkerClient(release, "unused-worker", "unused-api", false);
-        void Cached(string field, JsonObject value) => typeof(WorkerClient).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(worker, value);
+        void Cached(string field, JsonObject value) => typeof(WorkerClient).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(worker, value);
         Cached("approvalIdentity", new JsonObject { ["ProcessId"] = Environment.ProcessId, ["ProjectFile"] = "C:/previous.ap19", ["BindingEpoch"] = 4 });
         Cached("hostState", new JsonObject { ["ReleaseKey"] = release, ["IsAttached"] = true, ["ProcessId"] = Environment.ProcessId,
             ["ProjectFile"] = null, ["OwnsProject"] = false, ["IsLocalSession"] = false,
@@ -166,7 +170,8 @@ public sealed class SessionStateTests
         Assert.Equal((int?)canonical["processId"], (int?)panel["binding"]?["processId"]);
         Assert.True(JsonNode.DeepEquals(status["sessionState"], panel["sessionState"]));
 
-        string root = Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "des1-planning-" + Guid.NewGuid().ToString("N"));
+        string root = Path
+            .Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "des1-planning-" + Guid.NewGuid().ToString("N"));
         var planner = new PlanningFixture(release);
         planner.Machine.Target.Project.ProjectIdentity = (string)canonical["projectPath"]!;
         var session = new GenerationSession(() => root, (name, _, _) => Host.V4Result(name, name switch {
@@ -184,13 +189,14 @@ public sealed class SessionStateTests
                 return ValueTask.FromResult(session.Plan(planner.Package(), GenerationDocuments.Canonical(planner.Machine)));
             }, "PlanProjectGeneration", TiaMcp.FoundationHost.HostConfiguration.Current.Catalog!.All["PlanProjectGeneration"].Tool
                 .InputSchema) }).Single();
-            var plan = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>())
-                { Params = new() { Name = "PlanProjectGeneration", Arguments = new Dictionary<string, JsonElement> {
+            var plan = await tool
+                .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = "PlanProjectGeneration", Arguments = new Dictionary<string, JsonElement> {
                     ["packageId"] = JsonSerializer.SerializeToElement("fixture.planning"), ["version"] = JsonSerializer.SerializeToElement("1.0.0"),
-                    ["machine"] = JsonSerializer.SerializeToElement(JsonNode.Parse(GenerationDocuments.Canonical(planner.Machine))) } } });
-            Assert.True((bool?)plan.StructuredContent?["ok"], plan.StructuredContent?.ToJsonString());
+                    ["machine"] = JsonSerializer.SerializeToElement(JsonNode.Parse(GenerationDocuments.Canonical(planner.Machine))) } }));
+            Assert.True((bool?)plan.Structured()?["ok"], plan.Structured()?.ToJsonString());
             Assert.Equal(1, calls);
-            Assert.Equal((string?)canonical["projectPath"], (string?)plan.StructuredContent?["data"]?["expectedProject"]);
+            Assert.Equal((string?)canonical["projectPath"], (string?)plan.Structured()?["data"]?["expectedProject"]);
         }
         finally
         {
@@ -208,10 +214,11 @@ public sealed class SessionStateTests
     {
         using var worker = new CachedWorker();
         var query = new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetSessionState"), worker);
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-            Params = new() { Name = "GetSessionState", Arguments = new Dictionary<string, JsonElement>() } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "GetSessionState", Arguments = new Dictionary<string, JsonElement>() });
         var result = await query.InvokeV4Async(request, release, "state", CancellationToken.None);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.True(JsonNode.DeepEquals(body["data"]?["sessionState"], WorkbenchControlSession.For(worker).State(release)));
         Assert.False(body["data"]!["sessionState"]!["switches"]!.AsObject().ContainsKey("nativeCrossReferences"));
@@ -233,9 +240,10 @@ public sealed class SessionStateTests
             foreach (string identity in new[] { "{}", "{\"processId\":123,\"projectPath\":\"C:/fixture.ap21\",\"generation\":3}" })
             {
                 worker.IdentityText = identity;
-                var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-                    Params = new() { Name = "GetSessionState", Arguments = new Dictionary<string, JsonElement>() } };
-                var result = (await query.InvokeV4Async(request, "21", "state", CancellationToken.None)).StructuredContent!;
+                var request =
+                    new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = "GetSessionState", Arguments = new Dictionary<string, JsonElement>() });
+                var result = (await query.InvokeV4Async(request, "21", "state", CancellationToken.None)).Structured()!;
                 Assert.False((bool?)result["data"]?["sessionState"]?["switches"]?["approval"]?["enabled"], result.ToJsonString());
                 Assert.Equal(expected, File.ReadAllBytes(path));
             }
@@ -260,7 +268,7 @@ public sealed class SessionStateTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21", worker: worker);
         async Task<JsonNode> State()
         {
-            var reply = (await fixture.Call("GetSessionState", new { })).StructuredContent!;
+            var reply = (await fixture.Call("GetSessionState", new { })).Structured()!;
             Assert.True((bool?)reply["ok"], reply.ToJsonString());
             var data = reply["data"]!;
             Assert.Equal(enabled, (bool?)data["sessionState"]?["switches"]?["approval"]?["enabled"]);
@@ -269,7 +277,7 @@ public sealed class SessionStateTests
         }
 
         Assert.Null((await State())["projectFile"]);
-        var attach = (await fixture.Call("AttachOpenProject", new { projectName = "fixture", expectedProjectFile = project })).StructuredContent!;
+        var attach = (await fixture.Call("AttachOpenProject", new { projectName = "fixture", expectedProjectFile = project })).Structured()!;
         Assert.True((bool?)attach["ok"], attach.ToJsonString());
         Assert.Equal(project, (string?)(await State())["projectFile"]);
     }
@@ -289,7 +297,7 @@ public sealed class SessionStateTests
             return Task.FromResult(new TiaMcp.Shared.ApprovalOutcome(pending, false, "denied"));
         });
         var reply = (await fixture.Call(name, new { plc = "PLC_1", table = "T", name = "Ready", dataType = "Bool",
-            address = "%M0.0", dryRun = false, confirm = true, expectedProjectFile = project })).StructuredContent!;
+            address = "%M0.0", dryRun = false, confirm = true, expectedProjectFile = project })).Structured()!;
         Assert.Equal(new[] { name }, cards);
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)reply["error"]?["code"]);
         Assert.Equal("denied", (string?)reply["error"]?["details"]?["reason"]);
@@ -324,7 +332,7 @@ public sealed class SessionStateTests
         var query = new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetSessionState"), worker);
         query.Unsettled.Record("target-id", "MovePlcBlockToGroup", null, DateTimeOffset.UtcNow);
         var request = SharedPipelineTests.Scope.Request("GetSessionState", new());
-        var data = (await query.InvokeV4Async(request, release, "query", CancellationToken.None)).StructuredContent!["data"]!;
+        var data = (await query.InvokeV4Async(request, release, "query", CancellationToken.None)).Structured()!["data"]!;
         Assert.True((bool?)data["isAttached"]);
         Assert.Equal(123, (int?)data["processId"]);
         Assert.Equal("C:/fixture.ap21", (string?)data["projectFile"]);
@@ -342,8 +350,8 @@ public sealed class SessionStateTests
         inner.Unsettled.Record("pending", "SaveProject", null, DateTimeOffset.UtcNow);
         var tool = new FoundationV4Tool(inner, "21");
         var result = await tool.InvokeAsync(SharedPipelineTests.Scope.Request("GetSessionState", new()));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        var unsettled = result.StructuredContent!["data"]!["sessionState"]!["unsettled"]!.AsArray();
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        var unsettled = result.Structured()!["data"]!["sessionState"]!["unsettled"]!.AsArray();
         Assert.Equal("pending", (string?)Assert.Single(unsettled)!["requestId"]);
     }
 

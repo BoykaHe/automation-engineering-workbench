@@ -9,6 +9,7 @@ using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.PlcWorker.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.Offline.Tests
 {
@@ -385,7 +386,7 @@ namespace TiaMcp.Offline.Tests
             Assert.Equal(difference == null, (string?)result["plannedFingerprint"] == (string?)result["actualFingerprint"]);
             if (difference != null)
             {
-                var reply = PlcToolContract.Map("ImportPlcBlockVerified", new { meta = result }, true, true).StructuredContent!;
+                var reply = PlcToolContract.Map("ImportPlcBlockVerified", new { meta = result }, true, true).Structured()!;
                 Assert.Equal("NATIVE_OPERATION_FAILED", (string?)reply["error"]!["code"]);
                 Assert.Equal(difference, (string?)reply["data"]!["evidence"]!["readbackDifference"]);
             }

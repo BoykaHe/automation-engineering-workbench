@@ -9,6 +9,7 @@ using Xunit;
 using WatchTools = TiaMcp.ToolPipeline.ModelContextProtocol.PlcWatchTools;
 using WatchService = TiaMcp.ToolPipeline.Siemens.Services.PlcOrganisationPortService;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class B4HostPortsTests
@@ -86,19 +87,20 @@ public sealed class B4HostPortsTests
         int approvals = 0;
         batch.Approve = (pending, _, _) => { approvals++; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var values = new JsonObject { ["softwarePath"] = "PLC", ["dir"] = directory, ["tableKind"] = "force" };
-        RequestContext<CallToolRequestParams> Request() => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = native.ProtocolTool.Name, Arguments = values.Deserialize<Dictionary<string, JsonElement>>() } };
+        RequestContext<CallToolRequestParams> Request() =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = native.ProtocolTool.Name, Arguments = values.Deserialize<Dictionary<string, JsonElement>>() });
         try
         {
             var preview = await batch.InvokeAsync(Request());
-            Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent?.ToJsonString());
+            Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()?.ToJsonString());
             Assert.False(Directory.Exists(directory)); Assert.Equal(0, approvals); Assert.Equal(2, requests.Count);
-            Assert.Equal(new string('f', 64), (string?)preview.StructuredContent!["data"]!["items"]![0]!["canonicalPlanHash"]);
+            Assert.Equal(new string('f', 64), (string?)preview.Structured()!["data"]!["items"]![0]!["canonicalPlanHash"]);
             values["dryRun"] = false; values["confirm"] = true;
-            values["expectedPlanHash"] = preview.StructuredContent["data"]!["planHash"]!.DeepClone();
+            values["expectedPlanHash"] = preview.Structured()!["data"]!["planHash"]!.DeepClone();
             values["expectedProjectFile"] = WatchPlanWorker.Project;
             var result = await batch.InvokeAsync(Request());
-            Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+            Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
             Assert.Equal(1, approvals); Assert.Equal(7, requests.Count); Assert.True(File.Exists(output));
             Assert.Equal(1, WatchTableImportValidation.Validate(output, "force"));
             Assert.Single(requests.Where(request => (string?)request["Operation"] == native.ProtocolTool.Name && (bool?)request["DryRun"] == false));
@@ -122,9 +124,10 @@ public sealed class B4HostPortsTests
         var usage = roster.Single(t => t.ProtocolTool.Name == "GetToolUsage");
         foreach (string name in new[] { "ManagePlcTableEntries", "ImportPlcWatchTableOffline", "ExportPlcWatchTablesToDirectory" })
         {
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = "GetToolUsage", Arguments = new Dictionary<string, JsonElement> {
-                    ["toolName"] = JsonSerializer.SerializeToElement(name) } } };
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "GetToolUsage", Arguments = new Dictionary<string, JsonElement> {
+                    ["toolName"] = JsonSerializer.SerializeToElement(name) } });
             var result = await usage.InvokeAsync(request);
             var body = JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)!;
             Assert.Equal(release != "14sp1", (bool?)body["ok"]);
@@ -181,31 +184,31 @@ public sealed class B4HostPortsTests
         CallToolResult Call(bool dry, string hash = "", string project = "") => tools.ManagePlcTableEntriesV4(
             "PLC", "watch", "Group/Table%2FName", action, index, true, dry, expectedPlanHash: hash, expectedProjectFile: project);
         var preview = Call(true);
-        Assert.True((bool?)preview.StructuredContent!["ok"], preview.StructuredContent.ToJsonString());
+        Assert.True((bool?)preview.Structured()!["ok"], preview.Structured()!.ToJsonString());
         var request = Assert.Single(requests);
         Assert.Equal(action, (string?)request["Action"]);
         Assert.Equal("watch", (string?)request["Kind"]);
         Assert.Equal("Group/Table%2FName", (string?)request["Path"]);
         Assert.True((bool?)request["DryRun"]);
-        string hash = (string)preview.StructuredContent["data"]!["planHash"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
         foreach (var (plan, project, code) in new[] {
             ("", WatchPlanWorker.Project, "INVALID_ARGUMENT"), (hash, "", "INVALID_ARGUMENT"),
             (new string('0', 64), WatchPlanWorker.Project, "PLAN_STALE"), (hash, "C:/Other.ap21", "IDENTITY_MISMATCH") })
         {
             var refused = Call(false, plan, project);
-            Assert.Equal(code, (string?)refused.StructuredContent!["error"]!["code"]);
+            Assert.Equal(code, (string?)refused.Structured()!["error"]!["code"]);
             Assert.Single(requests);
         }
         var applied = Call(false, hash, WatchPlanWorker.Project);
-        Assert.True((bool?)applied.StructuredContent!["ok"], applied.StructuredContent.ToJsonString());
+        Assert.True((bool?)applied.Structured()!["ok"], applied.Structured()!.ToJsonString());
         Assert.Equal(2, requests.Count);
         Assert.False((bool?)requests[1]["DryRun"]);
         var force = tools.ManagePlcTableEntriesV4("PLC", "force", "Table", "createTable");
-        Assert.Equal("INVALID_ARGUMENT", (string?)force.StructuredContent!["error"]!["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)force.Structured()!["error"]!["code"]);
         Assert.Equal(2, requests.Count);
         var read = tools.ManagePlcTableEntriesV4("PLC", "force", "Table", dryRun: false);
-        Assert.True((bool?)read.StructuredContent!["ok"]);
+        Assert.True((bool?)read.Structured()!["ok"]);
         Assert.Equal("read", (string?)requests[2]["Action"]);
     }
 
@@ -223,26 +226,26 @@ public sealed class B4HostPortsTests
             File.WriteAllText(file, "<Document><SW.WatchAndForceTables.PlcForceTable ID=\"0\"><AttributeList><Name>Force</Name></AttributeList>" +
                 "</SW.WatchAndForceTables.PlcForceTable></Document>");
             var preview = tools.ImportPlcWatchTableOfflineV4("PLC", file, "Group%2FName", tableKind: "force");
-            Assert.True((bool?)preview.StructuredContent!["ok"], preview.StructuredContent.ToJsonString());
+            Assert.True((bool?)preview.Structured()!["ok"], preview.Structured()!.ToJsonString());
             var request = Assert.Single(requests);
             Assert.Equal("force", (string?)request["Kind"]);
             Assert.Equal("Group%2FName", (string?)request["GroupPath"]);
             Assert.Equal(file, (string?)request["FilePath"]);
-            string hash = (string)preview.StructuredContent["data"]!["planHash"]!;
+            string hash = (string)preview.Structured()!["data"]!["planHash"]!;
             foreach (var (plan, project) in new[] { ("", WatchPlanWorker.Project), (hash, "") })
             {
                 var refused = tools.ImportPlcWatchTableOfflineV4("PLC", file, "Group%2FName", false, "force", plan, project);
-                Assert.Equal("INVALID_ARGUMENT", (string?)refused.StructuredContent!["error"]!["code"]);
+                Assert.Equal("INVALID_ARGUMENT", (string?)refused.Structured()!["error"]!["code"]);
                 Assert.Single(requests);
             }
             File.AppendAllText(file, "\n");
             var changed = tools.ImportPlcWatchTableOfflineV4("PLC", file, "Group%2FName", false, "force", hash, WatchPlanWorker.Project);
-            Assert.Equal("PLAN_STALE", (string?)changed.StructuredContent!["error"]!["code"]);
+            Assert.Equal("PLAN_STALE", (string?)changed.Structured()!["error"]!["code"]);
             Assert.Single(requests);
             preview = tools.ImportPlcWatchTableOfflineV4("PLC", file, "Group%2FName", tableKind: "force");
-            hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+            hash = (string)preview.Structured()!["data"]!["planHash"]!;
             var applied = tools.ImportPlcWatchTableOfflineV4("PLC", file, "Group%2FName", false, "force", hash, WatchPlanWorker.Project);
-            Assert.True((bool?)applied.StructuredContent!["ok"]);
+            Assert.True((bool?)applied.Structured()!["ok"]);
             Assert.Equal(3, requests.Count);
             Assert.False((bool?)requests[2]["DryRun"]);
             tools.ExportPlcWatchTablesToDirectory("PLC", Path.GetTempPath(), tableKind: "force");
@@ -297,22 +300,27 @@ public sealed class B4HostPortsTests
     [InlineData("16", "ManagePlcTableEntries", "{\"softwarePath\":\"PLC\",\"tableKind\":\"watch\",\"tablePath\":\"Watch\",\"action\":\"read\"}")]
     [InlineData("20", "ManageMotionAxis", "{\"softwarePath\":\"PLC\",\"objectPath\":\"Axis\",\"action\":\"createMapping\"}")]
     [InlineData("20", "ManageMotionAxis", "{\"softwarePath\":\"PLC\",\"objectPath\":\"Axis\",\"action\":\"connectIdent\"}")]
-    [InlineData("15.1", "ManageMotionAxis", "{\"softwarePath\":\"PLC\",\"objectPath\":\"Axis\",\"action\":\"addMasterValue\",\"aspect\":\"conveyorLeading\",\"name\":\"Master\"}")]
-    [InlineData("14sp1", "ConfigureMotionHardwareConnection", "{\"softwarePath\":\"PLC\",\"objectPath\":\"Axis\",\"interfaceKind\":\"torque\",\"action\":\"read\"}")]
+    [InlineData("15.1", "ManageMotionAxis",
+                "{\"softwarePath\":\"PLC\",\"objectPath\":\"Axis\",\"action\":\"addMasterValue\",\"aspect\":\"conveyorLeading\",\"name\":\"Master\"}")]
+    [InlineData("14sp1", "ConfigureMotionHardwareConnection",
+                "{\"softwarePath\":\"PLC\",\"objectPath\":\"Axis\",\"interfaceKind\":\"torque\",\"action\":\"read\"}")]
     [InlineData("18", "GetMotionAxisConfiguration", "{\"softwarePath\":\"PLC\",\"objectPath\":\"Group/Axis\"}")]
     [InlineData("18", "GetTechnologyObjectTree", "{\"softwarePath\":\"PLC\",\"groupPath\":\"Group\"}")]
     [InlineData("17", "ManagePlcSoftwareUnit", "{\"softwarePath\":\"PLC\",\"action\":\"read\",\"name\":\"Unit\",\"unitKind\":\"safety\"}")]
-    [InlineData("17", "ManagePlcSoftwareUnit", "{\"softwarePath\":\"PLC\",\"action\":\"update\",\"name\":\"Unit\",\"properties\":{\"NamespacePreset\":\"Ns\"}}")]
-    [InlineData("19", "ManagePlcSoftwareUnit", "{\"softwarePath\":\"PLC\",\"action\":\"createFromMasterCopy\",\"name\":\"Unit\",\"libraryName\":\"Library\",\"masterCopyPath\":\"Master\",\"copyMode\":\"Replace\"}")]
+    [InlineData("17", "ManagePlcSoftwareUnit",
+                "{\"softwarePath\":\"PLC\",\"action\":\"update\",\"name\":\"Unit\",\"properties\":{\"NamespacePreset\":\"Ns\"}}")]
+    [InlineData("19", "ManagePlcSoftwareUnit",
+                "{\"softwarePath\":\"PLC\",\"action\":\"createFromMasterCopy\",\"name\":\"Unit\",\"libraryName\":\"Library\",\"masterCopyPath\":\"Master\",\"copyMode\":\"Replace\"}")]
     public async Task UnavailableActionsRefuseBeforeWorkerStateAndNativeLookup(string release, string name, string json)
     {
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(tool => tool.ProtocolTool.Name == name);
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
         var result = await tool.InvokeAsync(request);
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(0, worker.Calls);
     }
 }

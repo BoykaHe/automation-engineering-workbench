@@ -8,6 +8,7 @@ using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Service = TiaMcp.ToolPipeline.Siemens.Services.PlcOrganisationPortService;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class B3HostPortsTests
 {
@@ -37,7 +38,7 @@ public sealed class B3HostPortsTests
         using var session = host.Pipeline.EnterSession();
         var service = new TiaMcp.ToolPipeline.Siemens.Services.PlcB5PortService(
             (_, _) => throw new InvalidOperationException("Unexpected dispatch"), () => "fixture.ap17");
-        var result = new Host.PlcProDiagTools(service).ManagePlcSupervision("PLC", action).StructuredContent!;
+        var result = new Host.PlcProDiagTools(service).ManagePlcSupervision("PLC", action).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         Assert.Equal("/compositionName", (string?)result["error"]?["details"]?["parameter"]);
     }
@@ -235,9 +236,10 @@ public sealed class B3HostPortsTests
             names.Where(authoredNames.Contains).OrderBy(name => name, StringComparer.Ordinal));
         async Task<JsonNode> Invoke(string name, object arguments)
         {
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments)) } };
-            return (await registry.Single(t => t.ProtocolTool.Name == name).InvokeAsync(request)).StructuredContent!;
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments)) });
+            return (await registry.Single(t => t.ProtocolTool.Name == name).InvokeAsync(request)).Structured()!;
         }
         var categories = await Invoke("ListToolCategories", new { });
         Assert.Equal(count, (int)categories["data"]!["toolCount"]!);
@@ -353,12 +355,12 @@ public sealed class B3HostPortsTests
             Assert.True(error == null, name + ": " + JsonSerializer.Serialize(error));
         }
         var usage = pipeline.AllTools.Single(tool => tool.ProtocolTool.Name == "GetToolUsage");
-        var result = await usage.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-                "{\"exampleId\":\"sequence/bulk-plc-objects\",\"exampleKind\":\"sequence\"}") }
-        });
+        var result = await usage
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "GetToolUsage", Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                "{\"exampleId\":\"sequence/bulk-plc-objects\",\"exampleKind\":\"sequence\"}") }));
         Assert.False(result.IsError ?? false);
-        var sequence = Assert.Single(result.StructuredContent!["data"]!["examples"]!.AsArray())!;
+        var sequence = Assert.Single(result.Structured()!["data"]!["examples"]!.AsArray())!;
         Assert.True((bool?)sequence["available"]);
         Assert.Equal(new[] { "GetSoftwareTree", "ListPlcTags", "PreviewToolBatch", "ApplyToolBatch", "ListPlcTags" },
             sequence["steps"]!.AsArray().Select(step => (string?)step!["tool"]));
@@ -447,12 +449,13 @@ public sealed class B3HostPortsTests
             int offset = 0;
             while (true)
             {
-                var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                    Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-                        JsonSerializer.Serialize(new { offset, limit = pageSize })) } };
+                var request =
+                    new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                        JsonSerializer.Serialize(new { offset, limit = pageSize })) });
                 var response = await tool.InvokeAsync(request);
                 var text = ((TextContentBlock)response.Content.Single()).Text;
-                var body = response.StructuredContent!;
+                var body = response.Structured()!;
                 Assert.False(response.IsError == true);
                 Assert.True((bool)body["ok"]!);
                 Assert.True(text.Length < 65536);
@@ -507,28 +510,35 @@ public sealed class B3HostPortsTests
         Assert.Equal(version < 16, PlcSoftwareCapabilities.Unsupported(release, "ListPlcSystemGroups", unitName: "U") != null);
         Assert.Equal(version < 18, PlcSoftwareCapabilities.Unsupported(release, "ListPlcSystemGroups", unitName: "U", unitKind: "safety") != null);
         Assert.Equal(version < 17, PlcSoftwareCapabilities.Unsupported(release, "ManagePlcExternalSources", "generateBlocks", targetKind: "block") != null);
-        Assert.Equal(version < 20, PlcSoftwareCapabilities.Unsupported(release, "ManagePlcExternalSources", "createFromMasterCopy", copyMode: "Replace") != null);
-        Assert.Equal(version < 15, PlcSoftwareCapabilities.Unsupported(release, "ManagePlcExternalSources", "generateBlocks", generateOption: "KeepOnError") != null);
+        Assert
+            .Equal(version < 20, PlcSoftwareCapabilities.Unsupported(release, "ManagePlcExternalSources", "createFromMasterCopy", copyMode: "Replace") != null);
+        Assert
+            .Equal(version < 15, PlcSoftwareCapabilities
+                .Unsupported(release, "ManagePlcExternalSources", "generateBlocks", generateOption: "KeepOnError") != null);
         Assert.Null(PlcSoftwareCapabilities.Unsupported(release, "BuildAndImportPlcArtifact", family: "udt"));
         Assert.Null(PlcSoftwareCapabilities.Unsupported(release, "BuildAndImportPlcArtifact", family: "tagtable"));
         Assert.Null(PlcSoftwareCapabilities.Unsupported(release, "BuildAndImportPlcArtifact", family: "globaldb"));
     }
 
     [Theory]
-    [InlineData("14sp1", "ManagePlcUserGroup", "{\"softwarePath\":\"PLC\",\"family\":\"watchTables\",\"groupPath\":\"Group\",\"action\":\"rename\",\"newName\":\"Next\"}")]
-    [InlineData("16", "ManagePlcExternalSources", "{\"softwarePath\":\"PLC\",\"action\":\"generateBlocks\",\"name\":\"Source\",\"targetKind\":\"block\",\"targetGroupPath\":\"Group\"}")]
+    [InlineData("14sp1", "ManagePlcUserGroup",
+                "{\"softwarePath\":\"PLC\",\"family\":\"watchTables\",\"groupPath\":\"Group\",\"action\":\"rename\",\"newName\":\"Next\"}")]
+    [InlineData("16", "ManagePlcExternalSources",
+                "{\"softwarePath\":\"PLC\",\"action\":\"generateBlocks\",\"name\":\"Source\",\"targetKind\":\"block\",\"targetGroupPath\":\"Group\"}")]
     [InlineData("17", "GetPlcTagTableConstants", "{\"softwarePath\":\"PLC\",\"tablePath\":\"Tags\",\"unitName\":\"Safety\",\"unitKind\":\"safety\"}")]
-    [InlineData("18", "ManagePlcUserGroup", "{\"softwarePath\":\"PLC\",\"family\":\"technology\",\"groupPath\":\"Group\",\"action\":\"rename\",\"newName\":\"Next\"}")]
+    [InlineData("18", "ManagePlcUserGroup",
+                "{\"softwarePath\":\"PLC\",\"family\":\"technology\",\"groupPath\":\"Group\",\"action\":\"rename\",\"newName\":\"Next\"}")]
     [InlineData("20", "ManagePlcExternalSources", "{\"softwarePath\":\"PLC\",\"action\":\"renameGroup\",\"name\":\"Group\",\"newName\":\"Next\"}")]
     public async Task Missing_api_is_rejected_before_worker_state_or_native_lookup(string release, string name, string json)
     {
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
         var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == name);
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) });
         var result = await tool.InvokeAsync(request);
-        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)result.Structured()?["error"]?["code"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -545,17 +555,25 @@ public sealed class B3HostPortsTests
         try
         {
             foreach (string part in new[] { "plc/blocks", "plc/types", "hmi/tags", "hmi/screens" }) {
-                Directory.CreateDirectory(Path.Combine(root, part)); File.WriteAllText(Path.Combine(root, part, "fixture.xml"), part.StartsWith("plc", StringComparison.Ordinal) ? "<Document><Engineering version=\"V" + release + "\" /></Document>" : "<Document />"); }
+                Directory.CreateDirectory(Path.Combine(root, part)); File
+                    .WriteAllText(Path.Combine(root, part, "fixture.xml"), part.StartsWith("plc", StringComparison.Ordinal)
+                        ? "<Document><Engineering version=\"V" + release + "\" /></Document>" : "<Document />");
+                }
             var service = new Service((operation, args) => {
                 string action = (string?)args["request"]?["Action"] ?? (string?)args["request"]?["Kind"] ?? "";
                 if (operation.EndsWith("ExecutePlcOrganisation", StringComparison.Ordinal)) Assert.False((bool?)args["request"]?["Overwrite"]);
                 calls.Add(operation + ":" + action);
                 if (operation.EndsWith("SeedReferenceHmi")) return new JsonObject { ["Imported"] = new JsonArray("fixture"), ["Failed"] = new JsonArray() };
-                if (action == "importBlockDirectory") return new JsonObject { ["Batch"] = new JsonObject { ["Imported"] = new JsonArray("ActualBlockName"), ["Failed"] = new JsonArray() } };
+                if (action == "importBlockDirectory") return new JsonObject {
+                    ["Batch"] = new JsonObject { ["Imported"] = new JsonArray("ActualBlockName"), ["Failed"] = new JsonArray() } };
                 return new JsonObject { ["Found"] = true };
             }, () => true, () => "fixture.ap" + release);
             var result = service.SeedProjectFromReference("PLC", "HMI", root);
-            Assert.Equal(new[] { "plc-software.ExecutePlcOrganisation:importType", "plc-software.ExecutePlcOrganisation:importBlockDirectory", "plc-software.SeedReferenceHmi:tagTables", "plc-software.SeedReferenceHmi:screens" }, calls);
+            Assert
+                .Equal(new[] {
+                    "plc-software.ExecutePlcOrganisation:importType", "plc-software.ExecutePlcOrganisation:importBlockDirectory",
+                        "plc-software.SeedReferenceHmi:tagTables", "plc-software.SeedReferenceHmi:screens"
+                }, calls);
             Assert.Contains("plc:block:ActualBlockName", result.Imported!);
             Assert.Empty(result.Failed!);
         }
@@ -596,7 +614,8 @@ public sealed class B3HostPortsTests
         string root = Path.Combine(Path.GetTempPath(), "b3-overwrite-" + Guid.NewGuid().ToString("N"));
         try {
             Directory.CreateDirectory(root);
-            foreach (var name in new[] { "A", "B" }) File.WriteAllText(Path.Combine(root, name + ".xml"), "<Document><Engineering version=\"V" + release + "\" /></Document>");
+            foreach (var name in new[] { "A", "B" }) File
+                .WriteAllText(Path.Combine(root, name + ".xml"), "<Document><Engineering version=\"V" + release + "\" /></Document>");
             var overwrite = new List<bool?>();
             JsonNode Worker(string operation, JsonObject args)
             {
@@ -604,7 +623,12 @@ public sealed class B3HostPortsTests
                 overwrite.Add((bool?)args["request"]?["Overwrite"]);
                 return (string?)args["request"]?["FilePath"] is string file && file.EndsWith("A.xml", StringComparison.Ordinal)
                     ? new JsonObject { ["Found"] = true }
-                    : new JsonObject { ["MayHaveChanged"] = false, ["Failure"] = new JsonObject { ["Code"] = nameof(AdapterPreconditionException), ["Message"] = "The PLC tag table 'B' already exists and overwrite=false; nothing was imported." } };
+                    : new JsonObject {
+                        ["MayHaveChanged"] = false, ["Failure"] = new JsonObject {
+                            ["Code"] = nameof(AdapterPreconditionException), ["Message"] =
+                                "The PLC tag table 'B' already exists and overwrite=false; nothing was imported."
+                        }
+                    };
             }
             var service = new Service(Worker, () => true, () => "fixture.ap" + release);
             var result = service.ImportPlcTagTablesFromDirectory("PLC", "", root);

@@ -7,6 +7,7 @@ using TiaMcp.Adapters.Contracts.Paging;
 using TiaMcp.FoundationHost;
 using Pipeline = TiaMcp.FoundationHost.ToolHostPipeline;
 using Xunit;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class Round2BlockPageTests : IDisposable
@@ -53,8 +54,8 @@ public sealed class Round2BlockPageTests : IDisposable
     }
 
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject args) =>
-        new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new() { Name = name,
-            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) } };
+        new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name,
+            Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(args.ToJsonString()) });
 
     [Theory]
     [InlineData(false)] [InlineData(true)]
@@ -71,16 +72,16 @@ public sealed class Round2BlockPageTests : IDisposable
         Assert.False(result.IsError);
         Assert.Equal(4, worker.Limit);
         Assert.True(((TextContentBlock)result.Content.Single()).Text.Length < 20000);
-        Assert.Equal("cursor", (string?)result.StructuredContent!["meta"]!["paging"]!["mode"]);
-        string cursor = (string)result.StructuredContent["meta"]!["paging"]!["nextCursor"]!;
-        Assert.Null(result.StructuredContent["data"]!["continuation"]);
+        Assert.Equal("cursor", (string?)result.Structured()!["meta"]!["paging"]!["mode"]);
+        string cursor = (string)result.Structured()!["meta"]!["paging"]!["nextCursor"]!;
+        Assert.Null(result.Structured()!["data"]!["continuation"]);
         var next = await Call(new() { ["softwarePath"] = "PLC", ["cursor"] = cursor });
-        Assert.False(next.IsError, next.StructuredContent!.ToJsonString());
-        Assert.Equal("PLC/B004", (string?)next.StructuredContent!["data"]!["items"]![0]!["path"]);
+        Assert.False(next.IsError, next.Structured()!.ToJsonString());
+        Assert.Equal("PLC/B004", (string?)next.Structured()!["data"]!["items"]![0]!["path"]);
         var large = await Call(new() { ["softwarePath"] = "PLC", ["limit"] = 20 });
         Assert.False(large.IsError);
-        Assert.Equal("cursor", (string?)large.StructuredContent!["meta"]!["paging"]!["mode"]);
-        Assert.Equal(20, large.StructuredContent["data"]!["items"]!.AsArray().Count);
+        Assert.Equal("cursor", (string?)large.Structured()!["meta"]!["paging"]!["mode"]);
+        Assert.Equal(20, large.Structured()!["data"]!["items"]!.AsArray().Count);
     }
 
     [Theory]
@@ -97,9 +98,9 @@ public sealed class Round2BlockPageTests : IDisposable
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ListPlcBlocks"), worker), "21", () => new(false, 1));
         var result = await tool.InvokeAsync(Request("ListPlcBlocks", new() { ["softwarePath"] = "PLC", ["limit"] = 1 }));
         Assert.True(result.IsError);
-        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Contains("InvalidDataException", result.StructuredContent.ToJsonString());
-        Assert.DoesNotContain("NullReferenceException", result.StructuredContent.ToJsonString());
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Contains("InvalidDataException", result.Structured()!.ToJsonString());
+        Assert.DoesNotContain("NullReferenceException", result.Structured()!.ToJsonString());
     }
 
     [Fact]
@@ -161,10 +162,10 @@ public sealed class Round2BlockPageTests : IDisposable
             var result = await pipeline.AllTools.Single(t => t.ProtocolTool.Name == "DecodePlcSimaticMl").InvokeAsync(
                 Request("DecodePlcSimaticMl", new() { ["filePath"] = Path.Combine(root, "input.xml") }));
             Assert.True(result.IsError);
-            Assert.Equal("IO_FAILED", (string?)result.StructuredContent!["error"]!["code"]);
-            Assert.Equal("decoder-runtime", (string?)result.StructuredContent["error"]!["details"]!["operation"]);
-            Assert.Equal("runtime/decoder-python", (string?)result.StructuredContent["error"]!["details"]!["path"]);
-            Assert.DoesNotContain(root, result.StructuredContent.ToJsonString());
+            Assert.Equal("IO_FAILED", (string?)result.Structured()!["error"]!["code"]);
+            Assert.Equal("decoder-runtime", (string?)result.Structured()!["error"]!["details"]!["operation"]);
+            Assert.Equal("runtime/decoder-python", (string?)result.Structured()!["error"]!["details"]!["path"]);
+            Assert.DoesNotContain(root, result.Structured()!.ToJsonString());
             Assert.DoesNotContain(root, ((TextContentBlock)result.Content.Single()).Text);
             Assert.Equal(0, worker.Limit);
         }

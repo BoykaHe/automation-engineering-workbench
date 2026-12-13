@@ -14,6 +14,7 @@ using TiaMcp.Core.Protocol.Settings;
 using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class ApprovalOperationTests
 {
@@ -94,7 +95,7 @@ public sealed class ApprovalOperationTests
         });
         Assert.Equal(field, refusal.ParamName);
         var failure = McpServer.TargetFailure(name, refusal, false, args.ToJsonString());
-        var body = TiaMcp.ToolPipeline.ModelContextProtocol.CredentialScope.Finish(failure, previewed, fields.Keys).StructuredContent;
+        var body = TiaMcp.ToolPipeline.ModelContextProtocol.CredentialScope.Finish(failure, previewed, fields.Keys).Structured();
         AssertPreviewWarning(body);
         Assert.Equal("PRECONDITION_FAILED", (string?)body!["error"]?["code"]);
         Assert.Equal("workbench-credential-required", (string?)body["error"]?["details"]?["condition"]);
@@ -112,9 +113,9 @@ public sealed class ApprovalOperationTests
             return Task.FromResult(new ApprovalOutcome(card, false, "denied"));
         });
         var result = await fixture.Call("ManageTeamcenterConnection", new { action = "disconnect", password = "workbench:operator", dryRun });
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/password", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Equal("password applies to connect / connectSso only.", (string?)result.StructuredContent?["error"]?["message"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/password", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Equal("password applies to connect / connectSso only.", (string?)result.Structured()?["error"]?["message"]);
         Assert.Equal(0, cards);
     }
 
@@ -135,7 +136,7 @@ public sealed class ApprovalOperationTests
         var service = new TiaMcp.ToolPipeline.Siemens.Services.TeamcenterPortService((_, _) => throw new Xunit.Sdk.XunitException("Dispatched."),
             () => "fixture");
         var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.TeamcenterTools(service);
-        var reply = tool.ManageTeamcenterConnection("disconnect", password: "fixture").StructuredContent!;
+        var reply = tool.ManageTeamcenterConnection("disconnect", password: "fixture").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)reply["error"]?["code"]);
         Assert.Equal("/password", (string?)reply["error"]?["details"]?["parameter"]);
         Assert.Equal("Input does not satisfy the declared contract.", (string?)reply["error"]?["message"]);
@@ -154,7 +155,7 @@ public sealed class ApprovalOperationTests
         }, () => true, () => "fixture");
         var response = service.ManageDeviceUsers("[\"PLC\"]", "[\"CPU\"]", "webserver", "setPassword", "Operator", password: "");
         var reply = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareToolContract.MapResult("ManageDeviceUsers", response,
-            readOnly: true, current: true).StructuredContent!;
+            readOnly: true, current: true).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)reply["error"]?["code"]);
         Assert.Equal("/password", (string?)reply["error"]?["details"]?["parameter"]);
         Assert.Equal("password must be 1-128 characters (never echoed).", (string?)reply["error"]?["message"]);
@@ -210,7 +211,7 @@ public sealed class ApprovalOperationTests
             foreach (string entry in new[] { "GetPlcWebVars", "CallTool" })
             {
                 var call = entry == "CallTool" ? new { name = "GetPlcWebVars", arguments = input } : (object)input;
-                var reply = (await fixture.Call(entry, call)).StructuredContent;
+                var reply = (await fixture.Call(entry, call)).Structured();
                 Assert.Equal("CONFIRMATION_REQUIRED", (string?)reply?["error"]?["code"]);
                 Assert.Equal("denied", (string?)reply?["error"]?["details"]?["reason"]);
             }
@@ -252,7 +253,7 @@ public sealed class ApprovalOperationTests
                     var call = Task.Run(() => fixture.Call(forwarded ? "CallTool" : read.Tool,
                         forwarded ? new { name = read.Tool, arguments = read.Args } : read.Args));
                     var first = await Task.WhenAny(call, waiting.Task).WaitAsync(TestDeadlines.Hang);
-                    Assert.True(first == waiting.Task, first == call ? (await call).StructuredContent?.ToJsonString() : null);
+                    Assert.True(first == waiting.Task, first == call ? (await call).Structured()?.ToJsonString() : null);
                     var pending = await waiting.Task;
                     Assert.Equal(read.Tool, pending.Tool);
                     Assert.Equal(new[] { "admin" }, pending.CredentialReferences);
@@ -260,7 +261,7 @@ public sealed class ApprovalOperationTests
                     Assert.Equal(0, fixture.Worker.Calls);
                     Assert.Equal(0, channels.Calls);
                     decision.SetResult(new ApprovalOutcome(pending, false, null, credentials: new() { ["other"] = "fixture-value" }));
-                    AssertCredentialRefusal((await call).StructuredContent);
+                    AssertCredentialRefusal((await call).Structured());
                     Assert.Equal(0, fixture.Worker.Calls);
                     Assert.Equal(0, channels.Calls);
                 }
@@ -322,9 +323,9 @@ public sealed class ApprovalOperationTests
         Assert.True(worker.PreviewEmpty);
         Assert.Equal(0, waits);
         Assert.False(worker.Received);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/softwarePath", (string?)result.StructuredContent?["error"]?["details"]?["parameter"]);
-        Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "APPROVAL_PRECHECK_REFUSED");
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("/softwarePath", (string?)result.Structured()?["error"]?["details"]?["parameter"]);
+        Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "APPROVAL_PRECHECK_REFUSED");
     }
 
     [Fact]
@@ -352,7 +353,7 @@ public sealed class ApprovalOperationTests
             var args = new { host = web.Host, username = "fixture", password = "workbench:web", dryRun = false, confirmWrite = true,
                 writes = new[] { new { name = "Tag", value = 1 } } };
             var result = await fixture.Call("WritePlcWebVars", args);
-            Assert.True((bool?)result.StructuredContent?["ok"], CredentialStatus(result));
+            Assert.True((bool?)result.Structured()?["ok"], CredentialStatus(result));
             Assert.Equal(1, grants);
             Assert.True(passwords.SequenceEqual(new[] { "", secret }));
             Assert.Equal(new[] { "Api.Login", "Api.Login", "PlcProgram.Read", "PlcProgram.Write", "PlcProgram.Read" }, web.Methods.ToArray());
@@ -382,10 +383,10 @@ public sealed class ApprovalOperationTests
         {
             var args = new { host = web.Host, username = "fixture", password = "workbench:web", vars = new[] { "Tag" } };
             var result = await fixture.Call("GetPlcWebVars", args);
-            Assert.True((bool?)result.StructuredContent?["ok"], CredentialStatus(result));
+            Assert.True((bool?)result.Structured()?["ok"], CredentialStatus(result));
             Assert.Equal(1, grants);
             Assert.Equal(new[] { "Api.Login", "PlcProgram.Read" }, web.Methods.ToArray());
-            Assert.True((string?)result.StructuredContent?["data"]?["items"]?[0]?["value"] == "••••");
+            Assert.True((string?)result.Structured()?["data"]?["items"]?[0]?["value"] == "••••");
             Assert.False(JsonSerializer.Serialize(result).Contains(secret, StringComparison.Ordinal));
         }
         finally { McpServer.ApprovalWaitOverrideForTests = previous; }
@@ -410,9 +411,9 @@ public sealed class ApprovalOperationTests
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21", replacementTool: boundary);
         var result = await fixture.Call(name, new { kind = "server", action = "checkConsistency", dryRun = false,
             serverUserName = "operator", serverPassword = "workbench:umc" });
-        Assert.True((bool?)result.StructuredContent?["ok"], CredentialStatus(result));
+        Assert.True((bool?)result.Structured()?["ok"], CredentialStatus(result));
         Assert.True(dispatch.Matched);
-        Assert.True((string?)result.StructuredContent?["data"]?["echo"] == "••••");
+        Assert.True((string?)result.Structured()?["data"]?["echo"] == "••••");
         Assert.False(JsonSerializer.Serialize(result).Contains(value, StringComparison.Ordinal));
         Assert.Equal(1, grants);
         Assert.Equal(1, dispatch.Calls);
@@ -451,8 +452,8 @@ public sealed class ApprovalOperationTests
             Assert.True(grants == 1, $"{CredentialStatus(result)}, preview {worker.PreviewEmpty}, issued {worker.Received}");
             Assert.True(worker.PreviewEmpty);
             Assert.True(worker.Received);
-            Assert.True((bool?)result.StructuredContent?["ok"], CredentialStatus(result));
-            Assert.True((string?)result.StructuredContent?["data"]?["messages"]?[0] == "detail ••••");
+            Assert.True((bool?)result.Structured()?["ok"], CredentialStatus(result));
+            Assert.True((string?)result.Structured()?["data"]?["messages"]?[0] == "detail ••••");
             Assert.False(JsonSerializer.Serialize(result).Contains(value, StringComparison.Ordinal));
             Assert.Contains(rows, row => (int?)JsonNode.Parse(row)?["callProjection"] == 1);
             Assert.False(string.Join("\n", rows).Contains(value, StringComparison.Ordinal));
@@ -465,8 +466,8 @@ public sealed class ApprovalOperationTests
     }
 
     private static string CredentialStatus(CallToolResult result) =>
-        $"code {result.StructuredContent?["error"]?["code"]}, condition {result.StructuredContent?["error"]?["details"]?["condition"]}, "
-        + $"outcome {result.StructuredContent?["meta"]?["outcome"]}, execution {result.StructuredContent?["meta"]?["execution"]}";
+        $"code {result.Structured()?["error"]?["code"]}, condition {result.Structured()?["error"]?["details"]?["condition"]}, "
+        + $"outcome {result.Structured()?["meta"]?["outcome"]}, execution {result.Structured()?["meta"]?["execution"]}";
 
     private sealed class CompileWorker(string expected, bool refusePreview, string parameter = "password") : IFoundationWorker
     {
@@ -492,6 +493,7 @@ public sealed class ApprovalOperationTests
     {
         internal int Calls;
         internal bool Matched;
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => declaration;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {
@@ -531,14 +533,14 @@ public sealed class ApprovalOperationTests
             _ => await fixture.Call("GetPlcBlockFingerprints", args)
         };
         if (context is "precheck" or "protection")
-            Assert.Equal("denied", (string?)result.StructuredContent?["error"]?["details"]?["reason"]);
-        else AssertPreviewWarning(result.StructuredContent);
+            Assert.Equal("denied", (string?)result.Structured()?["error"]?["details"]?["reason"]);
+        else AssertPreviewWarning(result.Structured());
         Assert.Equal(context is "precheck" or "protection" ? 1 : 0, waits);
         Assert.Equal(context == "PreviewToolCall" ? 0 : 1, worker.StateReads);
         if (context == "PreviewToolCall")
         {
             Assert.Empty(worker.Values);
-            Assert.Equal(1, result.StructuredContent!.ToJsonString().Split("Workbench credential not resolved in preview").Length - 1);
+            Assert.Equal(1, result.Structured()!.ToJsonString().Split("Workbench credential not resolved in preview").Length - 1);
         }
         else
         {
@@ -548,7 +550,7 @@ public sealed class ApprovalOperationTests
                 Assert.Empty(worker.Values);
                 var read = await fixture.Call("ManagePlcProtection", new { action = "read", devicePath = new[] { "PLC" },
                     newPassword = "workbench:new", dryRun = true });
-                AssertPreviewWarning(read.StructuredContent);
+                AssertPreviewWarning(read.Structured());
                 Assert.Equal(2, worker.StateReads);
                 Assert.Equal(1, waits);
             }
@@ -586,11 +588,11 @@ public sealed class ApprovalOperationTests
         string address = web.Host;
         const string password = "workbench:admin";
         var writes = new[] { new WriteValue("Tag", new NativeValue(JsonSerializer.SerializeToElement(1))) };
-        AssertCredentialRefusal(tools.ReadPlcWebVarsV4(address, "fixture", password, ["Tag"]).StructuredContent);
-        AssertCredentialRefusal(tools.ReadPlcWebDiagnosticsV4(address, "fixture", password).StructuredContent);
+        AssertCredentialRefusal(tools.ReadPlcWebVarsV4(address, "fixture", password, ["Tag"]).Structured());
+        AssertCredentialRefusal(tools.ReadPlcWebDiagnosticsV4(address, "fixture", password).Structured());
         void CheckWrite(JsonNode? body) { if (dryRun) AssertPreviewWarning(body); else AssertCredentialRefusal(body); }
-        CheckWrite(tools.WritePlcWebVarsV4(address, "fixture", password, writes, confirmWrite: true, dryRun: dryRun).StructuredContent);
-        CheckWrite(tools.SetPlcWebOperatingModeV4(address, "fixture", password, "run", confirmModeChange: true, dryRun: dryRun).StructuredContent);
+        CheckWrite(tools.WritePlcWebVarsV4(address, "fixture", password, writes, confirmWrite: true, dryRun: dryRun).Structured());
+        CheckWrite(tools.SetPlcWebOperatingModeV4(address, "fixture", password, "run", confirmModeChange: true, dryRun: dryRun).Structured());
         Assert.Equal(dryRun ? 2 : 0, web.Methods.Count);
         Assert.Equal(dryRun ? new[] { "", "" } : Array.Empty<string>(), passwords.ToArray());
     }

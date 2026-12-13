@@ -3,6 +3,7 @@ using TiaMcp.Adapters.Contracts;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Suite = TiaMcp.Shared.TestSuitePortService;
+using TiaMcp.McpSdk;
 
 public sealed class TestSuiteOutcomeTests
 {
@@ -16,14 +17,14 @@ public sealed class TestSuiteOutcomeTests
         using var release = Host.HardwareContract.UseRelease("21");
         var reply = Reply(state);
         var mapped = Host.OptionalPackageContract.Map("RunTestSuiteCase", new Host.ResponseMessage {
-            Message = "Native TestResults", Meta = reply["Meta"]!.DeepClone().AsObject() }, true).StructuredContent!;
+            Message = "Native TestResults", Meta = reply["Meta"]!.DeepClone().AsObject() }, true).Structured()!;
         var tool = new Host.TestSuiteTools(new Suite((operation, args) => {
             Assert.Equal("optional-products.ExecuteOptionalProduct", operation);
             Assert.Equal("RunTestSuiteCase", (string?)args["request"]?["Operation"]);
             Assert.True((bool?)args["confirm"]); Assert.False((bool?)args["dryRun"]);
             return reply.DeepClone();
         }, () => @"D:\fixture\project.ap21"));
-        var result = tool.RunTestSuiteCase("application", "TC_A", confirmExternalExecution: true, dryRun: false).StructuredContent!;
+        var result = tool.RunTestSuiteCase("application", "TC_A", confirmExternalExecution: true, dryRun: false).Structured()!;
         foreach (var body in new[] { mapped, result })
         {
             Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
@@ -47,7 +48,7 @@ public sealed class TestSuiteOutcomeTests
         else if (reason == "lost-portal") meta["status"] = "HmiConnectionUnavailable";
         else meta[reason] = true;
         var tool = new Host.TestSuiteTools(new Suite((_, _) => reply, () => @"D:\fixture\project.ap21"));
-        var body = tool.RunTestSuiteCase("application", "TC_A", confirmExternalExecution: true, dryRun: false).StructuredContent!;
+        var body = tool.RunTestSuiteCase("application", "TC_A", confirmExternalExecution: true, dryRun: false).Structured()!;
         Assert.Equal("unknown", (string?)body["meta"]?["outcome"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal("unknown", (string?)body["meta"]?["execution"]);

@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class NativeDiagnosticProbeToolTests : IDisposable
 {
@@ -36,7 +37,7 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
             {
                 var result = await new Host.NativeDiagnosticProbeTool(worker, "16").InvokeAsync(Request(arguments));
                 Assert.True(result.IsError);
-                Assert.Equal("disabled", (string?)result.StructuredContent?["status"]);
+                Assert.Equal("disabled", (string?)result.Structured()?["status"]);
             }
             Assert.Equal(0, approvals);
             Assert.Equal(0, worker.Calls);
@@ -53,13 +54,11 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
         using var worker = new Worker(status);
         var tool = new Host.NativeDiagnosticProbeTool(worker);
         using var session = new Host.HostSession("17", "", false, [], [], () => new JsonObject(), () => { });
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = "ProbeNativeCrash",
-                Arguments = new Dictionary<string, JsonElement> { ["probe"] = JsonSerializer.SerializeToElement(probe) } }
-        };
+        var request = new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "ProbeNativeCrash",
+                Arguments = new Dictionary<string, JsonElement> { ["probe"] = JsonSerializer.SerializeToElement(probe) } });
         var result = await tool.Handler(session)(request, CancellationToken.None);
         Assert.Equal(calls, worker.Calls);
-        Assert.Equal(status, (string?)result.StructuredContent?["status"]);
+        Assert.Equal(status, (string?)result.Structured()?["status"]);
         Assert.Equal(status != "ok", result.IsError);
         Assert.DoesNotContain("private", Assert.Single(result.Content.OfType<TextContentBlock>()).Text);
         Assert.Empty(session.Tools);
@@ -74,18 +73,18 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
         var fields = new Dictionary<string, string> { ["probe"] = "alarm-projecttexts-scan", ["sourceCulture"] = "en-US", ["targetCulture"] = "de-DE",
             ["plcPath"] = "Devices/MCP_RC_PLC", ["ownerColumn"] = "Owner", ["categoryColumn"] = "Kind", ["textListCategory"] = "List",
             ["alarmCategory"] = "Alarm" };
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = "ProbeNativeCrash", Arguments = fields.ToDictionary(p => p.Key, p => JsonSerializer.SerializeToElement(p.Value)) }
-        };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "ProbeNativeCrash", Arguments = fields.ToDictionary(p => p.Key, p => JsonSerializer.SerializeToElement(p.Value)) });
         var result = await new Host.NativeDiagnosticProbeTool(worker).Handler(session)(request, CancellationToken.None);
         Assert.Equal("diagnostics.ReadProbeProjectTexts", worker.Operation);
         Assert.Equal(fields.Count - 1, worker.Input!.Count);
         foreach (var field in fields.Where(p => p.Key != "probe")) Assert.Equal(field.Value, (string?)worker.Input[field.Key]);
         Assert.False(result.IsError);
-        Assert.Equal(3, (int?)result.StructuredContent?["textListRows"]);
-        Assert.Equal(0, (int?)result.StructuredContent?["alarmTextRows"]);
-        Assert.Equal("Kind", (string?)result.StructuredContent?["worksheetHeaders"]?["Texts"]?[1]);
-        Assert.Equal(2, (int?)result.StructuredContent?["worksheetColumnCounts"]?["Texts"]);
+        Assert.Equal(3, (int?)result.Structured()?["textListRows"]);
+        Assert.Equal(0, (int?)result.Structured()?["alarmTextRows"]);
+        Assert.Equal("Kind", (string?)result.Structured()?["worksheetHeaders"]?["Texts"]?[1]);
+        Assert.Equal(2, (int?)result.Structured()?["worksheetColumnCounts"]?["Texts"]);
         Assert.DoesNotContain("private", Assert.Single(result.Content.OfType<TextContentBlock>()).Text);
     }
 
@@ -93,15 +92,15 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
     public async Task A_layout_request_can_discover_headers_before_supplying_column_or_category_names()
     {
         using var worker = new Worker("layout-only");
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = "ProbeNativeCrash", Arguments = new Dictionary<string, string> {
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = "ProbeNativeCrash", Arguments = new Dictionary<string, string> {
                 ["probe"] = "alarm-projecttexts-scan", ["sourceCulture"] = "en-US", ["targetCulture"] = "de-DE", ["plcPath"] = "MCP_RC_PLC"
-            }.ToDictionary(p => p.Key, p => JsonSerializer.SerializeToElement(p.Value)) }
-        };
+            }.ToDictionary(p => p.Key, p => JsonSerializer.SerializeToElement(p.Value)) });
         var result = await new Host.NativeDiagnosticProbeTool(worker).InvokeAsync(request);
         Assert.False(result.IsError);
-        Assert.Equal("layout-only", (string?)result.StructuredContent?["status"]);
-        Assert.Equal("Owner", (string?)result.StructuredContent?["worksheetHeaders"]?["Texts"]?[0]);
+        Assert.Equal("layout-only", (string?)result.Structured()?["status"]);
+        Assert.Equal("Owner", (string?)result.Structured()?["worksheetHeaders"]?["Texts"]?[0]);
         Assert.DoesNotContain("private", Assert.Single(result.Content.OfType<TextContentBlock>()).Text);
         Assert.False(worker.Input!.ContainsKey("ownerColumn"));
     }
@@ -142,10 +141,8 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
     }
 
     private static RequestContext<CallToolRequestParams> Request(object arguments)
-        => new(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = "ProbeNativeCrash",
-                Arguments = JsonSerializer.SerializeToElement(arguments).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()) }
-        };
+        => new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = "ProbeNativeCrash",
+                Arguments = JsonSerializer.SerializeToElement(arguments).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()) });
 
     [Theory]
     [InlineData("sivarc-count", false)]
@@ -161,11 +158,11 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
         Assert.Equal("diagnostics.ReadProbeSivarc", worker.Operation);
         Assert.Equal(arguments.Count, worker.Input!.Count);
         foreach (var pair in arguments) Assert.Equal(pair.Value, (string?)worker.Input[pair.Key]);
-        Assert.Equal(2, (int?)result.StructuredContent?["tagDefinitionCount"]);
+        Assert.Equal(2, (int?)result.Structured()?["tagDefinitionCount"]);
         Assert.DoesNotContain("private", Assert.Single(result.Content.OfType<TextContentBlock>()).Text);
         var missing = await new Host.NativeDiagnosticProbeTool(worker, "20").InvokeAsync(Request(new { probe = "sivarc-find", softwarePath = "P",
             blockPath = "B" }));
-        Assert.Equal("unsupported", (string?)missing.StructuredContent?["status"]);
+        Assert.Equal("unsupported", (string?)missing.Structured()?["status"]);
         Assert.Equal(1, worker.Calls);
     }
 
@@ -178,7 +175,7 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
         var result = await new Host.NativeDiagnosticProbeTool(worker, "16").InvokeAsync(Request(new { probe = "mastercopy-noexclusive",
             sourceKind = "block", softwarePath = "MCP_RC_PLC", sourcePath, dryRun }));
         Assert.True(result.IsError);
-        Assert.Equal("invalid-argument", (string?)result.StructuredContent?["status"]);
+        Assert.Equal("invalid-argument", (string?)result.Structured()?["status"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -193,7 +190,7 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
         Assert.True((bool?)worker.Input!["dryRun"]);
         Assert.False(worker.Input.ContainsKey("confirm"));
         Assert.False(worker.Input.ContainsKey("probe"));
-        Assert.Null(result.StructuredContent?["approval"]);
+        Assert.Null(result.Structured()?["approval"]);
     }
 
     [Theory]
@@ -211,12 +208,12 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
             var result = await new Host.NativeDiagnosticProbeTool(worker, "16").InvokeAsync(Request(new { probe = "mastercopy-noexclusive",
                 sourceKind = "tagTable", softwarePath = "MCP_RC_PLC", sourcePath = "MCP_RC_Tags", dryRun = false,
                 expectedProjectFile = @"C:\Projects\MCP_RC_Probe\MCP_RC_Probe.ap16" }));
-            Assert.Equal(status, (string?)result.StructuredContent?["status"]);
+            Assert.Equal(status, (string?)result.Structured()?["status"]);
             Assert.Equal(calls, worker.Calls);
             Assert.Equal("ProbeNativeCrash", card!.Tool);
             Assert.Equal("16", card.ReleaseKey);
             if (calls == 0) return;
-            Assert.Equal("granted", (string?)result.StructuredContent?["approval"]);
+            Assert.Equal("granted", (string?)result.Structured()?["approval"]);
             Assert.False((bool?)worker.Input!["dryRun"]);
             Assert.True((bool?)worker.Input["confirm"]);
             Assert.Equal(@"C:\Projects\MCP_RC_Probe\MCP_RC_Probe.ap16", (string?)worker.Input["expectedProjectFile"]);
@@ -233,14 +230,14 @@ public sealed class NativeDiagnosticProbeToolTests : IDisposable
         string? root = TiaMcp.Core.Protocol.Locations.DataLocations.Current.OutputRoot;
         if (root == null)
         {
-            Assert.Equal("no-output-root", (string?)result.StructuredContent?["status"]);
+            Assert.Equal("no-output-root", (string?)result.Structured()?["status"]);
             return;
         }
         Assert.Equal("diagnostics.ExportProbeAlarmTextLists", worker.Operation);
         string path = (string)worker.Input!["exportPath"]!;
         Assert.StartsWith(Path.Combine(root, "crash-probes"), path, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith(".xlsx", path, StringComparison.Ordinal);
-        Assert.Equal(9, (int?)result.StructuredContent?["fileBytes"]);
+        Assert.Equal(9, (int?)result.Structured()?["fileBytes"]);
         Assert.DoesNotContain("crash-probes", Assert.Single(result.Content.OfType<TextContentBlock>()).Text);
     }
 }

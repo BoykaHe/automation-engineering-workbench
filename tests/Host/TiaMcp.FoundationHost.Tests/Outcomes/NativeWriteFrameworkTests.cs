@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using TiaMcp.Tests.Shared;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class NativeWriteFrameworkTests
 {
@@ -189,8 +190,8 @@ public sealed class NativeWriteFrameworkTests
         foreach (var mapped in new[] { Host.EngineeringToolContract.Map(tool, response, writes: true),
             Host.OfflineContracts.Map(tool, response, writes: true, current: true) })
         {
-            Assert.Equal("unknown", (string?)mapped.StructuredContent?["meta"]?["outcome"]);
-            Assert.Equal("OUTCOME_UNKNOWN", (string?)mapped.StructuredContent?["error"]?["code"]);
+            Assert.Equal("unknown", (string?)mapped.Structured()?["meta"]?["outcome"]);
+            Assert.Equal("OUTCOME_UNKNOWN", (string?)mapped.Structured()?["error"]?["code"]);
         }
         Assert.False(meta.ContainsKey("action"));
     }
@@ -246,7 +247,7 @@ public sealed class NativeWriteFrameworkTests
                 Assert.Contains("150", warning);
                 Assert.Contains("assigned 1", warning);
                 var response = new Host.ResponseMessage { Message = (string)probe["reply"]!["Message"]!, Meta = meta.DeepClone().AsObject() };
-                var result = Host.OfflineContracts.Map("ManagePlcBlockDocuments", response, true, true).StructuredContent!;
+                var result = Host.OfflineContracts.Map("ManagePlcBlockDocuments", response, true, true).Structured()!;
                 Assert.True((bool?)result["ok"]);
                 Assert.Equal(1, (int?)result["data"]?["importedBlock"]?["number"]);
                 Assert.Contains(result["meta"]!["warnings"]!.AsArray(), item => (string?)item?["message"] == warning);
@@ -403,7 +404,7 @@ public sealed class NativeWriteFrameworkTests
             "ImportAlarmTextLists" => service.ImportAlarmTextLists("PLC", file),
             _ => service.ImportOpcUaInterface("PLC", file)
         });
-        return (string?)result.StructuredContent?["meta"]?["outcome"];
+        return (string?)result.Structured()?["meta"]?["outcome"];
     }
 
     private static JsonNode Run(string scenario, string file)

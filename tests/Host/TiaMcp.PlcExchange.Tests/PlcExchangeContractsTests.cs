@@ -15,6 +15,8 @@ using TiaMcp.Logic.V4.Inputs;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace PlcExchangeTests
 {
@@ -181,7 +183,7 @@ namespace PlcExchangeTests
         {
             Assert.Single(result.Content);
             var body = JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)!.AsObject();
-            Assert.True(JsonNode.DeepEquals(body, result.StructuredContent));
+            Assert.True(JsonNode.DeepEquals(body, result.Structured()));
             Assert.Equal(!(bool)body["ok"]!, result.IsError);
             return body;
         }

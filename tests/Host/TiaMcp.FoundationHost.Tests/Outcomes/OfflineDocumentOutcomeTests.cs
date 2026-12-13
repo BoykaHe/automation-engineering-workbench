@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Xunit;
 using Editing = TiaMcp.Logic.ModelContextProtocol.PlcDocumentEditing;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class OfflineDocumentOutcomeTests
@@ -28,7 +29,7 @@ public sealed class OfflineDocumentOutcomeTests
         var edit = new TiaMcp.Logic.V4.Domain.MemberStartValueEdit(System.Text.Json.JsonSerializer.SerializeToElement(new {
             action = "setMemberStartValue", section = "None", memberPath = "Motor/Speed", expectedValue = "1.5", value = "3.5" }));
         var tool = new Host.PlcOfflineTools();
-        var body = tool.PatchPlcBlockDocumentV4(input, new[] { edit }, (string)Editing.Inspect(Document)["documentFingerprint"]!, output).StructuredContent!;
+        var body = tool.PatchPlcBlockDocumentV4(input, new[] { edit }, (string)Editing.Inspect(Document)["documentFingerprint"]!, output).Structured()!;
         Assert.True((bool?)body["data"]?["applyBlocked"]);
         Assert.Contains("exportFile already exists", (string?)body["data"]?["applyBlockedReason"]);
         Assert.Equal("edited outside TIA", File.ReadAllText(output));
@@ -52,7 +53,7 @@ public sealed class OfflineDocumentOutcomeTests
         string leftFilePath = Path.Combine(fixture.Root, "left.xml"), rightFilePath = Path.Combine(fixture.Root, "right.xml");
         File.WriteAllText(leftFilePath, InheritedInterface);
         File.WriteAllText(rightFilePath, InheritedInterface);
-        async Task<JsonNode> Compare() => (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).StructuredContent!;
+        async Task<JsonNode> Compare() => (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).Structured()!;
         var equal = await Compare();
         Assert.True((bool?)equal["data"]?["identicalAfterNormalization"], equal.ToJsonString());
         File.WriteAllText(rightFilePath, InheritedInterface.Replace("Datatype=\"Int\"", "Datatype=\"DInt\""));
@@ -80,13 +81,13 @@ public sealed class OfflineDocumentOutcomeTests
         string leftFilePath = Path.Combine(fixture.Root, "left.xml"), rightFilePath = Path.Combine(fixture.Root, "right.xml");
         File.WriteAllText(leftFilePath, xml);
         File.WriteAllText(rightFilePath, xml.Replace("Datatype=\"Int\"", "Datatype=\"DInt\""));
-        var body = (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).StructuredContent!;
+        var body = (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         var changed = Assert.Single(body["data"]!["structural"]!["interface"]!["typeChanged"]!.AsArray());
         Assert.Equal("Static", (string?)changed!["section"]);
         Assert.Equal(topLevel ? "Base.Speed" : "Pump.Base.Speed", (string?)changed["path"]);
         File.WriteAllText(rightFilePath, xml.Replace("Datatype=\"Real\"", "Datatype=\"LReal\""));
-        var declaredDiff = (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).StructuredContent!;
+        var declaredDiff = (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).Structured()!;
         var literal = Assert.Single(declaredDiff["data"]!["structural"]!["interface"]!["typeChanged"]!.AsArray());
         Assert.Equal(topLevel ? "\"Base\".Speed" : "Pump.\"Base\".Speed", (string?)literal!["path"]);
     }
@@ -99,13 +100,13 @@ public sealed class OfflineDocumentOutcomeTests
         string directory = Directory.CreateDirectory(Path.Combine(fixture.Root, "exports")).FullName;
         string path = Path.Combine(directory, "DriveDB.xml"), outputPath = Path.Combine(fixture.Root, "handbook.md");
         File.WriteAllText(path, InheritedInterface);
-        var metrics = (await fixture.Call("ExtractPlcBlockMetrics", new { path })).StructuredContent!;
+        var metrics = (await fixture.Call("ExtractPlcBlockMetrics", new { path })).Structured()!;
         Assert.True((bool?)metrics["ok"], metrics.ToJsonString());
         var counts = Assert.Single(metrics["data"]!["rows"]!.AsArray())!["interfaceMembers"]!;
         Assert.Equal(3, (int?)counts["Static"]);
         Assert.Equal(3, (int?)counts["total"]);
         Assert.Null(counts["None"]);
-        var handbook = (await fixture.Call("GeneratePlcDocumentation", new { directory, outputPath })).StructuredContent!;
+        var handbook = (await fixture.Call("GeneratePlcDocumentation", new { directory, outputPath })).Structured()!;
         Assert.True((bool?)handbook["ok"], handbook.ToJsonString());
         var markdown = File.ReadAllText(outputPath);
         Assert.Contains("| Static | `Pump.Base.Speed` | Int |", markdown);
@@ -121,13 +122,13 @@ public sealed class OfflineDocumentOutcomeTests
         using var session = fixture.EnterSession();
         string filePath = Path.Combine(fixture.Root, "source.xml"), outputPath = Path.Combine(fixture.Root, "patched.xml");
         File.WriteAllText(filePath, Document);
-        var inspection = (await fixture.Call("GetPlcBlockEditCapabilities", new { filePath })).StructuredContent!;
+        var inspection = (await fixture.Call("GetPlcBlockEditCapabilities", new { filePath })).Structured()!;
         var data = inspection["data"]!["evidence"]!["data"]!;
         var member = data["members"]!.AsArray().Single(m => (string?)m!["memberPath"] == "Grp/Inner/Speed")!;
         var change = new { action = "setMemberStartValue", section = (string)member["section"]!, memberPath = (string)member["memberPath"]!,
             expectedValue = expected, value = "3.5" };
         var result = (await fixture.Call("PatchPlcBlockDocument", new { filePath, expectedDocumentHash = (string)data["documentFingerprint"]!,
-            exportFile = outputPath, dryRun = false, changes = new[] { change } })).StructuredContent!;
+            exportFile = outputPath, dryRun = false, changes = new[] { change } })).Structured()!;
         Assert.Equal(succeeds, (bool?)result["ok"]);
         Assert.Empty(TiaMcp.FoundationHost.UnsettledCalls.For(fixture.Worker).Snapshot());
         Assert.Equal(succeeds, File.Exists(outputPath));
@@ -155,7 +156,7 @@ public sealed class OfflineDocumentOutcomeTests
             </Section></Sections></Interface></AttributeList></SW.Blocks.GlobalDB></Document>
             """);
         var original = File.ReadAllBytes(filePath);
-        var inspection = (await fixture.Call("GetPlcBlockEditCapabilities", new { filePath })).StructuredContent!;
+        var inspection = (await fixture.Call("GetPlcBlockEditCapabilities", new { filePath })).Structured()!;
         var data = inspection["data"]!["evidence"]!["data"]!;
         var members = data["members"]!.AsArray();
         Assert.Equal(6, members.Count);
@@ -166,7 +167,7 @@ public sealed class OfflineDocumentOutcomeTests
         foreach (var dryRun in new[] { true, false })
         {
             var result = (await fixture.Call("PatchPlcBlockDocument", new { filePath, exportFile, dryRun, changes,
-                expectedDocumentHash = (string)data["documentFingerprint"]! })).StructuredContent!;
+                expectedDocumentHash = (string)data["documentFingerprint"]! })).Structured()!;
             Assert.True((bool?)result["ok"], result.ToJsonString());
             Assert.Equal(!dryRun, File.Exists(exportFile));
             Assert.Equal(original, File.ReadAllBytes(filePath));
@@ -182,7 +183,7 @@ public sealed class OfflineDocumentOutcomeTests
         using var session = fixture.EnterSession();
         var args = new { filePath = Path.Combine(fixture.Root, "Motor.xml"), expectedDocumentHash = new string('a', 64),
             changes = emptyArray ? (object)Array.Empty<object>() : "invalid" };
-        var body = (await fixture.Call("PatchPlcBlockDocument", args)).StructuredContent!;
+        var body = (await fixture.Call("PatchPlcBlockDocument", args)).Structured()!;
         AssertRefused(body);
         Assert.Equal("/changes", (string?)body["error"]!["details"]!["parameter"]);
         Assert.Equal("array", (string?)body["error"]!["details"]!["expected"]);
@@ -237,7 +238,7 @@ public sealed class OfflineDocumentOutcomeTests
         {
             File.WriteAllText(file, Document);
             JsonNode Compare() => new Host.OfflineAnalysisTools().ComparePlcBlockDocumentsV4(fileOnLeft ? file : "", fileOnLeft ? "" : file,
-                software, fileOnLeft ? "" : block, fileOnLeft ? block : "").StructuredContent!;
+                software, fileOnLeft ? "" : block, fileOnLeft ? block : "").Structured()!;
             var unknown = Compare();
             Assert.Equal("OUTCOME_UNKNOWN", (string?)unknown["error"]!["code"]);
             Assert.Equal("unknown", (string?)unknown["meta"]!["outcome"]);
@@ -273,7 +274,7 @@ public sealed class OfflineDocumentOutcomeTests
         var services = TiaMcp.FoundationHost.FoundationHostPorts.CreateServices(worker, "21", () => new JsonObject(), null);
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", services, []);
         using var session = pipeline.EnterSession();
-        JsonNode Render() => new Host.PlcDocumentationTools().RenderPlcBlockDocumentV4(softwarePath: "PLC", blockPath: "Main").StructuredContent!;
+        JsonNode Render() => new Host.PlcDocumentationTools().RenderPlcBlockDocumentV4(softwarePath: "PLC", blockPath: "Main").Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)Render()["error"]?["code"]);
         changed = true;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)Render()["error"]?["code"]);
@@ -303,7 +304,7 @@ public sealed class OfflineDocumentOutcomeTests
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", services, []);
         using var session = pipeline.EnterSession();
         var body = new Host.OfflineAnalysisTools().ComparePlcBlockDocumentsV4(softwarePath: "PLC", leftBlockPath: "Left", rightBlockPath: "Right")
-            .StructuredContent!;
+            .Structured()!;
         Assert.Equal(2, calls);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Null(body["data"]?["mayHaveChanged"]);
@@ -329,7 +330,7 @@ public sealed class OfflineDocumentOutcomeTests
         }
         xml.Save(leftFilePath);
         xml.Save(rightFilePath);
-        async Task<JsonNode> Compare() => (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).StructuredContent!;
+        async Task<JsonNode> Compare() => (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath, rightFilePath })).Structured()!;
         var same = await Compare();
         Assert.True((bool?)same["ok"], same.ToJsonString());
         Assert.True((bool?)same["data"]!["identicalAfterNormalization"]);
@@ -372,7 +373,7 @@ public sealed class OfflineDocumentOutcomeTests
                 devices = new[] { new { name = "PLC", typeIdentifier = "System:Device.S71500", deviceItems = Array.Empty<object>() } } } },
             _ => new { globalDb = new { dbName = "Fixture", dbNumber = 1, staticMembers = Array.Empty<object>() } }
         };
-        var result = (await fixture.Call(tool, args)).StructuredContent!;
+        var result = (await fixture.Call(tool, args)).Structured()!;
         AssertRefused(result);
         if (tool == "GetPlcBlockEditCapabilities") Assert.Equal("/filePath", (string?)result["error"]!["details"]!["parameter"]);
         if (tool == "BuildDeviceAmlDocument") AssertUnnamedArgument(result);
@@ -393,7 +394,7 @@ public sealed class OfflineDocumentOutcomeTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("15.1");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call("ComparePlcBlockDocuments", new { })).StructuredContent!;
+        var body = (await fixture.Call("ComparePlcBlockDocuments", new { })).Structured()!;
         AssertRefused(body);
         AssertUnnamedArgument(body);
     }
@@ -410,7 +411,7 @@ public sealed class OfflineDocumentOutcomeTests
         var valid = new { action = "setMemberStartValue", section = "None", memberPath = "Motor/Speed", expectedValue = "1.5", value = "2.5" };
         var invalid = valid with { section = section, memberPath = memberPath };
         var body = (await fixture.Call("PatchPlcBlockDocument", new { filePath, changes = new[] { valid, invalid }, dryRun = true,
-            expectedDocumentHash = (string)Editing.Inspect(Document)["documentFingerprint"]! })).StructuredContent!;
+            expectedDocumentHash = (string)Editing.Inspect(Document)["documentFingerprint"]! })).Structured()!;
         AssertRefused(body);
         Assert.Equal("/changes/1/" + field, (string?)body["error"]!["details"]!["parameter"]);
         Assert.Contains(message, (string?)body["error"]!["message"]);
@@ -425,7 +426,7 @@ public sealed class OfflineDocumentOutcomeTests
         File.WriteAllText(filePath, Document);
         var change = new { action = "setMemberStartValue", section = "None", memberPath = "Motor/Speed", expectedValue = "1.5", value = "2.5" };
         var body = (await fixture.Call("PatchPlcBlockDocument", new { filePath, changes = new[] { change }, dryRun = false,
-            expectedDocumentHash = (string)Editing.Inspect(Document)["documentFingerprint"]! })).StructuredContent!;
+            expectedDocumentHash = (string)Editing.Inspect(Document)["documentFingerprint"]! })).Structured()!;
         AssertRefused(body);
         AssertUnnamedArgument(body);
     }
@@ -438,7 +439,7 @@ public sealed class OfflineDocumentOutcomeTests
         string exportFile = Path.Combine(fixture.Root, "occupied.aml");
         File.WriteAllText(exportFile, "original");
         var body = (await fixture.Call("BuildDeviceAmlDocument", new { exportFile, spec = new { projectName = "Fixture",
-            devices = new[] { new { name = "PLC", typeIdentifier = "System:Device.S71500", deviceItems = Array.Empty<object>() } } } })).StructuredContent!;
+            devices = new[] { new { name = "PLC", typeIdentifier = "System:Device.S71500", deviceItems = Array.Empty<object>() } } } })).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]!["code"]);
         Assert.Equal("hardware-admission", (string?)body["error"]!["details"]!["condition"]);
         Assert.Null(body["error"]!["details"]!["parameter"]);
@@ -459,7 +460,7 @@ public sealed class OfflineDocumentOutcomeTests
             Host.OfflineToolExecution.WriteNewDocument(output, Document, System.Text.Encoding.UTF8, meta);
             throw new IOException("Forced post-write failure.");
         });
-        var body = Host.PlcToolContract.Map(tool, reply, true, false).StructuredContent!;
+        var body = Host.PlcToolContract.Map(tool, reply, true, false).Structured()!;
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         Assert.Equal(output.FullName, (string?)body["data"]?["evidence"]?["cleanupRequired"]?[0]?["target"]);
         Assert.True(File.Exists(output.FullName));
@@ -479,8 +480,8 @@ public sealed class OfflineDocumentOutcomeTests
             meta["data"] = TiaMcp.Logic.ModelContextProtocol.EcosystemFiles.Guidance(fixture.Root, "", "", 0, 1);
             return "Guidance loaded.";
         }));
-        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("reference-siemens-openness-upstream-json", (string?)result.StructuredContent?["error"]?["details"]?["resource"]);
+        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("reference-siemens-openness-upstream-json", (string?)result.Structured()?["error"]?["details"]?["resource"]);
     }
 
     [Fact]
@@ -493,9 +494,9 @@ public sealed class OfflineDocumentOutcomeTests
             meta["data"] = TiaMcp.Logic.ModelContextProtocol.EcosystemFiles.ParseBundledObject("{", resource);
             return "Catalog loaded.";
         }));
-        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("tia-mcp-v21-ecosystem-json", (string?)result.StructuredContent?["error"]?["details"]?["resource"]);
-        var valid = new Host.V21EcosystemTools().ReadV21EcosystemCatalogV4(limit: 1).StructuredContent!;
+        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("tia-mcp-v21-ecosystem-json", (string?)result.Structured()?["error"]?["details"]?["resource"]);
+        var valid = new Host.V21EcosystemTools().ReadV21EcosystemCatalogV4(limit: 1).Structured()!;
         Assert.True((bool?)valid["ok"], valid.ToJsonString());
     }
 
@@ -504,7 +505,7 @@ public sealed class OfflineDocumentOutcomeTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("15.1");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call("GetToolUsage", new { toolName = "ListPlcBlocks", limit = 201 })).StructuredContent!;
+        var body = (await fixture.Call("GetToolUsage", new { toolName = "ListPlcBlocks", limit = 201 })).Structured()!;
         AssertRefused(body);
         Assert.Equal("/limit", (string?)body["error"]!["details"]!["parameter"]);
         Assert.Contains("1..200", (string)body["error"]!["message"]!);
@@ -515,7 +516,7 @@ public sealed class OfflineDocumentOutcomeTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("15.1");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call("ListPlcBlocks", new { softwarePath = "PLC", limit = 1000 })).StructuredContent!;
+        var body = (await fixture.Call("ListPlcBlocks", new { softwarePath = "PLC", limit = 1000 })).Structured()!;
         AssertRefused(body);
         Assert.Equal("/limit", (string?)body["error"]!["details"]!["parameter"]);
         Assert.Contains("1..100", (string)body["error"]!["message"]!);
@@ -546,7 +547,7 @@ public sealed class OfflineDocumentOutcomeTests
             "RenderPlcBlockDocument" => docs.RenderPlcBlockDocumentV4(input, outputPath: output),
             _ => new Host.EcosystemTools { VerifyOutput = FailVerification }.RenderPlcVisualDiffV4(input, input, output)
         };
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal(output, verifiedPath);
         Assert.True(File.Exists(output), body.ToJsonString());
         Assert.NotEmpty(File.ReadAllText(output));
@@ -581,7 +582,7 @@ public sealed class OfflineDocumentOutcomeTests
             }
         };
         var spec = TiaMcp.Logic.V4.Construction.PlcArtifactSpec.Deserialize("udt", """{"name":"Drive","members":[{"name":"Speed","datatype":"Real"}]}""");
-        var body = tool.PlcBuildAndImportV4("PLC", "udt", spec, dryRun: false).StructuredContent!;
+        var body = tool.PlcBuildAndImportV4("PLC", "udt", spec, dryRun: false).Structured()!;
         Assert.Equal(0, imports);
         Assert.True(File.Exists(candidate), body.ToJsonString());
         Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
@@ -627,7 +628,7 @@ public sealed class OfflineDocumentOutcomeTests
         using var session = fixture.EnterSession();
         var speed = new { name = "Speed", datatype = "Real" };
         var body = (await fixture.Call("BuildAndImportPlcArtifact", new { softwarePath = "PLC", kind = "udt", dryRun = false,
-            spec = new { name = "Drive", members = valid ? new[] { speed } : new[] { speed, speed } } })).StructuredContent!;
+            spec = new { name = "Drive", members = valid ? new[] { speed } : new[] { speed, speed } } })).Structured()!;
         var unsettled = TiaMcp.FoundationHost.UnsettledCalls.For(worker).Snapshot();
         Assert.True(calls == (valid ? 1 : 0), body.ToJsonString());
         if (valid)
@@ -648,7 +649,7 @@ public sealed class OfflineDocumentOutcomeTests
         string left = Path.Combine(fixture.Root, "left.xml"), right = Path.Combine(fixture.Root, "right.xml");
         File.WriteAllText(left, malformedLeft ? "<Document>" : Document);
         File.WriteAllText(right, malformedLeft ? Document : "<Document>");
-        var body = (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath = left, rightFilePath = right })).StructuredContent!;
+        var body = (await fixture.Call("ComparePlcBlockDocuments", new { leftFilePath = left, rightFilePath = right })).Structured()!;
         AssertRefused(body);
         Assert.Equal(malformedLeft ? "/leftFilePath" : "/rightFilePath", (string?)body["error"]?["details"]?["parameter"]);
         Assert.Empty(TiaMcp.FoundationHost.UnsettledCalls.For(fixture.Worker).Snapshot());
@@ -664,14 +665,14 @@ public sealed class OfflineDocumentOutcomeTests
         string filePath = Path.Combine(fixture.Root, "locked.xml");
         File.WriteAllText(filePath, Document);
         using var held = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        var body = (await fixture.Call(tool, new { filePath })).StructuredContent!;
+        var body = (await fixture.Call(tool, new { filePath })).Structured()!;
         if (tool == "RenderPlcBlockDocument")
         {
             // The registered renderer probes file sharing at admission, before its document reader runs.
             Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal("filePath", (string?)body["error"]?["details"]?["parameter"]);
             Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
-            body = new Host.PlcDocumentationTools().RenderPlcBlockDocumentV4(filePath).StructuredContent!;
+            body = new Host.PlcDocumentationTools().RenderPlcBlockDocumentV4(filePath).Structured()!;
         }
         AssertRefused(body);
         Assert.Equal("/filePath", (string?)body["error"]?["details"]?["parameter"]);
@@ -701,7 +702,7 @@ public sealed class OfflineDocumentOutcomeTests
                 action = "setMemberStartValue", section = "None", memberPath = "Motor/Speed", expectedValue = "1.5", value = "3.5" }));
             var tool = new Host.PlcOfflineTools { VerifyOutput = Fail };
             body = tool.PatchPlcBlockDocumentV4(input, new[] { edit }, (string)Editing.Inspect(Document)["documentFingerprint"]!,
-                file, dryRun: false).StructuredContent!;
+                file, dryRun: false).Structured()!;
         }
         else
         {
@@ -709,7 +710,7 @@ public sealed class OfflineDocumentOutcomeTests
                 throw new InvalidOperationException("Unexpected native call."), () => false, () => "");
             var tool = new Host.HardwareAmlTools(service) { VerifyOutput = Fail };
             var device = new TiaMcp.Logic.V4.Hmi.AmlDeviceSpec("PLC", "System:Device.S71500", Array.Empty<TiaMcp.Logic.V4.Hmi.DeviceItemSpec>());
-            body = tool.BuildDeviceAmlDocumentV4(new TiaMcp.Logic.V4.Hmi.DeviceAmlSpec("Fixture", new[] { device }), file).StructuredContent!;
+            body = tool.BuildDeviceAmlDocumentV4(new TiaMcp.Logic.V4.Hmi.DeviceAmlSpec("Fixture", new[] { device }), file).Structured()!;
         }
         Assert.Equal(file, verified);
         var document = XDocument.Load(file);
@@ -750,7 +751,7 @@ public sealed class OfflineDocumentOutcomeTests
         };
         var spec = TiaMcp.Logic.V4.Construction.PlcArtifactSpec.Deserialize("udt", """{"name":"Drive","members":[{"name":"Speed","datatype":"Real"}]}""");
         var result = tool.PlcBuildAndImportV4("PLC", "udt", spec, dryRun: false);
-        var body = Host.McpServer.ObserveSessionOutcome("BuildAndImportPlcArtifact", result, true, """{"dryRun":false}""").StructuredContent!;
+        var body = Host.McpServer.ObserveSessionOutcome("BuildAndImportPlcArtifact", result, true, """{"dryRun":false}""").Structured()!;
         Assert.Equal(0, imports);
         Assert.True(File.Exists(candidate));
         Assert.Equal(expectedCode, (string?)body["error"]?["code"]);

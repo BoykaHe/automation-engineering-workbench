@@ -13,6 +13,7 @@ using TiaMcp.Adapters.Native.Hmi;
 using Xunit;
 using TiaMcp.PlcWorker.Siemens.Services;
 using TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.Offline.Tests;
 
@@ -135,7 +136,7 @@ public sealed class UnifiedScriptModuleCreateTests : IDisposable, IUnifiedCodecs
         Assert.Equal(5, software.Scripts.Modules.Count);
         Assert.DoesNotContain(software.Scripts.Modules, module => module.Name == "Status");
         var reply = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map("SetUnifiedGlobalScript",
-            new { Meta = result, Message = "Import did not create the module." }, writes: true, current: true).StructuredContent!;
+            new { Meta = result, Message = "Import did not create the module." }, writes: true, current: true).Structured()!;
         Assert.False((bool?)reply["ok"]);
         Assert.Equal("failed", (string?)reply["meta"]!["outcome"]);
         Assert.NotEqual("OUTCOME_UNKNOWN", (string?)reply["error"]!["code"]);
@@ -164,7 +165,7 @@ public sealed class UnifiedScriptModuleCreateTests : IDisposable, IUnifiedCodecs
         AssertManualCleanup(result);
         Assert.Equal(new[] { "Import" }, software.Scripts.Effects);
         var reply = TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedHmiContract.Map("SetUnifiedGlobalScript",
-            new { Meta = result, Message = "Unverified import." }, writes: true, current: true).StructuredContent!;
+            new { Meta = result, Message = "Unverified import." }, writes: true, current: true).Structured()!;
         Assert.Equal("unknown", (string?)reply["meta"]!["outcome"]);
         Assert.Equal("OUTCOME_UNKNOWN", (string?)reply["error"]!["code"]);
         var evidence = reply["error"]!["details"]!["evidence"]!;

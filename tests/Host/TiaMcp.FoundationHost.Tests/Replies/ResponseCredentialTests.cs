@@ -4,6 +4,7 @@ using TiaMcp.Logic.Testing;
 using TiaMcp.Logic.V4;
 using Xunit;
 using Contracts = TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -55,7 +56,7 @@ public sealed class ResponseCredentialTests
             using var release = Contracts.HardwareContract.UseRelease("21");
             var result = Map(family, reply);
             Assert.DoesNotContain("planted-", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
-            data = result.StructuredContent!["data"]!;
+            data = result.Structured()!["data"]!;
         }
         Assert.DoesNotContain("planted-", data.ToJsonString());
         var row = (data["observations"] ?? data["evidence"]!["observations"])![0]!.AsObject();
@@ -88,7 +89,7 @@ public sealed class ResponseCredentialTests
         using var release = Contracts.HardwareContract.UseRelease("21");
         var result = Contracts.SecurityToolContract.MapResult("ManageUmcUsers", new Contracts.ResponseMessage { Message = "done", Meta = evidence },
             false, true);
-        var data = result.StructuredContent!["data"]!;
+        var data = result.Structured()!["data"]!;
         Assert.DoesNotContain("planted-", data.ToJsonString());
         Assert.Equal(2, (int)data["nested"]!["tokenCount"]!);
         Assert.Equal("Operator", (string?)data["users"]![0]!["name"]);
@@ -106,7 +107,7 @@ public sealed class ResponseCredentialTests
         evidence["operationSuccess"] = true;
         using var release = Contracts.HardwareContract.UseRelease("21");
         var result = Contracts.HardwareToolContract.MapResult("ManagePlcProtection", new Contracts.ResponseMessage { Meta = evidence }, false, true);
-        evidence = result.StructuredContent!["data"]!.AsObject();
+        evidence = result.Structured()!["data"]!.AsObject();
         Assert.Equal("None", (string?)evidence["before"]!["masterSecret"]);
         Assert.Equal("WithPasswordAllDataProtection", (string?)evidence["after"]!["masterSecret"]);
         Assert.Equal("WithPassword|WithoutPassword", (string?)evidence["expectedMasterSecret"]);
@@ -126,12 +127,13 @@ public sealed class ResponseCredentialTests
             "serverPassword", "password", "serviceClientSecret" })
             plan[name] = "••••";
         var data = new JsonObject { ["plannedChanges"] = plan, ["observed"] = plan.DeepClone() };
-        var reply = new CallToolResult { StructuredContent = new JsonObject { ["data"] = data }, Content = [] };
-        var mapped = FoundationV4Result.ReconcileWorker(reply, null, "DownloadPlc").StructuredContent!["data"]!;
+        var reply = new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["data"] = data }), Content = [] };
+        var mapped = FoundationV4Result.ReconcileWorker(reply, null, "DownloadPlc").Structured()!["data"]!;
         Assert.True(JsonNode.DeepEquals(plan, mapped["plannedChanges"]));
         Assert.Empty(mapped["observed"]!.AsObject());
         foreach (var name in plan.Select(p => p.Key).ToArray()) plan[name] = "planted";
-        mapped = FoundationV4Result.ReconcileWorker(reply, null, "DownloadPlc").StructuredContent!["data"]!;
+        reply.EditStructured(body => body["data"]!["plannedChanges"] = plan.DeepClone());
+        mapped = FoundationV4Result.ReconcileWorker(reply, null, "DownloadPlc").Structured()!["data"]!;
         Assert.Empty(mapped["plannedChanges"]!.AsObject());
     }
 
@@ -139,8 +141,9 @@ public sealed class ResponseCredentialTests
     public void Preview_marker_exemption_requires_an_exact_direct_string()
     {
         var plan = JsonNode.Parse("""{"newPassword":"••••x","serverPassword":["••••"],"nested":{"umacPassword":"••••"}}""");
-        var reply = new CallToolResult { StructuredContent = new JsonObject { ["data"] = new JsonObject { ["plannedChanges"] = plan } }, Content = [] };
-        var mapped = FoundationV4Result.ReconcileWorker(reply, null, "DownloadPlc").StructuredContent!["data"]!["plannedChanges"];
+        var reply = new CallToolResult {
+            StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["data"] = new JsonObject { ["plannedChanges"] = plan } }), Content = [] };
+        var mapped = FoundationV4Result.ReconcileWorker(reply, null, "DownloadPlc").Structured()!["data"]!["plannedChanges"];
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"nested":{}}"""), mapped));
     }
 
@@ -163,7 +166,7 @@ public sealed class ResponseCredentialTests
             """)!.AsObject();
         using var release = Contracts.HardwareContract.UseRelease("21");
         var result = Contracts.UnifiedHmiContract.Map("ManageUnifiedObjectParts", new Contracts.ResponseMessage { Meta = evidence }, true, true);
-        var mapped = result.StructuredContent!["data"]!["evidence"]!;
+        var mapped = result.Structured()!["data"]!["evidence"]!;
         Assert.Equal("Operators", (string?)mapped["before"]!["values"]!["Authorization"]);
         Assert.Equal("Supervisors", (string?)mapped["after"]!["values"]!["Authorization"]);
         Assert.DoesNotContain("planted", mapped.ToJsonString());
@@ -180,7 +183,7 @@ public sealed class ResponseCredentialTests
         };
         using var release = Contracts.HardwareContract.UseRelease("21");
         var result = Contracts.HmiInspectionContract.Map("SetUnifiedObjectProperties", new Contracts.ResponseMessage { Meta = evidence }, true, true);
-        var data = result.StructuredContent!["data"]!;
+        var data = result.Structured()!["data"]!;
         Assert.Equal("Operators", (string?)data["before"]!["values"]![property]);
         Assert.Equal("Supervisors", (string?)data["after"]!["values"]![property]);
     }
@@ -199,7 +202,7 @@ public sealed class ResponseCredentialTests
         };
         using var release = Contracts.HardwareContract.UseRelease("21");
         var result = Contracts.RuntimeToolContract.Map("SetUnifiedRuntimeSettings", new Contracts.ResponseMessage { Meta = evidence }, false, true);
-        var mapped = result.StructuredContent!["data"]!;
+        var mapped = result.Structured()!["data"]!;
         foreach (string name in new[] { "before", "readback", "requested", "proposed" })
             Assert.True(JsonNode.DeepEquals(evidence[name], mapped[name]), name);
     }
@@ -211,7 +214,7 @@ public sealed class ResponseCredentialTests
             ["operationSuccess"] = true, ["responseLine"] = """{"values":[{"apiKey":"planted-wire","message":"ready"}]}"""
         } };
         var result = Contracts.RuntimeToolContract.Map("InvokeUnifiedOpenPipe", reply, true, true);
-        var row = result.StructuredContent!["data"]!["response"]!["values"]![0]!;
+        var row = result.Structured()!["data"]!["response"]!["values"]![0]!;
         Assert.Equal("ready", (string?)row["message"]);
         Assert.False(row.AsObject().ContainsKey("apiKey"));
     }

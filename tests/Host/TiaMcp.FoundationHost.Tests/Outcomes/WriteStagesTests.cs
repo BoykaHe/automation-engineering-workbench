@@ -16,6 +16,7 @@ using Xunit;
 using Engine = TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output)
 {
@@ -127,13 +128,13 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
             new Error("Unknown argument.", new InvalidArgumentDetails("undeclared", [])));
         var result = new CallToolResult {
             IsError = refusal.IsError, Meta = new JsonObject { ["fixture/correlation"] = "request-1" },
-            StructuredContent = refusal.StructuredContent, Content = refusal.Content
+            StructuredContent = StructuredContentBoundary.ToElement(refusal.Structured()), Content = refusal.Content
         };
         var stamped = Host.WithWriteStages(result);
         Assert.NotSame(result, stamped);
         Assert.True(stamped.IsError);
         Assert.Same(result.Meta, stamped.Meta);
-        Expect(stamped.StructuredContent!, "rejected-before-operation");
+        Expect(stamped.Structured()!, "rejected-before-operation");
         Assert.Same(stamped, Host.WithWriteStages(stamped));
     }
 
@@ -165,7 +166,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
                     ["action"] = action, ["operationSuccess"] = true, ["entriesSupported"] = false, ["mayHaveChanged"] = false } } };
             }, () => "C:/Fixture.ap21");
             var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.UnifiedUiModelTools(service);
-            body = tool.ManageUnifiedListEntriesV4("HMI", "textLists", "Messages", action, dryRun: false).StructuredContent!.AsObject();
+            body = tool.ManageUnifiedListEntriesV4("HMI", "textLists", "Messages", action, dryRun: false).Structured()!.AsObject();
             var stages = WriteStages.For(name, body);
             if (action == "read")
             {
@@ -229,7 +230,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var progress = Host.UseProgressRequest(SharedPipelineTests.Scope.Request("RunToolTransaction", new JsonObject()), CancellationToken.None);
         var reply = await fixture.Call("RunToolTransaction", new { calls = new[] { new { name = "CreatePlcTypeGroup",
             arguments = new { softwarePath = "PLC", groupPath = "Types" } } }, text = "Create group", dryRun = false, confirmChange = true });
-        var body = reply.StructuredContent!;
+        var body = reply.Structured()!;
         Assert.True((bool?)body["data"]?["evidence"]?["committed"], body.ToJsonString());
         var item = Assert.Single(body["data"]!["items"]!.AsArray());
         Assert.Equal("succeeded", (string?)item!["result"]!["meta"]!["outcome"]);
@@ -277,8 +278,8 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
                 Outcome.Unknown, Execution.Unknown, Completeness.Unknown);
             var preview = new UncertainPreview(Host.CatalogView.Find(WebWrite)!.Tool, reply);
             body = await Call(new ProtocolHost.SerializedCallTool(preview), WebArguments("127.0.0.1"));
-            Assert.True(JsonNode.DeepEquals(reply.StructuredContent!["data"], body["data"]));
-            Assert.True(JsonNode.DeepEquals(reply.StructuredContent["error"], body["error"]));
+            Assert.True(JsonNode.DeepEquals(reply.Structured()!["data"], body["data"]));
+            Assert.True(JsonNode.DeepEquals(reply.Structured()!["error"], body["error"]));
         }
         Assert.Equal("unknown", (string?)body["meta"]!["outcome"]);
         Assert.Equal("unknown", (string?)body["meta"]!["execution"]);
@@ -383,11 +384,11 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var approval = new GrantHostApproval();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture(release);
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call(WebWrite, WebArguments(web.Host))).StructuredContent!;
+        var body = (await fixture.Call(WebWrite, WebArguments(web.Host))).Structured()!;
         if (loseReply)
         {
             Expect(body, "unknown", "unknown", Pending, Outside, Outside, Outside, Pending);
-            var retained = (await fixture.Call("GetCallResult", new { requestId = (string)body["meta"]!["requestId"]! })).StructuredContent!;
+            var retained = (await fixture.Call("GetCallResult", new { requestId = (string)body["meta"]!["requestId"]! })).Structured()!;
             Assert.Equal(WebWrite, (string?)retained["meta"]?["tool"]);
             Assert.True(JsonNode.DeepEquals(body["meta"]!["stages"], retained["meta"]!["stages"]), retained.ToJsonString());
         }
@@ -403,7 +404,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var targets = new OnlineTargetSettingsScope(null);
         using var approval = new GrantHostApproval();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
-        var page = (await fixture.Call(WebWrite, WebArguments(web.Host, count: 12))).StructuredContent!;
+        var page = (await fixture.Call(WebWrite, WebArguments(web.Host, count: 12))).Structured()!;
         Assert.Equal("GetExportContent", (string?)page["data"]?["continuation"]?["name"]);
         ExpectOnline(page);
         string exportId = (string)page["data"]!["export"]!["id"]!;
@@ -412,7 +413,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         while ((int?)page["meta"]!["paging"]!["nextOffset"] is int offset)
         {
             Assert.Equal(full.Length, offset);
-            page = (await fixture.Call("GetExportContent", new { exportId, offset, limit = 8000 })).StructuredContent!;
+            page = (await fixture.Call("GetExportContent", new { exportId, offset, limit = 8000 })).Structured()!;
             full.Append((string)page["data"]!["text"]!);
         }
         var parked = JsonNode.Parse(full.ToString())!;
@@ -431,9 +432,9 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var approval = new GrantHostApproval();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call("CallTool", new { name = WebWrite, arguments = WebArguments(web.Host) })).StructuredContent!;
+        var body = (await fixture.Call("CallTool", new { name = WebWrite, arguments = WebArguments(web.Host) })).Structured()!;
         Expect(body, "unknown", "unknown", Pending, Outside, Outside, Outside, Pending);
-        var retained = (await fixture.Call("GetCallResult", new { requestId = (string)body["meta"]!["requestId"]! })).StructuredContent!;
+        var retained = (await fixture.Call("GetCallResult", new { requestId = (string)body["meta"]!["requestId"]! })).Structured()!;
         Expect(retained, "unknown", "unknown", Pending, Outside, Outside, Outside, Pending);
         Assert.Contains("PlcProgram.Write", web.Methods);
     }
@@ -447,8 +448,8 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var approval = new GrantHostApproval();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         var args = WebArguments(web.Host);
-        var direct = (await fixture.Call(WebWrite, args)).StructuredContent!;
-        var forwarded = (await fixture.Call("CallTool", new { name = WebWrite, arguments = args })).StructuredContent!;
+        var direct = (await fixture.Call(WebWrite, args)).Structured()!;
+        var forwarded = (await fixture.Call("CallTool", new { name = WebWrite, arguments = args })).Structured()!;
         Assert.Equal(WebWrite, (string?)forwarded["meta"]!["tool"]);
         ExpectOnline(forwarded);
         Assert.True(JsonNode.DeepEquals(direct["meta"]!["stages"], forwarded["meta"]!["stages"]));
@@ -481,6 +482,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
 
     private sealed class UncertainPreview(Tool declaration, CallToolResult reply) : McpServerTool, ProtocolHost.IBoundToolCall
     {
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => declaration;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         {
@@ -511,7 +513,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         var result = forwarded ? await Call(fixture.Tools.Single(t => t.ProtocolTool.Name == "CallTool"),
             new JsonObject { ["name"] = WebWrite, ["arguments"] = args }) : await Call(new ProtocolHost.SerializedCallTool(preview), args);
         Assert.Equal(partial ? "partial" : "unknown", (string?)result["meta"]?["outcome"]);
-        Assert.True(JsonNode.DeepEquals(reply.StructuredContent!["error"], result["error"]), result.ToJsonString());
+        Assert.True(JsonNode.DeepEquals(reply.Structured()!["error"], result["error"]), result.ToJsonString());
         Assert.Contains(result["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "APPROVAL_PRECHECK_REFUSED");
         Assert.False(result["meta"]!.AsObject().ContainsKey("stages"));
     }
@@ -527,7 +529,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         var bindingError = Host.ToolInvoker.Bind(name, args, out _);
         Assert.NotNull(bindingError);
         Assert.NotSame(bindingError, Host.TargetInputError(name, args, bindingError));
-        var body = (await Host.CallToolAsync(name, args)).StructuredContent!;
+        var body = (await Host.CallToolAsync(name, args)).Structured()!;
         Assert.Equal(name, (string?)body["meta"]?["tool"]);
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Expect(body, "rejected-before-operation", Outside, Outside, Outside, Pending, Outside, Outside);
@@ -546,9 +548,9 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var approval = new GrantHostApproval();
         Host.ConfigureToolBridge(Host.CatalogView, new BatchWebInvoker(Host.ToolInvoker), () => false, new HashSet<string>());
         var preview = (await fixture.Call("PreviewToolBatch", new { expectedProject = "Fixture",
-            operations = new[] { new { name = WebWrite, arguments = WebArguments(web.Host, preview: true) } } })).StructuredContent!;
+            operations = new[] { new { name = WebWrite, arguments = WebArguments(web.Host, preview: true) } } })).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
-        var batch = (await fixture.Call("ApplyToolBatch", new { previewToken = (string)preview["data"]!["token"]! })).StructuredContent!;
+        var batch = (await fixture.Call("ApplyToolBatch", new { previewToken = (string)preview["data"]!["token"]! })).Structured()!;
         Assert.True((bool?)batch["ok"], batch.ToJsonString());
         Assert.False(batch["meta"]!.AsObject().ContainsKey("stages"));
         var child = Assert.Single(batch["data"]!["items"]!.AsArray())!["result"]!;
@@ -572,7 +574,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         ((Engine.WorkerToolInvoker)Host.ToolInvoker).SetLocalTarget(typeof(ProtocolHost.RuntimeChannelTools), channels);
         var args = name == WebWrite ? WebArguments(web.Host, preview: true) : new JsonObject {
             ["request"] = new JsonObject { ["message"] = "BrowseTags", ["params"] = new JsonObject() }, ["dryRun"] = false };
-        var body = (await fixture.Call("CallTool", new { name, arguments = args })).StructuredContent!;
+        var body = (await fixture.Call("CallTool", new { name, arguments = args })).Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal(name, (string?)body["meta"]!["tool"]);
         Assert.False(body["meta"]!.AsObject().ContainsKey("stages"));
@@ -582,7 +584,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
     public async Task Refused_open_pipe_read_has_no_stages(string message)
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
-        var body = (await fixture.Call("InvokeUnifiedOpenPipe", new { request = new { message }, undeclared = true, dryRun = false })).StructuredContent!;
+        var body = (await fixture.Call("InvokeUnifiedOpenPipe", new { request = new { message }, undeclared = true, dryRun = false })).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]!["outcome"]);
         if (message == "WriteTag") Expect(body, "rejected-before-operation", Pending, Pending, Outside, Outside, Outside, Pending);
@@ -685,10 +687,10 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
             approvalWait: (card, settings, _) => Task.FromResult(new ApprovalOutcome(card, !settings.Enabled, null)));
         using var session = fixture.EnterSession();
         var args = new JsonObject { ["targetIpAddress"] = "192.0.2.10", ["pgPcInterface"] = "PLCSIM", ["confirmUpload"] = true, ["dryRun"] = true };
-        var preview = (await fixture.Call("UploadStationFromPlc", args)).StructuredContent!;
+        var preview = (await fixture.Call("UploadStationFromPlc", args)).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         args["dryRun"] = false;
-        var body = (await fixture.Call("UploadStationFromPlc", args)).StructuredContent!;
+        var body = (await fixture.Call("UploadStationFromPlc", args)).Structured()!;
         Expect(body, "succeeded", "done", "done", Outside, Pending, Outside, Outside);
     }
 
@@ -698,7 +700,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var fixture = new VersionControlAdmissionTests.FileToolFixture(release);
         using var session = fixture.EnterSession();
         var result = await fixture.Call("CreateProject", new { dryRun = false, confirm = false, directoryPath = fixture.Root, projectName = "Fixture" });
-        Expect(result.StructuredContent!, "rejected-before-operation", Pending, Pending, Outside, Pending, Outside, Outside);
+        Expect(result.Structured()!, "rejected-before-operation", Pending, Pending, Outside, Pending, Outside, Outside);
     }
 
     private static JsonObject Import(Worker worker, string name = "ImportPlcBlock")
@@ -721,7 +723,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
     private static async Task<JsonNode> Call(McpServerTool tool, JsonObject args)
     {
         var result = await tool.InvokeAsync(SharedPipelineTests.Scope.Request(tool.ProtocolTool.Name, args));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True(JsonNode.DeepEquals(body, JsonNode.Parse(Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text)));
         return body;
     }
@@ -787,7 +789,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
         var result = await fixture.Call("CreatePlcBlockGroup", new { softwarePath = "PLC", groupPath = "Group", dryRun = false });
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("CreatePlcBlockGroup", (string?)body["meta"]?["tool"]);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("connect-portal", (string?)body["error"]?["details"]?["condition"]);
@@ -849,8 +851,8 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         var result = release == "14sp1" ? await fixture.Call("ApplyToolBatch", new { previewToken = "missing" })
             : await fixture.Call("RetrieveProjectArchive", new { dryRun = false, archivePath = Path.Combine(fixture.Root, "missing.zap21"),
                 destinationDirectory = Path.Combine(fixture.Root, "Restored") });
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.False(result.StructuredContent!["meta"]!.AsObject().ContainsKey("stages"));
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.False(result.Structured()!["meta"]!.AsObject().ContainsKey("stages"));
     }
 
     [Theory, InlineData("14sp1", true), InlineData("14sp1", false), InlineData("21", true), InlineData("21", false)]
@@ -869,7 +871,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
             approvalWait: (card, settings, _) => Task.FromResult(new ApprovalOutcome(card, !settings.Enabled, null)));
         using var session = fixture.EnterSession();
         var body = (await fixture.Call("DeletePlcBlock", new { dryRun = false, confirm = true, expectedProjectFile = project,
-            softwarePath = "PLC", blockPath = "Main" })).StructuredContent!;
+            softwarePath = "PLC", blockPath = "Main" })).Structured()!;
         Assert.Single(worker.Calls, call => call.Operation == "plc-organisation.ExecutePlcOrganisation" && call.NativeWrite);
         Assert.Equal(verifiedAbsent, (bool?)body["data"]?["evidence"]?["verifiedAbsent"]);
         Expect(body, verifiedAbsent ? "succeeded" : "unknown", write: verifiedAbsent ? "done" : "unknown", readback: verifiedAbsent ? "done" : Pending);
@@ -1018,32 +1020,32 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
             approvalWait: (card, settings, _) => Task.FromResult(new ApprovalOutcome(card, !settings.Enabled, null)));
         using var session = fixture.EnterSession();
         var args = new JsonObject { ["softwarePath"] = "PLC", ["targetIpAddress"] = "192.0.2.10", ["pgPcInterface"] = "PLCSIM", ["dryRun"] = true };
-        var preview = (await fixture.Call("DownloadPlc", args)).StructuredContent!;
+        var preview = (await fixture.Call("DownloadPlc", args)).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         args["dryRun"] = false;
         args["expectedPlanHash"] = (string?)preview["data"]?["planHash"];
         args["expectedProjectFile"] = worker.Project;
         var result = await fixture.Call("DownloadPlc", args);
-        Expect(result.StructuredContent!, state == "Error" ? "failed" : "succeeded", Outside, Pending, Outside, Outside, state == "Error" ? "failed" : "done");
+        Expect(result.Structured()!, state == "Error" ? "failed" : "succeeded", Outside, Pending, Outside, Outside, state == "Error" ? "failed" : "done");
         if (paged)
         {
-            Assert.Equal("GetExportContent", (string?)result.StructuredContent?["data"]?["continuation"]?["name"]);
+            Assert.Equal("GetExportContent", (string?)result.Structured()?["data"]?["continuation"]?["name"]);
             var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
             Assert.True(text.Length <= 20000, $"Download page has {text.Length} characters.");
-            Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(text)));
-            var page = result.StructuredContent!;
+            Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(text)));
+            var page = result.Structured()!;
             var full = new System.Text.StringBuilder((string?)page["data"]!["text"]);
             string exportId = (string)page["data"]!["export"]!["id"]!;
             while ((int?)page["meta"]!["paging"]!["nextOffset"] is int offset)
             {
                 Assert.Equal(full.Length, offset);
-                page = (await fixture.Call("GetExportContent", new { exportId, offset, limit = 8000 })).StructuredContent!;
+                page = (await fixture.Call("GetExportContent", new { exportId, offset, limit = 8000 })).Structured()!;
                 Assert.True((bool?)page["ok"], page.ToJsonString());
                 full.Append((string)page["data"]!["text"]!);
             }
             var parked = JsonNode.Parse(full.ToString())!;
-            Assert.True(JsonNode.DeepEquals(result.StructuredContent!["meta"]!["stages"], parked["meta"]!["stages"]));
-            var deliveredMeta = result.StructuredContent!["meta"]!.DeepClone();
+            Assert.True(JsonNode.DeepEquals(result.Structured()!["meta"]!["stages"], parked["meta"]!["stages"]));
+            var deliveredMeta = result.Structured()!["meta"]!.DeepClone();
             Assert.Null(parked["meta"]!["paging"]);
             deliveredMeta["paging"] = null;
             Assert.True(JsonNode.DeepEquals(parked["meta"], deliveredMeta), $"Parked {parked["meta"]}, delivered {deliveredMeta}");
@@ -1074,13 +1076,13 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
             var audit = new AuditLog(fixture.Root);
             using var auditScope = AuditInvocation.UseLog(audit);
             var args = new JsonObject { ["softwarePath"] = "PLC", ["importPath"] = CatalogExampleFiles.BlockXml, ["compileAfter"] = false };
-            var preview = (await fixture.Call(name, args)).StructuredContent!;
+            var preview = (await fixture.Call(name, args)).Structured()!;
             Assert.True((bool?)preview["ok"], preview.ToJsonString());
             args["expectedPlanHash"] = (string?)preview["data"]?["planHash"];
             args["expectedProjectFile"] = worker.Project;
             args["dryRun"] = false;
             args["confirm"] = true;
-            var body = (await fixture.Call("CallTool", new { name, arguments = args })).StructuredContent!;
+            var body = (await fixture.Call("CallTool", new { name, arguments = args })).Structured()!;
             Assert.True((bool?)body["ok"], body.ToJsonString());
             string id = (string)body["meta"]!["requestId"]!;
             // The forwarding call's journal pair carries the same id: the batch inside did not switch to a request of its own.
@@ -1102,8 +1104,8 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         const string id = "repair-summary";
         worker.Unsettled.Record(id, "RepairAndReimportPlcBlock", null, DateTimeOffset.UtcNow);
         var result = Host.GetCallResult(id);
-        Expect(result.StructuredContent!, "unknown", write: "unknown");
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text)));
+        Expect(result.Structured()!, "unknown", write: "unknown");
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text)));
     }
 
     private static async Task Repair(string release, bool compileAfter, bool errors, bool lostCompile = false)
@@ -1126,18 +1128,18 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
             var audit = new AuditLog(fixture.Root);
             using var auditScope = AuditInvocation.UseLog(audit);
             var args = new JsonObject { ["softwarePath"] = "PLC", ["importPath"] = CatalogExampleFiles.BlockXml, ["compileAfter"] = compileAfter };
-            var preview = (await fixture.Call(name, args)).StructuredContent!;
+            var preview = (await fixture.Call(name, args)).Structured()!;
             Assert.True((bool?)preview["ok"], preview.ToJsonString());
             Assert.False(preview["meta"]!.AsObject().ContainsKey("stages"));
             args["expectedPlanHash"] = (string?)preview["data"]?["planHash"];
             args["expectedProjectFile"] = worker.Project;
             args["dryRun"] = false;
             args["confirm"] = true;
-            var body = (await fixture.Call(name, args)).StructuredContent!;
+            var body = (await fixture.Call(name, args)).Structured()!;
             if (lostCompile)
             {
                 Expect(body, "unknown", write: "done", compile: "unknown");
-                var retained = Host.GetCallResult((string)body["meta"]!["requestId"]!).StructuredContent!;
+                var retained = Host.GetCallResult((string)body["meta"]!["requestId"]!).Structured()!;
                 Assert.Equal(name, (string?)retained["meta"]?["tool"]);
                 Assert.True(JsonNode.DeepEquals(body["meta"]!["stages"], retained["meta"]!["stages"]), retained.ToJsonString());
                 Assert.True(JsonNode.DeepEquals(body["data"]!["items"], retained["data"]!["items"]));
@@ -1167,7 +1169,7 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.NotNull(granted);
         Assert.Equal(granted, (string?)body["meta"]?["requestId"]);
         Expect(body, "unknown", write: "unknown");
-        var retained = Host.GetCallResult(granted!).StructuredContent!;
+        var retained = Host.GetCallResult(granted!).Structured()!;
         Assert.True(JsonNode.DeepEquals(body["meta"]!["stages"], retained["meta"]!["stages"]));
     }
 
@@ -1180,8 +1182,8 @@ public sealed class WriteStagesTests(Xunit.Abstractions.ITestOutputHelper output
         using var session = fixture.EnterSession();
         var direct = await fixture.Call("SaveProject", Apply(worker));
         var nested = await fixture.Call("CallTool", new { name = "SaveProject", arguments = Apply(worker) });
-        Expect(nested.StructuredContent!, "succeeded", Outside, Outside, Outside, "done", Outside, Outside);
-        Assert.True(JsonNode.DeepEquals(direct.StructuredContent!["meta"]!["stages"], nested.StructuredContent!["meta"]!["stages"]));
+        Expect(nested.Structured()!, "succeeded", Outside, Outside, Outside, "done", Outside, Outside);
+        Assert.True(JsonNode.DeepEquals(direct.Structured()!["meta"]!["stages"], nested.Structured()!["meta"]!["stages"]));
         Assert.Equal(2, worker.Writes);
     }
 }

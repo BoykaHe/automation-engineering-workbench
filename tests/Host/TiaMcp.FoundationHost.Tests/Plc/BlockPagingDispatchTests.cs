@@ -7,6 +7,7 @@ using TiaMcp.Adapters;
 using TiaMcp.Adapters.Contracts.Paging;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class BlockPagingDispatchTests
 {
@@ -19,7 +20,8 @@ public sealed class BlockPagingDispatchTests
             Assert.Equal("plc-paging.ReadBlockPage", operation);
             var paths = Enumerable.Range(0, 130).Select(i => "G%2F1/B" + i.ToString("D3")).ToArray();
             var page = PlcBlockPaging.Plan(paths, "fixture", (int)arguments["limit"]!, (string)arguments["cursor"]!);
-            page.Items = paths.Skip(page.Offset).Take((int)arguments["limit"]!).Select(path => new PlcBlockDetails { Path = path, Name = path.Split('/').Last() }).ToArray();
+            page.Items = paths.Skip(page.Offset).Take((int)arguments["limit"]!)
+                .Select(path => new PlcBlockDetails { Path = path, Name = path.Split('/').Last() }).ToArray();
             return Task.FromResult(JsonSerializer.SerializeToNode(page));
         }
         public void Dispose() { }
@@ -31,18 +33,20 @@ public sealed class BlockPagingDispatchTests
     public async Task All_releases_dispatch_pages_and_preserve_exact_paths(string release)
     {
         var worker = new Worker();
-        var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ListPlcBlocks"), worker), release, () => new(false, 1));
+        var tool =
+            new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ListPlcBlocks"), worker), release, () => new(false, 1));
         var found = new List<string>();
         string cursor = "";
         do
         {
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new() { Name = "ListPlcBlocks", Arguments = new Dictionary<string, JsonElement> {
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "ListPlcBlocks", Arguments = new Dictionary<string, JsonElement> {
                 ["softwarePath"] = JsonSerializer.SerializeToElement("PLC"), ["limit"] = JsonSerializer.SerializeToElement(20),
-                ["cursor"] = JsonSerializer.SerializeToElement(cursor) } } };
+                ["cursor"] = JsonSerializer.SerializeToElement(cursor) } });
             var result = await tool.InvokeAsync(request);
             Assert.False(result.IsError);
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal("cursor", (string?)body["meta"]!["paging"]!["mode"]);
             found.AddRange(body["data"]!["items"]!.AsArray().Select(row => (string)row!["path"]!));
             cursor = (string?)body["meta"]!["paging"]!["nextCursor"] ?? "";

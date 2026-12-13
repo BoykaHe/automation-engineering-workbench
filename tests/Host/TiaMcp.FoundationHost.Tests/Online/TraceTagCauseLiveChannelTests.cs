@@ -10,6 +10,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using TiaMcp.Logic.Runtime;
 using TiaMcp.OnlineChannels.Runtime;
+using TiaMcp.McpSdk;
 
 public sealed class TraceTagCauseLiveChannelTests
 {
@@ -75,8 +76,8 @@ public sealed class TraceTagCauseLiveChannelTests
             return new S7ReadResult { Ok = true, ElapsedMs = 7, Items = { new S7ReadItem { Spec = "M0.0", Type = "BOOL", Value = true } } };
         };
         var tool = new Host.PlcCausalTraceTools(fixture.Service);
-        var first = tool.TraceTagCauseLiveV4("PLC_1", "Ready", "192.0.2.10").StructuredContent!;
-        var second = tool.TraceTagCauseLiveV4("PLC_1", "Ready", "192.0.2.10", channel: "s7").StructuredContent!;
+        var first = tool.TraceTagCauseLiveV4("PLC_1", "Ready", "192.0.2.10").Structured()!;
+        var second = tool.TraceTagCauseLiveV4("PLC_1", "Ready", "192.0.2.10", channel: "s7").Structured()!;
         // Each envelope has its own timestamp and request ID. Compare all other fields, including their serialization order.
         foreach (var body in new[] { first, second })
         {
@@ -112,7 +113,7 @@ public sealed class TraceTagCauseLiveChannelTests
         using var release = Host.HardwareContract.UseRelease("21");
         var fixture = new TraceFixture(Conditions);
         var body = new Host.PlcCausalTraceTools(fixture.Service)
-            .TraceTagCauseLiveV4("PLC_1", "Ready", channel: "plcsimAdvanced", instanceName: Instance).StructuredContent!;
+            .TraceTagCauseLiveV4("PLC_1", "Ready", channel: "plcsimAdvanced", instanceName: Instance).Structured()!;
         Assert.True((bool?)body["ok"]);
         var data = body["data"]!;
         Assert.Equal(Symbols, Assert.Single(fixture.Reads));
@@ -203,7 +204,7 @@ public sealed class TraceTagCauseLiveChannelTests
         Assert.All(rows.Take(3), r => Assert.Equal("PLCSIM Advanced read failed; see liveReadError", (string?)r!["hint"]));
         Assert.Equal(LocalHint, (string?)rows[3]!["hint"]);
         Assert.Contains("0/4 gating condition(s)", report.Message);
-        var body = Host.RuntimeToolContract.Map(Tool, report, true, true).StructuredContent!;
+        var body = Host.RuntimeToolContract.Map(Tool, report, true, true).Structured()!;
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
     }
 
@@ -253,7 +254,7 @@ public sealed class TraceTagCauseLiveChannelTests
             : new WorkerOperationException("Simulator read failed.", -32603, "read-failed");
         fixture.Reply = names => fixture.Reads.Count == 1 ? success(names) : throw failure;
         var result = new Host.PlcCausalTraceTools(fixture.Service).TraceTagCauseLiveV4("PLC_1", "Ready", channel: "plcsimAdvanced", instanceName: Instance);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Null(body["error"]);
         Assert.Equal("partial", (string?)body["meta"]?["completeness"]);
@@ -321,7 +322,7 @@ public sealed class TraceTagCauseLiveChannelTests
             args["tag"] = "Ready";
             args["channel"] = "plcsimAdvanced";
         }
-        var body = (await fixture.Call(tool, args)).StructuredContent!;
+        var body = (await fixture.Call(tool, args)).Structured()!;
         if (tool == Tool)
         {
             Assert.True((bool?)body["ok"], body.ToJsonString());
@@ -395,7 +396,7 @@ public sealed class TraceTagCauseLiveChannelTests
         var error = Host.McpServer.ToolInvoker.Bind(Tool, new ToolArguments(JsonSerializer.SerializeToElement(input)), out var call);
         Assert.Null(error);
         Assert.NotNull(call);
-        var body = (await fixture.Call(Tool, input)).StructuredContent!;
+        var body = (await fixture.Call(Tool, input)).Structured()!;
         Assert.DoesNotContain("online-target-", body.ToJsonString());
         Assert.True(fixture.Worker.Calls > 0, body.ToJsonString());
         Assert.Equal("connect-portal", (string?)body["error"]?["details"]?["condition"]);
@@ -427,7 +428,7 @@ public sealed class TraceTagCauseLiveChannelTests
         if (ip.Length > 0) input["ip"] = ip;
         if (instance.Length > 0) input["instanceName"] = instance;
         if (module.Length > 0) input["expectModuleContains"] = module;
-        var body = (await fixture.Call(Tool, input)).StructuredContent!;
+        var body = (await fixture.Call(Tool, input)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("/" + problem, (string?)body["error"]?["details"]?["parameter"]);
         var error = Host.McpServer.ToolInvoker.Bind(Tool, new ToolArguments(JsonSerializer.SerializeToElement(input)), out var call);
@@ -444,8 +445,8 @@ public sealed class TraceTagCauseLiveChannelTests
             () => trace.Service.TraceTagCauseLive("PLC_1", "Start", ip, expectModuleContains: module, channel: channel, instanceName: instance));
         foreach (var result in new[] { direct, service })
         {
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.True(JsonNode.DeepEquals(details, result.StructuredContent?["error"]?["details"]), result.StructuredContent?.ToJsonString());
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
+            Assert.True(JsonNode.DeepEquals(details, result.Structured()?["error"]?["details"]), result.Structured()?.ToJsonString());
         }
         Assert.Empty(trace.Operations);
         Assert.Empty(trace.Reads);

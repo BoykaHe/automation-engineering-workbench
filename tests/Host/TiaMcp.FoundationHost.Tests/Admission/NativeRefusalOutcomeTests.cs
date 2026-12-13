@@ -7,6 +7,7 @@ using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using Native = adaptertests::TiaMcp.Adapters.Contracts.Tests.NativeRefusalProbeTests;
 using Motion = adaptertests::TiaMcp.Adapters.Contracts.Tests.MotionConnectionRefusalTests;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class NativeRefusalOutcomeTests
 {
@@ -24,7 +25,7 @@ public sealed class NativeRefusalOutcomeTests
                 throw new TiaMcp.Logic.V4.HostBehavior.UncertainWorkerFailure("The write outcome is unknown.",
                     new JsonObject { ["Meta"] = response.Meta.DeepClone() });
             return response;
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal(loggedOn == false ? "ACCESS_DENIED" : "OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
         var evidence = loggedOn == false ? body["data"] : body["error"]?["details"]?["evidence"];
         Assert.Equal(typeof(UnauthorizedAccessException).FullName, (string?)evidence?["nativeExceptionType"]);
@@ -57,7 +58,7 @@ public sealed class NativeRefusalOutcomeTests
             "InvokeObject" => Host.HmiInspectionContract.Map(tool, response, true, true),
             "ManageDeviceUsers" => Host.SecurityToolContract.MapResult(tool, response, false, true),
             _ => Host.ClassicMotionToolContract.Map(tool, response, false, true)
-        }).StructuredContent!;
+        }).Structured()!;
         Assert.Equal(outcome == "unchanged" ? "failed" : "unknown", (string?)body["meta"]?["outcome"]);
         Assert.Equal(outcome == "unchanged" ? "NATIVE_OPERATION_FAILED" : "OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
     }
@@ -66,7 +67,7 @@ public sealed class NativeRefusalOutcomeTests
     public void Empty_resolved_library_folder_has_a_public_precondition(bool preview)
     {
         var reply = Native.SynchronizeSelection(preview, "empty");
-        var body = Host.LibraryToolContract.Map("SynchronizeLibrary", reply, !preview).StructuredContent!;
+        var body = Host.LibraryToolContract.Map("SynchronizeLibrary", reply, !preview).Structured()!;
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("selection", (string?)body["error"]?["details"]?["parameter"]);
@@ -92,7 +93,7 @@ public sealed class NativeRefusalOutcomeTests
         }, () => "");
         NativeValue Value(string text) => new NativeValue(JsonSerializer.SerializeToElement(text));
         var body = new Host.ReflectionTools(service).InvokeObjectV4("Block", "FC", "SetAttribute", [Value("HeaderAuthor"), Value("Author")],
-            "PLC", allowWrite: true, dryRun: true).StructuredContent!;
+            "PLC", allowWrite: true, dryRun: true).Structured()!;
         Assert.Equal(1, requests);
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("args", (string?)body["error"]?["details"]?["parameter"]);

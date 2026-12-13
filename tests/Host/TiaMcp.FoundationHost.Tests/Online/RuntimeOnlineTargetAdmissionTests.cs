@@ -8,6 +8,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.OnlineChannels.Runtime;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class RuntimeOnlineTargetAdmissionTests
 {
@@ -42,8 +43,8 @@ public sealed class RuntimeOnlineTargetAdmissionTests
             Assert.False(reply.Ok);
             var data = new JsonObject { ["endpoint"] = reply.Endpoint, ["error"] = reply.Error };
             var result = Host.RuntimeToolContract.Map("GetPlcLiveValuesOpcUa", new Host.ResponseJsonReport { Ok = reply.Ok, Data = data }, true, false);
-            Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent!["error"]?["code"]);
-            Assert.Equal(endpoint, (string?)result.StructuredContent["error"]?["details"]?["target"]);
+            Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()!["error"]?["code"]);
+            Assert.Equal(endpoint, (string?)result.Structured()!["error"]?["details"]?["target"]);
         }
         finally { OpcUaLiveReader.ChannelFactory.Value = previous; }
     }
@@ -68,7 +69,7 @@ public sealed class RuntimeOnlineTargetAdmissionTests
         var input = Arguments(tool, "192.168.1.10", true);
         string parameter = OnlineTargetPolicy.AddressParameter(tool)!;
         if (missing) input.Remove(parameter); else input[parameter] = 42;
-        var body = (await fixture.Call(tool, input)).StructuredContent!;
+        var body = (await fixture.Call(tool, input)).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal(0, fixture.Worker.Calls);
         Assert.Equal(0, approval.Calls);
@@ -105,7 +106,7 @@ public sealed class RuntimeOnlineTargetAdmissionTests
             Assert.Equal(0, channels.Calls);
             return;
         }
-        var body = (await fixture.Call(nested ? "CallTool" : tool, nested ? new { name = tool, arguments } : (object)arguments)).StructuredContent!;
+        var body = (await fixture.Call(nested ? "CallTool" : tool, nested ? new { name = tool, arguments } : (object)arguments)).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal(scenario is "invalid" or "unreadable" ? "online-target-list-invalid" : "online-target-not-allowed",
             (string?)body["error"]?["details"]?["condition"]);
@@ -160,7 +161,7 @@ public sealed class RuntimeOnlineTargetAdmissionTests
         using var approval = new ApprovalCounter();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call(tool, Arguments(tool, host, false))).StructuredContent!;
+        var body = (await fixture.Call(tool, Arguments(tool, host, false))).Structured()!;
         if (condition == null)
         {
             Assert.DoesNotContain("online-target-", body.ToJsonString());
@@ -190,7 +191,7 @@ public sealed class RuntimeOnlineTargetAdmissionTests
         using var channels = new ForbiddenChannels();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call(tool, Arguments(tool, "192.168.1.10", true))).StructuredContent!;
+        var body = (await fixture.Call(tool, Arguments(tool, "192.168.1.10", true))).Structured()!;
         Assert.True(channels.Calls > 0, body.ToJsonString());
         Assert.DoesNotContain("online-target-", body.ToJsonString());
         Assert.Equal(0, fixture.Worker.Calls);
@@ -224,7 +225,7 @@ public sealed class RuntimeOnlineTargetAdmissionTests
         using var channels = new ForbiddenChannels();
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         using var session = fixture.EnterSession();
-        var body = (await fixture.Call(tool, Arguments(tool, "192.168.1.10", true))).StructuredContent!;
+        var body = (await fixture.Call(tool, Arguments(tool, "192.168.1.10", true))).Structured()!;
         Assert.DoesNotContain("online-target-", body.ToJsonString());
         Assert.True(fixture.Worker.Calls > 0, body.ToJsonString());
         Assert.Equal("connect-portal", (string?)body["error"]?["details"]?["condition"]);

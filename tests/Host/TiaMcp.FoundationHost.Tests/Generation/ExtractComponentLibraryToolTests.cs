@@ -10,6 +10,7 @@ using TiaMcp.Core.Protocol.Settings;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class ExtractComponentLibraryToolTests : IDisposable
 {
@@ -31,11 +32,11 @@ public sealed class ExtractComponentLibraryToolTests : IDisposable
     public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
 
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) { Params = new CallToolRequestParams {
-            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        => new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+            Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     private async Task<JsonNode> Call(string name, JsonObject arguments, string release = "21")
-        => (await new GenerationTool(name, release, () => Store).InvokeAsync(Request(name, arguments))).StructuredContent!;
+        => (await new GenerationTool(name, release, () => Store).InvokeAsync(Request(name, arguments))).Structured()!;
 
     private FoundationV4Tool Approved(string release, Action<PendingApproval> observe)
         => new(new GenerationTool(Name, release, () => Store), release, () => new ApprovalSettings(true, 1),
@@ -125,7 +126,7 @@ public sealed class ExtractComponentLibraryToolTests : IDisposable
             args.Remove("packageId");
             args["expectedPlanHash"] = preview["data"]!["planHash"]!.DeepClone();
         }
-        var result = (await tool.InvokeAsync(Request(Name, args))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request(Name, args))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         // A missing hash passes the preview precheck, so approval is asked before the call itself refuses; nothing is written.
         Assert.Equal(mistake == "missing" ? 1 : 0, waits);
@@ -137,12 +138,12 @@ public sealed class ExtractComponentLibraryToolTests : IDisposable
     {
         int waits = 0;
         var tool = Approved("19", pending => { waits++; Assert.Equal(Name, pending.Tool); });
-        var preview = (await tool.InvokeAsync(Request(Name, Selection("FB_Cylinder")))).StructuredContent!;
+        var preview = (await tool.InvokeAsync(Request(Name, Selection("FB_Cylinder")))).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         var args = Selection("FB_Cylinder");
         args["dryRun"] = false;
         args["expectedPlanHash"] = preview["data"]!["planHash"]!.DeepClone();
-        var result = (await tool.InvokeAsync(Request(Name, args))).StructuredContent!;
+        var result = (await tool.InvokeAsync(Request(Name, args))).Structured()!;
         Assert.True((bool?)result["ok"], result.ToJsonString());
         Assert.True((bool)result["data"]!["executed"]!);
         Assert.Empty(result["data"]!["emptyCards"]!.AsArray());
@@ -175,7 +176,7 @@ public sealed class ExtractComponentLibraryToolTests : IDisposable
         Assert.Equal("plcDocument", (string?)types["fb.FB_Cylinder"]["implementations"]![0]!["kind"]);
         Assert.Contains(described["data"]!["notices"]!.AsArray(), notice => (string?)notice!["path"] == "sources.json");
 
-        var again = (await tool.InvokeAsync(Request(Name, Selection("FB_Cylinder")))).StructuredContent!;
+        var again = (await tool.InvokeAsync(Request(Name, Selection("FB_Cylinder")))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)again["error"]?["code"]);
         Assert.Contains("already exists", (string?)again["error"]?["message"]);
         Assert.Equal(1, waits);

@@ -6,6 +6,7 @@ using Xunit;
 using LateCalls = TiaMcp.FoundationHost.LateCalls;
 using UnknownSettlement = TiaMcp.FoundationHost.UnknownSettlement;
 using UnsettledCalls = TiaMcp.FoundationHost.UnsettledCalls;
+using TiaMcp.McpSdk;
 
 public sealed class OnlineTransitionSettlementTests
 {
@@ -234,7 +235,7 @@ public sealed class OnlineTransitionSettlementTests
             settings = new("target=" + Ip);
         }
 
-        internal async Task<JsonNode> Call(string name, object arguments) => (await fixture.Call(name, arguments)).StructuredContent!;
+        internal async Task<JsonNode> Call(string name, object arguments) => (await fixture.Call(name, arguments)).Structured()!;
         internal Task<JsonNode> GoOnline() => Call(Connect, new { softwarePath = "PLC", ipAddress = Ip });
         internal Task<JsonNode> GoOffline() => Call(Disconnect, new { softwarePath = "PLC" });
         public void Dispose()

@@ -11,6 +11,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Pipeline = TiaMcp.FoundationHost;
 using Protocol = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class BridgeApprovalTests
@@ -71,10 +72,10 @@ public sealed class BridgeApprovalTests
         var result = await Host.PrecheckBeforeApproval(Write, """{"dryRun":false}""",
             _ => Task.FromResult(Host.V4Result(Write, JsonNode.Parse(data)!.AsObject())), CancellationToken.None);
         Assert.NotNull(result);
-        Assert.False((bool?)result.StructuredContent?["data"]?["attempted"]);
-        Assert.False((bool?)result.StructuredContent?["data"]?["executed"]);
+        Assert.False((bool?)result.Structured()?["data"]?["attempted"]);
+        Assert.False((bool?)result.Structured()?["data"]?["executed"]);
         var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(text)));
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(text)));
     }
 
     [Theory, InlineData(false), InlineData(true)]
@@ -182,7 +183,7 @@ public sealed class BridgeApprovalTests
             string args = JsonSerializer.Serialize(new { exportId = "fixture", outputPath = Path.Combine(fixture.Root, file) });
             var decision = await Host.WaitForApproval("SaveExportContent", args, CancellationToken.None);
             Assert.NotNull(decision);
-            var body = Host.ApprovalRefusal(decision).StructuredContent!;
+            var body = Host.ApprovalRefusal(decision).Structured()!;
             Assert.Equal("CONFIRMATION_REQUIRED", (string?)body["error"]?["code"]);
             Assert.Equal("denied", (string?)body["error"]?["details"]?["reason"]);
             Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -199,8 +200,8 @@ public sealed class BridgeApprovalTests
             foreach (string file in new[] { "approval.settings. ", "approval.settings\t\r\n" })
             {
                 var arguments = new { exportId, outputPath = Path.Combine(fixture.Root, file) };
-                var direct = (await fixture.Call("SaveExportContent", arguments)).StructuredContent!;
-                var bridged = (await fixture.Call("CallTool", new { name = "SaveExportContent", arguments })).StructuredContent!;
+                var direct = (await fixture.Call("SaveExportContent", arguments)).Structured()!;
+                var bridged = (await fixture.Call("CallTool", new { name = "SaveExportContent", arguments })).Structured()!;
                 Assert.Equal(0, cards);
                 Assert.Equal(entries, Directory.GetFileSystemEntries(fixture.Root).Order(StringComparer.Ordinal));
                 Assert.Equal(bytes, File.ReadAllBytes(path));
@@ -269,7 +270,7 @@ public sealed class BridgeApprovalTests
         Assert.True(disabled.Disabled);
         Assert.Null(disabled.Reason);
         var result = Host.FinishApproval(Host.V4Reject(Write, new Error("No project.", new ProjectNotBoundDetails())), disabled);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("PROJECT_NOT_BOUND", (string?)body["error"]?["code"]);
         Assert.Contains(body["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "APPROVAL_DISABLED");
         new ApprovalSettings(true, 300).Save(path, log);
@@ -283,7 +284,7 @@ public sealed class BridgeApprovalTests
     public async Task Disabled_approval_warning_covers_bridge_and_batch_write_exits(string outcome, string expected)
     {
         using var scope = new ProbeSession(false);
-        var direct = (await Host.CallToolAsync(Probe, Args(new { target = "direct", dryRun = false, outcome }))).StructuredContent!;
+        var direct = (await Host.CallToolAsync(Probe, Args(new { target = "direct", dryRun = false, outcome }))).Structured()!;
         Assert.Equal(expected, (string?)direct["meta"]?["outcome"]);
         DisabledWarning(direct);
         Assert.DoesNotContain("private fixture input", direct.ToJsonString());
@@ -319,11 +320,11 @@ public sealed class BridgeApprovalTests
             Assert.Equal(new[] { "first", "second" }, scope.Worker.Writes);
             DisabledWarning(first);
         }
-        var invalid = (await Host.CallToolAsync(Probe, Args(new { __invalid = true, dryRun = false }))).StructuredContent!;
+        var invalid = (await Host.CallToolAsync(Probe, Args(new { __invalid = true, dryRun = false }))).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)invalid["error"]?["code"]);
         Assert.Equal(!enabled, invalid["meta"]!["warnings"]!.AsArray().Any(w => (string?)w?["code"] == "APPROVAL_DISABLED"));
         var readBatch = await Host.ReadToolBatchAsync([new("GetSessionState", Args(new { })), new(Probe, Args(new { target = "first" }))]);
-        Assert.Equal("INVALID_ARGUMENT", (string?)readBatch.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)readBatch.Structured()?["error"]?["code"]);
     }
 
     private static ToolArguments Args(object args) => new(JsonSerializer.SerializeToElement(args));
@@ -335,11 +336,11 @@ public sealed class BridgeApprovalTests
         var writes = scope.Worker.Writes.ToArray();
         int cards = scope.Cards.Count;
         ToolCall[] calls = [new(Probe, Args(new { target = "first", outcome })), new(Probe, Args(new { target = "second" }))];
-        var preview = (await Host.PreviewToolBatchAsync(calls, "Line1")).StructuredContent!;
+        var preview = (await Host.PreviewToolBatchAsync(calls, "Line1")).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         Assert.Equal(cards, scope.Cards.Count);
         Assert.Equal(writes, scope.Worker.Writes);
-        var applied = (await Host.ApplyToolBatchAsync((string)preview["data"]!["token"]!)).StructuredContent!;
+        var applied = (await Host.ApplyToolBatchAsync((string)preview["data"]!["token"]!)).Structured()!;
         return applied["data"]!["items"]!.AsArray();
     }
 
@@ -365,16 +366,16 @@ public sealed class BridgeApprovalTests
             Assert.Null(await Host.WaitForApproval(sessionTool, "{}", CancellationToken.None));
         }
         scope.Decision = "workbench-unavailable";
-        var absent = (await Host.CallToolAsync(tool, Args(args))).StructuredContent!;
+        var absent = (await Host.CallToolAsync(tool, Args(args))).Structured()!;
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)absent["error"]?["code"]);
         Assert.Equal("not-started", (string?)absent["meta"]?["execution"]);
         Assert.Empty(scope.Worker.Writes);
         scope.Decision = null;
-        var granted = (await Host.CallToolAsync(tool, Args(args))).StructuredContent!;
+        var granted = (await Host.CallToolAsync(tool, Args(args))).Structured()!;
         Assert.True((bool?)granted["ok"], granted.ToJsonString());
         Assert.Equal(new[] { tool }, scope.Worker.Writes);
         scope.SetEnabled(false);
-        var disabled = (await Host.CallToolAsync(tool, Args(args))).StructuredContent!;
+        var disabled = (await Host.CallToolAsync(tool, Args(args))).Structured()!;
         DisabledWarning(disabled);
         Assert.Equal(new[] { tool, tool }, scope.Worker.Writes);
         Assert.Equal(new[] { tool, tool }, scope.Cards);
@@ -400,7 +401,7 @@ public sealed class BridgeApprovalTests
         };
         try
         {
-            var reply = (await Host.CallToolAsync(Probe, Args(new { target = "absent-or-expired", dryRun = false }))).StructuredContent!;
+            var reply = (await Host.CallToolAsync(Probe, Args(new { target = "absent-or-expired", dryRun = false }))).Structured()!;
             if (connected != null) await connected.WaitAsync(TimeSpan.FromSeconds(1));
             Assert.Equal("CONFIRMATION_REQUIRED", (string?)reply["error"]?["code"]);
             Assert.Equal(reason, (string?)reply["error"]?["details"]?["reason"]);

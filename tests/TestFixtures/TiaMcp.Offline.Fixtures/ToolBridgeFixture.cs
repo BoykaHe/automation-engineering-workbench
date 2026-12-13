@@ -16,6 +16,7 @@ using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.ToolPipeline;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.ToolPipeline.Siemens;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 namespace TiaMcp.ToolPipeline.Siemens
 {
@@ -59,12 +60,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             : McpServer.V4Reject("ProbeResult", new Error("Fixture rejected the request.", new PreconditionFailedDetails("fixture", null)));
         [global::ModelContextProtocol.Server.McpServerTool]
         public static ResponseMessage ProbeThrow() => throw new InvalidOperationException("probe exception");
-        [McpServerTool(Name = "ProbeMcpThrow"), ToolClassification("L2", "Diagnostics", "READ", batchRead: true), Description("[L2][Diagnostics][READ] Offline throwing read fixture.")]
-        public static CallToolResult ProbeMcpThrow() => throw new global::ModelContextProtocol.McpException("SECRET-probe-argument", global::ModelContextProtocol.McpErrorCode.InternalError);
-        [McpServerTool(Name = "ProbeWriteThrow"), ToolClassification("L2", "Diagnostics", "WRITE", batchWrite: true), Description("[L2][Diagnostics][WRITE] Offline throwing write fixture.")]
+        [McpServerTool(Name = "ProbeMcpThrow"), ToolClassification("L2", "Diagnostics", "READ", batchRead: true),
+                Description("[L2][Diagnostics][READ] Offline throwing read fixture.")]
+        public static CallToolResult ProbeMcpThrow() => throw new global::ModelContextProtocol
+            .McpProtocolException("SECRET-probe-argument", global::ModelContextProtocol.McpErrorCode.InternalError);
+        [McpServerTool(Name = "ProbeWriteThrow"), ToolClassification("L2", "Diagnostics", "WRITE", batchWrite: true),
+                Description("[L2][Diagnostics][WRITE] Offline throwing write fixture.")]
         public static CallToolResult ProbeWriteThrow() => throw new InvalidOperationException("SECRET-probe-argument");
         [McpServerTool, ToolClassification("L0", "Portal", "SESSION")]
-        public static CallToolResult ProbeSessionThrow() => throw new global::ModelContextProtocol.McpException("SECRET-probe-argument", global::ModelContextProtocol.McpErrorCode.InternalError);
+        public static CallToolResult ProbeSessionThrow() => throw new global::ModelContextProtocol
+            .McpProtocolException("SECRET-probe-argument", global::ModelContextProtocol.McpErrorCode.InternalError);
         [McpServerTool, ToolClassification("L2", "Hardware", "EXECUTE")]
         public static CallToolResult ProbeExecuteThrow() => throw new InvalidOperationException("SECRET-probe-argument");
         [McpServerTool, ToolClassification("L2", "Exports", "FILE")]
@@ -81,7 +86,8 @@ namespace TiaMcp.Offline.Tests
 {
     internal static class ToolBridgeFixture
     {
-        internal static readonly ToolCatalog Catalog = new ToolCatalog(new[] { typeof(McpServer), typeof(ToolBridgeProbes), typeof(DcbVersionProbe), typeof(InstanceProbeTools) });
+        internal static readonly ToolCatalog Catalog =
+            new ToolCatalog(new[] { typeof(McpServer), typeof(ToolBridgeProbes), typeof(DcbVersionProbe), typeof(InstanceProbeTools) });
 
         internal static void Configure(bool lite = false)
         {

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class DocumentImportFailureTests
 {
@@ -13,7 +14,7 @@ public sealed class DocumentImportFailureTests
     {
         var data = new JsonObject { ["summary"] = summary,
             ["messages"] = new JsonArray("Importing from file 'x'...", "Line number 4: Syntax error.") };
-        var result = FoundationV4Result.Host(release, "GetSessionState", "blank-summary", data, false, isError: true).StructuredContent!;
+        var result = FoundationV4Result.Host(release, "GetSessionState", "blank-summary", data, false, isError: true).Structured()!;
         Assert.Contains("Line number 4", (string?)result["error"]!["message"]);
         Assert.Contains("Line number 4", (string?)result["error"]!["details"]!["nativeMessage"]);
     }
@@ -22,7 +23,7 @@ public sealed class DocumentImportFailureTests
     public void Nonblank_native_summary_remains_preferred()
     {
         var data = new JsonObject { ["summary"] = "Native summary.", ["messages"] = new JsonArray("Line number 4: Syntax error.") };
-        var result = FoundationV4Result.Host("21", "GetSessionState", "summary", data, false, isError: true).StructuredContent!;
+        var result = FoundationV4Result.Host("21", "GetSessionState", "summary", data, false, isError: true).Structured()!;
         Assert.Equal("Native summary.", (string?)result["error"]!["message"]);
         Assert.Equal("Native summary.", (string?)result["error"]!["details"]!["nativeMessage"]);
     }
@@ -53,7 +54,7 @@ public sealed class DocumentImportFailureTests
             "Import failed with error 'Program block, file Content has some discrepancies'.");
         DocumentImportContract.Validate(payload, arguments);
         var definition = FoundationTools.Definitions.Single(tool => tool.Name == "ImportPlcBlockDocuments");
-        var result = FoundationV4Result.Worker(release, definition, "syntax-error", arguments, payload, payload).StructuredContent!;
+        var result = FoundationV4Result.Worker(release, definition, "syntax-error", arguments, payload, payload).Structured()!;
         Assert.Equal("failed", (string?)result["meta"]!["outcome"]);
         Assert.Contains("Line number 4", (string?)result["error"]!["details"]!["nativeMessage"]);
         Assert.Contains("Line number 4", (string?)result["error"]!["message"]);

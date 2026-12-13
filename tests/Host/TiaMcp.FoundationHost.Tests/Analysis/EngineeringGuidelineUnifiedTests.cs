@@ -5,6 +5,7 @@ using TiaMcp.Tests.Shared;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class EngineeringGuidelineUnifiedTests : IDisposable
@@ -132,11 +133,11 @@ public sealed class EngineeringGuidelineUnifiedTests : IDisposable
         using var scope = Host.HardwareContract.UseRelease("21");
         CopyScripts();
         var tool = new Host.QualityAuditTools();
-        var refusal = tool.AuditEngineeringExportsV4(root, guidelineProfile: "unified").StructuredContent!;
+        var refusal = tool.AuditEngineeringExportsV4(root, guidelineProfile: "unified").Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)refusal["error"]?["code"]);
         Assert.Equal("/guidelineProfile", (string?)refusal["error"]?["details"]?["parameter"]);
         Assert.Equal("not-started", (string?)refusal["meta"]?["execution"]);
-        var result = tool.AuditEngineeringExportsV4(root, guidelineProfile: Unified).StructuredContent!;
+        var result = tool.AuditEngineeringExportsV4(root, guidelineProfile: Unified).Structured()!;
         Assert.True((bool)result["ok"]!);
         Assert.Equal("Audit executed. Inspect qualityPassed, dataComplete, findings and notEvaluated rules. Read data.guideline for guideline "
             + "hints; they do not affect qualityPassed.", (string?)result["data"]!["summary"]);

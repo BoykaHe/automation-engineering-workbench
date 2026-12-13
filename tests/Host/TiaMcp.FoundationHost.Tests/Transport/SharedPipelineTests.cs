@@ -13,6 +13,7 @@ using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using Descriptor = TiaMcp.ToolPipeline.ModelContextProtocol.ToolDescriptor;
 using View = TiaMcp.ToolPipeline.ModelContextProtocol.IToolCatalogView;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 public sealed class SharedPipelineTests
 {
@@ -26,7 +27,8 @@ public sealed class SharedPipelineTests
         internal Catalog(string name = SessionFixtureTool.Name)
         {
             var tool = new Tool { Name = name, Description = "[L1][Hardware][WRITE] Fixture engine-only operation.",
-                InputSchema = JsonSerializer.SerializeToElement(new JsonObject { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false }),
+                InputSchema = JsonSerializer
+                    .SerializeToElement(new JsonObject { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false }),
                 OutputSchema = FoundationV4Result.Schema };
             All = new Dictionary<string, Descriptor> { [tool.Name] = new(tool.Name, tool.Description, tool,
                 new("L1", "Hardware", "WRITE", false, true), name + "()",
@@ -69,7 +71,8 @@ public sealed class SharedPipelineTests
             EngineCalls++; EngineId = id;
             if (EngineFailure != null) throw EngineFailure();
             var result = EngineUnknown ? Host.V4Result(name, new JsonObject { ["nativeOutcomeUnknown"] = true },
-                new Error("fixture interruption", new OutcomeUnknownDetails("engine", new Dictionary<string, JsonElement>())), Outcome.Unknown, Execution.Unknown, Completeness.Unknown)
+                new Error("fixture interruption", new OutcomeUnknownDetails("engine", new Dictionary<string, JsonElement>())), Outcome.Unknown, Execution
+                    .Unknown, Completeness.Unknown)
                 : Host.V4Result(name, Binding!.AsObject());
             return Task.FromResult(new TiaMcp.FoundationHost.HostWorkerReply(result, true, Binding, null, null));
         }
@@ -86,17 +89,21 @@ public sealed class SharedPipelineTests
             var catalog = new Catalog();
             Host.ConfigureToolBridge(catalog, new TiaMcp.FoundationHost.WorkerToolInvoker(catalog, Worker, lifetime), () => false, new HashSet<string>());
         }
-        internal FoundationV4Tool Foundation(string source) => new(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == source), Worker), "21", () => new(false, 1));
+        internal FoundationV4Tool Foundation(string source) =>
+            new(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == source), Worker), "21", () => new(false, 1));
         internal void RegisterShared(FoundationV4Tool tool)
         {
             var catalog = new Catalog();
             ((Dictionary<string, Descriptor>)catalog.All)[tool.ProtocolTool.Name] = new(tool.ProtocolTool.Name,
                 tool.ProtocolTool.Description!, tool.ProtocolTool, new("L1", "PLC", "WRITE", false, true), "shared fixture",
                 Array.Empty<TiaMcp.ToolPipeline.ModelContextProtocol.ToolParameterDescriptor>(), new(false, false), null, "foundation");
-            Host.ConfigureToolBridge(catalog, new TiaMcp.FoundationHost.WorkerToolInvoker(catalog, Worker, lifetime, new[] { tool }), () => false, new HashSet<string>());
+            Host
+                .ConfigureToolBridge(catalog, new TiaMcp.FoundationHost.WorkerToolInvoker(catalog, Worker, lifetime, new[] { tool }), () => false,
+                    new HashSet<string>());
         }
-        internal static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) => new(DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>())
-        { Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        internal static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments) =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
         public void Dispose() => lifetime.Dispose();
     }
 
@@ -123,8 +130,8 @@ public sealed class SharedPipelineTests
         var result = await tool.InvokeAsync(Scope.Request(name, new()));
         Assert.Equal(0, noRoute.Calls);
         Assert.Equal(calls, scope.Worker.EngineCalls);
-        Assert.Equal(code, (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal(execution, (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal(code, (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal(execution, (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     [Fact]
@@ -133,13 +140,13 @@ public sealed class SharedPipelineTests
         using var scope = new Scope(); scope.Worker.EngineUnknown = true;
         Host.ToolInvoker.Invoke(SessionFixtureTool.Name, new ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())), false);
         var result = await scope.Foundation("GetSessionState").InvokeAsync(Scope.Request("GetSessionState", new()));
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        Assert.Single(result.StructuredContent!["data"]!["sessionState"]!["unsettled"]!.AsArray());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        Assert.Single(result.Structured()!["data"]!["sessionState"]!["unsettled"]!.AsArray());
         Assert.Single(Host.Worker.Unsettled.Snapshot());
         Assert.Equal(0, scope.Worker.FoundationCalls); Assert.Equal(1, scope.Worker.EngineCalls);
         scope.Worker.EngineUnknown = false;
         var next = Host.CallTool(SessionFixtureTool.Name, new ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())));
-        Assert.True((bool?)next.StructuredContent?["ok"]);
+        Assert.True((bool?)next.Structured()?["ok"]);
         Assert.Equal(2, scope.Worker.EngineCalls);
     }
 
@@ -150,9 +157,9 @@ public sealed class SharedPipelineTests
         var arguments = new JsonObject { ["plc"] = "PLC", ["table"] = "T", ["name"] = "Ready", ["dataType"] = "Bool", ["address"] = "%M0.0",
             ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = "C:/fixture.ap21" };
         var shared = await scope.Foundation("CreatePlcTag").InvokeAsync(Scope.Request("CreatePlcTag", arguments));
-        Assert.Equal("unknown", (string?)shared.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("unknown", (string?)shared.Structured()?["meta"]?["outcome"]);
         var engine = Host.CallTool(SessionFixtureTool.Name, new ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())));
-        Assert.True((bool?)engine.StructuredContent?["ok"]);
+        Assert.True((bool?)engine.Structured()?["ok"]);
         Assert.Equal(1, scope.Worker.EngineCalls);
     }
 
@@ -163,7 +170,7 @@ public sealed class SharedPipelineTests
         using var root = AuditInvocation.Begin(true, "fixture", "21", "root", id);
         var shared = await scope.Foundation("GetSessionState").InvokeAsync(Scope.Request("GetSessionState", new()));
         Host.ToolInvoker.Invoke(SessionFixtureTool.Name, new ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())), false);
-        Assert.Equal(id, (string?)shared.StructuredContent?["meta"]?["requestId"]);
+        Assert.Equal(id, (string?)shared.Structured()?["meta"]?["requestId"]);
         Assert.Equal(id, scope.Worker.FoundationId); Assert.Equal(id, scope.Worker.EngineId);
     }
 
@@ -178,7 +185,7 @@ public sealed class SharedPipelineTests
         Assert.NotNull(Host.CatalogView.Find(name));
         Assert.Null(Host.CatalogView.Find("GetToolUsage"));
         var result = await tool.InvokeAsync(Scope.Request(name, new JsonObject { ["unexpected"] = true }));
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -194,7 +201,7 @@ public sealed class SharedPipelineTests
         using var engineJournal = TiaMcpServer.ModelContextProtocol.InvocationJournal.UseCorrelation(id);
         var shared = await scope.Foundation("GetSessionState").InvokeAsync(Scope.Request("GetSessionState", new()));
         Host.ToolInvoker.Invoke(SessionFixtureTool.Name, new ToolArguments(JsonSerializer.SerializeToElement(new JsonObject())), false);
-        Assert.Equal(id, (string?)shared.StructuredContent?["meta"]?["requestId"]);
+        Assert.Equal(id, (string?)shared.Structured()?["meta"]?["requestId"]);
         Assert.Equal(id, scope.Worker.FoundationId); Assert.Equal(id, scope.Worker.EngineId);
     }
 
@@ -206,8 +213,8 @@ public sealed class SharedPipelineTests
         var shared = scope.Foundation("GetSessionState");
         var usage = new FoundationV4Tool(new ToolUsageTool("21", () => new[] { shared }), "21", sharedSession: true);
         var result = await usage.InvokeAsync(Scope.Request("GetToolUsage", new() { ["toolName"] = "GetSessionState" }));
-        Assert.Equal(id, (string?)result.StructuredContent?["meta"]?["requestId"]);
-        Assert.Equal("GetSessionState", (string?)result.StructuredContent?["data"]?["toolName"]);
+        Assert.Equal(id, (string?)result.Structured()?["meta"]?["requestId"]);
+        Assert.Equal("GetSessionState", (string?)result.Structured()?["data"]?["toolName"]);
         Assert.Equal(0, scope.Worker.FoundationCalls); Assert.Equal(0, scope.Worker.EngineCalls);
     }
 
@@ -224,6 +231,6 @@ public sealed class SharedPipelineTests
         var result = Host.CallTool("CreatePlcTag", new ToolArguments(JsonSerializer.SerializeToElement(args)));
         Assert.Equal(1, waits); Assert.Equal(2, scope.Worker.FoundationCalls); Assert.Equal(0, scope.Worker.EngineCalls);
         Assert.Equal(1, scope.Worker.FoundationPreviews); Assert.Equal(1, scope.Worker.FoundationWrites);
-        Assert.Equal("succeeded", (string?)result.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("succeeded", (string?)result.Structured()?["meta"]?["outcome"]);
     }
 }

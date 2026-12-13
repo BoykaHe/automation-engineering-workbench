@@ -4,6 +4,7 @@ using TiaMcp.Adapters;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.FoundationHost;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class P707cFoundationTests
 {
@@ -76,7 +77,7 @@ public sealed class P707cFoundationTests
             {
                 Assert.Contains(reason, diagnostic);
                 var entry = FoundationTools.Definitions.Single(d => d.Name == (batch ? "ExportPlcBlocksDocuments" : "ExportPlcBlockDocuments"));
-                var wire = FoundationV4Result.Worker("21", entry, "document-export", args, failed, failed).StructuredContent!;
+                var wire = FoundationV4Result.Worker("21", entry, "document-export", args, failed, failed).Structured()!;
                 Assert.Contains(reason, (string?)wire["error"]?["details"]?["nativeMessage"]);
                 Assert.Equal("Failure", (string?)wire["error"]?["details"]?["evidence"]?["nativeState"]);
                 string operation = batch ? "ExportBlocksAsDocuments" : "ExportAsDocuments";
@@ -111,7 +112,7 @@ public sealed class P707cFoundationTests
                 var raw = JsonSerializer.SerializeToNode(result)!;
                 WorkerProtocol.ValidateExchangeResult("ExportAsDocuments", args, raw);
                 var entry = FoundationTools.Definitions.Single(d => d.Name == "ExportPlcBlockDocuments");
-                return FoundationV4Result.Worker("20", entry, "document-export", args, raw, raw).StructuredContent!;
+                return FoundationV4Result.Worker("20", entry, "document-export", args, raw, raw).Structured()!;
             }
             var preview = Envelope(Export(false), true);
             Assert.True((bool?)preview["ok"]);
@@ -153,7 +154,7 @@ public sealed class P707cFoundationTests
             DocumentExportContract.Validate(JsonSerializer.SerializeToNode(single), false);
             var definition = FoundationTools.Definitions.Single(d => d.ResponseMember == "DocumentExport");
             var wire = FoundationV4Result.Worker("21", definition, "native-state", new JsonObject { ["dryRun"] = false },
-                JsonSerializer.SerializeToNode(single), JsonSerializer.SerializeToNode(single)).StructuredContent!;
+                JsonSerializer.SerializeToNode(single), JsonSerializer.SerializeToNode(single)).Structured()!;
             Assert.Equal(reset ? "OUTCOME_UNKNOWN" : "NATIVE_OPERATION_FAILED", (string?)wire["error"]?["code"]);
             Assert.Equal(reset, (string?)wire["meta"]?["outcome"] == "unknown");
             Assert.Equal(state, (string?)wire["error"]?["details"]?["evidence"]?["nativeState"]);
@@ -187,7 +188,7 @@ public sealed class P707cFoundationTests
         foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
         {
             var raw = new JsonObject { ["Executed"] = true, ["State"] = state, ["ErrorCount"] = state == "Error" ? 1 : 0, ["WarningCount"] = 0 };
-            var wire = FoundationV4Result.Worker(release, definition, "compile-state", new JsonObject { ["dryRun"] = false }, raw, raw).StructuredContent!;
+            var wire = FoundationV4Result.Worker(release, definition, "compile-state", new JsonObject { ["dryRun"] = false }, raw, raw).Structured()!;
             Assert.Equal(outcome, (string?)wire["meta"]?["outcome"]);
             Assert.Equal(state == "Warning", wire["meta"]!["warnings"]!.AsArray().Any(w => (string?)w?["code"] == "NATIVE_WARNING"));
         }

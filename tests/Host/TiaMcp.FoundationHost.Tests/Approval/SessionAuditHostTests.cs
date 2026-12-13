@@ -13,6 +13,7 @@ using TiaMcp.Core.Protocol.V4;
 using TiaMcp.WorkerChannel;
 using Xunit;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 // P8-81c (API audit 2026-10-19): owned-portal disconnect (F1), UMAC credentials (F2) and explicit refusal codes (F4).
 public sealed class SessionAuditHostTests
@@ -53,9 +54,10 @@ public sealed class SessionAuditHostTests
             arguments["value"] = JsonSerializer.SerializeToElement(changed);
             return Task.FromResult(new ApprovalOutcome(pending, false, null));
         });
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>())
-        { Params = new() { Name = name, Arguments = arguments } };
-        var result = (await tool.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name, Arguments = arguments
+            });
+        var result = (await tool.InvokeAsync(request)).Structured()!;
         Assert.Equal(1, approvals);
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)result["error"]?["code"]);
         Assert.Equal("denied", (string?)result["error"]?["details"]?["reason"]);
@@ -97,9 +99,10 @@ public sealed class SessionAuditHostTests
             arguments["values"] = Values(changed);
             return Task.FromResult(new ApprovalOutcome(pending, false, null));
         });
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>())
-        { Params = new() { Name = name, Arguments = arguments } };
-        var result = (await tool.InvokeAsync(request)).StructuredContent!;
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() { Name = name, Arguments = arguments
+            });
+        var result = (await tool.InvokeAsync(request)).Structured()!;
         Assert.Equal(1, approvals);
         Assert.Equal("CONFIRMATION_REQUIRED", (string?)result["error"]?["code"]);
         Assert.Equal("denied", (string?)result["error"]?["details"]?["reason"]);
@@ -139,7 +142,7 @@ public sealed class SessionAuditHostTests
             "OpenProject" => (object)arguments,
             "PreviewToolBatch" or "RunReadOnlyToolBatch" => new { operations = new object[] { new { name = "GetSessionState", arguments = new { } }, call } },
             _ => call
-        })).StructuredContent!;
+        })).Structured()!;
         Assert.Equal("INVALID_ARGUMENT", (string?)result["error"]?["code"]);
         Assert.Equal("vault references were removed (ADR 0035); pass the credential directly", (string?)result["error"]?["message"]);
         string pointer = entry switch {
@@ -182,17 +185,17 @@ public sealed class SessionAuditHostTests
             approvalWait: (pending, _, _) => Task.FromResult(new ApprovalOutcome(pending, false, null)));
         var args = new JsonObject { ["softwarePath"] = "PLC_1", ["targetIpAddress"] = "192.0.2.10",
             ["pgPcInterface"] = "PLCSIM", ["confirmPhysicalTarget"] = true, ["password"] = Secret, ["dryRun"] = true };
-        var preview = (await fixture.Call("DownloadPlc", args)).StructuredContent!;
+        var preview = (await fixture.Call("DownloadPlc", args)).Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         args["password"] = "changed-download-credential";
-        var changed = (await fixture.Call("DownloadPlc", args)).StructuredContent!;
+        var changed = (await fixture.Call("DownloadPlc", args)).Structured()!;
         Assert.True((bool?)changed["ok"], changed.ToJsonString());
         Assert.NotEqual((string?)preview["data"]!["planHash"], (string?)changed["data"]!["planHash"]);
         args["password"] = Secret;
         args["expectedPlanHash"] = preview["data"]!["planHash"]!.DeepClone();
         args["expectedProjectFile"] = "C:/Fixture/P.ap21";
         args["dryRun"] = false;
-        var applied = (await fixture.Call("DownloadPlc", args)).StructuredContent!;
+        var applied = (await fixture.Call("DownloadPlc", args)).Structured()!;
         Assert.True((bool?)applied["ok"], applied.ToJsonString());
         Assert.Equal(Secret, worker.Password);
         using var session = fixture.EnterSession();
@@ -227,7 +230,8 @@ public sealed class SessionAuditHostTests
     [InlineData("OpenProject")] [InlineData("RetrieveProjectArchive")]
     public void Umac_password_never_reaches_the_journal_the_approval_card_or_the_audit_identity(string tool)
     {
-        var arguments = new JsonObject { ["path"] = "C:/Projects/P/P.ap21", ["archivePath"] = "C:/Archives/P.zap21", ["destinationDirectory"] = "C:/Retrieved/P",
+        var arguments = new JsonObject {
+            ["path"] = "C:/Projects/P/P.ap21", ["archivePath"] = "C:/Archives/P.zap21", ["destinationDirectory"] = "C:/Retrieved/P",
             ["dryRun"] = false, ["umacUserName"] = "engineer", ["umacPassword"] = Secret, ["umacUserType"] = "Project" };
         string json = arguments.ToJsonString();
         Assert.DoesNotContain(Secret, CallJournalPayload.Redact(json), StringComparison.Ordinal);
@@ -248,7 +252,8 @@ public sealed class SessionAuditHostTests
     public void Worker_started_portal_is_disposed_once_and_refused_while_a_project_is_open()
     {
         var state = new PlcDisconnectState(); int disposes = 0;
-        var refusal = Assert.Throws<AdapterPreconditionException>(() => state.Execute(4321, true, () => disposes++, false, workerStarted: true, ownedProjectOpen: true));
+        var refusal = Assert
+            .Throws<AdapterPreconditionException>(() => state.Execute(4321, true, () => disposes++, false, workerStarted: true, ownedProjectOpen: true));
         Assert.False(refusal.IsArgument);
         Assert.Contains("SaveProject", refusal.Message, StringComparison.Ordinal);
         var description = FoundationTools.Definitions.Single(definition => definition.Name == "CloseProject").Description;
@@ -273,7 +278,8 @@ public sealed class SessionAuditHostTests
         Assert.Throws<NotSupportedException>(() => new PlcDisconnectState().Execute(4321, true, () => disposes++));
         var mixed = JsonSerializer.SerializeToNode(result)!.AsObject(); mixed["LaunchMode"] = "never";
         Assert.Throws<IOException>(() => DisconnectContract.Validate(mixed, true, 4321, true));
-        var shared = JsonSerializer.SerializeToNode(result)!.AsObject(); shared["Strategy"] = "owned-shared-portal-dispose"; shared["LaunchMode"] = "engine-started";
+        var shared = JsonSerializer.SerializeToNode(result)!.AsObject(); shared["Strategy"] = "owned-shared-portal-dispose"; shared["LaunchMode"] =
+            "engine-started";
         Assert.Throws<IOException>(() => DisconnectContract.Validate(shared, true, 4321, true));
         Assert.Equal(1, disposes);
     }
@@ -299,7 +305,8 @@ public sealed class SessionAuditHostTests
         var refusal = OpennessRefusals.Exception(condition, "open", false, new InvalidOperationException("TIA"));
         Assert.Equal(HostFailureKind.Precondition, HostFailurePolicy.Classify(refusal, true, false));
         Assert.Equal(condition, HostFailurePolicy.Precondition(refusal)!.Condition);
-        string evidence = JsonSerializer.Serialize(new { exceptionType = nameof(AdapterPreconditionException), parameter = (string?)null, isArgument = false, condition });
+        string evidence = JsonSerializer
+            .Serialize(new { exceptionType = nameof(AdapterPreconditionException), parameter = (string?)null, isArgument = false, condition });
         var reported = new WorkerOperationException(refusal.Message, -32603, "rejected-before-operation", evidence);
         Assert.Equal(condition, reported.Condition);
         Assert.True(reported.KnownNoMutation);
@@ -323,7 +330,8 @@ public sealed class SensitiveArgumentDigestTests
             .SelectMany(method => method.GetParameters().Where(p => p.ParameterType == typeof(string) && CallJournalPayload.Sensitive(p.Name!))
                 .Select(p => (Tool: method.GetCustomAttribute<ModelContextProtocol.Server.McpServerToolAttribute>()!.Name!, Parameter: p.Name!)))
             .Concat(FoundationTools.Definitions.Select(d => FoundationTools.ForRelease(d, release))
-                .SelectMany(d => d.Arguments.Where(a => a.Type == "string" && CallJournalPayload.Sensitive(a.Name)).Select(a => (Tool: d.Name, Parameter: a.Name))))
+                .SelectMany(d => d.Arguments.Where(a => a.Type == "string" && CallJournalPayload.Sensitive(a.Name))
+                        .Select(a => (Tool: d.Name, Parameter: a.Name))))
             .Distinct().ToArray();
         Assert.NotEmpty(parameters);
         var log = new AuditLog(Path.Combine(AppContext.BaseDirectory, "sensitive-digests", Guid.NewGuid().ToString("N")));
@@ -343,14 +351,19 @@ public sealed class SensitiveArgumentDigestTests
                     Assert.NotEqual(first.InvocationArgumentsDigest, second.InvocationArgumentsDigest);
                     Assert.NotEqual(first.PlanHash, second.PlanHash);
                     args["target"] = "changed-object";
-                    Assert.NotEqual(first.ArgumentDigest, PendingApproval.Create("foundation", release, parameter.Tool, args.ToJsonString(), "{}", 120).ArgumentDigest);
-                    Assert.NotEqual(first.InvocationArgumentsDigest, PendingApproval.Create("foundation", release, parameter.Tool, args.ToJsonString(), "{}", 120).InvocationArgumentsDigest);
+                    Assert
+                        .NotEqual(first.ArgumentDigest, PendingApproval.Create("foundation", release, parameter.Tool, args.ToJsonString(), "{}", 120)
+                            .ArgumentDigest);
+                    Assert
+                        .NotEqual(first.InvocationArgumentsDigest, PendingApproval.Create("foundation", release, parameter.Tool, args.ToJsonString(), "{}", 120)
+                            .InvocationArgumentsDigest);
                     var result = FoundationV4Result.Reject(release, parameter.Tool, first.RequestId,
                         HostBehavior.Confirmation("denied", first.PlanHash, first.RequestId));
                     string response = JsonSerializer.Serialize(result);
                     log.Append("request", first.RequestId, first.Host, release, first.Tool, planHash: first.PlanHash);
                     log.Approval(first.RequestId, first.Host, release, first.Tool, "denied", first.PlanHash);
-                    using (var span = TiaMcpServer.ModelContextProtocol.InvocationJournal.Observe(first.RequestId, first.Tool, first.Host, release, true, () => original))
+                    using (var span = TiaMcpServer.ModelContextProtocol.InvocationJournal
+                            .Observe(first.RequestId, first.Tool, first.Host, release, true, () => original))
                         span.Complete(() => response);
                     string evidence = JsonSerializer.Serialize(first) + response + string.Join("\n", journal)
                         + string.Join("\n", log.Read().Select(AuditLog.Canonical));

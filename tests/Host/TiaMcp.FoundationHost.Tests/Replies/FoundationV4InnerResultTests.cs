@@ -12,6 +12,7 @@ using TiaMcp.Core.Protocol.V4;
 using Host = TiaMcpServer.ModelContextProtocol;
 using Xunit;
 using TiaMcp.Logic;
+using TiaMcp.McpSdk;
 
 public sealed class FoundationV4InnerResultTests : IDisposable
 {
@@ -21,8 +22,9 @@ public sealed class FoundationV4InnerResultTests : IDisposable
     public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
 
     private static RequestContext<CallToolRequestParams> Request(string name)
-        => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new CallToolRequestParams { Name = name, Arguments = new Dictionary<string, JsonElement>() } };
+        =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                Name = name, Arguments = new Dictionary<string, JsonElement>() });
 
     [Theory]
     [InlineData("CallTool", "ManageSivarcScreenLayout", false, true)]
@@ -65,7 +67,7 @@ public sealed class FoundationV4InnerResultTests : IDisposable
             // EnsureOpennessUserGroup discloses the current native behavior policy on every envelope.
             AssertInternalFailure(result, inner.ProtocolTool.Name, "current");
             Assert.Equal(1, inner.Calls);
-            string id = (string)result.StructuredContent!["meta"]!["requestId"]!;
+            string id = (string)result.Structured()!["meta"]!["requestId"]!;
             var projected = rows.Select(row => JsonNode.Parse(row)!).Where(row => (int?)row["callProjection"] == 1).ToArray();
             Assert.Equal(new[] { "BEFORE", "RETURNED" }, projected.Select(row => (string?)row["phase"]));
             Assert.All(projected, row => Assert.Equal(id, (string?)row["requestId"]));
@@ -105,13 +107,13 @@ public sealed class FoundationV4InnerResultTests : IDisposable
             Content = new[] { new TextContentBlock { Text = raw.ToJsonString() } } });
         var tool = new FoundationV4Tool(inner, "19", () => new ApprovalSettings(true, 1));
         var result = await tool.InvokeAsync(Request(inner.ProtocolTool.Name));
-        string id = (string)result.StructuredContent!["meta"]!["requestId"]!;
+        string id = (string)result.Structured()!["meta"]!["requestId"]!;
         var expected = FoundationV4Result.Host("19", inner.ProtocolTool.Name, id, raw, false, isError,
             new Dictionary<string, JsonElement>());
         // Only the timestamp differs between independently constructed envelopes.
-        expected.StructuredContent!["meta"]!["timestamp"] = result.StructuredContent["meta"]!["timestamp"]?.DeepClone();
+        expected.EditStructured(body => body["meta"]!["timestamp"] = result.Structured()!["meta"]!["timestamp"]?.DeepClone());
         Assert.Equal(expected.IsError, result.IsError);
-        Assert.True(JsonNode.DeepEquals(expected.StructuredContent, result.StructuredContent), result.StructuredContent.ToJsonString());
+        Assert.True(JsonNode.DeepEquals(expected.Structured(), result.Structured()), result.Structured()!.ToJsonString());
     }
 
     [Theory]
@@ -139,8 +141,8 @@ public sealed class FoundationV4InnerResultTests : IDisposable
             ["outputSchema"] = schema!.DeepClone() } };
         if (toolName != null) raw["usage"]!["toolName"] = toolName;
         var result = FoundationV4Result.Host(release, "GetToolUsage", "usage-schema-parity", raw, false);
-        var usage = result.StructuredContent!["data"]!;
-        Assert.True((bool?)result.StructuredContent["ok"]);
+        var usage = result.Structured()!["data"]!;
+        Assert.True((bool?)result.Structured()!["ok"]);
         var expected = schema.DeepClone();
         if (mapped)
         {
@@ -164,8 +166,8 @@ public sealed class FoundationV4InnerResultTests : IDisposable
             Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                 """{"exampleId":"sequence/hmi-faceplate-interface"}""") };
         var result = await new FoundationV4Tool(inner, release, () => new ApprovalSettings(true, 1)).InvokeAsync(request);
-        var data = result.StructuredContent!["data"]!;
-        Assert.True((bool?)result.StructuredContent["ok"]);
+        var data = result.Structured()!["data"]!;
+        Assert.True((bool?)result.Structured()!["ok"]);
         var referenceProperties = reference["examples"]![0]!["steps"]![4]!["arguments"]!["properties"]!;
         var actualProperties = data["examples"]![0]!["steps"]![4]!["arguments"]!["properties"]!;
         Assert.NotNull(referenceProperties["Value"]);
@@ -186,8 +188,8 @@ public sealed class FoundationV4InnerResultTests : IDisposable
             Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                 """{"exampleId":"sequence/compile-export-commit"}""") };
         var result = await new FoundationV4Tool(inner, release, () => new ApprovalSettings(true, 1)).InvokeAsync(request);
-        Assert.True((bool?)result.StructuredContent!["ok"], result.StructuredContent.ToJsonString());
-        var steps = result.StructuredContent["data"]!["examples"]![0]!["steps"]!.AsArray();
+        Assert.True((bool?)result.Structured()!["ok"], result.Structured()!.ToJsonString());
+        var steps = result.Structured()!["data"]!["examples"]![0]!["steps"]!.AsArray();
         var commits = steps.Where(step => (string?)step!["tool"] == "ManagePlcGitRepository"
             && (string?)step["arguments"]!["action"] == "commit").Select(step => step!["arguments"]!.AsObject()).ToArray();
         Assert.Equal(2, commits.Length);
@@ -241,20 +243,20 @@ public sealed class FoundationV4InnerResultTests : IDisposable
     private static void AssertInternalFailure(CallToolResult result, string name, string behaviorPolicy)
     {
         Assert.True(result.IsError);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.False((bool)body["ok"]!);
         Assert.Null(body["data"]);
         Assert.Equal("INTERNAL_ERROR", (string?)body["error"]!["code"]);
         Assert.Equal("Foundation host operation failed.", (string?)body["error"]!["message"]);
         var expected = FoundationV4Result.HostFailure("19", name, (string)body["meta"]!["requestId"]!);
-        Assert.True(JsonNode.DeepEquals(expected.StructuredContent!["error"], body["error"]));
+        Assert.True(JsonNode.DeepEquals(expected.Structured()!["error"], body["error"]));
         Assert.Equal("19", (string?)body["meta"]!["releaseKey"]);
         Assert.Equal(name, (string?)body["meta"]!["tool"]);
         Assert.Equal("read-failed", (string?)body["meta"]!["outcome"]);
         Assert.Equal("read-only", (string?)body["meta"]!["execution"]);
         Assert.Equal("none", (string?)body["meta"]!["completeness"]);
         Assert.Equal(behaviorPolicy, (string?)body["meta"]!["behaviorPolicy"]);
-        Assert.Equal((string?)expected.StructuredContent["meta"]!["behaviorPolicy"], behaviorPolicy);
+        Assert.Equal((string?)expected.Structured()!["meta"]!["behaviorPolicy"], behaviorPolicy);
         string text = body.ToJsonString();
         Assert.Equal(text, Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
         Assert.DoesNotContain("Private", text);
@@ -274,6 +276,7 @@ public sealed class FoundationV4InnerResultTests : IDisposable
             tool = new Tool { Name = name, InputSchema = JsonSerializer.SerializeToElement(new {
                 type = "object", properties = new { }, required = Array.Empty<string>(), additionalProperties = false }) };
         }
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool => tool;
         public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)
         { Calls++; return ValueTask.FromResult(result); }

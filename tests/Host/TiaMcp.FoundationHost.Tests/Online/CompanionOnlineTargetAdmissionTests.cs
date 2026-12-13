@@ -7,6 +7,7 @@ using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Engine = TiaMcp.FoundationHost;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class CompanionOnlineTargetAdmissionTests
@@ -34,7 +35,7 @@ public sealed class CompanionOnlineTargetAdmissionTests
         foreach (bool nested in new[] { false, true })
         {
             var body = (await fixture.Call(nested ? "CallTool" : "RunPlcCompanionTool",
-                nested ? new { name = "RunPlcCompanionTool", arguments = input } : (object)input)).StructuredContent!;
+                nested ? new { name = "RunPlcCompanionTool", arguments = input } : (object)input)).Structured()!;
             Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
             Assert.Equal(state is "invalid" or "unreadable" ? "online-target-list-invalid" : "online-target-not-allowed",
                 (string?)body["error"]?["details"]?["condition"]);
@@ -71,7 +72,7 @@ public sealed class CompanionOnlineTargetAdmissionTests
             input["workingDirectory"] = fixture.Root;
             string mode = (string?)input["mode"] ?? "catalog";
             int starts = counter.Starts;
-            var body = (await fixture.Call("RunPlcCompanionTool", input)).StructuredContent!;
+            var body = (await fixture.Call("RunPlcCompanionTool", input)).Structured()!;
             Assert.True((bool?)body["ok"], body.ToJsonString());
             if (mode == "run")
             {
@@ -100,7 +101,7 @@ public sealed class CompanionOnlineTargetAdmissionTests
         var input = new { workingDirectory = fixture.Root, mode, arguments = new[] { "net", "--help" }, dryRun = false };
         Assert.Null(Host.McpServer.ToolInvoker.Bind("RunPlcCompanionTool", new ToolArguments(JsonSerializer.SerializeToElement(input)), out var call));
         Assert.NotNull(call);
-        var body = (await fixture.Call("RunPlcCompanionTool", input)).StructuredContent!;
+        var body = (await fixture.Call("RunPlcCompanionTool", input)).Structured()!;
         Assert.DoesNotContain("online-target-", body.ToJsonString());
         Assert.Equal(mode == "run" ? 1 : 2, counter.Starts);
         Assert.Equal(1, counter.Approvals);

@@ -10,6 +10,7 @@ using TiaMcp.Logic.Exchange;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.McpSdk;
 
 public sealed class ConvertEngineeringTableToolTests
 {
@@ -25,8 +26,8 @@ public sealed class ConvertEngineeringTableToolTests
         published = pipeline.AllTools;
         using var session = pipeline.EnterSession();
         async Task<CallToolResult> Call(string name, object args) => await published.Single(t => t.ProtocolTool.Name == name).InvokeAsync(
-            new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, VersionControlAdmissionTests.ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() } });
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() }));
         var found = Body(await Call("FindTools", new { query = "ConvertEngineeringTable", limit = 1 }));
         Assert.True((bool?)found["ok"], found.ToJsonString()); Assert.Contains("ConvertEngineeringTable", found.ToJsonString());
         var descriptor = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.AllToolDescriptors()["ConvertEngineeringTable"];
@@ -586,5 +587,5 @@ public sealed class ConvertEngineeringTableToolTests
         Assert.False(File.Exists((string)args["exportFile"]!));
     }
 
-    private static JsonObject Body(ModelContextProtocol.Protocol.CallToolResult result) => result.StructuredContent!.AsObject();
+    private static JsonObject Body(ModelContextProtocol.Protocol.CallToolResult result) => result.Structured()!.AsObject();
 }

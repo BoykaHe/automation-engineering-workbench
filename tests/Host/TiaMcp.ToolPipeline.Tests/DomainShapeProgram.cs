@@ -8,6 +8,8 @@ using TiaMcp.FoundationHost;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 // The net48 engine harness delegates its moved host checks to this net10 process.
 // The normal registered test runner still executes every test in this assembly.
@@ -123,15 +125,18 @@ internal static class DomainShapeProgram
             }
             var modeTool = local["SetPlcWebOperatingMode"];
             Check(Equals(modeTool.GetParameters().Single(p => p.Name == "dryRun").DefaultValue, true), "SetPlcWebOperatingMode defaults to preview");
-            Check(Equals(modeTool.GetParameters().Single(p => p.Name == "confirmModeChange").DefaultValue, false), "SetPlcWebOperatingMode requires explicit confirmModeChange");
+            Check(Equals(modeTool.GetParameters().Single(p => p.Name == "confirmModeChange").DefaultValue, false),
+                    "SetPlcWebOperatingMode requires explicit confirmModeChange");
             foreach (var name in new[] { "GetPlcWebVars", "WritePlcWebVars", "GetPlcWebDiagnostics", "SetPlcWebOperatingMode" })
-                Check(Equals(local[name].GetParameters().Single(p => p.Name == "ignoreCertificateErrors").DefaultValue, false), name + " validates certificates by default");
+                Check(Equals(local[name].GetParameters().Single(p => p.Name == "ignoreCertificateErrors").DefaultValue, false), name
+                        + " validates certificates by default");
             return;
         }
         var callback = new CallbackInvoker();
         HostConfiguration.Worker = null!;
         McpServer.ConfigureToolBridge(catalog, callback, () => false, new HashSet<string>());
-        foreach (var domain in new[] { (Type: typeof(RuntimeTools), Count: 5), (Type: typeof(RuntimeChannelTools), Count: 8), (Type: typeof(PlcSimAdvancedTools), Count: 5) })
+        foreach (var domain in new[] {
+                (Type: typeof(RuntimeTools), Count: 5), (Type: typeof(RuntimeChannelTools), Count: 8), (Type: typeof(PlcSimAdvancedTools), Count: 5) })
         {
             var type = domain.Type;
             var target = invoker.LocalTarget(type);
@@ -142,7 +147,8 @@ internal static class DomainShapeProgram
             foreach (var method in methods)
             {
                 var name = method.GetCustomAttribute<McpServerToolAttribute>()!.Name!;
-                Check(!method.IsStatic && local[name] == method && ReferenceEquals(target, invoker.LocalTarget(method.DeclaringType!)), type.Name + " instance ownership: " + method.Name);
+                Check(!method.IsStatic && local[name] == method && ReferenceEquals(target, invoker.LocalTarget(method.DeclaringType!)), type.Name
+                        + " instance ownership: " + method.Name);
                 Check(typeof(McpServer).GetMethod(method.Name, all) == null, method.Name + " has no CLI caller or static forwarder");
             }
             if (type == typeof(RuntimeTools))
@@ -153,7 +159,8 @@ internal static class DomainShapeProgram
             }
             else if (type == typeof(PlcSimAdvancedTools))
                 Check(type.GetFields(all).Single(field => field.Name == "_service").FieldType.Name == "PlcSimAdvancedPortService"
-                    && !type.GetFields(all).Any(field => field.FieldType.Name == "IEngineeringSession"), type.Name + " uses its worker port and needs no engineering session");
+                    && !type.GetFields(all).Any(field => field.FieldType.Name == "IEngineeringSession"), type.Name
+                        + " uses its worker port and needs no engineering session");
             else Check(type.GetConstructors().All(constructor => constructor.GetParameters().Length == 0), type.Name + " needs no engineering session");
         }
         var runtime = typeof(TiaMcp.OnlineChannels.Runtime.S7LiveReader).Assembly;
@@ -177,11 +184,13 @@ internal static class DomainShapeProgram
         public ToolInvocationResult Invoke(string name, ToolArguments arguments, bool preview)
         {
             Name = name; Path = arguments.Json.GetProperty("devicePath").GetString();
-            return new ToolInvocationResult(new CallToolResult { StructuredContent = new JsonObject { ["data"] = Data } }, false);
+            return new ToolInvocationResult(new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(new JsonObject { ["data"] = Data }) },
+                    false);
         }
         public Task<ToolInvocationResult> InvokeAsync(string name, ToolArguments arguments, bool preview) => Task.FromResult(Invoke(name, arguments, preview));
         public Error? Bind(string name, ToolArguments arguments, out IBoundToolCall? call) => throw new NotSupportedException();
-        public Error? ValidateArguments(ToolDescriptor tool, JsonElement arguments, JsonElement schema, bool typedFamiliesOnly = false) => throw new NotSupportedException();
+        public Error? ValidateArguments(ToolDescriptor tool, JsonElement arguments, JsonElement schema, bool typedFamiliesOnly = false) =>
+            throw new NotSupportedException();
         public McpServerTool CreateTool(ToolDescriptor tool) => throw new NotSupportedException();
     }
 }

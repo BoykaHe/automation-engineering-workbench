@@ -2,6 +2,7 @@ using ModelContextProtocol.Protocol;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class DeleteConfirmationTests
 {
@@ -34,7 +35,7 @@ public sealed class DeleteConfirmationTests
             "unconfirmed" => "CONFIRMATION_REQUIRED", "mismatch" => "IDENTITY_MISMATCH", "unbound" => "PROJECT_NOT_BOUND",
             _ => "INVALID_ARGUMENT"
         };
-        var body = Delete(new Host.PlcOrganisationTools(service), tool, false, scenario != "unconfirmed", project).StructuredContent!;
+        var body = Delete(new Host.PlcOrganisationTools(service), tool, false, scenario != "unconfirmed", project).Structured()!;
         Assert.False((bool)body["ok"]!);
         Assert.Equal(code, (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);

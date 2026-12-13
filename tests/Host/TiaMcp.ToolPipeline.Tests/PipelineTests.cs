@@ -17,6 +17,8 @@ using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Shared;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
+using TiaMcp.McpSdk;
+using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
 
 [Collection(ApprovalSettingsCollection.Name)]
 public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper output)
@@ -49,8 +51,8 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         Assert.False(result.NativeCallIssued);
         Assert.Empty(fixture.Worker.Dispatches);
         Assert.Null(grant.Credentials);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.Result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("/" + field, (string?)result.Result.StructuredContent?["error"]?["details"]?["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Result.Structured()?["error"]?["code"]);
+        Assert.Equal("/" + field, (string?)result.Result.Structured()?["error"]?["details"]?["parameter"]);
         Assert.DoesNotContain(value, JsonSerializer.Serialize(result.Result));
     }
 
@@ -100,11 +102,11 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         {
             var result = forwarded ? await fixture.Call("CallTool", JsonSerializer.Serialize(new { name = "GetPlcWebVars", arguments = args }))
                 : await fixture.Call("GetPlcWebVars", JsonSerializer.Serialize(args));
-            Assert.True((bool?)result.StructuredContent?["ok"]);
-            Assert.True((string?)result.StructuredContent?["data"]?["payload"] == "echo ••••");
+            Assert.True((bool?)result.Structured()?["ok"]);
+            Assert.True((string?)result.Structured()?["data"]?["payload"] == "echo ••••");
             Assert.Equal(forwarded ? 2 : 1, fixture.Worker.Calls.Count);
             Assert.True((string?)fixture.Worker.Dispatches.Last().Arguments["password"] == value);
-            Assert.Equal("read-only", (string?)result.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal("read-only", (string?)result.Structured()?["meta"]?["execution"]);
         }
         Assert.Equal(2, grants);
     }
@@ -117,7 +119,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         var args = JsonSerializer.SerializeToElement(new { softwarePath = "PLC", targetIpAddress = "127.0.0.1", password = "workbench:admin", dryRun });
         var result = await McpServer.ToolInvoker.InvokeAsync("GetPlcBlockFingerprints", new ToolArguments(args), preview: !dryRun);
         Assert.False(result.NativeCallIssued);
-        Assert.True((bool?)result.Result.StructuredContent?["ok"]);
+        Assert.True((bool?)result.Result.Structured()?["ok"]);
         AssertPreviewWarning(result.Result);
         Assert.Equal("", (string?)Assert.Single(fixture.Worker.Dispatches).Arguments["password"]);
         Assert.Equal("GetPlcBlockFingerprints", Assert.Single(fixture.Worker.Calls));
@@ -166,11 +168,11 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
                 "CONFIRMATION_REQUIRED" => new ConfirmationRequiredDetails(null),
                 _ => new PreconditionFailedDetails("fixture", null, field == "applyBlocked" ? "/password" : field) };
             var reply = McpServer.V4Reject(tool, new Error("Fixture refusal.", details));
-            if (field == "applyBlocked") reply.StructuredContent!["data"] = new JsonObject { ["applyBlocked"] = true };
+            if (field == "applyBlocked") reply.EditStructured(body => body["data"] = new JsonObject { ["applyBlocked"] = true });
             return Task.FromResult(reply);
         }, default, card => reviewed = card);
-        Assert.Equal(code, (string?)result?.StructuredContent?["error"]?["code"]);
-        Assert.Contains(result!.StructuredContent!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "APPROVAL_PRECHECK_REFUSED");
+        Assert.Equal(code, (string?)result?.Structured()?["error"]?["code"]);
+        Assert.Contains(result!.Structured()!["meta"]!["warnings"]!.AsArray(), warning => (string?)warning?["code"] == "APPROVAL_PRECHECK_REFUSED");
         Assert.Null(reviewed);
         Assert.Equal(1, previews);
         Assert.Empty(fixture.Worker.Calls);
@@ -196,11 +198,11 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         var args = new { host = web.Host, username = "fixture", password = reference ? "workbench:admin" : "wrong",
             writes = new[] { new { name = "Tag", value = 1 } }, confirmWrite = true, dryRun = false };
         var result = await fixture.Call("WritePlcWebVars", JsonSerializer.Serialize(args));
-        Assert.Equal(reference, (bool?)result.StructuredContent?["ok"]);
+        Assert.Equal(reference, (bool?)result.Structured()?["ok"]);
         Assert.Equal(reference ? 1 : 0, grants);
         Assert.True(passwords.SequenceEqual(reference ? new[] { "", secret } : new[] { "wrong" }));
         Assert.Equal(reference, web.Methods.Contains("PlcProgram.Write"));
-        if (!reference) Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        if (!reference) Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["code"] == "APPROVAL_PRECHECK_REFUSED");
     }
 
@@ -238,9 +240,9 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         {
             var expected = McpServer.TargetFailure(name, cancelled ? new OperationCanceledException() : new IOException("fixture"), issued, args);
             var result = await Call();
-            Assert.Equal((string?)expected.StructuredContent?["error"]?["code"], (string?)result.StructuredContent?["error"]?["code"]);
-            Assert.Equal((string?)expected.StructuredContent?["meta"]?["outcome"], (string?)result.StructuredContent?["meta"]?["outcome"]);
-            if (cancelled) Assert.Equal("The request was cancelled before dispatch.", (string?)result.StructuredContent?["error"]?["message"]);
+            Assert.Equal((string?)expected.Structured()?["error"]?["code"], (string?)result.Structured()?["error"]?["code"]);
+            Assert.Equal((string?)expected.Structured()?["meta"]?["outcome"], (string?)result.Structured()?["meta"]?["outcome"]);
+            if (cancelled) Assert.Equal("The request was cancelled before dispatch.", (string?)result.Structured()?["error"]?["message"]);
         }
     }
 
@@ -251,8 +253,9 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         const string args = """{"password":"workbench:admin"}""";
         var card = PendingApproval.Create("foundation", "21", "GetPlcWebVars", args, null, 30);
         using var grant = new ApprovalOutcome(card, false, null, credentials: new() { ["admin"] = secret });
-        var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = card.Tool, Meta = new JsonObject { ["progressToken"] = "token" } } };
+        var request =
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = card.Tool, Meta = new JsonObject { ["progressToken"] = "token" } });
         var sent = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var progress = McpServer.UseProgressRequest(request, default);
         using var sender = ProgressHeartbeat.ForTest((payload, _) => { sent.SetResult(payload); return Task.CompletedTask; }, TimeSpan.FromHours(1));
@@ -320,8 +323,8 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         var result = await fixture.Call("GetPlcWebVars", JsonSerializer.Serialize(args));
         Assert.Equal(1, approvals);
         Assert.Equal(new[] { "Api.Login", "PlcProgram.Read" }, web.Methods.ToArray());
-        Assert.Equal("read-only", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.True((string?)result.StructuredContent?["data"]?["items"]?[0]?["value"] == "••••");
+        Assert.Equal("read-only", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.True((string?)result.Structured()?["data"]?["items"]?[0]?["value"] == "••••");
         Assert.False(JsonSerializer.Serialize(result).Contains(secret, StringComparison.Ordinal));
         var rows = journal.Select(row => JsonNode.Parse(row)!).Where(row => (int?)row["callProjection"] == 1).ToArray();
         Assert.NotEmpty(rows);
@@ -350,14 +353,14 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
             };
             var result = await fixture.Call(tool, args);
             Assert.True((string?)fixture.Worker.Dispatches.Last().Arguments["password"] == secret,
-                $"Attempt {attempt}, dispatches {fixture.Worker.Dispatches.Count}, code {result.StructuredContent?["error"]?["code"]}, "
-                + $"condition {result.StructuredContent?["error"]?["details"]?["condition"]}, outcome {result.StructuredContent?["meta"]?["outcome"]}");
-            Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
+                $"Attempt {attempt}, dispatches {fixture.Worker.Dispatches.Count}, code {result.Structured()?["error"]?["code"]}, "
+                + $"condition {result.Structured()?["error"]?["details"]?["condition"]}, outcome {result.Structured()?["meta"]?["outcome"]}");
+            Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
             var record = Assert.Single(records.Snapshot());
             Assert.Equal(referenceDigest, record.Digest);
             Assert.False(JsonSerializer.Serialize(record).Contains(secret, StringComparison.Ordinal));
             var retrieved = await fixture.Call("GetCallResult", JsonSerializer.Serialize(new { requestId = record.RequestId }));
-            Assert.Equal(record.RequestId, (string?)retrieved.StructuredContent?["meta"]?["requestId"]);
+            Assert.Equal(record.RequestId, (string?)retrieved.Structured()?["meta"]?["requestId"]);
             records.Settle(record.RequestId);
         }
     }
@@ -370,19 +373,19 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         var matcher = new CallJournalPayload.CredentialMatcher([value, value[1..], shortValue]);
         var embedded = JsonSerializer.Serialize(new { note = value });
         var body = new JsonObject { ["nested"] = embedded, ["short"] = shortValue };
-        var result = CredentialScope.Scrub(new CallToolResult { StructuredContent = body, Content = [
+        var result = CredentialScope.Scrub(new CallToolResult { StructuredContent = StructuredContentBoundary.ToElement(body), Content = [
             new TextContentBlock { Text = body.ToJsonString() }, new TextContentBlock { Text = "note " + value },
             new TextContentBlock { Text = JsonSerializer.Serialize(value) }] }, matcher);
-        Assert.True((string?)JsonNode.Parse((string)result.StructuredContent!["nested"]!)?["note"] == "••••");
-        Assert.True((string?)result.StructuredContent["short"] == shortValue);
+        Assert.True((string?)JsonNode.Parse((string)result.Structured()!["nested"]!)?["note"] == "••••");
+        Assert.True((string?)result.Structured()!["short"] == shortValue);
         Assert.Equal(3, result.Content.Count);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content[0]).Text)));
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content[0]).Text)));
         Assert.True(((TextContentBlock)result.Content[1]).Text == "note ••••");
         Assert.True(JsonSerializer.Deserialize<string>(((TextContentBlock)result.Content[2]).Text) == "••••");
     }
 
     private static void AssertPreviewWarning(CallToolResult result)
-        => Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(),
+        => Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(),
             warning => (string?)warning?["message"] == "Workbench credential not resolved in preview");
 
     [Fact]
@@ -412,7 +415,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         invocation.Complete(await task);
         Assert.Empty(values);
         var retrieved = await fixture.Call("GetCallResult", """{"requestId":"timed-out"}""");
-        Assert.True((string?)retrieved.StructuredContent?["data"]?["payload"] == "late ••••");
+        Assert.True((string?)retrieved.Structured()?["data"]?["payload"] == "late ••••");
     }
 
     [Fact]
@@ -422,7 +425,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         new ApprovalSettings(false, 1).Save(ApprovalSettings.SettingsPath);
         fixture.Worker.Binding = new JsonObject { ["projectPath"] = "invalid\0path" };
         var result = await fixture.Call("SaveProject", "{}");
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -432,23 +435,23 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         using var fixture = new Fixture(all: true);
         const string preview = """{"softwarePath":"PLC","groupPath":"Group","dryRun":true}""";
         var valid = await fixture.Call("CreatePlcTypeGroup", preview);
-        Assert.True((bool?)valid.StructuredContent?["ok"], valid.StructuredContent?.ToJsonString());
+        Assert.True((bool?)valid.Structured()?["ok"], valid.Structured()?.ToJsonString());
         var store = McpServer.Worker.Unsettled;
         store.ProjectChanged("C:/fixture.ap21");
         store.Record("prior", "SaveProject", null, DateTimeOffset.UtcNow);
         fixture.Worker.Binding = new JsonObject { ["projectPath"] = "invalid\0path" };
         var result = await fixture.Call("GetSessionState", "{}");
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
         Assert.Contains("GetSessionState", fixture.Worker.Calls);
         result = await fixture.Call("GetProjectInfo", "{}");
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
         Assert.Contains("GetProjectInfo", fixture.Worker.Calls);
         Assert.Equal("prior", Assert.Single(store.Snapshot()).RequestId);
         fixture.Worker.Calls.Clear();
         result = await fixture.Call("CreatePlcTypeGroup", preview);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         result = await fixture.Call("CreatePlcTypeGroup", """{"softwarePath":"PLC","groupPath":"Group","dryRun":false}""");
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -467,8 +470,8 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         };
         var result = await fixture.Call("SaveProject", "{}");
         Assert.True(recordedAtWorker);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     [Fact]
@@ -483,8 +486,8 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
             if (stage == "invoke") fixture.Worker.Binding = new JsonObject { ["projectPath"] = "invalid\0path" };
         };
         var result = await fixture.Call("SaveProject", "{}");
-        Assert.Equal("unknown", (string?)result.StructuredContent?["meta"]?["outcome"]);
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("unknown", (string?)result.Structured()?["meta"]?["outcome"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)result.Structured()?["error"]?["code"]);
         Assert.Contains("SaveProject", fixture.Worker.Calls);
         string digest = WriteDigest.Create("SaveProject", new JsonObject(), "C:/fixture.ap21");
         Assert.NotNull(McpServer.Worker.Unsettled.FindWrite(digest));
@@ -501,7 +504,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         var refused = await McpServer.PrecheckBeforeApproval("SaveExportContent", args.ToJsonString(),
             _ => throw new InvalidOperationException("A refused retry must not preview."), CancellationToken.None);
         Assert.NotNull(refused);
-        Assert.Equal("same-call-unsettled", (string?)refused.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("same-call-unsettled", (string?)refused.Structured()?["error"]?["details"]?["condition"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -528,7 +531,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
             Assert
                 .All(projected, row => {
                     Assert.Equal(human ? "workbench" : "mcp", (string?)row["actor"]); Assert.Equal(ActorScope.McpSession, (string?)row["mcpSession"]); });
-            Assert.Null(result.StructuredContent?["meta"]?["actor"]);
+            Assert.Null(result.Structured()?["meta"]?["actor"]);
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
@@ -627,7 +630,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         using var fixture = new Fixture();
         fixture.Wait = (_, _, _) => throw new Exception("Invalid arguments cannot request approval.");
         var result = await fixture.Call(name, arguments);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -639,19 +642,19 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         using var fixture = new Fixture();
         fixture.Worker.Unknown = true; fixture.Worker.Native = native;
         var first = await fixture.Call("SaveProject", "{}");
-        Assert.Equal("OUTCOME_UNKNOWN", (string?)first.StructuredContent?["error"]?["code"]);
+        Assert.Equal("OUTCOME_UNKNOWN", (string?)first.Structured()?["error"]?["code"]);
         fixture.Worker.Unknown = false;
         int calls = fixture.Worker.Calls.Count;
         var guarded = await fixture.Call("SaveProject", "{}");
-        Assert.Equal("same-call-unsettled", (string?)guarded.StructuredContent?["error"]?["details"]?["condition"]);
+        Assert.Equal("same-call-unsettled", (string?)guarded.Structured()?["error"]?["details"]?["condition"]);
         Assert.Equal("unknown", (string?)(await fixture.Call("GetCallResult", System.Text.Json.JsonSerializer.Serialize(new {
-            requestId = (string)first.StructuredContent!["meta"]!["requestId"]! }))).StructuredContent?["meta"]?["outcome"]);
+            requestId = (string)first.Structured()!["meta"]!["requestId"]! }))).Structured()?["meta"]?["outcome"]);
         var result = await fixture.Call("SaveProject", "{}");
-        Assert.True((bool?)result.StructuredContent?["ok"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
         Assert.Equal(recorded ? 1 : 0, ((IHostWorker)fixture.Worker).Unsettled.Snapshot().Count);
-        Assert.Contains(result.StructuredContent!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "UNSETTLED_CALLS");
+        Assert.Contains(result.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "UNSETTLED_CALLS");
         Assert.Equal(calls + 1, fixture.Worker.Calls.Count);
-        Assert.True((bool?)(await fixture.Call("ListExportHandles", "{}")).StructuredContent?["ok"]);
+        Assert.True((bool?)(await fixture.Call("ListExportHandles", "{}")).Structured()?["ok"]);
     }
 
     [Fact]
@@ -661,7 +664,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         bool approved = false;
         fixture.Wait = (pending, _, _) => { approved = true; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var result = await fixture.Call("SaveProject", "{}");
-        Assert.True((bool?)result.StructuredContent?["ok"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
         Assert.True(approved);
         Assert.Equal(new[] { "SaveProject" }, fixture.Worker.Calls);
     }
@@ -670,12 +673,12 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
     public async Task ResponseLimitRetainsNativeUnknownEvidence()
     {
         using var fixture = new Fixture(); fixture.Worker.Limited = true; fixture.Worker.Native = true;
-        Assert.Equal("LIMIT_EXCEEDED", (string?)(await fixture.Call("SaveProject", "{}")).StructuredContent?["error"]?["code"]);
+        Assert.Equal("LIMIT_EXCEEDED", (string?)(await fixture.Call("SaveProject", "{}")).Structured()?["error"]?["code"]);
         Assert.Single(((IHostWorker)fixture.Worker).Unsettled.Snapshot());
         Assert.Equal("LIMIT_EXCEEDED", (string?)(await fixture.Call("GetCallResult", System.Text.Json.JsonSerializer.Serialize(new {
             requestId = Assert.Single(((IHostWorker)fixture.Worker).Unsettled.Snapshot()).RequestId })))
-            .StructuredContent?["error"]?["code"]);
-        Assert.Equal("LIMIT_EXCEEDED", (string?)(await fixture.Call("SaveProject", "{}")).StructuredContent?["error"]?["code"]);
+            .Structured()?["error"]?["code"]);
+        Assert.Equal("LIMIT_EXCEEDED", (string?)(await fixture.Call("SaveProject", "{}")).Structured()?["error"]?["code"]);
         Assert.Equal(2, ((IHostWorker)fixture.Worker).Unsettled.Snapshot().Count);
         Assert.Equal(2, fixture.Worker.Calls.Count);
     }
@@ -687,7 +690,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         fixture.Wait = (pending, _, _) => {
             fixture.Worker.Binding = new JsonObject { ["project"] = "other" }; return Task.FromResult(new ApprovalOutcome(pending, false, null)); };
         var result = await fixture.Call("SaveProject", "{}");
-        Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.StructuredContent?["error"]?["code"]);
+        Assert.Equal("CONFIRMATION_REQUIRED", (string?)result.Structured()?["error"]?["code"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -700,7 +703,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         fixture.Worker.Ready = false;
         var args = new JsonObject { ["workspaceRoot"] = @"\\.\NUL", ["reportDirectory"] = AppContext.BaseDirectory };
         var result = await fixture.Call(name, args.ToJsonString());
-        var error = result.StructuredContent!["error"]!;
+        var error = result.Structured()!["error"]!;
         Assert.Equal("INVALID_ARGUMENT", (string?)error["code"]);
         Assert.Equal("workspaceRoot", ((string?)error["details"]?["parameter"])?.TrimStart('/'));
         Assert.Contains("Network and device", (string?)error["message"]);
@@ -712,8 +715,8 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
     {
         using var fixture = new Fixture(); fixture.Worker.Ready = false;
         var result = await fixture.Call("GetSessionState", "{}");
-        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("fixture-worker-cause", (string?)result.StructuredContent?["data"]?["environment"]?["cause"]);
+        Assert.Equal("RESOURCE_UNAVAILABLE", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("fixture-worker-cause", (string?)result.Structured()?["data"]?["environment"]?["cause"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -722,16 +725,16 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
     {
         using var fixture = new Fixture();
         var rejected = await fixture.Call("CallTool", "{\"name\":\"SaveProject\",\"arguments\":{\"unexpected\":true}}");
-        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.StructuredContent?["error"]?["code"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.Structured()?["error"]?["code"]);
         Assert.Empty(fixture.Worker.Calls);
         fixture.Worker.Unknown = true; fixture.Worker.Native = true;
         var first = await fixture.Call("CallTool", "{\"name\":\"SaveProject\",\"arguments\":{}}");
         fixture.Worker.Unknown = false;
         Assert.Equal("unknown", (string?)(await fixture.Call("GetCallResult", System.Text.Json.JsonSerializer.Serialize(new {
-            requestId = (string)first.StructuredContent!["meta"]!["requestId"]! }))).StructuredContent?["meta"]?["outcome"]);
+            requestId = (string)first.Structured()!["meta"]!["requestId"]! }))).Structured()?["meta"]?["outcome"]);
         var next = await fixture.Call("SaveProject", "{}");
-        Assert.True((bool?)next.StructuredContent?["ok"]);
-        Assert.Contains(next.StructuredContent!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "UNSETTLED_CALLS");
+        Assert.True((bool?)next.Structured()?["ok"]);
+        Assert.Contains(next.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w?["code"] == "UNSETTLED_CALLS");
     }
 
     [Theory]
@@ -743,7 +746,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
     {
         using var fixture = new Fixture(); fixture.Worker.Faulted = faulted;
         var result = await fixture.Call("RestartOpennessWorker", confirmed ? "{\"confirmRestart\":true}" : "{\"confirmRestart\":false}");
-        Assert.True((bool?)result.StructuredContent?["ok"]);
+        Assert.True((bool?)result.Structured()?["ok"]);
         Assert.Equal(0, fixture.Worker.Acquired);
         Assert.Equal(confirmed, fixture.Worker.RestartConfirmed);
     }
@@ -765,13 +768,13 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         try
         {
             var result = await McpServer.CallToolAsync("SaveProject", McpServer.EmptyArguments());
-            Assert.True((bool?)result.StructuredContent?["ok"]);
+            Assert.True((bool?)result.Structured()?["ok"]);
             Assert.Equal(new[] { "status", "approval", "lane", "status", "invoke" }, events);
             Assert.Equal(1, fixture.Worker.Acquired);
             Assert.Equal(new[] { "worker:SaveProject:BEFORE", "worker:SaveProject:RETURNED" },
                 journal.Select(row => (string?)row["tool"] + ":" + (string?)row["phase"]));
             Assert.Equal(new[] { "request", "start", "end" }, log.Read().Select(row => row.Event));
-            Assert.All(log.Read(), row => Assert.Equal((string?)result.StructuredContent?["meta"]?["requestId"], row.RequestId));
+            Assert.All(log.Read(), row => Assert.Equal((string?)result.Structured()?["meta"]?["requestId"], row.RequestId));
             Assert.True(log.Verify().Passed);
             using var released = await fixture.Worker.Acquire(CancellationToken.None).WaitAsync(TestDeadlines.Hang);
         }
@@ -788,16 +791,17 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         using var fixture = new Fixture();
         using var held = await fixture.Worker.Acquire(CancellationToken.None);
         using var cancellation = new CancellationTokenSource();
-        using var request = McpServer.UseProgressRequest(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = "CallTool" }
-        }, cancellation.Token);
+        using var request = McpServer
+            .UseProgressRequest(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "CallTool" }),
+                cancellation.Token);
         var pending = McpServer.CallToolAsync("GetSessionState", McpServer.EmptyArguments());
         Assert.False(pending.IsCompleted);
         cancellation.Cancel();
         var result = await pending.WaitAsync(TestDeadlines.Hang);
-        Assert.Equal("CANCELLED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal("tool-queue", (string?)result.StructuredContent?["error"]?["details"]?["stage"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.Equal("CANCELLED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal("tool-queue", (string?)result.Structured()?["error"]?["details"]?["stage"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
         Assert.Empty(fixture.Worker.Calls);
     }
 
@@ -815,12 +819,10 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
         var thread = new Thread(() => {
             try
             {
-                var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                    Params = new() {
+                var request = new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
                         Name = "CallTool", Arguments = JsonSerializer.Deserialize<Dictionary<string,
                             JsonElement>>("{\"name\":\"GetSessionState\",\"arguments\":{}}")
-                    }
-                };
+                    });
                 // SerializedCallTool supplies this context on the production path.
                 using var progressRequest = McpServer.UseProgressRequest(request, CancellationToken.None);
                 returned.SetResult(tool.InvokeAsync(request).AsTask());
@@ -848,6 +850,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
     {
         internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource<CallToolResult> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override IReadOnlyList<object> Metadata => [];
         public override Tool ProtocolTool { get; } = new() { Name = "GetSessionState",
             InputSchema = JsonSerializer.SerializeToElement(new { type = "object", properties = new { }, additionalProperties = false }) };
         public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
@@ -877,7 +880,7 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
                     clock.Restart();
                     var result = await fixture.Call(name, "{}").WaitAsync(TestDeadlines.Hang);
                     samples.Add(clock.Elapsed.TotalMilliseconds);
-                    Assert.True((bool?)result.StructuredContent?["ok"]);
+                    Assert.True((bool?)result.Structured()?["ok"]);
                     Assert.False(pending.IsCompleted);
                 }
                 await Task.Delay(100);
@@ -955,8 +958,9 @@ public sealed partial class PipelineTests(Xunit.Abstractions.ITestOutputHelper o
             tools = McpServer.WrapTools(McpServer.GetAllTools()).ToDictionary(t => t.ProtocolTool.Name);
         }
         internal Task<CallToolResult> Call(string name, string json) => tools[name]
-            .InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>())
-            { Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) } }).AsTask();
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                        Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) }))
+                .AsTask();
         internal McpServerTool Tool(string name) => tools[name];
         public void Dispose()
         {

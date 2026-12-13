@@ -7,6 +7,7 @@ using TiaMcp.Tests.Shared;
 using Xunit;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
+using TiaMcp.McpSdk;
 
 public sealed class NativeRefusalEnvelopeTests
 {
@@ -61,7 +62,7 @@ public sealed class NativeRefusalEnvelopeTests
         var sources = Path.Combine(TestPaths.RepositoryRoot(AppContext.BaseDirectory), "tests/Openness/TiaMcp.Offline.Tests/Fixtures/VerifiedImport");
         File.Copy(Path.Combine(sources, recorded ? "14sp1-MCP_RC_DB2_bogus.xml" : compile ? "17-T6.xml" : "17-T4.xml"), input);
         var body = (await fixture.Call(tool, new { softwarePath = "PLC", blockPath = compile && !recorded ? "MCP_RC_DB6" : "MCP_RC_DB2", importPath = input,
-            evidenceDirectory = fixture.Root, dryRun = false, compileAfterImport = compile, previewToken = "fixture" })).StructuredContent!;
+            evidenceDirectory = fixture.Root, dryRun = false, compileAfterImport = compile, previewToken = "fixture" })).Structured()!;
         if (unknown)
         {
             Assert.Equal("OUTCOME_UNKNOWN", (string?)body["error"]?["code"]);
@@ -125,7 +126,7 @@ public sealed class NativeRefusalEnvelopeTests
         }, () => "Fixture.ap20");
         var body = Host.RuntimeToolContract.Run(tool, false, true, () => disconnect ? (object)service.GoOffline("PLC")
             : service.GoOnline("PLC", "192.0.2.3", null, null, null, scenario == "missing-rh" ? "primary" : scenario == "non-rh-plc" ? "backup" : "",
-                null, false)).StructuredContent!;
+                null, false)).Structured()!;
         Assert.Equal(state, (string?)body["data"]?["state"]);
         Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
     }
@@ -186,9 +187,9 @@ public sealed class NativeRefusalEnvelopeTests
         var service = new Services.OnlineDownloadService((_, _) => wire, () => "Fixture.ap20");
         var direct = Host.RuntimeToolContract.Run(tool, false, true, () => connect
             ? (object)service.GoOnline("PLC", ip, null, null, null, (string?)args["rhTarget"] ?? "", null, false)
-            : service.GoOffline("PLC")).StructuredContent!;
+            : service.GoOffline("PLC")).Structured()!;
         Assert.Equal(outcome, (string?)direct["meta"]?["outcome"]);
-        var body = (await fixture.Call(tool, args)).StructuredContent!;
+        var body = (await fixture.Call(tool, args)).Structured()!;
         Assert.Equal(1, calls);
         Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
         Assert.Equal(outcome switch { "unknown" => "unknown", "rejected-before-operation" => "not-started", _ => "completed" },
@@ -229,7 +230,7 @@ public sealed class NativeRefusalEnvelopeTests
             "SetDeviceItemAttribute" => service.SetDeviceItemAttribute("PLC/IO", "Value", "8"),
             _ => service.SetCpuCommonSettings("PLC/IO", """{"exactAttributes":{"Value":8}}""")
         };
-        var body = Host.HardwareContract.Map(tool, response, true, false).StructuredContent!;
+        var body = Host.HardwareContract.Map(tool, response, true, false).Structured()!;
         string reason = tool == "SetDeviceItemIoAddress" ? "The start address is outside the CPU address range." : "The selected attribute is read-only.";
         Assert.Equal(unknown ? "unknown" : "completed", (string?)body["meta"]?["execution"]);
         Assert.Contains(reason, (string?)body["data"]?["evidence"]?["nativeMessage"]);
@@ -248,7 +249,7 @@ public sealed class NativeRefusalEnvelopeTests
         var wire = await Reply(tool);
         var response = new Host.ResponseMessage { Message = (string)wire["Message"]!, Meta = wire["Meta"]!.AsObject() };
         var body = (tool == "ManageDeviceUserGroup" ? Host.HardwareToolContract.MapResult(tool, response, true, true)
-            : Host.PlcToolContract.Map(tool, response, false, true)).StructuredContent!;
+            : Host.PlcToolContract.Map(tool, response, false, true)).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
         Assert.Equal(parameter, (string?)body["error"]?["details"]?["parameter"]);
@@ -285,7 +286,7 @@ public sealed class NativeRefusalEnvelopeTests
             }
         }
         JsonNode body;
-        try { body = (await host.InvokeAsync(SharedPipelineTests.Scope.Request(tool, args))).StructuredContent!; }
+        try { body = (await host.InvokeAsync(SharedPipelineTests.Scope.Request(tool, args))).Structured()!; }
         finally { if (file != null) File.Delete(file); }
         Assert.Equal(1, worker.Calls);
         if (state != "unchanged")
@@ -329,11 +330,11 @@ public sealed class NativeRefusalEnvelopeTests
             ? Host.PlcToolContract.Run(tool, true, true, () => new Services.PlcOrganisationPortService((operation, _) => {
                 Assert.Equal("plc-software.ExecutePlcOrganisation", operation);
                 return wire;
-            }, () => true, () => "Fixture.ap20").CreatePlcInstanceDb("PLC", "Motor", "DriveDB", dryRun: false)).StructuredContent!
+            }, () => true, () => "Fixture.ap20").CreatePlcInstanceDb("PLC", "Motor", "DriveDB", dryRun: false)).Structured()!
             : Host.LibraryToolContract.Run(tool, true, true, () => new Services.VersionControlPortService((operation, _) => {
                 Assert.Equal("version-control.ExecuteVersionControl", operation);
                 return wire;
-            }, () => "Fixture.ap20").CreateVersionControlWorkspace("Line", "Workspace", false)).StructuredContent!;
+            }, () => "Fixture.ap20").CreateVersionControlWorkspace("Line", "Workspace", false)).Structured()!;
         Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
         Assert.Equal("completed", (string?)body["meta"]?["execution"]);
         Assert.False((bool?)body["data"]?["evidence"]?["mayHaveChanged"]);

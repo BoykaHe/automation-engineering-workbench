@@ -7,6 +7,7 @@ using TiaMcp.FoundationHost;
 using Xunit;
 using Metadata = TiaMcp.Logic.ModelContextProtocol.ToolMetadata;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
+using TiaMcp.McpSdk;
 
 [Collection(BundleSelectionCollection.Name)]
 public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelper output)
@@ -38,7 +39,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             return new JsonObject { ["Ok"] = true, ["Meta"] = new JsonObject { ["operationSuccess"] = true, ["success"] = true } };
         }, () => project);
         var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.OpcUaTools(service);
-        var preview = tool.ManageOpcUaInterfaceV4("PLC", "Server", "delete").StructuredContent!;
+        var preview = tool.ManageOpcUaInterfaceV4("PLC", "Server", "delete").Structured()!;
         Assert.True((bool?)preview["ok"], preview.ToJsonString());
         string hash = (string)preview["data"]!["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
@@ -50,11 +51,11 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         })
         {
             var refused = tool.ManageOpcUaInterfaceV4("PLC", name, "delete", dryRun: false, expectedPlanHash: plan, expectedProjectFile: file);
-            Assert.Equal(code, (string?)refused.StructuredContent?["error"]?["code"]);
+            Assert.Equal(code, (string?)refused.Structured()?["error"]?["code"]);
             Assert.Single(requests);
         }
         var applied = tool.ManageOpcUaInterfaceV4("PLC", "Server", "delete", dryRun: false, expectedPlanHash: hash, expectedProjectFile: project);
-        Assert.True((bool?)applied.StructuredContent?["ok"], applied.StructuredContent?.ToJsonString());
+        Assert.True((bool?)applied.Structured()?["ok"], applied.Structured()?.ToJsonString());
         Assert.Equal(2, requests.Count);
         Assert.False(requests[1].DryRun);
         Assert.Equal("delete", requests[1].Action);
@@ -84,8 +85,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var changes = TiaMcp.Core.Protocol.V4.V4Json.Deserialize<TiaMcp.Logic.V4.Inputs.AttributeMap<TiaMcp.Logic.V4.Inputs.Scalar>>(
             nested ? "{\"MaxLoginRuntimeSettings.MaxLoginErrors\":5}" : "{\"GMPEnabled\":true}");
         var preview = tool.UpdateUnifiedRuntimeSettingsV4("HMI", "Fixture", changes);
-        Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent!.ToJsonString());
-        var data = preview.StructuredContent!["data"]!;
+        Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()!.ToJsonString());
+        var data = preview.Structured()!["data"]!;
         string hash = (string)data["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
         Assert.Equal("native-token", (string?)data["token"]);
@@ -99,17 +100,17 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         })
         {
             var refused = tool.UpdateUnifiedRuntimeSettingsV4("HMI", "Fixture", changes, false, "native-token", expectedHash, project);
-            Assert.Equal(code, (string?)refused.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)refused.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal(code, (string?)refused.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)refused.Structured()?["meta"]?["execution"]);
             Assert.Single(received);
         }
         var altered = TiaMcp.Core.Protocol.V4.V4Json.Deserialize<TiaMcp.Logic.V4.Inputs.AttributeMap<TiaMcp.Logic.V4.Inputs.Scalar>>(
             nested ? "{\"MaxLoginRuntimeSettings.MaxLoginErrors\":6}" : "{\"GMPEnabled\":false}");
         var stale = tool.UpdateUnifiedRuntimeSettingsV4("HMI", "Fixture", altered, false, "native-token", hash, "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent?["error"]?["code"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()?["error"]?["code"]);
         Assert.Single(received);
         var applied = tool.UpdateUnifiedRuntimeSettingsV4("HMI", "Fixture", changes, false, "native-token", hash, "C:/Projects/original.ap21");
-        Assert.True((bool?)applied.StructuredContent?["ok"], applied.StructuredContent!.ToJsonString());
+        Assert.True((bool?)applied.Structured()?["ok"], applied.Structured()!.ToJsonString());
         Assert.Equal(2, received.Count);
         Assert.False(received[1].DryRun);
         Assert.Equal("native-token", received[1].ExpectedToken);
@@ -141,8 +142,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var tool = new TiaMcp.ToolPipeline.ModelContextProtocol.GlobalScriptEditTools(service);
         const string code = "export function Status() { return 1; }";
         var preview = tool.UpdateUnifiedGlobalScriptV4("HMI", "Fixture", "Status", code, action: action);
-        Assert.True((bool?)preview.StructuredContent?["ok"], preview.StructuredContent!.ToJsonString());
-        var data = preview.StructuredContent!["data"]!;
+        Assert.True((bool?)preview.Structured()?["ok"], preview.Structured()!.ToJsonString());
+        var data = preview.Structured()!["data"]!;
         string hash = (string)data["planHash"]!;
         Assert.Matches("^[0-9a-f]{64}$", hash);
         Assert.Equal(action, (string?)data["plannedChanges"]?["action"]);
@@ -154,8 +155,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         })
         {
             var refused = tool.UpdateUnifiedGlobalScriptV4("HMI", "Fixture", "Status", code, false, "native-token", action, expectedHash, project);
-            Assert.Equal(expectedCode, (string?)refused.StructuredContent?["error"]?["code"]);
-            Assert.Equal("not-started", (string?)refused.StructuredContent?["meta"]?["execution"]);
+            Assert.Equal(expectedCode, (string?)refused.Structured()?["error"]?["code"]);
+            Assert.Equal("not-started", (string?)refused.Structured()?["meta"]?["execution"]);
             Assert.Equal(0, executions);
             Assert.Equal(1, previews);
         }
@@ -163,15 +164,15 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             hash, "C:/Projects/original.ap21");
         if (action == "create")
         {
-            Assert.False((bool?)applied.StructuredContent?["ok"]);
-            Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)applied.StructuredContent?["error"]?["code"]);
-            Assert.Equal("rejected-before-operation", (string?)applied.StructuredContent?["meta"]?["outcome"]);
-            Assert.Equal("not-started", (string?)applied.StructuredContent?["meta"]?["execution"]);
+            Assert.False((bool?)applied.Structured()?["ok"]);
+            Assert.Equal("UNSUPPORTED_CAPABILITY", (string?)applied.Structured()?["error"]?["code"]);
+            Assert.Equal("rejected-before-operation", (string?)applied.Structured()?["meta"]?["outcome"]);
+            Assert.Equal("not-started", (string?)applied.Structured()?["meta"]?["execution"]);
             Assert.Equal(0, executions);
         }
         else
         {
-            Assert.True((bool?)applied.StructuredContent?["ok"], applied.StructuredContent!.ToJsonString());
+            Assert.True((bool?)applied.Structured()?["ok"], applied.Structured()!.ToJsonString());
             Assert.Equal(1, executions);
         }
         Assert.Equal(1, previews);
@@ -188,17 +189,17 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var session = pipeline.EnterSession();
         var args = new { anchorDeviceItemPath = "PLC/CPU", subnetType = "PN", subnetName = "PN" };
         var preview = Host.RunWritePreview("EnsureSubnet", true, args, () => throw new InvalidOperationException());
-        Assert.False((bool?)preview.StructuredContent?["data"]?["targetVerified"]);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        Assert.False((bool?)preview.Structured()?["data"]?["targetVerified"]);
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         CallToolResult Execute() => Host.V4Result("EnsureSubnet", new JsonObject { ["scope"] = "Native subnet readback", ["applied"] = true });
         var result = asynchronous
             ? await Host.RunWritePreviewAsync("EnsureSubnet", false, args, () => Task.FromResult(Execute()), hash, "C:/Projects/original.ap21")
             : Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "C:/Projects/original.ap21");
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent!.ToJsonString());
-        Assert.True((bool?)result.StructuredContent?["data"]?["applied"]);
-        Assert.Null(result.StructuredContent?["data"]?["targetVerified"]);
-        Assert.Equal("Native subnet readback", (string?)result.StructuredContent?["data"]?["scope"]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()!.ToJsonString());
+        Assert.True((bool?)result.Structured()?["data"]?["applied"]);
+        Assert.Null(result.Structured()?["data"]?["targetVerified"]);
+        Assert.Equal("Native subnet readback", (string?)result.Structured()?["data"]?["scope"]);
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
     }
 
     public static IEnumerable<object[]> Releases() => CanonicalParameterRound2Tests.Releases();
@@ -344,11 +345,11 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             softwarePath = "HMI", category = "discreteAlarms", name = alarm, action = "create", properties = new { AlarmClass = "Errors" } } });
         var preview = await pipeline.AllTools.Single(t => t.ProtocolTool.Name == "PreviewToolBatch").InvokeAsync(
             BatchPreviewFixture.Request("PreviewToolBatch", new { expectedProject = "Fixture", operations }));
-        Assert.True((bool?)preview.StructuredContent!["ok"], preview.StructuredContent.ToJsonString());
+        Assert.True((bool?)preview.Structured()!["ok"], preview.Structured()!.ToJsonString());
         Assert.Equal(new[] { ("Jam", true), ("Overflow", true) }, calls);
-        string token = (string)preview.StructuredContent["data"]!["previewToken"]!;
+        string token = (string)preview.Structured()!["data"]!["previewToken"]!;
         using var request = Host.UseProgressRequest(BatchPreviewFixture.Request("ApplyToolBatch", new { previewToken = token }), CancellationToken.None);
-        var applied = Host.ApplyToolBatch(token).StructuredContent!;
+        var applied = Host.ApplyToolBatch(token).Structured()!;
         Assert.True((bool?)applied["ok"], applied.ToJsonString());
         Assert.Equal(new[] { "Jam", "Overflow" }, calls.Where(call => !call.Preview).Select(call => call.Name));
         Assert.All(applied["data"]!["items"]!.AsArray(), item => Assert.True((bool?)item!["result"]!["ok"]));
@@ -385,8 +386,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
                     : Host.RunWritePreview("DeletePlcBlock", dryRun, arguments, Execute, expectedPlanHash, expectedProjectFile);
                 if (dryRun && InvalidPreviewIdentity)
                 {
-                    result.StructuredContent!["data"]!["targetIdentity"] = 42;
-                    result.Content = new[] { new TextContentBlock { Text = result.StructuredContent.ToJsonString() } };
+                    result.EditStructured(body => body["data"]!["targetIdentity"] = 42);
+                    result.Content = new[] { new TextContentBlock { Text = result.Structured()!.ToJsonString() } };
                 }
                 return result;
             }, new() { Name = "DeletePlcBlock" });
@@ -399,21 +400,21 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             var operations = arguments.Select(args => new { name = "DeletePlcBlock", arguments = args }).ToArray();
             var request = Request("PreviewToolBatch", new { expectedProject = "Fixture", operations });
             var result = await pipeline.AllTools.Single(tool => tool.ProtocolTool.Name == "PreviewToolBatch").InvokeAsync(request);
-            Assert.True((bool?)result.StructuredContent!["ok"], result.StructuredContent.ToJsonString());
-            return result.StructuredContent.AsObject();
+            Assert.True((bool?)result.Structured()!["ok"], result.Structured()!.ToJsonString());
+            return result.Structured()!.AsObject();
         }
 
         internal JsonObject Apply(JsonObject preview)
         {
             string token = (string)preview["data"]!["previewToken"]!;
             using var request = Host.UseProgressRequest(Request("ApplyToolBatch", new { previewToken = token }), CancellationToken.None);
-            return Host.ApplyToolBatch(token).StructuredContent!.AsObject();
+            return Host.ApplyToolBatch(token).Structured()!.AsObject();
         }
 
         internal static RequestContext<CallToolRequestParams> Request(string name, object arguments)
-            => new(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments)) }
-            };
+            =>
+                new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments)) });
 
         public void Dispose() { session.Dispose(); pipeline.Dispose(); Worker.Dispose(); }
     }
@@ -458,15 +459,16 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var session = pipeline.EnterSession();
         var args = new { action = "delete", masterCopyPath = "Motor" };
         var native = Host.V4Result("ManageLibraryMasterCopy", null);
-        var body = native.StructuredContent!.AsObject();
+        var body = native.Structured()!.AsObject();
         if (omitData) body.Remove("data");
         else body["data"] = null;
+        native.SetStructured(body);
         native.Content = new[] { new TextContentBlock { Text = body.ToJsonString() } };
         int previews = 0;
         var result = Host.RunNativeWritePreview("ManageLibraryMasterCopy", true, args,
             () => { previews++; return native; }, () => throw new InvalidOperationException("Preview must not execute."));
-        Assert.True((bool?)result.StructuredContent!["ok"]);
-        var data = Assert.IsType<JsonObject>(result.StructuredContent["data"]);
+        Assert.True((bool?)result.Structured()!["ok"]);
+        var data = Assert.IsType<JsonObject>(result.Structured()!["data"]);
         Assert.Matches("^[0-9a-f]{64}$", (string)data["planHash"]!);
         Assert.True(JsonNode.DeepEquals(JsonSerializer.SerializeToNode(args), data["plannedChanges"]));
         Assert.True(JsonNode.DeepEquals(worker.Identity, data["targetIdentity"]));
@@ -476,7 +478,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         Assert.Null(data["targetVerified"]);
         Assert.Equal(1, previews);
         Assert.Equal(0, worker.Calls);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -492,15 +494,15 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
                 () => Host.V4Result("ManageLibraryMasterCopy", new JsonObject {
                     ["scope"] = "Native master copy resolution", ["resolvedPath"] = "Library/Motor"
                 }), () => throw new InvalidOperationException("Preview must not execute."));
-            Assert.True((bool?)result.StructuredContent!["ok"]);
-            var data = result.StructuredContent["data"]!;
+            Assert.True((bool?)result.Structured()!["ok"]);
+            var data = result.Structured()!["data"]!;
             Assert.Equal(bound, (bool?)data["targetBound"]);
             Assert.Equal(bound ? "Native master copy resolution"
                 : "No project is bound, so this preview covers only the arguments and input files and names no target. "
                     + "The target is not verified. Applying it refuses with PROJECT_NOT_BOUND; bind a project and preview again.",
                 (string?)data["scope"]);
             Assert.Equal("Library/Motor", (string?)data["resolvedPath"]);
-            Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+            Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
             Assert.Equal(0, worker.Calls);
         }
     }
@@ -520,8 +522,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var result = Host.RunNativeWritePreview("ManageLibraryMasterCopy", true, args,
             () => { previews++; return native; },
             () => { executions++; return Host.V4Result("ManageLibraryMasterCopy", new JsonObject(), completed: true); });
-        var data = result.StructuredContent!["data"]!;
-        Assert.True((bool?)result.StructuredContent["ok"]);
+        var data = result.Structured()!["data"]!;
+        Assert.True((bool?)result.Structured()!["ok"]);
         Assert.Equal(1, previews);
         Assert.Equal(0, executions);
         Assert.Equal("Native master copy resolution", (string?)data["scope"]);
@@ -534,7 +536,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         Assert.True((bool?)data["dryRun"]);
         Assert.False((bool?)data["mayHaveChanged"]);
         Assert.Null(data["targetVerified"]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         Assert.Equal(0, worker.Calls);
     }
 
@@ -549,7 +551,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Preview() { previews++; return Host.V4Result("ManageLibraryMasterCopy", new JsonObject()); }
         CallToolResult Execute() { executions++; return Host.V4Result("ManageLibraryMasterCopy", new JsonObject(), completed: true); }
         var plan = Host.RunWritePreview("ManageLibraryMasterCopy", true, args, Execute);
-        string hash = (string)plan.StructuredContent!["data"]!["planHash"]!;
+        string hash = (string)plan.Structured()!["data"]!["planHash"]!;
         foreach (var (expectedHash, project, code) in new[] {
             ("", "C:/Projects/original.ap21", "INVALID_ARGUMENT"),
             (new string('0', 64), "C:/Projects/original.ap21", "PLAN_STALE"),
@@ -557,10 +559,10 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         })
         {
             var result = Host.RunNativeWritePreview("ManageLibraryMasterCopy", false, args, Preview, Execute, expectedHash, project);
-            Assert.False((bool?)result.StructuredContent!["ok"]);
-            Assert.Equal(code, (string?)result.StructuredContent["error"]!["code"]);
-            Assert.Equal("rejected-before-operation", (string?)result.StructuredContent["meta"]!["outcome"]);
-            Assert.Equal("not-started", (string?)result.StructuredContent["meta"]!["execution"]);
+            Assert.False((bool?)result.Structured()!["ok"]);
+            Assert.Equal(code, (string?)result.Structured()!["error"]!["code"]);
+            Assert.Equal("rejected-before-operation", (string?)result.Structured()!["meta"]!["outcome"]);
+            Assert.Equal("not-started", (string?)result.Structured()!["meta"]!["execution"]);
         }
         Assert.Equal(0, previews);
         Assert.Equal(0, executions);
@@ -576,15 +578,15 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var args = new { action = "delete", masterCopyPath = "Motor" };
         var preview = Host.RunNativeWritePreview("ManageLibraryMasterCopy", true, args,
             () => Host.V4Result("ManageLibraryMasterCopy", new JsonObject()), () => throw new InvalidOperationException());
-        var plan = preview.StructuredContent!["data"]!;
+        var plan = preview.Structured()!["data"]!;
         int previews = 0, executions = 0;
         var result = Host.RunNativeWritePreview("ManageLibraryMasterCopy", false, args,
             () => { previews++; return Host.V4Result("ManageLibraryMasterCopy", new JsonObject()); },
             () => { executions++; return Host.V4Result("ManageLibraryMasterCopy",
                 new JsonObject { ["scope"] = "Native deletion readback", ["deleted"] = true }, completed: true); },
             (string)plan["planHash"]!, "C:/Projects/original.ap21");
-        var data = result.StructuredContent!["data"]!;
-        Assert.True((bool?)result.StructuredContent["ok"]);
+        var data = result.Structured()!["data"]!;
+        Assert.True((bool?)result.Structured()!["ok"]);
         Assert.Equal(0, previews);
         Assert.Equal(1, executions);
         foreach (string field in new[] { "planHash", "plannedChanges", "targetIdentity", "targetBound" })
@@ -593,8 +595,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         Assert.True((bool?)data["deleted"]);
         Assert.Equal("Native deletion readback", (string?)data["scope"]);
         Assert.Null(data["targetVerified"]);
-        Assert.Equal("completed", (string?)result.StructuredContent["meta"]!["execution"]);
-        Assert.True(JsonNode.DeepEquals(result.StructuredContent, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
+        Assert.Equal("completed", (string?)result.Structured()!["meta"]!["execution"]);
+        Assert.True(JsonNode.DeepEquals(result.Structured(), JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)));
         Assert.Equal(0, worker.Calls);
     }
 
@@ -606,15 +608,15 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var session = pipeline.EnterSession();
         var native = Host.V4Reject("ManageLibraryMasterCopy", Host.InvalidInput("masterCopyPath"),
             new JsonObject { ["nativeFailure"] = true });
-        string original = native.StructuredContent!.ToJsonString();
+        string original = native.Structured()!.ToJsonString();
         int previews = 0, executions = 0;
         var result = Host.RunNativeWritePreview("ManageLibraryMasterCopy", true, new { action = "delete", masterCopyPath = "Motor" },
             () => { previews++; return native; },
             () => { executions++; return Host.V4Result("ManageLibraryMasterCopy", new JsonObject(), completed: true); });
         Assert.Same(native, result);
-        Assert.Equal(original, result.StructuredContent!.ToJsonString());
+        Assert.Equal(original, result.Structured()!.ToJsonString());
         Assert.Equal(original, JsonNode.Parse(((TextContentBlock)result.Content.Single()).Text)!.ToJsonString());
-        Assert.Null(result.StructuredContent["data"]?["planHash"]);
+        Assert.Null(result.Structured()!["data"]?["planHash"]);
         Assert.Equal(1, previews);
         Assert.Equal(0, executions);
         Assert.Equal(0, worker.Calls);
@@ -632,7 +634,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             () => Host.V4Result("ManageLibraryMasterCopy", new JsonObject()), Execute);
         var generic = Host.RunWritePreview("ManageLibraryMasterCopy", true, args, Execute);
         foreach (string field in new[] { "planHash", "plannedChanges", "targetIdentity", "targetBound" })
-            Assert.True(JsonNode.DeepEquals(generic.StructuredContent!["data"]![field], native.StructuredContent!["data"]![field]), field);
+            Assert.True(JsonNode.DeepEquals(generic.Structured()!["data"]![field], native.Structured()!["data"]![field]), field);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -646,10 +648,10 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Native() { calls++; return Host.V4Result("EnsureSubnet", new JsonObject()); }
         var result = Host.RunNativeWritePreview("EnsureSubnet", true,
             new { anchorDeviceItemPath = "PLC/CPU", subnetType = "PROFIBUS", subnetName = "PN" }, Native, Native);
-        Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent!["error"]!["code"]);
-        Assert.Equal("/subnetType", (string?)result.StructuredContent["error"]!["details"]!["parameter"]);
-        Assert.Equal("rejected-before-operation", (string?)result.StructuredContent["meta"]!["outcome"]);
-        Assert.Null(result.StructuredContent["data"]?["planHash"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()!["error"]!["code"]);
+        Assert.Equal("/subnetType", (string?)result.Structured()!["error"]!["details"]!["parameter"]);
+        Assert.Equal("rejected-before-operation", (string?)result.Structured()!["meta"]!["outcome"]);
+        Assert.Null(result.Structured()!["data"]?["planHash"]);
         Assert.Equal(0, calls);
         Assert.Equal(0, worker.Calls);
     }
@@ -671,16 +673,16 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             var args = new { importPath = file };
             CallToolResult Unexpected() => throw new InvalidOperationException("No native operation may run.");
             var preview = Host.RunWritePreview("ImportHmiScreen", true, args, Unexpected);
-            string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+            string hash = (string)preview.Structured()!["data"]!["planHash"]!;
             File.Delete(file);
             var missing = Host.RunNativeWritePreview("ImportHmiScreen", true, args, Unexpected, Unexpected);
-            Assert.Equal("INVALID_ARGUMENT", (string?)missing.StructuredContent!["error"]!["code"]);
-            Assert.Null(missing.StructuredContent["data"]?["planHash"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)missing.Structured()!["error"]!["code"]);
+            Assert.Null(missing.Structured()!["data"]?["planHash"]);
             var stale = Host.RunNativeWritePreview("ImportHmiScreen", false, args, Unexpected, Unexpected,
                 hash, "C:/Projects/original.ap21");
-            Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
-            Assert.Equal("input-changed", (string?)stale.StructuredContent["error"]!["details"]!["reason"]);
-            Assert.Equal("rejected-before-operation", (string?)stale.StructuredContent["meta"]!["outcome"]);
+            Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
+            Assert.Equal("input-changed", (string?)stale.Structured()!["error"]!["details"]!["reason"]);
+            Assert.Equal("rejected-before-operation", (string?)stale.Structured()!["meta"]!["outcome"]);
             Assert.Equal(0, worker.Calls);
         }
         finally { Directory.Delete(root, true); }
@@ -696,13 +698,13 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Execute() { calls++; return Host.V4Result("EnsureSubnet", new JsonObject(), completed: true); }
         var args = new { subnetName = "PN", anchorDeviceItemPath = "PLC/CPU" };
         var preview = Host.RunWritePreview("EnsureSubnet", true, args, Execute);
-        Assert.True((bool?)preview.StructuredContent!["ok"]);
+        Assert.True((bool?)preview.Structured()!["ok"]);
         var stale = Host.RunWritePreview("EnsureSubnet", false, args, Execute, new string('0', 64), "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
-        Assert.Equal("arguments-or-target", (string?)stale.StructuredContent["error"]!["details"]!["reason"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
+        Assert.Equal("arguments-or-target", (string?)stale.Structured()!["error"]!["details"]!["reason"]);
         Assert.Equal("This plan no longer matches the preview: arguments, target, input files or the TIA binding differ. "
             + "A reconnect or a host restart also changes the binding. Nothing ran; preview again.",
-            (string?)stale.StructuredContent["error"]!["message"]);
+            (string?)stale.Structured()!["error"]!["message"]);
         Assert.Equal(0, calls);
     }
 
@@ -715,14 +717,14 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Execute() => throw new InvalidOperationException("Unbound preview must not execute.");
         var args = new { subnetName = "PN", anchorDeviceItemPath = "PLC/CPU" };
         var preview = Host.RunWritePreview("EnsureSubnet", true, args, Execute);
-        Assert.True((bool?)preview.StructuredContent!["ok"]);
-        var data = preview.StructuredContent["data"]!;
+        Assert.True((bool?)preview.Structured()!["ok"]);
+        var data = preview.Structured()!["data"]!;
         Assert.False((bool?)data["targetBound"]);
         Assert.False((bool?)data["targetVerified"]);
         Assert.Equal("No project is bound, so this preview covers only the arguments and input files and names no target. "
             + "The target is not verified. Applying it refuses with PROJECT_NOT_BOUND; bind a project and preview again.", (string?)data["scope"]);
         var refused = Host.RunWritePreview("EnsureSubnet", false, args, Execute, (string)data["planHash"]!, "C:/Projects/original.ap21");
-        Assert.Equal("PROJECT_NOT_BOUND", (string?)refused.StructuredContent!["error"]!["code"]);
+        Assert.Equal("PROJECT_NOT_BOUND", (string?)refused.Structured()!["error"]!["code"]);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -749,7 +751,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HmiExchangeTools(service);
             var result = directoryImport ? tools.ImportHmiScreensFromDirectoryV4("HMI", "/Missing", source)
                 : tools.ImportHmiScreenV4("HMI", "/Missing", file);
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.Equal(1, checks);
             Assert.Equal(directoryImport ? "NOT_FOUND" : "UNSUPPORTED_CAPABILITY", (string?)body["error"]?["code"]);
             Assert.Contains(directoryImport ? "/Missing" : "Classic", (string?)body["error"]?["message"]);
@@ -767,10 +769,12 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var args = new { subnetName = "PN", anchorDeviceItemPath = "PLC/CPU" };
         CallToolResult Execute() => throw new InvalidOperationException("Preview must not execute.");
         var preview = await Host.RunWritePreviewAsync("EnsureSubnet", true, args, () => Task.FromResult(Execute()));
-        var data = preview.StructuredContent!["data"]!;
+        var data = preview.Structured()!["data"]!;
         Assert.True((bool?)data["targetBound"]);
         Assert.False((bool?)data["targetVerified"]);
-        Assert.Equal("Normalized arguments, input file contents and cached target identity; the target is not verified. Native validation/readback occurs during execution.",
+        Assert
+            .Equal("Normalized arguments, input file contents and cached target identity; the target is not verified. Native validation/readback occurs " +
+            "during execution.",
             (string?)data["scope"]);
         var hashed = new JsonObject { ["releaseKey"] = release, ["tool"] = "EnsureSubnet",
             ["arguments"] = JsonSerializer.SerializeToNode(args), ["inputFiles"] = new JsonArray(),
@@ -790,12 +794,12 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         int calls = 0;
         var preview = Host.RunWritePreview("InvokeObject", true, new { methodName = "GetAttributeInfos" },
             () => { calls++; return Host.V4Result("InvokeObject", new JsonObject()); }, writing: false);
-        Assert.True((bool?)preview.StructuredContent!["ok"]);
-        Assert.False(preview.StructuredContent["data"]!.AsObject().ContainsKey("targetBound"));
-        Assert.True((bool?)preview.StructuredContent["data"]!["dryRun"]);
-        Assert.True((bool?)preview.StructuredContent["data"]!["readOnlyInvocation"]);
-        Assert.Null(preview.StructuredContent["data"]!["scope"]);
-        Assert.Null(preview.StructuredContent["data"]!["targetVerified"]);
+        Assert.True((bool?)preview.Structured()!["ok"]);
+        Assert.False(preview.Structured()!["data"]!.AsObject().ContainsKey("targetBound"));
+        Assert.True((bool?)preview.Structured()!["data"]!["dryRun"]);
+        Assert.True((bool?)preview.Structured()!["data"]!["readOnlyInvocation"]);
+        Assert.Null(preview.Structured()!["data"]!["scope"]);
+        Assert.Null(preview.Structured()!["data"]!["targetVerified"]);
         Assert.Equal(1, calls);
         Assert.Equal(0, worker.Calls);
     }
@@ -826,7 +830,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var result = tool == "InvokeObject"
             ? tools.InvokeObjectV4("Project", "", "GetAttribute", args, dryRun: dryRun, allowWrite: false)
             : tools.InvokeServiceV4("Project", "", "PlcChecksumProvider", "GetAttribute", args, dryRun: dryRun, allowWrite: false);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal(dryRun, (bool?)body["data"]!["dryRun"]);
         Assert.True((bool?)body["data"]!["readOnlyInvocation"]);
@@ -850,7 +854,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             calls++;
             return Task.FromResult(Host.V4Result(tool, new JsonObject { ["invocationAttempted"] = true }));
         }, writing: false);
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.True((bool?)body["ok"]);
         Assert.Equal(dryRun, (bool?)body["data"]!["dryRun"]);
         Assert.True((bool?)body["data"]!["readOnlyInvocation"]);
@@ -876,7 +880,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             () => throw new InvalidOperationException("Invalid preview must not execute."));
         foreach (var result in new[] { rejected, asyncRejected })
         {
-            var body = result.StructuredContent!;
+            var body = result.Structured()!;
             Assert.False((bool?)body["ok"]);
             Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
             Assert.Equal("/subnetType", (string?)body["error"]!["details"]!["parameter"]);
@@ -901,9 +905,9 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", worker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareNetworkTools(null!).EnsureSubnet("PLC/CPU", subnetType, "PN");
-        Assert.True((bool?)result.StructuredContent!["ok"]);
-        Assert.False((bool?)result.StructuredContent["data"]!["targetVerified"]);
-        Assert.Matches("^[0-9a-f]{64}$", (string)result.StructuredContent["data"]!["planHash"]!);
+        Assert.True((bool?)result.Structured()!["ok"]);
+        Assert.False((bool?)result.Structured()!["data"]!["targetVerified"]);
+        Assert.Matches("^[0-9a-f]{64}$", (string)result.Structured()!["data"]!["planHash"]!);
         Assert.Equal(0, worker.Calls);
     }
 
@@ -921,7 +925,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var worker = new PlanWorker();
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline(release, worker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
-        string root = Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "preview-files-" + Guid.NewGuid().ToString("N"));
+        string root = Path
+            .Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "preview-files-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
@@ -930,26 +935,27 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             var arguments = new JsonObject { ["importPath"] = file };
             int calls = 0;
             CallToolResult Execute() { calls++; return Host.V4Result("ImportHmiScreen", new JsonObject(), completed: true); }
-            string Hash() => (string)Host.RunWritePreview("ImportHmiScreen", true, arguments, Execute).StructuredContent!["data"]!["planHash"]!;
+            string Hash() => (string)Host.RunWritePreview("ImportHmiScreen", true, arguments, Execute).Structured()!["data"]!["planHash"]!;
             string hash = Hash();
             DateTime timestamp = File.GetLastWriteTimeUtc(file);
             File.WriteAllText(file, "<Document>B</Document>");
             File.SetLastWriteTimeUtc(file, timestamp);
             Assert.NotEqual(hash, Hash());
-            var stale = await Host.RunWritePreviewAsync("ImportHmiScreen", false, arguments, () => Task.FromResult(Execute()), hash, "C:/Projects/original.ap21");
-            Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
+            var stale = await Host
+                .RunWritePreviewAsync("ImportHmiScreen", false, arguments, () => Task.FromResult(Execute()), hash, "C:/Projects/original.ap21");
+            Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
             Assert.Equal("This plan no longer matches the preview: arguments, target, input files or the TIA binding differ. "
                 + "A reconnect or a host restart also changes the binding. Nothing ran; preview again.",
-                (string?)stale.StructuredContent["error"]!["message"]);
+                (string?)stale.Structured()!["error"]!["message"]);
             Assert.Equal(0, calls);
             string fresh = Hash();
-            Assert.True((bool?)Host.RunWritePreview("ImportHmiScreen", false, arguments, Execute, fresh, "C:/Projects/original.ap21").StructuredContent!["ok"]);
+            Assert.True((bool?)Host.RunWritePreview("ImportHmiScreen", false, arguments, Execute, fresh, "C:/Projects/original.ap21").Structured()!["ok"]);
             Assert.Equal(1, calls);
             File.Delete(file);
             var missing = Host.RunWritePreview("ImportHmiScreen", true, arguments, Execute);
-            Assert.Equal("INVALID_ARGUMENT", (string?)missing.StructuredContent!["error"]!["code"]);
+            Assert.Equal("INVALID_ARGUMENT", (string?)missing.Structured()!["error"]!["code"]);
             var deleted = Host.RunWritePreview("ImportHmiScreen", false, arguments, Execute, fresh, "C:/Projects/original.ap21");
-            Assert.Equal("PLAN_STALE", (string?)deleted.StructuredContent!["error"]!["code"]);
+            Assert.Equal("PLAN_STALE", (string?)deleted.Structured()!["error"]!["code"]);
             Assert.Equal(1, calls);
         }
         finally { Directory.Delete(root, true); }
@@ -961,7 +967,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var worker = new PlanWorker();
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", worker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
-        string root = Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "preview-directory-" + Guid.NewGuid().ToString("N"));
+        string root = Path
+            .Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "preview-directory-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "nested"));
         try
         {
@@ -970,7 +977,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             int calls = 0;
             CallToolResult Execute() { calls++; return Host.V4Result("ImportHmiScreensFromDirectory", new JsonObject(), completed: true); }
             var args = new { dir = root };
-            string Hash() => (string)Host.RunWritePreview("ImportHmiScreensFromDirectory", true, args, Execute).StructuredContent!["data"]!["planHash"]!;
+            string Hash() => (string)Host.RunWritePreview("ImportHmiScreensFromDirectory", true, args, Execute).Structured()!["data"]!["planHash"]!;
             string original = Hash();
             File.Delete(first); File.WriteAllText(first, "<Document>A</Document>");
             Assert.Equal(original, Hash());
@@ -982,7 +989,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             File.WriteAllText(renamed, "<Document>C</Document>"); Assert.NotEqual(original, Hash());
             File.Delete(nested); Assert.NotEqual(original, Hash());
             var stale = Host.RunWritePreview("ImportHmiScreensFromDirectory", false, args, Execute, original, "C:/Projects/original.ap21");
-            Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
+            Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
             Assert.Equal(0, calls);
         }
         finally { Directory.Delete(root, true); }
@@ -1006,7 +1013,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         string tool = field == "umacPassword" ? "RetrieveProjectArchive" : "DownloadPlc";
         int calls = 0;
         CallToolResult Execute() { calls++; return Host.V4Result(tool, new JsonObject(), completed: true); }
-        JsonObject Preview() => Host.RunWritePreview(tool, true, arguments, Execute).StructuredContent!["data"]!.AsObject();
+        JsonObject Preview() => Host.RunWritePreview(tool, true, arguments, Execute).Structured()!["data"]!.AsObject();
         var preview = Preview(); string hash = (string)preview["planHash"]!;
         Assert.Equal(hash, (string?)Preview()["planHash"]);
         Assert.DoesNotContain("weak-secret", preview.ToJsonString());
@@ -1022,7 +1029,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         else arguments[field] = value.Replace("weak-secret", "another-secret", StringComparison.Ordinal);
         Assert.NotEqual(hash, (string?)Preview()["planHash"]);
         var stale = Host.RunWritePreview(tool, false, arguments, Execute, hash, "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
         Assert.Equal(0, calls);
     }
 
@@ -1032,14 +1039,15 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var worker = new PlanWorker();
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", worker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
-        string root = Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "preview-selection-" + Guid.NewGuid().ToString("N"));
+        string root = Path
+            .Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build", "preview-selection-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
             string first = Path.Combine(root, "A.xml"), second = Path.Combine(root, "B.xml");
             File.WriteAllText(first, "<Document>A</Document>"); File.WriteAllText(second, "<Document>B</Document>");
             CallToolResult Execute() => throw new InvalidOperationException("A preview must not execute.");
-            string Hash(object args) => (string)Host.RunWritePreview("ImportUnifiedHmiTags", true, args, Execute).StructuredContent!["data"]!["planHash"]!;
+            string Hash(object args) => (string)Host.RunWritePreview("ImportUnifiedHmiTags", true, args, Execute).Structured()!["data"]!["planHash"]!;
             var selected = new { directory = root, fileName = "A.xml" };
             string original = Hash(selected);
             File.WriteAllText(second, "<Document>C</Document>"); Assert.Equal(original, Hash(selected));
@@ -1083,7 +1091,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", worker, Array.Empty<McpServerTool>());
         using var session = pipeline.EnterSession();
         string Hash(JsonObject args) => (string)Host.RunWritePreview("DownloadPlc", true, args,
-            () => throw new InvalidOperationException("Preview must not execute.")).StructuredContent!["data"]!["planHash"]!;
+            () => throw new InvalidOperationException("Preview must not execute.")).Structured()!["data"]!["planHash"]!;
         var first = JsonNode.Parse("{\"credential\":{\"user\":\"sample\",\"password\":\"weak\"}}")!.AsObject();
         var reordered = JsonNode.Parse("{\"credential\":{\"password\":\"weak\",\"user\":\"sample\"}}")!.AsObject();
         Assert.Equal(Hash(first), Hash(reordered));
@@ -1106,7 +1114,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         }, () => throw new InvalidOperationException("A read must not request a write identity."));
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.ReflectionTools(service)
             .InvokeServiceV4("Project", "", "PlcChecksumProvider", "GetAttributeInfos");
-        Assert.True((bool?)result.StructuredContent!["ok"]);
+        Assert.True((bool?)result.Structured()!["ok"]);
         Assert.Equal(1, calls);
     }
 
@@ -1126,10 +1134,10 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         }, () => throw new InvalidOperationException("A read must not request the bound write identity."));
         var result = new TiaMcp.ToolPipeline.ModelContextProtocol.StartdriveTools(service)
             .ManageOnlineDriveFunctions(new[] { "Drive" }, new[] { "Axis" });
-        Assert.True((bool?)result.StructuredContent!["ok"]);
-        Assert.True((bool?)result.StructuredContent["data"]!["dryRun"]);
-        Assert.True((bool?)result.StructuredContent["data"]!["readOnlyInvocation"]);
-        Assert.Equal("read-only", (string?)result.StructuredContent["meta"]!["execution"]);
+        Assert.True((bool?)result.Structured()!["ok"]);
+        Assert.True((bool?)result.Structured()!["data"]!["dryRun"]);
+        Assert.True((bool?)result.Structured()!["data"]!["readOnlyInvocation"]);
+        Assert.Equal("read-only", (string?)result.Structured()!["meta"]!["execution"]);
         Assert.Equal(1, calls);
         Assert.Equal(0, worker.Calls);
     }
@@ -1158,8 +1166,8 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         }, () => throw new InvalidOperationException("A read must not request the bound write identity."));
         var reflected = new TiaMcp.ToolPipeline.ModelContextProtocol.ReflectionTools(reflection).InvokeObjectV4("Project", "", "GetAttributeInfos");
         var online = new TiaMcp.ToolPipeline.ModelContextProtocol.StartdriveTools(drives).ManageOnlineDriveFunctions(new[] { "Drive" }, new[] { "Axis" });
-        Assert.True((bool?)reflected.StructuredContent!["ok"]);
-        Assert.True((bool?)online.StructuredContent!["ok"]);
+        Assert.True((bool?)reflected.Structured()!["ok"]);
+        Assert.True((bool?)online.Structured()!["ok"]);
         Assert.Equal(1, reflectionCalls);
         Assert.Equal(1, driveCalls);
     }
@@ -1176,21 +1184,21 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Execute() { calls++; return Host.V4Result("EnsureSubnet", new JsonObject(), completed: true); }
         var args = new JsonObject { ["subnetName"] = "PN", ["anchorDeviceItemPath"] = "PLC/CPU" };
         var preview = Host.RunWritePreview("EnsureSubnet", true, args, Execute);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         var reordered = new JsonObject { ["anchorDeviceItemPath"] = "PLC/CPU", ["subnetName"] = "PN" };
-        Assert.Equal(hash, (string?)Host.RunWritePreview("EnsureSubnet", true, reordered, Execute).StructuredContent!["data"]!["planHash"]);
+        Assert.Equal(hash, (string?)Host.RunWritePreview("EnsureSubnet", true, reordered, Execute).Structured()!["data"]!["planHash"]);
         args["subnetName"] = "changed";
         Assert
             .Equal("PLAN_STALE", (string?)Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "C:/Projects/original.ap21")
-                .StructuredContent!["error"]!["code"]);
+                .Structured()!["error"]!["code"]);
         Assert.Equal(0, calls);
         args["subnetName"] = "PN"; worker.Identity["identity"]!["projectPath"] = "C:/Projects/other.ap21";
         Assert
             .Equal("PLAN_STALE", (string?)Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "C:/Projects/original.ap21")
-                .StructuredContent!["error"]!["code"]);
+                .Structured()!["error"]!["code"]);
         Assert.Equal(0, calls);
         worker.Identity["identity"]!["projectPath"] = "C:/Projects/original.ap21";
-        Assert.True((bool?)Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "C:/Projects/original.ap21").StructuredContent!["ok"]);
+        Assert.True((bool?)Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "C:/Projects/original.ap21").Structured()!["ok"]);
         Assert.Equal(1, calls);
         output.WriteLine("Generic preview uses the existing canonical SHA-256 plan hash and cached target identity.");
     }
@@ -1205,10 +1213,10 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         int calls = 0;
         Task<CallToolResult> Execute() { calls++; return Task.FromResult(Host.V4Result("DownloadPlc", new JsonObject(), completed: true)); }
         var preview = await Host.RunWritePreviewAsync("DownloadPlc", true, new { softwarePath = "PLC/CPU" }, Execute);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         worker.Identity["identity"]!["processId"] = 456;
         var rejected = await Host.RunWritePreviewAsync("DownloadPlc", false, new { softwarePath = "PLC/CPU" }, Execute, hash, "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)rejected.StructuredContent!["error"]!["code"]);
+        Assert.Equal("PLAN_STALE", (string?)rejected.Structured()!["error"]!["code"]);
         Assert.Equal(0, calls);
     }
 
@@ -1233,20 +1241,20 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         int reads = 0;
         var service = HardwarePreviewService(() => reads++);
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareDevicesTools(service);
-        var readOnly = tools.SetDeviceItemAttributeV4("MCP_RC_PLC/MCP_RC_PLC", "OrderNumber", "6ES7 515-2AM02-0AB1").StructuredContent!;
+        var readOnly = tools.SetDeviceItemAttributeV4("MCP_RC_PLC/MCP_RC_PLC", "OrderNumber", "6ES7 515-2AM02-0AB1").Structured()!;
         Assert.True((bool?)readOnly["ok"]);
         Assert.True((bool?)readOnly["data"]!["applyBlocked"]);
         Assert.False((bool?)readOnly["data"]!["mayHaveChanged"]);
         Assert.Contains(readOnly["meta"]!["warnings"]!.AsArray(), w => (string?)w!["code"] == "NATIVE_WARNING"
             && ((string)w["message"]!).Contains("OrderNumber", StringComparison.Ordinal));
         var preview = tools.SetDeviceItemAttributeV4("PLC/CPU", "Name", "CPU_2");
-        Assert.DoesNotContain(preview.StructuredContent!["meta"]!["warnings"]!.AsArray(), w => (string?)w!["code"] == "NATIVE_WARNING");
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        Assert.DoesNotContain(preview.Structured()!["meta"]!["warnings"]!.AsArray(), w => (string?)w!["code"] == "NATIVE_WARNING");
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         var stale = tools.SetDeviceItemAttributeV4("PLC/CPU", "Name", "CPU_3", false, hash, "C:/Projects/original.ap21");
-        Assert.Equal("PLAN_STALE", (string?)stale.StructuredContent!["error"]!["code"]);
-        Assert.Equal("not-started", (string?)stale.StructuredContent["meta"]!["execution"]);
+        Assert.Equal("PLAN_STALE", (string?)stale.Structured()!["error"]!["code"]);
+        Assert.Equal("not-started", (string?)stale.Structured()!["meta"]!["execution"]);
         var wrongProject = tools.SetDeviceItemAttributeV4("PLC/CPU", "Name", "CPU_2", false, hash, "C:/Projects/other.ap21");
-        Assert.Equal("IDENTITY_MISMATCH", (string?)wrongProject.StructuredContent!["error"]!["code"]);
+        Assert.Equal("IDENTITY_MISMATCH", (string?)wrongProject.Structured()!["error"]!["code"]);
         Assert.Equal(2, reads);
     }
 
@@ -1265,13 +1273,13 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Execute() { calls++; return Host.V4Result("EnsureSubnet", new JsonObject(), completed: true); }
         var args = new { subnetName = "PN" };
         var preview = Host.RunWritePreview("EnsureSubnet", true, args, Execute);
-        Assert.True((bool?)preview.StructuredContent!["ok"]);
-        string hash = (string)preview.StructuredContent["data"]!["planHash"]!;
+        Assert.True((bool?)preview.Structured()!["ok"]);
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         var sync = Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, project);
         var asyncResult = await Host.RunWritePreviewAsync("EnsureSubnet", false, args, () => Task.FromResult(Execute()), hash, project);
-        Assert.Equal(code, (string?)sync.StructuredContent!["error"]!["code"]);
-        Assert.Equal(code, (string?)asyncResult.StructuredContent!["error"]!["code"]);
-        Assert.Equal("not-started", (string?)sync.StructuredContent["meta"]!["execution"]);
+        Assert.Equal(code, (string?)sync.Structured()!["error"]!["code"]);
+        Assert.Equal(code, (string?)asyncResult.Structured()!["error"]!["code"]);
+        Assert.Equal("not-started", (string?)sync.Structured()!["meta"]!["execution"]);
         Assert.Equal(0, calls);
     }
 
@@ -1286,12 +1294,12 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         CallToolResult Execute() { calls++; return Host.V4Result("EnsureSubnet", new JsonObject(), completed: true); }
         var args = new { subnetName = "PN" };
         var preview = Host.RunWritePreview("EnsureSubnet", true, args, Execute);
-        string hash = (string)preview.StructuredContent!["data"]!["planHash"]!;
+        string hash = (string)preview.Structured()!["data"]!["planHash"]!;
         var rejected = Host.RunWritePreview("EnsureSubnet", false, args, Execute, "", "C:/Projects/original.ap21");
-        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.StructuredContent!["error"]!["code"]);
-        Assert.Equal("/expectedPlanHash", (string?)rejected.StructuredContent["error"]!["details"]!["parameter"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)rejected.Structured()!["error"]!["code"]);
+        Assert.Equal("/expectedPlanHash", (string?)rejected.Structured()!["error"]!["details"]!["parameter"]);
         Assert.Equal(0, calls);
-        Assert.True((bool?)Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "c:/PROJECTS/original.ap21").StructuredContent!["ok"]);
+        Assert.True((bool?)Host.RunWritePreview("EnsureSubnet", false, args, Execute, hash, "c:/PROJECTS/original.ap21").Structured()!["ok"]);
         Assert.Equal(1, calls);
     }
 
@@ -1309,7 +1317,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var result = Host.RunWritePreview(tool, false, new { action = "read" }, () => {
             calls++; return Host.V4Result(tool, new JsonObject());
         }, writing: false);
-        Assert.True((bool?)result.StructuredContent!["ok"]);
+        Assert.True((bool?)result.Structured()!["ok"]);
         Assert.Equal(1, calls);
     }
 
@@ -1320,10 +1328,10 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         using var session = TiaMcp.FoundationHost.HostConfiguration.Enter(new TiaMcp.FoundationHost.HostSessionContext(worker));
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.ExportTools();
         string id = TiaMcp.FoundationHost.SessionExportStore.PutAndSlice("fixture", "A", "retained", 4).id;
-        Assert.True((bool?)tools.DeleteExport(id).StructuredContent!["ok"]);
+        Assert.True((bool?)tools.DeleteExport(id).Structured()!["ok"]);
         Assert.Null(TiaMcp.FoundationHost.SessionExportStore.Get(id));
         TiaMcp.FoundationHost.SessionExportStore.PutAndSlice("fixture", "B", "retained", 4);
-        Assert.Equal(1, (int?)tools.ClearExports(0).StructuredContent!["data"]!["deleted"]);
+        Assert.Equal(1, (int?)tools.ClearExports(0).Structured()!["data"]!["deleted"]);
     }
 
     [Theory]
@@ -1351,15 +1359,15 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
                 var response = Host.V4Result("GetSessionState", new JsonObject { ["value"] = target });
                 var parked = TiaMcp.ToolPipeline.ModelContextProtocol.ResponseGuardTool.Shrink(
                     response, "GetSessionState", target, force: true);
-                return (string)parked.StructuredContent!["data"]!["export"]!["id"]!;
+                return (string)parked.Structured()!["data"]!["export"]!["id"]!;
             }
             using (TiaMcp.FoundationHost.HostConfiguration.Enter(other)) otherId = Park("other");
             using (TiaMcp.FoundationHost.HostConfiguration.Enter(current))
             {
                 currentId = Park("current");
                 var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.ExportTools();
-                Assert.Equal(1, (int?)tools.ClearExports(0).StructuredContent!["data"]!["deleted"]);
-                Assert.Equal(0, (int?)tools.ClearExports(0).StructuredContent!["data"]!["deleted"]);
+                Assert.Equal(1, (int?)tools.ClearExports(0).Structured()!["data"]!["deleted"]);
+                Assert.Equal(0, (int?)tools.ClearExports(0).Structured()!["data"]!["deleted"]);
                 Assert.Null(TiaMcp.FoundationHost.SessionExportStore.Get(currentId));
                 Assert.True(tools.GetExport(otherId).IsError);
             }
@@ -1423,14 +1431,14 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var preview = Host.RunWritePreview("SetDeviceItemAttribute", true, arguments, Execute);
         Assert.Equal(0, calls);
         var applied = Host
-            .RunWritePreview("SetDeviceItemAttribute", false, arguments, Execute, (string)preview.StructuredContent!["data"]!["planHash"]!,
+            .RunWritePreview("SetDeviceItemAttribute", false, arguments, Execute, (string)preview.Structured()!["data"]!["planHash"]!,
                 "C:/Projects/original.ap21");
         Assert.Equal(1, calls);
-        Assert.True(JsonNode.DeepEquals(preview.StructuredContent!["data"]!["plannedChanges"], applied.StructuredContent!["data"]!["plannedChanges"]));
-        Assert.DoesNotContain("private-value", preview.StructuredContent.ToJsonString());
-        Assert.Equal("read-only", (string?)preview.StructuredContent["meta"]?["execution"]);
-        Assert.Equal("completed", (string?)applied.StructuredContent["meta"]?["execution"]);
-        Assert.Equal(applied.StructuredContent.ToJsonString(), JsonNode.Parse(((TextContentBlock)applied.Content.Single()).Text)!.ToJsonString());
+        Assert.True(JsonNode.DeepEquals(preview.Structured()!["data"]!["plannedChanges"], applied.Structured()!["data"]!["plannedChanges"]));
+        Assert.DoesNotContain("private-value", preview.Structured()!.ToJsonString());
+        Assert.Equal("read-only", (string?)preview.Structured()!["meta"]?["execution"]);
+        Assert.Equal("completed", (string?)applied.Structured()!["meta"]?["execution"]);
+        Assert.Equal(applied.Structured()!.ToJsonString(), JsonNode.Parse(((TextContentBlock)applied.Content.Single()).Text)!.ToJsonString());
     }
 
     [Theory]
@@ -1446,13 +1454,13 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         var shared = LegacyHostToolRegistry.Create(worker, "21", false, hostPorts: false);
         using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", worker, shared);
         var tool = pipeline.AllTools.Single(t => t.ProtocolTool.Name == name);
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) }
-        });
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        Assert.True((bool?)result.StructuredContent?["data"]?["dryRun"]);
-        Assert.Matches("^[0-9a-f]{64}$", (string)result.StructuredContent!["data"]!["planHash"]!);
-        Assert.DoesNotContain("private-value", result.StructuredContent!.ToJsonString());
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) }));
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["data"]?["dryRun"]);
+        Assert.Matches("^[0-9a-f]{64}$", (string)result.Structured()!["data"]!["planHash"]!);
+        Assert.DoesNotContain("private-value", result.Structured()!.ToJsonString());
         Assert.InRange(worker.Calls, 0, 1); // The fixture refuses every operation except managed ReadState.
     }
 
@@ -1563,17 +1571,16 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         foreach (string field in new[] { "dryRun", "expectedPlanHash", "expectedProjectFile" })
             Assert.Equal(CompatibilityTools.PreviewParameterDescriptions[field],
                 tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty(field).GetProperty("description").GetString());
-        var result = await tool.InvokeAsync(new RequestContext<CallToolRequestParams>(
-            DispatchProxy.Create<IMcpServer, ApprovalPrecheckTests.ServerProxy>()) {
-                Params = new CallToolRequestParams { Name = name,
-                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }
-            });
-        Assert.True((bool?)result.StructuredContent?["ok"], result.StructuredContent?.ToJsonString());
-        Assert.True((bool?)result.StructuredContent?["data"]?["dryRun"]);
+        var result = await tool
+            .InvokeAsync(new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
+                    Name = name,
+                    Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) }));
+        Assert.True((bool?)result.Structured()?["ok"], result.Structured()?.ToJsonString());
+        Assert.True((bool?)result.Structured()?["data"]?["dryRun"]);
         if (name == "CreateVersionControlWorkspace")
         {
             Assert.Equal(1, workspaceReads);
-            Assert.Equal("Workspace name is available.", (string?)result.StructuredContent?["data"]?["summary"]);
+            Assert.Equal("Workspace name is available.", (string?)result.Structured()?["data"]?["summary"]);
         }
         else if (screenImport || tagImport)
         {
@@ -1585,24 +1592,24 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
             else Assert.Equal("ImportHmiScreen", (string?)request["Operation"]);
             Assert.Equal((string?)arguments["softwarePath"], (string?)request["SoftwarePath"]);
             Assert.Equal((string?)arguments["folderPath"], (string?)request["FolderPath"]);
-            Assert.True((bool?)result.StructuredContent?["data"]?["targetVerified"]);
+            Assert.True((bool?)result.Structured()?["data"]?["targetVerified"]);
             if (tagImport) Assert.Contains("The bound Classic HMI software and destination tag table folder were checked.",
-                (string?)result.StructuredContent?["data"]?["scope"]);
+                (string?)result.Structured()?["data"]?["scope"]);
             else Assert.Contains("The bound Classic HMI software and destination screen folder were checked.",
-                (string?)result.StructuredContent?["data"]?["scope"]);
+                (string?)result.Structured()?["data"]?["scope"]);
         }
         else if (name == "ImportTechnologyObject")
         {
             Assert.Equal(1, technologyReads);
-            Assert.False((bool?)result.StructuredContent?["data"]?["mayHaveChanged"]);
+            Assert.False((bool?)result.Structured()?["data"]?["mayHaveChanged"]);
         }
         else
         {
-            Assert.False((bool?)result.StructuredContent?["data"]?["targetVerified"]);
-            Assert.Contains("target is not verified", (string?)result.StructuredContent?["data"]?["scope"], StringComparison.OrdinalIgnoreCase);
+            Assert.False((bool?)result.Structured()?["data"]?["targetVerified"]);
+            Assert.Contains("target is not verified", (string?)result.Structured()?["data"]?["scope"], StringComparison.OrdinalIgnoreCase);
         }
-        Assert.Equal("read-only", (string?)result.StructuredContent?["meta"]?["execution"]);
-        Assert.Matches("^[0-9a-f]{64}$", (string)result.StructuredContent!["data"]!["planHash"]!);
+        Assert.Equal("read-only", (string?)result.Structured()?["meta"]?["execution"]);
+        Assert.Matches("^[0-9a-f]{64}$", (string)result.Structured()!["data"]!["planHash"]!);
         if (name == "SetDeviceItemAttribute") Assert.Equal(1, hardwareReads);
         Assert.Equal(0, worker.Calls);
     }
@@ -1628,7 +1635,7 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         string fixture = Path.Combine(repo, "bin-build", "seed-plan-" + Guid.NewGuid().ToString("N"));
         string root = Path.Combine(fixture, "reference");
         JsonNode Call(bool preview = true, string hash = "") => tool.SeedProjectFromReferenceV4("PLC", "HMI", root, dryRun: preview,
-            expectedPlanHash: hash, expectedProjectFile: project).StructuredContent!;
+            expectedPlanHash: hash, expectedProjectFile: project).Structured()!;
         Directory.CreateDirectory(root);
         try
         {

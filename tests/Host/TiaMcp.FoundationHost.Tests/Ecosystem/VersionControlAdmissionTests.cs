@@ -11,6 +11,7 @@ using TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Services = TiaMcp.ToolPipeline.Siemens.Services;
 using Xunit;
+using TiaMcp.McpSdk;
 
 [Collection(GitProcessEnvironmentCollection.Name)]
 public sealed class VersionControlAdmissionTests
@@ -175,8 +176,8 @@ public sealed class VersionControlAdmissionTests
         Assert.True(Directory.Exists(Path.Combine(bare, "refs")));
         Assert.Contains("Bare repository fixture", await Git(bare, "log", "-1", "--format=%s"));
         var result = await fixture.Call("ManagePlcGitRepository", new { repositoryPath = bare, action = "history" });
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Contains("safe.bareRepository", result.StructuredContent!.ToJsonString(), StringComparison.OrdinalIgnoreCase);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Contains("safe.bareRepository", result.Structured()!.ToJsonString(), StringComparison.OrdinalIgnoreCase);
         Succeeded(await fixture.Call("ManagePlcGitRepository", new { repositoryPath = fixture.Root, action = "history" }));
         Assert.Equal(0, fixture.Worker.Calls);
     }
@@ -291,8 +292,8 @@ public sealed class VersionControlAdmissionTests
         {
             string parent = Path.Combine(fixture.Root, Guid.NewGuid().ToString("N"));
             var result = await fixture.Call("WritePlcSclSourceFile", new { sclContent = source, outputPath = Path.Combine(parent, name) });
-            Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-            Assert.Equal("INVALID_ARGUMENT", (string?)result.StructuredContent?["error"]?["code"]);
+            Assert.True(result.IsError, result.Structured()?.ToJsonString());
+            Assert.Equal("INVALID_ARGUMENT", (string?)result.Structured()?["error"]?["code"]);
             Assert.False(Directory.Exists(parent));
         }
         string settings = TiaMcp.Core.Protocol.Settings.ApprovalSettings.SettingsPath;
@@ -352,10 +353,10 @@ public sealed class VersionControlAdmissionTests
 
     private static void Refused(CallToolResult result)
     {
-        Assert.True(result.IsError, result.StructuredContent?.ToJsonString());
-        Assert.Equal("PRECONDITION_FAILED", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Contains("Human-only", (string?)result.StructuredContent?["error"]?["message"]);
-        Assert.Equal("not-started", (string?)result.StructuredContent?["meta"]?["execution"]);
+        Assert.True(result.IsError, result.Structured()?.ToJsonString());
+        Assert.Equal("PRECONDITION_FAILED", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Contains("Human-only", (string?)result.Structured()?["error"]?["message"]);
+        Assert.Equal("not-started", (string?)result.Structured()?["meta"]?["execution"]);
     }
 
     [Theory]
@@ -376,7 +377,7 @@ public sealed class VersionControlAdmissionTests
             File.WriteAllText(consent, "fixture consent identity");
             var result = await fixture.Call("ExportPlcBlocks", new { softwarePath = "PLC", groupPath = "", exportPath = fixture.Root, dryRun = true });
             Succeeded(result);
-            Assert.DoesNotContain("Human-only", result.StructuredContent!.ToJsonString());
+            Assert.DoesNotContain("Human-only", result.Structured()!.ToJsonString());
             TiaMcp.Logic.V4.CallerInputFiles.Validate("ExportPlcBlocks", new JsonObject { ["exportDirectory"] = fixture.Root });
             Assert.False(TiaMcp.Core.Protocol.Settings.ApprovalSettings.IsAdministrativeTarget(fixture.Root));
             Assert.False(TiaMcp.Core.Protocol.Settings.ApprovalSettings.IsNativeCrossReferenceTarget(fixture.Root));
@@ -390,7 +391,7 @@ public sealed class VersionControlAdmissionTests
     }
 
     private static void Succeeded(CallToolResult result)
-        => Assert.False(result.IsError, result.StructuredContent?.ToJsonString());
+        => Assert.False(result.IsError, result.Structured()?.ToJsonString());
 
     private static async Task<string> Git(string root, params string[] args)
     {
@@ -445,8 +446,9 @@ public sealed class VersionControlAdmissionTests
         }
         internal IDisposable EnterSession() => pipeline.EnterSession();
         internal Task<CallToolResult> Call(string name, object args) => tools.Single(t => t.ProtocolTool.Name == name).InvokeAsync(
-            new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, ServerProxy>()) {
-                Params = new() { Name = name, Arguments = Arguments(JsonSerializer.Serialize(args)) } }).AsTask();
+            new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = Arguments(JsonSerializer.Serialize(args)) }))
+                .AsTask();
         public void Dispose()
         {
             pipeline.Dispose(); Worker.Dispose();
@@ -492,15 +494,19 @@ public sealed class VersionControlAdmissionTests
         using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
         using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
         var tools = LegacyHostToolRegistry.Create(worker, release, false);
-        var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
-        var usage = await tools.Single(t => t.ProtocolTool.Name == "GetToolUsage").InvokeAsync(new(server) {
-            Params = new() { Name = "GetToolUsage", Arguments = Arguments("{\"toolName\":\"ManagePlcGitRepository\"}") } });
-        var schema = usage.StructuredContent!["data"]!["inputSchema"]!;
-        Assert.True(JsonNode.DeepEquals(schema, JsonNode.Parse(tools.Single(t => t.ProtocolTool.Name == "ManagePlcGitRepository").ProtocolTool.InputSchema.GetRawText())));
+        var server = SdkRequests.NewDetached();
+        var usage = await tools.Single(t => t.ProtocolTool.Name == "GetToolUsage")
+            .InvokeAsync(new(server, SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "GetToolUsage", Arguments = Arguments("{\"toolName\":\"ManagePlcGitRepository\"}") }));
+        var schema = usage.Structured()!["data"]!["inputSchema"]!;
+        Assert
+            .True(JsonNode
+                .DeepEquals(schema, JsonNode.Parse(tools.Single(t => t.ProtocolTool.Name == "ManagePlcGitRepository").ProtocolTool.InputSchema.GetRawText())));
         Assert.NotNull(schema["properties"]!["message"]);
         Assert.Null(schema["properties"]!["summary"]);
-        await tools.Single(t => t.ProtocolTool.Name == "ManagePlcGitRepository").InvokeAsync(new(server) {
-            Params = new() { Name = "ManagePlcGitRepository", Arguments = Arguments("{\"repositoryPath\":\"\"}") } });
+        await tools.Single(t => t.ProtocolTool.Name == "ManagePlcGitRepository")
+            .InvokeAsync(new(server, SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = "ManagePlcGitRepository", Arguments = Arguments("{\"repositoryPath\":\"\"}") }));
         Assert.Equal(0, worker.Calls);
     }
 
@@ -523,7 +529,7 @@ public sealed class VersionControlAdmissionTests
         using var selected = Host.HardwareContract.UseRelease(release);
         var service = new Services.VersionControlPortService((_, _) => throw new InvalidOperationException("No worker dispatch expected."), () => "");
         var result = new Host.VersionControlTools(service).ListVersionControlWorkspacesV4();
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("PROJECT_NOT_BOUND", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);

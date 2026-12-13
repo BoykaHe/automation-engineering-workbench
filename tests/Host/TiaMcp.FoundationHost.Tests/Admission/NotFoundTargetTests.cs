@@ -10,6 +10,7 @@ using Engine = TiaMcp.FoundationHost;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using PortalFailure = TiaMcpServer.Siemens.PortalException;
 using PortalCode = TiaMcp.Adapters.Contracts.Siemens.PortalErrorCode;
+using TiaMcp.McpSdk;
 
 public sealed class NotFoundTargetTests
 {
@@ -69,8 +70,8 @@ public sealed class NotFoundTargetTests
             Meta = new JsonObject { ["status"] = "AlreadyExists", ["parameter"] = parameter,
                 ["operationSuccess"] = false, ["mayHaveChanged"] = false }
         }, readOnly: true, current: false);
-        Assert.Equal("ALREADY_EXISTS", (string?)result.StructuredContent?["error"]?["code"]);
-        Assert.Equal(expected, (string?)result.StructuredContent?["error"]?["details"]?["target"]);
+        Assert.Equal("ALREADY_EXISTS", (string?)result.Structured()?["error"]?["code"]);
+        Assert.Equal(expected, (string?)result.Structured()?["error"]?["details"]?["target"]);
     }
 
     private static readonly string[] Releases = ["14sp1", "15.1", "16", "17", "18", "19", "20", "21"];
@@ -236,7 +237,7 @@ public sealed class NotFoundTargetTests
 
     private static void AssertMissing(CallToolResult result, string? pointer)
     {
-        var body = result.StructuredContent!;
+        var body = result.Structured()!;
         Assert.Equal("NOT_FOUND", (string?)body["error"]!["code"]);
         Assert.Equal(pointer, (string?)body["error"]!["details"]!["target"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]!["outcome"]);

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class PlcScopesPagingTests
 {
@@ -10,7 +11,7 @@ public sealed class PlcScopesPagingTests
             Ok = true, Message = "Scopes read", Meta = JsonNode.Parse(
                 "{\"success\":true,\"records\":[],\"expectedCount\":195,\"actualCount\":8,\"offset\":0,"
                 + "\"limit\":8,\"nextOffset\":8,\"truncated\":true,\"dataComplete\":false}")!.AsObject() };
-        var result = TiaMcp.ToolPipeline.ModelContextProtocol.OfflineContracts.Map("GetPlcBlockScopes", response).StructuredContent!;
+        var result = TiaMcp.ToolPipeline.ModelContextProtocol.OfflineContracts.Map("GetPlcBlockScopes", response).Structured()!;
         Assert.Equal(195, (int?)result["meta"]?["paging"]?["total"]);
         Assert.Equal(8, (int?)result["meta"]?["paging"]?["nextOffset"]);
         Assert.Null(result["data"]?["nextOffset"]);

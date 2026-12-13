@@ -9,7 +9,7 @@ using System.Xml.Linq;
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
     // A confirmed mismatch is distinct from an unavailable readback.
-    internal sealed class PlcBlockVerificationException : McpException
+    internal sealed class PlcBlockVerificationException : McpProtocolException
     {
         internal PlcBlockVerificationException(string message) : base(message, McpErrorCode.InternalError) { }
     }

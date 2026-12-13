@@ -10,6 +10,7 @@ using TiaMcp.FoundationHost;
 using TiaMcp.FoundationHost.Tests;
 using TiaMcp.Core.Protocol.Locations;
 using Xunit;
+using TiaMcp.McpSdk;
 
 public sealed class BatchSoftwarePathTests
 {
@@ -182,9 +183,10 @@ public sealed class BatchSoftwarePathTests
         {
             var tool = name == "AnalyzePlcCrossReferences" ? PlcCrossReferenceAnalysis.Create(Worker, release)
                 : FoundationTools.Create(Worker, release).OfType<FoundationTool>().Single(t => t.ProtocolTool.Name == name);
-            var request = new RequestContext<CallToolRequestParams>(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-                Params = new() { Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() } };
-            return (await tool.InvokeV4Async(request, release, Guid.NewGuid().ToString("N"), CancellationToken.None)).StructuredContent!;
+            var request =
+                new RequestContext<CallToolRequestParams>(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                    Name = name, Arguments = args.Deserialize<Dictionary<string, JsonElement>>() });
+            return (await tool.InvokeV4Async(request, release, Guid.NewGuid().ToString("N"), CancellationToken.None)).Structured()!;
         }
         public void Dispose()
         {

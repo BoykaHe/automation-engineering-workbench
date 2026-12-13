@@ -16,6 +16,7 @@ using FoundationTool = TiaMcp.FoundationHost.FoundationTool;
 using FoundationTools = TiaMcp.FoundationHost.FoundationTools;
 using FoundationV4Tool = TiaMcp.FoundationHost.FoundationV4Tool;
 using TiaMcp.Shared;
+using TiaMcp.McpSdk;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
 public sealed class NoLockTakeoverTests
@@ -33,7 +34,7 @@ public sealed class NoLockTakeoverTests
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ConnectPortal"), scope.Newcomer), "21");
         var response = await scope.NewSession.Invoke(tool, Request("ConnectPortal", new() {
             ["processId"] = Environment.ProcessId, ["takeOver"] = true }), true, CancellationToken.None);
-        var body = response.StructuredContent!;
+        var body = response.Structured()!;
         Assert.Equal("RESOURCE_UNAVAILABLE", (string?)body["error"]?["code"]);
         Assert.Contains("audit start", (string?)body["error"]?["message"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
@@ -112,7 +113,7 @@ public sealed class NoLockTakeoverTests
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ConnectPortal"), scope.Holder), release);
         var response = await scope.HolderSession.Invoke(tool, Request("ConnectPortal", new() {
             ["processId"] = Environment.ProcessId }), true, CancellationToken.None).AsTask().WaitAsync(TestDeadlines.Hang);
-        Assert.Equal("in-progress", (string?)response.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("in-progress", (string?)response.Structured()?["meta"]?["outcome"]);
         var refusal = await Assert.ThrowsAsync<AdapterPreconditionException>(() => scope.Connect(scope.Newcomer, true));
         Assert.Equal("tia-held-by-session", refusal.Condition);
         Assert.Contains(scope.HolderSession.SessionKey, refusal.Message);
@@ -122,8 +123,8 @@ public sealed class NoLockTakeoverTests
         Assert.False(scope.Child.HasExited);
         Assert.DoesNotContain(scope.Trace, method => method == "adapter.Disconnect");
         await scope.Complete(scope.HolderSession);
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
-        Assert.Equal("succeeded", (string?)scope.Holder.LateResults.Read(release, id, scope.Holder.Unsettled)!.StructuredContent?["meta"]?["outcome"]);
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
+        Assert.Equal("succeeded", (string?)scope.Holder.LateResults.Read(release, id, scope.Holder.Unsettled)!.Structured()?["meta"]?["outcome"]);
     }
 
     [Theory, MemberData(nameof(Releases))]
@@ -136,7 +137,7 @@ public sealed class NoLockTakeoverTests
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ConnectPortal"), scope.Newcomer), release);
         var response = await scope.NewSession.Invoke(tool, Request("ConnectPortal", new() {
             ["processId"] = Environment.ProcessId, ["takeOver"] = true }), true, CancellationToken.None).AsTask().WaitAsync(TestDeadlines.Hang);
-        Assert.Equal("in-progress", (string?)response.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("in-progress", (string?)response.Structured()?["meta"]?["outcome"]);
         Assert.True(scope.Holder.CallRunning);
         Assert.False(scope.Child.HasExited);
         Assert.False(scope.HolderSession.CanGiveWay(TimeSpan.Zero));
@@ -144,20 +145,20 @@ public sealed class NoLockTakeoverTests
         var busy = await Assert.ThrowsAsync<AdapterPreconditionException>(() =>
             scope.Newcomer.Call("ListProjects", new(), CancellationToken.None).WaitAsync(TestDeadlines.Hang));
         Assert.Equal("worker-call-running", busy.Condition);
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
         var dialog = new JsonObject { ["event"] = "Confirmation", ["utc"] = DateTimeOffset.UtcNow.ToString("O"),
             ["caption"] = "Later handover dialog", ["text"] = "Still waiting", ["answer"] = "unanswered", ["choices"] = new JsonArray("Yes") };
         typeof(WorkerClient).GetMethod("ReceiveDiagnostic", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(scope.Holder, new object[] { "TIA_MCP_DIALOG " + dialog.ToJsonString() });
         Assert.Equal("Later handover dialog", (string?)scope.Newcomer.LateResults.Read(release, id, scope.Newcomer.Unsettled)!
-            .StructuredContent?["data"]?["running"]?["dialog"]?["caption"]);
+            .Structured()?["data"]?["running"]?["dialog"]?["caption"]);
         var stateTool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "GetSessionState"), scope.Holder), release);
         var state = await scope.HolderSession.Invoke(stateTool, Request("GetSessionState", new()), true, CancellationToken.None);
-        Assert.True((bool?)state.StructuredContent?["ok"]);
-        Assert.NotNull(state.StructuredContent?["data"]?["sessionState"]?["running"]);
+        Assert.True((bool?)state.Structured()?["ok"]);
+        Assert.NotNull(state.Structured()?["data"]?["sessionState"]?["running"]);
         await scope.Complete(scope.NewSession);
         var final = scope.Newcomer.LateResults.Read(release, id, scope.Newcomer.Unsettled)!;
-        Assert.Equal("succeeded", (string?)final.StructuredContent?["meta"]?["outcome"]);
+        Assert.Equal("succeeded", (string?)final.Structured()?["meta"]?["outcome"]);
         Assert.False(scope.Child.HasExited);
         Assert.False(scope.Holder.CallRunning);
         Assert.Single(scope.Trace, method => method == "adapter.Disconnect");
@@ -271,13 +272,13 @@ public sealed class NoLockTakeoverTests
         var tool = new FoundationV4Tool(new FoundationTool(FoundationTools.Definitions.Single(d => d.Name == "ConnectPortal"), scope.Newcomer), release);
         var response = await scope.NewSession.Invoke(tool, Request("ConnectPortal", new() {
             ["processId"] = Environment.ProcessId, ["takeOver"] = true }), true, CancellationToken.None).AsTask().WaitAsync(TestDeadlines.Hang);
-        Assert.Equal("in-progress", (string?)response.StructuredContent?["meta"]?["outcome"]);
-        string id = (string)response.StructuredContent!["data"]!["activeRequestId"]!;
+        Assert.Equal("in-progress", (string?)response.Structured()?["meta"]?["outcome"]);
+        string id = (string)response.Structured()!["data"]!["activeRequestId"]!;
         var busy = await Assert.ThrowsAsync<AdapterPreconditionException>(() => scope.Newcomer.Call("Disconnect", new(), CancellationToken.None));
         Assert.Equal("worker-call-running", busy.Condition);
         await scope.Complete(scope.NewSession);
         Assert.Equal("succeeded", (string?)scope.Newcomer.LateResults.Read(release, id, scope.Newcomer.Unsettled)!
-            .StructuredContent?["meta"]?["outcome"]);
+            .Structured()?["meta"]?["outcome"]);
         Assert.False(scope.Newcomer.CallRunning);
         Assert.NotNull(await scope.Newcomer.Call("ListProjects", new(), CancellationToken.None));
         Assert.True(previousChild.HasExited);
@@ -353,8 +354,9 @@ public sealed class NoLockTakeoverTests
             Path.GetFullPath(child.MainModule!.FileName), StringComparison.OrdinalIgnoreCase);
 
     private static RequestContext<CallToolRequestParams> Request(string name, JsonObject arguments)
-        => new(DispatchProxy.Create<IMcpServer, WorkerRobustnessTests.ServerProxy>()) {
-            Params = new() { Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+        =>
+            new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new() {
+                Name = name, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
 
     private sealed class Scope : IDisposable
     {

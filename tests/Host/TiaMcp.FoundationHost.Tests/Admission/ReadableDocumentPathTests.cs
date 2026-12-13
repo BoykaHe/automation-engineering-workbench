@@ -8,6 +8,7 @@ using TiaMcp.Adapters;
 using TiaMcp.FoundationHost;
 using TiaMcp.Tests.Shared;
 using Xunit;
+using TiaMcp.McpSdk;
 
 namespace TiaMcp.FoundationHost.Tests;
 
@@ -100,11 +101,11 @@ public sealed class ReadableDocumentPathTests
         try
         {
             var tool = FoundationTools.Create(worker, release).Single(item => item.ProtocolTool.Name == toolName);
-            var server = DispatchProxy.Create<IMcpServer, ServerProxy>();
-            var request = new RequestContext<CallToolRequestParams>(server) { Params = new() {
-                Name = toolName, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) } };
+            var server = SdkRequests.NewDetached();
+            var request = new RequestContext<CallToolRequestParams>(server, SdkRequests.JsonRpc("tools/call"), new() {
+                Name = toolName, Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments.ToJsonString()) });
             var result = await tool.InvokeAsync(request);
-            Assert.True(result.IsError != true, result.StructuredContent?.ToJsonString());
+            Assert.True(result.IsError != true, result.Structured()?.ToJsonString());
             Assert.Equal(1, worker.Calls);
             Assert.Equal(0, native);
             Assert.Empty(Directory.GetFileSystemEntries(root));
