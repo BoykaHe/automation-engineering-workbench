@@ -891,6 +891,58 @@ public sealed partial class MergeCheckTests
     }
 
     [Theory]
+    [InlineData("eng/scripts/checks/Test-RealTasks.py")]
+    [InlineData("eng/scripts/mcp_results.py")]
+    [InlineData("manifest/tools-list.json")]
+    [InlineData("manifest/version-tools.json")]
+    [InlineData("manifest/real-machine-status.json")]
+    [InlineData("manifest/contracts/v4/baseline/20.json")]
+    [InlineData("manifest/contracts/v4/baseline/21.json")]
+    [InlineData("content/reference/tool-examples/calls.json")]
+    [InlineData("content/reference/tool-examples/languages/FC_Add.scl")]
+    public void RealTaskInputsSelectTheOfflineSelfTest(string path)
+    {
+        AssertRealTaskSelfTest(Select([path]));
+    }
+
+    [Fact]
+    public void RealTaskInputsAndFullChecksNeverDuplicateTheOfflineSelfTest()
+    {
+        AssertRealTaskSelfTest(Select(["eng/scripts/checks/Test-RealTasks.py", "eng/scripts/mcp_results.py"]));
+        AssertRealTaskSelfTest(Select(["manifest/tools-list.json", "manifest/contracts/v4/baseline/20.json",
+            "content/reference/tool-examples/calls.json", "eng/scripts/checks/Test-RealTasks.py"]));
+        AssertRealTaskSelfTest(Select([], all: true));
+    }
+
+    private static void AssertRealTaskSelfTest(MergeCheck.Plan plan)
+    {
+        const string script = "eng/scripts/checks/Test-RealTasks.py";
+        var job = Assert.Single(plan.Checks, check => check.Name == "Test-RealTasks" || check.Arguments.Contains(script));
+        Assert.Equal("Test-RealTasks", job.Name);
+        Assert.Equal("python", job.Executable);
+        Assert.Equal(new[] { script, "--self-test" }, job.Arguments);
+    }
+
+    [Theory]
+    [InlineData("eng/scripts/other/Test-RealTasks.py")]
+    [InlineData("eng/scripts/checks/mcp_results.py")]
+    [InlineData("eng/scripts/other/tools-list.json")]
+    [InlineData("eng/scripts/other/version-tools.json")]
+    [InlineData("eng/scripts/other/real-machine-status.json")]
+    [InlineData("eng/scripts/other/20.json")]
+    [InlineData("eng/scripts/other/21.json")]
+    [InlineData("eng/scripts/other/calls.json")]
+    [InlineData("eng/scripts/other/FC_Add.scl")]
+    [InlineData("eng/scripts/other/run.json")]
+    [InlineData("eng/scripts/other/calls.jsonl")]
+    public void UnrelatedFilesDoNotSelectRealTasks(string path)
+    {
+        var plan = Select([path]);
+        Assert.False(plan.Wide);
+        Assert.DoesNotContain(plan.Checks, job => job.Name == "Test-RealTasks" || job.Arguments.Contains("eng/scripts/checks/Test-RealTasks.py"));
+    }
+
+    [Theory]
     [InlineData("eng/scripts/checks/Test-ResourceDiscovery.py")]
     [InlineData("eng/scripts/checks/offline_fixtures.py")]
     [InlineData("eng/scripts/checks/tool_usage_checks.py")]

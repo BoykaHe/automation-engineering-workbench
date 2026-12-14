@@ -48,6 +48,8 @@ internal static partial class MergeCheck
         SelfTest("Compare-NativeCallOrder.py");
         SelfTest("Test-NativeLifecycle.py", Changed("offline_fixtures.py"));
         SelfTest("Test-NativeMcpSession.py", Changed("offline_fixtures.py") || changes.Contains("eng/scripts/mcp_results.py"));
+        // The manifests and example inputs are already covered by RuleSixPath.
+        SelfTest("Test-RealTasks.py", changes.Contains("eng/scripts/mcp_results.py"));
         SelfTest("Test-ResourceDiscovery.py", resources);
         if (plan.Wide || changes.Any(TransportScriptInput))
             Py("Test-FoundationTransport", "Test-FoundationTransport.py", "--self-test");
