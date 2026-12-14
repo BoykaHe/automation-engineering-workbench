@@ -63,19 +63,22 @@ public sealed partial class McpProjectClient
     /// <summary>
     /// Exports the selected blocks into the staging directory, then repeats the read-only candidate report of ExtractComponentLibrary and
     /// exports each missing closure member (blocks through <paramref name="blockPath"/>, PLC data types through ListPlcTypes and
-    /// ExportPlcType) until nothing is missing, a round exports nothing new or a limit is reached.
+    /// ExportPlcType) until nothing is missing, a round exports nothing new or a limit is reached. Every round runs against the
+    /// project bound at the start; a change of session, TIA process or project stops the closure with an error.
     /// </summary>
     internal async Task<LibraryClosure> ExportLibraryClosureAsync(string plc, IReadOnlyList<string> blockPaths, string exports,
         Func<string, string?> blockPath, CancellationToken token)
     {
         if (blockPaths.Count > LibraryClosureMembers)
             throw new InvalidOperationException(Localization.Loc.Current.T("Project.LibraryTooMany", LibraryClosureMembers));
+        var pin = CurrentBinding();
         Directory.CreateDirectory(exports);
         int members = 0;
         foreach (string path in blockPaths)
         {
             token.ThrowIfCancellationRequested();
-            await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true);
+            Verify(pin);
+            await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true, pin);
             members++;
         }
         var attempted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -89,27 +92,35 @@ public sealed partial class McpProjectClient
                 .Select(item => (Name: (string?)item["name"] ?? "", Kind: (string?)item["kind"] ?? ""))
                 .Where(item => item.Name.Length != 0).DistinctBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToArray();
             if (missing.Length == 0 || round == LibraryClosureRounds)
-                return new(round, members, missing.Select(item => item.Name).ToArray());
+                return Closure(round, missing.Select(item => item.Name).ToArray());
             bool progress = false;
             foreach (var item in missing)
             {
-                if (members >= LibraryClosureMembers) return new(round, members, missing.Select(m => m.Name).ToArray());
+                if (members >= LibraryClosureMembers) return Closure(round, missing.Select(m => m.Name).ToArray());
                 // A member that one export did not resolve stays missing; exporting it again cannot help, and the host never overwrites.
                 // PLC names are unique ignoring case across blocks and types, so the name alone identifies the member whatever kind
                 // a later round reports.
                 if (!attempted.Add(item.Name)) continue;
                 token.ThrowIfCancellationRequested();
+                Verify(pin);
                 // The extractor also reports a quoted FB data type (a multi-instance without a call) as a "type": a name that is no PLC
                 // data type is looked up among the blocks.
                 if (item.Kind == "type" && await FindPlcTypeAsync(plc, item.Name) is { } typePath)
-                    await ExportTypeXmlAsync(plc, typePath, exports);
+                    await ExportTypeXmlAsync(plc, typePath, exports, pin);
                 else if (blockPath(item.Name) is { } path)
-                    await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true);
+                    await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true, pin);
                 else continue;
                 members++;
                 progress = true;
             }
-            if (!progress) return new(round, members, missing.Select(item => item.Name).ToArray());
+            if (!progress) return Closure(round, missing.Select(item => item.Name).ToArray());
+        }
+
+        // The staged exports are handed on only while the binding the closure started with still holds.
+        LibraryClosure Closure(int round, string[] missing)
+        {
+            Verify(pin);
+            return new(round, members, missing);
         }
     }
 
@@ -123,13 +134,13 @@ public sealed partial class McpProjectClient
         return match == null ? null : (string?)match["path"] is { Length: > 0 } path ? path : Escape((string?)match["name"] ?? name);
     }
 
-    private async Task<string> ExportTypeXmlAsync(string plc, string typePath, string directory)
+    private async Task<string> ExportTypeXmlAsync(string plc, string typePath, string directory, BindingPin? pin)
     {
         var arguments = new Dictionary<string, object?> { ["softwarePath"] = plc, ["typePath"] = typePath, ["exportPath"] = directory,
             ["preservePath"] = true };
         if (Supports("ExportPlcType", "stripVolatile")) arguments["stripVolatile"] = true;
         PrepareExportGroups(directory, typePath);
-        var data = await Write("ExportPlcType", arguments, CancellationToken.None);
+        var data = await Write("ExportPlcType", arguments, pin);
         return (string?)data["outputFile"] ?? (string?)data["filePath"] ?? "";
     }
 

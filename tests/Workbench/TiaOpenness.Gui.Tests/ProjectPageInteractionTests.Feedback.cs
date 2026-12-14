@@ -285,6 +285,100 @@ public sealed partial class ProjectPageInteractionTests
     }
 
     [Fact]
+    public async Task Export_of_all_blocks_stops_when_the_project_changes_during_paging()
+    {
+        var dir = Directory.CreateTempSubdirectory("project-paging-");
+        try
+        {
+            var session = new DocumentSession((tool, args) => tool == "ListPlcBlocks"
+                ? new JsonObject { ["items"] = new JsonArray(new JsonObject { ["name"] = args.ContainsKey("cursor") ? "Second" : "First",
+                    ["typeName"] = "FC" }) }.ToJsonString()
+                : ExportXml(args));
+            session.Paging = (tool, data) =>
+            {
+                if (tool != "ListPlcBlocks") return null;
+                bool first = (string?)data["items"]![0]!["name"] == "First";
+                return new JsonObject { ["mode"] = "cursor", ["offset"] = null, ["limit"] = 100, ["nextOffset"] = null,
+                    ["cursor"] = first ? null : "next-page", ["nextCursor"] = first ? "next-page" : null, ["total"] = 2, ["complete"] = !first };
+            };
+            // Another client binds another project while the second page is read: that page lists the other project's blocks.
+            session.BeforeResponse = (tool, args, _) =>
+            {
+                if (tool == "ListPlcBlocks" && args.ContainsKey("cursor")) session.BoundFile = @"D:\Fixture\Other.ap21";
+                return Task.CompletedTask;
+            };
+            using var client = new McpProjectClient(session);
+            var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(
+                () => client.ExportBlocksAsync("Line/PLC", [], dir.FullName, ExportFormat.SimaticMl));
+            Assert.Equal(Loc.Current["Project.BindingChanged"], error.Message);
+            Assert.Equal(new[] { "ListPlcBlocks", "ListPlcBlocks" }, session.Calls.Select(call => call.Tool));
+            Assert.Empty(dir.GetFileSystemInfos());
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task Atlas_stops_without_rendering_when_the_binding_changes_between_exports(bool renderOnHost, bool sameFile)
+    {
+        var dir = Directory.CreateTempSubdirectory("project-atlas-rebind-");
+        var previous = DataLocations.OverrideForTests.Value;
+        try
+        {
+            DataLocations.OverrideForTests.Value = ProjectPageTestSupport.ReadOnlyBundle(dir.FullName);
+            DocumentSession? session = null;
+            session = new DocumentSession((tool, args) =>
+            {
+                Assert.Equal("ExportPlcBlock", tool);
+                string result = ExportXml(args);
+                // The first block's export has run; then the session is rebound to another project or a reopened TIA process.
+                if (args["dryRun"] is false)
+                {
+                    if (sameFile) session!.ProcessId = 5150;
+                    else session!.BoundFile = @"D:\Fixture\Other.ap21";
+                }
+                return result;
+            });
+            using var client = new McpProjectClient(session);
+            IAtlasService service = renderOnHost ? new McpAtlasService(client) : new AtlasService(client);
+            var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => service.GenerateAsync(
+                new(DocumentSession.Project, "PLC", [GroupedBlock, "Other/" + SampleBlock], false), new Progress<AtlasProgress>(), CancellationToken.None));
+            Assert.Equal(Loc.Current["Project.BindingChanged"], error.Message);
+            Assert.Equal(new object?[] { true, false }, session.Calls.Select(call => call.Args["dryRun"]));
+            Assert.All(session.Calls, call => Assert.Equal(GroupedBlock, call.Args["blockPath"]));
+            Assert.Empty(Directory.GetFiles(dir.FullName, "*.html", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DataLocations.OverrideForTests.Value = previous;
+            dir.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task Source_export_reports_an_unknown_result_when_the_binding_changes_during_its_apply()
+    {
+        var dir = Directory.CreateTempSubdirectory("project-source-rebind-");
+        try
+        {
+            var session = new DocumentSession((_, _) => "{}");
+            session.BeforeResponse = (tool, args, _) =>
+            {
+                if (tool == "GeneratePlcSourceFromBlocks" && args["dryRun"] is false) session.BoundFile = @"D:\Fixture\Other.ap21";
+                return Task.CompletedTask;
+            };
+            using var client = new McpProjectClient(session);
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ExportBlocksAsync("Line/PLC", ["Main"], dir.FullName,
+                ExportFormat.Source));
+            Assert.Equal(Loc.Current.T("Project.BatchUnknown", Loc.Current["Project.BindingChanged"]), error.Message);
+            Assert.Equal(new object?[] { true, false }, session.Calls.Select(call => call.Args["dryRun"]));
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
     public async Task Invalid_encoded_names_are_rejected_before_creating_any_group_or_contacting_the_host()
     {
         var dir = Directory.CreateTempSubdirectory("project-unsafe-");

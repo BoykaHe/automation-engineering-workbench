@@ -122,9 +122,12 @@ public sealed partial class ProjectPageInteractionTests
         internal Func<string, JsonObject, JsonObject?>? Paging;
         internal string? FailureCode;
         internal int Epoch = 1;
+        // Another client's attach or reopened TIA changes these between calls.
+        internal string BoundFile = Project;
+        internal int ProcessId = 4204;
         public string SessionKey => "fixture";
         public JsonObject State => new() { ["releaseKey"] = Release,
-            ["binding"] = new JsonObject { ["projectFile"] = Project, ["bindingEpoch"] = Epoch, ["processId"] = 4204 } };
+            ["binding"] = new JsonObject { ["projectFile"] = BoundFile, ["bindingEpoch"] = Epoch, ["processId"] = ProcessId } };
         public JsonObject? ToolSchema(string tool)
         {
             if (!AdvertiseTools) return null;

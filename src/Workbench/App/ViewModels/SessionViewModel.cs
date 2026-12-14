@@ -204,20 +204,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
 
     /// <summary>Names one binding of the shared project. Null without a shared MCP session.</summary>
     private ProjectBinding? BindingKey(string? processId, string? epoch, string file) => _client is McpProjectClient project
-        ? new(project.Session.SessionKey + ":" + processId, ProjectFileKey(file), epoch) : null;
-
-    /// <summary>
-    /// One spelling per project file, as the host's write digest compares them: the absolute Windows path with one
-    /// separator, no dot segments and upper case. A path the identity rules reject keeps its own upper-case spelling.
-    /// </summary>
-    internal static string ProjectFileKey(string? file)
-    {
-        if (string.IsNullOrEmpty(file)) return string.Empty;
-        try { return TiaMcp.Adapters.Contracts.ProjectFileIdentity.AbsoluteFile(System.IO.Path.GetFullPath(file)).ToUpperInvariant(); }
-        catch (Exception error) when (error is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
-        { /* swallow(parse-fallback): an unparsable path still names itself, it just matches no other spelling. */
-            return file.ToUpperInvariant(); }
-    }
+        ? new(project.Session.SessionKey + ":" + processId, McpProjectClient.ProjectFileKey(file), epoch) : null;
 
     /// <summary>The process and epoch of the session's binding, taken before an open or attach call.</summary>
     private (string? Process, string? Epoch) BindingMark()
@@ -247,7 +234,8 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             ProjectName = System.IO.Path.GetFileNameWithoutExtension(boundFile);
             return _loadedSharedBinding = BindingKey(process, epoch, boundFile);
         }
-        bool current = bound?["processId"]?.ToString() == process && ProjectFileKey(boundFile) == ProjectFileKey(OpenProjectFile);
+        bool current = bound?["processId"]?.ToString() == process
+            && McpProjectClient.ProjectFileKey(boundFile) == McpProjectClient.ProjectFileKey(OpenProjectFile);
         var binding = BindingKey(process, current ? epoch : null, OpenProjectFile);
         return current || binding is null ? binding : binding with { Provisional = true };
     }

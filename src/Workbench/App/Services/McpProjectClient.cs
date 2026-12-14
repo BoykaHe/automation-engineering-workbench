@@ -65,6 +65,7 @@ public sealed partial class McpProjectClient : IProjectClient
                 throw new CompilerErrors(envelope);
             var failure = new InvalidOperationException(code + ": " + ToolResultText.Error(code) + " " + (string?)envelope["error"]?["message"]);
             failure.Data["McpErrorCode"] = code;
+            failure.Data[McpExecution] = (string?)envelope["meta"]?["execution"];
             if (tool == "SynchronizeVersionControlWorkspace" && phase == "apply" && code is "NATIVE_OPERATION_FAILED" or "PARTIAL_FAILURE")
                 failure.Data["VciResult"] = envelope["data"];
             throw failure;
@@ -72,9 +73,18 @@ public sealed partial class McpProjectClient : IProjectClient
         return envelope;
     }
     private bool Supports(string tool, string parameter) => Session.ToolSchema(tool)?["properties"]?[parameter] != null;
-    internal async Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, CancellationToken token = default, string? expectedProject = null)
+    internal Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, CancellationToken token = default, string? expectedProject = null)
+        => PreviewThenApply(tool, arguments, expectedProject ?? (string?)Session.State?["binding"]?["projectFile"] ?? ExpectedProjectFile, null, token);
+
+    // A step of a pinned batch: the host refuses the write if the project binding differs from the pinned file.
+    private Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, BindingPin? pin)
+        => pin == null ? Write(tool, arguments, CancellationToken.None) : PreviewThenApply(tool, arguments, pin.ProjectFile, pin, CancellationToken.None);
+
+    private const string ApplyDispatched = "McpApplyDispatched", McpExecution = "McpExecution";
+
+    private async Task<JsonObject> PreviewThenApply(string tool, Dictionary<string, object?> arguments, string binding, BindingPin? pin,
+        CancellationToken token)
     {
-        string binding = expectedProject ?? (string?)Session.State?["binding"]?["projectFile"] ?? ExpectedProjectFile;
         bool candidate = Supports(tool, "mode");
         if (Supports(tool, "expectedProjectFile")) arguments["expectedProjectFile"] = binding;
         if (Supports(tool, "confirm")) arguments["confirm"] = false;
@@ -88,8 +98,54 @@ public sealed partial class McpProjectClient : IProjectClient
             arguments["expectedInventoryHash"] = inventory.GetValue<string>();
         arguments[candidate ? "mode" : "dryRun"] = candidate ? "apply" : false;
         if (Supports(tool, "confirm")) arguments["confirm"] = true;
+        // A pinned batch applies only while the session, TIA process and project are still the ones it started with.
+        Verify(pin);
         // Approval is performed by the host's ordinary FoundationV4Tool; the panel cannot grant it.
-        return await Read(tool, arguments, token);
+        try { return await Read(tool, arguments, token); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            error.Data[ApplyDispatched] = true;
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The session, TIA process and project file a batch runs against. A revision, progress or binding-epoch notice is not part of
+    /// it, and the file compares as the host's write digest does.
+    /// </summary>
+    private sealed record BindingPin(string SessionKey, string ProcessId, string FileKey, string ProjectFile);
+
+    private BindingPin? CurrentBinding()
+    {
+        var bound = Session.State?["binding"];
+        string? key = Session.SessionKey, process = bound?["processId"]?.ToString(), file = (string?)bound?["projectFile"];
+        return string.IsNullOrEmpty(key) || process is null or "" or "0" || string.IsNullOrWhiteSpace(file) ? null
+            : new(key, process, ProjectFileKey(file), file);
+    }
+
+    /// <summary>Takes the binding a write batch runs against; without a bound session, process and project it does not start.</summary>
+    private BindingPin PinBinding() => CurrentBinding() ?? throw new InvalidOperationException(Loc.Current["Project.BindingMissing"]);
+
+    private bool Holds(BindingPin pin) => CurrentBinding() is { } now && now with { ProjectFile = pin.ProjectFile } == pin;
+
+    private void Verify(BindingPin? pin)
+    {
+        if (pin != null && !Holds(pin)) throw new BindingChangedException();
+    }
+
+    private sealed class BindingChangedException() : InvalidOperationException(Loc.Current["Project.BindingChanged"]);
+
+    /// <summary>
+    /// One spelling per project file, as the host's write digest compares them: the absolute Windows path with one
+    /// separator, no dot segments and upper case. A path the identity rules reject keeps its own upper-case spelling.
+    /// </summary>
+    internal static string ProjectFileKey(string? file)
+    {
+        if (string.IsNullOrEmpty(file)) return string.Empty;
+        try { return TiaMcp.Adapters.Contracts.ProjectFileIdentity.AbsoluteFile(Path.GetFullPath(file)).ToUpperInvariant(); }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        { /* swallow(parse-fallback): an unparsable path still names itself, it just matches no other spelling. */
+            return file.ToUpperInvariant(); }
     }
     public async Task<IReadOnlyList<ProjectProcessObservation>> ListProcessesAsync()
     {
@@ -371,12 +427,16 @@ public sealed partial class McpProjectClient : IProjectClient
         return tags;
     }
 
-    public async Task<List<BlockInfo>> ListBlocksAsync(string deviceId)
+    public Task<List<BlockInfo>> ListBlocksAsync(string deviceId) => ListBlocksAsync(deviceId, null);
+
+    // A pinned listing checks the binding before each page and after the last, so its pages come from one project.
+    private async Task<List<BlockInfo>> ListBlocksAsync(string deviceId, BindingPin? pin)
     {
         var result = new List<BlockInfo>();
         string? cursor = null;
         do
         {
+            Verify(pin);
             var arguments = new Dictionary<string, object?> { ["softwarePath"] = deviceId, ["limit"] = 100 };
             if (cursor != null) arguments["cursor"] = cursor;
             var envelope = await ReadEnvelopeAsync("ListPlcBlocks", arguments);
@@ -384,6 +444,7 @@ public sealed partial class McpProjectClient : IProjectClient
                 result.Add(Block(block, (string?)block["path"] ?? Escape((string?)block["name"] ?? "")));
             cursor = (string?)envelope["meta"]?["paging"]?["nextCursor"];
         } while (!string.IsNullOrEmpty(cursor));
+        Verify(pin);
         return result;
     }
     public Task<ExportResult> ExportBlocksAsync(string deviceId, IEnumerable<string> blocks, string outputDirectory, ExportFormat format)
@@ -391,28 +452,37 @@ public sealed partial class McpProjectClient : IProjectClient
     internal async Task<ExportResult> ExportAsync(string deviceId, IEnumerable<string> blocks, string outputDirectory, ExportFormat format,
             CancellationToken token, bool stripVolatile = false, IProgress<Stubs.AtlasProgress>? progress = null)
     {
+        // One binding for the whole export: a change of session, TIA process or project stops it rather than mix two projects' files.
+        // Without a bound project nothing is pinned and the host refuses the export itself.
+        var pin = CurrentBinding();
         Directory.CreateDirectory(outputDirectory);
         if (format == ExportFormat.Source)
         {
             var sourcePaths = blocks.ToArray();
-            if (sourcePaths.Length == 0) sourcePaths = (await ListBlocksAsync(deviceId)).Select(b => b.Path).OfType<string>().ToArray();
+            if (sourcePaths.Length == 0) sourcePaths = (await ListBlocksAsync(deviceId, pin)).Select(b => b.Path).OfType<string>().ToArray();
             string filePath = Path.Combine(outputDirectory, "blocks.scl");
             var arguments = new Dictionary<string, object?> { ["softwarePath"] = deviceId, ["blockPaths"] = sourcePaths, ["filePath"] = filePath };
             token.ThrowIfCancellationRequested();
-            await Write("GeneratePlcSourceFromBlocks", arguments, CancellationToken.None);
+            await Write("GeneratePlcSourceFromBlocks", arguments, pin);
+            // The tool takes no expectedProjectFile, so the host cannot refuse a rebind: a change seen after the apply leaves the
+            // project the source came from unknown.
+            if (pin != null && !Holds(pin))
+                throw new InvalidOperationException(Loc.Current.T("Project.BatchUnknown", Loc.Current["Project.BindingChanged"]));
             return new() { OutputDirectory = outputDirectory, Requested = sourcePaths.Length, Succeeded = sourcePaths.Length,
                 Items = sourcePaths.Select(path => new ExportedItem { BlockPath = path, FilePath = filePath, Succeeded = true }).ToList() };
         }
         var paths = blocks.ToArray();
-        if (paths.Length == 0) paths = (await ListBlocksAsync(deviceId)).Select(b => b.Path).OfType<string>().ToArray();
+        if (paths.Length == 0) paths = (await ListBlocksAsync(deviceId, pin)).Select(b => b.Path).OfType<string>().ToArray();
         var result = new ExportResult { OutputDirectory = outputDirectory, Requested = paths.Length };
         foreach (string path in paths)
         {
             progress?.Report(new(result.Succeeded, result.Requested, path));
             token.ThrowIfCancellationRequested();
-            string file = await ExportBlockXmlAsync(deviceId, path, outputDirectory, null, stripVolatile, preservePath: true);
+            Verify(pin);
+            string file = await ExportBlockXmlAsync(deviceId, path, outputDirectory, null, stripVolatile, preservePath: true, pin);
             result.Items.Add(new() { BlockPath = path, FilePath = file, Succeeded = true }); result.Succeeded++;
         }
+        Verify(pin);
         return result;
     }
     internal bool SupportsVolatileFilter => Supports("ExportPlcBlock", "stripVolatile");
@@ -440,7 +510,11 @@ public sealed partial class McpProjectClient : IProjectClient
         parent.Create();
     }
 
-    internal async Task<string> ExportBlockXmlAsync(string plc, string path, string directory, string? unit, bool stripVolatile, bool preservePath)
+    internal Task<string> ExportBlockXmlAsync(string plc, string path, string directory, string? unit, bool stripVolatile, bool preservePath)
+        => ExportBlockXmlAsync(plc, path, directory, unit, stripVolatile, preservePath, null);
+
+    private async Task<string> ExportBlockXmlAsync(string plc, string path, string directory, string? unit, bool stripVolatile, bool preservePath,
+        BindingPin? pin)
     {
         var arguments = new Dictionary<string, object?> { ["softwarePath"] = plc, ["blockPath"] = path, ["exportPath"] = directory,
             ["preservePath"] = preservePath };
@@ -451,7 +525,7 @@ public sealed partial class McpProjectClient : IProjectClient
         }
         if (stripVolatile && SupportsVolatileFilter) arguments["stripVolatile"] = true;
         if (preservePath) PrepareExportGroups(directory, path);
-        var data = await Write("ExportPlcBlock", arguments, CancellationToken.None);
+        var data = await Write("ExportPlcBlock", arguments, pin);
         return (string?)data["outputFile"] ?? (string?)data["filePath"] ?? (string?)data["items"]?[0]?["result"]?["data"]?["files"]?[0]?["path"] ?? "";
     }
 
@@ -476,16 +550,38 @@ public sealed partial class McpProjectClient : IProjectClient
         return true;
     }
 
+    /// <summary>
+    /// Imports the files one by one into the project bound when the batch starts. Every write names that project, and a change of
+    /// session, TIA process or project stops the batch: each file is then done, failed, not executed or, when its apply was sent
+    /// and the outcome is not confirmed, unknown. Nothing is retried or rolled back.
+    /// </summary>
     public async Task<ExportResult> ImportBlocksAsync(string deviceId, IEnumerable<string> files, bool overwrite)
     {
+        var pin = PinBinding();
         var result = new ExportResult();
+        string? stopped = null;
         foreach (string file in files)
         {
             result.Requested++;
-            await Write("ImportPlcBlock", new() { ["softwarePath"] = deviceId, ["groupPath"] = "", ["importPath"] = file, ["overwrite"] = overwrite });
-            result.Succeeded++; result.Items.Add(new() { FilePath = file, Succeeded = true });
+            if (stopped == null && !Holds(pin)) stopped = Loc.Current["Project.BindingChanged"];
+            if (stopped != null) { Failed(file, Loc.Current.T("Project.BatchNotRun", stopped)); continue; }
+            try
+            {
+                await Write("ImportPlcBlock", new() { ["softwarePath"] = deviceId, ["groupPath"] = "", ["importPath"] = file, ["overwrite"] = overwrite },
+                    pin);
+                result.Succeeded++; result.Items.Add(new() { FilePath = file, Succeeded = true });
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                stopped = error is BindingChangedException ? error.Message : Loc.Current["Project.BatchEarlierFailure"];
+                Failed(file, error is BindingChangedException ? Loc.Current.T("Project.BatchNotRun", error.Message)
+                    : error.Data[ApplyDispatched] is true && error.Data[McpExecution] is not ("not-started" or "completed")
+                        ? Loc.Current.T("Project.BatchUnknown", error.Message) : error.Message);
+            }
         }
         return result;
+
+        void Failed(string file, string error) { result.Failed++; result.Items.Add(new() { FilePath = file, Error = error }); }
     }
     public async Task<CompileResult> CompileAsync(string deviceId)
     {

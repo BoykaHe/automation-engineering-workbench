@@ -555,7 +555,10 @@ public sealed class McpPanelTests(WpfContext wpf)
     [Theory, InlineData("Save"), InlineData("Open"), InlineData("Export"), InlineData("Import"), InlineData("Compile"), InlineData("Connect"), InlineData("Disconnect")]
     public async Task Candidate_policy_uses_the_advertised_schema_and_preserves_the_preview_hash(string action)
     {
-        await using var host = new McpOperatorFixture { CandidatePolicies = true }; await using var client = host.Client(); await Attach(client, host);
+        await using var host = new McpOperatorFixture { CandidatePolicies = true };
+        // An import batch starts only on a bound project.
+        if (action == "Import") host.BindProject();
+        await using var client = host.Client(); await Attach(client, host);
         using var project = new McpProjectClient(client) { ProcessId = 123, ExpectedProjectFile = @"D:\fixture\Line.ap19" };
         switch (action)
         {
@@ -592,6 +595,109 @@ public sealed class McpPanelTests(WpfContext wpf)
         Assert.All(host.Calls, c => { Assert.Equal("GeneratePlcSourceFromBlocks", c.Name); Assert.Null(c.Arguments["confirm"]); Assert.Null(c.Arguments["expectedProjectFile"]); });
         host.Approval.SetResult(true); await call; Assert.Equal(1, host.ExecutedWrites);
     }
+    private const string BoundFile = @"D:\fixture\Line.ap19";
+    private static string[] ImportFiles(McpOperatorFixture host) => [Path.Combine(host.Root, "First.xml"), Path.Combine(host.Root, "Second.xml")];
+    private static bool ImportPhase(string name, JsonObject arguments, bool apply) => name == "ImportPlcBlock" && (bool?)arguments["dryRun"] == !apply;
+    private static JsonObject Binding(int process, string file) => new() { ["processId"] = process, ["projectFile"] = file, ["bindingEpoch"] = 2 };
+
+    [Theory]
+    [InlineData(@"D:\fixture\Other.ap19", 123)]
+    [InlineData(BoundFile, 456)]
+    public async Task Import_stops_when_another_client_rebinds_between_files(string file, int process)
+    {
+        // ImportStopsOnRebindBetweenFiles and ProcessChangeSameFileStopsBatch: the second file never reaches the new binding.
+        await using var host = new McpOperatorFixture(); host.BindProject();
+        await using var client = host.Client(); await Attach(client, host);
+        using var project = new McpProjectClient(client);
+        host.RebindAfter = ((name, arguments) => ImportPhase(name, arguments, apply: true), s => s["binding"] = Binding(process, file));
+        var files = ImportFiles(host);
+        var result = await project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: true);
+        Assert.Equal(new[] { true, false }, host.Calls.Select(c => (bool)c.Arguments["dryRun"]!));
+        Assert.All(host.Calls, c =>
+        {
+            Assert.Equal(files[0], (string?)c.Arguments["importPath"]);
+            Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]);
+        });
+        Assert.Equal(1, host.ExecutedWrites);
+        Assert.Equal((2, 1, 1), (result.Requested, result.Succeeded, result.Failed));
+        Assert.True(result.Items[0].Succeeded);
+        Assert.False(result.Items[1].Succeeded);
+        Assert.Equal(files[1], result.Items[1].FilePath);
+        Assert.Equal(Localization.Loc.Current.T("Project.BatchNotRun", Localization.Loc.Current["Project.BindingChanged"]), result.Items[1].Error);
+    }
+
+    [Fact]
+    public async Task Rebind_after_the_preview_never_applies()
+    {
+        await using var host = new McpOperatorFixture(); host.BindProject();
+        await using var client = host.Client(); await Attach(client, host);
+        using var project = new McpProjectClient(client);
+        host.RebindAfter = ((name, arguments) => ImportPhase(name, arguments, apply: false), s => s["binding"] = Binding(123, @"D:\fixture\Other.ap19"));
+        var result = await project.ImportBlocksAsync("devices/Station/PLC_1", ImportFiles(host), overwrite: true);
+        var preview = Assert.Single(host.Calls);
+        Assert.Equal(true, (bool?)preview.Arguments["dryRun"]);
+        Assert.Equal(BoundFile, (string?)preview.Arguments["expectedProjectFile"]);
+        Assert.Equal(0, host.ExecutedWrites);
+        Assert.Equal((2, 0, 2), (result.Requested, result.Succeeded, result.Failed));
+        Assert.All(result.Items, item => Assert.Equal(
+            Localization.Loc.Current.T("Project.BatchNotRun", Localization.Loc.Current["Project.BindingChanged"]), item.Error));
+    }
+
+    [Fact]
+    public async Task Progress_and_revision_notices_do_not_stop_an_import()
+    {
+        await using var host = new McpOperatorFixture(); host.BindProject();
+        await using var client = host.Client(); await Attach(client, host);
+        using var project = new McpProjectClient(client);
+        // The same session, process and file in another spelling, with a new revision, lane, worker state and recent calls.
+        host.RebindAfter = ((name, arguments) => ImportPhase(name, arguments, apply: true), s =>
+        {
+            s["binding"]!["projectFile"] = @"d:\FIXTURE\.\line.AP19";
+            s["lane"] = new JsonObject { ["tool"] = "ImportPlcBlock", ["actor"] = "workbench" };
+            s["worker"]!["state"] = "busy";
+            s["recentCalls"] = new JsonArray(new JsonObject { ["tool"] = "ImportPlcBlock", ["outcome"] = "succeeded" });
+        });
+        var files = ImportFiles(host);
+        var result = await project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: true);
+        Assert.Equal((2, 2, 0), (result.Requested, result.Succeeded, result.Failed));
+        Assert.Equal(2, host.ExecutedWrites);
+        Assert.Equal(new[] { files[0], files[0], files[1], files[1] }, host.Calls.Select(c => (string?)c.Arguments["importPath"]));
+        Assert.All(host.Calls, c => Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]));
+    }
+
+    [Fact]
+    public async Task Import_with_a_steady_binding_keeps_its_order_flags_hashes_and_approvals()
+    {
+        await using var host = new McpOperatorFixture { HoldApproval = true }; host.BindProject();
+        await using var client = host.Client(); await Attach(client, host);
+        using var project = new McpProjectClient(client);
+        int approvals = 0;
+        host.ApprovalRequested = _ => Interlocked.Increment(ref approvals);
+        var files = ImportFiles(host);
+        var import = project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: false);
+        await host.Pending.Task.WaitAsync(TestDeadlines.Hang);
+        Assert.False(import.IsCompleted); Assert.Equal(0, host.ExecutedWrites);
+        host.Approval.SetResult(true);
+        var result = await import.WaitAsync(TestDeadlines.Hang);
+        Assert.Equal((2, 2, 0), (result.Requested, result.Succeeded, result.Failed));
+        Assert.Equal(new[] { files[0], files[0], files[1], files[1] }, host.Calls.Select(c => (string?)c.Arguments["importPath"]));
+        Assert.Equal(new[] { true, false, true, false }, host.Calls.Select(c => (bool)c.Arguments["dryRun"]!));
+        Assert.Equal(new[] { false, true, false, true }, host.Calls.Select(c => (bool)c.Arguments["confirm"]!));
+        Assert.Equal(new string?[] { null, new('a', 64), null, new('a', 64) }, host.Calls.Select(c => (string?)c.Arguments["expectedPlanHash"]));
+        Assert.All(host.Calls, c => Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]));
+        Assert.Equal(2, approvals); Assert.Equal(2, host.ExecutedWrites);
+    }
+
+    [Fact]
+    public async Task Import_without_a_bound_project_does_not_start()
+    {
+        await using var host = new McpOperatorFixture(); await using var client = host.Client(); await Attach(client, host);
+        using var project = new McpProjectClient(client) { ExpectedProjectFile = BoundFile };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => project.ImportBlocksAsync("devices/Station/PLC_1", ImportFiles(host), true));
+        Assert.Equal(Localization.Loc.Current["Project.BindingMissing"], error.Message);
+        Assert.Empty(host.Calls); Assert.Equal(0, host.ExecutedWrites);
+    }
+
     [Fact]
     public async Task Background_session_end_updates_the_window_and_clears_its_project()
     {
@@ -619,6 +725,12 @@ public sealed class McpPanelTests(WpfContext wpf)
             Assert.True(model.CanSelectRelease); window!.Close();
         });
     }
+    private static async Task SetHostBinding(McpOperatorFixture host, McpSessionClient client, JsonObject? binding)
+    {
+        await host.Notify(s => s["binding"] = binding?.DeepClone());
+        using var notice = new CancellationTokenSource(TestDeadlines.Hang);
+        while ((client.State?["binding"]?["projectFile"] is null) != (binding is null)) await Task.Delay(10, notice.Token);
+    }
     [Theory, InlineData("Save"), InlineData("Export"), InlineData("Import"), InlineData("Compile"), InlineData("Inspect"), InlineData("Connect"), InlineData("OpenProject")]
     public async Task Page_commands_use_the_shared_session_and_preserve_the_V4_result(string action)
     {
@@ -632,6 +744,9 @@ public sealed class McpPanelTests(WpfContext wpf)
                 ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 1 }, ["releaseKey"] = "19", ["worker"] = new JsonObject { ["state"] = "idle" } }));
             model.Engineering.OutputDirectory = host.Root; model.Engineering.SelectAll(true);
         });
+        // An import batch starts only on a bound project: the host reports the binding the page already holds while it runs.
+        if (action == "Import") await SetHostBinding(host, client, new JsonObject { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Line.ap19",
+            ["bindingEpoch"] = 1 });
         wpf.Run(() =>
         {
             command = action switch { "Connect" => model!.Session.Connect, "OpenProject" => model!.Session.OpenProject,
@@ -641,6 +756,8 @@ public sealed class McpPanelTests(WpfContext wpf)
         });
         using var deadline = new CancellationTokenSource(TestDeadlines.Hang);
         while (wpf.Run(() => command!.IsRunning)) await Task.Delay(10, deadline.Token);
+        // The host binding leaves again, so version control sees the same unbound host as the other page commands.
+        if (action == "Import") await SetHostBinding(host, client, null);
         // A shared-state notification can start the project load after the command itself has finished;
         // the shared activity stays busy (and VcRefresh disabled) until that load completes.
         while (wpf.Run(() => { WpfContext.Drain(); return model!.Busy; })) await Task.Delay(10, deadline.Token);

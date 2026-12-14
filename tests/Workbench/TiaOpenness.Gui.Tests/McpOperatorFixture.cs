@@ -166,6 +166,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     // A second workspace listed after "git", for selection tests.
     internal string? SecondWorkspace;
     private Action<JsonObject>? deferredBinding;
+    internal (Func<string, JsonObject, bool> When, Action<JsonObject> Change)? RebindAfter;
     private async Task Rebind(Action<JsonObject> change, CancellationToken token)
     {
         if (DeferBindingNotice) { deferredBinding = change; return; }
@@ -297,6 +298,12 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             string file = (string)data["outputFile"]!; data.Remove("outputFile");
             data["items"] = new JsonArray(new JsonObject { ["result"] = new JsonObject { ["data"] = new JsonObject {
                 ["files"] = new JsonArray(new JsonObject { ["path"] = file }) } } });
+        }
+        // Another client's rebind that lands after the matching call has run and before it replies.
+        if (RebindAfter is { } rebind && rebind.When(name, arguments))
+        {
+            RebindAfter = null;
+            await Rebind(rebind.Change, token);
         }
         if (name == "AttachOpenProject")
             await Rebind(s => s["binding"] = new JsonObject { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Line.ap19", ["bindingEpoch"] = 1 }, token);
