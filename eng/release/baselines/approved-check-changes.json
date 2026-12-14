@@ -44151,6 +44151,18 @@
           "identifier": "TiaMcp.ReleaseTool.Tests.ReviewRoundTwoTests/UnscannedReportsNeverPass( int exitCode , string output , string reason ):48e61a2605b54ef3b6881230378833ce5f9c85cb17805032e775c09cd32a3170:1"
         }
       ]
+    },
+    {
+      "task": "PATH-CONTAIN-1",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u660E\u786E\u6279\u51C6 PlcSoftwareAuditWiring \u7684\u4E00\u5904\u76EE\u5F55\u8FB9\u754C\u65AD\u8A00\u8FC1\u79FB\u3002\u7CBE\u786E\u6838\u5BF9\u6839\u76EE\u5F55\u5206\u9694\u7B26\u3001\u5019\u9009\u8DEF\u5F84\u89C4\u8303\u5316\u3001IsWithin \u7981\u6B62\u989D\u5916\u6839\u5339\u914D\u548C\u5FFD\u7565\u5927\u5C0F\u5199\u3001\u7D27\u63A5\u7684\u539F\u62D2\u7EDD\u5F02\u5E38\u4E0E\u6267\u884C\u6B21\u5E8F\u3002\u8DEF\u5F84\u5206\u6BB5\u3001\u9884\u89C8\u3001\u54C8\u5E0C\u53CA\u5199\u5165\u65AD\u8A00\u5747\u4FDD\u7559\u3002",
+      "items": [
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/PlcSoftwareAuditWiring.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.PlcSoftwareAuditWiring/Native_technology_batch_keeps_directory_bounds_and_no_write_preview_on_the_uniform_route( ):897d2d62820b1531ec4f0a961f88d6e6ce4b89b682b985457dd08dd5103ed357:1"
+        }
+      ]
     }
   ]
 }
