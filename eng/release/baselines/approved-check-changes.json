@@ -44640,6 +44640,73 @@
           "identifier": "TiaMcp.SourceContracts.Tests.ReadOnlySourceContracts/VciWorkspaceWalkPutsUngroupedDevicesUnderTheFixedFolder( ):eb209f7b7e5814fa63a0953fb6e90431dc1d044afccb1c73c12cb89502adfb43:1"
         }
       ]
+    },
+    {
+      "task": "VCI-V20-XML",
+      "maintainerDate": "2026-12-14",
+      "reason": "Fixture helpers now set the V20 export-before-connect build feature on the adapter instead of passing a release string; mechanical, assertions unchanged.",
+      "items": [
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/FormatQueries( DirectoryInfo root ):382ed9a4395f54c1dd9dbab634ed87318387b53acd3af1c69d00c43b29aab2a2-\u003Eca5805d583375fbfd20dffe36163281c9ffbf5e241cf594d05f3b21237a370d0"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/ReacquiredMappings( DirectoryInfo root , int ? newTargetId ):25e42471a85a4a22fdf03023f5da43aa809555e309f896bad45f567ffc515977-\u003E71f38e8ff2b8cade6b9bbbf2b1fb01522470909a2271ac3ec2bcf8a106a131ac"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/RefusalWalk( DirectoryInfo root , int start , int count , string diagnostic ):0aef17f6b882b7343ae29c00e2d6eb4c8ca3c13d1915a61d09eaf81ccb9e5c3d-\u003Ee8e75775acc4dd4ac2698b5a4b57fb384b31b8fe5b501dd6fed5f86cdd1c2435"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/Run( DirectoryInfo parent , bool refreshesKnownState ):a8b377502ce14f4afdccd8412da22959e58394a08a6c5a9b4fd76c29a65900b1-\u003E1ec4c6336a05d88c34d7895e9ab81a219581b62557f486de368520775fe9ca82"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/SiteWalk( DirectoryInfo root ):5286cc09b5bd0e1262ad862ee9de493d350a854ace0b7e4dc1631fafca9484fa-\u003Ece53145d5c3ac561c2e30845677c203a5133b2c08baa2ac2039a41143908183c"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/WholeMappings( DirectoryInfo root ):cc8fe6beedf8fecbb07e88ada0fee634406afa3caf39dcf0c34ef9e9044f7bc1-\u003E3ac2fcd5d2fc4631ffde06b0afdb0d11446fb6ba5b47c54464176fde1f7defa0"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/WorkspaceFileStatus( DirectoryInfo root ):2f47edfe8252f8797fa2ad5d8ffd1b890dea7c32007443625e2cdf0c45c9d421-\u003E6d7e8200db775c71dfab9b52c3fdd042047a041f3d602e9027760ea34effcfe5"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciProofFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciProofFixture/ComparisonFailure( DirectoryInfo root , string xml , Action \u003C FileInfo , ExportOptions \u003E initialExport , Action \u003C FileInfo , ExportOptions \u003E finalExport , bool acceptEqual ):82fe17754e5ffa81cb0c1c0d9a9d80e111dde97f71d56dbc686b311fd7b9a332-\u003E37afa55194a50085628186a9ae4db44e4a8425ff3a63df75ea3121c762a1444b"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciProofFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciProofFixture/ProofAfterOtherOperations( DirectoryInfo parent ):22c21d4feb92c2249b9cc0142f379bf49d6f8913f311136f43fd3799e1274bd1-\u003Ea40de0b9763fd7efd1ffdb9adb359e4964e8a8b072aa463b7e220bd23a9f3187"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciProofFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciProofFixture/Run( DirectoryInfo parent ):8eb7f1f68b78275bd76e1bdb6d4621491d9679ed37275015dd5224d4b1c0f442-\u003E5f57901ae4e2546af205abe3eaba26bd67a265db6c4606261015236505eb7637"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciProofFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciProofFixture/UncheckableFiles( DirectoryInfo parent , bool readableRoot ):a5be1a08b860e08fd2cb85d20265c3179e5dde2c1acdb00e2886e80f9ef4a441-\u003Ea19a5029d291adadfd222c09b5c4457520daf1015e27bea393bf1dbfd2378a4d"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciStatusFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciStatusFixture/Run( DirectoryInfo root , bool refreshesKnownState ):645aa47941bbaa1186be6621c4eb8b1fa14dee905b4fca01c0a65ea05df3c5de-\u003E95a45d715dd2b49cd5004eb79b9017a71e018c3cf0a472ba23a35bb1fda548bf"
+        }
+      ]
     }
   ]
 }
