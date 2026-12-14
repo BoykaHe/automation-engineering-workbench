@@ -43969,6 +43969,18 @@
           "identifier": "FoundationHostChecks/Run( Assembly engine , string ? apiDirectory , bool stdioOnly = false ):e69acac94d56229989c0cbf51007364d259398080524c5127129fd40e0568f86-\u003E6d2f91f6cdc5a9e6d7f8dfe40b8348107f5064cef4c61bbcacb835a65d635ab5"
         }
       ]
+    },
+    {
+      "task": "ARCH-7-CLOSE-RELAY",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u9636\u6BB5 7 \u7B49\u4EF7\u8FC1\u79FB\u5E38\u8BBE\u6279\u51C6\u30027C-1 \u7684 StdioHttpRelay.CreateClient \u4E3A\u4FDD\u7559 SDK \u4E22\u5931\u7684\u53D1\u73B0\u9519\u8BEF\u800C\u4F7F\u7528\u6D3E\u751F RelayHandler\u3002\u6B63\u5F0F -Remap \u4E00\u5BF9\u4E00\u66FF\u6362\u539F CA5399 \u6307\u7EB9 8a105fdd1a9c2c81\uFF0C\u4EE3\u7406\u3001\u8BC1\u4E66\u7B56\u7565\u548C\u539F\u5BA1\u67E5\u7406\u7531\u4E0D\u53D8\u3002\u5B8C\u6574\u53D1\u5E03\u8BCA\u65AD\u590D\u6838 189 \u6761\u672A\u589E\u51CF\uFF0C\u53E6\u5916 25 \u6761\u4EC5\u66F4\u65B0\u884C\u53F7\u3002",
+      "items": [
+        {
+          "path": "eng/release/baselines/analyzer-warnings-baseline.json",
+          "kind": "baseline-grown",
+          "identifier": "/entries:d23a26875c663624ec605c92d23626c24e2e703fa590e764e411c5ab37896773:1"
+        }
+      ]
     }
   ]
 }
