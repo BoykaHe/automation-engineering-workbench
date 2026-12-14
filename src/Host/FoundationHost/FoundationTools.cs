@@ -262,14 +262,7 @@ internal sealed partial class FoundationTool : McpServerTool
     internal FoundationTool ForBlockPaging() => new(FoundationTools.PagedBlocks, worker, stagingForTest);
     public override Tool ProtocolTool=>tool;
     public override IReadOnlyList<object> Metadata => [];
-    internal bool IsWrite
-    {
-        get
-        {
-            string operation = TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy.OperationOf(definition.Name, definition.Description).Operation;
-            return operation == "WRITE" || operation == "ONLINE-WRITE" || definition.Name is "StageImportFiles" or "CleanupStagedImportFiles";
-        }
-    }
+    internal bool IsWrite => ToolTaxonomy.IsApprovalWrite(definition.Name);
     public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,CancellationToken cancellationToken=default)
         => familyMethod != null ? InvokeFamilyAsync(request, null, cancellationToken) : InvokeCoreAsync(request, cancellationToken);
     internal ValueTask<CallToolResult> InvokeV4Async(RequestContext<CallToolRequestParams> request, string release, string id,

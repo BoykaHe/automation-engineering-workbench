@@ -36,8 +36,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 ["rule"] = "Executing CloseProject with discardChanges=true or an ONLINE-WRITE requires Workbench approval even when the switch is off. " +
                     "Exceptions are the three PLCSIM-only tools, DownloadPlc to a verified PLCSIM target, snapshot actions read, exportSnapshot and " +
                     "createSnapshot, and read-only Unified OpenPipe messages.",
-                ["tools"] = new JsonArray(available.Where(name => name == "CloseProject" || ToolTaxonomy.OperationOf(name, null).Operation == "ONLINE-WRITE"
-                    && name is not ("ManagePlcSimAdvancedInstance" or "WritePlcSimAdvancedTags" or "RunPlcSimAdvancedTestScenario"))
+                ["tools"] = new JsonArray(available.Where(TiaMcp.Logic.V4.HostBehavior.ReportsAlwaysConfirmed)
                     .OrderBy(name => name, System.StringComparer.Ordinal).Select(name => (JsonNode)JsonValue.Create(name)!).ToArray()),
                 ["downloadException"] = "An explicit PLCSIM/Softbus interface, no overlapping non-PLCSIM subnet, and a matching running PLCSIM " +
                     "Advanced instance or an exclusive PLCSIM adapter subnet are required. An automatic interface is physical; " +

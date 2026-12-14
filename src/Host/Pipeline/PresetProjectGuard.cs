@@ -27,8 +27,8 @@ internal static class PresetProjectGuard
                 if (operation is JsonObject item && item["arguments"] is JsonObject input
                     && Check(StringValue(item["name"]), input, boundProject) is { } refusal) return refusal;
         bool write = requireBound || tool is "SaveProject" or "CloseProject"
-            || context.Catalog?.Find(tool)?.Classification?.Operation is "WRITE" or "ONLINE-WRITE"
-            || ToolMetadata.Find(tool)?.Operation is "WRITE" or "ONLINE-WRITE";
+            || ToolTaxonomy.IsWriteOperation(context.Catalog?.Find(tool)?.Classification?.Operation)
+            || ToolTaxonomy.IsWriteOperation(ToolMetadata.Find(tool)?.Operation);
         if (write && (boundProject == null || !PresetProjectPath.Same(preset, boundProject))) return Refuse();
         bool execute = arguments["dryRun"] is JsonValue mode && mode.TryGetValue<bool>(out var dryRun) && !dryRun;
         string? target = null;

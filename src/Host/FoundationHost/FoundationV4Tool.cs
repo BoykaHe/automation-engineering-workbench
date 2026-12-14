@@ -185,7 +185,7 @@ internal sealed class FoundationV4Tool : McpServerTool
         if (HostBehavior.IsPreview(arguments, defaultPreview)) return false;
         string operation = TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy.OperationOf(tool.Name, null).Operation;
         if (write || operation is "FILE" or "EXECUTE" || tool.Name is "ConnectOnlinePlc" or "DisconnectOnlinePlc") return true;
-        return inner is not (FoundationTool or GenerationTool) && operation is ("WRITE" or "ONLINE-WRITE")
+        return inner is not (FoundationTool or GenerationTool) && TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy.IsWriteOperation(operation)
             && HostBehavior.ApprovalWrite(tool.Name, arguments, classifiedWrite: true, hasDryRun, defaultPreview);
     }
     public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken = default)

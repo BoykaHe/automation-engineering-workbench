@@ -157,6 +157,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["EXECUTE"] = "执行编译、测试或自检并返回结果",
         };
 
+        internal static bool IsWriteOperation(string? operation) => operation is "WRITE" or "ONLINE-WRITE";
+
+        // The two staging tools keep their FILE classification for dispatch and project binding.
+        internal static bool IsApprovalWrite(string tool) => IsWriteOperation(OperationOf(tool, null).Operation)
+            || tool is "StageImportFiles" or "CleanupStagedImportFiles";
+
         private static readonly string[] SessionNames = { "InitializeEnvironment", "ConnectPortal", "ConnectIsolatedPortal", "DisconnectPortal", "GetSessionState", "GetEnvironmentDiagnostics", "EnsureOpennessUserGroup", "ListPortalProcessProjects", "FindTools", "CallTool", "ListToolCategories", "GetToolUsage", "PreviewToolCall", "AttachOpenProject", "OpenProject", "CloseProject", "SaveProject", "OpenSession", "CloseSession" };
 
         /// <summary>

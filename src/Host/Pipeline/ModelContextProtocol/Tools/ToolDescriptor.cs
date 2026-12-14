@@ -166,7 +166,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             => BehaviorCapabilities.Describe(ReleaseKey, tool.Name, TiaMcp.Logic.ToolUsageCatalog.WithHint(tool.Name, tool.RawDescription));
         private static ToolDescriptorClassification? ClassificationOf(ToolDescriptor tool) => tool.Classification;
         private static bool IsWrite(ToolDescriptorClassification? classification)
-            => classification?.Operation is "WRITE" or "ONLINE-WRITE";
+            => ToolTaxonomy.IsWriteOperation(classification?.Operation);
         internal static BehaviorPolicy ToolBehaviorPolicy(string entry, BehaviorPolicy fallback)
         {
             var family = CatalogView.Find(entry, true)?.CandidateFamily;

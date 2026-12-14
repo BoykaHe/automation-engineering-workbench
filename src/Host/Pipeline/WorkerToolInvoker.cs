@@ -243,7 +243,7 @@ namespace TiaMcp.FoundationHost
                 using var digestScope = WriteDigest.Enter();
                 var input = JsonNode.Parse(arguments.Json.GetRawText())!.AsObject();
                 string? operation = tool.Classification?.Operation;
-                bool classifiedWrite = operation is "WRITE" or "ONLINE-WRITE";
+                bool classifiedWrite = TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy.IsWriteOperation(operation);
                 worker.Unsettled.PrepareCall(tool.Name, input, McpServer.BoundProjectFile, operation, classifiedWrite);
                 var token = McpServer.WorkerDispatchCancellation;
                 using var lane = await TiaMcp.ToolPipeline.Dispatch.ToolDispatchLanes.Acquire(tool.Name, token).ConfigureAwait(false);

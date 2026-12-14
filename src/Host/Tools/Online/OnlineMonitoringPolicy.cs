@@ -14,7 +14,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 var row = find(name);
                 return !(row?.Operation == "READ" && row.ReadOnlyHint == true
-                    || (row?.Operation is "WRITE" or "ONLINE-WRITE") && ReviewedForceWrites.Contains(name));
+                    || ToolTaxonomy.IsWriteOperation(row?.Operation) && ReviewedForceWrites.Contains(name));
             }).ToArray();
 
         internal static IReadOnlyList<string> GetOnlineMonitoringSafetyPolicy()

@@ -162,6 +162,13 @@ namespace TiaMcp.Logic.V4
         internal static bool IsMultiuserRead(string? action)
             => action is "read" or "listServerProjects" or "readLockState" or "listLocalSessions";
 
+        private static bool IsSimulatorOnlyTool(string tool)
+            => tool is "ManagePlcSimAdvancedInstance" or "WritePlcSimAdvancedTags" or "RunPlcSimAdvancedTestScenario";
+
+        // The status lists tool names. AppliedWriteOperation resolves exceptions for each invocation.
+        internal static bool ReportsAlwaysConfirmed(string tool) => tool == "CloseProject"
+            || TiaMcp.Logic.ModelContextProtocol.ToolTaxonomy.OperationOf(tool, null).Operation == "ONLINE-WRITE" && !IsSimulatorOnlyTool(tool);
+
         // The declaration describes the tool's write capability. Its call journal records the requested action.
         internal static bool IsReadOnlyInvocation(string tool, JsonElement args)
         {
@@ -172,8 +179,7 @@ namespace TiaMcp.Logic.V4
                 || action.ValueKind == JsonValueKind.String && IsMultiuserRead(action.GetString()))) return true;
             // PLCSIM dryRun=false requests a write for approval, journaling and result classification.
             // Without the per-tool confirmation the worker refuses the change, so native dispatch is read-only.
-            return tool is "ManagePlcSimAdvancedInstance" or "WritePlcSimAdvancedTags" or "RunPlcSimAdvancedTestScenario"
-                or "ManageMultiuserSession" or "RetrieveProjectArchive"
+            return (IsSimulatorOnlyTool(tool) || tool is "ManageMultiuserSession" or "RetrieveProjectArchive")
                 && (!args.TryGetProperty("dryRun", out var dryRun) || dryRun.ValueKind == JsonValueKind.True);
         }
 
@@ -242,7 +248,7 @@ namespace TiaMcp.Logic.V4
                 var bound = Domain.DomainValidation.Contract<Domain.OpenPipeRequest>().Read(request.ToJsonString(), "request");
                 return bound.Error == null && bound.Value!.IsReadOnly ? WriteApprovalOperation.OpenPipeRead : WriteApprovalOperation.OnlineWrite;
             }
-            if (tool is "ManagePlcSimAdvancedInstance" or "WritePlcSimAdvancedTags" or "RunPlcSimAdvancedTestScenario"
+            if (IsSimulatorOnlyTool(tool)
                 || tool == "DownloadPlc" && DownloadTargetKind((string?)arguments["targetIpAddress"], (string?)arguments["pgPcInterface"]) == "plcsim")
                 return WriteApprovalOperation.SimulatorWrite;
             return WriteApprovalOperation.OnlineWrite;

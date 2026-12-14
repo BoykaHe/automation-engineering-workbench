@@ -313,10 +313,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             return new ResponseStringList { Message = verdict, Items = lines, Meta = meta };
         }
 
-        internal static bool IsWriteTool(string name) => ToolTaxonomy.OperationOf(name, null).Operation is "WRITE" or "ONLINE-WRITE"
-            || name == "StageImportFiles" || name == "CleanupStagedImportFiles";
+        internal static bool IsWriteTool(string name) => ToolTaxonomy.IsApprovalWrite(name);
         private static bool IsWrite(ToolMetadata.Classification? classification)
-            => classification?.Operation is "WRITE" or "ONLINE-WRITE";
+            => ToolTaxonomy.IsWriteOperation(classification?.Operation);
 
         /// <summary>Build gate: every recipe step must name a real tool and fit its signature.</summary>
         public static IReadOnlyList<string> ValidateToolRecipes()

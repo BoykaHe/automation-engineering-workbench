@@ -288,7 +288,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 default:
                     break;
             }
-            if (report.DryRunSupported && (op == "WRITE" || op == "ONLINE-WRITE"))
+            if (report.DryRunSupported && ToolTaxonomy.IsWriteOperation(op))
             {
                 var requirements = new List<string> { "dryRun=false" };
                 requirements.AddRange(report.ConfirmFlags.Select(flag => flag + "=true"));
