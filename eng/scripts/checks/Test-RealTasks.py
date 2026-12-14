@@ -71,8 +71,10 @@ WRITES = {t['name'] for t in load(MANIFEST / 'tools-list.json')['tools'] if t['o
 WRITES.update(('StageImportFiles', 'CleanupStagedImportFiles'))
 
 
-def plan():
+def plan(only=None):
     for task, (_, sequence) in TASKS.items():
+        if only and task not in only:
+            continue
         for step in (sequence + ' GetSessionState').split():
             name = step.lstrip('+!-')
             if step.startswith(('+', '-')):
@@ -426,7 +428,66 @@ def hmi(task, name, mode, args, data, state):
         require(args['screenName'] == state['unifiedScreen'], 'wrong Unified screen')
 
 
-def version_control(name, args, data, state):
+# Evidence fields that every V20/V21 (OPENNESS_VCI_MODERN) reply carries; a missing one blocks and never counts as zero.
+# V16-V19 lack several of them, but RT runs V20/V21 only. Connect always writes formatEvidence and formatEvidenceTruncated there,
+# because the walk records the project node first. filesWritten, writtenFilesAfterFailure, notAttempted and skippedDisconnected
+# appear only when nonzero, so their absence means none.
+WORKSPACE_FIELDS = {
+    'GetVersionControlStatus': ('success', 'workspaceName', 'rootPath', 'total', 'differing', 'unknown', 'dataComplete',
+                                'unverifiedEqual', 'objects', 'unmappedFiles'),
+    'ConnectProjectToWorkspace': ('success', 'workspaceName', 'rootPath', 'dryRun', 'visited', 'mapped', 'alreadyMapped', 'unsupported',
+                                  'failed', 'truncated', 'mappedAfterFailure', 'unconfirmed', 'mayHaveChanged', 'writeOutcomeUnknown',
+                                  'formatEvidence', 'formatEvidenceTruncated'),
+    'SynchronizeVersionControlWorkspace': ('success', 'workspaceName', 'rootPath', 'dryRun', 'synchronized', 'failed', 'skippedEqual',
+                                           'unverifiedEqual', 'skippedUnknown', 'dataComplete', 'notVerified', 'unconfirmed',
+                                           'mayHaveChanged', 'writeOutcomeUnknown'),
+}
+
+
+def workspace(name, mode, args, data, state):
+    """RT-V02 evidence: observationReviewed never overrides these contradictions."""
+    evidence = data['evidence']
+    missing = [key for key in WORKSPACE_FIELDS[name] if key not in evidence]
+    require(not missing, 'missing workspace evidence: ' + ' '.join(missing))
+    require(evidence['workspaceName'] == state['workspace'] and PureWindowsPath(evidence['rootPath']) == state['folder'],
+            'workspace name or folder differs from the created one')
+    require(not any(evidence.get(key) for key in ('truncated', 'formatEvidenceTruncated', 'notAttempted')), 'truncated workspace evidence')
+    require(evidence.get('dataComplete', True) is True, 'incomplete workspace evidence')
+    if name == 'GetVersionControlStatus':
+        rows = evidence['objects']
+        require(evidence['success'] is True and evidence['unverifiedEqual'] == 0 and evidence['unknown'] == evidence['differing'] == 0,
+                'unverified or incomplete workspace status')
+        require(evidence['unmappedFiles'] is not None, 'unmapped-file scan failed')
+        require(evidence['unmappedFiles'] == [], 'workspace files without a mapping')
+        require(rows and len(rows) == evidence['total'] == len(data['items'])
+                and all(r['compareState'] == 'Equal' and r.get('verified', True) is True and r['error'] is None for r in rows)
+                and all(' | Equal | ' in line for line in data['items']), 'workspace not equal')
+        require(evidence['total'] == state['walk'], 'mapped count differs from the walk')
+        state['mapped'] = len(rows)
+        return
+    connect = name == 'ConnectProjectToWorkspace'
+    counts = ('failed', 'unconfirmed') + (('unsupported', 'mappedAfterFailure') if connect else
+                                          ('notVerified', 'unverifiedEqual', 'skippedUnknown', 'skippedDisconnected'))
+    require(evidence['success'] is True and all(evidence.get(key, 0) == 0 for key in counts) and evidence['writeOutcomeUnknown'] is False
+            and evidence.get('writtenFilesAfterFailure', []) == [] and evidence.get('writtenFilesAfterFailureTotal', 0) == 0,
+            'failed, unconfirmed or unverified workspace write')
+    if mode == 'preview':
+        require(evidence['dryRun'] is True and evidence['mayHaveChanged'] is False, 'workspace preview changed something')
+        state['preview'] = evidence
+        return
+    before = state.pop('preview')
+    require(evidence['dryRun'] is False, 'workspace apply ran as preview')
+    if connect:
+        require(all(evidence[key] == before[key] for key in ('visited', 'mapped', 'alreadyMapped', 'unsupported')),
+                'connect differs from its preview')
+        state['walk'] = evidence['mapped'] + evidence['alreadyMapped']
+    else:
+        # wouldSynchronize is reported only when the preview selected objects.
+        require(evidence['synchronized'] == before.get('wouldSynchronize', 0) and evidence['skippedEqual'] == before['skippedEqual'],
+                'synchronization differs from its preview')
+
+
+def version_control(name, mode, args, data, state):
     if name == 'ManagePlcGitRepository':
         action = state['git'].pop(0)
         repo = args['repositoryPath']
@@ -453,6 +514,7 @@ def version_control(name, args, data, state):
             rows = data['evidence']['objects']
             state['mapped'] = len(rows)
             require(args['changedOnly'] is False and rows and all(r['compareState'] == 'Equal' for r in rows), 'workspace not equal')
+        workspace(name, mode, args, data, state)
 
 def simulation(task, name, args, data, state):
     if name == 'ListPlcSimAdvancedInstances':
@@ -545,7 +607,7 @@ def observe(task, name, mode, args, data, state):
     elif task.startswith(('U', 'C')):
         hmi(task, name, mode, args, data, state)
     elif name == 'ManagePlcGitRepository' or task == 'V02':
-        version_control(name, args, data, state)
+        version_control(name, mode, args, data, state)
     elif task.startswith('M'):
         simulation(task, name, args, data, state)
     else:
@@ -561,9 +623,9 @@ def confirm_target(data):
     require(data['targetKind'] == 'plcsim' and data['requiresPhysicalConfirmation'] is False, 'STOP: physical or unknown')
 
 
-def records(lines, release, catalog, seen, progress=None):
+def records(lines, release, catalog, seen, progress=None, only=None):
     previous = None
-    for task, name, mode in plan():
+    for task, name, mode in plan(only):
         offset, roster, items = 0, [], []
         while True:
             if progress is not None:
@@ -628,15 +690,16 @@ def validate_run(run, release, version, expected, seen):
     seen.add(run['runId'])
 
 
-def verify(root, release, version, expected, seen, progress=None):
+def verify(root, release, version, expected, seen, progress=None, only=None, start=None):
+    # only/start let the self-test drive one task through this path with the state earlier tasks would leave.
     folder = root / ('V' + release)
     run = load(folder / 'run.json')
     validate_run(run, release, version, expected, seen)
-    state = dict(release=release, runId=run['runId'], git=['status', 'diff', 'commit', 'status'])
+    state = dict(start or {}, release=release, runId=run['runId'], git=['status', 'diff', 'commit', 'status'])
     catalog = schemas(release)
     previous = None
     with (folder / 'calls.jsonl').open(encoding='utf-8-sig') as calls:
-        for task, name, mode, args, data, request in records(calls, release, catalog, seen, progress):
+        for task, name, mode, args, data, request in records(calls, release, catalog, seen, progress, only):
             if previous != task:
                 review = run['reviews']['RT-' + task]
                 note = folder / ('RT-' + task + '.md')
@@ -653,6 +716,8 @@ def verify(root, release, version, expected, seen, progress=None):
                 require(args['dryRun'] is True and not data.get('mayHaveChanged'), 'preview required')
                 if name == 'DownloadPlc':
                     confirm_target(data)
+                if task == 'V02':
+                    version_control(name, mode, args, data, state)
                 preview = args, data
             else:
                 if mode in ('apply', 'refuse'):
@@ -830,6 +895,209 @@ def self_test():
             for change in [dict(dryRun=True), dict(expectedPlanHash='b' * 64), dict(expectedProjectFile='other')]:
                 with self.assertRaises(ValueError):
                     confirm('ImportPlcBlock', props, dict(args, **change), preview, {'project': 'file'})
+
+        def test_v02_accepts_reviewed_complete_observation(self):
+            for release in RELEASES:
+                with self.subTest(release=release):
+                    run_v02(release)
+
+                    def branch_connect(rows):
+                        # VCI-V20-XML adds filesWritten for successful exports.
+                        rows[3]['envelope']['data']['evidence']['filesWritten'] = 4
+                    run_v02(release, branch_connect)
+
+                    def verified_rows(rows):
+                        for row in rows[6]['envelope']['data']['evidence']['objects']:
+                            row['verified'] = True
+                    run_v02(release, verified_rows)
+
+        def test_v02_rejects_unverified_equal(self):
+            def status(change):
+                return lambda rows: change(rows[6]['envelope']['data']['evidence'])
+
+            def unverified_row(evidence):
+                evidence['objects'][0]['verified'] = False
+
+            def stored_equal(evidence):
+                evidence['objects'][0]['verified'] = False
+                evidence.update(unverifiedEqual=1, dataComplete=False)
+            cases = {
+                'verified=false': (status(unverified_row), 'not equal'),
+                'unverifiedEqual=1': (status(lambda e: e.update(unverifiedEqual=1)), 'unverified or incomplete'),
+                'dataComplete=false': (status(lambda e: e.update(dataComplete=False)), 'incomplete workspace evidence'),
+                'all three': (status(stored_equal), 'incomplete workspace evidence'),
+                'verified=null': (status(lambda e: e['objects'][0].update(verified=None)), 'not equal'),
+            }
+            self.v02_rejects(cases)
+
+        def test_v02_rejects_unmapped_or_incomplete_evidence(self):
+            def status(change):
+                return lambda rows: change(rows[6]['envelope']['data']['evidence'])
+
+            def evidence(index, **values):
+                return lambda rows: rows[index]['envelope']['data']['evidence'].update(values)
+
+            def without(index, key):
+                return lambda rows: rows[index]['envelope']['data']['evidence'].pop(key)
+
+            def walk(rows):
+                for index in (2, 3):
+                    rows[index]['envelope']['data']['evidence']['alreadyMapped'] = 1
+
+            def direction(rows):
+                for index in (4, 5):
+                    rows[index]['arguments']['direction'] = 'WorkspaceToProject'
+
+            def duplicate(rows):
+                items = rows[6]['envelope']['data']['items']
+                items.append(items[0].split(' | ')[0] + ' | duplicate mapping | file=x.xml | mappings=2')
+            cases = {
+                'unmapped file': (status(lambda e: e.update(unmappedFiles=['RT_PLC_Old.xml'])), 'without a mapping'),
+                'unmapped scan failed': (status(lambda e: e.update(unmappedFiles=None)), 'scan failed'),
+                'unmapped absent': (without(6, 'unmappedFiles'), 'missing workspace evidence'),
+                'real sync failed=1 unverifiedEqual=4': (evidence(5, failed=1, unverifiedEqual=4, success=False), 'workspace write'),
+                'sync failed=1': (evidence(5, failed=1), 'workspace write'),
+                'sync notVerified=1': (evidence(5, notVerified=1), 'workspace write'),
+                'sync skippedUnknown=1': (evidence(5, skippedUnknown=1), 'workspace write'),
+                'sync dataComplete=false': (evidence(5, dataComplete=False), 'incomplete workspace evidence'),
+                'sync written after failure': (evidence(5, writtenFilesAfterFailure=[dict(fileName='RT_PLC_Main.xml', mappingState='unknown')],
+                                                        writtenFilesAfterFailureTotal=1), 'workspace write'),
+                'connect truncated': (evidence(3, truncated=True), 'truncated'),
+                'connect formatEvidenceTruncated': (evidence(3, formatEvidenceTruncated=True), 'truncated'),
+                'connect preview formatEvidenceTruncated': (evidence(2, formatEvidenceTruncated=True), 'truncated'),
+                'connect notAttempted': (evidence(3, notAttempted=2), 'truncated'),
+                'connect formatEvidenceTruncated absent': (without(3, 'formatEvidenceTruncated'), 'missing workspace evidence'),
+                'connect formatEvidence absent': (without(3, 'formatEvidence'), 'missing workspace evidence'),
+                'status workspace name': (status(lambda e: e.update(workspaceName='RT_Workspace')), 'name or folder'),
+                'sync folder': (evidence(5, rootPath='C:\\other\\vci'), 'name or folder'),
+                'connect workspace name': (evidence(3, workspaceName='RT_Workspace'), 'name or folder'),
+                'sync preview count': (evidence(4, wouldSynchronize=2), 'preview'),
+                'connect preview count': (evidence(2, mapped=3), 'preview'),
+                'preview may have changed': (evidence(4, mayHaveChanged=True), 'preview'),
+                'mapped count differs from walk': (walk, 'walk'),
+                'duplicate mapping line': (duplicate, 'not equal'),
+                'sync direction': (direction, 'sync direction'),
+            }
+            self.v02_rejects(cases)
+
+        def test_v02_rejects_unconfirmed_connect_apply(self):
+            def connect(**values):
+                return lambda rows: rows[3]['envelope']['data']['evidence'].update(values)
+
+            def missing(key):
+                return lambda rows: rows[3]['envelope']['data']['evidence'].pop(key)
+            cases = {
+                'unconfirmed=1': (connect(unconfirmed=1, writeOutcomeUnknown=True), 'workspace write'),
+                'writeOutcomeUnknown': (connect(writeOutcomeUnknown=True), 'workspace write'),
+                'mappedAfterFailure=1': (connect(mappedAfterFailure=1), 'workspace write'),
+                'failed=1': (connect(failed=1), 'workspace write'),
+                'unsupported=1': (connect(unsupported=1), 'workspace write'),
+                'written after failure': (connect(filesWritten=4, writtenFilesAfterFailure=[dict(fileName='RT_PLC_Main.xml', mappingState='absent')],
+                                                  writtenFilesAfterFailureTotal=1), 'workspace write'),
+                'written after failure null': (connect(writtenFilesAfterFailure=None), 'workspace write'),
+                'unconfirmed absent': (missing('unconfirmed'), 'missing workspace evidence'),
+                'mappedAfterFailure absent': (missing('mappedAfterFailure'), 'missing workspace evidence'),
+            }
+            self.v02_rejects(cases)
+
+        def v02_rejects(self, cases):
+            for release in RELEASES:
+                for label, (change, reason) in cases.items():
+                    with self.subTest(release=release, case=label):
+                        with self.assertRaisesRegex(Blocked, reason):
+                            run_v02(release, change)
+
+    def v02_rows(release):
+        """RT-V02 in the shape of bin-build/vm-test/adv450-vci V21/072434 + 072705 and V20/073208, moved under the run folder."""
+        run = 'rt45r2v' + release + 'b'
+        exports = 'C:\\Users\\SIEMENS\\Desktop\\TIA_MCP_v4.5.0_20261213old\\exports'
+        root, workspace = exports + '\\' + run, 'RT_VCI_Fix'
+        project, folder = root + '\\' + run + '.ap' + release, root + '\\vci'
+        names = ['RT_PLC_RT_Tags', 'RT_PLC_默认变量表', 'RT_PLC_FC_Add', 'RT_PLC_Main']
+        identity = dict(tiaMajorVersion=int(release), processId=14064, processStartUtc='2026-12-14T15:27:08Z',
+                        projectPath=project, projectName=run, generation=2)
+        stages = dict(write='done', readback='not-done', compile='not-applicable', save='not-done',
+                      download='not-applicable', behavior='not-applicable')
+        rows = []
+
+        def add(tool, arguments, data, kind='read', partial=False):
+            warnings = [dict(code='UNVERIFIED_BEHAVIOR', message='Native behavior retains the current policy.', details={})]
+            if partial:
+                warnings.append(dict(code='INCOMPLETE_DATA', message='The observation covers only the reported scope.', details={}))
+            meta = dict(timestamp='2026-12-14T15:28:%02dZ' % len(rows), releaseKey=release, tool=tool,
+                        requestId='%032x' % (0x0a450 + len(rows)), outcome='succeeded',
+                        execution='completed' if kind == 'apply' else 'read-only', behaviorPolicy='current',
+                        completeness='partial' if partial else 'complete', paging=None, warnings=warnings)
+            if kind == 'apply' and tool != 'SynchronizeVersionControlWorkspace':
+                meta['stages'] = dict(stages)
+            row = dict(task='RT-V02', arguments=arguments, envelope=dict(schemaVersion=4, ok=True, data=data, error=None, meta=meta))
+            if kind == 'apply':
+                row['approval'] = 'approved'
+            if partial:
+                row['observationReviewed'] = True
+            rows.append(row)
+
+        plan_hash = 'c' * 64
+        create = dict(workspaceName=workspace, folderPath=folder, dryRun=True, expectedProjectFile=project)
+        planned = dict(plannedChanges=dict(workspaceName=workspace, folderPath=folder), planHash=plan_hash,
+                       targetIdentity=dict(identity=identity), targetBound=True)
+        add('CreateVersionControlWorkspace', create, dict(planned, summary='would be created', dryRun=True, mayHaveChanged=False,
+            evidence=dict(success=True, dryRun=True, mayHaveChanged=False, rootPath=folder)))
+        add('CreateVersionControlWorkspace', dict(create, dryRun=False, expectedPlanHash=plan_hash),
+            dict(planned, summary='was created', dryRun=False, evidence=dict(success=True)), 'apply')
+        for dry in (True, False):
+            walk = [dict(node=i, kind='structural', query='not-queried', outcome='children', item=i) for i in range(1, 47)]
+            walk += [dict(node=46 + i, kind='object', query='supported', outcome='mapped', item=46 + i) for i in range(1, 5)]
+            add('ConnectProjectToWorkspace', dict(workspaceName=workspace, dryRun=dry), dict(
+                items=[run + ' | traversal only'] + [name + ' | mapped' for name in names], summary='4 object(s) mapped',
+                evidence=dict(success=True, workspaceName=workspace, rootPath=folder, dryRun=dry, visited=50, mapped=4, alreadyMapped=0,
+                              unsupported=0, failed=0, truncated=False, nativeMessage=None, exportsIssued=0 if dry else 4, reused=0,
+                              queryRefusals=0, mappedAfterFailure=0, unconfirmed=0, mayHaveChanged=not dry, writeOutcomeUnknown=False,
+                              formatEvidence=walk, formatEvidenceTruncated=False)), 'preview' if dry else 'apply')
+        for dry in (True, False):
+            add('SynchronizeVersionControlWorkspace', dict(workspaceName=workspace, direction='ProjectToWorkspace', changedOnly=False,
+                                                           dryRun=dry), dict(
+                items=[], summary='nothing selected to synchronize',
+                evidence=dict(success=True, dryRun=dry, synchronized=0, failed=0, skippedEqual=4, unverifiedEqual=0, skippedUnknown=0,
+                              dataComplete=True, verifiedEqual=0, notVerified=0, wouldVerify=0, workspaceName=workspace, rootPath=folder,
+                              exportsIssued=0, mayHaveChanged=False, unconfirmed=0, writeOutcomeUnknown=False, nativeMessage=None)),
+                'preview' if dry else 'apply')
+        objects = [dict(name=name, compareState='Equal', error=None, filePath=folder + '\\' + name, fileFormat='SimaticML') for name in names]
+        add('GetVersionControlStatus', dict(workspaceName=workspace, changedOnly=False), dict(
+            items=[o['name'] + ' | Equal | file=' + o['filePath'] + ' | format=SimaticML' for o in objects], summary='in sync',
+            evidence=dict(success=True, workspaceName=workspace, rootPath=folder, total=4, differing=0, unknown=0, dataComplete=True,
+                          unverifiedEqual=0, objects=objects, unmappedFiles=[])), partial=True)
+        add('ListVersionControlWorkspaces', {}, dict(items=[], summary='2 workspace(s)', evidence=dict(success=True, workspaces=[
+            dict(name='RT_Workspace', rootPath=exports + '\\vci', mappedObjectCount=0, language='zh-CN'),
+            dict(name=workspace, rootPath=folder, mappedObjectCount=4, language='zh-CN')])), partial=True)
+        snapshot = dict(binding=dict(identity=identity), connected=True, workerGeneration=1, unsettled=[], settled=[], workerFault=None,
+                        disconnected=False, switches=dict(approval=dict(enabled=True, readOnly=False)))
+        add('GetSessionState', {}, dict(releaseKey=release, isAttached=True, processId=14064, projectFile=project, ownsProject=True,
+                                        sessionState=snapshot, outputRoot=exports), partial=True)
+        start = dict(root=PureWindowsPath(root), project=project, process=(14064, stamp(identity['processStartUtc'])), binding=(2, 1))
+        return run, rows, start
+
+    def run_v02(release, change=None):
+        """Drive the RT-V02 rows through verify(): run.json, calls.jsonl and the signed review note."""
+        import tempfile
+        run, rows, start = v02_rows(release)
+        if change:
+            change(rows)
+        expected = dict(package='4.5.0', commit='a' * 40, zipSha256='b' * 64)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / ('V' + release)
+            folder.mkdir()
+            first, lines = rows[0]['envelope']['meta']['requestId'], []
+            for row in rows:
+                body = json.dumps(row.pop('envelope'), ensure_ascii=False)
+                lines.append(json.dumps(dict(row, reply=dict(content=[dict(type='text', text=body)])), ensure_ascii=False))
+            (folder / 'calls.jsonl').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            note = folder / 'RT-V02.md'
+            note.write_text('RT-V02 ' + expected['zipSha256'] + ' ' + first + '\n', encoding='utf-8')
+            review = dict(status='verified', sha256=digest(note))
+            (folder / 'run.json').write_text(json.dumps(dict(expected, release=release, tiaVersion=release + '.0', date='2026-12-14',
+                                                             runId=run, isolated=True, reviews={'RT-V02': review})), encoding='utf-8')
+            verify(Path(temp), release, release + '.0', expected, set(), only=('V02',), start=start)
 
     def sample():
         return dict(schemaVersion=4, ok=True, error=None, data={'ready': True},
