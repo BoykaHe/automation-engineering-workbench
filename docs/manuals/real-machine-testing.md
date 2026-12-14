@@ -37,6 +37,69 @@ JSONL 每行的 `tool` 为直接工具名；包装调用使用 `CallTool` 加 `a
 
 表格第一列为工具名（可有多个），第二列以 `PASS`、`BUG`、`EXPECTED-REFUSAL`、`EXPECTED REFUSAL`、`INCONCLUSIVE`、`NOT RUN`、`DEFERRED` 或 `SKIP` 开头；`LEAD` 等其他值不计。目录、示例、缺陷汇总、会话重置、副作用、通用问题、未测和计数章节不计入工具结果。执行结果优先于未执行，后面的记录优先；曾有缺陷的工具仍记缺陷。工具覆盖采用最新运行，错误质量独立采用该版本最新的 `results.jsonl`；只有所有有效运行都没有 JSONL 时，错误质量才为 `not measured`。可选的 `verified-examples-v<版本>.json` 按 `tools` 对象的成员数报告，文件缺失不新增缺失指标。运行 [质量评分](validation.md#质量评分) 不连接 VM 或 TIA。
 
+## 候选包的 20 项人工验收
+
+目前 V21 和 V20 各 20 项均为 **NOT RUN**。维护者核准后，先测 V21，再用同一 ZIP 测 V20。每版使用独立环境、不同运行编号和独立证据目录。[核验器](../../eng/scripts/checks/Test-RealTasks.py)只读本机文件，没有 live 模式。启动 VM、审批写入、创建或操作仿真实例均须另行取得授权。原生生命周期脚本只覆盖隔离会话。旧 campaign 的 918 步有大量 `expect:any` 且版本不全，都不能替代本清单。
+
+在仓库根执行，路径变量指向本机的验收目录、正式 `candidate.json`、ZIP 和现场核实的完整 TIA 版本字符串。
+
+```powershell
+python -B eng/scripts/checks/Test-RealTasks.py --list
+python -B eng/scripts/checks/Test-RealTasks.py --history
+python -B eng/scripts/checks/Test-RealTasks.py --self-test
+python -B eng/scripts/checks/Test-RealTasks.py --verify $root --candidate $candidate --zip $zip --tia21 $tia21 --tia20 $tia20
+```
+
+每版按 `--list` 顺序操作。无前缀表示读取，`+` 表示预览再执行，`!` 表示无预览的实际操作，`-` 仅用于 RT-U02 的预期拒绝。**每项最后再读一次 `GetSessionState`**，下表省略这一列。开始前对照当版 `tools/list`、`GetToolUsage` 和[工具示例库](../../content/reference/tool-examples)确认输入，不照抄本地化名称、样例目录、旧 PID 或订货号。参数探查和附加对照另存，不插入主序列。所需的精确对象、支持选件、语言、空目录、授权或回读缺失时，记阻断原因，不补造证据；后续依赖项保持 NOT RUN。
+
+### 现场判据和记录
+
+- 只在本次专用、无人使用的隔离环境操作，保留每笔工作台审批。预览显式 `dryRun:true`，有确认参数时置 false。核对目标、计划和原始输入后才允许人工执行，显式 `dryRun:false`，按契约给 `confirm`、`confirmInstanceChange`、`confirmWrite` 或 `confirmRun`。执行参数与预览相同，仅补对应确认和身份字段。支持 `expectedProjectFile` 的执行传当前会话 `data.projectFile`，新建取预览 `data.projectFile`。支持 `expectedPlanHash` 时复制本次预览 `data.planHash`，单个 PLC 块和变量表 XML 导入取 `data.evidence.planHash`；批量导出用 `expectedInventoryHash=data.inventoryHash`。过期、输入变化、审批未通过都不能沿用。
+- 每笔保留真实 V4 回复和实际参数。核对 `meta.releaseKey/tool/requestId/timestamp`、版本、执行对象和顺序，按 `paging.nextOffset` 读完分页，不能从中间开始。其它读取用小工程保证单页。成功要求 `ok=true`、`meta.outcome=succeeded`。读取及成功预览为 `read-only`，实际操作为 `completed`，有 `data.executed` 时核对预览为 false、执行为 true。审批通过、`not-started`、无错误文本、只有预览、部分执行、未读分页都不能证明成功。所有编译核对 `state=Success`、`errorCount=0`，检查嵌套错误、截断、目标和 TIA 存活。
+- 只对源码明确限定范围的观察接受 `meta.completeness=partial`。对以下观察的每个 partial 回复，在核对证据后为该行另记 `observationReviewed=true`，包括分页中的自检。人工逐项签核自检的结构和全量名册、进程列表的 PID 与工程路径、就绪查询的进程身份、会话的绑定与未结项、HMI 表名与变量名、IO 报表四份文件与地址、VCI 工作区名称与逐对象状态。IO 生成文件的 `execution` 为 `completed`。观察信息不能证明现场权限、软件行为或所有属性完整。缺少这些字段、真正的 `outcome=partial` 或明细失败均阻断，不按通过计。
+- 遇 `OUTCOME_UNKNOWN` 立即停止并保留请求号、审计和现场，核对 `GetSessionState` 的 `data.sessionState.unsettled`、`GetCallResult` 的迟到结果及目标实际状态。未结、绑定改变或 TIA 退出均不得继续。禁止重放、整批补跑、自动确认或清除记录。按设计拒绝单列，只有 RT-U02 规定的负例可作为该步骤证据。
+- 核验根放在未跟踪的 `bin-build` 下。每版一个 `V21/` 或 `V20/`，下含 `run.json`、`calls.jsonl` 和 20 份 `RT-编号.md`。ZIP 与同名 `.sha256` 放在一起，核验器读取候选的 `version/commit/zip/zipSize/zipSha256`，重算 ZIP 字节摘要。每版 `run.json` 记录 `release`（字符串）、`package`（候选版本）、40 位 `commit`、`zipSha256`、`date`、`tiaVersion`（与独立核实的 21.0 或 20.0 完整点分版本一致，21.1 不代用）、`runId`（仅字母数字、下划线和连字符）、`isolated`（现场确认后才填 true）、`reviews`。另记 Update、系统、语言和仿真版本。
+- `calls.jsonl` 每次请求一行。字段为 `task`（如 `RT-S01`）、`arguments`（对象）及 `reply`（原 JSON-RPC 回复、CallToolResult 或完整 V4 信封）。每个 WRITE、ONLINE-WRITE、暂存及清理执行另记 `approval`，仅在工作台审批记录核对一致后写 `approved`。不把预览回复编辑成执行回复。原始文件只保留在本机，不收录凭据、不入 Git、不随包交付。分享前移除路径、账户、地址、客户数据和无关进程。
+- 人工核对单如 `V21/RT-S01.md` 须含对应编号（如 `RT-S01`）、候选 ZIP 摘要、首个请求号、每步预期和实测值、所有审批与文件/界面见证、失败原因及复核者。每项在 `reviews` 按 `RT-S01` 这样的键记录对象，全部核实后才标 `status=verified` 和对应核对单原始字节的 `sha256`。仿真两项另记维护者批准 `maintainerApproved=true` 和经核实的 `targetKind=plcsim`。核验器检查身份、顺序、关键字段和核对单绑定，不证明人工陈述真实性。缺证或错误退出非零；全部离线核验通过仍须复核原始结果，不自动登记台账。
+
+### 固定顺序
+
+表中工具均按列出顺序调用，写入按上面的预览和审批规则进行。导入源、目录与文件名在调用前核对。除工具管理的暂存和 IO 报告目录外，所有新文件都放在 `GetSessionState.data.outputRoot` 下以 `runId` 命名的空目录及其子目录。
+
+| 编号 | 前提、调用顺序和输入 | 必须保留的验证 |
+|---|---|---|
+| RT-S01 | 全新 MCP 会话。依次 `GetEnvironmentDiagnostics`（`fix=false`）、`RunCapabilitySelfTest`（连接、工程树、进程探查选项均 false）、`ListPortalProcessProjects`。 | `ready`、`checks.passed` 为真，分页名册与当版契约一致，无已有进程或绑定，核实组和 AllowList。就绪查询放在 S03 有明确 PID 时。 |
+| RT-S02 | 再确认专用隔离环境。首次连接用 `ConnectIsolatedPortal`，`GetSessionState` 确认无工程，`CreateProject` 给已存在的 `directoryPath` 和新 `projectName`，再 `GetSessionState`、`SaveProject`。禁止借 `BuildProjectScaffold` 建隔离，WorkerProjectScaffold 可能附加现有进程。 | `sessionState.binding.identity` 的 PID、进程启动时间、TIA 主版本、工程路径和 generation 与本次一致，所有权为本会话；另核 `workerGeneration`。创建的 .ap21 或 .ap20 在专用目录，保存实际执行。 |
+| RT-H01 | 每台设备前独立 `SearchHardwareCatalog`。先 `CreateHardwareDevice` 建带已知板载 IO 的标准 PLC，`preferredMlfb` 和 `preferredVersion` 来自同一条目。分别为 Classic 和 Unified 用 `CreateHardwareCatalogDevice`，`keyword` 取各自完整 `typeIdentifier`。最后 `GetProjectTree`。 | 每台执行均只创建一次，`created-verified`，设备名各不相同，树上取准确软件路径。无适配设备或未确认目录键即阻断。另查同名预览拒绝和会话存活，不重复执行。 |
+| RT-H02 | 从树中选真实设备项，`EnsureSubnet` 给 `anchorDeviceItemPath`、PROFINET 和新名，`AttachDeviceNodeToSubnet` 给同名、实际 `deviceItemPath` 和从 0 开始的 interfaceIndex，`GetDeviceItemNetworkInfo` 读取同一项。 | 核对 candidateNodes 中同一索引、selectedNodeBefore 和 readback 中的 connectedSubnet。属性为启发式筛选，另从 TIA 核对该接口连接的子网。V20 旧失败专门对照路径、接口和返回值，空属性或界面不符阻断。 |
+| RT-P01 | `ListPlcTagTables` 后在根组 `CreatePlcTagTable`，用 H01 的 PLC 名和本次表名 `CreatePlcTag`（空闲 Bool %M100.0）和 `CreatePlcUserConstant`（Int，值字符串 5），再 `ListPlcTags`、`ListPlcUserConstants`、`SaveProject`。 | 逐项对照 name、dataType、value，检查保存和审批。 |
+| RT-H03 | `GetDeviceAddressing` 指定同一 CPU 的 `devicePath`、`itemPath` 数组。用已确认的实际地址两次 `CreatePlcTag`，在 P01 表中分别建 %I、%Q Bool，`ListPlcTags` 后同一控制器 `AnalyzePlcIoList`。 | 无 IO、`registeredAddresses[].ownerNotRead` 有缺项、`notRead` 非空、截断或未对齐均记录原因并阻断。核对新目录的 io-list.xlsx、address-conflicts.csv、tags-without-hardware.csv、hardware-without-tags.csv 和对应信号。 |
+| RT-P02 | `StageImportFiles` 传示例库 [FC_Add.scl](../../content/reference/tool-examples/languages/FC_Add.scl) 的文件名、完整原文及 kind=scl，`ImportPlcExternalSource` 指向暂存执行的 files[0].path 和根组，`GenerateBlocksFromExternalSource` 用返回的 sourceName。按 batchId `CleanupStagedImportFiles`，`GetPlcBlockInfo`、`CompilePlcDiagnostics`。 | 文件归本次所有，暂存与导入 SHA-256 相同，生成 FC_Add，清理确实完成，回读同一块并编译。出现未知结果先对账，不能抢先清理。 |
+| RT-P03 | 已有 Main。空目录 `ExportPlcBlock`，`ImportPlcBlock` 用 outputFile、根组和 overwrite=true，计划哈希取 evidence。再 `GetPlcBlockInfo`、`CompilePlcSoftware`。 | 核原文件、`affectedNames` 中的 Main、回读和编译。另验 overwrite=false 的冲突预览在原生写入前拒绝。 |
+| RT-P04 | `GetProjectTree`、`CompilePlcSoftware`、`ListPlcTagTables`，`ExportPlcTagTable` 选实际 P01 表，`ExportPlcBlocks` 选根组和新空目录。 | 批量库存完整，逐项子信封成功，outputFile 逐一存在且唯一，已有文件不得覆盖。 |
+| RT-P05 | `ExportPlcTagTable` 到新 XML。两轮 `ConvertEngineeringTable` 分别用 plcTagTable、xlsx 和 toTable、fromTable。中间人工仅改一条注释，回转使用原 templatePath。新 XML 交 `ImportPlcTagTable` 覆盖原表，再 `ListPlcTags`、`ExportPlcTagTable` 到另一文件、`CompilePlcSoftware`。 | changes 中 updated=1、added=0，unchanged 与原表相符。比较前后 XML 的注释和未改声明，列表只能证明声明读回。 |
+| RT-C01 | 确认证实支持的 Classic 面板和实际分辨率。按相同宽高及新名称 `BuildClassicHmiScreen`，人工将返回的 data.xml 原文按 XML 声明编码保存到新文件，`ImportHmiScreen` 指向该文件、Classic 软件和根目录，`ListHmiScreens`、`CompileHmiDiagnostics`。 | 核对 XML 与落盘文件、屏幕名、分辨率及编译。尺寸不符或不明立即停，V21 有退出风险。 |
+| RT-U01 | 在只启用 en-US 的 Unified 项目中 `ListHmiTagTables`。按 PLC 软件名、P01 变量和实际表路径依次 `EnsureUnifiedHmiConnection`、`EnsureUnifiedHmiTag`、`ListHmiTags`。用根下新屏 `EnsureUnifiedHmiScreen`，`EnsureUnifiedHmiScreenItem` 只建 Button，不带 text。按 Screens、ScreenItems 两段 objectPath 以 `SetUnifiedMultilingualProperty` 写 Text、culture=en-US、rawText，再 `GetUnifiedHmiTexts`。用 `EnsureUnifiedHmiButtonAction` 配 Down、set-bit、该 HMI 标签，保持 syntaxCheck=false。最后 `GetUnifiedHmiButtonEvent`、`CompileHmiDiagnostics`。 | `data.evidence.bindingStatus=SymbolicVerified`，核对标签、按钮文字、事件脚本及编译，记录 TIA 存活。 |
+| RT-U02 | 同屏 `ApplyUnifiedHmiScreenDesign`，顶层 strict=true，design.items 中新建一个 Text，逐项给 culture=en-US 和文本。用 `GetUnifiedHmiTexts` 回读。再次预览并人工验证同项改为停用的 zh-CN 和不同文本。拒绝后同样回读，再 `CompileHmiDiagnostics`。 | 仅 en-US，停用语言应在任何写入前被拒绝（NOT_FOUND，须核对是语言原因），屏幕及回读均未改变。此项不覆盖 #28 的默认语言和非严格部分成功路径。RT-U03 导航属 4.6 HMI-NAV-1，未覆盖，不导入原始事件 XML。 |
+| RT-A01 | `GetProjectInfo`、`GetProjectTree`，`RunReadOnlyToolBatch` 依次放 `ListPlcBlocks`、`ListPlcTagTables`、`ListHmiScreens`，前两者指向同一 PLC，后者取 Classic 路径。 | 工程和树一致，三个子信封按序、结果非空且无待取页面。 |
+| RT-V01 | 预置只含本次练习内容、有初始 HEAD 且无远程的本地 Git 仓库。先 `CompilePlcSoftware`、`ExportPlcBlocks` 到仓库内新目录，stripVolatile=true。用 `ManagePlcGitRepository` 依次做 status、diff、commit、status，读操作也显式 dryRun=false，各次 files 都列本次全部导出的相对路径，提交须有 message。 | 逐文件核对 volatileNormalized，diff 不显示未跟踪文件，须另核首次 status 和文件内容。核实新提交仅含所选文件、分支未变、末次干净，不推送。 |
+| RT-V02 | `CreateVersionControlWorkspace` 指定新目录和新 workspaceName。显式同名 `ConnectProjectToWorkspace`、`SynchronizeVersionControlWorkspace`（direction=ProjectToWorkspace）、`GetVersionControlStatus`，最后 `ListVersionControlWorkspaces`。同步及状态均显式 changedOnly=false。 | 非空、逐对象 compareState=Equal，核对实际目录与映射数。未映射、未验证、WorkspaceFileMissing 或不支持均阻断。 |
+| RT-M01 | 仅维护者另行批准的隔离 PLCSIM Advanced。预先核实标准 CPU、仿真支持、保护状态、专用虚拟网卡和合成测试 DB，禁止物理链路。`ListPlcSimAdvancedInstances`（includeState=true）确认无实例，两轮 `ManagePlcSimAdvancedInstance` 以 TCPIP 注册并上电，再列唯一实例。依次 `ListTransferRoutes`、`CompilePlcSoftware`、`SaveProject`、`CheckDownloadReadiness`。仅在同一实例的 controllerIP、显式 PLCSIM Virtual Ethernet Adapter、无子网重叠且目标判定为 plcsim 时审阅 `DownloadPlc`。仅经批准的仿真才能继续 `ConnectOnlinePlc`、`GetOnlineState`、`CompareSoftwareToOnline`、`DisconnectOnlinePlc`、`GetOnlineState`。 | 未知、physical、证据不全、要求物理确认一律停止，不传 true 绕过 confirmPhysicalTarget。保持 trustDeviceCertificate=false。核对下载 Success 或经复核的 Warning、零错误、同 IP 和接口，在线比较无差异无截断，断开后 Offline。 |
+| RT-M02 | 仅维护者另批，`ListPlcSimAdvancedInstances` 确认同一实例、IP 且 Run。`GetPlcSimAdvancedTags` 先列名称，再按精确名读初始为 false 的合成输入。核准后 `WritePlcSimAdvancedTags`，再读回。`RunPlcSimAdvancedTestScenario` 只用此实例的 default 场景，依次核对同输入布尔写入、等待 300 ms、关联输出布尔断言和已知整数 255 的 `16#FF` 断言。 | 鉴别类型并逐项查错误，读回 true，4 步执行、2 个断言通过、0 失败。无确定仿真夹具不做。仿真收尾由维护者另外核对，本脚本不更改运行状态。 |
+| RT-S04 | `GetSessionState` 复核 S02 所有权、PID、启动时间和 generation，`SaveProject`、`CloseProject`（discardChanges=false）、`GetSessionState`、`DisconnectPortal`、`ListPortalProcessProjects`。 | 保存实际执行，关闭预览 isModified=false；关闭后无工程，断开后无绑定、无孤儿进程。保留工程；失败或阻断时另按会话移交规则人工安全收尾。 |
+| RT-S03 | S04 后新会话，只在 GUI 手动打开专用目录下的同版工程副本。`ListPortalProcessProjects` 唯一目标行、`GetPortalConnectionReadiness`、`ConnectPortal` 用同一 PID，`AttachOpenProject` 用该行的 projectPath 和文件名去扩展名，`GetProjectTree`。 | 核对 OS 启动时间、PID、绑定 generation、软件路径和副本身份。只借用，禁止接管、写入或代关。手动核对界面退出和现场交还。 |
+
+### 历史失败复核
+
+`--history` 从 [登记记录](../../manifest/real-machine-status.json)、[版本注册表](../../manifest/version-tools.json)和[工具分类](../../manifest/tools-list.json)重建清单。与 [RealMachineStatusGenerator](../../eng/release/Generators/RealMachineStatusGenerator.cs) 相同，按候选在全库首次出现的日期降序、提交号升序，取该版本当前仍注册工具最近一次已执行的候选。登记记录已取同候选最差结果，未测、跳过和阻断不覆盖执行。输出的 earlierPass 表示更早曾成功，不是后续复测通过。
+
+本次核对有历史失败的 808 个工具与版本组合中，最新执行为通过的 268 项、按设计拒绝的 278 项，均不能证明原复现输入已修复。余下 144 个工具共 262 项，50 项在该次失败以前通过过，255 项的执行候选早于该版本最新记录。全部待同版复核，不能写成当前候选失败数。按类别为 HMI 87、工程 53、硬件 36、PLC 32、会话 30、运行时 15、PLC 在线 9。
+
+1. 先对账 4 项 OUTCOME_UNKNOWN。V20 GenerateSivarc、V21 ManageUnifiedOpcUaAlarmType、V21 DownloadPlc、V21 GetCallResult 均调取原请求与审计，确认是否有迟到结果和目标变化。缺证就保留未知；禁止自动重放。
+2. 优先 3 项 HIGH（前两项未知写入及 V16 ConnectIsolatedPortal 隔离前提），再查 10 项 MEDIUM（V21 DownloadPlc、V19/V21 ExportDeviceAml、V17 ImportDeviceAml、V17 ImportHmiScreen、V17 至 V21 ManagePlcCertificate）。分别核下载目标、AML 文件与原生诊断、工程绑定、证书前提和授权。每项仅在对应版本与隔离夹具复核，不跨版本代证。
+3. 249 项 LOW 逐类执行清单给出的复核动作。110 项未记错误码须补诊断。参数、对象路径和目标唯一性先对照当版契约；原生失败取调用前后诊断；能力拒绝先核选件、许可和有效入口，不据此撤注册。在线操作另立授权，文件、会话、UI 和工程写入仅在批准的练习环境。无授权或复现条件不全就记阻断。
+4. 同版复测须把旧提交、错误和复现条件关联到新候选身份、同等输入、请求号、回读和结论，再由维护者区分已修复、按设计拒绝、仍失败或证据不足。本清单不从旧批量原始日志重新定性，也不替代[真机工具状态表](../reference/real-machine-status.md)。
+
 ## 生产 MCP 会话测试
 
 `eng/scripts/checks/Test-NativeMcpSession.py` 经 FoundationHost 的生产 STDIO 入口（`--transport stdio --release-key <主版本>`）和每会话 worker 测试会话与项目生命周期，只支持 V20/V21。
