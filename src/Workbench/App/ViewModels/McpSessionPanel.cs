@@ -25,7 +25,11 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
     private bool disposed;
     private OperatorSession? selected;
     public ObservableCollection<OperatorSession> Sessions { get; } = [];
-    public OperatorSession? Selected { get => selected; set { if (Set(ref selected, value)) Attach.RaiseCanExecuteChanged(); } }
+    public OperatorSession? Selected
+    {
+        get => selected;
+        set { if (!Set(ref selected, value)) return; ClearFailure(); Attach.RaiseCanExecuteChanged(); }
+    }
     public bool Attached => client.SessionKey != null;
     public string? SessionKey => client.SessionKey;
     public string ClientStatus => state?["participants"]?["mcpClient"] is JsonValue name
@@ -55,6 +59,18 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
     public string Ended => state?["endedBy"] == null ? "" : $"endedBy: {state["endedBy"]} · {state["endReason"]}. "
         + ((string?)state?["worker"]?["state"] == "disconnected" ? Loc.Current["Session.ReconnectHint"] : "");
     public bool ApprovalEnabled => (bool?)state?["approvalEnabled"] != false;
+    private (string Release, string Text) failure = ("", "");
+    /// <summary>
+    /// Why the last attach or create for the selected release failed, redacted for display. A later join, discovery, choice
+    /// of session or detach clears it.
+    /// </summary>
+    public string Failure => failure.Release == release() ? failure.Text : "";
+    private void ClearFailure()
+    {
+        if (failure.Text.Length == 0) return;
+        failure = ("", "");
+        Raise(nameof(Failure));
+    }
     public AsyncCommand Refresh { get; }
     public AsyncCommand Attach { get; }
     public AsyncCommand Create { get; }
@@ -72,23 +88,36 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
         Refresh = new(() => Guard(async () =>
         {
             string target = release();
+            ClearFailure();
             Selected = null;
             Sessions.Clear();
             var discovered = await client.DiscoverAsync(target, lifetime.Token);
             if (release() != target) return;
             foreach (var session in discovered) Sessions.Add(session);
         }), () => !activity.Busy);
-        Attach = new(() => Guard(async () => { await client.AttachAsync(Selected!, lifetime.Token); await apply(client.State); Raise(null); }),
+        Attach = new(() => Join(async () => { await client.AttachAsync(Selected!, lifetime.Token); await apply(client.State); }),
             () => !activity.Busy && Selected != null && Selected.Host.ReleaseKey == release());
-        Create =
-            new(() => Guard(async () => { await client.CreateAsync(release(), lifetime.Token); await apply(client.State); Raise(null); }), () => !activity
-                .Busy);
-        Detach = new(() => Guard(async () => { await client.DetachAsync(); await apply(null); Raise(null); }), () => Attached);
+        Create = new(() => Join(async () => { await client.CreateAsync(release(), lifetime.Token); await apply(client.State); }), () => !activity.Busy);
+        Detach = new(() => Guard(async () => { await client.DetachAsync(); ClearFailure(); await apply(null); Raise(null); }), () => Attached);
         client.StateChanged += Changed; client.Detached += Detached;
         activity.PropertyChanged += ActivityChanged;
         Loc.Current.LanguageChanged += LanguageChanged;
     }
     private Task Guard(Func<Task> action) => activity.Guarded("Session.Working", action);
+    // Keeps the reason a join failed for the session popover; the activity status that also shows it moves on with later work.
+    private Task Join(Func<Task> join) => Guard(async () =>
+    {
+        string target = release();
+        ClearFailure();
+        try { await join(); Raise(null); }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception error)
+        {
+            failure = (target, new TiaOpenness.Core.Environment.DiagnosticRedactor().Redact(error.Message).Text);
+            Raise(nameof(Failure));
+            throw;
+        }
+    });
     private void Changed(object? sender, JsonObject snapshot)
     {
         Interlocked.Exchange(ref pending, snapshot);

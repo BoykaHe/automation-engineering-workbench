@@ -165,7 +165,7 @@ public partial class MainWindow
     {
         if (_sessionPopover?.VersionMenuButton.ContextMenu.IsOpen == true) return;
         if (e.NewFocus is DependencyObject next && next != SessionStatusButton && next != _sessionPopover
-            && _sessionPopover?.IsAncestorOf(next) == false) CloseSessionPopover(false);
+            && _sessionPopover is { } popover && !FocusTree.Contains(popover, next)) CloseSessionPopover(false);
     }
 
     private void OnSessionKey(object sender, KeyEventArgs e)

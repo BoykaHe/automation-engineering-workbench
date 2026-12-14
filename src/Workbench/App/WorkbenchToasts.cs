@@ -118,7 +118,7 @@ public partial class MainWindow
 
     private void RememberToastFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (e.OldFocus is DependencyObject previous && !ToastStack.IsAncestorOf(previous)) _beforeToastFocus = e.OldFocus;
+        if (e.OldFocus is DependencyObject previous && !FocusTree.Contains(ToastStack, previous)) _beforeToastFocus = e.OldFocus;
     }
 
     private void CloseToast(ToastCard card)

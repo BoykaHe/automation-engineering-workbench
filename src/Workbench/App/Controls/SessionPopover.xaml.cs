@@ -87,9 +87,19 @@ public partial class SessionPopover : UserControl
         Release.Text = release.DisplayName + " · " + release.OwnerApartment;
         bool lost = !session.IsConnected && session.OpenProjectFile.Length > 0;
         bool busy = _model.Activity.Busy || panel?.WorkerBusy == true;
-        SessionState.Text = session.IsConnected ? (busy ? "BUSY" : "IDLE") : lost ? "CRASHED" : Loc.Current["Shell.Disconnected"];
-        ConnectedTag.ToolTip = session.IsConnected ? Loc.Current["Overlay.Connected"] : SessionState.Text;
-        ConnectedTag.SetResourceReference(StyleProperty, session.IsConnected ? (busy ? "Primer.Tag.Warn" : "Primer.Tag.Ok") : "Primer.Tag.Err");
+        // A joined session binds a TIA process only when a project opens or attaches; until then it is attached, not disconnected.
+        // A session whose worker disconnected or restarted stays attached but ended; it shows Disconnected with the end reason.
+        bool unbound = !session.IsConnected && !lost && panel?.Attached == true && panel.Ended.Length == 0;
+        SessionState.Text = session.IsConnected ? (busy ? "BUSY" : "IDLE") : lost ? "CRASHED"
+            : unbound ? Loc.Current["Overlay.Attached"] : Loc.Current["Shell.Disconnected"];
+        SessionReason.Text = session.IsConnected || panel == null ? ""
+            : unbound ? Loc.Current["Overlay.NoTiaBound"]
+            : panel.Failure.Length > 0 ? Loc.Current.T("Overlay.AttachFailed", panel.Failure) : panel.Ended;
+        SessionReason.Visibility = SessionReason.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ConnectedTag.ToolTip = session.IsConnected ? Loc.Current["Overlay.Connected"]
+            : SessionReason.Text.Length > 0 ? SessionReason.Text : SessionState.Text;
+        ConnectedTag.SetResourceReference(StyleProperty, session.IsConnected ? (busy ? "Primer.Tag.Warn" : "Primer.Tag.Ok")
+            : unbound ? "Primer.Tag.Warn" : "Primer.Tag.Err");
         Discovery.Visibility = Attach.Visibility = Create.Visibility = Detach.Visibility = _model.HasMcpPanel ? Visibility.Visible : Visibility.Collapsed;
         SessionCount.Text = Loc.Current.T("Overlay.Sessions", panel?.Sessions.Count ?? 0);
     }

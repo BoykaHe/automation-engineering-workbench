@@ -339,7 +339,9 @@ namespace TiaMcp.Tests.Shared
                 "Overlay_cards_show_the_bound_project_and_safe_choices",
                 "Palette_finds_a_block_by_metadata_or_path_and_keeps_the_short_page_names_searchable",
                 "Session_escape_returns_focus_and_AI_navigation_closes_the_non_modal_flyout",
-                "Resizing_over_a_docked_call_keeps_settings_modal_until_dismissed"
+                "Resizing_over_a_docked_call_keeps_settings_modal_until_dismissed",
+                "Keyboard_focus_on_the_details_link_keeps_the_popover_open_and_Enter_expands_the_details",
+                "Focus_moving_from_the_details_link_to_a_toast_closes_the_popover_without_an_error"
             },
             ["TiaOpenness.Gui.Tests.ApprovalServiceTests"] = new[] {
                 "Workbench_v2_write_stays_pending_until_the_same_approval_card_is_decided",

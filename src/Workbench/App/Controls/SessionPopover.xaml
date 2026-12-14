@@ -14,6 +14,7 @@
           </Border>
           <TextBlock x:Name="SessionHeading" Style="{StaticResource Primer.ContainerTitle}" FontSize="{StaticResource Ui.FontSize.13}"/>
         </DockPanel>
+        <TextBlock x:Name="SessionReason" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
         <DockPanel Margin="0,12,0,0">
           <Grid DockPanel.Dock="Right" Width="140">
             <Button x:Name="SwitchVersion" Width="140" Height="28" ContentTemplate="{x:Null}" Style="{StaticResource Primer.Button.Secondary.Small}"
