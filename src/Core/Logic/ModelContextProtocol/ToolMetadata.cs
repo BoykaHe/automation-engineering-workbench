@@ -48,6 +48,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         public static Classification? Find(string name) => Classifications.TryGetValue(name, out var row) ? row : null;
         public static ParameterHint? Parameter(string name, string parameter) => Parameters.TryGetValue(name + "." + parameter, out var row) ? row : null;
-        public static string SearchAliases(string name) => name == "WritePlcSclSourceFile" ? "mojibake/乱码" : "";
+        public static string SearchAliases(string name) => name switch
+        {
+            "WritePlcSclSourceFile" => "mojibake/乱码",
+            "GetOpennessGuidance" => "help manual",
+            "ListStandardPackages" => "component library",
+            _ => ""
+        };
     }
 }

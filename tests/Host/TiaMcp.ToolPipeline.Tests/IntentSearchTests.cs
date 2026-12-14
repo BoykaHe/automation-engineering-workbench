@@ -87,6 +87,62 @@ public sealed partial class PipelineTests
         Assert.Contains(expected, TopTools(query));
     }
 
+    [Theory]
+    [InlineData("20")]
+    [InlineData("21")]
+    public void Chinese_help_and_component_library_queries_reach_both_offline_tools_and_existing_matches(string release)
+    {
+        using var fixture = new Fixture(release, all: true);
+        UseProductCatalog(fixture, release);
+        foreach (string query in new[] { "帮助", "手册" })
+        {
+            var matches = TopTools(query);
+            Assert.Contains("SearchOfflineHelp", matches);
+            Assert.Contains("GetOpennessGuidance", matches);
+        }
+        Assert.Contains("ListStandardPackages", TopTools("组件库检索"));
+        Assert.Contains("SearchOfflineHelp", TopTools("搜索离线帮助"));
+        Assert.Contains("SearchOfflineHelp", TopTools("查找离线的手册"));
+        Assert.Contains("SearchOfflineHelp", TopTools("Search离线的帮助"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("组件库"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("提炼"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("外挂库"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("提炼组件库"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("提炼我的外挂库"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("extract组件库"));
+    }
+
+    [Fact]
+    public void Chinese_segmentation_preserves_longest_matches_unknown_runs_and_flat_term_order()
+    {
+        const string query = "PLC批量导入，变量表的𠀀HMI；提炼组件库、外挂库，帮助 手册 plc";
+        var groups = ToolSearchTerms.ExpandGroups(query);
+        Assert.Equal(new[] { "plc", "batch import", "tag table", "的𠀀", "hmi", "extract", "component library package", "help manual" },
+            groups.Select(group => string.Join(" ", group.Terms)));
+        Assert.Equal(new[] { false, true, true, true, false, true, true, true }, groups.Select(group => group.Chinese));
+        var terms = ToolSearchTerms.Expand(query, out bool containsCjk);
+        Assert.True(containsCjk);
+        Assert.Equal(new[] { "plc", "batch", "import", "tag", "table", "的𠀀", "hmi", "extract", "component", "library", "package", "help", "manual" },
+            terms);
+        Assert.Equal(terms, groups.SelectMany(group => group.Terms));
+        Assert.Equal(new[] { "help", "manual" }, ToolSearchTerms.Expand("help manual帮助", out bool mixed));
+        Assert.True(mixed);
+        Assert.Equal(new[] { "block", "block" }, ToolSearchTerms.Expand("BLOCK block", out bool english));
+        Assert.False(english);
+    }
+
+    [Fact]
+    public void Unrecognized_chinese_words_count_against_the_same_missing_word_limit()
+    {
+        using var fixture = new Fixture(all: true);
+        UseProductCatalog(fixture);
+        Assert.Empty(TopTools("罕词帮助"));
+        Assert.Empty(TopTools("罕词提炼蓝莓组件库"));
+        Assert.Contains("ExtractComponentLibrary", TopTools("提炼蓝莓组件库"));
+        Assert.Equal(TopTools("读取 变量 状态"), TopTools("读取变量状态"));
+        Assert.Equal(TopTools("获取 报警 信息"), TopTools("获取报警信息"));
+    }
+
     [Fact]
     public void Partial_credit_counts_typed_words_and_leaves_short_queries_strict()
     {

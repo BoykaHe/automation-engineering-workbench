@@ -33,7 +33,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         private static readonly HashSet<string> GenericSearchTerms = new HashSet<string>(StringComparer.Ordinal)
             { "get", "list", "create", "read", "show", "set", "write", "delete", "build", "generate", "search", "render", "call" };
 
-        // groups: one per word the user typed (a Chinese word expands to several terms within its group).
+        // Each Chinese vocabulary match or unknown run is a word, even without spaces. Translations stay in one group.
         private static int SearchScore(ToolDescriptor tool, string? query, ToolSearchTerms.TermGroup[] groups, out int tokenCount)
         {
             tokenCount = 0;
