@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Native.Hmi;
+using TiaMcp.Adapters.Reflection;
 using Xunit;
 
 namespace TiaMcp.Offline.Tests;
@@ -93,6 +94,72 @@ public sealed class UnifiedObjectServicesAdapterTests
             Assert.Contains(Assert.IsType<HmiArray>(row["propertySchema"]), p => p is HmiObject field && Equals(field["name"], "PlcTag"));
             Assert.Equal(false, page["dataComplete"]);
             Assert.Equal(false, page["fullObjectComplete"]);
+        }
+        finally { UnifiedRequestValues.Inputs = previous; }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("DerivedTag")]
+    public void PropertyPathReader_stops_at_the_quarantined_segment_of_the_actual_target(string? subtype)
+    {
+        var tag = SdkTag(21, subtype: subtype);
+        var result = PropertyPathReader.Read(new { Tag = tag }, "Tag.ConfirmationType");
+        Assert.Equal(0, tag.ConfirmationReads);
+        Assert.False(result.Success);
+        Assert.Equal("ReadFailed", result.Status);
+        Assert.Equal("ConfirmationType", result.Segment);
+        Assert.Equal(tag.GetType().FullName, result.ResolvedType);
+        Assert.Null(result.Value);
+        Assert.Contains("quarantined", result.Error);
+        Assert.Equal("InputTag", PropertyPathReader.Read(tag, "PlcTag").Value);
+        Assert.Equal(1, tag.SymbolReads);
+    }
+
+    [Fact]
+    public void PropertyPathReader_preserves_ordinary_and_pre_V21_confirmation_reads()
+    {
+        foreach (var tag in new[] { new TagFields(), SdkTag(20) })
+        {
+            var result = PropertyPathReader.Read(new { Tag = tag }, "Tag.ConfirmationType");
+            Assert.True(result.Success);
+            Assert.Equal(Confirmation.Signature, result.Value);
+            Assert.Equal(1, tag.ConfirmationReads);
+        }
+    }
+
+    [Fact]
+    public void Collection_lookup_skips_null_items_and_key_values_without_changing_exact_match_counts()
+    {
+        const string path = """[{"property":"Parts","name":"Ready","key":"PropertyName"}]""";
+        var previous = UnifiedRequestValues.Inputs;
+        UnifiedRequestValues.Inputs = new Dictionary<string, object?> {
+            [path] = new HmiArray(new HmiObject { ["property"] = "Parts", ["name"] = "Ready", ["key"] = "PropertyName" }) };
+        try
+        {
+            var empty = new { PropertyName = (string?)null };
+            var match = new { PropertyName = "READY" };
+            object Resolve(params object?[] items) => UnifiedObjectAddress.Resolve(new { Parts = items }, path);
+            Assert.Same(match, Resolve(null, empty, match));
+            Assert.Equal("NotFound", Assert.Throws<PlcSoftwareException>(() => Resolve(null, empty)).Code);
+            Assert.Equal("Ambiguous", Assert.Throws<PlcSoftwareException>(() => Resolve(match, empty, match)).Code);
+        }
+        finally { UnifiedRequestValues.Inputs = previous; }
+    }
+
+    [Fact]
+    public void Collection_lookup_does_not_expand_the_allowed_key_list()
+    {
+        const string path = """[{"property":"Tags","name":"Signature","key":"ConfirmationType"}]""";
+        var previous = UnifiedRequestValues.Inputs;
+        UnifiedRequestValues.Inputs = new Dictionary<string, object?> {
+            [path] = new HmiArray(new HmiObject { ["property"] = "Tags", ["name"] = "Signature", ["key"] = "ConfirmationType" }) };
+        try
+        {
+            var tag = SdkTag(21);
+            var error = Assert.Throws<ArgumentException>(() => UnifiedObjectAddress.Resolve(new { Tags = new[] { tag } }, path));
+            Assert.Contains("Name or PropertyName", error.Message);
+            Assert.Equal(0, tag.ConfirmationReads);
         }
         finally { UnifiedRequestValues.Inputs = previous; }
     }

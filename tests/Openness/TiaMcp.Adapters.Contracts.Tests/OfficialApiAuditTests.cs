@@ -26,6 +26,108 @@ namespace TiaMcp.Adapters.Contracts.Tests
             => new(new ReflectionSession((_, _, _, _) => target, () => null));
         private static HardwareScalar Text(string value) => new() { Kind = "string", Text = value };
 
+        public class AttributeCalls
+        {
+            internal readonly List<string> Calls = new();
+            internal bool RefuseWrite;
+            private object? value = "old";
+            public object GetAttribute(string name)
+            {
+                Calls.Add("get/" + name);
+                return value!;
+            }
+            public void SetAttribute(string name, object? next)
+            {
+                Calls.Add("set/" + name);
+                if (RefuseWrite) throw new InvalidOperationException("Native write refused.");
+                value = next;
+            }
+            public object[] GetAttributeInfos()
+            {
+                Calls.Add("infos");
+                return [new { Name = "Author", AccessMode = "ReadWrite" }, new { Name = "ConfirmationType", AccessMode = "ReadWrite" }];
+            }
+        }
+
+        public class EngineeringTag : AttributeCalls, global::Siemens.Engineering.IEngineeringObject { }
+
+        private static AttributeCalls SdkAttributes(int major, bool engineering = true, bool derived = false,
+            string typeName = "Siemens.Engineering.HmiUnified.HmiTags.HmiTag")
+        {
+            var assembly = AssemblyBuilder.DefineDynamicAssembly(
+                new AssemblyName("Siemens.Engineering.WinCCUnified") { Version = new Version(major, 0, 0, 0) }, AssemblyBuilderAccess.Run);
+            var module = assembly.DefineDynamicModule("Attributes");
+            var type = module.DefineType(typeName, TypeAttributes.Public, engineering ? typeof(EngineeringTag) : typeof(AttributeCalls)).CreateType()!;
+            if (derived) type = module.DefineType("DerivedTag", TypeAttributes.Public, type).CreateType()!;
+            return (AttributeCalls)Activator.CreateInstance(type)!;
+        }
+
+        [Theory]
+        [InlineData("getattribute", false)]
+        [InlineData("GetAttribute", true)]
+        [InlineData("SETATTRIBUTE", false)]
+        [InlineData("SetAttribute", true)]
+        public void Hmi_reflection_rejects_quarantined_attribute_before_binding_reads_or_invocation(string method, bool engineering)
+        {
+            var tag = SdkAttributes(21, engineering, derived: true);
+            bool write = method.Equals("SetAttribute", StringComparison.OrdinalIgnoreCase);
+            HardwareScalar[] args = write ? [Text("ConfirmationType"), Text("new")] : [Text("ConfirmationType")];
+            var result = Reflection(tag).InvokeObject("HmiTag", "Tag", method, args, allowWrite: write);
+            Assert.Equal(write && engineering ? new[] { "infos" } : Array.Empty<string>(), tag.Calls);
+            Assert.Equal(false, result.Meta["success"]);
+            Assert.Equal(false, result.Meta["invocationAttempted"]);
+            Assert.Equal(false, result.Meta["mayHaveChanged"]);
+            Assert.Equal("INVALID_ARGUMENT", result.Meta["v4Rejection"]);
+            Assert.Contains("quarantined", result.Message);
+        }
+
+        [Fact]
+        public void Hmi_reflection_uses_the_existing_policy_for_other_quarantined_attributes()
+        {
+            var control = SdkAttributes(21, typeName: "Siemens.Engineering.HmiUnified.UI.Controls.HmiSystemDiagnosisControl");
+            var result = Reflection(control).InvokeObject("Control", "Overview", "GetAttribute", [Text("ScriptDiagnosisOverviewText")]);
+            Assert.Empty(control.Calls);
+            Assert.Equal(false, result.Meta["invocationAttempted"]);
+            Assert.Contains("quarantined", result.Message);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Hmi_reflection_never_uses_partial_original_or_fresh_fingerprints_as_proof(bool quarantineOriginal)
+        {
+            var initial = SdkAttributes(quarantineOriginal ? 21 : 20);
+            var fresh = SdkAttributes(quarantineOriginal ? 20 : 21);
+            initial.RefuseWrite = true;
+            var session = new ReflectionSession((_, _, _, _) => initial, () => null, (_, _, _, _) => fresh);
+            var result = new OpennessReflection(session).InvokeObject("HmiTag", "Tag", "SetAttribute",
+                [Text("Author"), Text("new")], allowWrite: true);
+            Assert.Equal(quarantineOriginal ? new[] { "infos", "get/Author", "set/Author" }
+                : new[] { "infos", "get/Author", "get/ConfirmationType", "set/Author" }, initial.Calls);
+            Assert.Equal(quarantineOriginal ? Array.Empty<string>() : new[] { "infos", "get/Author" }, fresh.Calls);
+            Assert.Equal(false, result.Meta["success"]);
+            Assert.Equal(true, result.Meta["invocationAttempted"]);
+            Assert.Equal(true, result.Meta["mayHaveChanged"]);
+            Assert.Equal(true, result.Meta["writeOutcomeUnknown"]);
+            Assert.False(MutationEvidence.ProvesNoMutation(result.Meta));
+        }
+
+        [Fact]
+        public void Hmi_reflection_keeps_other_types_versions_and_allowed_attributes_readable_and_writable()
+        {
+            foreach (var (target, name) in new[] { (new AttributeCalls(), "ConfirmationType"), (SdkAttributes(20), "ConfirmationType"),
+                (SdkAttributes(21), "Author") })
+            {
+                var api = Reflection(target);
+                Assert.Equal("old", api.InvokeObject("HmiTag", "Tag", "getattribute", [Text(name)]).Value);
+                var write = api.InvokeObject("HmiTag", "Tag", "setattribute", [Text(name), Text("new")], allowWrite: true);
+                Assert.Equal(true, write.Meta["success"]);
+                Assert.Equal("new", api.InvokeObject("HmiTag", "Tag", "GetAttribute", [Text(name)]).Value);
+                Assert.Single(target.Calls, call => call == "set/" + name);
+                if (name == "Author") Assert.DoesNotContain("get/ConfirmationType", target.Calls);
+            }
+        }
+
         [Fact]
         public void Overloads_bind_by_convertibility_and_skip_open_generics()
         {

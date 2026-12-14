@@ -145,6 +145,7 @@ namespace TiaMcp.Adapters.Reflection
                             object? value = values[i];
                             if (type == typeof(object) && method.Name == "SetAttribute" && i == 1 && values[0] is string attribute)
                             {
+                                HmiReadPolicy.RequireReadable(instance.GetType(), attribute);
                                 var current = instance is Siemens.Engineering.IEngineeringObject engineering ? engineering.GetAttribute(attribute)
                                     : instance.GetType().GetMethod("GetAttribute", new[] { typeof(string) })?.Invoke(instance, new object[] { attribute });
                                 if (current != null) type = current.GetType();

@@ -207,6 +207,8 @@ namespace TiaMcp.Adapters.Reflection
             var values = new List<object?> { target.GetType().FullName, modes != null };
             foreach (string name in names)
             {
+                // A quarantined sibling makes the entire refusal proof unavailable, including on a fresh proxy.
+                HmiReadPolicy.RequireReadable(target.GetType(), name);
                 object? value = read(name);
                 values.Add(name);
                 if (value is Array array)
@@ -301,6 +303,11 @@ namespace TiaMcp.Adapters.Reflection
                         ObjectPath = resultPath
                     };
                 }
+
+                if (binding.Arguments.Length > 0 && binding.Arguments[0] is string attributeName
+                    && (binding.Method.Name.Equals("GetAttribute", StringComparison.OrdinalIgnoreCase)
+                        || binding.Method.Name.Equals("SetAttribute", StringComparison.OrdinalIgnoreCase)))
+                    HmiReadPolicy.RequireReadable(instance.GetType(), attributeName);
 
                 object? result = null;
                 void Invoke() { invocationAttempted = true; result = binding.Method.Invoke(instance, binding.Arguments); }

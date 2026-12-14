@@ -43,6 +43,7 @@ namespace TiaMcp.Adapters.Reflection
                     var prop = current.GetType().GetProperty(part, BindingFlags.Public | BindingFlags.Instance);
                     if (prop == null) { result.Status = "PropertyNotFound"; result.Segment = part; result.Value = null; return result; }
                     if (prop.GetIndexParameters().Length != 0) { result.Status = "UnsupportedPath"; result.Segment = part; result.Value = null; return result; }
+                    TiaMcp.Adapters.Contracts.HmiReadPolicy.RequireReadable(current.GetType(), prop.Name);
                     result.Value = prop.GetValue(current);
                 }
                 catch (Exception ex)
