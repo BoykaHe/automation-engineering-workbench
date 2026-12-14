@@ -863,22 +863,11 @@ public sealed class PublishPreparedTests
             if (path.Contains("/releases/assets/", StringComparison.Ordinal))
                 return Reply(Assets.Single(a => a["id"]!.GetValue<long>().ToString(System.Globalization.CultureInfo.InvariantCulture) == path.Split('/')[^1]));
             if (path.EndsWith("/assets", StringComparison.Ordinal)) { EnsureAssets(); return Reply(Assets); }
-            if (path.EndsWith("/releases", StringComparison.Ordinal) && method == "GET" && Events.LastOrDefault() is "ref" or "list")
+            if (path.EndsWith("/releases", StringComparison.Ordinal) && method == "GET")
             {
-                Record("list");
-                int page = int.Parse(request.RequestUri.Query.Split("page=")[^1], System.Globalization.CultureInfo.InvariantCulture);
-                Assert.Equal("?per_page=100&page=" + page, request.RequestUri.Query);
-                return Fault switch
-                {
-                    "list-http" => Reply(new { }, HttpStatusCode.ServiceUnavailable),
-                    "list-json" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{") },
-                    "list-shape" => Reply(new { }),
-                    "list-item" => Reply(new[] { new { tag_name = "v4.4.0" } }),
-                    "list-tag" => Reply(new[] { Final("invalid") }),
-                    _ => Reply((Published ?? []).Skip((page - 1) * 100).Take(100).ToArray())
-                };
+                if (Events.LastOrDefault() is "ref" or "list") return ReleaseListPage(request.RequestUri.Query);
+                uploading = true; return Reply(Reuse ? new[] { Release() } : []);
             }
-            if (path.EndsWith("/releases", StringComparison.Ordinal) && method == "GET") { uploading = true; return Reply(Reuse ? new[] { Release() } : []); }
             if (method is "POST" or "PATCH")
             {
                 var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!.AsObject();
@@ -894,6 +883,21 @@ public sealed class PublishPreparedTests
             }
             Record("release"); if (Fault == "404") return Reply(new { }, HttpStatusCode.NotFound);
             EnsureAssets(); return Reply(Release());
+        }
+        private HttpResponseMessage ReleaseListPage(string query)
+        {
+            Record("list");
+            int page = int.Parse(query.Split("page=")[^1], System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal("?per_page=100&page=" + page, query);
+            return Fault switch
+            {
+                "list-http" => Reply(new { }, HttpStatusCode.ServiceUnavailable),
+                "list-json" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{") },
+                "list-shape" => Reply(new { }),
+                "list-item" => Reply(new[] { new { tag_name = "v4.4.0" } }),
+                "list-tag" => Reply(new[] { Final("invalid") }),
+                _ => Reply((Published ?? []).Skip((page - 1) * 100).Take(100).ToArray())
+            };
         }
         private static HttpResponseMessage Reply(object value, HttpStatusCode status = HttpStatusCode.OK) => new(status) {
             Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json") };
