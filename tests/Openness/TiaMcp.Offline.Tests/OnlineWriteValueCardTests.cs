@@ -55,7 +55,8 @@ namespace TiaMcp.Offline.Tests
         public void Long_output_path_is_shown_in_full_and_not_refused()
         {
             // The caller's path is longer than the card summarises; the card shows its full path, which is short.
-            string path = string.Concat(Enumerable.Repeat("x\\..\\", 1000)) + "snapshot.json";
+            string separator = Path.DirectorySeparatorChar.ToString();
+            string path = string.Concat(Enumerable.Repeat("x" + separator + ".." + separator, 1000)) + "snapshot.json";
             var args = new JsonObject { ["action"] = "exportSnapshot", ["exportPath"] = path };
             Assert.Null(PendingApproval.OnlineWriteDisplayRefusal("ManagePlcDataBlockSnapshot", args));
             Assert.Equal(Path.GetFullPath(path), (string?)Card("ManagePlcDataBlockSnapshot", args)["exportPath"]);
