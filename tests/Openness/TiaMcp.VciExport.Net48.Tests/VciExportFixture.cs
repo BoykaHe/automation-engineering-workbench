@@ -134,12 +134,14 @@ internal static class VciExportFixture
         return new { preview, apply, repeat, queried, lookups, workspace.Calls };
     }
 
-    private sealed class DeviceProxy(int id) : Device
+    private sealed class DeviceProxy(int id, Action? beforeComparison = null) : Device
     {
         private int Id => id;
-        internal bool Disposed;
-        public override bool Equals(object? obj) => Disposed ? throw new ObjectDisposedException("Device")
-            : obj is DeviceProxy other && other.Id == Id;
+        public override bool Equals(object? obj)
+        {
+            beforeComparison?.Invoke();
+            return obj is DeviceProxy other && other.Id == Id;
+        }
         public override int GetHashCode() => Id;
     }
 
@@ -159,18 +161,20 @@ internal static class VciExportFixture
         module.Container.Software = new Software { Name = "Extension" };
         next.DeviceItems.Add(module);
         project.Devices.Add(next);
-        var original = new DeviceProxy(1);
+        bool OriginalDisposed() => project.Vci.WorkspaceGroup.Workspaces[0] != workspace;
+        var original = new DeviceProxy(1, () => {
+            if (OriginalDisposed()) throw new ObjectDisposedException("Device");
+        });
         workspace.MappedObjects.Add(new MappedObject { Target = original, DirectoryPath = root, FileNameWithoutExtension = "Covered" });
         if (newTargetId is int id)
             fresh.MappedObjects.Add(new MappedObject { Target = new DeviceProxy(id), DirectoryPath = root, FileNameWithoutExtension = "Covered" });
         workspace.QueryFormats = target => {
             if (target != module.Container.Software) return;
-            original.Disposed = true;
             project.Vci.WorkspaceGroup.Workspaces[0] = fresh;
             throw new EngineeringNotSupportedException("Not supported");
         };
         var result = new VersionControlAdapter(() => project).ConnectProjectToWorkspace(dryRun: newTargetId == 1);
-        return new { result, original.Disposed, workspace.Calls, freshCalls = fresh.Calls };
+        return new { result, Disposed = OriginalDisposed(), workspace.Calls, freshCalls = fresh.Calls };
     }
 
     private static object WholeMappings(DirectoryInfo root)
@@ -192,9 +196,9 @@ internal static class VciExportFixture
         var queried = new List<string>();
         workspace.QueryFormats = target => queried.Add(((NamedObject)target).Name);
         var preview = adapter.ConnectProjectToWorkspace();
-        mapped.TargetError = new UnauthorizedAccessException();
+        mapped.ReadTarget = () => throw new UnauthorizedAccessException();
         var unreadable = adapter.ConnectProjectToWorkspace(dryRun: false);
-        mapped.TargetError = null;
+        mapped.ReadTarget = null;
         mapped.Target = null!;
         var missing = adapter.ConnectProjectToWorkspace(dryRun: false);
         workspace.MappedObjects.Clear();

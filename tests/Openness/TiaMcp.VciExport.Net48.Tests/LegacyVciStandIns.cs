@@ -148,8 +148,8 @@ namespace Siemens.Engineering.VersionControl
     public sealed class MappedObject
     {
         internal IEngineeringObject Target = null!;
-        internal Exception? TargetError;
-        public IEngineeringObject EngineeringObject => TargetError == null ? Target : throw TargetError;
+        internal Func<IEngineeringObject>? ReadTarget;
+        public IEngineeringObject EngineeringObject => ReadTarget is { } read ? read() : Target;
         internal IndividualObjectSynchronizationStatus Status { get; } = new();
         public string FileNameWithoutExtension { get; set; } = "";
         public DirectoryInfo DirectoryPath { get; set; } = null!;
