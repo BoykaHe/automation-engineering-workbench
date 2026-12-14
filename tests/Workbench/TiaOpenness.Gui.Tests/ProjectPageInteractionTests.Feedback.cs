@@ -429,12 +429,12 @@ public sealed partial class ProjectPageInteractionTests
         if (code == "transport") session.Transport = (tool, args) => ImportApply(tool, args) ? new IOException("pipe broken") : null;
         else session.Refuse = (tool, args) => ImportApply(tool, args) ? (code, execution) : null;
         using var client = new McpProjectClient(session);
-        var result = await client.ImportBlocksAsync("Line/PLC", ImportFiles, overwrite: true);
+        var batch = await client.ImportAsync("Line/PLC", ImportFiles, overwrite: true); var result = batch.Result;
         Assert.Equal(new object?[] { true, false }, session.Calls.Select(call => call.Args["dryRun"]));
         Assert.All(session.Calls, call => Assert.Equal(ImportFiles[0], call.Args["importPath"]));
-        Assert.Equal(new[] { outcome, ItemOutcome.NotRun, ItemOutcome.NotRun }, result.Items.Select(item => item.Outcome));
+        Assert.Equal(new[] { outcome, ItemOutcome.NotRun, ItemOutcome.NotRun }, batch.Outcomes);
         Assert.Equal((3, 0, outcome == ItemOutcome.Failed ? 1 : 0, outcome == ItemOutcome.Unknown ? 1 : 0, 2),
-            (result.Requested, result.Succeeded, result.Failed, result.Unknown, result.NotRun));
+            (result.Requested, result.Succeeded, result.Failed, batch.Unknown, batch.NotRun));
         Assert.All(result.Items, item => Assert.False(item.Succeeded));
         Assert.Equal(outcome == ItemOutcome.Unknown, result.Items[0].Error!.StartsWith(Loc.Current.T("Project.BatchUnknown", ""), StringComparison.Ordinal));
         Assert.All(result.Items.Skip(1), item =>
@@ -450,10 +450,10 @@ public sealed partial class ProjectPageInteractionTests
             Refuse = (tool, args) => tool == "ImportPlcBlock" && args["dryRun"] is true ? ("INVALID_ARGUMENT", "not-started") : null,
         };
         using var client = new McpProjectClient(session);
-        var result = await client.ImportBlocksAsync("Line/PLC", ImportFiles, overwrite: false);
+        var batch = await client.ImportAsync("Line/PLC", ImportFiles, overwrite: false); var result = batch.Result;
         Assert.Equal(true, Assert.Single(session.Calls).Args["dryRun"]);
-        Assert.Equal(new[] { ItemOutcome.Failed, ItemOutcome.NotRun, ItemOutcome.NotRun }, result.Items.Select(item => item.Outcome));
-        Assert.Equal((3, 0, 1, 0, 2), (result.Requested, result.Succeeded, result.Failed, result.Unknown, result.NotRun));
+        Assert.Equal(new[] { ItemOutcome.Failed, ItemOutcome.NotRun, ItemOutcome.NotRun }, batch.Outcomes);
+        Assert.Equal((3, 0, 1, 0, 2), (result.Requested, result.Succeeded, result.Failed, batch.Unknown, batch.NotRun));
         Assert.Contains("INVALID_ARGUMENT", result.Items[0].Error);
     }
 

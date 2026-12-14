@@ -17,6 +17,33 @@ using TiaMcp.Core.Security;
 
 namespace TiaOpenness.Gui.Services;
 
+/// <summary>What happened to one file of an import batch.</summary>
+public enum ItemOutcome
+{
+    /// <summary>The file was imported.</summary>
+    Done,
+    /// <summary>The host reported a failure; nothing about the file is uncertain.</summary>
+    Failed,
+    /// <summary>The batch stopped before the file was sent.</summary>
+    NotRun,
+    /// <summary>The apply was sent and its outcome is not confirmed.</summary>
+    Unknown,
+}
+
+/// <summary>
+/// One import batch as the workbench reports it: the frozen <see cref="ExportResult"/>, whose Failed counts only failures the host
+/// reported, and the outcome of each of its items in the same order, which the frozen contract has no field for.
+/// </summary>
+internal sealed record ImportBatch(ExportResult Result, IReadOnlyList<ItemOutcome> Outcomes)
+{
+    internal int Unknown => Outcomes.Count(outcome => outcome == ItemOutcome.Unknown);
+    internal int NotRun => Outcomes.Count(outcome => outcome == ItemOutcome.NotRun);
+
+    /// <summary>A result from another client, whose items are only done or failed.</summary>
+    internal static ImportBatch From(ExportResult result)
+        => new(result, result.Items.Select(item => item.Succeeded ? ItemOutcome.Done : ItemOutcome.Failed).ToArray());
+}
+
 public sealed partial class McpProjectClient : IProjectClient
 {
     public sealed record Receipt(string Tool, string Phase, string Json)
@@ -577,9 +604,13 @@ public sealed partial class McpProjectClient : IProjectClient
     /// its apply was sent and the outcome is not confirmed, unknown. Unknown is never counted as failed. Nothing is retried or rolled back.
     /// </summary>
     public async Task<ExportResult> ImportBlocksAsync(string deviceId, IEnumerable<string> files, bool overwrite)
+        => (await ImportAsync(deviceId, files, overwrite)).Result;
+
+    internal async Task<ImportBatch> ImportAsync(string deviceId, IEnumerable<string> files, bool overwrite)
     {
         var pin = PinBinding();
         var result = new ExportResult();
+        var outcomes = new List<ItemOutcome>();
         string? stopped = null;
         foreach (string file in files)
         {
@@ -603,15 +634,14 @@ public sealed partial class McpProjectClient : IProjectClient
                 else Add(file, ItemOutcome.Failed, error.Message);
             }
         }
-        return result;
+        return new(result, outcomes);
 
         void Add(string file, ItemOutcome outcome, string? error)
         {
             if (outcome == ItemOutcome.Done) result.Succeeded++;
             else if (outcome == ItemOutcome.Failed) result.Failed++;
-            else if (outcome == ItemOutcome.NotRun) result.NotRun++;
-            else result.Unknown++;
-            result.Items.Add(new() { FilePath = file, Succeeded = outcome == ItemOutcome.Done, Outcome = outcome, Error = error });
+            result.Items.Add(new() { FilePath = file, Succeeded = outcome == ItemOutcome.Done, Error = error });
+            outcomes.Add(outcome);
         }
     }
 

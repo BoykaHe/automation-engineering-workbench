@@ -75,20 +75,22 @@ public sealed partial class EngineeringViewModel
             return;
         }
 
-        var result = await _client.ImportBlocksAsync(
-            SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes);
+        var batch = _client is McpProjectClient mcp ? await mcp.ImportAsync(SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes)
+            : ImportBatch.From(await _client.ImportBlocksAsync(SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes));
+        var result = batch.Result;
 
         // An unknown result is neither a failure nor a success, and a file the batch never sent is not a failure either.
-        foreach (var item in result.Items.Where(i => i.Outcome != ItemOutcome.Done))
+        for (int i = 0; i < result.Items.Count; i++)
         {
-            if (item.Outcome == ItemOutcome.Unknown) _activity.AppendLocalized("Log.Unknown", item.FilePath, item.Error);
-            else if (item.Outcome == ItemOutcome.NotRun) _activity.AppendLocalized("Log.NotRun", item.FilePath, item.Error);
-            else _activity.AppendLocalized("Log.Failed", item.FilePath, item.Error);
+            var item = result.Items[i];
+            if (batch.Outcomes[i] == ItemOutcome.Unknown) _activity.AppendLocalized("Log.Unknown", item.FilePath, item.Error);
+            else if (batch.Outcomes[i] == ItemOutcome.NotRun) _activity.AppendLocalized("Log.NotRun", item.FilePath, item.Error);
+            else if (batch.Outcomes[i] == ItemOutcome.Failed) _activity.AppendLocalized("Log.Failed", item.FilePath, item.Error);
         }
 
-        if (result.Unknown > 0)
+        if (batch.Unknown > 0)
             _activity.SetStatus("Status.ImportedUnknown", result.Failed > 0 ? ToastKind.Error : ToastKind.Warning, result.Succeeded, result.Requested,
-                result.Unknown);
+                batch.Unknown);
         else
             _activity.SetStatus("Status.Imported", result.Succeeded < result.Requested ? ToastKind.Error : ToastKind.Success, result.Succeeded,
                 result.Requested);

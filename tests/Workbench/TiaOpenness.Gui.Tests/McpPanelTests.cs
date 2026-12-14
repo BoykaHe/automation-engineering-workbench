@@ -611,7 +611,7 @@ public sealed class McpPanelTests(WpfContext wpf)
         using var project = new McpProjectClient(client);
         host.RebindAfter = ((name, arguments) => ImportPhase(name, arguments, apply: true), s => s["binding"] = Binding(process, file));
         var files = ImportFiles(host);
-        var result = await project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: true);
+        var batch = await project.ImportAsync("devices/Station/PLC_1", files, overwrite: true); var result = batch.Result;
         Assert.Equal(new[] { true, false }, host.Calls.Select(c => (bool)c.Arguments["dryRun"]!));
         Assert.All(host.Calls, c =>
         {
@@ -620,8 +620,8 @@ public sealed class McpPanelTests(WpfContext wpf)
         });
         Assert.Equal(1, host.ExecutedWrites);
         // A file the batch never sent is not run, not failed.
-        Assert.Equal((2, 1, 0, 1, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
-        Assert.Equal(new[] { ItemOutcome.Done, ItemOutcome.NotRun }, result.Items.Select(item => item.Outcome));
+        Assert.Equal((2, 1, 0, 1, 0), (result.Requested, result.Succeeded, result.Failed, batch.NotRun, batch.Unknown));
+        Assert.Equal(new[] { ItemOutcome.Done, ItemOutcome.NotRun }, batch.Outcomes);
         Assert.True(result.Items[0].Succeeded);
         Assert.False(result.Items[1].Succeeded);
         Assert.Equal(files[1], result.Items[1].FilePath);
@@ -635,13 +635,13 @@ public sealed class McpPanelTests(WpfContext wpf)
         await using var client = host.Client(); await Attach(client, host);
         using var project = new McpProjectClient(client);
         host.RebindAfter = ((name, arguments) => ImportPhase(name, arguments, apply: false), s => s["binding"] = Binding(123, @"D:\fixture\Other.ap19"));
-        var result = await project.ImportBlocksAsync("devices/Station/PLC_1", ImportFiles(host), overwrite: true);
+        var batch = await project.ImportAsync("devices/Station/PLC_1", ImportFiles(host), overwrite: true); var result = batch.Result;
         var preview = Assert.Single(host.Calls);
         Assert.Equal(true, (bool?)preview.Arguments["dryRun"]);
         Assert.Equal(BoundFile, (string?)preview.Arguments["expectedProjectFile"]);
         Assert.Equal(0, host.ExecutedWrites);
-        Assert.Equal((2, 0, 0, 2, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
-        Assert.All(result.Items, item => Assert.Equal(ItemOutcome.NotRun, item.Outcome));
+        Assert.Equal((2, 0, 0, 2, 0), (result.Requested, result.Succeeded, result.Failed, batch.NotRun, batch.Unknown));
+        Assert.All(batch.Outcomes, outcome => Assert.Equal(ItemOutcome.NotRun, outcome));
         Assert.All(result.Items, item => Assert.Equal(
             Localization.Loc.Current.T("Project.BatchNotRun", Localization.Loc.Current["Project.BindingChanged"]), item.Error));
     }
@@ -661,8 +661,8 @@ public sealed class McpPanelTests(WpfContext wpf)
             s["recentCalls"] = new JsonArray(new JsonObject { ["tool"] = "ImportPlcBlock", ["outcome"] = "succeeded" });
         });
         var files = ImportFiles(host);
-        var result = await project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: true);
-        Assert.Equal((2, 2, 0, 0, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
+        var batch = await project.ImportAsync("devices/Station/PLC_1", files, overwrite: true); var result = batch.Result;
+        Assert.Equal((2, 2, 0, 0, 0), (result.Requested, result.Succeeded, result.Failed, batch.NotRun, batch.Unknown));
         Assert.Equal(2, host.ExecutedWrites);
         Assert.Equal(new[] { files[0], files[0], files[1], files[1] }, host.Calls.Select(c => (string?)c.Arguments["importPath"]));
         Assert.All(host.Calls, c => Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]));
@@ -677,12 +677,12 @@ public sealed class McpPanelTests(WpfContext wpf)
         int approvals = 0;
         host.ApprovalRequested = _ => Interlocked.Increment(ref approvals);
         var files = ImportFiles(host);
-        var import = project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: false);
+        var import = project.ImportAsync("devices/Station/PLC_1", files, overwrite: false);
         await host.Pending.Task.WaitAsync(TestDeadlines.Hang);
         Assert.False(import.IsCompleted); Assert.Equal(0, host.ExecutedWrites);
         host.Approval.SetResult(true);
-        var result = await import.WaitAsync(TestDeadlines.Hang);
-        Assert.Equal((2, 2, 0, 0, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
+        var batch = await import.WaitAsync(TestDeadlines.Hang); var result = batch.Result;
+        Assert.Equal((2, 2, 0, 0, 0), (result.Requested, result.Succeeded, result.Failed, batch.NotRun, batch.Unknown));
         Assert.Equal(new[] { files[0], files[0], files[1], files[1] }, host.Calls.Select(c => (string?)c.Arguments["importPath"]));
         Assert.Equal(new[] { true, false, true, false }, host.Calls.Select(c => (bool)c.Arguments["dryRun"]!));
         Assert.Equal(new[] { false, true, false, true }, host.Calls.Select(c => (bool)c.Arguments["confirm"]!));
