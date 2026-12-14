@@ -59,6 +59,14 @@
 
 ### Fixed
 
+- **Workbench batches stay on one project.** Batch import, export, save to library, atlas generation and version-control writes record the bound session, TIA process and project file at the start, check them before each file or step, and send the expected project with each write. If another client rebinds the project midway, the operation stops instead of writing into the other project. Import results are marked done, failed, not run or unknown; an unknown result asks you to check the project before repeating.
+- **工作台批量操作锁定工程。** 批量导入、导出、存入外挂库、生成图集和版本控制写入在开始时记下所绑定的会话、TIA 进程和工程文件，每个文件或每一步之前核对一次，并在写入时带上预期工程。其他客户端中途换绑工程时，操作立即停止，不会写入另一个工程。导入结果逐项标为已完成、失败、未执行或结果未知；结果未知时提示先核对工程再重复操作。
+- **V20 version-control export.** On V20, connecting a workspace exports PLC blocks, types and tag tables as XML, verifies the content, then maps and reads back the mapping, instead of the combined call that wrote the file and then failed on V20. An uncertain result stops further writes and is reported as unknown. Failed version-control calls include TIA's detailed reason (redacted and bounded).
+- **V20 版本控制导出。** V20 连接工作区时，PLC 块、类型和变量表改为先导出 XML、核对内容、再建立映射并回读，不再使用在 V20 上写出文件后报错的合并调用。结果不确定时停止后续写入并报告结果未知。版本控制调用失败时附带 TIA 给出的详细原因（已脱敏、限长）。
+- **Shared MCP session popover (#32).** Clicking the "Shared MCP session" link no longer raises a Hyperlink exception; the same problem in toasts is fixed too. The popover distinguishes connected, attached with no TIA bound, and not attached, and shows the attach-failure or session-end reason directly.
+- **共享 MCP 会话浮层（#32）。** 点击“共享 MCP 会话”链接不再触发 Hyperlink 异常，提示框中的同类问题一并修复。浮层区分已连接、已附着但未绑定 TIA、未附着三种状态，并直接显示附着失败或会话结束的原因。
+- **Plugin write guard.** UI tools such as ShowWorkbenchPage are no longer refused as "tool list out of date"; they are allowed and audited.
+- **插件写入守卫。** 界面类工具（如 ShowWorkbenchPage）不再因“工具目录过期”被拒绝，改为放行并记入审计。
 - A rejected HTTP handshake can no longer be reused to start a worker. Disconnecting cancels a queued call. A dispatched write continues and its outcome remains unknown until settled. Check `GetCallResult` before submitting another write.
 - HTTP 握手被拒绝后不能再用它启动工作进程。断开连接会取消排队的调用，已派发的写操作继续执行，结束前结果未知。再次写入前请用 `GetCallResult` 核对结果。
 - The Workbench prepares group folders before previewing batch and library exports, including called blocks and PLC types. Single XML exports from a project or software unit go straight into the chosen directory. Library and atlas staging uses the writable reports directory. Each export still goes through host preview and approval policy. “Save to library…” is also visible in graphical block views.
