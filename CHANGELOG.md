@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-13
+
+[本地候选版说明](docs/releases/v4.5.0.md)（尚未发布，日期为候选版准备日） · [Local candidate notes](docs/releases/v4.5.0.md#english) (unreleased, dated for candidate preparation).
+
 ### Added
 
 - `ListStandardPackages` has an optional `query` and is in the lite profile on all eight releases: it searches enabled component libraries and returns interface cards with pins, start values, dependencies and an optional call contract. `GetSessionState` lists enabled component libraries in `data.libraries` (at most 200 bytes, absent when there are none), and the server instructions ask the AI to reuse them. Validation and import report component-library blocks that cannot be indexed; such packages stay installed and appear under `issues` in search.
@@ -38,6 +42,9 @@
 ### Changed
 
 - The host now uses MCP C# SDK 2.4.0. Stdio supports 2026-07-28 discovery alongside initialization through 2025-11-25. HTTP keeps one worker per initialized session. HTTP clients that receive 400 with -32022 on discovery can retry with a supported initialize handshake. The Workbench operator pipe stays on 2025-06-18.
+- 宿主改用 MCP C# SDK 2.4.0。stdio 支持 2026-07-28 发现请求和最高到 2025-11-25 的初始化握手。HTTP 仍为每个已初始化会话分配一个工作进程。带 2026-07-28 版本头的发现请求收到 HTTP 400 和 -32022 时，兼容旧版的客户端可改用支持的 `initialize` 握手。工作台操作员管道保留 2025-06-18。
+- Older clients should match tools and prompts by name as lists now follow registration order. Unknown revisions are refused and an unknown resource returns -32002. See the [compatibility notes](docs/releases/v4.5.0.md#update-and-compatibility) for HTTP status, header and error ID changes. V4 tool results and tool error mapping are preserved.
+- 工具和提示改按注册顺序列出，旧客户端请按名称匹配。未知协议修订会被拒绝，未知资源返回 -32002。HTTP 状态、响应头和错误 ID 的变化见[兼容性说明](docs/releases/v4.5.0.md#更新与兼容性)。工具的 V4 信封和错误映射保持不变。
 - Rollback is now interruption-safe: `-Rollback` copies the newest backup into `.staged\new`, checks it against the backup's hash list and switches with the same `.staged\switch.json` journal (`formatVersion: 1`) and lock as an update, so the next updater run undoes an interrupted rollback. The replaced version is kept in `.previous`, so a second `-Rollback` rolls forward to it. A backup whose listed files are missing or changed, other than files you had changed before that update, is refused before anything changes, with the files named; in a backup made by a 4.0-4.4 updater only missing files refuse, and changed ones are restored as they are with a warning.
 - 回滚改为与更新相同的分步切换，可中断恢复：`-Rollback` 把最新备份复制到 `.staged\new`，按备份的哈希清单核对，再使用与更新相同的 `.staged\switch.json` 切换记录（`formatVersion: 1`）和锁进行切换，中断后由下一次运行更新器还原。被替换的版本保留在 `.previous`，再次执行 `-Rollback` 会回到该版本。备份中清单列出的文件缺失或被改动（该次更新前用户自己改过的文件除外）时，回滚在改动任何文件前停止并列出这些文件；4.0 至 4.4 的更新器留下的备份只在缺失文件时停止，被改动的文件给出警告后照原样还原。
 - Internal: the source tree is reorganised into six folders (`Core`, `Channels`, `Openness`, `Host`, `Workbench`, `Tooling`), the tests mirror them, and project build outputs now go to `artifacts/` instead of each project's `bin`/`obj`. Package paths, the MCP protocol and the tool contracts are unchanged.
@@ -53,6 +60,19 @@
 ### Fixed
 
 - A rejected HTTP handshake can no longer be reused to start a worker. Disconnecting cancels a queued call. A dispatched write continues and its outcome remains unknown until settled. Check `GetCallResult` before submitting another write.
+- HTTP 握手被拒绝后不能再用它启动工作进程。断开连接会取消排队的调用，已派发的写操作继续执行，结束前结果未知。再次写入前请用 `GetCallResult` 核对结果。
+- The Workbench prepares group folders before previewing batch and library exports, including called blocks and PLC types. Single XML exports from a project or software unit go straight into the chosen directory. Library and atlas staging uses the writable reports directory. Each export still goes through host preview and approval policy. “Save to library…” is also visible in graphical block views.
+- 工作台在批量导出和存入外挂库时先创建分组目录再预览，覆盖被调块与 PLC 类型。项目或软件单元的单块 XML 直接导出到所选目录。库和图集在可写的报告目录暂存。每次导出仍按主机规则预览和审批。图形视图也能看到“存入外挂库…”。
+- Library listings check AI switches across the directory scan. Corrupt switch state blocks publishing and removal. Library comparisons accept spaces in block names. An unreadable master copy reports `contentsError` on its own row and the remaining rows are still returned.
+- 列库时在扫描目录前后核对 AI 开关，开关状态损坏时拒绝发布和移除。对标接受名称中含空格的库块。主副本内容读不出时在该行报告 `contentsError`，继续返回其余行。
+- V21 HMI property restrictions also apply to reflected access, object selection and attribute checks around writes.
+- V21 HMI 属性隔离规则也覆盖反射访问、对象选择和写入时的属性核对。
+- `FindTools` splits continuous Chinese queries using engineering terms and finds library and offline help tools more reliably.
+- `FindTools` 按工程词汇切分连续中文，修复组件库和离线帮助工具漏检。
+- Guideline checks distinguish SCL input reads (`:=`) from outputs (`=>`) and catch repeated Unified tag access in loop conditions and updates without counting a one-time initializer.
+- 指南检查区分 SCL 命名输入读取（`:=`）和输出（`=>`），并识别 Unified 循环条件和更新表达式中的重复标签访问，不计只执行一次的初始化。
+- Version control reloads on project binding changes, keeps the selected workspace on a rebind and clears the old project's state before a switch.
+- 工程绑定变化后版本控制会重新读取，重新绑定时保留所选工作区，切换工程前清空旧工程状态。
 - LAD drawings on the project page and in the single-block HTML atlas show instruction pin names with their declared casing, as TIA Portal does (for example `Chars`, `pChars`, `Cnt`, `Strg` on `Chars_TO_Strg`), and the `Chars_TO_Strg` box names only its destination type (`String`) instead of `Variant → String`. Text summaries and MCP tool output are unchanged.
 - 项目页和单块 HTML 图集中的 LAD 图按 TIA Portal 的写法显示指令引脚的声明名称和大小写（例如 `Chars_TO_Strg` 的 `Chars`、`pChars`、`Cnt`、`Strg`），`Chars_TO_Strg` 方框只显示目标类型（`String`），不再显示 `Variant → String`。文本摘要和 MCP 工具输出不变。
 - `PlugDeviceItem` with a concrete article number such as `6SL3210-1PE21-1UL0` (PM240-2) that the catalog lists only with a lower-case `x` wildcard (`6SL3210-1PE21-1ULx`, TypeIdentifier `OrderNumber:6SL3210-1PE21-1ULx/-`) now names the matching TypeIdentifiers in its `OrderNumberNotFound` refusal instead of only saying that no installed type was found (#30). Only a lower-case catalog `x` stands for any letter or digit; an upper-case `X` is a literal. Nothing is plugged automatically: pass one of the listed TypeIdentifiers as `orderNumber` with `version` empty. The tool description and refusals now state one spelling: the exact catalog article number with its spaces (for example `6ES7 221-3BD30-0XB0`) or a full TypeIdentifier.
