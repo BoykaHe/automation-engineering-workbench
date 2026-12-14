@@ -1,6 +1,6 @@
 # 路线图与待办（v4.4.5 已发布，4.5 开发中）
 
-状态：现行 · 最后核对：2026-12-13，master `8f70ddac4`；v4.4.5 是最新发布（2026-12-12，`a41ab89fb`）；阶段 7 实现已合入，收官验收中，随 4.5 发布。通过后恢复 4.5 冻结范围内的其余功能。
+状态：现行 · 最后核对：2026-12-13，master `00b749f4e`。v4.4.5 是最新发布（2026-12-12，`a41ab89fb`）。阶段 7 已验收，改动随 4.5 发布。恢复 4.5 冻结范围的收尾工作。
 
 本页是开发计划：按版本记录范围、任务状态、放行门槛和待维护者决定，取代已归档的[路线图](../archive/development/roadmap.md)和[重构计划](../archive/development/refactor-plan.md)（阶段 0–8 的 P0–P8 任务表、历史目标和风险留在那里）。
 
@@ -547,8 +547,8 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 
 | 编号 | 内容 | 批次 | 状态 |
 |---|---|---|---|
-| FIX-S5-PATH | 严重：“存入外挂库”在真机上必然失败。`McpProjectClient.Library.cs:72` 只建暂存根目录，`:128`（`ExportPlcType`）与 `McpProjectClient.cs:377`（`ExportBlockXmlAsync`，闭包导出 `Library.cs:76` 与项目页批量导出 `:368` 共用）都以 `preservePath=true` 导出，目标为 `<目录>/<组路径>/<名称>.xml`，却不建组子目录；真实 worker 的 `PlcExchangePolicy.ExportDestination` 经 `PlcFoundationPolicy.XmlOutput`（`PlcFoundationPolicy.cs:96-107`，`!file.Directory.Exists`）在预览时即拒绝，位于组内的块和 UDT 都导不出。`ProjectLibrarySaveTests.cs:63` 的假宿主截掉组路径前缀，掩盖了问题，修复时假宿主按真实规则拒绝不存在的子目录（修改前失败）。同批修正：`CanSaveToLibrary`（`Library.cs:59-60`）补查 `ExportPlcType` schema；`EngineeringViewModel.Library.cs:94` 用 `DataLocations.Current.Root` 拼暂存目录，只读根下 `Root == null` 会抛 `ArgumentNullException`，改用 `DataLocations.Current.ReportsDirectory` | 收尾批 | 未开始；发布阻断 |
-| FIX-STJ-ADVISORY | 安全（2026-12-10 构建审计发现，维护者决定 4.5 发布前修复）：NuGet 审计 NU1903 报告 `System.Text.Json` 10.0.12 有已知高危漏洞（GHSA-jhxf-6qff-p2jg），见于 `TiaMcp.Logic` 与 `TiaMcp.Core.Protocol`（net10.0）；核对修复版本及所有解析到该包的工程与集中版本固定（含 net48 构建与发布的 worker/宿主），升级后八版本重建、契约字节有变则正式重抓，确认告警消失 | 收尾批 | 并入 CI-FIX-1（2026-12-11，4.4.1 公开后立即做）；发布阻断 |
+| FIX-S5-PATH | 严重：“存入外挂库”在真机上必然失败。`McpProjectClient.Library.cs:72` 只建暂存根目录，`:128`（`ExportPlcType`）与 `McpProjectClient.cs:377`（`ExportBlockXmlAsync`，闭包导出 `Library.cs:76` 与项目页批量导出 `:368` 共用）都以 `preservePath=true` 导出，目标为 `<目录>/<组路径>/<名称>.xml`，却不建组子目录；真实 worker 的 `PlcExchangePolicy.ExportDestination` 经 `PlcFoundationPolicy.XmlOutput`（`PlcFoundationPolicy.cs:96-107`，`!file.Directory.Exists`）在预览时即拒绝，位于组内的块和 UDT 都导不出。`ProjectLibrarySaveTests.cs:63` 的假宿主截掉组路径前缀，掩盖了问题，修复时假宿主按真实规则拒绝不存在的子目录（修改前失败）。同批修正：`CanSaveToLibrary`（`Library.cs:59-60`）补查 `ExportPlcType` schema；`EngineeringViewModel.Library.cs:94` 用 `DataLocations.Current.Root` 拼暂存目录，只读根下 `Root == null` 会抛 `ArgumentNullException`，改用 `DataLocations.Current.ReportsDirectory`。核查项目页单块导出与软件单元打开。用户选择空目录导出单个文件时按末段平铺，避免预览失败或取消后残留组目录，回归覆盖单元名与本地打开回退 | 收尾批 | 待实施，发布阻断。组内初始块和闭包块、UDT、批量、单块、软件单元均须验证 |
+| FIX-STJ-ADVISORY | 安全（2026-12-10 构建审计发现，维护者决定 4.5 发布前修复）：NuGet 审计 NU1903 报告 `System.Text.Json` 10.0.12 有已知高危漏洞（GHSA-jhxf-6qff-p2jg），见于 `TiaMcp.Logic` 与 `TiaMcp.Core.Protocol`（net10.0）；核对修复版本及所有解析到该包的工程与集中版本固定（含 net48 构建与发布的 worker/宿主），升级后八版本重建、契约字节有变则正式重抓，确认告警消失 | 收尾批 | 已合并 `a91201416`。10.0.16 升级完成，独立工程的扫描覆盖另列 |
 | FIX-S5-BUTTON | 高：`BlocksView.xaml:43-45` 把“存入外挂库”按钮放在 `TextActions` 内，`BlocksView.xaml.cs:96` 在 LAD/FBD 图形视图下折叠 `TextActions`，按钮随之不可见；移到始终可见的块顶栏（`LadderToolbar`） | 收尾批 | 未开始 |
 | FIX-HMI-QUAR | 高：V21 `HmiTag.ConfirmationType` 读取隔离（Issue #18）可被三条反射路径绕过，均未经 `HmiReadPolicy.RequireReadable`：`PropertyPathReader.cs:46` 直接 `GetValue`；`OpennessReflection.cs` 的 `InvokeObject` 只读白名单放行 `GetAttribute`（`:250-255`），`SetAttribute` 的 `AttributeFingerprint`（`:201-210`，调用见 `:315-318`）逐个读取全部可读属性；`UnifiedObjectAddress.cs:35-40` 的自定义键过滤经 `PlcGroupOperations.Get(item, key)` 读取未检查，且对空值直接 `ToString()`，需补空值保护 | 收尾批 | 未开始 |
 | FIX-DX-ZH | 高：AI-DX-1 中文检索。`ToolSearchTerms.json:64-65` 把“帮助”“手册”映射为 `guidance`，`:55` 把“组件库”映射为 `standard package`，严格模式下 `SearchOfflineHelp`、`ExtractComponentLibrary` 得 0 分；改为覆盖 `help manual`、`component library package`，补“提炼”“外挂库”。`ToolSearchTerms.cs:51` 的 `ExpandGroups` 只按分隔符切分，不含空格的中文短语整体成为一组，一个未映射的虚词即令严格查询得 0 分，改为对中文短语分段 | 收尾批 | 未开始 |
@@ -580,18 +580,22 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 
 | 编号 | 内容 | 时机 | 状态 |
 |---|---|---|---|
-| SEC-A1、SEC-A2 | 维护者 2026-12-11 批准的安全加固两项，细节随发布公开 | 线 B 之前；SEC-A2 在 6B-3 合并后 | SEC-A1 审查修复中；SEC-A2 未开始 |
-| REL-4.4.1 | v4.4.0 上的补丁版：#18（V21 Unified 变量 `ConfirmationType`）、#16（V16 编号白名单条目）移植，随包 .NET 运行时与 System.Text.Json 等升至 10.0.16；分支 `release/4.4.1` | 立即 | 已发布（2026-12-11，`1fe29d594`，GitHub Latest） |
-| REL-BRANCH-1 | 发布工具支持从 `release/<版本>` 分支准备与公开补丁版（只快进推送该分支，草稿指向该分支，只在版本最新时标 Latest）；已用于 4.4.1，再移植到 master 的 `eng/release` 并处理审查的 4 个小项（公开时复核当前分支、列表异常带状态前缀、真实 git 测试 `PreviousFinalTag`、文档写明先推分支）；CI 工作流是否监听 `release/**` 待定 | 4.4.1 公开后 | 4.4.0 版已实现；master 移植未开始 |
-| SPEED-1 | 门禁提速：注册表只改数量时只选相关套件（派生子集连带父套件），不需构建产物的检查与编译并行且失败即停，GUI 布局分片进入套件池 | 线 B 第一步 | 审查通过，待门禁合并 |
+| SEC-A1、SEC-A2 | 维护者 2026-12-11 批准的安全加固两项，细节随发布公开 | 线 B 之前；SEC-A2 在 6B-3 合并后 | 已合并，SEC-A1 至 `7e64f9c6e`，SEC-A2 至 `2efdcc94b` |
+| SEC-A3 | 审批和 Git 后续加固 | 线 B | 已合并，审批至 `f82d35847`，Git 至 `eef820fcf` |
+| REL-4.4.1 | v4.4.0 上的补丁版：#18（V21 Unified 变量 `ConfirmationType`）、#16（V16 编号白名单条目）移植，随包 .NET 运行时与 System.Text.Json 等升至 10.0.16；分支 `release/4.4.1` | 立即 | 已发布（2026-12-11，`1fe29d594`）。最新补丁为 v4.4.5 |
+| REL-BRANCH-1 | 发布工具支持从 `release/<版本>` 分支准备与公开补丁版（只快进推送该分支，草稿指向该分支，只在版本最新时标 Latest）；已用于 4.4.1，再移植到 master 的 `eng/release` 并处理审查的 4 个小项（公开时复核当前分支、列表异常带状态前缀、真实 git 测试 `PreviousFinalTag`、文档写明先推分支）；CI 工作流是否监听 `release/**` 待定 | 4.4.1 公开后 | 部分完成。补丁线已使用 `65f8d3e11` 和 `5ba39240a`，master 待移植及复核 |
+| SPEED-1 | 门禁提速：注册表只改数量时只选相关套件（派生子集连带父套件），不需构建产物的检查与编译并行且失败即停，GUI 布局分片进入套件池 | 线 B 第一步 | 已合并 `eed7a4196`、`6b38a135a`。后续分片与 Quick 见 GATE-SPEED-1 |
 | CHECK-LOOSE-3 | 收紧检查豁免，仅接受能证明原有输入与期望仍受检查的增量变更，补充回归并同步上调套件最低通过数 | 线 B | 已合并 `16d8f0aa6` |
 | CHECK-RENAME-1 | `check-loosening` 识别经批准且核验过的改名映射（旧名消失、新名新增、不得多对一、不得含断言名、工作区干净），重构不再逐条登记断言 | 线 B 第一步 | 已合并 `313125193` |
-| ID-UNIFY-1 | 统一请求编号来源（审计、日志关联、worker 请求、生成步骤、原生失败诊断），批量应用每项独立编号，修复批量中第二个需审批写操作被当作重放拒绝；审批重放记录按截止时间清理 | 线 B 第二步 | 实现中 |
-| GIT-SAFE-1 | MCP Git 工具与工作台变更审阅共用 `SafeGit`：拒绝仓库本地配置定义的过滤器、LFS 扩展与传输程序、配置钩子和部分克隆设置；子进程标准输入与超时同时开始 | 线 B 第二步 | 第四轮审查修复中 |
-| CI-FIX-1 | master 随包运行时与 .NET 包升至 10.0.16（吸收 FIX-STJ-ADVISORY，CI 漏洞扫描转绿）；修复 CI 反复失败的 `ProcessCacheTests` 并发读竞争与升级器测试 `obj` 文件锁；记录并调查 GUI `AccessibilityTests` 字号检查的偶发失败 | 4.4.1 公开后立即 | 未开始 |
+| ID-UNIFY-1 | 统一请求编号来源（审计、日志关联、worker 请求、生成步骤、原生失败诊断），批量应用每项独立编号，修复批量中第二个需审批写操作被当作重放拒绝；审批重放记录按截止时间清理 | 线 B 第二步 | 已合并 `4a18cbb60` 至 `3229aeb58` |
+| GIT-SAFE-1 | MCP Git 工具与工作台变更审阅共用 `SafeGit`：拒绝仓库本地配置定义的过滤器、LFS 扩展与传输程序、配置钩子和部分克隆设置；子进程标准输入与超时同时开始 | 线 B 第二步 | 已合并 `2b8044a4c` 等，后续加固见 SEC-A3 |
+| CI-FIX-1 | master 随包运行时与 .NET 包升至 10.0.16（吸收 FIX-STJ-ADVISORY，CI 漏洞扫描转绿）；修复 CI 反复失败的 `ProcessCacheTests` 并发读竞争与升级器测试 `obj` 文件锁；记录并调查 GUI `AccessibilityTests` 字号检查的偶发失败 | 4.4.1 公开后立即 | 部分完成。10.0.16 已合并，升级器测试已按夹具隔离 obj 与 bin（`325741f5e`）。待并发复核、修正读者同步并复核字号检查 |
+| 增量门禁脚本依赖 | 补齐 `Test-FoundationTransport.py` 等检查对公共模块的依赖映射，含 offline_fixtures、tool_usage_checks、release_tool_families、call_latency 及间接依赖。用 `MergeCheckTests` 锁定选择结果 | 4.5 收尾 P1 | 待实施 |
+| 解决方案与漏洞扫描 | 更新 `TiaPortalOpenness.slnx` 虚拟分组和工程归属，核对 ToolPipeline、OnlineChannels、PlcSimAdvanced、PlcWorker 等独立工程及参数化构建的实际扫描范围 | 4.5 收尾 P1 | 待实施 |
+| 已合并的缺陷修复 | #23–#28、#30、#31 及 LAD 引脚显示 | 4.4.x 与 master 对账 | 同类入口已补至 `21859364a`。LAD 四项变基至 `1de1802da`，旧工作树不重复合入 |
 | WRITE-RULE-1 | “调用是否改变状态”的判断现有 6 份且例外不同（`McpServer.ToolBridge.Preflight.cs`、`FoundationTools.cs`、`ToolDescriptor.cs`、`PresetProjectGuard.cs`、`WorkerToolInvoker.cs`、`McpServer.Worker.cs`），统一为 `ToolTaxonomy` 的一个判断，调用方全部改用 | SEC-A1 合并后 | 未开始 |
-| PY-RESOLVE-1 | 门禁与发布工具解析 Python 的方式统一为一个解析器（现有 `TIA_MCP_DECODER_PYTHON`、`PYTHON`、`TIA_MCP_TEST_PYTHON` 与直接调用 PATH 上的 `python`），在 `docs/manuals/validation.md` 写明主机前提 | 线 B | 未开始 |
-| REL-TABLE-1 | 版本表单一来源：线程模型（STA/MTA）现由 `TiaVersionCatalog.cs`、`PlcLifecyclePolicy.cs`、`PlcWorker/Program.cs` 三处决定；“全部八版”的写死列表在 7 个源文件和 138 个测试文件；改为从 `ReleaseRange`/`TiaVersionCatalog` 推导 | 4.5，V21.1 第九版本键之前必须完成 | 未开始 |
+| PY-RESOLVE-1 | 门禁与发布工具解析 Python 的方式统一为一个解析器（现有 `TIA_MCP_DECODER_PYTHON`、`PYTHON`、`TIA_MCP_TEST_PYTHON` 与直接调用 PATH 上的 `python`），在 `docs/manuals/validation.md` 写明主机前提 | 线 B | 已合并 `c196bba89`，阶段 7 收官前完成。普通检查跳过 WindowsApps，固定解码器保持显式配置与哈希校验 |
+| REL-TABLE-1 | 版本表单一来源：线程模型（STA/MTA）现由 `TiaVersionCatalog.cs`、`PlcLifecyclePolicy.cs`、`PlcWorker/Program.cs` 三处决定；“全部八版”的写死列表在 7 个源文件和 138 个测试文件；改为从 `ReleaseRange`/`TiaVersionCatalog` 推导。版本表统一维护版本键、四段 API 版本、程序集名称和拆分能力、安装与 API 目录、线程模型。消除 `Key + ".0.0.0"` 对小版本产生五段版本号、仅 `"21"` 识别拆分程序集和各入口按主版本选择 STA/MTA 的特判 | 4.5，V21.1 第九版本键之前必须完成 | 待实施，排在 WRITE-RULE-1、PATH-CONTAIN-1 后。V21.1 独立版本键留在 4.6 |
 | TOOL-JSON-1 | 发布工具不再用正则读取产品源码（`eng/` 中 45 处，如 `ReleaseToolFamilies.cs` 解析）：构建输出一份 JSON 表供发布工具读取 | 4.5 候选 | 未开始 |
 | PATH-CONTAIN-1 | 约 15 处手写的路径包含检查（规则各异，仅 `CallerInputFiles` 检查链接）统一为 `Core.Security` 中的一个函数 | 4.5 候选 | 未开始 |
 | PERF-CATALOG-1 | 阶段 5C 未达成的目标（2026-12-11 复核）：`CatalogApprovalSafetyTests` 仍接近 5 分钟挂起上限，热点为 `CallJournalPayload` 的静态正则脱敏（约 35–40%）、`AuditLog.Append` 每次重开文件（约 24%）和目录审批测试里启动真实 git（约 25%）；只测过 foundation 的代表性子集。正则改为预编译实例须经安全审查 | 线 B 之后 | 未开始 |
@@ -607,8 +611,8 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | SIBLING-RULE-1 | 修复缺陷的任务说明必须有“同类入口”一节，实现报告逐项说明，独立审查再搜一遍（`CLAUDE.md`、`AGENTS.md`） | 立即 | 已生效 |
 | HMI-NAV-1 | 经典 HMI 与 Unified 的“切换画面”按钮和导航栏模板生成器；原始 XML 画面导入前拒绝博途导出中没有出现过的事件、函数和参数名，避免博途在导入时不可恢复地退出（2026-12-12 V21 导入 `ActivateScreen` 事件时进程退出）。格式以博途手工配置后导出的 XML 为准，先在虚拟机导入、回读、编译一个按钮再推广 | 4.6 | 等博途导出的样例 XML |
 | CODE-SIGN | 发布包签名 | — | 维护者 2026-12-12 决定不做 |
-| REAL-TASKS-1 | 常用任务清单（约 20 项：连接与绑定、块导出导入、编译、IO 对账、PLCSIM 场景、HMI 画面生成与切换、版本控制等），每项写成固定调用序列与预期结果；minor 版本在 prepare 之后、公开之前用候选包在 V20、V21 虚拟机上跑完（启动虚拟机前先问维护者），补丁版只跑相关项 | 阶段 7 期间写清单与脚本；4.5 发布前首跑 | 未开始 |
-| REAL-FAIL-1 | 真机记录中有失败的 262 个“工具 × 版本”组合按工具类别分组逐个定论：能修的修，接口不支持的按“只注册可用工具”改为明确拒绝，过时记录用新候选重跑 | 阶段 7 期间分组；修复随后续版本 | 未开始 |
+| REAL-TASKS-1 | 常用任务清单（约 20 项：连接与绑定、块导出导入、编译、IO 对账、PLCSIM 场景、HMI 画面生成与切换、版本控制等），每项写成固定调用序列与预期结果；minor 版本在 prepare 之后、公开之前用候选包在 V20、V21 虚拟机上跑完（启动虚拟机前先问维护者），补丁版只跑相关项 | 阶段 7 期间写清单与脚本；4.5 发布前首跑 | 清单已有草稿，固定脚本和候选包真机验收待完成。启动虚拟机前需维护者确认 |
+| REAL-FAIL-1 | 真机记录中有失败的 262 个“工具 × 版本”组合按工具类别分组逐个定论：能修的修，接口不支持的按“只注册可用工具”改为明确拒绝，过时记录用新候选重跑 | 阶段 7 期间分组；修复随后续版本 | 已分组，待复测。144 个工具共 262 项，HIGH 3、MEDIUM 10、LOW 249。其中 255 项来自旧候选，正式台账均无同版后续通过记录。结果未知的调用先核对状态 |
 | COMMUNITY-RUN-1 | 社区实机确认：工作台与命令行一键运行常用任务清单（只在自动新建的临时工程中离线操作，不连接 PLC、不做在线写入，开始前列明操作与收集内容），生成脱敏报告并打开预填的 GitHub issue（“实机确认结果”模板）；导入工具把社区报告录入真机记录表并标注来源“社区”；由真机记录自动生成公开的“待确认清单”，放在 README 与发布说明；经同意在发布说明致谢。审批（维护者 2026-12-12 选定方案 A）：自检开始时在工作台一张卡上批准一次，之后只放行目标为本次自动新建临时工程（按工程身份核对）、离线、限本次自检运行期间的写操作；在线写入、下载和其他工程照常逐张审批，审计日志逐条记录；不关闭写入审批 | 模板、待确认清单与导入工具在阶段 7 期间；一键运行（涉及主机代码）在阶段 7 之后 | 未开始 |
 | FEEDBACK-1 | GitHub issue 模板（缺陷 / 实机确认结果 / 功能建议，必填版本、工具名、请求编号）；发布说明增加“待实机确认”一节；健康指标增加用户报告的 issue 数、修复用时与重开比例；DIAG-FEEDBACK（工作台“报告问题”）与 COMMUNITY-RUN-1 共用脱敏与提交流程 | 模板与发布说明格式在阶段 7 期间；DIAG-FEEDBACK 随 COMMUNITY-RUN-1 | 未开始 |
 
@@ -659,7 +663,7 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | ARCH-TAIL-2 | 工程细节与可空覆盖（维护者 2026-12-08，视余力，不抢功能批）：`TiaMcp.PluginLauncher.csproj` 的 `Nullable` 从 `annotations` 升为 `enable`；梳理 `TiaMcp.ToolPipeline` 与 `src/Host/`（216 个文件，无独立工程）的目录对应；按需续拆偏胖文件 `Strings.cs`（沿用 `Strings.<页面>.cs` 模式）、`WorkbenchControl.cs`、`WorkbenchShell.cs`、`ConfigurationView.xaml.cs`、`EngineeringViewModel.cs`、`GenerationExecutionTools.cs`、`OfflineHelpIndex.cs`（约 590–875 行），门禁阈值与外部契约不变 | 阶段 5/6 | 完成（2026-12-12；PluginLauncher 可空检查与 6 个偏胖文件拆分已合并 `d9c301b70`；`Strings.cs` 需改为属性才能拆，转 4.6 候选；ToolPipeline 工程移到 `src/Host/`、源码并入 `src/Host/Pipeline` 已合并 `21e74c77d`） |
 | ARCH-7A | 阶段 7（维护者 2026-12-05 追加批准）：官方 MCP C# SDK（`ModelContextProtocol`、`.Core`、`.AspNetCore`）从 0.3.0-preview.4 升到 2.4.0（MCP 协议 2025-06-18 → 2026-07-28），在宿主管线集中适配注册、结果和进度通知，V4 信封和八版输入输出 schema 语义不退化；取代 MCP-SDK 一项 | 阶段 6 验收后独占；开工前先写新 ADR，取代 ADR 0056 第 2 条对协议版本的冻结 | 已合并 `a09ff261a`。按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 完成 7A-0 至 7A-4，SDK 2.4.0、八版契约零差异、50 项线格式测试与主机门禁通过 |
 | ARCH-7B | HTTP 显式保持有状态会话，隔离 worker，断开后防止重放。保留私网字面量绑定、Host 与 Origin 防护。stdio 同时支持新旧协议 | 按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 执行 | 已合并。核销 PRO-03、PRO-13。PRO-08 按适用范围核销，显式绑定句柄仍为 4.7 候选 |
-| ARCH-7C | stdio-HTTP 中继、工作台 Operator 管道、诊断客户端及八版传输检查 | 7C-1、7C-2 可与 7B-2 并行。7C-3 在 7B-3 后执行 | 已合并，阶段验收待通过，见下表 |
+| ARCH-7C | stdio-HTTP 中继、工作台 Operator 管道、诊断客户端及八版传输检查 | 7C-1、7C-2 可与 7B-2 并行。7C-3 在 7B-3 后执行 | 已合并并通过阶段验收，见下表 |
 
 ### 阶段 7 子批与验收
 
@@ -678,7 +682,7 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | 7C-1 | 中继保留 HTTP 400 与 -32022，按请求号类型取消，对旧客户端保留回落路径 | `4cc38cbc2` |
 | 7C-2 | 实测工作台管道的 2025-06-18 握手、状态推送与取消 | `0314fc9d5` |
 | 7C-3 | 诊断客户端及五个修订的传输检查，包含进程、会话和 worker 隔离。同步设计规范与验证手册 | `8f70ddac4` |
-| 7-close | 八版传输已通过。`merge-check -All` 因 tool-pipeline 分片共享测试审批配置而阻塞，待通过后执行完整 `prepare -Version 4.4.5 -NoDraftUpload`，核对交付清单与旧更新器升级路径 | `8f70ddac4` |
+| 7-close | 已验收（2026-12-13）。分片隔离和 Python 统一解析已合入。干净 master 的 `merge-check -All -MaxParallelism 10` 与完整 `prepare -Version 4.4.5 -NoDraftUpload` 通过。八版传输、交付清单与旧更新器验证通过，解除 `src/Host` 独占 | `00b749f4e` |
 
 ## 调查提议（2026-11-04 已排期）
 
