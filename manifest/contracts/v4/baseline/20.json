@@ -11934,7 +11934,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "09c9bb7129ea3f6ce9fb69d2bc935c03e023690690eb6583f68643352209bb6b",
+      "descriptionSha256": "0bc4208b345a841168681c775bc025765be8d85ff47217ed3aea63b1fb3cc5f8",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -12687,7 +12687,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "3348ddb24cd9eb111de6bdcbbb112a65f58986c70c76561bd16342e47e2871e5",
+      "descriptionSha256": "75d1fd5cee2d6b52a42b9ca066e643206094bcb8f73f8c34e1456dcac9772d48",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

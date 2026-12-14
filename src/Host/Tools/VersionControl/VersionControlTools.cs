@@ -36,7 +36,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L2][VersionControl] Create a VCI workspace pointing at a folder on disk — normally the working " +
             "tree of a Git repository, so every synchronized export lands where Git can commit it. " +
             "Creating the workspace does NOT map any objects into it — call ConnectProjectToWorkspace " +
-            "afterwards to map the whole project (or one device) automatically. Workspace-language selection at creation is not exposed. " +
+            "afterwards to map supported objects in the project or a selected device. Workspace-language selection at creation is not exposed. " +
             "Requires TIA V16+ and an open project. Current native policy; V4 native acceptance is pending."
                 + " Native behaviorPolicy=current; V4 native acceptance is pending." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
@@ -104,14 +104,15 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         => _versionControl.SyncVersionControlWorkspace(direction, workspaceName, dryRun, changedOnly);
 
         [McpServerTool(Name = "ConnectProjectToWorkspace"), Description(
-            "[L2][VersionControl] Put a WHOLE project under version control automatically - no TIA UI clicks. " +
-            "Walks the project tree; V20+ queries Workspace.GetSupportedFileFormats, while V16-V19 maps PLC blocks/types/tag tables. " +
+            "[L2][VersionControl] Map supported project objects to a VCI workspace without using the TIA UI. " +
+            "V20/V21 use the project, regular devices, device items, device groups, PLC groups and the PLC, Classic HMI and Unified HMI " +
+            "software containers only for traversal. " +
+            "Existing whole-object mappings are preserved and their children are skipped. " +
+            "V20/V21 query Workspace.GetSupportedFileFormats for mapping candidates, including unknown software types. " +
+            "Check formatEvidence for unsupported objects and query failures. Check formatEvidenceTruncated for omitted entries. " +
+            "V16-V19 map PLC blocks, types and tag tables. " +
             "V20+ uses Workspace.ExportObject for new files and ConnectObject for verified existing XML. V16-V19 uses WorkspaceMapping.Create. " +
             "An existing workspace file must match the object's official export. V18+ previews name conflicting files and duplicate mappings. " +
-            "COARSE-FIRST: when a device or PLC " +
-            "software object is mappable as one unit it is mapped whole and its children are not visited, so you " +
-            "get the fewest mappings that still cover everything. Objects VCI does not support (typically hardware " +
-            "configuration) are reported, never silently dropped. " +
             "Devices of Project.UngroupedDevicesGroup are walked under the fixed workspace folder 'UngroupedDevices' (the group's own " +
             "name is localized); a root-level device or device group that already uses that folder name is refused before anything is " +
             "mapped, and an ungrouped device that VCI refuses is reported as a failure. " +

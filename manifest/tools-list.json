@@ -1,11 +1,11 @@
 {
   "package": "TIA MCP tool catalog",
   "profile": "plc-foundation",
-  "generatedAt": "2026-12-04T07:12:18.6497297+00:00",
+  "generatedAt": "2026-12-14T13:57:12.1925208+00:00",
   "source": "FoundationHost V21 full product catalog and declared V20-only registrations; shared Foundation implementations and engine-only tools; no worker or TIA started",
-  "fileVersion": "4.0.1.0",
-  "exeSha256": "5beeab52c9ea8dd512bd057b5b4b2fe8987310ec9c6465816a3c3ab44662c522",
-  "workerSha256": "9012fae2b1671d91ff0e35c4a8e840117acd62c1488998fa762f997f5beb0bae",
+  "fileVersion": "4.5.0.0",
+  "exeSha256": "b209ee30e7100e4dbbb0cce3dabc79b433d425c2b20cc8e33375dcb1150cfe85",
+  "workerSha256": "7cb52bf1d0b2da43046da1ff262a69cfc48027393a52d3f509bc263483274333",
   "toolCount": 527,
   "note": "Full product roster. Lite advertises the unified proposal, shared Foundation tools, F00, discovery bridge and host-only tools intersected with this release. Withdrawn lifecycle tools are absent. Runtime tools/list is authoritative.",
   "callDiscipline": {
@@ -5804,7 +5804,7 @@
         "expectedPlanHash",
         "expectedProjectFile"
       ],
-      "description": "[L2][VersionControl][WRITE] Create a VCI workspace pointing at a folder on disk — normally the working tree of a Git repository, so every synchronized export lands where Git can commit it. Creating the workspace does NOT map any objects into it — call ConnectProjectToWorkspace afterwards to map the whole project (or one device) automatically. Workspace-language selection at creation is not exposed. Requires TIA V16+ and an open project. Current native policy; V4 native acceptance is pending. Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; V4 native acceptance is pending.",
+      "description": "[L2][VersionControl][WRITE] Create a VCI workspace pointing at a folder on disk — normally the working tree of a Git repository, so every synchronized export lands where Git can commit it. Creating the workspace does NOT map any objects into it — call ConnectProjectToWorkspace afterwards to map supported objects in the project or a selected device. Workspace-language selection at creation is not exposed. Requires TIA V16+ and an open project. Current native policy; V4 native acceptance is pending. Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; V4 native acceptance is pending.",
       "example": "{\"workspaceName\":\"Engineering\",\"folderPath\":\"C:/Examples/VCI/Engineering\",\"dryRun\":true}"
     },
     {
@@ -6110,7 +6110,7 @@
         "maxObjects",
         "walkTrace"
       ],
-      "description": "[L2][VersionControl][WRITE] Put a WHOLE project under version control automatically - no TIA UI clicks. Walks the project tree; V20+ queries Workspace.GetSupportedFileFormats, while V16-V19 maps PLC blocks/types/tag tables. V20+ uses Workspace.ExportObject for new files and ConnectObject for verified existing XML. V16-V19 uses WorkspaceMapping.Create. An existing workspace file must match the object's official export. V18+ previews name conflicting files and duplicate mappings. COARSE-FIRST: when a device or PLC software object is mappable as one unit it is mapped whole and its children are not visited, so you get the fewest mappings that still cover everything. Objects VCI does not support (typically hardware configuration) are reported, never silently dropped. Devices of Project.UngroupedDevicesGroup are walked under the fixed workspace folder 'UngroupedDevices' (the group's own name is localized); a root-level device or device group that already uses that folder name is refused before anything is mapped, and an ungrouped device that VCI refuses is reported as a failure. The default dryRun=true previews mapping. V16/V17 count existing XML in willCompare and compare it on apply. Apply evidence counts successful existing-file mappings in reused and workspace exports in exportsIssued. After a real run call SynchronizeVersionControlWorkspace(ProjectToWorkspace, dryRun=false), then git commit. Current native policy; V4 native acceptance is pending. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; V4 native acceptance is pending.",
+      "description": "[L2][VersionControl][WRITE] Map supported project objects to a VCI workspace without using the TIA UI. V20/V21 use the project, regular devices, device items, device groups, PLC groups and the PLC, Classic HMI and Unified HMI software containers only for traversal. Existing whole-object mappings are preserved and their children are skipped. V20/V21 query Workspace.GetSupportedFileFormats for mapping candidates, including unknown software types. Check formatEvidence for unsupported objects and query failures. Check formatEvidenceTruncated for omitted entries. V16-V19 map PLC blocks, types and tag tables. V20+ uses Workspace.ExportObject for new files and ConnectObject for verified existing XML. V16-V19 uses WorkspaceMapping.Create. An existing workspace file must match the object's official export. V18+ previews name conflicting files and duplicate mappings. Devices of Project.UngroupedDevicesGroup are walked under the fixed workspace folder 'UngroupedDevices' (the group's own name is localized); a root-level device or device group that already uses that folder name is refused before anything is mapped, and an ungrouped device that VCI refuses is reported as a failure. The default dryRun=true previews mapping. V16/V17 count existing XML in willCompare and compare it on apply. Apply evidence counts successful existing-file mappings in reused and workspace exports in exportsIssued. After a real run call SynchronizeVersionControlWorkspace(ProjectToWorkspace, dryRun=false), then git commit. Current native policy; V4 native acceptance is pending. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; V4 native acceptance is pending.",
       "example": "{\"dryRun\":true}"
     },
     {
