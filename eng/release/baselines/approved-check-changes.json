@@ -44202,6 +44202,23 @@
           "identifier": "TiaMcp.SourceContracts.Tests.EngineDomainSplitSources/Organisation_compile_keeps_the_safety_login_path_word_for_word( ):429d0951630997a9c47fc439f3c076f3fc39eaa714de0fb2189fa40b3aa1ec0e:1"
         }
       ]
+    },
+    {
+      "task": "RT45-VCI",
+      "maintainerDate": "2026-12-14",
+      "reason": "Maintainer approved only the two Siemens SDK exception type aliases in the VCI fixture on 2026-12-14. Existing query callbacks and assertions remain intact.",
+      "items": [
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs",
+          "kind": "assertion-shadowed",
+          "identifier": "global-using:tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs:7136c6960c9c1217677bc4da9df678697810b274fd3c8e9f22a974c9e1cb7867"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs",
+          "kind": "assertion-shadowed",
+          "identifier": "global-using:tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs:9f399a1530840bde1d875387a8bb250e81d24a409d4869825794ea6f7b0e2323"
+        }
+      ]
     }
   ]
 }
