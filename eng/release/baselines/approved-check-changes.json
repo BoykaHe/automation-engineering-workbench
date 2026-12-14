@@ -44010,6 +44010,48 @@
           "identifier": "ProcessCacheTests/A_failure_under_concurrent_readers_reaches_every_reader_and_the_next_read_rebuilds( ):0ee622c8730ac0582e3752d2043dec6c3424843a8024f5dbafedc1d4e5864a76:1"
         }
       ]
+    },
+    {
+      "task": "FIX-GUIDE-SCAN",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u660E\u786E\u6279\u51C6\u4FDD\u7559\u539F\u6837\u672C\u53CA\u5168\u90E8\u65E2\u6709\u68C0\u67E5\u5E76\u589E\u5F3A\u4E24\u5904\u5FAA\u73AF\u8BCA\u65AD\u9884\u671F\u3002\u4FDD\u7559\u65E0\u6807\u7B7E\u8F6E\u8BE2\u7684\u7A7A\u7ED3\u679C\uFF0C\u539F Ready \u7CBE\u786E\u4E00\u6761 TagInLoop \u4E14\u65E0 Blocking\u3002Waits.js \u7B2C 8\u300137 \u884C\u589E\u52A0 Pump_Ready\uFF0C\u4E03\u6761\u7ED3\u679C\u9010\u884C\u6838\u5BF9\uFF0C\u539F Heartbeat \u4E0E\u56DB\u6761 Blocking \u4FDD\u7559\u539F\u987A\u5E8F\u3001\u4F4D\u7F6E\u4E0E\u5168\u6587\u3002SCL \u540C\u65F6\u4FDD\u7559 =\u003E \u548C := \u4E24\u7EC4\u6837\u672C\u3002",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Analysis/EngineeringGuidelineUnifiedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "EngineeringGuidelineUnifiedTests/Blocking_loops_are_reported_unless_they_exit_or_await( ):107f489c264da8b21dad4a5038a0277648ab0d2e3db03c58d6975ed04414012f:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Analysis/EngineeringGuidelineUnifiedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "EngineeringGuidelineUnifiedTests/Blocking_loops_are_reported_unless_they_exit_or_await( ):2929d34d22524a4a2f74b0b13de77c753a2bb3ce013c7d03e8a81f0b40b13b49:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Analysis/EngineeringGuidelineUnifiedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "EngineeringGuidelineUnifiedTests/Blocking_loops_are_reported_unless_they_exit_or_await( ):6d2d079c66d5bcd7c6737e6b6d02db9a14d5e1d04d349775fda65d2394dd9be9:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Analysis/EngineeringGuidelineUnifiedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "EngineeringGuidelineUnifiedTests/Blocking_loops_are_reported_unless_they_exit_or_await( ):89e44d4e8e1e0b465f4339b1f55fc1eb621a81e5ff3ef53edb6e6e9efe4b5343:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Analysis/EngineeringGuidelineUnifiedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "EngineeringGuidelineUnifiedTests/Blocking_loops_are_reported_unless_they_exit_or_await( ):9f4012aeaa21af4c866a528f645d8b262ee8bc0d276cee8ab7ab2b960e7b1406:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Analysis/EngineeringGuidelineUnifiedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "EngineeringGuidelineUnifiedTests/Blocking_loops_are_reported_unless_they_exit_or_await( ):b0323c01b1cba5d7f2f4feaf0f7e44faf63fddc8a0b577e654c8e595d970ff08:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Hmi/UnifiedScriptGuidelineTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "UnifiedScriptGuidelineTests/Polling_loops_that_call_work_are_not_blocking( ):ecb2409880e2bd5a67508af842c50db241839bd994574cf5d8a2713f90333e92:1"
+        }
+      ]
     }
   ]
 }
