@@ -44707,6 +44707,43 @@
           "identifier": "VciStatusFixture/Run( DirectoryInfo root , bool refreshesKnownState ):645aa47941bbaa1186be6621c4eb8b1fa14dee905b4fca01c0a65ea05df3c5de-\u003E95a45d715dd2b49cd5004eb79b9017a71e018c3cf0a472ba23a35bb1fda548bf"
         }
       ]
+    },
+    {
+      "task": "FIX46-A",
+      "maintainerDate": "2026-12-14",
+      "reason": "Test doubles gained file-format and outcome parameters for the workbench mapping and sync outcomes, the operator fixture gained a reply hook, and one recorded-argument check became stricter. No assertion was removed or weakened.",
+      "items": [
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/McpOperatorFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.McpOperatorFixture/Invoke( string name , CallToolRequestParams request , CancellationToken token ):3bff3646e6fef094608db4b92577f616646908af0653fd4472868ac3157a27e7-\u003Edf19e1daa66063217e6eb70a7cbbeb15184b92d40fbfe4d14c5675e4823679c4"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFakes.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.FakeProjectClient/VcDiffAsync( string ? workspaceName , string ? file ):2a63eb405d4c610432d9401030ada793b8fb7edb6ebc083a94d82741dd89f240:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFakes.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.FakeProjectClient/VcMapProjectAsync( string ? workspaceName , string ? deviceId , bool dryRun ):0332a63b2fa06dc41833f292840c8fd62316416f738de54f68f71da1027151d5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFakes.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.FakeProjectClient/VcDiffAsync( string ? workspaceName , string ? file ):785d038969847b7c38e6f0055d4dd0df36063e68518fe1945b9825fb8bf7218e-\u003Efd368e6670bd806e84c8c6c336415601536ef739f7a786655cb22717870df106"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFakes.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.FakeProjectClient/VcMapProjectAsync( string ? workspaceName , string ? deviceId , bool dryRun ):d6bda149894017f34036cb981ac52a8061750deabd3f5fab048d7a7879d47c7a-\u003Ec87c7abd4ccdcc171cd6776539d51883534174e585d3e9d3a52cc5e864cae639"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchViewModelTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchViewModelTests/Vci_capability_and_diff_selection_keep_their_enablement_and_order( ):004a54608ae01102787b7441228c052a27d4dff6856cf72296f37d14ec66eb1d:1"
+        }
+      ]
     }
   ]
 }
