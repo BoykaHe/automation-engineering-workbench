@@ -41,6 +41,46 @@ public sealed class LibraryBrowseTests : IDisposable
         Assert.Empty(Store.Search("valve")["matches"]!.AsArray());
     }
 
+    [Theory]
+    [InlineData("list", false), InlineData("list", true)]
+    [InlineData("cards", false), InlineData("cards", true)]
+    [InlineData("browse", false), InlineData("browse", true)]
+    [InlineData("enabledOnly", false), InlineData("enabledOnly", true)]
+    public void Readers_honor_a_disable_or_state_error_even_if_recovered_during_the_walk(string read, bool malformed)
+    {
+        Install(UserRoot);
+        string state = Path.Combine(UserRoot, "library-state.json");
+        if (malformed) File.WriteAllText(state, "{}");
+        else Disable();
+        var reader = Store;
+        int changes = 0;
+        reader.BetweenLibraryReads = () =>
+        {
+            var preview = Store.Manage("enable", Id, PackageVersion, "", "", "", "", true, "");
+            Assert.False((bool?)preview["enabledForAi"]);
+            var applied = Store.Manage("enable", Id, PackageVersion, "", "", "", "", false, (string)preview["planHash"]!);
+            Assert.True((bool?)applied["enabledForAi"]);
+            changes++;
+        };
+        var result = read switch {
+            "list" => reader.List(),
+            "cards" => reader.LibraryCards(Id, PackageVersion),
+            _ => reader.Browse("valve", includeDisabled: read != "enabledOnly")
+        };
+        Assert.Equal(1, changes);
+        Assert.True((bool?)Store.LibraryCards(Id, PackageVersion)["enabledForAi"]);
+        if (malformed) Assert.Equal(state, (string?)result["stateError"]?["path"]);
+        else Assert.Null(result["stateError"]);
+        if (read == "list") Assert.False((bool?)result["items"]!.AsArray().Single(r => (string?)r!["id"] == Id)!["enabledForAi"]);
+        else if (read == "cards") Assert.False((bool?)result["enabledForAi"]);
+        else if (read == "enabledOnly") Assert.Empty(result["matches"]!.AsArray());
+        else
+        {
+            Assert.NotEmpty(result["matches"]!.AsArray());
+            Assert.All(result["matches"]!.AsArray(), m => Assert.False((bool?)m!["enabledForAi"]));
+        }
+    }
+
     [Fact]
     public void Browse_finds_disabled_cards_and_ranks_like_search()
     {

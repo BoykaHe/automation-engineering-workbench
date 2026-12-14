@@ -185,6 +185,37 @@ public sealed class LibraryBlockComparisonTests : IDisposable
         Assert.Null(result["library"]!["format"]);
     }
 
+    [Fact]
+    public void Card_reference_with_internal_spaces_is_accepted_verbatim_for_comparison()
+    {
+        string source = Directory.CreateDirectory(Path.Combine(root, "exports")).FullName;
+        string file = Path.Combine(source, "FC_Copy.scl");
+        File.WriteAllText(file, "FUNCTION \"FC Copy Value\" : Void\nVERSION : 0.1\nVAR_INPUT\n    Value : Int;\n" +
+            "END_VAR\nVAR_OUTPUT\n    Result : Int;\nEND_VAR\nBEGIN\n    #Result := #Value;\nEND_FUNCTION\n");
+        JsonObject Extract(string? hash = null) =>
+            Store.Extract(source, new[] { "FC Copy Value" }, "example.spaces", "1.0.0", "21", hash == null, hash ?? "");
+        Assert.True((bool?)Extract((string)Extract()["planHash"]!)["executed"]);
+        var card = Assert.Single(Store.Search("FC Copy Value")["matches"]!.AsArray())!;
+        string reference = (string)card["ref"]!;
+        Assert.Equal("lib:example.spaces/FC Copy Value", reference);
+        var result = Compare(reference, file);
+        Assert.Equal(reference, (string?)result["library"]!["ref"]);
+        Assert.True((bool?)result["blockTypeMatches"]);
+        Assert.True((bool?)result["interfaceGaps"]!["compared"]);
+        Assert.Empty(result["interfaceGaps"]!["gaps"]!.AsArray());
+    }
+
+    [Theory]
+    [InlineData("lib:p/ "), InlineData("lib:p/ A"), InlineData("lib:p/A ")]
+    [InlineData("lib:p/A\tB"), InlineData("lib:p/A\u0001B"), InlineData("lib:p/A\u007FB")]
+    [InlineData("lib:p/A/B"), InlineData("lib:p/A\\B"), InlineData("lib:p/..")]
+    [InlineData("lib:p/A B@1.0.0"), InlineData("lib:p@1.0.0/A"), InlineData("lib:p\\q/A"), InlineData("lib:p q/A")]
+    public void Invalid_library_card_names_and_path_or_version_components_are_refused(string reference)
+    {
+        var error = Assert.Throws<AdapterPreconditionException>(() => LibraryBlockComparison.ValidateArguments(reference, "", 0, 100));
+        Assert.Equal("libraryBlock", error.ParamName);
+    }
+
     [Theory]
     [InlineData("", "plc-core", 0, 100, "libraryBlock")]
     [InlineData("FB_Valve2Pos", "plc-core", 0, 100, "libraryBlock")]

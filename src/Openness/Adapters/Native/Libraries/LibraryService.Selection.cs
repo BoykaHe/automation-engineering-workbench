@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Siemens.Engineering.Library.MasterCopies;
 using Siemens.Engineering.Library.Types;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Native.Plc;
@@ -15,6 +16,22 @@ namespace TiaMcp.Adapters
             var folders = PlcGroupOperations.Get(parent, "Folders");
             string name = parts.LastOrDefault() ?? "";
             return (name, folders, parts.Length == 0 ? parent : PlcGroupOperations.Find(folders, name));
+        }
+
+        internal static Dictionary<string, object?> MasterCopyRow(MasterCopy copy, System.Func<object?, object?> render)
+        {
+            var row = new Dictionary<string, object?>
+            {
+                ["name"] = copy.Name, ["author"] = copy.Author, ["creationDate"] = render(copy.CreationDate)
+            };
+            try
+            {
+                row["contents"] = new List<object?>(PlcGroupOperations.Items(copy.ContentDescriptions).Cast<MasterCopyContentDescription>()
+                    .Select(c => (object)new Dictionary<string, object?> { ["contentName"] = c.ContentName, ["contentType"] = c.ContentType?.FullName })
+                    .ToArray());
+            }
+            catch (System.Exception ex) { row["contentsError"] = ex.GetBaseException().Message; }
+            return row;
         }
 
         internal static void RequireSelectedTypes(IEnumerable<ILibraryTypeOrFolderSelection> selection)

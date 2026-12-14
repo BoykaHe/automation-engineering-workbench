@@ -25,7 +25,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private const int ContextLines = 2;
         private const string SiosEntryId = "81318674";
         private const string DiffBound = "Documents exceed the diff bound";
-        private static readonly Regex Reference = new Regex(@"^lib:[^/\s]+/[^/@\s]+\z", RegexOptions.CultureInvariant);
+        private static readonly Regex Reference = new Regex(
+            @"^lib:[A-Za-z0-9][A-Za-z0-9_.-]*/(?!\.{1,2}\z)[^/\\@\s\p{Cc}]+(?: +[^/\\@\s\p{Cc}]+)*\z", RegexOptions.CultureInvariant);
         private static readonly string[] PinSections = { "in", "out", "inOut", "static" };
         private static readonly string[] GapKinds = { "missing", "extra", "typeDiffers", "directionDiffers", "defaultDiffers", "returnDiffers" };
 

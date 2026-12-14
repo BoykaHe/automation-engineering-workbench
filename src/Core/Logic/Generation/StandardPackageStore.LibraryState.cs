@@ -163,7 +163,7 @@ namespace TiaMcp.Logic.Generation
         private bool PublishOrRemoveLibrary(StandardPackage package, string target, Entry? entryToRemove)
         {
             var state = ReadLibraryState();
-            if (state.Error != null && state.MalformedHash == null) throw new IOException((string?)state.Error["message"]);
+            if (state.Error != null) throw new IOException((string?)state.Error["message"]);
             if (entryToRemove == null) Publish(package, target);
             else Remove(entryToRemove);
             if (state.Disabled.Remove(LibraryKey(package))) WriteLibraryState(state);

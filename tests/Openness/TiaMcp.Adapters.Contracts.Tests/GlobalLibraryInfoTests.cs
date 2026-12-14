@@ -1,4 +1,5 @@
 using Siemens.Engineering.Library;
+using Siemens.Engineering.Library.MasterCopies;
 using TiaMcp.Adapters.Libraries;
 using Xunit;
 
@@ -13,6 +14,42 @@ namespace TiaMcp.Adapters.Contracts.Tests
                 get => index == 1 ? throw new InvalidOperationException("Library entry unavailable.") : this[index];
                 set => this[index] = value;
             }
+        }
+
+        [Theory, InlineData(false), InlineData(true)]
+        public void Unavailable_master_copy_contents_leave_the_next_row_intact(bool failWhileEnumerating)
+        {
+            var reads = new List<string>();
+            var content = new MasterCopyContentDescription("PLC_1", typeof(string));
+            var error = new InvalidOperationException("Read failed.", new IOException("Content unavailable."));
+            IEnumerable<MasterCopyContentDescription> Interrupted()
+            {
+                yield return content;
+                throw error;
+            }
+            var copies = new[] {
+                new MasterCopy("Fault", reads, () => failWhileEnumerating ? Interrupted() : throw error),
+                new MasterCopy("Good", reads, () => new[] { content })
+            };
+            var rows = copies.Select(copy => LibraryOperations.MasterCopyRow(copy, value =>
+            {
+                reads.Add("render");
+                return ((DateTime)value!).Year;
+            })).ToArray();
+            Assert.Equal(new[] { "Fault.name", "Fault.author", "Fault.creationDate", "render", "Fault.contents",
+                "Good.name", "Good.author", "Good.creationDate", "render", "Good.contents" }, reads);
+            Assert.Equal(new[] { "Fault", "Good" }, rows.Select(r => r["name"]));
+            Assert.All(rows, row => {
+                Assert.Equal("Editor", row["author"]);
+                Assert.Equal(2026, row["creationDate"]);
+            });
+            Assert.Equal(new[] { "name", "author", "creationDate", "contentsError" }, rows[0].Keys);
+            Assert.Equal("Content unavailable.", rows[0]["contentsError"]);
+            Assert.Equal(new[] { "name", "author", "creationDate", "contents" }, rows[1].Keys);
+            var item = Assert.IsType<Dictionary<string, object?>>(Assert.Single(Assert.IsType<List<object?>>(rows[1]["contents"])));
+            Assert.Equal(new[] { "contentName", "contentType" }, item.Keys);
+            Assert.Equal("PLC_1", item["contentName"]);
+            Assert.Equal(typeof(string).FullName, item["contentType"]);
         }
 
         [Fact]
@@ -41,6 +78,19 @@ namespace TiaMcp.Adapters.Contracts.Tests
             Assert.Equal(new[] { "infos[1]", "infos[2].path", "infos[3]" }, Assert.IsType<List<string>>(meta["unavailableFields"]));
             Dictionary<string, string> Errors(int index) => Assert.IsType<Dictionary<string, string>>(rows[index]["readErrors"]);
         }
+    }
+}
+
+namespace Siemens.Engineering.Library.MasterCopies
+{
+    public sealed record MasterCopyContentDescription(string ContentName, Type? ContentType);
+
+    public sealed class MasterCopy(string name, List<string> reads, Func<IEnumerable<MasterCopyContentDescription>> contents)
+    {
+        public string Name { get { reads.Add(name + ".name"); return name; } }
+        public string Author { get { reads.Add(name + ".author"); return "Editor"; } }
+        public DateTime CreationDate { get { reads.Add(name + ".creationDate"); return new DateTime(2026, 1, 1); } }
+        public IEnumerable<MasterCopyContentDescription> ContentDescriptions { get { reads.Add(name + ".contents"); return contents(); } }
     }
 }
 

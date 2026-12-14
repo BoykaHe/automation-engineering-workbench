@@ -218,12 +218,6 @@ namespace TiaMcp.Adapters
             if (versions) row["versions"] = new List<object?>(all.Select(v => (object)VersionRow(v, false)).ToArray());
             return row;
         }
-        private Dictionary<string, object?> MasterCopyRow(MasterCopy copy) => new Dictionary<string, object?>
-        {
-            ["name"] = copy.Name, ["author"] = copy.Author, ["creationDate"] = LibraryValue(copy.CreationDate),
-            ["contents"] = new List<object?>(PlcGroupOperations.Items(copy.ContentDescriptions).Cast<MasterCopyContentDescription>()
-                .Select(c => (object)new Dictionary<string, object?> { ["contentName"] = c.ContentName, ["contentType"] = c.ContentType?.FullName }).ToArray())
-        };
         private static int LibraryTypeCount(LibraryTypeFolder folder)
             => PlcGroupOperations.Items(folder.Types).Count()
                 + PlcGroupOperations.Items(folder.Folders).Cast<LibraryTypeUserFolder>().Sum(LibraryTypeCount);
@@ -250,7 +244,7 @@ namespace TiaMcp.Adapters
             var row = new Dictionary<string, object?> { ["path"] = path, ["name"] = folder.Name, ["folderClass"] = folder.GetType().Name };
             var copies = new List<object?>(); row["masterCopies"] = copies;
             foreach (var copy in PlcGroupOperations.Items(folder.MasterCopies).Cast<MasterCopy>()) {
-                if (++items > maxItems) { row["masterCopiesTruncated"] = true; break; } copies.Add(MasterCopyRow(copy)); }
+                if (++items > maxItems) { row["masterCopiesTruncated"] = true; break; } copies.Add(MasterCopyRow(copy, LibraryValue)); }
             var folders = new List<object?>(); row["folders"] = folders;
             if (depth >= maxDepth) { row["foldersTruncated"] = PlcGroupOperations.Items(folder.Folders).Any(); return row; }
             foreach (var sub in PlcGroupOperations.Items(folder.Folders).Cast<MasterCopyUserFolder>())

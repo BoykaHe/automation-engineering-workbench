@@ -309,6 +309,39 @@ public sealed class ComponentLibraryStoreTests : IDisposable
         Assert.False((bool?)Row("example.other")["enabledForAi"]);
     }
 
+    [Theory, InlineData("import"), InlineData("extract"), InlineData("remove")]
+    public void Malformed_state_blocks_library_publication_or_removal_without_losing_package_or_picks(string action)
+    {
+        Install(Store.UserRoot);
+        string installedHash = Store.Load(Id, PackageVersion).ContentHash;
+        Store.AddPending("lib:example.components/FB_Valve2Pos");
+        string valid = File.ReadAllText(StateFile);
+        File.WriteAllText(StateFile, valid + "!");
+        byte[] damaged = File.ReadAllBytes(StateFile);
+        const string incoming = "example.incoming";
+        if (action == "import") Write(Source, (manifest, _) => manifest["id"] = incoming);
+        if (action == "extract")
+        {
+            Directory.CreateDirectory(Source);
+            File.WriteAllText(Path.Combine(Source, "FC_Copy.scl"), "FUNCTION \"FC_Copy\" : Void\nVERSION : 0.1\nVAR_INPUT\n    Value : Int;\n" +
+                "END_VAR\nVAR_OUTPUT\n    Result : Int;\nEND_VAR\nBEGIN\n    #Result := #Value;\nEND_FUNCTION\n");
+        }
+        JsonObject Run(string? hash = null) => action == "extract"
+            ? Store.Extract(Source, new[] { "FC_Copy" }, incoming, PackageVersion, "21", hash == null, hash ?? "")
+            : Manage(action, hash);
+
+        var preview = Run();
+        Assert.False((bool?)preview["executed"]);
+        Assert.Equal(damaged, File.ReadAllBytes(StateFile));
+        string message = (string)Store.List()["stateError"]!["message"]!;
+        Assert.Equal(message, Assert.Throws<IOException>(() => Run((string)preview["planHash"]!)).Message);
+        Assert.Equal(damaged, File.ReadAllBytes(StateFile));
+        Assert.Equal(installedHash, Store.Load(Id, PackageVersion).ContentHash);
+        Assert.False(Directory.Exists(Path.Combine(Store.UserRoot, incoming)));
+        File.WriteAllText(StateFile, valid);
+        Assert.Equal("lib:example.components/FB_Valve2Pos", (string?)Assert.Single(Store.ReadPending()["pending"]!.AsArray())!["ref"]);
+    }
+
     [Theory, InlineData(false), InlineData(true)]
     public void State_directory_or_junction_disables_libraries_and_refuses_switches(bool junction)
     {
