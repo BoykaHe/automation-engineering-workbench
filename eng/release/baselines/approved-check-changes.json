@@ -44094,6 +44094,63 @@
           "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):74d6c3aacbf466be54560d71195911509dad939c852e75a809df496302182826-\u003E20d33654ded896fcdcc7caa55acc91ac8e5e40ca4504d82835eac35da58f44a5"
         }
       ]
+    },
+    {
+      "task": "SOLUTION-SCAN-45",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u660E\u786E\u6279\u51C6\u89E3\u51B3\u65B9\u6848\u4E0E\u6F0F\u6D1E\u626B\u63CF\u5355\u6279\u6D4B\u8BD5 10 \u9879\u7B49\u4EF7\u8FC1\u79FB\u3002\u539F\u5355\u6279\u663E\u5F0F\u4F20\u5165\uFF0C\u4FDD\u7559\u8C03\u7528\u6B21\u6570\u3001\u9000\u51FA\u7801\u3001\u901A\u544A\u5BA1\u6279\u4E0E\u8D85\u65F6\u65AD\u8A00\u3002\u53E6\u9A8C\u6B63\u5F0F 17 \u6279\u5B8C\u6574\u6027\u53CA prepare \u5BF9\u9010\u6279\u5931\u8D25\u7684\u62D2\u7EDD\u3002",
+      "items": [
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):0be20e6eb26adec06cdb706efce8f99cabb9fa773fe88bfdee1fcce9c4256332:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):25050b5f6926716ebaf796000921246b2555b4202f45a6d02a15097dab799a97:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):4271aed32a8885ef8cdf5cc80d6f926e176bd6a7607b177a9ef35b5d36fe0988:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):4271aed32a8885ef8cdf5cc80d6f926e176bd6a7607b177a9ef35b5d36fe0988:2"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):85020a9eebfb8c72116b92aa85c3608975aa30a092cf36ad614fc215530ab693:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):9696f69f3eb5b1f51eb30d9e85175e0f326a00c8226ed5084d41c0104a749acc:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):bb09ffe5342f7a1da91d94868fdca8cbc89a313d361a2f766db0f9cc1c7fc359:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewAutomationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewAutomationTests/CompletedScanHonorsExactAdvisoryApprovalsAndNormalSources( ):cf8353b4251219a16cbd34b2a31864636bc3764de27d094fa71ac1e9c100c676:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewRoundTwoTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewRoundTwoTests/PrepareRequiresScanUnlessBuildOnly( int exitCode ):32558a5494f3b73ecfab4f0352cbcf01bb168607169a3a35fa4cbbc4f15547fe:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/ReviewRoundTwoTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.ReviewRoundTwoTests/UnscannedReportsNeverPass( int exitCode , string output , string reason ):48e61a2605b54ef3b6881230378833ce5f9c85cb17805032e775c09cd32a3170:1"
+        }
+      ]
     }
   ]
 }
