@@ -1147,6 +1147,143 @@ public sealed class VciExportFrameworkTests
     }
 
     [Theory, InlineData("20"), InlineData("21")]
+    public async Task Modern_site_walk_probes_only_the_four_PLC_objects(string release)
+    {
+        using var selected = Host.HardwareContract.UseRelease(release);
+        var site = (await ExportReplies(release, "--format-replies"))["site"]!;
+        string[] names = { "RT_Tags", "Default", "FC_Add", "Main" };
+        Assert.Equal(names.Concat(names).Concat(names), Strings(site["queried"]));
+        Assert.Equal(12, (int?)site["lookups"]);
+        Assert.Equal(names.Select(name => "Workspace.ExportObject:PLC_" + name + ":SimaticML"), Strings(site["Calls"]));
+        foreach (string key in new[] { "preview", "apply", "repeat" })
+        {
+            var body = Tools(new JsonObject { ["reply"] = site[key]!.DeepClone() })
+                .ConnectProjectToWorkspaceV4(dryRun: key == "preview").Structured()!;
+            Assert.True((bool?)body["ok"]);
+            Assert.Equal("complete", (string?)body["meta"]!["completeness"]);
+            var evidence = body["data"]!["evidence"]!;
+            Assert.Equal(50, (int?)evidence["visited"]);
+            Assert.Equal(4, (int?)evidence[key == "repeat" ? "alreadyMapped" : "mapped"]);
+            Assert.Equal(0, (int?)evidence["unsupported"]);
+            Assert.Equal(0, (int?)evidence["failed"]);
+            Assert.Equal(0, (int?)evidence["queryRefusals"]);
+            Assert.False((bool?)evidence["truncated"]);
+            Assert.False((bool?)evidence["formatEvidenceTruncated"]);
+            var rows = evidence["formatEvidence"]!.AsArray();
+            Assert.Equal(50, rows.Count);
+            Assert.Equal(46, rows.Count(r => (string?)r!["kind"] == "structural" && (string?)r["query"] == "not-queried"
+                && (string?)r["outcome"] == "children"));
+            Assert.Equal(4, rows.Count(r => (string?)r!["kind"] == "leaf" && (string?)r["query"] == "supported"));
+            Assert.Equal(50, body["data"]!["items"]!.AsArray().Count);
+        }
+    }
+
+    [Fact]
+    public async Task Modern_site_walk_respects_whole_mappings_and_blocks_unreadable_identity_before_writing()
+    {
+        var cases = (await ExportReplies("21", "--format-replies"))["wholeMappings"]!;
+        Assert.Equal(new[] { "FC2", "Extension" }, Strings(cases["queried"]));
+        var preview = cases["preview"]!["Meta"]!;
+        Assert.Equal(1, (int?)preview["alreadyMapped"]);
+        Assert.Equal(1, (int?)preview["mapped"]);
+        var row = Assert.Single(preview["formatEvidence"]!.AsArray(), r => (string?)r!["outcome"] == "already-mapped")!;
+        Assert.Equal("not-queried", (string?)row["query"]);
+        foreach (var key in new[] { "missing", "unreadable" })
+        {
+            var failed = cases[key]!["Meta"]!;
+            Assert.False((bool?)failed["success"]);
+            Assert.False((bool?)failed["mayHaveChanged"]);
+            Assert.Equal(0, (int?)failed["exportsIssued"]);
+            Assert.Equal(1, (int?)failed["failed"]);
+        }
+        Assert.Equal(1, (int?)cases["whole"]!["Meta"]!["mapped"]);
+        Assert.Equal(new[] { "Workspace.ExportObject:Device2_Extension:SimaticML" }, Strings(cases["Calls"]));
+        foreach (var key in new[] { "refreshed", "lost", "replaced" })
+        {
+            var fixture = cases[key]!;
+            Assert.True((bool?)fixture["Disposed"]);
+            Assert.Empty(Strings(fixture["Calls"]));
+            Assert.Empty(Strings(fixture["freshCalls"]));
+            var meta = fixture["result"]!["Meta"]!;
+            Assert.Equal(key == "refreshed", (bool?)meta["success"]);
+            Assert.Equal(0, (int?)meta["exportsIssued"]);
+            Assert.Equal(key == "refreshed" ? 0 : 1, (int?)meta["failed"]);
+            Assert.Equal(0, (int?)meta["mapped"]);
+            Assert.False((bool?)meta["mayHaveChanged"]);
+        }
+        Assert.Equal(1, (int?)cases["refreshed"]!["result"]!["Meta"]!["alreadyMapped"]);
+        Assert.DoesNotContain(Strings(cases["refreshed"]!["result"]!["Items"]), line => line.Contains("duplicate mapping"));
+    }
+
+    [Theory, InlineData("20"), InlineData("21")]
+    public async Task Explicitly_unsupported_software_keeps_every_refusal_and_all_four_mappings(string release)
+    {
+        using var selected = Host.HardwareContract.UseRelease(release);
+        var cases = await ExportReplies(release, "--format-replies");
+        foreach (var (scenario, start, count) in new[] { ("allRefusals", 0, 46), ("firstRefusals", 0, 23), ("lastRefusals", 23, 23) })
+        {
+            var walk = cases[scenario]!;
+            var expected = Enumerable.Range(start, count).Reverse().Select(i => "Extension" + i)
+                .Concat(new[] { "Block3", "Block2", "Block1", "Block0" }).ToArray();
+            Assert.Equal(expected.Concat(expected).Concat(expected), Strings(walk["queried"]));
+            var late = walk["lateFailure"]!["Meta"]!;
+            Assert.False((bool?)late["success"]);
+            Assert.Equal(count == 46, (bool?)late["formatEvidenceTruncated"]);
+            Assert.Equal(count - 1, (int?)late["unsupported"]);
+            Assert.Equal(1, (int?)late["failed"]);
+            Assert.Equal(1, (int?)late["queryRefusals"]);
+            Assert.Equal(new[] { "3", "2", "1", "0" }.Select(i => "Workspace.ExportObject:PLC_Block" + i + ":SimaticML"), Strings(walk["Calls"]));
+            foreach (string key in new[] { "preview", "apply", "repeat" })
+            {
+                var result = Tools(new JsonObject { ["reply"] = walk[key]!.DeepClone() }).ConnectProjectToWorkspaceV4(dryRun: key == "preview");
+                var text = Assert.IsType<ModelContextProtocol.Protocol.TextContentBlock>(Assert.Single(result.Content)).Text;
+                Assert.InRange(text.Length, 1, Host.McpServer.DefaultMaxResponseChars);
+                var body = result.Structured()!;
+                var evidence = body["data"]!["evidence"]!;
+                var items = Strings(body["data"]!["items"]);
+                var rows = evidence["formatEvidence"]!.AsArray();
+                Assert.Equal("partial", (string?)body["meta"]!["completeness"]);
+                Assert.Equal(11 + 2 * count, (int?)evidence["visited"]);
+                Assert.Equal(count, (int?)evidence["unsupported"]);
+                Assert.Equal(4, (int?)evidence[key == "repeat" ? "alreadyMapped" : "mapped"]);
+                Assert.Equal(0, (int?)evidence["failed"]);
+                Assert.Equal(0, (int?)evidence["queryRefusals"]);
+                Assert.False((bool?)evidence["truncated"]);
+                Assert.Equal(count == 46, (bool?)evidence["formatEvidenceTruncated"]);
+                Assert.Equal(11 + 2 * count, items.Length);
+                Assert.Equal(count == 46 ? 64 : 57, rows.Count);
+                Assert.DoesNotContain("GetSupportedFileFormats", rows.ToJsonString());
+                Assert.DoesNotContain("PrivateFixture", rows.ToJsonString());
+                Assert.DoesNotContain("Engineering", rows.ToJsonString());
+                Assert.DoesNotContain("Not supported.", rows.ToJsonString());
+                foreach (var sensitive in new[] { "GetSupportedFileFormats", "Siemens.Engineering", "PrivateFixture", "Not supported." })
+                {
+                    Assert.DoesNotContain(sensitive, text);
+                    Assert.DoesNotContain(items, item => item.Contains(sensitive));
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    Assert.Contains(expected[i] + " | format query refused:", items[3 + 2 * i]);
+                    int index = start + count - i - 1;
+                    Assert.Equal($"Project/PLC/Module{index}/Extension{index} | format query refused: not supported by VCI", items[3 + 2 * i]);
+                }
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var row = rows[i]!;
+                    Assert.Equal(i + 1, (int?)row["node"]);
+                    Assert.Equal(i + 1, (int?)row["item"]);
+                    bool refused = i >= 3 && i < 2 + 2 * count && i % 2 == 1;
+                    bool leaf = i >= items.Length - 4;
+                    string mapping = key == "repeat" ? "already-mapped" : key == "preview" ? "would-map" : "mapped";
+                    Assert.Equal(refused ? "container" : leaf ? "leaf" : "structural", (string?)row["kind"]);
+                    Assert.Equal(refused ? "not-supported" : leaf ? "supported" : "not-queried", (string?)row["query"]);
+                    Assert.Equal(refused ? "unsupported" : leaf ? mapping : "children", (string?)row["outcome"]);
+                }
+            }
+        }
+    }
+
+    [Theory, InlineData("20"), InlineData("21")]
     public async Task Format_evidence_accounts_for_the_full_walk_in_preview_and_apply(string release)
     {
         using var selected = Host.HardwareContract.UseRelease(release);
@@ -1160,9 +1297,9 @@ public sealed class VciExportFrameworkTests
             var body = result.Structured()!;
             var evidence = body["data"]!["evidence"]!;
             var items = body["data"]!["items"]!.AsArray();
-            Assert.Equal("partial", (string?)body["meta"]!["completeness"]);
+            Assert.Equal("complete", (string?)body["meta"]!["completeness"]);
             Assert.Equal(50, (int?)evidence["visited"]);
-            Assert.Equal(46, (int?)evidence["unsupported"]);
+            Assert.Equal(0, (int?)evidence["unsupported"]);
             Assert.Equal(4, (int?)evidence[key == "repeat" ? "alreadyMapped" : "mapped"]);
             Assert.Equal(0, (int?)evidence["failed"]);
             Assert.Equal(0, (int?)evidence["queryRefusals"]);
@@ -1180,11 +1317,11 @@ public sealed class VciExportFrameworkTests
                 var row = rows[i]!;
                 Assert.Equal(i + 1, (int?)row["node"]);
                 Assert.Equal(i + 1, (int?)row["item"]);
-                Assert.Equal(i < 46 ? "container" : "leaf", (string?)row["kind"]);
-                Assert.Equal(i < 46 ? "not-supported" : "supported", (string?)row["query"]);
+                Assert.Equal(i < 46 ? "structural" : "leaf", (string?)row["kind"]);
+                Assert.Equal(i < 46 ? "not-queried" : "supported", (string?)row["query"]);
                 string mapping = key == "repeat" ? "already-mapped" : key == "preview" ? "would-map" : "mapped";
-                Assert.Equal(i < 46 ? "unsupported" : mapping, (string?)row["outcome"]);
-                Assert.Contains(i < 46 ? " | format query refused:" : " | " + mapping.Replace('-', ' '), (string?)items[i]);
+                Assert.Equal(i < 46 ? "children" : mapping, (string?)row["outcome"]);
+                Assert.Contains(i < 46 ? " | traversal only" : " | " + mapping.Replace('-', ' '), (string?)items[i]);
             }
         }
     }
@@ -1198,26 +1335,35 @@ public sealed class VciExportFrameworkTests
             ("unavailable", "disconnected"), ("abort", "aborted"), ("wrapped", "refused"), ("nested", "refused"),
             ("invocationCause", "target-invocation"), ("sdkNested", "refused"), ("wrappedInvocation", "refused") })
         {
-            var row = Meta(key)["formatEvidence"]![1]!;
+            var row = Meta(key)["formatEvidence"]![3]!;
             Assert.Equal("container", (string?)row["kind"]);
             Assert.Equal(query, (string?)row["query"]);
-            Assert.Equal("children", (string?)row["outcome"]);
-            Assert.Equal(0, (int?)Meta(key)["failed"]);
+            Assert.Equal("failed", (string?)row["outcome"]);
+            Assert.Equal(1, (int?)Meta(key)["failed"]);
+            Assert.Equal(1, (int?)Meta(key)["queryRefusals"]);
+            Assert.Equal(0, (int?)Meta(key)["unsupported"]);
+            Assert.False((bool?)Meta(key)["success"]);
         }
-        Assert.Equal("target-invocation", (string?)Meta("invocationCause")["formatEvidence"]![1]!["query"]);
-        Assert.Equal("unclassified-detail", (string?)Meta("invocationCause")["formatEvidence"]![1]!["cause"]);
-        Assert.Equal("unclassified-detail", (string?)Meta("sdkNested")["formatEvidence"]![1]!["cause"]);
-        Assert.Equal("not-supported", (string?)Meta("wrappedInvocation")["formatEvidence"]![1]!["cause"]);
-        Assert.Equal("not-supported", (string?)Meta("wrapped")["formatEvidence"]![1]!["cause"]);
-        Assert.Equal("access-denied", (string?)Meta("nested")["formatEvidence"]![1]!["cause"]);
+        Assert.Equal("target-invocation", (string?)Meta("invocationCause")["formatEvidence"]![3]!["query"]);
+        Assert.Equal("unclassified-detail", (string?)Meta("invocationCause")["formatEvidence"]![3]!["cause"]);
+        Assert.Equal("unclassified-detail", (string?)Meta("sdkNested")["formatEvidence"]![3]!["cause"]);
+        Assert.Equal("not-supported", (string?)Meta("wrappedInvocation")["formatEvidence"]![3]!["cause"]);
+        Assert.Equal("not-supported", (string?)Meta("wrapped")["formatEvidence"]![3]!["cause"]);
+        Assert.Equal("access-denied", (string?)Meta("nested")["formatEvidence"]![3]!["cause"]);
         var enumeration = cases["enumeration"]!;
         Assert.Equal("container", (string?)enumeration["row"]!["kind"]);
         Assert.Equal("refused", (string?)enumeration["row"]!["query"]);
-        Assert.Equal("children", (string?)enumeration["row"]!["outcome"]);
-        Assert.Equal(0, (int?)enumeration["failed"]);
+        Assert.Equal("failed", (string?)enumeration["row"]!["outcome"]);
+        Assert.Equal(1, (int?)enumeration["failed"]);
         Assert.Equal(1, (int?)enumeration["refusals"]);
-        Assert.Equal(1, (int?)enumeration["UnsupportedContainers"]);
-        Assert.Empty(enumeration["formats"]!.AsArray());
+        Assert.Equal(0, (int?)enumeration["UnsupportedContainers"]);
+        Assert.Null(enumeration["formats"]);
+        var missing = cases["nullResult"]!;
+        Assert.Equal("failed", (string?)missing["nullRow"]!["outcome"]);
+        Assert.Equal("refused", (string?)missing["nullRow"]!["query"]);
+        Assert.Equal(1, (int?)missing["nullRefusals"]);
+        Assert.Equal(1, (int?)missing["QueryRefusals"]);
+        Assert.Null(missing["missingFormats"]);
         Assert.Equal(4, (int?)Meta("leaf")["failed"]);
         Assert.Equal(4, (int?)Meta("leaf")["queryRefusals"]);
         Assert.Equal(4, Meta("leaf")["formatEvidence"]!.AsArray().Count(r => (string?)r!["outcome"] == "failed"));
@@ -1230,6 +1376,11 @@ public sealed class VciExportFrameworkTests
         Assert.Equal(64, Meta("evidenceLimit")["formatEvidence"]!.AsArray().Count);
 
         using var selected = Host.HardwareContract.UseRelease("21");
+        var limited = Tools(new JsonObject { ["reply"] = cases["evidenceLimit"]!.DeepClone() }).ConnectProjectToWorkspaceV4().Structured()!;
+        Assert.True((bool?)limited["ok"]);
+        Assert.Equal(0, (int?)limited["data"]!["evidence"]!["unsupported"]);
+        Assert.Equal("partial", (string?)limited["meta"]!["completeness"]);
+        Assert.False((bool?)limited["data"]!["evidence"]!["dataComplete"]);
         var data = Tools(new JsonObject { ["reply"] = cases["offset"]!.DeepClone() })
             .ConnectProjectToWorkspaceV4(deviceFilter: "PLC").Structured()!["data"]!;
         var evidence = data["evidence"]!["formatEvidence"]!.AsArray();
@@ -1245,7 +1396,7 @@ public sealed class VciExportFrameworkTests
     }
 
     [Theory]
-    [InlineData("container-format-refusal", 1, 0)]
+    [InlineData("container-format-refusal", 1, 1)]
     [InlineData("leaf-format-refusal", 0, 1)]
     [InlineData("ungrouped-format-refusal", 0, 1)]
     public async Task Connect_walk_observes_container_and_leaf_format_refusals(string scenario, int mapped, int failures)

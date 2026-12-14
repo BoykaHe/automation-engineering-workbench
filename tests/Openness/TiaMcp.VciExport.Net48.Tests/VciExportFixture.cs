@@ -91,6 +91,160 @@ internal static class VciExportFixture
     }
 
 #if OPENNESS_VCI_MODERN
+    // Mirrors the two 4.5.0 project walks: 46 structural nodes and four individual PLC mappings.
+    private static object SiteWalk(DirectoryInfo root)
+    {
+        var project = new Project { Name = "Project" };
+        var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
+        project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+        var adapter = new VersionControlAdapter(() => project);
+        void AddDevice(string name, Software software, int items)
+        {
+            var device = new Device { Name = name };
+            project.Devices.Add(device);
+            var cpu = new DeviceItem { Name = name };
+            cpu.Container.Software = software;
+            device.DeviceItems.Add(cpu);
+            for (int i = 1; i < items; i++)
+            {
+                var port = new DeviceItem { Name = "Port" + i };
+                port.Container.Software = null!;
+                device.DeviceItems.Add(port);
+            }
+        }
+        var plc = new PlcSoftware { Name = "PLC" };
+        AddDevice("PLC", plc, 19);
+        AddDevice("Classic", new Siemens.Engineering.Hmi.HmiTarget { Name = "HMI_RT_1" }, 8);
+        AddDevice("Unified", new Siemens.Engineering.HmiUnified.HmiSoftware { Name = "HMI_RT_2" }, 9);
+        plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "Main" });
+        plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "FC_Add" });
+        plc.TagTableGroup.TagTables.Add(new PlcTagTable { Name = "Default" });
+        plc.TagTableGroup.TagTables.Add(new PlcTagTable { Name = "RT_Tags" });
+
+        var queried = new List<string>();
+        int lookups = 0;
+        workspace.MappedObjects.BeforeLookup = () => lookups++;
+        workspace.QueryFormats = target => {
+            queried.Add(((NamedObject)target).Name);
+            if (target is not Exportable) throw new EngineeringTargetInvocationException("The Object {0} is not supported");
+        };
+        var preview = adapter.ConnectProjectToWorkspace();
+        var apply = adapter.ConnectProjectToWorkspace(dryRun: false);
+        var repeat = adapter.ConnectProjectToWorkspace(dryRun: false);
+        return new { preview, apply, repeat, queried, lookups, workspace.Calls };
+    }
+
+    private sealed class DeviceProxy(int id) : Device
+    {
+        private int Id => id;
+        internal bool Disposed;
+        public override bool Equals(object? obj) => Disposed ? throw new ObjectDisposedException("Device")
+            : obj is DeviceProxy other && other.Id == Id;
+        public override int GetHashCode() => Id;
+    }
+
+    private static object ReacquiredMappings(DirectoryInfo root, int? newTargetId)
+    {
+        var project = new Project { Name = "Project" };
+        var workspace = new Workspace(root);
+        var fresh = new Workspace(root);
+        project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+        var covered = new DeviceProxy(1) { Name = "Covered" };
+        var cpu = new DeviceItem { Name = "CPU" };
+        ((PlcSoftware)cpu.Container.Software).BlockGroup.Blocks.Add(new PlcBlock { Name = "Owned" });
+        covered.DeviceItems.Add(cpu);
+        project.Devices.Add(covered);
+        var next = new Device { Name = "Other" };
+        var module = new DeviceItem { Name = "Module" };
+        module.Container.Software = new Software { Name = "Extension" };
+        next.DeviceItems.Add(module);
+        project.Devices.Add(next);
+        var original = new DeviceProxy(1);
+        workspace.MappedObjects.Add(new MappedObject { Target = original, DirectoryPath = root, FileNameWithoutExtension = "Covered" });
+        if (newTargetId is int id)
+            fresh.MappedObjects.Add(new MappedObject { Target = new DeviceProxy(id), DirectoryPath = root, FileNameWithoutExtension = "Covered" });
+        workspace.QueryFormats = target => {
+            if (target != module.Container.Software) return;
+            original.Disposed = true;
+            project.Vci.WorkspaceGroup.Workspaces[0] = fresh;
+            throw new EngineeringNotSupportedException("Not supported");
+        };
+        var result = new VersionControlAdapter(() => project).ConnectProjectToWorkspace(dryRun: newTargetId == 1);
+        return new { result, original.Disposed, workspace.Calls, freshCalls = fresh.Calls };
+    }
+
+    private static object WholeMappings(DirectoryInfo root)
+    {
+        var project = new Project { Name = "Project" };
+        var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
+        project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+        var adapter = new VersionControlAdapter(() => project);
+        foreach (int id in new[] { 1, 2 })
+        {
+            var device = new DeviceProxy(id) { Name = "Device" + id };
+            project.Devices.Add(device);
+            var item = new DeviceItem { Name = "CPU" };
+            device.DeviceItems.Add(item);
+            ((PlcSoftware)item.Container.Software).BlockGroup.Blocks.Add(new PlcBlock { Name = "FC" + id });
+        }
+        var mapped = new MappedObject { Target = new DeviceProxy(1), DirectoryPath = root, FileNameWithoutExtension = "Device1" };
+        workspace.MappedObjects.Add(mapped);
+        var queried = new List<string>();
+        workspace.QueryFormats = target => queried.Add(((NamedObject)target).Name);
+        var preview = adapter.ConnectProjectToWorkspace();
+        mapped.TargetError = new UnauthorizedAccessException();
+        var unreadable = adapter.ConnectProjectToWorkspace(dryRun: false);
+        mapped.TargetError = null;
+        mapped.Target = null!;
+        var missing = adapter.ConnectProjectToWorkspace(dryRun: false);
+        workspace.MappedObjects.Clear();
+        project.Devices.RemoveAt(0);
+        workspace.Whole = new Software { Name = "Extension" };
+        project.Devices[0].DeviceItems[0].Container.Software = (Software)workspace.Whole;
+        var whole = adapter.ConnectProjectToWorkspace(dryRun: false);
+        return new { preview, unreadable, missing, whole, queried, workspace.Calls,
+            refreshed = ReacquiredMappings(root.CreateSubdirectory("refresh"), 1),
+            replaced = ReacquiredMappings(root.CreateSubdirectory("replaced"), 2),
+            lost = ReacquiredMappings(root.CreateSubdirectory("lost"), null) };
+    }
+
+    private static object RefusalWalk(DirectoryInfo root, int start, int count, string diagnostic)
+    {
+        var project = new Project { Name = "Project" };
+        var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
+        project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+        var adapter = new VersionControlAdapter(() => project);
+        var device = new Device { Name = "PLC" };
+        var item = new DeviceItem { Name = "CPU" };
+        project.Devices.Add(device);
+        device.DeviceItems.Add(item);
+        var plc = (PlcSoftware)item.Container.Software;
+        plc.Name = "PLC";
+        for (int i = 0; i < 4; i++) plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "Block" + i });
+        for (int i = start; i < start + count; i++)
+        {
+            var module = new DeviceItem { Name = "Module" + i };
+            module.Container.Software = new Software { Name = "Extension" + i };
+            device.DeviceItems.Add(module);
+        }
+        var queried = new List<string>();
+        workspace.QueryFormats = target => {
+            queried.Add(((NamedObject)target).Name);
+            if (target is Software) throw new EngineeringNotSupportedException("Not supported. " + diagnostic);
+        };
+        var preview = adapter.ConnectProjectToWorkspace();
+        var apply = adapter.ConnectProjectToWorkspace(dryRun: false);
+        var repeat = adapter.ConnectProjectToWorkspace(dryRun: false);
+        // The first inserted extension is visited last, beyond row 64 in the full case.
+        var last = device.DeviceItems[1].Container.Software;
+        workspace.QueryFormats = target => {
+            if (target == last) throw new EngineeringTargetInvocationException("The Object {0} is not supported");
+            if (target is Software) throw new EngineeringNotSupportedException("Not supported");
+        };
+        var lateFailure = adapter.ConnectProjectToWorkspace();
+        return new { preview, apply, repeat, queried, workspace.Calls, lateFailure };
+    }
+
     internal static object FormatQueries(DirectoryInfo root)
     {
         const string diagnostic = "Error when calling method 'GetSupportedFileFormats' of type 'Siemens.Engineering.VersionControl.Workspace'. "
@@ -113,6 +267,11 @@ internal static class VciExportFixture
         };
         var cases = new Dictionary<string, object> {
             ["preview"] = adapter.ConnectProjectToWorkspace(),
+            ["site"] = SiteWalk(root.CreateSubdirectory("site")),
+            ["wholeMappings"] = WholeMappings(root.CreateSubdirectory("whole")),
+            ["allRefusals"] = RefusalWalk(root.CreateSubdirectory("all"), 0, 46, diagnostic),
+            ["firstRefusals"] = RefusalWalk(root.CreateSubdirectory("first"), 0, 23, diagnostic),
+            ["lastRefusals"] = RefusalWalk(root.CreateSubdirectory("last"), 23, 23, diagnostic),
             ["walkLimit"] = adapter.ConnectProjectToWorkspace(maxObjects: 2),
             ["apply"] = adapter.ConnectProjectToWorkspace(dryRun: false),
             ["repeat"] = adapter.ConnectProjectToWorkspace(dryRun: false),
@@ -121,6 +280,9 @@ internal static class VciExportFixture
         for (int i = 39; i < 54; i++) project.DeviceGroups.Add(new DeviceUserGroup { Name = "Group" + i });
         cases["evidenceLimit"] = adapter.ConnectProjectToWorkspace();
         project.DeviceGroups.Clear();
+        var extension = new DeviceItem { Name = "Module" };
+        extension.Container.Software = new Software { Name = "Extension" };
+        device.DeviceItems.Add(extension);
         foreach (var exception in new Dictionary<string, Exception> {
             ["unknown"] = new InvalidOperationException(diagnostic),
             ["invocation"] = new EngineeringTargetInvocationException(diagnostic),
@@ -134,9 +296,10 @@ internal static class VciExportFixture
             ["sdkNested"] = new EngineeringNotSupportedException(diagnostic, new UnauthorizedAccessException())
         })
         {
-            workspace.QueryFormats = target => { if (target == device) throw exception.Value; };
+            workspace.QueryFormats = target => { if (target == extension.Container.Software) throw exception.Value; };
             cases[exception.Key] = adapter.ConnectProjectToWorkspace();
         }
+        device.DeviceItems.Remove(extension);
         IEnumerable<string> Interrupted()
         {
             yield return "SimaticML";
@@ -147,6 +310,12 @@ internal static class VciExportFixture
         int refusals = 0;
         var formats = attempts.ReadFormats(Interrupted, true, false, _ => refusals++, row);
         cases["enumeration"] = new { row, formats, refusals, failed = attempts.QueryRefusals, attempts.UnsupportedContainers };
+
+        var nullAttempts = new VciExportAttempts();
+        var nullRow = nullAttempts.BeginFormat(1, "container");
+        int nullRefusals = 0;
+        var missingFormats = nullAttempts.ReadFormats(() => null, true, false, _ => nullRefusals++, nullRow);
+        cases["nullResult"] = new { nullRow, missingFormats, nullRefusals, nullAttempts.QueryRefusals };
 
         workspace.QueryFormats = target => { if (target is Exportable) throw new EngineeringNotSupportedException(diagnostic); };
         cases["leaf"] = adapter.ConnectProjectToWorkspace();
@@ -202,12 +371,16 @@ internal static class VciExportFixture
                     project.Devices.Remove(device);
                     project.UngroupedDevicesGroup.Devices.Add(device);
                 }
+                var extension = new DeviceItem { Name = "Module" };
+                extension.Container.Software = new Software { Name = device.Name };
+                device.DeviceItems.Add(extension);
                 var queried = new List<string>();
                 workspace.QueryFormats = target => {
-                    if (target != device && target != block) return;
-                    string name = target == device ? device.Name : block.Name;
+                    string name = ((NamedObject)target).Name;
                     queried.Add(name);
-                    if (target == device || scenario == "leaf-format-refusal") throw new EngineeringTargetInvocationException(name + " refused");
+                    if (target == device || scenario == "leaf-format-refusal" && target == block
+                        || scenario == "container-format-refusal" && target == extension.Container.Software)
+                        throw new EngineeringTargetInvocationException(name + " refused");
                 };
                 replies[scenario] = new { reply = adapter.ConnectProjectToWorkspace(dryRun: true), queried };
                 continue;

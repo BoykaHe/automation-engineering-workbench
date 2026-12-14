@@ -252,6 +252,7 @@ namespace TiaOpenness.Openness
         public static string FileName(MappedObject mapped) => mapped.FileNameWithoutExtension;
         public static DirectoryInfo Directory(MappedObject mapped) => mapped.DirectoryPath;
         public static string Format(MappedObject mapped) => mapped.FileFormat;
+        internal static IEngineeringObject MappedTarget(MappedObject mapped) => mapped.EngineeringObject;
         public static IEnumerable<string> SupportedFormats(Workspace workspace, IEngineeringObject target) => workspace.GetSupportedFileFormats(target);
         public static MappedObject Find(MappedObjectComposition mappings, IEngineeringObject target) => mappings.Find(target);
         public static MappedObject Export(Workspace workspace, IEngineeringObject target, DirectoryInfo directory, string name, string format) => workspace

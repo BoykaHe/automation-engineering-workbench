@@ -51,6 +51,7 @@ internal sealed class VciExportAttempts
         {
             meta["formatEvidence"] = formatEvidence;
             meta["formatEvidenceTruncated"] = formatEvidenceTruncated;
+            if (formatEvidenceTruncated) meta["dataComplete"] = false;
         }
 #endif
         if (FilesWritten > 0) meta["filesWritten"] = FilesWritten;
@@ -107,12 +108,15 @@ internal sealed class VciExportAttempts
 
     // No direct format on a container still permits a walk of its children. A null result stops this branch.
     internal IList<string>? ReadFormats(Func<IEnumerable<string>?> read, bool descendable, bool ungroupedDevice, Action<Exception> onRefusal,
-        HmiObject? evidence = null)
+        HmiObject? evidence = null, Action<Exception>? onUnsupported = null)
     {
         IEnumerable<string>? available = null;
         try
         {
             available = read();
+#if OPENNESS_VCI_MODERN
+            if (available == null) throw new InvalidOperationException("The VCI format query returned no result.");
+#endif
             IList<string>? formats = available?.ToList();
             if (evidence != null) evidence["query"] = formats == null ? "refused" : formats.Count == 0 ? "empty" : "supported";
             return formats ?? Array.Empty<string>();
@@ -121,13 +125,15 @@ internal sealed class VciExportAttempts
         {
             bool walkChildren = descendable && !ungroupedDevice;
 #if OPENNESS_VCI_MODERN
+            // Only an explicit, direct refusal permits descent. This decision also applies past the evidence limit.
+            var kind = RefusalKind(error);
+            if (available != null && kind == "not-supported") kind = "refused";
+            walkChildren &= kind == "not-supported";
+            if (walkChildren && onUnsupported != null) onRefusal = onUnsupported;
             if (evidence != null)
             {
-                // A failure while enumerating a returned sequence cannot establish that the object is unsupported.
-                var kind = RefusalKind(error);
-                if (available != null && kind == "not-supported") kind = "refused";
                 evidence["query"] = kind;
-                evidence["outcome"] = !walkChildren ? "failed" : kind == "not-supported" ? "unsupported" : "children";
+                evidence["outcome"] = walkChildren ? "unsupported" : "failed";
                 if (error.InnerException != null) evidence["cause"] = RefusalKind(error.InnerException);
                 else if (HasDetails(error)) evidence["cause"] = "unclassified-detail";
             }

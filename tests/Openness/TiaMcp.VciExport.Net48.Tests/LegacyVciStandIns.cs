@@ -147,7 +147,9 @@ namespace Siemens.Engineering.VersionControl
 #if OPENNESS_VCI_MODERN
     public sealed class MappedObject
     {
-        internal Exportable Target = null!;
+        internal IEngineeringObject Target = null!;
+        internal Exception? TargetError;
+        public IEngineeringObject EngineeringObject => TargetError == null ? Target : throw TargetError;
         internal IndividualObjectSynchronizationStatus Status { get; } = new();
         public string FileNameWithoutExtension { get; set; } = "";
         public DirectoryInfo DirectoryPath { get; set; } = null!;
@@ -170,11 +172,12 @@ namespace Siemens.Engineering.VersionControl
 #if OPENNESS_VCI_MODERN
         public MappedObjectComposition MappedObjects { get; } = new();
         internal string ExportFormat = "xml";
+        internal IEngineeringObject? Whole;
         internal Action<IEngineeringObject>? QueryFormats;
         public IEnumerable<string> GetSupportedFileFormats(IEngineeringObject target)
         {
             QueryFormats?.Invoke(target);
-            return target is Exportable ? new[] { ExportFormat } : Array.Empty<string>();
+            return target is Exportable || target == Whole ? new[] { ExportFormat } : Array.Empty<string>();
         }
         public MappedObject ExportObject(IEngineeringObject target, DirectoryInfo directory, string name, string format)
         {
@@ -188,7 +191,7 @@ namespace Siemens.Engineering.VersionControl
         }
         private MappedObject AddMapping(IEngineeringObject target, string name, string format)
         {
-            var mapping = new MappedObject { Target = (Exportable)target, DirectoryPath = RootPath, FileNameWithoutExtension = name, FileFormat = format };
+            var mapping = new MappedObject { Target = target, DirectoryPath = RootPath, FileNameWithoutExtension = name, FileFormat = format };
             MappedObjects.Add(mapping);
             mapping.Status.State = CompareState.Equal;
             return mapping;
@@ -296,6 +299,8 @@ namespace Siemens.Engineering.SW
         public PlcTypeSystemGroup TypeGroup { get; } = new();
     }
 }
+namespace Siemens.Engineering.Hmi { public sealed class HmiTarget : SW.Software { } }
+namespace Siemens.Engineering.HmiUnified { public sealed class HmiSoftware : SW.Software { } }
 namespace Siemens.Engineering.SW.Blocks
 {
     public class PlcBlock : Exportable

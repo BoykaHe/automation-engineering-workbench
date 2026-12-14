@@ -63,6 +63,13 @@ namespace TiaMcp.Adapters.Native.Vci
             }
         }
 
+#if OPENNESS_VCI_MODERN
+        // These nodes locate individual VCI objects. Other software may itself support a whole-object format.
+        private static bool IsStructure(IEngineeringObject target) => target is Project or DeviceUserGroup or Device or DeviceItem
+            or PlcSoftware or PlcBlockGroup or PlcTagTableGroup or PlcTypeGroup
+            or Siemens.Engineering.Hmi.HmiTarget or Siemens.Engineering.HmiUnified.HmiSoftware;
+#endif
+
         private static string Flatten(string s)
             => NativeFailureText.Compose(s, null, Array.Empty<string>());
 
@@ -225,11 +232,43 @@ namespace TiaMcp.Adapters.Native.Vci
                 if ((rootAttributes & FileAttributes.Directory) == 0)
                     throw new DirectoryNotFoundException("A file occupies the workspace path. Select an existing workspace folder.");
                 var mappingFiles = new MappingFiles();
+#if OPENNESS_VCI_MODERN
+                var wholeMappings = new List<IEngineeringObject>();
+                void ReadMappings(Workspace current, bool initial)
+                {
+                    foreach (var mapping in WorkspaceMappings(current))
+                    {
+                        if (initial) mappingFiles.Add(SafeName(mapping), SafeFile(mapping), SafeFormat(mapping));
+                        // Resolve all targets before writing. Keep the parent of every proxy used during the walk.
+                        var target = PortVci.MappedTarget(mapping) ?? throw new InvalidOperationException("A mapped engineering object is unavailable.");
+                        if (!IsStructure(target)) continue;
+                        Keep(mapping);
+                        wholeMappings.Add(target);
+                    }
+                }
+                ReadMappings(ws, initial: true);
+#else
                 foreach (var mapping in PortVci.Enumerate(PortVci.MappedObjects(ws)))
                     mappingFiles.Add(SafeName(mapping), SafeFile(mapping), SafeFormat(mapping));
+#endif
 
-                // A native refusal can invalidate the workspace handle. Reacquire it for the next probe.
-                Workspace ReAcquire() => ReAcquireWorkspace(wsName);
+                // A native refusal can invalidate the workspace and the proxies reached through it.
+                Workspace ReAcquire()
+                {
+                    var current = ReAcquireWorkspace(wsName);
+#if OPENNESS_VCI_MODERN
+                    if (wholeMappings.Count > 0)
+                    {
+                        var previous = wholeMappings;
+                        wholeMappings = new List<IEngineeringObject>();
+                        ReadMappings(current, initial: false);
+                        // Compare from the new proxy: the original workspace may no longer be usable.
+                        if (previous.Any(old => !wholeMappings.Any(fresh => fresh.Equals(old))))
+                            throw new InvalidOperationException("A whole-object mapping was lost while reacquiring the workspace.");
+                    }
+#endif
+                    return current;
+                }
 
                 int already = 0, unsupported = 0, visited = 0;
                 bool truncated = false;
@@ -251,8 +290,10 @@ namespace TiaMcp.Adapters.Native.Vci
                     if (visited >= maxObjects) { truncated = true; break; }
                     var node = stack.Pop();
                     visited++;
+                    bool walkOnly = false;
 #if OPENNESS_VCI_MODERN
-                    node.FormatEvidence = attempts.BeginFormat(visited, node.Structural ? "structural" : node.UngroupedDevice ? "ungrouped-device"
+                    walkOnly = !node.UngroupedDevice && IsStructure(node.Obj);
+                    node.FormatEvidence = attempts.BeginFormat(visited, node.Structural || walkOnly ? "structural" : node.UngroupedDevice ? "ungrouped-device"
                         : node.Descendable ? "container" : "leaf");
 #endif
 
@@ -270,19 +311,36 @@ namespace TiaMcp.Adapters.Native.Vci
 
                     bool queryRefused = false;
                     IList<string> formats = new List<string>();
+#if OPENNESS_VCI_MODERN
+                    if (walkOnly)
+                    {
+                        if (wholeMappings.Any(target => target.Equals(node.Obj)))
+                        {
+                            already++;
+                            Note(node);
+                            lines.Add(node.Label + " | already mapped");
+                            node.Record("already-mapped", lines.Count);
+                            continue;
+                        }
+                    }
+                    else
+#endif
                     if (!node.Structural)   // the UngroupedDevicesGroup is a folder only: never asked, always walked
                     {
+                        void ReportRefusal(Exception ex, bool unsupportedFormat)
+                        {
+                            queryRefused = true;
+                            if (walkTrace) Console.Error.WriteLine("[VCI-walk]     query threw: " + ex.Message.Split('\n')[0]);
+                            if (node.UngroupedDevice)
+                                lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, Flatten(ex.Message)));
+                            else lines.Add(node.Label + " | format query refused: " +
+                                (unsupportedFormat ? "not supported by VCI" : Flatten(ex.GetBaseException().Message)));
+                            if (node.FormatEvidence != null) node.FormatEvidence["item"] = lines.Count;
+                            ws = ReAcquire();
+                        }
                         var supported = attempts.ReadFormats(() => PortVci.SupportedFormats(ws, node.Obj),
-                            node.Descendable, node.UngroupedDevice, ex =>
-                            {
-                                queryRefused = true;
-                                if (walkTrace) Console.Error.WriteLine("[VCI-walk]     query threw: " + ex.Message.Split('\n')[0]);
-                                if (node.UngroupedDevice)
-                                    lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, Flatten(ex.Message)));
-                                else lines.Add(node.Label + " | format query refused: " + Flatten(ex.GetBaseException().Message));
-                                if (node.FormatEvidence != null) node.FormatEvidence["item"] = lines.Count;
-                                ws = ReAcquire();
-                            }, node.FormatEvidence);
+                            node.Descendable, node.UngroupedDevice, ex => ReportRefusal(ex, false), node.FormatEvidence,
+                            onUnsupported: ex => ReportRefusal(ex, true));
                         if (supported == null) { Note(node); continue; }
                         formats = supported;
                     }
@@ -445,7 +503,12 @@ namespace TiaMcp.Adapters.Native.Vci
                         lines.Add(node.Label + " | could not enumerate children: " + Flatten(ex.Message));
                         node.Record("failed", lines.Count);
                     }
-                    if (!node.Structural && !queryRefused && !node.UngroupedDevice)
+                    if (walkOnly && !queryRefused)
+                    {
+                        lines.Add(node.Label + " | traversal only");
+                        node.Record("children", lines.Count);
+                    }
+                    else if (!node.Structural && !queryRefused && !node.UngroupedDevice)
                     {
                         if (kids.Count == 0) unsupported++;
                         lines.Add(node.Label + (kids.Count == 0 ? " | not supported by VCI" : " | no direct mapping format; inspecting children"));
