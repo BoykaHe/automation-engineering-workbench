@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using TiaOpenness.Contracts.Models;
 using TiaOpenness.Gui.Localization;
@@ -463,6 +464,108 @@ public sealed class ProjectStateRenderTests(WpfContext wpf)
             {
                 window.Close();
                 (themes.Theme, themes.HighContrastOverride, themes.Accent, App.Settings.LeftPaneOpen) = previous;
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData(1024, 640, AppLanguage.Chinese, AppTheme.Light, false)]
+    [InlineData(1024, 640, AppLanguage.English, AppTheme.Light, false)]
+    [InlineData(1360, 812, AppLanguage.Chinese, AppTheme.Dark, false)]
+    [InlineData(1360, 812, AppLanguage.English, AppTheme.Dark, false)]
+    [InlineData(1366, 860, AppLanguage.Chinese, AppTheme.Light, true)]
+    [InlineData(1366, 860, AppLanguage.English, AppTheme.Light, true)]
+    [InlineData(1920, 1080, AppLanguage.Chinese, AppTheme.Light, false)]
+    [InlineData(1920, 1080, AppLanguage.English, AppTheme.Light, false)]
+    public void Library_button_follows_the_block_across_graphical_and_text_modes(int width, int height, AppLanguage language,
+        AppTheme theme, bool contrast)
+    {
+        wpf.RunWithLanguage(language, () =>
+        {
+            var session = new ProjectPageInteractionTests.DocumentSession((tool, args) => tool switch {
+                "GetProjectTree" => """{"value":"PlcSoftware: PLC [softwarePath=Line/PLC]"}""",
+                "ListPlcBlocks" => """
+                    {"items":[
+                      {"name":"MCPVerify_FC_LAD_v3","path":"Line/MCPVerify_FC_LAD_v3","typeName":"FC","isConsistent":true,"programmingLanguage":"LAD"},
+                      {"name":"Motor","path":"Line/Motor","typeName":"FB","isConsistent":true,"programmingLanguage":"FBD"},
+                      {"name":"Mixer","path":"Line/Mixer","typeName":"FB","isConsistent":true,"programmingLanguage":"SCL"},
+                      {"name":"Main","path":"Main","typeName":"OB","isConsistent":true,"programmingLanguage":"LAD"}]}
+                    """,
+                "ListPlcSoftwareUnits" => """{"evidence":{"records":[]}}""",
+                "ListPlcTagTables" => """{"items":[]}""",
+                "DescribePlcBlockLogic" when (string?)args["blockPath"] == "Line/Mixer" => """{"readable":"#Ready := #Enable;"}""",
+                "DescribePlcBlockLogic" => new JsonObject { ["readable"] = "── 程序段 1 · Motor  ["
+                    + ((string?)args["blockPath"] == "Line/Motor" ? "FBD" : "LAD") + "]\n   Output ( )  ⇐  Start · /Stop" }.ToJsonString(),
+                _ => throw new InvalidOperationException(tool) });
+            var dialogs = new FakeDialogService();
+            var themes = ThemeManager.Current;
+            var previous = (themes.Theme, themes.HighContrastOverride, App.Settings.LeftPaneOpen);
+            (themes.Theme, themes.HighContrastOverride, App.Settings.LeftPaneOpen) = (theme, contrast, true);
+            var model = new MainViewModel(new McpProjectClient(session), dialogs);
+            var window = new MainWindow(model, false, new Services.Stubs.ApprovalServiceStub()) { Width = width, Height = height };
+            try
+            {
+                WpfContext.Complete(model.Session.ApplySharedStateAsync(session.State));
+                window.Navigate("Engineering");
+                WpfContext.ShowWindow(window);
+                var editor = model.Engineering;
+                var blocks = window.BlocksContent;
+                var save = blocks.SaveToLibrary;
+                void Open(string name)
+                {
+                    blocks.LocateControlBlock(editor.Blocks.Single(row => row.Name == name));
+                    UnifiedDesktopTests.ClickControl(window.OperationsContent.RenderTab);
+                    WpfContext.Drain();
+                }
+                void Check(bool graphical, bool ladder, bool eligible)
+                {
+                    WpfContext.Drain();
+                    window.UpdateLayout();
+                    Assert.Equal(graphical, blocks.LadderPanel.IsVisible);
+                    Assert.Equal(ladder, blocks.LadderModes.IsVisible);
+                    Assert.Equal(!graphical, blocks.TextActions.IsVisible);
+                    Assert.Equal(!graphical, blocks.CopySource.IsVisible);
+                    Assert.True(save.IsVisible);
+                    Assert.Same(editor.SaveToLibrary, save.Command);
+                    Assert.Equal(eligible, save.IsEnabled);
+                    Assert.Equal(Loc.Current["Project.SaveToLibrary"], AutomationProperties.GetName(save));
+                    Assert.True(ToolTipService.GetShowOnDisabled(save));
+                    Assert.Equal(Loc.Current[eligible ? "Project.SaveToLibraryHelp" : "Project.LibraryNeedsFbFc"], save.ToolTip);
+                    Assert.Equal(save.ToolTip, AutomationProperties.GetHelpText(save));
+                    var bar = blocks.LadderToolbar;
+                    double left = save.TranslatePoint(new Point(), bar).X;
+                    Assert.True(save.ActualWidth > 0);
+                    Assert.InRange(left, 0, bar.ActualWidth - save.ActualWidth);
+                    foreach (FrameworkElement item in bar.Children)
+                    {
+                        if (item == save || !item.IsVisible || item.ActualWidth == 0) continue;
+                        double x = item.TranslatePoint(new Point(), bar).X;
+                        Assert.True(x + item.ActualWidth <= left + 0.5 || left + save.ActualWidth <= x + 0.5, item.Name);
+                    }
+                }
+                Open("MCPVerify_FC_LAD_v3");
+                Assert.NotEmpty(editor.Networks);
+                Check(true, true, true);
+                UnifiedDesktopTests.ClickControl(blocks.XmlTab);
+                dialogs.Files = [Path.Combine(McpOperatorFixture.RepositoryRoot, "content", "templates", "mcp-full-e2e-verify", "plc", "blocks",
+                    "MCPVerify_FC_LAD_v3.xml")];
+                WpfContext.Complete(editor.OpenXmlAsync());
+                Assert.StartsWith("<?xml", editor.Xml);
+                Check(false, true, true);
+                UnifiedDesktopTests.ClickControl(blocks.VisualTab);
+                Open("Motor");
+                Assert.NotEmpty(editor.Networks);
+                Check(true, true, true);
+                Open("Main");
+                Check(true, true, false);
+                Open("Mixer");
+                Assert.Contains("#Ready := #Enable;", editor.TextLines);
+                Check(false, false, true);
+            }
+            finally
+            {
+                window.Close();
+                (themes.Theme, themes.HighContrastOverride, App.Settings.LeftPaneOpen) = previous;
             }
         });
     }

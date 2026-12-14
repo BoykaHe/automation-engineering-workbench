@@ -36,13 +36,14 @@
                       Click="OnLadderMode" Style="{StaticResource Primer.Segment}"/>
                   </StackPanel>
                 </Border>
+                <Button x:Name="SaveToLibrary" DockPanel.Dock="Right" Command="{Binding Engineering.SaveToLibrary}"
+                  Content="{l:Tr Project.SaveToLibrary}" AutomationProperties.Name="{l:Tr Project.SaveToLibrary}"
+                  AutomationProperties.HelpText="{Binding Engineering.SaveToLibraryHint}" ToolTip="{Binding Engineering.SaveToLibraryHint}"
+                  ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
                 <StackPanel x:Name="TextActions" DockPanel.Dock="Right" Orientation="Horizontal">
                   <TextBlock Text="{Binding Engineering.LineCountLabel}" Style="{StaticResource Project.Caption}" Margin="8,0"/>
                   <Button x:Name="CopySource" Click="OnCopySource" Content="{l:Tr Project.CopySource}" AutomationProperties.Name="{l:Tr Project.CopySource}"
                     IsEnabled="{Binding Engineering.HasTextLines}" Style="{StaticResource Primer.IdeToolButton}"/>
-                  <Button x:Name="SaveToLibrary" Command="{Binding Engineering.SaveToLibrary}" Content="{l:Tr Project.SaveToLibrary}"
-                    AutomationProperties.Name="{l:Tr Project.SaveToLibrary}" AutomationProperties.HelpText="{Binding Engineering.SaveToLibraryHint}"
-                    ToolTip="{Binding Engineering.SaveToLibraryHint}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding Engineering.SourcePath}" Style="{StaticResource Project.Caption}"
                   MaxWidth="320" ToolTip="{Binding Engineering.SourcePath}" TextTrimming="CharacterEllipsis"/>
