@@ -316,7 +316,8 @@ public sealed class ReviewRoundTwoTests
     public void UnscannedReportsNeverPass(int exitCode, string output, string reason)
     {
         using var tree = new StaticTree();
-        var result = VulnerablePackages.Check(tree.Root, (_, _, _) => new(exitCode, output, ""));
+        var result = VulnerablePackages.CheckBatches(tree.Root, [new("TiaPortalOpenness.slnx", null, ["app.csproj"])],
+            (_, _, _) => new(exitCode, output, ""));
         Assert.Equal(2, result.ExitCode);
         Assert.Contains("not run:", result.StandardOutput);
         Assert.Contains(reason, result.StandardOutput);
@@ -340,10 +341,12 @@ public sealed class ReviewRoundTwoTests
             calls++;
             return exitCode == 1 ? new(0, report, "") : new(1, "error: Unable to load the service index", "");
         }
-        Prepare.RequireVulnerabilityScan(tree.Root, Options.Parse(["-BuildOnly"], Program.BooleanOptions), tree.Root, Run);
+        CommandResult Scan(string root, string output) =>
+            VulnerablePackages.CheckBatches(root, [new("TiaPortalOpenness.slnx", null, ["app.csproj"])], Run, output);
+        Prepare.RequireVulnerabilityScan(tree.Root, Options.Parse(["-BuildOnly"], Program.BooleanOptions), tree.Root, Scan);
         Assert.Equal(0, calls);
         var error = Assert.Throws<ReleaseException>(() => Prepare.RequireVulnerabilityScan(tree.Root,
-            Options.Parse([], Program.BooleanOptions), tree.Root, Run));
+            Options.Parse([], Program.BooleanOptions), tree.Root, Scan));
         Assert.Equal(exitCode, error.ExitCode);
         Assert.Equal(1, calls);
         Assert.True(File.Exists(Path.Combine(tree.Root, "vulnerable-packages.json")));

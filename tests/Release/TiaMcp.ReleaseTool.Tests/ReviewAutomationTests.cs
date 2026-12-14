@@ -296,15 +296,17 @@ public sealed class ReviewAutomationTests
             Assert.Contains(VulnerablePackages.Source, args);
             return new(0, report, "");
         }
-        Assert.Equal(1, VulnerablePackages.Check(tree.Root, Run).ExitCode);
+        VulnerablePackages.Batch[] batch = [new("TiaPortalOpenness.slnx", null, ["tests/Host/TiaMcp.Harness/TiaMcp.Harness.csproj"])];
+        Assert.Equal(1, VulnerablePackages.CheckBatches(tree.Root, batch, Run).ExitCode);
         Assert.Equal(1, calls);
         var finding = Assert.Single(VulnerablePackages.Parse(report, tree.Root));
         var approved = new CheckChangeApproval(finding.Path, finding.Kind, finding.Identifier, "2026-11-02", "REVIEW-1 test exception");
         CheckChangeApprovals.Record(tree.Root, "REVIEW-1", approved.MaintainerDate, approved.Reason, [finding], null);
-        Assert.Equal(0, VulnerablePackages.Check(tree.Root, Run).ExitCode);
-        Assert.Equal(2, VulnerablePackages.Check(tree.Root, (_, _, _) => new(1, "error: Unable to load the service index", "")).ExitCode);
+        Assert.Equal(0, VulnerablePackages.CheckBatches(tree.Root, batch, Run).ExitCode);
+        Assert.Equal(2, VulnerablePackages.CheckBatches(tree.Root, batch,
+            (_, _, _) => new(1, "error: Unable to load the service index", "")).ExitCode);
         Assert
-            .Contains("not run: Scan timed out", VulnerablePackages.Check(tree.Root,
+            .Contains("not run: Scan timed out", VulnerablePackages.CheckBatches(tree.Root, batch,
             (_, _, _) => throw new ReleaseException("Scan timed out")).StandardOutput);
     }
 

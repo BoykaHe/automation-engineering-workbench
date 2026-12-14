@@ -1,16 +1,25 @@
 <Solution>
   <!-- PlcWorker is built per TiaReleaseKey by the eng/release build-plc-workers command; it has no default release. -->
-  <!-- Offline filter: Windows/.NET 10 SDK required for Studio. No Siemens assemblies required.
+  <!-- Offline filter: Windows/.NET 10 SDK required for Workbench. No Siemens assemblies required.
        Registered xunit suites use the release-tool test-suites command; unregistered console suites require dotnet run. -->
-  <Folder Name="/Engine/">
+  <Folder Name="/Channels/">
+    <Project Path="src/Channels/OnlineChannels/Simulation/TiaMcp.PlcSimAdvanced.csproj" />
+    <Project Path="src/Channels/OnlineChannels/TiaMcp.OnlineChannels.csproj" />
     <Project Path="src/Channels/WorkerChannel/TiaMcp.WorkerChannel.csproj" />
-    <Project Path="src/Core/Security/TiaMcp.Core.Security.csproj" />
-    <Project Path="src/Openness/Adapters.Contracts/TiaMcp.Adapters.Contracts.csproj" />
-    <Project Path="src/Core/Protocol/TiaMcp.Core.Protocol.csproj" />
-    <Project Path="src/Core/Logic/TiaMcp.Logic.csproj" />
-    <Project Path="src/Host/FoundationHost/TiaMcp.FoundationHost.csproj" />
   </Folder>
-  <Folder Name="/PlcAdapters/">
+  <Folder Name="/Core/">
+    <Project Path="src/Core/Logic/TiaMcp.Logic.csproj" />
+    <Project Path="src/Core/Protocol/TiaMcp.Core.Protocol.csproj" />
+    <Project Path="src/Core/Security/TiaMcp.Core.Security.csproj" />
+  </Folder>
+  <Folder Name="/Host/">
+    <Project Path="src/Host/FoundationHost/TiaMcp.FoundationHost.csproj" />
+    <Project Path="src/Host/TiaMcp.ToolPipeline.csproj" />
+  </Folder>
+  <Folder Name="/Openness/">
+    <File Path="eng/msbuild/TiaReleases.proj" />
+    <File Path="src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj" />
+    <Project Path="src/Openness/Adapters.Contracts/TiaMcp.Adapters.Contracts.csproj" />
     <Project Path="src/Openness/Adapters/TiaMcp.Adapter.csproj">
       <BuildDependency Project="eng/native-call-weaver/NativeCallWeaver.csproj" />
     </Project>
@@ -20,14 +29,18 @@
     <Project Path="src/Workbench/Core/TiaOpenness.Core.csproj" />
     <Project Path="src/Workbench/App/TiaOpenness.Gui.csproj" />
   </Folder>
-  <Folder Name="/Tools/">
-    <Project Path="eng/scripts/diagnostics/TiaMcp.DiagnosticClients/TiaMcp.DiagnosticClients.csproj" />
-    <Project Path="src/Tooling/Updater/TiaMcp.Updater.csproj" />
-    <Project Path="eng/release/TiaMcp.ReleaseTool.csproj" />
-    <Project Path="eng/common/TiaMcp.BuildCommon/TiaMcp.BuildCommon.csproj" />
-    <Project Path="src/Tooling/WriteGuard/TiaMcp.WriteGuard.csproj" />
+  <Folder Name="/Tooling/">
     <Project Path="src/Tooling/PluginLauncher/TiaMcp.PluginLauncher.csproj" />
+    <Project Path="src/Tooling/Updater/TiaMcp.Updater.csproj" />
+    <Project Path="src/Tooling/WriteGuard/TiaMcp.WriteGuard.csproj" />
+  </Folder>
+  <Folder Name="/Eng/">
+    <Project Path="eng/common/TiaMcp.BuildCommon/TiaMcp.BuildCommon.csproj" />
     <Project Path="eng/native-call-weaver/NativeCallWeaver.csproj" />
+    <Project Path="eng/release/TiaMcp.ReleaseTool.csproj" />
+    <Project Path="eng/scripts/diagnostics/TiaMcp.DiagnosticClients/TiaMcp.DiagnosticClients.csproj" />
+  </Folder>
+  <Folder Name="/ThirdParty/">
     <Project Path="third_party/TiaGitAddIn.Core/TiaGitAddIn.Core.csproj" />
   </Folder>
   <Folder Name="/Tests/Channels/">
@@ -62,6 +75,10 @@
     <Project Path="tests/Openness/TiaMcp.DiagnosticMembership.Tests/TiaMcp.DiagnosticMembership.Tests.csproj" />
     <Project Path="tests/Openness/TiaMcp.NativeCallDiagnostics.Tests/TiaMcp.NativeCallDiagnostics.Tests.csproj" />
     <Project Path="tests/Openness/TiaMcp.Offline.Tests/TiaMcp.Offline.Tests.csproj" />
+    <Project Path="tests/Openness/TiaMcp.VciExport.Net48.Tests/TiaMcp.VciExport.Net48.Tests.csproj" />
+    <Project Path="tests/Openness/TiaMcp.VciInitial.Net48.Tests/TiaMcp.VciInitial.Net48.Tests.csproj" />
+    <Project Path="tests/Openness/TiaMcp.VciModern.Net48.Tests/TiaMcp.VciModern.Net48.Tests.csproj" />
+    <Project Path="tests/Openness/TiaMcp.VerifiedImport.Net48.Tests/TiaMcp.VerifiedImport.Net48.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Release/">
     <Project Path="tests/Release/TiaMcp.ReleaseTool.Tests/TiaMcp.ReleaseTool.Tests.csproj" />

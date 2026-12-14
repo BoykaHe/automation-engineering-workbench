@@ -124,12 +124,15 @@ internal static class Prepare
     }, root);
 
     internal static void RequireVulnerabilityScan(string root, Options options, string logs,
-        Func<string[], string, IDictionary<string, string?>, CommandResult>? run = null)
+        Func<string[], string, IDictionary<string, string?>, CommandResult>? run = null) =>
+        RequireVulnerabilityScan(root, options, logs, (repo, output) => VulnerablePackages.Check(repo,
+            run ?? ((arguments, cwd, environment) => ProcessRunner.Run(ReleaseCommands.Dotnet, arguments, cwd,
+                environment, timeoutMilliseconds: 300_000)), output));
+
+    internal static void RequireVulnerabilityScan(string root, Options options, string logs, Func<string, string, CommandResult> scan)
     {
         if (options.Has("BuildOnly")) return;
-        var result = Timed("vulnerable-packages", () => VulnerablePackages.Check(root,
-            run ?? ((arguments, cwd, environment) => ProcessRunner.Run(ReleaseCommands.Dotnet, arguments, cwd,
-                environment, timeoutMilliseconds: 300_000)), Path.Combine(logs, "vulnerable-packages.json")));
+        var result = Timed("vulnerable-packages", () => scan(root, Path.Combine(logs, "vulnerable-packages.json")));
         Console.Write(result.StandardOutput);
         if (result.ExitCode != 0)
             throw new ReleaseException(result.StandardOutput.Trim() + "\n" + result.StandardError +
