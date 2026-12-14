@@ -438,7 +438,8 @@ public sealed partial class ProjectPageInteractionTests
         Assert.All(result.Items, item => Assert.False(item.Succeeded));
         Assert.Equal(outcome == ItemOutcome.Unknown, result.Items[0].Error!.StartsWith(Loc.Current.T("Project.BatchUnknown", ""), StringComparison.Ordinal));
         Assert.All(result.Items.Skip(1), item =>
-            Assert.Equal(Loc.Current.T("Project.BatchNotRun", Loc.Current["Project.BatchEarlierFailure"]), item.Error));
+            Assert.Equal(Loc.Current.T("Project.BatchNotRun",
+                Loc.Current[outcome == ItemOutcome.Unknown ? "Project.BatchEarlierUnknown" : "Project.BatchEarlierFailure"]), item.Error));
     }
 
     [Fact]

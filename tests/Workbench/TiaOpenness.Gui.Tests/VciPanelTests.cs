@@ -360,6 +360,9 @@ public sealed class VciPanelTests(WpfContext wpf)
             foreach (bool candidate in new[] { false, true })
                 foreach (string tool in new[] { "CreateVersionControlWorkspace", "ConnectProjectToWorkspace", "SynchronizeVersionControlWorkspace" })
                     yield return [release, candidate, tool];
+        // V19 registers the same tools with dryRun-only schemas.
+        foreach (string tool in new[] { "CreateVersionControlWorkspace", "ConnectProjectToWorkspace", "SynchronizeVersionControlWorkspace" })
+            yield return ["19", false, tool];
     }
 
     [Fact]

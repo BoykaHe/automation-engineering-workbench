@@ -10,7 +10,10 @@ using TiaOpenness.Core.Inspection;
 
 namespace TiaOpenness.Gui.Services;
 
-/// <summary>VCI follows the tool registration advertised by the attached MCP session.</summary>
+/// <summary>
+/// VCI follows the tool registration advertised by the attached MCP session. UI thread only: the reviewed-preview slot is not
+/// synchronised.
+/// </summary>
 internal sealed class McpVersionControlClient(McpProjectClient project) : IVersionControlClient
 {
     private bool McpReads => new[] { "ListVersionControlWorkspaces", "GetVersionControlStatus" }
@@ -41,11 +44,12 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         else if (properties?["workspaceName"] != null) arguments["workspaceName"] = name ?? "";
         return arguments;
     }
-    // The binding each reviewed preview ran on, by tool and arguments. The apply of that preview runs only on the same session,
-    // TIA process and project; a stale record stops one apply and is then dropped.
-    private readonly Dictionary<string, McpProjectClient.BindingPin> reviewed = new(StringComparer.Ordinal);
+    // The most recent reviewed preview: its tool and arguments and the binding it ran on. Its apply runs only on the same session,
+    // TIA process and project; a mismatch stops that one apply and empties the slot. A new preview replaces it, and another session
+    // drops it.
+    private (string Key, McpProjectClient.BindingPin Pin)? reviewed;
     private static string ReviewKey(string tool, Dictionary<string, object?> arguments)
-        => tool + "|" + string.Join("|", arguments.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Key + "=" + pair.Value));
+        => JsonSerializer.Serialize(new { tool, arguments = new SortedDictionary<string, object?>(arguments, StringComparer.Ordinal) });
     private async Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, bool dryRun)
     {
         if (!CanWrite) throw new InvalidOperationException("VCI writes require the MCP VCI tools.");
@@ -58,7 +62,7 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         if (project.Session.ToolSchema(tool)?["properties"]?["expectedProjectFile"] != null)
             arguments["expectedProjectFile"] = pin?.ProjectFile ?? (string?)project.Session.State?["binding"]?["projectFile"] ?? "";
         var preview = await project.Read(tool, arguments);
-        if (pin != null) reviewed[key] = pin;
+        reviewed = pin == null ? null : (key, pin);
         return preview;
     }
     private async Task<Dictionary<string, object?>> CandidateArguments(string tool, Dictionary<string, object?> arguments,
@@ -83,7 +87,10 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         // The apply runs on the binding of the user's command: the host previews and applies it in one call, and a rebind between them
         // stops it before the apply. A preview the user reviewed earlier must come from the same binding.
         var pin = project.PinBinding();
-        if (reviewed.Remove(key, out var previewed) && !project.Holds(previewed)) throw new McpProjectClient.BindingChangedException();
+        var previewed = reviewed;
+        reviewed = null;
+        if (previewed is { } last && last.Key == key && last.Pin.SessionKey == pin.SessionKey && !project.Holds(last.Pin))
+            throw new McpProjectClient.BindingChangedException();
         var properties = project.Session.ToolSchema(tool)?["properties"];
         if (properties?["mode"] != null || properties?["dryRun"] != null)
             return await project.Write(tool, await CandidateArguments(tool, arguments, pin), pin);

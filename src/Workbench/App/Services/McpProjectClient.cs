@@ -77,8 +77,12 @@ public sealed partial class McpProjectClient : IProjectClient
         => PreviewThenApply(tool, arguments, expectedProject ?? (string?)Session.State?["binding"]?["projectFile"] ?? ExpectedProjectFile, null, token);
 
     // A step of a pinned batch: the host refuses the write if the project binding differs from the pinned file.
-    internal Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, BindingPin? pin)
-        => pin == null ? Write(tool, arguments, CancellationToken.None) : PreviewThenApply(tool, arguments, pin.ProjectFile, pin, CancellationToken.None);
+    internal Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, BindingPin pin)
+        => PreviewThenApply(tool, arguments, pin.ProjectFile, pin, CancellationToken.None);
+
+    // A step of a run that is not pinned yet writes as an unpinned call does; once pinned it is a pinned step.
+    private Task<JsonObject> WriteStep(string tool, Dictionary<string, object?> arguments, BindingPin? pin)
+        => pin == null ? Write(tool, arguments, CancellationToken.None) : Write(tool, arguments, pin);
 
     private const string ApplyDispatched = "McpApplyDispatched", McpExecution = "McpExecution";
 
@@ -476,7 +480,7 @@ public sealed partial class McpProjectClient : IProjectClient
             var arguments = new Dictionary<string, object?> { ["softwarePath"] = deviceId, ["blockPaths"] = sourcePaths, ["filePath"] = filePath };
             token.ThrowIfCancellationRequested();
             pin = Pin(pin);
-            await Write("GeneratePlcSourceFromBlocks", arguments, pin);
+            await WriteStep("GeneratePlcSourceFromBlocks", arguments, pin);
             // The tool takes no expectedProjectFile, so the host cannot refuse a rebind: a change seen after the apply leaves the
             // project the source came from unknown.
             if (pin != null && !Holds(pin))
@@ -542,7 +546,7 @@ public sealed partial class McpProjectClient : IProjectClient
         }
         if (stripVolatile && SupportsVolatileFilter) arguments["stripVolatile"] = true;
         if (preservePath) PrepareExportGroups(directory, path);
-        var data = await Write("ExportPlcBlock", arguments, pin);
+        var data = await WriteStep("ExportPlcBlock", arguments, pin);
         return (string?)data["outputFile"] ?? (string?)data["filePath"] ?? (string?)data["items"]?[0]?["result"]?["data"]?["files"]?[0]?["path"] ?? "";
     }
 
@@ -590,9 +594,12 @@ public sealed partial class McpProjectClient : IProjectClient
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
-                stopped = error is BindingChangedException ? error.Message : Loc.Current["Project.BatchEarlierFailure"];
-                if (error is BindingChangedException) Add(file, ItemOutcome.NotRun, Loc.Current.T("Project.BatchNotRun", error.Message));
-                else if (Uncertain(error)) Add(file, ItemOutcome.Unknown, Loc.Current.T("Project.BatchUnknown", error.Message));
+                bool changed = error is BindingChangedException, uncertain = !changed && Uncertain(error);
+                // The files after the stop say why it stopped: a binding change, an unconfirmed result or a failure.
+                stopped = changed ? error.Message
+                    : uncertain ? Loc.Current["Project.BatchEarlierUnknown"] : Loc.Current["Project.BatchEarlierFailure"];
+                if (changed) Add(file, ItemOutcome.NotRun, Loc.Current.T("Project.BatchNotRun", error.Message));
+                else if (uncertain) Add(file, ItemOutcome.Unknown, Loc.Current.T("Project.BatchUnknown", error.Message));
                 else Add(file, ItemOutcome.Failed, error.Message);
             }
         }

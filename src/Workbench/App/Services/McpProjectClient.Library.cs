@@ -140,7 +140,7 @@ public sealed partial class McpProjectClient
             ["preservePath"] = true };
         if (Supports("ExportPlcType", "stripVolatile")) arguments["stripVolatile"] = true;
         PrepareExportGroups(directory, typePath);
-        var data = await Write("ExportPlcType", arguments, pin);
+        var data = await WriteStep("ExportPlcType", arguments, pin);
         return (string?)data["outputFile"] ?? (string?)data["filePath"] ?? "";
     }
 

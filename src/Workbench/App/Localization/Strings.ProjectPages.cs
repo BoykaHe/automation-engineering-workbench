@@ -229,6 +229,7 @@ internal static partial class Strings
             "批处理期间会话、TIA 进程或项目已变化，批处理已停止；未重试，也未回滚。"),
         ("Project.BatchNotRun", "Not executed. {0}", "未执行。{0}"),
         ("Project.BatchEarlierFailure", "An earlier file failed, so the batch stopped.", "前面的文件失败，批处理已停止。"),
+        ("Project.BatchEarlierUnknown", "An earlier file's result is unknown, so the batch stopped.", "前面文件的结果未知，批处理已停止。"),
         ("Project.BatchUnknown", "Result unknown: the request was sent but its outcome is not confirmed. Check the project before retrying. {0}",
             "结果未知：请求已发送，但结果未得到确认。重试前请检查项目。{0}"),
         ("Project.ImportOneXml", "Select one existing block, enable overwrite and supply its single SimaticML XML file.",
