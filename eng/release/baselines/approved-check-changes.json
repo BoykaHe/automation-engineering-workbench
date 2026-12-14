@@ -44744,6 +44744,38 @@
           "identifier": "TiaOpenness.Gui.Tests.WorkbenchViewModelTests/Vci_capability_and_diff_selection_keep_their_enablement_and_order( ):004a54608ae01102787b7441228c052a27d4dff6856cf72296f37d14ec66eb1d:1"
         }
       ]
+    },
+    {
+      "task": "CLEAN-LOCAL-1",
+      "maintainerDate": "2026-12-14",
+      "reason": "Test scope disposal and helpers now delete their own scratch directories in finally blocks after the existing assertions. No assertion was removed or weakened.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Session/DisconnectTests.cs",
+          "kind": "helper-changed",
+          "identifier": "DisconnectTests/Run( SdkMcpServer server , Action \u003C bool , string \u003E check , [ System . Runtime . CompilerServices . CallerFilePath ] string sourceFile = \u0022\u0022 ):56895b81cf4f34b6b4b12eaab92fde8373a37f5772a620940bcecf618d5d0b6a-\u003Efa2a76b0acccafec2dcbeaba45c71e91e50b6cdddab0c809f62661d877df6d55"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Session/NoLockRecoveryTests.cs",
+          "kind": "helper-changed",
+          "identifier": "NoLockRecoveryTests.Scope/Dispose( ):560b463a643e0dfd8914500175680bac1e1fa567fa31da7a090cf476b05e5025-\u003Eecad2c061ce66d333f00d4da28380c780c5d92b2374774c1a72f9e9bd55bd19b"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Session/NoLockRunningTests.cs",
+          "kind": "helper-changed",
+          "identifier": "NoLockRunningTests.Scope/Dispose( ):d68c8a96e883e77c7f41c51830e74d84f43f55779e056a489882eafa7700fc24-\u003E6fce94c5da772f5bbfc58cc4b3c12a5541ccd4a738e2e5bce493e5146b547a3e"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Session/NoLockTakeoverTests.cs",
+          "kind": "helper-changed",
+          "identifier": "NoLockTakeoverTests.Scope/Dispose( ):7c990e091721d2eb28e8b8d018a2bdd559b361fb8b57b54bec8b54333b64e60e-\u003E4b2cde32f99637a73391e3ec07fbb3835b38e5095c7b976169b8f77fbffd7ec1"
+        },
+        {
+          "path": "tests/Tooling/TiaMcp.ShippedTools.Tests/PluginLauncherTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.ShippedTools.Tests.PluginLauncherTests.LauncherFixture/Dispose( ):39fbe32f123f614d51bc8515a7580ecfc3427919c0c52b40a220d188a5f3a09b-\u003E0401d605f29a44b8ce55e6df5eafa07156a31b97cdffa759d572eb377099d06f"
+        }
+      ]
     }
   ]
 }
