@@ -91,7 +91,7 @@ public sealed partial class EngineeringViewModel
         var host = (McpProjectClient)_client;
         var device = SelectedDevice!;
         var selection = LibrarySelection.ToArray();
-        string staging = Path.Combine(LibraryStagingRoot ?? Path.Combine(TiaMcp.Core.Protocol.Locations.DataLocations.Current.Root, "reports"),
+        string staging = Path.Combine(LibraryStagingRoot ?? TiaMcp.Core.Protocol.Locations.DataLocations.Current.ReportsDirectory,
             "library-extract-" + Guid.NewGuid().ToString("N"));
         string exports = Path.Combine(staging, "exports");
         bool keep = true;

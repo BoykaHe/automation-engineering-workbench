@@ -15,7 +15,7 @@ internal sealed class McpAtlasService(McpProjectClient client) : IAtlasService
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (request.BlockPaths.Count == 0) return new(null, "Select a program block before rendering.");
-        string directory = Path.Combine(DataLocations.Current.Root, "reports", "plc-atlas-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(DataLocations.Current.ReportsDirectory, "plc-atlas-" + Guid.NewGuid().ToString("N"));
         string exports = Path.Combine(directory, "exports");
         // Export preview/apply and approval precede the host's offline rendering tool.
         var exported = await client.ExportAsync(request.DeviceId, request.BlockPaths, exports, ExportFormat.SimaticMl, cancellationToken, progress: progress);

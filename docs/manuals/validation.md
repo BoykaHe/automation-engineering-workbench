@@ -211,7 +211,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 | `shared-lifecycle-plc` | 46 | 0 |
 | `worker-progress-foundation` | 3 | 0 |
 | `workbench-core` | 557 | 0 |
-| `workbench-gui` | 2,902 | 4 |
+| `workbench-gui` | 2,917 | 4 |
 | `configuration-page` | 517 | 0 |
 
 ### 保留检查的执行位置

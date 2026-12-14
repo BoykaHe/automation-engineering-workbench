@@ -1,7 +1,9 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TiaMcp.Core.Protocol.Locations;
 using TiaOpenness.Contracts.Models;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.ViewModels;
@@ -11,6 +13,15 @@ namespace TiaOpenness.Gui.Tests;
 
 internal static class ProjectPageTestSupport
 {
+    internal static DataLocations ReadOnlyBundle(string root)
+    {
+        string bundle = Path.Combine(root, "bundle");
+        Directory.CreateDirectory(Path.Combine(bundle, "manifest"));
+        File.WriteAllText(Path.Combine(bundle, "manifest", "package-manifest.json"), "{}");
+        File.WriteAllText(Path.Combine(bundle, "data"), "blocked");
+        return DataLocations.Resolve(bundle, null!, Path.Combine(root, "local"), Path.Combine(root, "temp"));
+    }
+
     internal static object Find(MainWindow window, string name)
     {
         if (window.FindName(name) is { } own) return own;

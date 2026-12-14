@@ -11,6 +11,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using TiaMcp.Core.Protocol.Locations;
 using TiaOpenness.Contracts.Models;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services.Stubs;
@@ -59,6 +60,21 @@ public sealed partial class ProjectPageInteractionTests
         });
     }
 
+    private const string SampleBlock = "MCPVerify_FC_LAD_v3";
+    private const string GroupedBlock = "Program%20blocks/Line%251/" + SampleBlock;
+    private static string SampleXml => Path.Combine(McpOperatorFixture.RepositoryRoot, "content", "templates", "mcp-full-e2e-verify",
+        "plc", "blocks", SampleBlock + ".xml");
+
+    private static string ExportXml(IReadOnlyDictionary<string, object?> args)
+    {
+        string[] names = ((string)args["blockPath"]!).Split('/').Select(Uri.UnescapeDataString).ToArray();
+        string relative = args["preservePath"] is true ? Path.Combine(names) : names[^1];
+        string file = Path.Combine((string)args["exportPath"]!, relative + ".xml");
+        if (!Directory.Exists(Path.GetDirectoryName(file)) || File.Exists(file)) throw new InvalidOperationException("Invalid export target");
+        if (args["dryRun"] is false) File.Copy(SampleXml, file);
+        return new JsonObject { ["outputFile"] = file }.ToJsonString();
+    }
+
     [Theory]
     [InlineData(false, false, false)]
     [InlineData(true, false, false)]
@@ -75,9 +91,7 @@ public sealed partial class ProjectPageInteractionTests
             var session = new DocumentSession((tool, args) =>
             {
                 if (tool != "ExportPlcBlock") return """{"items":[],"evidence":{"records":[]}}""";
-                if (Equals(args["dryRun"], false)) File.Copy(Path.Combine(McpOperatorFixture.RepositoryRoot, "content", "templates", "mcp-full-e2e-verify",
-                    "plc", "blocks", Path.GetFileName(file)), file);
-                return new JsonObject { ["outputFile"] = file }.ToJsonString();
+                return ExportXml(args);
             });
             session.BeforeResponse = (tool, args, token) =>
             {
@@ -92,7 +106,7 @@ public sealed partial class ProjectPageInteractionTests
                 WpfContext.ShowWindow(window);
                 var editor = model.Engineering;
                 editor.SelectedDevice = new() { Category = "Plc", Name = "PLC", Id = "Line/PLC" };
-                editor.FocusedBlock = new BlockRow(new() { Name = "MCPVerify_FC_LAD_v3", Path = "MCPVerify_FC_LAD_v3", ProgrammingLanguage = "LAD" });
+                editor.FocusedBlock = new BlockRow(new() { Name = "MCPVerify_FC_LAD_v3", Path = GroupedBlock, ProgrammingLanguage = "LAD" });
                 var export = unit ? editor.OpenUnitBlockAsync(new("Motion", "Line", ["MCPVerify_FC_LAD_v3"]), "MCPVerify_FC_LAD_v3")
                     : editor.OpenXmlAsync(true);
                 WpfContext.Drain();
@@ -107,6 +121,10 @@ public sealed partial class ProjectPageInteractionTests
                 var exports = session.Calls.Where(call => call.Tool == "ExportPlcBlock").ToArray();
                 Assert.Equal(new object?[] { true, false }, exports.Select(call => call.Args["dryRun"]));
                 Assert.All(exports, call => Assert.Equal(unit, call.Args.ContainsKey("unitName")));
+                Assert.All(exports, call => Assert.Equal(false, call.Args["preservePath"]));
+                Assert.Empty(dir.GetDirectories());
+                Assert.Empty(editor.Xml);
+                Assert.Empty(editor.UnitSource);
                 Assert.False(model.Busy);
                 Assert.NotEqual(Loc.Current["Session.CancelledRead"], model.Activity.Status);
                 if (fail) Assert.Contains("EXPORT_FAILED", model.Activity.Status);
@@ -119,6 +137,171 @@ public sealed partial class ProjectPageInteractionTests
             }
             finally { pending.TrySetResult(); window.Close(); dir.Delete(true); }
         });
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void Opening_one_XML_uses_the_selected_folder_or_a_local_unit_file(bool unit, bool supportsExport)
+    {
+        wpf.Run(() =>
+        {
+            var dir = Directory.CreateTempSubdirectory("project-open-");
+            try
+            {
+                var session = new DocumentSession((tool, args) => tool == "ExportPlcBlock" ? ExportXml(args) : """{"items":[]}""")
+                    { AdvertiseTools = supportsExport };
+                var dialogs = new FakeDialogService { Folder = dir.FullName, Files = [SampleXml] };
+                using var activity = new WorkbenchActivity();
+                using var editor = new EngineeringViewModel(new McpProjectClient(session), dialogs, activity);
+                editor.SelectedDevice = new() { Category = "Plc", Name = "PLC", Id = "Line/PLC" };
+                editor.FocusedBlock = new BlockRow(new() { Name = SampleBlock, Path = GroupedBlock, ProgrammingLanguage = "LAD" });
+                WpfContext.Complete(unit ? editor.OpenUnitBlockAsync(new("Motion", "Line", [SampleBlock]), SampleBlock) : editor.OpenXmlAsync(true));
+                Assert.Equal(File.ReadAllText(SampleXml), unit ? editor.UnitSource : editor.Xml);
+                Assert.Empty(dir.GetDirectories());
+                var exports = session.Calls.Where(c => c.Tool == "ExportPlcBlock").ToArray();
+                if (!supportsExport)
+                {
+                    Assert.Empty(exports);
+                    Assert.Empty(dialogs.FolderRequests);
+                    Assert.Single(dialogs.FileRequests);
+                    Assert.Equal(SampleXml, editor.UnitSourceFile);
+                    Assert.Empty(dir.GetFiles());
+                    return;
+                }
+                Assert.Equal(Path.Combine(dir.FullName, SampleBlock + ".xml"), Assert.Single(dir.GetFiles()).FullName);
+                Assert.Equal(new object?[] { true, false }, exports.Select(c => c.Args["dryRun"]));
+                Assert.All(exports, c =>
+                {
+                    Assert.Equal(false, c.Args["preservePath"]);
+                    Assert.Equal(unit ? SampleBlock : GroupedBlock, c.Args["blockPath"]);
+                    Assert.Equal(unit ? "Motion" : null, c.Args.GetValueOrDefault("unitName"));
+                    Assert.Equal(dir.FullName, c.Args["exportPath"]);
+                });
+            }
+            finally { dir.Delete(true); }
+        });
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void Cancelling_the_folder_or_refusing_preview_leaves_no_group_or_file(bool cancelFolder)
+    {
+        wpf.Run(() =>
+        {
+            var dir = Directory.CreateTempSubdirectory("project-refusal-");
+            try
+            {
+                var session = new DocumentSession((_, _) => """{"items":[]}""");
+                using var activity = new WorkbenchActivity();
+                var dialogs = new FakeDialogService { Folder = cancelFolder ? null : dir.FullName };
+                using var editor = new EngineeringViewModel(new McpProjectClient(session), dialogs, activity);
+                editor.SelectedDevice = new() { Category = "Plc", Name = "PLC", Id = "Line/PLC" };
+                editor.FocusedBlock = new BlockRow(new() { Name = SampleBlock, Path = GroupedBlock, ProgrammingLanguage = "LAD" });
+                session.FailureCode = "EXPORT_REFUSED";
+                WpfContext.Complete(editor.OpenXmlAsync(true));
+                var exports = session.Calls.Where(c => c.Tool == "ExportPlcBlock").ToArray();
+                if (cancelFolder) Assert.Empty(exports);
+                else
+                {
+                    var preview = Assert.Single(exports);
+                    Assert.Equal(true, preview.Args["dryRun"]);
+                    Assert.Equal(false, preview.Args["preservePath"]);
+                    Assert.Contains("EXPORT_REFUSED", activity.Status);
+                }
+                Assert.Empty(editor.Xml);
+                Assert.Empty(dir.GetFileSystemInfos());
+            }
+            finally { dir.Delete(true); }
+        });
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task Both_atlas_services_render_grouped_exports_under_the_read_only_bundle_fallback(bool renderOnHost)
+    {
+        var dir = Directory.CreateTempSubdirectory("project-atlas-");
+        var previous = DataLocations.OverrideForTests.Value;
+        try
+        {
+            var locations = ProjectPageTestSupport.ReadOnlyBundle(dir.FullName);
+            Assert.Null(locations.Root);
+            DataLocations.OverrideForTests.Value = locations;
+            var session = new DocumentSession((tool, args) =>
+            {
+                if (tool == "ExportPlcBlock") return ExportXml(args);
+                Assert.Equal("RenderPlcBlock", tool);
+                Assert.True(File.Exists((string)args["inputPath"]!));
+                File.WriteAllText((string)args["outputPath"]!, "<!doctype html><title>Block</title>");
+                return "{}";
+            });
+            using var client = new McpProjectClient(session);
+            IAtlasService service = renderOnHost ? new McpAtlasService(client) : new AtlasService(client);
+            var result = await service.GenerateAsync(new(DocumentSession.Project, "PLC", [GroupedBlock], true),
+                new Progress<AtlasProgress>(), CancellationToken.None);
+            Assert.Null(result.Error);
+            Assert.True(File.Exists(result.HtmlPath));
+            string output = Path.GetDirectoryName(result.HtmlPath!)!;
+            Assert.Equal(Path.Combine(dir.FullName, "temp", "TiaMcpReports"), Path.GetDirectoryName(output));
+            Assert.True(File.Exists(Path.Combine(output, "exports", "Program blocks", "Line%1", SampleBlock + ".xml")));
+            Assert.Equal(renderOnHost ? 1 : 0, session.Calls.Count(c => c.Tool == "RenderPlcBlock"));
+        }
+        finally
+        {
+            DataLocations.OverrideForTests.Value = previous;
+            dir.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task Batch_XML_keeps_distinct_groups_and_does_not_overwrite_existing_files()
+    {
+        var dir = Directory.CreateTempSubdirectory("project-batch-");
+        try
+        {
+            var session = new DocumentSession((_, args) => ExportXml(args));
+            using var client = new McpProjectClient(session);
+            string kept = Path.Combine(dir.FullName, "existing.txt");
+            File.WriteAllText(kept, "untouched");
+            string[] paths = [GroupedBlock, "Other/" + SampleBlock];
+            var result = await client.ExportBlocksAsync("Line/PLC", paths, dir.FullName, ExportFormat.SimaticMl);
+            Assert.Equal(2, result.Succeeded);
+            Assert.Equal(new[] { Path.Combine(dir.FullName, "Program blocks", "Line%1", SampleBlock + ".xml"),
+                Path.Combine(dir.FullName, "Other", SampleBlock + ".xml") }, result.Items.Select(i => i.FilePath));
+            Assert.Equal(new object?[] { true, false, true, false }, session.Calls.Select(c => c.Args["dryRun"]));
+            Assert.All(session.Calls, call =>
+            {
+                Assert.Equal("ExportPlcBlock", call.Tool);
+                Assert.Equal(true, call.Args["preservePath"]);
+                Assert.Equal(dir.FullName, call.Args["exportPath"]);
+            });
+            string prior = result.Items.First().FilePath!;
+            File.WriteAllText(prior, "original");
+            await Assert.ThrowsAsync<InvalidOperationException>(() => client.ExportBlocksAsync("Line/PLC", paths, dir.FullName, ExportFormat.SimaticMl));
+            Assert.Equal(true, session.Calls.Last().Args["dryRun"]);
+            Assert.Equal("original", File.ReadAllText(prior));
+            Assert.Equal("untouched", File.ReadAllText(kept));
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
+    public async Task Invalid_encoded_names_are_rejected_before_creating_any_group_or_contacting_the_host()
+    {
+        var dir = Directory.CreateTempSubdirectory("project-unsafe-");
+        try
+        {
+            var session = new DocumentSession((_, _) => "{}");
+            using var client = new McpProjectClient(session);
+            foreach (string path in new[] { "A//FB", "A/./FB", "A/%2E%2E/FB", "A/%20/FB", "A/B%2FC/FB", "A/B%5CC/FB",
+                "A/%00/FB", "A/FB%3A", "A/..%20/FB", "/B/FB", @"C:\B\FB", "A/C:/FB", "A/FB%2F", "A/FB%5C",
+                string.Join("/", Enumerable.Repeat("A", 65)) })
+            {
+                await Assert.ThrowsAsync<InvalidDataException>(() => client.ExportBlocksAsync("Line/PLC", [path], dir.FullName, ExportFormat.SimaticMl));
+                Assert.Empty(dir.GetFileSystemInfos());
+                Assert.Empty(session.Calls);
+            }
+        }
+        finally { dir.Delete(true); }
     }
 
     [Theory]
@@ -157,10 +340,8 @@ public sealed partial class ProjectPageInteractionTests
         {
             if (tool == "ExportPlcBlock")
             {
-                string file = Path.Combine((string)args["exportPath"]!, (string)args["blockPath"]! + ".xml");
-                if (Equals(args["dryRun"], false)) File.Copy(Path.Combine(McpOperatorFixture.RepositoryRoot, "content", "templates", "mcp-full-e2e-verify",
-                    "plc", "blocks", "MCPVerify_FC_LAD_v3.xml"), file);
-                return new JsonObject { ["outputFile"] = file }.ToJsonString();
+                Assert.Equal(true, args["preservePath"]);
+                return ExportXml(args);
             }
             Assert.Equal("RenderPlcProgramAtlas", tool);
             File.WriteAllText((string)args["outputPath"]!, "<!doctype html><title>Atlas</title>");

@@ -409,22 +409,47 @@ public sealed partial class McpProjectClient : IProjectClient
         {
             progress?.Report(new(result.Succeeded, result.Requested, path));
             token.ThrowIfCancellationRequested();
-            string file = await ExportBlockXmlAsync(deviceId, path, outputDirectory, null, stripVolatile);
+            string file = await ExportBlockXmlAsync(deviceId, path, outputDirectory, null, stripVolatile, preservePath: true);
             result.Items.Add(new() { BlockPath = path, FilePath = file, Succeeded = true }); result.Succeeded++;
         }
         return result;
     }
     internal bool SupportsVolatileFilter => Supports("ExportPlcBlock", "stripVolatile");
     internal bool SupportsUnitExport => Supports("ExportPlcBlock", "unitName");
-    internal async Task<string> ExportBlockXmlAsync(string plc, string path, string directory, string? unit, bool stripVolatile)
+    // The host previews only new XML files in existing directories. Validate the entire object path before creating any group.
+    private static void PrepareExportGroups(string directory, string path)
     {
-        var arguments = new Dictionary<string, object?> { ["softwarePath"] = plc, ["blockPath"] = path, ["exportPath"] = directory, ["preservePath"] = true };
+        string[] names = path.Split('/').Select(TiaMcp.Adapters.Contracts.ObjectPathEncoding.DecodeSegment).ToArray();
+        char[] invalid = Path.GetInvalidFileNameChars();
+        if (names.Length > 64 || names.Any(name => string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.IndexOfAny(invalid) >= 0)
+            || names.SkipLast(1).Any(name => name.EndsWith(' ') || name.EndsWith('.')))
+            throw new InvalidDataException(Loc.Current["Project.InvalidExportPath"]);
+
+        // Leave missing roots and existing files to the host's normal preview refusal.
+        if (names.Length == 1 || !Directory.Exists(directory)) return;
+        var root = new DirectoryInfo(directory);
+        string prefix = root.FullName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        string output = Path.GetFullPath(Path.Combine(root.FullName, Path.Combine(names) + ".xml"));
+        if (!output.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(Loc.Current["Project.InvalidExportPath"]);
+        var parent = new DirectoryInfo(Path.GetDirectoryName(output)!);
+        for (var current = parent; current != null; current = current.Parent)
+            if (current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException(Loc.Current["Project.InvalidExportPath"]);
+        parent.Create();
+    }
+
+    internal async Task<string> ExportBlockXmlAsync(string plc, string path, string directory, string? unit, bool stripVolatile, bool preservePath)
+    {
+        var arguments = new Dictionary<string, object?> { ["softwarePath"] = plc, ["blockPath"] = path, ["exportPath"] = directory,
+            ["preservePath"] = preservePath };
         if (unit != null)
         {
             if (!SupportsUnitExport) throw new InvalidOperationException(Loc.Current["Project.MissingExport"]);
             arguments["unitName"] = unit;
         }
         if (stripVolatile && SupportsVolatileFilter) arguments["stripVolatile"] = true;
+        if (preservePath) PrepareExportGroups(directory, path);
         var data = await Write("ExportPlcBlock", arguments, CancellationToken.None);
         return (string?)data["outputFile"] ?? (string?)data["filePath"] ?? (string?)data["items"]?[0]?["result"]?["data"]?["files"]?[0]?["path"] ?? "";
     }

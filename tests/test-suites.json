@@ -368,7 +368,7 @@
   },
   "workbench-gui": {
     "project": "tests/Workbench/TiaOpenness.Gui.Tests/TiaOpenness.Gui.Tests.csproj",
-    "minimumPassed": 2902,
+    "minimumPassed": 2917,
     "maximumSkipped": 4,
     "arguments": []
   },

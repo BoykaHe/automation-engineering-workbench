@@ -251,7 +251,8 @@ public sealed partial class ProjectPageInteractionTests
             "ImportPlcBlockVerified" => """{"evidence":{"verificationSuccess":true}}""",
             _ => throw new InvalidOperationException(tool) });
         using var client = new McpProjectClient(session);
-        Assert.Equal("unit.xml", await client.ExportBlockXmlAsync("Line/PLC", "Home", "fixture", "Motion", true));
+        Assert.Equal("unit.xml", await client.ExportBlockXmlAsync("Line/PLC", "Home", "fixture", "Motion", true, preservePath: false));
+        Assert.All(session.Calls, call => Assert.Equal(false, call.Args["preservePath"]));
         Assert.All(session.Calls, call => { Assert.Equal("Motion", call.Args["unitName"]); Assert.Equal(true, call.Args["stripVolatile"]); });
         session.Calls.Clear();
         Assert.False(await client.ImportVerifiedAsync("Line/PLC", "A/Home", "review.xml", "evidence", _ => false));

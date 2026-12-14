@@ -19,7 +19,7 @@ public sealed class AtlasService : IAtlasService
     public AtlasService(IProjectClient client, Func<string>? reportDirectory = null)
     {
         _client = client;
-        _reportDirectory = reportDirectory ?? (() => Path.Combine(DataLocations.Current.Root, "reports"));
+        _reportDirectory = reportDirectory ?? (() => DataLocations.Current.ReportsDirectory);
     }
 
     public async Task<AtlasResult> GenerateAsync(AtlasRequest request, IProgress<AtlasProgress> progress, CancellationToken cancellationToken)

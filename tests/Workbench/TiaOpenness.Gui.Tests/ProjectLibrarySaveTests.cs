@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using TiaMcp.Core.Protocol.Locations;
 using TiaOpenness.Contracts.Models;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
@@ -30,6 +31,7 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
         /// <summary>The missing closure members the candidate report lists in each round (1-based).</summary>
         internal Func<int, (string Name, string Kind)[]> Missing = _ => [];
         internal string? PreviewRefusal, PublishRefusal;
+        internal string BlockGroup = "Program blocks/", TypeGroup = "Types/";
         internal int Rounds;
         public string SessionKey => "fixture";
         public JsonObject State => new() { ["releaseKey"] = "21", ["binding"] = new JsonObject { ["projectFile"] = @"D:\Fixture\Line.ap21" } };
@@ -60,14 +62,22 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
                     break;
                 case "ExportPlcBlock" or "ExportPlcType":
                     string path = (string)arguments[tool == "ExportPlcBlock" ? "blockPath" : "typePath"]!;
-                    string file = Path.Combine((string)arguments["exportPath"]!, path[(path.LastIndexOf('/') + 1)..] + ".xml");
-                    if (apply) File.WriteAllText(file, "<Document/>");
+                    string root = (string)arguments["exportPath"]!;
+                    string[] names = path.Split('/').Select(Uri.UnescapeDataString).ToArray();
+                    if (names.Length > 64 || names.Any(n => string.IsNullOrWhiteSpace(n) || n is "." or ".."
+                        || n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
+                        throw new InvalidDataException("Invalid object name");
+                    string relative = arguments["preservePath"] is true ? Path.Combine(names) : names[^1];
+                    string file = Path.GetFullPath(Path.Combine(root, relative + ".xml"));
+                    if (!Directory.Exists(root) || !Directory.Exists(Path.GetDirectoryName(file)) || File.Exists(file))
+                        refusal = "Choose a new XML file in an existing directory.";
+                    else if (apply) File.WriteAllText(file, "<Document/>");
                     data = new JsonObject { ["outputFile"] = file };
                     break;
                 case "ListPlcTypes":
                     data = new JsonObject { ["items"] = new JsonArray(Enumerable.Range(1, 9)
-                        .Select(i => (JsonNode)new JsonObject { ["name"] = "UDT_" + i, ["path"] = "Types/UDT_" + i })
-                        .Append(new JsonObject { ["name"] = "UDT_Motor", ["path"] = "Types/UDT_Motor" }).ToArray()) };
+                        .Select(i => (JsonNode)new JsonObject { ["name"] = "UDT_" + i, ["path"] = TypeGroup + "UDT_" + i })
+                        .Append(new JsonObject { ["name"] = "UDT_Motor", ["path"] = TypeGroup + "UDT_Motor" }).ToArray()) };
                     break;
                 case "ExtractComponentLibrary" when arguments["blockNames"] is string[] { Length: 0 }:
                     var missing = Missing(++Rounds);
@@ -93,7 +103,7 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
                     ["meta"] = new JsonObject { ["tool"] = tool, ["paging"] = null } });
         }
 
-        private static JsonObject Block(string name, string kind) => new() { ["name"] = name, ["path"] = "Program blocks/" + name, ["typeName"] = kind };
+        private JsonObject Block(string name, string kind) => new() { ["name"] = name, ["path"] = BlockGroup + name, ["typeName"] = kind };
 
         private static JsonObject Preview(string packageId, string version) => JsonNode.Parse($$"""
             {"id":"{{packageId}}","version":"{{version}}","targetPath":"D:\\Data\\standards\\{{packageId}}\\{{version}}","dryRun":true,
@@ -216,6 +226,70 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
         });
     }
 
+    [Theory, InlineData(true), InlineData(false)]
+    public void Nested_block_and_type_groups_are_ready_before_preview_and_decoded_once(bool groupedBlocks)
+    {
+        string prefix = groupedBlocks ? "Line%201/A%252F/" : "";
+        var session = new LibrarySession { BlockGroup = prefix, TypeGroup = "Types/Motor%25/",
+            Missing = round => round == 1 ? [("FB_Helper", "block"), ("UDT_Motor", "type")] : [], PublishRefusal = "keep staging" };
+        WithPage(session, run =>
+        {
+            Execute(run);
+            var calls = session.Calls.Where(c => c.Tool is "ExportPlcBlock" or "ExportPlcType").ToArray();
+            Assert.Equal(new[] { true, false, true, false, true, false }, calls.Select(c => (bool)c.Args["dryRun"]!));
+            Assert.Equal(new[] { prefix + "FB_Motor", prefix + "FB_Helper", "Types/Motor%25/UDT_Motor" },
+                calls.Where(c => c.Args["dryRun"] is true).Select(c => c.Args.GetValueOrDefault("blockPath") ?? c.Args["typePath"]));
+            string exports = Path.Combine(Assert.Single(run.StagingDirectories), "exports");
+            Assert.All(calls, c => { Assert.Equal(exports, c.Args["exportPath"]); Assert.Equal(true, c.Args["preservePath"]); });
+            string blocks = groupedBlocks ? Path.Combine(exports, "Line 1", "A%2F") : exports;
+            Assert.True(File.Exists(Path.Combine(blocks, "FB_Motor.xml")));
+            Assert.True(File.Exists(Path.Combine(blocks, "FB_Helper.xml")));
+            Assert.True(File.Exists(Path.Combine(exports, "Types", "Motor%", "UDT_Motor.xml")));
+            Assert.Single(run.Reviews);
+        });
+    }
+
+    [Fact]
+    public void Read_only_bundle_uses_the_reports_fallback_and_cleans_only_its_own_staging()
+    {
+        var session = new LibrarySession();
+        WithPage(session, run =>
+        {
+            var locations = ProjectPageTestSupport.ReadOnlyBundle(run.Root);
+            Assert.Null(locations.Root);
+            var previous = DataLocations.OverrideForTests.Value;
+            try
+            {
+                DataLocations.OverrideForTests.Value = locations;
+                run.Model.LibraryStagingRoot = null;
+                Execute(run);
+                Assert.Single(run.Changes);
+                var applied = Assert.Single(session.Calls, c => c.Tool == "ExportPlcBlock" && c.Args["dryRun"] is false);
+                string reports = Path.Combine(run.Root, "temp", "TiaMcpReports");
+                Assert.Equal(reports, Path.GetDirectoryName(Path.GetDirectoryName((string)applied.Args["exportPath"]!)));
+                Assert.Empty(Directory.GetFileSystemEntries(reports));
+                Assert.Equal("blocked", File.ReadAllText(Path.Combine(run.Root, "bundle", "data")));
+            }
+            finally { DataLocations.OverrideForTests.Value = previous; }
+        });
+    }
+
+    [Fact]
+    public async Task Missing_export_root_is_not_created_for_a_grouped_block()
+    {
+        var session = new LibrarySession();
+        using var client = new McpProjectClient(session);
+        var dir = Directory.CreateTempSubdirectory("project-missing-");
+        try
+        {
+            string absent = Path.Combine(dir.FullName, "missing");
+            await Assert.ThrowsAsync<InvalidOperationException>(() => client.ExportBlockXmlAsync(Plc, "Group/FB", absent, null, false, preservePath: true));
+            Assert.Equal(true, Assert.Single(session.Calls).Args["dryRun"]);
+            Assert.Empty(dir.GetFileSystemInfos());
+        }
+        finally { dir.Delete(true); }
+    }
+
     [Fact]
     public void A_round_without_progress_stops_with_the_member_that_stayed_missing()
     {
@@ -244,18 +318,28 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
         }, approve, name);
     }
 
-    [Theory, InlineData(true), InlineData(false)]
-    public void A_refusal_appears_verbatim_and_staging_is_kept_for_diagnosis(bool atPublish)
+    [Theory, InlineData(true, true), InlineData(false, true), InlineData(true, false), InlineData(false, false)]
+    public void A_refusal_appears_verbatim_and_staging_is_kept_for_diagnosis(bool atPublish, bool grouped)
     {
         const string refusal = "The package cannot be published while interface cards list no pins or static members read from the source: FB_Motor.";
-        var session = new LibrarySession { PublishRefusal = atPublish ? refusal : null, PreviewRefusal = atPublish ? null : refusal };
+        var session = new LibrarySession { PublishRefusal = atPublish ? refusal : null, PreviewRefusal = atPublish ? null : refusal,
+            BlockGroup = grouped ? "Program blocks/" : "" };
         WithPage(session, run =>
         {
             Execute(run);
             Assert.Contains(refusal, run.Activity.Status, StringComparison.Ordinal);
             Assert.Empty(run.Changes);
             string staging = Assert.Single(run.StagingDirectories);
-            Assert.True(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
+            if (grouped)
+            {
+                Assert.True(File.Exists(Path.Combine(staging, "exports", "Program blocks", "FB_Motor.xml")));
+                Assert.False(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
+            }
+            else
+            {
+                Assert.True(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
+                Assert.Empty(Directory.GetDirectories(Path.Combine(staging, "exports")));
+            }
             Assert.Contains(run.Activity.Entries, entry => entry.Key == "Project.LibraryStagingKept");
             Assert.Equal(atPublish ? 1 : 0, run.Reviews.Count);
         });
@@ -284,7 +368,7 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
             model.Blocks.Single(row => row.Name == "DB_Data").Selected = true;
             Assert.False(model.SaveToLibrary.CanExecute(null));
             model.Blocks.Single(row => row.Name == "DB_Data").Selected = false;
-            foreach (string tool in new[] { "ListPlcTypes", "ExtractComponentLibrary", "ExportPlcBlock" })
+            foreach (string tool in new[] { "ListPlcTypes", "ExtractComponentLibrary", "ExportPlcBlock", "ExportPlcType" })
             {
                 session.Tools.Remove(tool);
                 Assert.False(model.SaveToLibrary.CanExecute(null));

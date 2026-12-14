@@ -139,7 +139,7 @@ public sealed partial class EngineeringViewModel
         var folder = _dialogs.OpenFolder(Loc.Current["Project.ExportLocation"]);
         if (folder == null) return null;
         token.ThrowIfCancellationRequested();
-        string file = await host.ExportBlockXmlAsync(plc, blockPath, folder, unit, false);
+        string file = await host.ExportBlockXmlAsync(plc, blockPath, folder, unit, stripVolatile: false, preservePath: false);
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
         if (!File.Exists(file) || !Path.GetFullPath(file).StartsWith(root, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(Path.GetExtension(file), ".xml", StringComparison.OrdinalIgnoreCase))

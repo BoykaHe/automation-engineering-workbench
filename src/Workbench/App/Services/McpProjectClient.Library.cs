@@ -55,9 +55,10 @@ public sealed partial class McpProjectClient
     internal const int LibraryClosureRounds = 6;
     internal const int LibraryClosureMembers = 64;
 
-    /// <summary>"存入外挂库" needs block export, the component library extractor and the PLC type inventory in the session.</summary>
+    /// <summary>"存入外挂库" needs block and type export, the component library extractor and the PLC type inventory in the session.</summary>
     internal bool CanSaveToLibrary => Session.SessionKey != null && Session.ToolSchema("ExportPlcBlock") != null
-        && Session.ToolSchema("ExtractComponentLibrary") != null && Session.ToolSchema("ListPlcTypes") != null;
+        && Session.ToolSchema("ExportPlcType") != null && Session.ToolSchema("ExtractComponentLibrary") != null
+        && Session.ToolSchema("ListPlcTypes") != null;
 
     /// <summary>
     /// Exports the selected blocks into the staging directory, then repeats the read-only candidate report of ExtractComponentLibrary and
@@ -74,7 +75,7 @@ public sealed partial class McpProjectClient
         foreach (string path in blockPaths)
         {
             token.ThrowIfCancellationRequested();
-            await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true);
+            await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true);
             members++;
         }
         var attempted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -103,7 +104,7 @@ public sealed partial class McpProjectClient
                 if (item.Kind == "type" && await FindPlcTypeAsync(plc, item.Name) is { } typePath)
                     await ExportTypeXmlAsync(plc, typePath, exports);
                 else if (blockPath(item.Name) is { } path)
-                    await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true);
+                    await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true);
                 else continue;
                 members++;
                 progress = true;
@@ -127,6 +128,7 @@ public sealed partial class McpProjectClient
         var arguments = new Dictionary<string, object?> { ["softwarePath"] = plc, ["typePath"] = typePath, ["exportPath"] = directory,
             ["preservePath"] = true };
         if (Supports("ExportPlcType", "stripVolatile")) arguments["stripVolatile"] = true;
+        PrepareExportGroups(directory, typePath);
         var data = await Write("ExportPlcType", arguments, CancellationToken.None);
         return (string?)data["outputFile"] ?? (string?)data["filePath"] ?? "";
     }

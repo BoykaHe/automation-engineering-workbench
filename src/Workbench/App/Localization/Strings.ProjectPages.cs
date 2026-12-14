@@ -219,6 +219,7 @@ internal static partial class Strings
         ("Project.StripVolatile", "Strip volatile timestamps and IDs from SimaticML", "从 SimaticML 剥离易变时间戳与内部 ID"),
         ("Project.ExportXml", "Export this block as SimaticML…", "导出本程序块的 SimaticML…"),
         ("Project.ExportLocation", "Choose a folder for the SimaticML export", "选择 SimaticML 导出目录"),
+        ("Project.InvalidExportPath", "The group or object name cannot be exported safely to this folder.", "组名或对象名无法安全导出到此目录。"),
         ("Project.MissingExport", "The host did not return an XML file in the selected export folder.", "主机未返回位于所选导出目录的 XML 文件。"),
         ("Project.ImportEvidenceMissing", "The host did not return the reviewed import token and backup paths.", "主机未返回已预检的导入令牌和备份路径。"),
         ("Project.ReadbackFailed", "The import receipt does not confirm a matching readback.", "导入回执未确认读回内容一致。"),
@@ -252,8 +253,8 @@ internal static partial class Strings
         ("Project.SaveToLibraryHelp", "Package the ticked FB/FC, or the open block when none is ticked, with its called blocks and data types "
             + "as a component library. You review the package before it is published.",
             "把勾选的 FB/FC（未勾选时为当前块）连同被调块和数据类型打包为组件库，发布前先审查。"),
-        ("Project.LibraryNeedsSession", "Available in an MCP session that offers ExportPlcBlock, ExtractComponentLibrary and ListPlcTypes.",
-            "需要提供 ExportPlcBlock、ExtractComponentLibrary 和 ListPlcTypes 的 MCP 会话。"),
+        ("Project.LibraryNeedsSession", "Available in an MCP session that offers ExportPlcBlock, ExportPlcType, ExtractComponentLibrary and ListPlcTypes.",
+            "需要提供 ExportPlcBlock、ExportPlcType、ExtractComponentLibrary 和 ListPlcTypes 的 MCP 会话。"),
         ("Project.LibraryNeedsPlc", "Select a PLC to save its blocks to a library.", "选择 PLC 后才能把它的程序块存入外挂库。"),
         ("Project.LibraryNeedsFbFc", "Only FB and FC blocks can be saved to a library; untick DB and OB blocks.",
             "只有 FB 和 FC 可以存入外挂库；请取消勾选 DB 和 OB。"),
