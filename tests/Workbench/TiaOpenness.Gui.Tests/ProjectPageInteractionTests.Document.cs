@@ -19,7 +19,7 @@ public sealed partial class ProjectPageInteractionTests
     [Fact]
     public void Selecting_a_live_LAD_block_shows_the_graph_and_keeps_its_original_summary_tab()
     {
-        wpf.Run(() =>
+        wpf.RunWithLanguage(AppLanguage.English, () =>
         {
             var file = Path.Combine(McpOperatorFixture.RepositoryRoot, "content", "templates", "mcp-full-e2e-verify", "plc", "blocks", "MCPVerify_FC_LAD.xml");
             const string summary = "── 程序段 2 · N2-并联  [LAD]\n   #OUT_OR ( )  ⇐  (#A + #B)\n";
@@ -31,7 +31,12 @@ public sealed partial class ProjectPageInteractionTests
             editor.FocusedBlock = editor.Blocks.Single();
             WpfContext.Complete(editor.ReadFocusedBlockAsync());
             Assert.True(editor.Networks[1].HasDiagram);
+            Assert.Equal(2, editor.Networks[1].Number);
+            // The workbench label follows the language; the English wording is unchanged.
+            Loc.Current.Language = AppLanguage.English;
             Assert.Equal("Network 2", editor.Networks[1].NumberLabel);
+            Loc.Current.Language = AppLanguage.Chinese;
+            Assert.Equal("网络 2", editor.Networks[1].NumberLabel);
             Assert.Equal(summary, editor.SourceText);
             Assert.Equal(Loc.Current["Project.LadText"], editor.LogicModeLabel);
             Assert.Empty(editor.Xml);

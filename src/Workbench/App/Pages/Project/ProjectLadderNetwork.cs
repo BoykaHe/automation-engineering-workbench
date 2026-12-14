@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using TiaMcp.Adapters.Contracts;
 using TiaOpenness.Contracts.Models;
+using TiaOpenness.Gui.Localization;
 using LadTextRenderer = TiaMcp.Logic.ModelContextProtocol.LadTextRenderer;
 using PlcProgramRenderer = TiaMcp.Logic.ModelContextProtocol.PlcProgramRenderer;
 
@@ -40,7 +42,10 @@ public sealed record LadderRung(string Description, IReadOnlyList<LadderElement>
 
 public sealed record ProjectLadderNetwork(string Title, IReadOnlyList<LadderRung> Rungs)
 {
-    public string NumberLabel { get; init; } = "";
+    /// <summary>The 1-based network number, 0 when the summary has no network header.</summary>
+    public int Number { get; init; }
+    /// <summary>The number in the workbench language; the atlas and the logic summary keep their own wording.</summary>
+    public string NumberLabel => Number > 0 ? Loc.Current["Project.Network"] + " " + Number.ToString(CultureInfo.CurrentCulture) : "";
     public string Language { get; init; } = "";
     internal XElement? Diagram { get; private init; }
     public bool HasDiagram => Diagram != null;
@@ -80,7 +85,10 @@ public sealed record ProjectLadderNetwork(string Title, IReadOnlyList<LadderRung
                 string title = header ? line[3..] : "";
                 var fields = Header.Match(title);
                 networks.Add(fields.Success
-                    ? new(fields.Groups[2].Value, rungs) { NumberLabel = "Network " + fields.Groups[1].Value, Language = fields.Groups[3].Value }
+                    ? new(fields.Groups[2].Value, rungs)
+                    {
+                        Number = int.Parse(fields.Groups[1].Value, CultureInfo.InvariantCulture), Language = fields.Groups[3].Value
+                    }
                     : new(title, rungs));
                 if (header) continue;
             }
@@ -181,10 +189,10 @@ public sealed record ProjectLadderNetwork(string Title, IReadOnlyList<LadderRung
         var listing = FromListing(lines ?? LadTextRenderer.Render(xml).ReplaceLineEndings("\n").Split('\n'));
         // Beyond the atlas network budget the block keeps its listing, as before diagrams existed.
         if (units.Length == 0 || units.Length > PlcProgramRenderer.MaxNetworks) return listing;
-        var byNumber = listing.ToLookup(n => n.NumberLabel);
+        var byNumber = listing.ToLookup(n => n.Number);
         return WithMetadata(units.Select((unit, index) =>
         {
-            string number = $"Network {index + 1}";
+            int number = index + 1;
             var attributes = unit.Elements().FirstOrDefault(e => e.Name.LocalName == "AttributeList");
             string language = attributes?.Elements().FirstOrDefault(e => e.Name.LocalName == "ProgrammingLanguage")?.Value.Trim() ?? "";
             string Text(string name) => unit.Elements().Where(e => e.Name.LocalName == "ObjectList")
@@ -192,7 +200,7 @@ public sealed record ProjectLadderNetwork(string Title, IReadOnlyList<LadderRung
                 .Descendants().FirstOrDefault(e => e.Name.LocalName == "Text" && !string.IsNullOrWhiteSpace(e.Value))?.Value.Trim() ?? "";
             var network = (byNumber[number].FirstOrDefault() ?? new("", [])) with
             {
-                NumberLabel = number, Language = language, Title = Text("Title"), Comment = Text("Comment")
+                Number = number, Language = language, Title = Text("Title"), Comment = Text("Comment")
             };
             var flg = attributes?.Elements().FirstOrDefault(e => e.Name.LocalName == "NetworkSource")?
                 .Elements().FirstOrDefault(e => e.Name.LocalName == "FlgNet");

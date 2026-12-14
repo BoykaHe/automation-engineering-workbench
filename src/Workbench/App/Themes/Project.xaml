@@ -402,6 +402,11 @@
     <Setter Property="Foreground" Value="{DynamicResource Primer.accent}"/>
   </Style>
   <!-- A network header keeps its number, name and layout warning while the drawing is collapsed. -->
+  <Style x:Key="Project.LadderNetworkNumber" TargetType="TextBlock" BasedOn="{StaticResource Project.LadderOperand}">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Margin" Value="0,0,8,0"/>
+    <Style.Triggers><DataTrigger Binding="{Binding Number}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+  </Style>
   <Style x:Key="Project.LadderNetworkToggle" TargetType="ToggleButton" BasedOn="{StaticResource Primer.IconButton}">
     <Setter Property="Width" Value="24"/>
     <Setter Property="Height" Value="24"/>

@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -125,8 +127,9 @@ public sealed partial class ProjectPageInteractionTests
             UnifiedDesktopTests.ClickControl(page.Blocks.FitWidthButton);
             page.Settle();
             Assert.True(page.View.FitWidth);
-            Assert.Equal(Visibility.Visible, page.Blocks.ZoomFitLevel.Visibility);
-            Assert.Equal(Loc.Current["Project.LadderFitWidth"], page.Blocks.ZoomFitLevel.Text);
+            Assert.Equal(Loc.Current["Project.LadderFitWidth"], page.Blocks.ZoomLevel.Text);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(page.Blocks.ZoomLevel));
+            Assert.Equal(page.Blocks.ZoomLevel.Text, Controls.AccessibleStatus.GetText(page.Blocks.ZoomLevel));
             // Zooming rescales the existing drawings: no new parse, no redraw.
             Assert.Same(networks, page.Editor.Networks);
             Assert.All(page.Diagrams, d => Assert.Same(drawn[d], d.Children[0]));
@@ -298,20 +301,31 @@ public sealed partial class ProjectPageInteractionTests
                 Assert.True(before[1].NeedsTagMetadata);
                 var broken = page.Networks[0];
                 var toggle = LadderPage.Toggle(broken);
-                Assert.Equal(Loc.Current["Project.LadderToggleNetwork"], AutomationProperties.GetName(toggle));
-                Assert.Equal("Network 1", AutomationProperties.GetHelpText(toggle));
+                string first = Loc.Current["Project.Network"] + " 1";
+                Assert.Equal(first, before[0].NumberLabel);
+                var peer = UIElementAutomationPeer.CreatePeerForElement(toggle)!;
+                Assert.Equal(Loc.Current.T("Project.LadderCollapseNetwork", first), peer.GetName());
+                Assert.Null(peer.GetPattern(PatternInterface.Toggle));
+                var expander = (IExpandCollapseProvider)peer.GetPattern(PatternInterface.ExpandCollapse)!;
+                Assert.Equal(ExpandCollapseState.Expanded, expander.ExpandCollapseState);
+                Assert.Equal(Loc.Current.T("Project.LadderCollapseNetwork", Loc.Current["Project.Network"] + " 2"),
+                    AutomationProperties.GetName(LadderPage.Toggle(page.Networks[1])));
                 Assert.Equal(Visibility.Collapsed, LadderPage.Part(broken, "NetworkIssue").Visibility);
                 toggle.Focus();
                 WpfContext.PressSpace(toggle);
                 page.Settle();
                 Assert.True(toggle.IsKeyboardFocused);
+                Assert.Equal(ExpandCollapseState.Collapsed, expander.ExpandCollapseState);
+                Assert.Equal(Loc.Current.T("Project.LadderExpandNetwork", first), peer.GetName());
                 Assert.Equal(Visibility.Collapsed, LadderPage.Part(broken, "NetworkBody").Visibility);
                 var issue = (TextBlock)LadderPage.Part(broken, "NetworkIssue");
                 Assert.True(issue.IsVisible);
                 Assert.Equal(Loc.Current["Project.LadderNetworkIssue"], issue.Text);
                 Assert.Same(page.Blocks.FindResource("Primer.warn"), issue.Foreground);
-                Assert.True(DesktopCapture.Descendants<TextBlock>(broken).Single(t => t.Text == "Network 1").IsVisible);
-                UnifiedDesktopTests.ClickControl(LadderPage.Toggle(page.Networks[2]));
+                Assert.True(DesktopCapture.Descendants<TextBlock>(broken)
+                    .Single(t => string.Concat(t.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text)) == first).IsVisible);
+                ((IExpandCollapseProvider)UIElementAutomationPeer.CreatePeerForElement(LadderPage.Toggle(page.Networks[2]))!
+                    .GetPattern(PatternInterface.ExpandCollapse)!).Collapse();
                 UnifiedDesktopTests.ClickControl(page.Blocks.ZoomInButton);
                 UnifiedDesktopTests.ClickControl(page.Blocks.ZoomInButton);
                 page.Settle();
@@ -368,12 +382,14 @@ public sealed partial class ProjectPageInteractionTests
         {
             using var page = OpenLadder(File.ReadAllText(LadderFixture("BranchShapes")), 900);
             var panel = page.Blocks.LadderPanel;
-            void Press(Key key) => WpfContext.WithControlPressed(() => panel.RaiseEvent(
-                new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(panel), 0, key) { RoutedEvent = Keyboard.KeyDownEvent }));
+            void Press(Key key, bool shift = false) => WpfContext.WithControlPressed(() => panel.RaiseEvent(
+                new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(panel), 0, key) { RoutedEvent = Keyboard.KeyDownEvent }), shift);
             Press(Key.OemPlus);
             Press(Key.Add);
+            Press(Key.OemPlus, shift: true);
             page.Settle();
-            Assert.Equal(1.25, page.View.Zoom);
+            Assert.Equal(1.5, page.View.Zoom);
+            Press(Key.OemMinus);
             Press(Key.OemMinus);
             page.Settle();
             Assert.Equal(1.1, page.View.Zoom);
@@ -381,6 +397,12 @@ public sealed partial class ProjectPageInteractionTests
             page.Settle();
             Assert.Equal(1, page.View.Zoom);
             Assert.All(page.Diagrams, d => Assert.Equal(1, d.Scale));
+            Press(Key.W, shift: true);
+            page.Settle();
+            Assert.True(page.View.FitWidth);
+            Press(Key.D0);
+            page.Settle();
+            Assert.False(page.View.FitWidth);
             foreach (var button in new ButtonBase[] { page.Blocks.ZoomOutButton, page.Blocks.ZoomInButton, page.Blocks.FitWidthButton,
                 page.Blocks.ActualSizeButton })
             {
@@ -394,6 +416,31 @@ public sealed partial class ProjectPageInteractionTests
             page.Settle();
             Assert.Equal(1, page.View.Zoom);
             Assert.False(LadderViewport.ZoomInCommand.CanExecute(null, panel));
+        });
+    }
+
+    // The options sheet sits over the ladder inside the same view; its text fields keep Ctrl+- and Ctrl+0 to themselves.
+    [Fact]
+    public void Zoom_shortcuts_typed_in_an_options_field_leave_the_ladder_alone()
+    {
+        wpf.Run(() =>
+        {
+            using var page = OpenLadder(File.ReadAllText(LadderFixture("BranchShapes")), 900);
+            UnifiedDesktopTests.ClickControl(page.Blocks.ZoomInButton);
+            UnifiedDesktopTests.ClickControl(page.Blocks.ZoomInButton);
+            page.Settle();
+            Assert.Equal(1.25, page.View.Zoom);
+            page.Blocks.Options.Show("Export");
+            page.Settle();
+            var field = (TextBox)page.Blocks.Options.FindName("ControlOutputDirectory");
+            Assert.True(field.IsVisible);
+            Assert.True(field.Focus());
+            foreach (var (key, shift) in new[] { (Key.OemMinus, false), (Key.D0, false), (Key.W, true), (Key.OemPlus, false) })
+                WpfContext.WithControlPressed(() => field.RaiseEvent(
+                    new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(field), 0, key) { RoutedEvent = Keyboard.KeyDownEvent }), shift);
+            page.Settle();
+            Assert.Equal((false, 1.25), (page.View.FitWidth, page.View.Zoom));
+            Assert.All(page.Diagrams, d => Assert.Equal(1.25, d.Scale));
         });
     }
 

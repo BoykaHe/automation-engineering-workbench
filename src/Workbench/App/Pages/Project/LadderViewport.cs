@@ -20,7 +20,8 @@ public sealed class LadderViewport : IDisposable
     public static readonly RoutedCommand ZoomOutCommand = new(nameof(ZoomOutCommand), typeof(LadderViewport),
         [new KeyGesture(Key.OemMinus, ModifierKeys.Control), new KeyGesture(Key.Subtract, ModifierKeys.Control)]);
     public static readonly RoutedCommand ZoomInCommand = new(nameof(ZoomInCommand), typeof(LadderViewport),
-        [new KeyGesture(Key.OemPlus, ModifierKeys.Control), new KeyGesture(Key.Add, ModifierKeys.Control)]);
+        [new KeyGesture(Key.OemPlus, ModifierKeys.Control), new KeyGesture(Key.OemPlus, ModifierKeys.Control | ModifierKeys.Shift),
+            new KeyGesture(Key.Add, ModifierKeys.Control)]);
     public static readonly RoutedCommand FitWidthCommand = new(nameof(FitWidthCommand), typeof(LadderViewport),
         [new KeyGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)]);
     public static readonly RoutedCommand ActualSizeCommand = new(nameof(ActualSizeCommand), typeof(LadderViewport),
@@ -56,15 +57,18 @@ public sealed class LadderViewport : IDisposable
     public double Zoom { get; private set; } = 1;
     public bool IsActualSize => !FitWidth && Math.Abs(Zoom - 1) < Tolerance;
     public bool CanZoomIn => FitWidth || Zoom < Steps[^1] - Tolerance;
-    public bool CanZoomOut => FitWidth ? CurrentScale() > MinimumScale + Tolerance : Zoom > MinimumScale + Tolerance;
+    // Command state is queried on every input; in fit width it reads the largest scale recorded while rescaling.
+    public bool CanZoomOut => (FitWidth ? _largestFit : Zoom) > MinimumScale + Tolerance;
+    private double _largestFit;
 
     /// <summary>The scale of one drawing: the manual zoom, or the share of its own available width it needs to fit.</summary>
     internal double ScaleFor(ProjectLadderDiagram diagram)
     {
         if (!FitWidth) return Zoom;
         double canvas = diagram.Width, available = AvailableWidth(diagram);
-        if (!(canvas > 0) || double.IsNaN(available) || available >= canvas) return 1;
-        return Math.Max(MinimumScale, available / canvas);
+        double scale = !(canvas > 0) || double.IsNaN(available) || available >= canvas ? 1 : Math.Max(MinimumScale, available / canvas);
+        _largestFit = Math.Max(_largestFit, scale);
+        return scale;
     }
 
     /// <summary>
@@ -170,6 +174,7 @@ public sealed class LadderViewport : IDisposable
 
     private void Rescale()
     {
+        _largestFit = 0;
         foreach (var diagram in Diagrams(_networks)) diagram.UpdateScale();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -207,7 +212,7 @@ public sealed class LadderViewport : IDisposable
         return element as T;
     }
 
-    private static string NetworkKey(ProjectLadderNetwork network) => network.NumberLabel.Length != 0 ? network.NumberLabel : network.Title;
+    private static string NetworkKey(ProjectLadderNetwork network) => network.Number > 0 ? "#" + network.Number : network.Title;
     public bool IsCollapsed(ProjectLadderNetwork network) => _collapsed.Contains(NetworkKey(network));
 
     public void SetCollapsed(ProjectLadderNetwork network, bool collapsed)

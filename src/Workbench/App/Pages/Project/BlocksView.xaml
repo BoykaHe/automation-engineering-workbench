@@ -49,11 +49,9 @@
                   <Button x:Name="ZoomOutButton" Command="{x:Static views:LadderViewport.ZoomOutCommand}" Content="−"
                     AutomationProperties.Name="{l:Tr Project.LadderZoomOut}" AutomationProperties.AcceleratorKey="Ctrl+-"
                     ToolTip="{l:Tr Project.LadderZoomOutTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
-                  <Grid MinWidth="56" VerticalAlignment="Center">
-                    <TextBlock x:Name="ZoomLevel" Text="100%" HorizontalAlignment="Center" Style="{StaticResource Project.Caption}"/>
-                    <TextBlock x:Name="ZoomFitLevel" Text="{l:Tr Project.LadderFitWidth}" HorizontalAlignment="Center" Visibility="Collapsed"
-                      Style="{StaticResource Project.Caption}"/>
-                  </Grid>
+                  <TextBlock x:Name="ZoomLevel" Text="100%" MinWidth="56" TextAlignment="Center" VerticalAlignment="Center"
+                    Style="{StaticResource Project.Caption}" AutomationProperties.LiveSetting="Polite"
+                    ux:AccessibleStatus.Text="{Binding Text,RelativeSource={RelativeSource Self}}"/>
                   <Button x:Name="ZoomInButton" Command="{x:Static views:LadderViewport.ZoomInCommand}" Content="+"
                     AutomationProperties.Name="{l:Tr Project.LadderZoomIn}" AutomationProperties.AcceleratorKey="Ctrl++"
                     ToolTip="{l:Tr Project.LadderZoomInTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
@@ -89,13 +87,14 @@
                             <TextBlock x:Name="NetworkIssue" DockPanel.Dock="Right" Text="{l:Tr Project.LadderNetworkIssue}" ToolTip="{Binding DiagramError}"
                               Margin="8,0,0,0" Visibility="Collapsed"
                               Style="{StaticResource Project.LadderNetworkIssue}"/>
-                            <ToggleButton x:Name="NetworkToggle" DockPanel.Dock="Left" Margin="-6,0,4,0" VerticalAlignment="Center"
-                              AutomationProperties.Name="{l:Tr Project.LadderToggleNetwork}" AutomationProperties.HelpText="{Binding NumberLabel}"
-                              ToolTip="{l:Tr Project.LadderToggleNetwork}" Loaded="OnNetworkToggleLoaded" Click="OnNetworkToggle"
+                            <views:LadderNetworkToggle x:Name="NetworkToggle" DockPanel.Dock="Left" Margin="-6,0,4,0" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding AccessibleName,RelativeSource={RelativeSource Self}}"
+                              ToolTip="{Binding AccessibleName,RelativeSource={RelativeSource Self}}" Loaded="OnNetworkToggleLoaded" Click="OnNetworkToggle"
                               Style="{StaticResource Project.LadderNetworkToggle}">
                               <Path Style="{StaticResource Project.LadderNetworkChevron}"/>
-                            </ToggleButton>
-                            <TextBlock DockPanel.Dock="Left" Text="{Binding NumberLabel}" Style="{StaticResource Project.LadderOperand}" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                            </views:LadderNetworkToggle>
+                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Project.LadderNetworkNumber}"><Run Text="{l:Tr Project.Network}"/> <Run
+                              Text="{Binding Number,Mode=OneWay}"/></TextBlock>
                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                           </DockPanel>
                         </Border>

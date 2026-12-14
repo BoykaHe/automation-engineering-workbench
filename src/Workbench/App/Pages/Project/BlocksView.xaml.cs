@@ -24,6 +24,7 @@ public sealed partial class BlocksView : UserControl, IDisposable
         Options.LocalScrim.Source = BlockBackdrop;
         LadderView = new LadderViewport(LadderPanel, LadderNetworks);
         LadderView.Changed += (_, _) => ShowZoom();
+        Localization.Loc.Current.PropertyChanged += OnLanguage;
         Bind(LadderViewport.ZoomOutCommand, () => LadderView.ZoomOut(), () => LadderView.CanZoomOut);
         Bind(LadderViewport.ZoomInCommand, () => LadderView.ZoomIn(), () => LadderView.CanZoomIn);
         Bind(LadderViewport.FitWidthCommand, () => LadderView.FitToWidth(), () => !LadderView.FitWidth);
@@ -45,19 +46,22 @@ public sealed partial class BlocksView : UserControl, IDisposable
     /// <summary>The zoom and collapsed networks of the open block; kept across metadata and mode changes, cleared for another block.</summary>
     internal LadderViewport LadderView { get; }
 
-    // Graphic commands and their shortcuts only act on drawn networks in the graphic mode.
-    private bool GraphicActive => LadderPanel.Visibility == Visibility.Visible
+    // Graphic commands and their shortcuts only act on drawn networks in the graphic mode, never from a text field or the options sheet.
+    private bool GraphicActive => LadderPanel.Visibility == Visibility.Visible && !Options.IsOpen
         && DataContext is MainViewModel model && model.Engineering.Networks.Any(network => network.HasDiagram);
     private void Bind(RoutedCommand command, Action execute, Func<bool> enabled) => CommandBindings.Add(new CommandBinding(command,
         (_, e) => { execute(); e.Handled = true; CommandManager.InvalidateRequerySuggested(); },
-        (_, e) => { e.CanExecute = GraphicActive && enabled(); e.Handled = true; }));
+        (_, e) =>
+        {
+            e.CanExecute = GraphicActive && e.OriginalSource is not TextBoxBase && enabled();
+            e.Handled = true;
+        }));
 
-    private void ShowZoom()
-    {
-        ZoomLevel.Text = string.Format(CultureInfo.InvariantCulture, "{0:0}%", LadderView.Zoom * 100);
-        ZoomLevel.Visibility = LadderView.FitWidth ? Visibility.Collapsed : Visibility.Visible;
-        ZoomFitLevel.Visibility = LadderView.FitWidth ? Visibility.Visible : Visibility.Collapsed;
-    }
+    private void OnLanguage(object? sender, PropertyChangedEventArgs e) => ShowZoom();
+
+    // One live status text, so a screen reader hears each new level.
+    private void ShowZoom() => ZoomLevel.Text = LadderView.FitWidth ? Localization.Loc.Current["Project.LadderFitWidth"]
+        : string.Format(CultureInfo.InvariantCulture, "{0:0}%", LadderView.Zoom * 100);
 
     private void OnNetworkToggleLoaded(object sender, RoutedEventArgs e) => ShowCollapsed((ToggleButton)sender, null);
     private void OnNetworkToggle(object sender, RoutedEventArgs e) => ShowCollapsed((ToggleButton)sender, ((ToggleButton)sender).IsChecked == true);
@@ -197,6 +201,7 @@ public sealed partial class BlocksView : UserControl, IDisposable
     public void Dispose()
     {
         if (DataContext is MainViewModel model) model.Engineering.PropertyChanged -= OnDocumentChanged;
+        Localization.Loc.Current.PropertyChanged -= OnLanguage;
         LadderView.Dispose();
         Atlas?.Dispose();
         Atlas = null;

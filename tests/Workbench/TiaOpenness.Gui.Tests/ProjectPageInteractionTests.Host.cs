@@ -103,6 +103,7 @@ public sealed partial class ProjectPageInteractionTests
         TagInfo Tag(string name, string address) => new() { Name = name, LogicalAddress = address };
         var tags = new[] { Tag("Start", "%I0.0"), Tag("Run", "%Q0.0"), Tag("Shared", "%I0.1"), Tag("Shared", "%I1.1") };
         var network = Assert.Single(ProjectLadderNetwork.WithMetadata(source, tags, (_, _, _) => null));
+        Assert.Equal(1, network.Number);
         Assert.Equal("Network 1", network.NumberLabel);
         Assert.Equal("Start drive", network.Title);
         Assert.Equal("LAD", network.Language);

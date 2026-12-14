@@ -458,7 +458,8 @@ namespace TiaMcp.Tests.Shared
                 "Tags_wait_for_the_target_plc_blocks_and_exclude_competing_operations",
                 "Unsupported_direction_is_explained_and_cannot_be_selected_by_focus_or_automation",
                 "Collapsed_networks_keep_their_header_and_focus_and_survive_metadata_and_mode_switches_until_the_block_changes",
-                "Graphic_shortcuts_follow_the_keyboard_only_in_the_graphic_mode"
+                "Graphic_shortcuts_follow_the_keyboard_only_in_the_graphic_mode",
+                "Zoom_shortcuts_typed_in_an_options_field_leave_the_ladder_alone"
             },
             ["TiaOpenness.Gui.Tests.RemoteConfigurationTests"] = new[] {
                 "Clients_tab_through_the_catalogue_before_write_and_keep_write_focus_on_resize",
