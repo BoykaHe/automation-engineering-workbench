@@ -1004,6 +1004,48 @@ public sealed partial class MergeCheckTests
     }
 
     [Theory]
+    [InlineData("src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs", false, true, true)]
+    [InlineData("src/Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs", false, false, true)]
+    [InlineData("eng/scripts/checks/release_tool_families.py", false, true, false)]
+    [InlineData("eng/msbuild/TiaReleases.props", true, true, true)]
+    public void ReleaseTableInputsSelectContractAndTransportConsumers(string path, bool wide, bool relocated, bool approval)
+    {
+        var plan = Select([path]);
+        Assert.Equal(wide, plan.Wide);
+        Assert.True(MergeCheck.WorkerChange(false, [path]));
+        Assert.Contains("eight-release-table", plan.Builds.Keys);
+        Assert.Contains("plc-fixtures", plan.Builds.Keys);
+        Assert.Contains(MergeCheck.ApiCompileProject, plan.Builds.Keys);
+        Assert.Contains("adapter-diagnostics", plan.Suites.Keys);
+        Assert.Contains("harness", plan.Suites.Keys);
+        string[] Arguments(string name)
+        {
+            var job = Assert.Single(plan.Checks, candidate => candidate.Name == name);
+            Assert.Equal("python", job.Executable);
+            return job.Arguments;
+        }
+        Assert.Equal(new[] { "eng/scripts/checks/Snapshot-ToolContracts.py", "verify" }, Arguments("contract-verify"));
+        Assert.Equal(new[] { "eng/scripts/checks/Snapshot-ToolContracts.py", "self-test" }, Arguments("contract-self-test"));
+        Assert.Equal(new[] { "eng/scripts/checks/Test-FoundationTransport.py", "--self-test" }, Arguments("Test-FoundationTransport"));
+        Assert.Equal(relocated, plan.Checks.Any(job => job.Name == "Test-RelocatedBundle"));
+        if (relocated) Assert.Equal(new[] { "eng/scripts/checks/Test-RelocatedBundle.py", "--self-test" }, Arguments("Test-RelocatedBundle"));
+        foreach (var key in new[] { "20", "21" })
+        {
+            var usage = Arguments("usage-v" + key + "-plc");
+            Assert.Equal("eng/scripts/checks/Test-ToolUsage.py", usage[0]);
+            Assert.Equal(key, usage[Array.IndexOf(usage, "--releases") + 1]);
+            Assert.Equal(approval, plan.Checks.Any(job => job.Name == "approval-v" + key + "-host"));
+        }
+        var transport = Arguments("foundation-transport-plc");
+        Assert.Equal("eng/scripts/checks/Test-FoundationTransport.py", transport[0]);
+        Assert.Contains("--plc-worker", transport);
+        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" },
+            transport[(Array.IndexOf(transport, "--releases") + 1)..Array.IndexOf(transport, "--plc-sdk-worker")]);
+        Assert.Equal(wide, plan.Checks.Any(job => job.Name == "Test-ResourceDiscovery"));
+        Assert.Equal(wide, plan.Checks.Any(job => job.Name == "campaign-self-test"));
+    }
+
+    [Theory]
     [InlineData("eng/scripts/checks/Test-FoundationProxyIdentity.cs")]
     [InlineData("eng/common/TiaMcp.BuildCommon/FoundationProxyIdentity.cs")]
     [InlineData("src/Openness/PlcWorker/WorkerOperations.cs")]

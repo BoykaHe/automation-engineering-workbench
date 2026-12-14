@@ -15,9 +15,14 @@ internal static partial class MergeCheck
     private static bool ResourceDiscoveryInput(string path) => path is "eng/scripts/checks/Test-ResourceDiscovery.py"
         or "eng/scripts/checks/offline_fixtures.py" or "eng/scripts/checks/tool_usage_checks.py" or "eng/scripts/mcp_results.py";
 
+    // release_tool_families also validates these keys against TiaReleases.props, already covered by WidePath.
+    private static bool ReleaseKeysInput(string path) => path is "eng/scripts/checks/release_tool_families.py"
+        or "src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs";
+
     // Transport and usage import Snapshot's engine_overrides. Only the Snapshot CLI loads the migration helpers.
     private static bool ContractRuntimeInput(string path) => ResourceDiscoveryInput(path)
-        || path is "eng/scripts/checks/Snapshot-ToolContracts.py" or "eng/scripts/checks/release_tool_families.py";
+        || ReleaseKeysInput(path) || path is "eng/scripts/checks/Snapshot-ToolContracts.py"
+            or "src/Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs";
 
     private static bool TransportScriptInput(string path) => ContractRuntimeInput(path)
         || path is "eng/scripts/checks/Test-FoundationTransport.py" or "eng/scripts/checks/Test-StdioFraming.py" or "eng/scripts/checks/call_latency.py";
@@ -43,7 +48,7 @@ internal static partial class MergeCheck
         }
         bool resources = changes.Any(ResourceDiscoveryInput);
         SelfTest("Test-ReleaseApprovalGate.py", resources);
-        SelfTest("Test-RelocatedBundle.py", resources || Changed("release_tool_families.py"));
+        SelfTest("Test-RelocatedBundle.py", resources || changes.Any(ReleaseKeysInput));
         SelfTest("Test-ReleaseSmoke.py", resources || Changed("Test-ReleaseApprovalGate.py"));
         SelfTest("Compare-NativeCallOrder.py");
         SelfTest("Test-NativeLifecycle.py", Changed("offline_fixtures.py"));

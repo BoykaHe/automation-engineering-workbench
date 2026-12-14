@@ -100,6 +100,42 @@ public sealed class ReleaseRangeTests
         Assert.Equal(new Version(api), row.CoreAssemblyIdentity.Version);
     }
 
+    [Theory]
+    [InlineData("14sp1", "TIA_V14SP1_PublicAPI/V14 SP1", false)]
+    [InlineData("15.1", "TIA_V15.1_PublicAPI/V15.1", false)]
+    [InlineData("16", "TIA_V16_PublicAPI/V16", false)]
+    [InlineData("17", "TIA_V17_PublicAPI/V17", false)]
+    [InlineData("18", "TIA_V18_PublicAPI/V18", false)]
+    [InlineData("19", "TIA_V19_PublicAPI/V19", false)]
+    [InlineData("20", "TIA_V20_PublicAPI/V20", false)]
+    [InlineData("21", "TIA_V21_PublicAPI/V21/net48", true)]
+    public void OnlyTheSplitReleaseRequestsTheSelectedSafetyIdentity(string key, string directory, bool split)
+    {
+        const string module = "Siemens.Engineering.Safety";
+        var row = TiaRelease.Get(key);
+        Assert.Equal(directory, row.PublicApiDirectory);
+        Assert.Equal(split, row.SplitAssemblies);
+        var requested = new List<System.Reflection.AssemblyName>();
+        var reply = new HardwareAddressingReply();
+        var actual = TiaMcp.Adapters.Native.Optional.OptionalAssemblyAdmission.Run(key, module, () => reply, name =>
+        {
+            requested.Add(name);
+            return typeof(object).Assembly;
+        });
+        Assert.Same(reply, actual);
+        Assert.Equal(split ? 1 : 0, requested.Count);
+        if (split)
+        {
+            var identity = Assert.Single(requested);
+            const string expected = "Siemens.Engineering.Safety, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b";
+            Assert.Equal("21", key);
+            Assert.Equal(expected, OpennessAssemblyNames.Sibling(row.CoreAssemblyIdentity, module).FullName);
+            Assert.Equal(expected, identity.FullName);
+            Assert.Equal(new Version(21, 0, 0, 0), identity.Version);
+            Assert.Equal("29BFE5FDF4BA5D3B", Convert.ToHexString(identity.GetPublicKeyToken()!));
+        }
+    }
+
     [Fact]
     public void CapabilityMajorParsingRetainsNumericFallbackWithoutRegisteringAKey()
     {

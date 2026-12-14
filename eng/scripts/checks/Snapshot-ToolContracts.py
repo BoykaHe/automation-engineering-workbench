@@ -1045,6 +1045,17 @@ def self_test(args):
         try: release_tool_families.parse(invalid)
         except AssertionError: count += 1
         else: raise AssertionError('Unreviewed per-tool release override accepted')
+    expected_keys = ('14sp1', '15.1', '16', '17', '18', '19', '20', '21')
+    assert RELEASES == expected_keys
+    source = release_tool_families.RELEASE_SOURCE.read_text('utf-8-sig')
+    wrapped = re.sub(r'(\bnew\s+TiaRelease\s*\()', r'\1\n    ', source)
+    assert release_tool_families.release_keys(wrapped + '\nnew TiaRelease("22", "unregistered");') == expected_keys
+    missing = re.sub(r'new\s+TiaRelease\s*\([^()]*\)\s*,', '', source, count=1)
+    swapped = source.replace('"14sp1"', '"temp"').replace('"15.1"', '"14sp1"').replace('"temp"', '"15.1"')
+    for invalid in ('', missing, swapped, source.replace('"14sp1"', '"15.1"'), source.replace('"14sp1"', '"14 SP1"')):
+        try: release_tool_families.release_keys(invalid)
+        except ValueError: count += 1
+        else: raise AssertionError('Missing, unordered, duplicate or malformed release rows accepted')
     # The shared usage bootstrap must keep all pages and reject invalid sessions.
     first = {'name': 'First', 'inputSchema': {'type': 'object'}}
     second = {'name': 'Second', 'inputSchema': {'type': 'object'}}

@@ -764,7 +764,7 @@ public sealed class EngineDomainSplitSources
 
     // ARCH-4D-3: CompileSelected moved into PlcOrganisationOperations word for word. Its Safety login path (the admitted optional
     // Safety reference that WorkerFacadeApiMetadataChecks names as its one nested-type exception) and the issue marking around the
-    // native compile are pinned by the SHA-256 of the whole method text (LF line ends) as it stood in the engine at e28650d66.
+    // native compile are pinned by the SHA-256 of the whole method text (LF line ends) from e28650d66, updated only for the two REL-TABLE-1 assembly lookups.
     [Fact]
     public void Organisation_compile_keeps_the_safety_login_path_word_for_word()
     {
@@ -777,8 +777,83 @@ public sealed class EngineDomainSplitSources
         Assert.Contains("admin=((IEngineeringServiceProvider)(DeviceItem)selected.Context!).GetService<Siemens.Engineering.Safety"
             + ".SafetyAdministration>()", method, StringComparison.Ordinal);
         Assert.Contains("var failure = SafetyLoginFailure.Attempt(() => admin.LoginToSafetyOfflineProgram(secure),", method, StringComparison.Ordinal);
-        Assert.Equal("50bbaedcd35491bab45aeec1b02ba6e544ee28949cb8b5967a6136b38acc5754",
+        Assert.Equal("fa3b379269f462b10c44670d4b9d33adad42b2ef0e96db4a38f17bf653a3c028",
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(method))).ToLowerInvariant());
+    }
+
+    [Fact]
+    public void CompileSelectedVerifiesTheSplitSafetyAssemblyBeforeLoginAndLogsOffAfterCompile()
+    {
+        var options = CSharpParseOptions.Default.WithPreprocessorSymbols("PLC_SAFETY");
+        var tree = CSharpSyntaxTree.ParseText(Native(CompileFile), options);
+        var method = Assert.Single(tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.Text == "CompileSelected");
+        var body = method.Body!.Statements;
+        var password = Assert.Single(body.OfType<IfStatementSyntax>(), statement =>
+            statement.Condition.DescendantTokens().Select(t => t.Text).SequenceEqual(new[] { "password", ".", "Length", "!=", "0" }));
+        int index = body.IndexOf(password);
+        static void Statement(StatementSyntax statement, string expected)
+            => Assert.Equal(SyntaxFactory.ParseStatement(expected).DescendantTokens().Select(t => t.Text),
+                statement.DescendantTokens().Select(t => t.Text));
+
+        Statement(body[index - 5], "RequireTargetOffline(selected);");
+        Statement(body[index - 4], "var unobservedDevices = CheckProjectOfflineProviders();");
+        Statement(body[index - 1], "bool loggedOnHere = false;");
+        Assert.Null(password.Else);
+        var guarded = Assert.IsType<BlockSyntax>(password.Statement).Statements;
+        Assert.Equal(4, guarded.Count);
+        Statement(guarded[0], "var release = TiaRelease.Get(ReleaseKey);");
+        Statement(guarded[1], """
+            if (release.SplitAssemblies)
+            {
+                var assembly = typeof(Siemens.Engineering.Safety.SafetyAdministration).Assembly;
+                EngineeringAssemblyIdentity.RequireMatch(OpennessAssemblyNames.Sibling(release.CoreAssemblyIdentity, "Siemens.Engineering.Safety"),
+                    assembly.GetName(), assembly.Location);
+                if (!string.Equals(Path.GetDirectoryName(assembly.Location), Path.GetDirectoryName(typeof(PlcSoftware).Assembly.Location),
+                        StringComparison.OrdinalIgnoreCase))
+                    throw new FileLoadException("Safety must come from the selected V21 API directory.");
+            }
+            """);
+        Statement(guarded[2], """
+            admin = ((IEngineeringServiceProvider)(DeviceItem)selected.Context!).GetService<Siemens.Engineering.Safety.SafetyAdministration>()
+                ?? throw new AdapterPreconditionException("The selected PLC does not provide SafetyAdministration; password was not ignored.",
+                    "softwarePath", false);
+            """);
+        Statement(guarded[3], """
+            if (!admin.IsLoggedOnToSafetyOfflineProgram)
+            {
+                using (var secure = new System.Net.NetworkCredential("", password).SecurePassword)
+                {
+                    markIssued();
+                    var failure = SafetyLoginFailure.Attempt(() => admin.LoginToSafetyOfflineProgram(secure),
+                        () => admin.IsLoggedOnToSafetyOfflineProgram, () => admin.LogoffFromSafetyOfflineProgram(), reportConnectionLoss: true);
+                    if (failure != null) throw failure.CompileException();
+                }
+                loggedOnHere = true;
+            }
+            """);
+        Statement(body[index + 1], """
+            try { RequireTargetOffline(selected); unobservedDevices = CheckProjectOfflineProviders(); markIssued(); result = compiler!.Compile(); }
+            catch (Exception ex)
+            {
+                if (loggedOnHere)
+                {
+                    try { admin!.LogoffFromSafetyOfflineProgram(); }
+                    catch
+                    {
+                        ex.GetBaseException().Data["foundationPriorMutation"] = true;
+                        ex.Data["safetyCleanup"] = "Safety logoff also failed; inspect the session manually.";
+                    }
+                }
+                throw;
+            }
+            """);
+        Statement(body[index + 2], """
+            if (loggedOnHere)
+            {
+                try { admin!.LogoffFromSafetyOfflineProgram(); }
+                catch { throw new InvalidOperationException("Compile returned but safety logoff failed; session outcome is unknown."); }
+            }
+            """);
     }
 
     // ARCH-4D-3: the second admitted nested-type exception of WorkerFacadeApiMetadataChecks, the V21 ReadProbeSivarc crash-probe

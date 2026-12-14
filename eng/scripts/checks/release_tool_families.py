@@ -1,9 +1,31 @@
 """Read the reviewed availability table also compiled by the host and workers."""
 import re
 from pathlib import Path
+from xml.etree import ElementTree
 
-RELEASES = tuple(re.findall(r'(?:Foundation|new TiaVersionDescriptor)\("([0-9.a-z]+)",',
-                           (Path(__file__).resolve().parents[3] / 'src/Core/Protocol/Locations/TiaVersionCatalog.cs').read_text('utf-8-sig')))
+ROOT = Path(__file__).resolve().parents[3]
+RELEASE_SOURCE = ROOT / 'src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs'
+
+
+def release_keys(source):
+    # Only the registered rows count. A constructor elsewhere is not a supported release.
+    tables = re.findall(r'\bReadOnlyCollection\s*<\s*TiaRelease\s*>\s+All\s*\{\s*get\s*;\s*\}\s*=\s*'
+                        r'Array\s*\.\s*AsReadOnly\s*\(\s*new\s*\[\s*\]\s*\{([^{}]*)\}\s*\)\s*;', source)
+    if len(tables) != 1:
+        raise ValueError('Expected one TiaRelease.All initializer')
+    body = tables[0].strip()
+    row = r'new\s+TiaRelease\s*\(\s*"([0-9.a-z]+)"\s*,\s*[^(){}]+\)'
+    if not re.fullmatch(row + r'(?:\s*,\s*' + row + r')*\s*,?', body):
+        raise ValueError('Empty or unparsed TiaRelease.All row')
+    keys = tuple(re.findall(row, body))
+    matrix = ElementTree.parse(ROOT / 'eng/msbuild/TiaReleases.props')
+    expected = tuple(item.get('Include') for item in matrix.iter('TiaRelease'))
+    if len(keys) != len(set(keys)) or keys != expected or ';'.join(keys) != matrix.findtext('.//TiaReleaseKeys'):
+        raise ValueError(f'TiaRelease.All keys {keys} must match the ordered release matrix {expected}')
+    return keys
+
+
+RELEASES = release_keys(RELEASE_SOURCE.read_text('utf-8-sig'))
 RELEASE_LIST_PATTERN = r'(?:new\[\]\s*\{[^}]+\}|ReleaseRange\.(?:All\b|Since\("[^"\n]+"\)|Between\("[^"\n]+",\s*"[^"\n]+"\)))'
 
 
