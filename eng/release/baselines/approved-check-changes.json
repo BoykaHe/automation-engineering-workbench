@@ -44351,6 +44351,28 @@
           "identifier": "VciExportFixture/Run( DirectoryInfo parent , bool refreshesKnownState ):c1450d978f6c4a937ab91efffda34476e5c12690a2156c105d54606d29756fc8-\u003Ea8b377502ce14f4afdccd8412da22959e58394a08a6c5a9b4fd76c29a65900b1"
         }
       ]
+    },
+    {
+      "task": "RT45-VCI-WIRE",
+      "maintainerDate": "2026-12-14",
+      "reason": "Maintainer approved only the three V17, V20 and V21 tools-list-content goldens on 2026-12-14. Formal HTTP and STDIO captures change only the two VCI descriptions (\u002B92 and \u002B6 bytes) with unchanged order, paging, schemas and other tools. All 54 wire cases passed with capture disabled.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "8f315ab31a7ddc3e902e378a771fc1b818807d6dd980826f018999df5c690d04-\u003E1d4ec689ae44fc6b374fdbffc5155136d4e5deec7e6035ad243664473dcad023"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "e1ac93815f1a3705773c92bfeb89c57b9c4cf0aadcd7675fa62d322b362672e2-\u003E342d1ea50e6c8a910ba63efe96212a133ef526d1f0e2410fc37a4d04d77c0f8d"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "53d28c38cfc3c41d0af11c946ecfe87dcfc489ea101fd8da0bb5be98e700cd5d-\u003E9ee9e12b00654943d14a57a2d9a747b7db63f3c8f11f9217eaa413954baf0efb"
+        }
+      ]
     }
   ]
 }
