@@ -35,10 +35,12 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
         internal int Rounds;
         /// <summary>The candidate report of this round runs after another client bound another project.</summary>
         internal int RebindAtRound;
-        private string boundFile = @"D:\Fixture\Line.ap21";
+        /// <summary>Changes the bound project file when a round's candidate report runs.</summary>
+        internal Func<int, string?>? BindAtRound;
+        internal string BoundFile = @"D:\Fixture\Line.ap21";
         public string SessionKey => "fixture";
         public JsonObject State => new() { ["releaseKey"] = "21",
-            ["binding"] = new JsonObject { ["projectFile"] = boundFile, ["processId"] = 4204, ["bindingEpoch"] = 1 } };
+            ["binding"] = new JsonObject { ["projectFile"] = BoundFile, ["processId"] = 4204, ["bindingEpoch"] = 1 } };
         public JsonObject? ToolSchema(string tool)
         {
             if (!Tools.Contains(tool)) return null;
@@ -85,7 +87,8 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
                     break;
                 case "ExtractComponentLibrary" when arguments["blockNames"] is string[] { Length: 0 }:
                     var missing = Missing(++Rounds);
-                    if (Rounds == RebindAtRound) boundFile = @"D:\Fixture\Other.ap21";
+                    if (Rounds == RebindAtRound) BoundFile = @"D:\Fixture\Other.ap21";
+                    if (BindAtRound?.Invoke(Rounds) is { } bound) BoundFile = bound;
                     data = new JsonObject { ["candidates"] = new JsonArray(new JsonObject { ["name"] = "FB_Motor",
                         ["missing"] = new JsonArray(missing.Select(m => (JsonNode)new JsonObject { ["name"] = m.Name, ["kind"] = m.Kind,
                             ["from"] = "FB_Motor", ["reason"] = "Not in the supplied exports" }).ToArray()) }) };
@@ -250,6 +253,27 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
             Assert.DoesNotContain(session.Calls, c => c.Tool == "ExtractComponentLibrary" && c.Args.ContainsKey("packageId"));
             Assert.Empty(run.Reviews);
             Assert.Empty(run.Changes);
+            Assert.Equal(Loc.Current["Project.BindingChanged"], run.Activity.Status);
+            Assert.Single(run.StagingDirectories);
+        });
+    }
+
+    [Fact]
+    public void Closure_pins_a_binding_that_appears_mid_run_and_stops_when_it_then_changes()
+    {
+        // The selected block exports unbound; round 1 finds a bound project and round 2 another one.
+        var session = new LibrarySession { BoundFile = "",
+            BindAtRound = round => round == 1 ? @"D:\Fixture\Line.ap21" : @"D:\Fixture\Other.ap21",
+            Missing = round => round switch { 1 => [("FB_Helper", "block")], 2 => [("UDT_Motor", "type")], _ => [] } };
+        WithPage(session, run =>
+        {
+            Execute(run);
+            Assert.Equal(2, session.Rounds);
+            var exports = session.Calls.Where(c => c.Tool is "ExportPlcBlock" or "ExportPlcType").ToArray();
+            Assert.Equal(new[] { "Program blocks/FB_Motor", "Program blocks/FB_Motor", "Program blocks/FB_Helper", "Program blocks/FB_Helper" },
+                exports.Select(c => (string?)c.Args.GetValueOrDefault("blockPath")));
+            Assert.DoesNotContain(session.Calls, c => c.Tool == "ListPlcTypes");
+            Assert.Empty(run.Reviews);
             Assert.Equal(Loc.Current["Project.BindingChanged"], run.Activity.Status);
             Assert.Single(run.StagingDirectories);
         });

@@ -619,7 +619,9 @@ public sealed class McpPanelTests(WpfContext wpf)
             Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]);
         });
         Assert.Equal(1, host.ExecutedWrites);
-        Assert.Equal((2, 1, 1), (result.Requested, result.Succeeded, result.Failed));
+        // A file the batch never sent is not run, not failed.
+        Assert.Equal((2, 1, 0, 1, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
+        Assert.Equal(new[] { ItemOutcome.Done, ItemOutcome.NotRun }, result.Items.Select(item => item.Outcome));
         Assert.True(result.Items[0].Succeeded);
         Assert.False(result.Items[1].Succeeded);
         Assert.Equal(files[1], result.Items[1].FilePath);
@@ -638,7 +640,8 @@ public sealed class McpPanelTests(WpfContext wpf)
         Assert.Equal(true, (bool?)preview.Arguments["dryRun"]);
         Assert.Equal(BoundFile, (string?)preview.Arguments["expectedProjectFile"]);
         Assert.Equal(0, host.ExecutedWrites);
-        Assert.Equal((2, 0, 2), (result.Requested, result.Succeeded, result.Failed));
+        Assert.Equal((2, 0, 0, 2, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
+        Assert.All(result.Items, item => Assert.Equal(ItemOutcome.NotRun, item.Outcome));
         Assert.All(result.Items, item => Assert.Equal(
             Localization.Loc.Current.T("Project.BatchNotRun", Localization.Loc.Current["Project.BindingChanged"]), item.Error));
     }
@@ -659,7 +662,7 @@ public sealed class McpPanelTests(WpfContext wpf)
         });
         var files = ImportFiles(host);
         var result = await project.ImportBlocksAsync("devices/Station/PLC_1", files, overwrite: true);
-        Assert.Equal((2, 2, 0), (result.Requested, result.Succeeded, result.Failed));
+        Assert.Equal((2, 2, 0, 0, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
         Assert.Equal(2, host.ExecutedWrites);
         Assert.Equal(new[] { files[0], files[0], files[1], files[1] }, host.Calls.Select(c => (string?)c.Arguments["importPath"]));
         Assert.All(host.Calls, c => Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]));
@@ -679,7 +682,7 @@ public sealed class McpPanelTests(WpfContext wpf)
         Assert.False(import.IsCompleted); Assert.Equal(0, host.ExecutedWrites);
         host.Approval.SetResult(true);
         var result = await import.WaitAsync(TestDeadlines.Hang);
-        Assert.Equal((2, 2, 0), (result.Requested, result.Succeeded, result.Failed));
+        Assert.Equal((2, 2, 0, 0, 0), (result.Requested, result.Succeeded, result.Failed, result.NotRun, result.Unknown));
         Assert.Equal(new[] { files[0], files[0], files[1], files[1] }, host.Calls.Select(c => (string?)c.Arguments["importPath"]));
         Assert.Equal(new[] { true, false, true, false }, host.Calls.Select(c => (bool)c.Arguments["dryRun"]!));
         Assert.Equal(new[] { false, true, false, true }, host.Calls.Select(c => (bool)c.Arguments["confirm"]!));

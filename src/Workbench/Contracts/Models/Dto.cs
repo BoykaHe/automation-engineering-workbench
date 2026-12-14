@@ -153,13 +153,29 @@ namespace TiaOpenness.Contracts.Models
         public bool Succeeded { get { return ErrorCount == 0; } }
     }
 
+    /// <summary>What happened to one item of a batch.</summary>
+    public enum ItemOutcome
+    {
+        /// <summary>The item completed.</summary>
+        Done,
+        /// <summary>The item failed and the host reported it; nothing of it is uncertain.</summary>
+        Failed,
+        /// <summary>The batch stopped before the item was sent.</summary>
+        NotRun,
+        /// <summary>The write was sent and its outcome is not confirmed.</summary>
+        Unknown,
+    }
+
     /// <summary>One exported file produced by an export run.</summary>
     public class ExportedItem
     {
+        private ItemOutcome? _outcome;
         public string? BlockPath { get; set; }
         public string? FilePath { get; set; }
         public bool Succeeded { get; set; }
         public string? Error { get; set; }
+        /// <summary>Done or failed by <see cref="Succeeded"/> unless set; not run and unknown are always set explicitly.</summary>
+        public ItemOutcome Outcome { get => _outcome ?? (Succeeded ? ItemOutcome.Done : ItemOutcome.Failed); set => _outcome = value; }
     }
 
     /// <summary>Aggregate result of a batch export.</summary>
@@ -168,7 +184,12 @@ namespace TiaOpenness.Contracts.Models
         public string? OutputDirectory { get; set; }
         public int Requested { get; set; }
         public int Succeeded { get; set; }
+        /// <summary>Items the host reported as failed; neither unknown nor not-run items count here.</summary>
         public int Failed { get; set; }
+        /// <summary>Items whose write was sent but whose outcome is not confirmed.</summary>
+        public int Unknown { get; set; }
+        /// <summary>Items the batch never sent because it stopped first.</summary>
+        public int NotRun { get; set; }
         public List<ExportedItem> Items { get; set; } = new List<ExportedItem>();
     }
 

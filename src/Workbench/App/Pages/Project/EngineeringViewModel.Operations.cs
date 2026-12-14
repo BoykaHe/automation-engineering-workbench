@@ -78,12 +78,20 @@ public sealed partial class EngineeringViewModel
         var result = await _client.ImportBlocksAsync(
             SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes);
 
-        foreach (var item in result.Items.Where(i => !i.Succeeded))
+        // An unknown result is neither a failure nor a success, and a file the batch never sent is not a failure either.
+        foreach (var item in result.Items.Where(i => i.Outcome != ItemOutcome.Done))
         {
-            _activity.AppendLocalized("Log.Failed", item.FilePath, item.Error);
+            if (item.Outcome == ItemOutcome.Unknown) _activity.AppendLocalized("Log.Unknown", item.FilePath, item.Error);
+            else if (item.Outcome == ItemOutcome.NotRun) _activity.AppendLocalized("Log.NotRun", item.FilePath, item.Error);
+            else _activity.AppendLocalized("Log.Failed", item.FilePath, item.Error);
         }
 
-        _activity.SetStatus("Status.Imported", result.Succeeded < result.Requested ? ToastKind.Error : ToastKind.Success, result.Succeeded, result.Requested);
+        if (result.Unknown > 0)
+            _activity.SetStatus("Status.ImportedUnknown", result.Failed > 0 ? ToastKind.Error : ToastKind.Warning, result.Succeeded, result.Requested,
+                result.Unknown);
+        else
+            _activity.SetStatus("Status.Imported", result.Succeeded < result.Requested ? ToastKind.Error : ToastKind.Success, result.Succeeded,
+                result.Requested);
         _activity.AppendStatus();
         await RefreshBlocksAsync();
     });

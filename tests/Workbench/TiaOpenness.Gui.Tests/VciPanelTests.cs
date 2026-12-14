@@ -521,6 +521,52 @@ public sealed class VciPanelTests(WpfContext wpf)
         Assert.Contains("generation-run-active", project.LastEnvelope);
         Assert.Equal(2, host.Calls.Count); Assert.Equal(0, host.ExecutedWrites);
     }
+    private const string BoundFile = @"D:\fixture\Line.ap19";
+    private static readonly JsonObject OtherBinding = new() { ["processId"] = 123, ["projectFile"] = @"D:\fixture\Other.ap19", ["bindingEpoch"] = 2 };
+    private static Task Run(McpVersionControlClient vci, string tool, bool dryRun, string root) => tool switch
+    {
+        "CreateVersionControlWorkspace" => vci.VcCreateWorkspaceAsync("git", root),
+        "ConnectProjectToWorkspace" => vci.VcMapProjectAsync("git", "Station", dryRun),
+        _ => vci.VcSyncAsync("git", SyncDirection.ProjectToWorkspace, dryRun),
+    };
+
+    [Theory, MemberData(nameof(Writes))]
+    public async Task A_rebind_between_the_preview_and_the_apply_of_a_VCI_write_sends_no_apply(string release, bool candidate, string tool)
+    {
+        await using var host = new McpOperatorFixture(release) { CandidatePolicies = candidate };
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync(release)));
+        using var project = new McpProjectClient(client); using var vci = new McpVersionControlClient(project);
+        // Another client binds another project once the reviewed preview has run (after the route discovery for candidate tools).
+        host.RebindAfter = ((name, args) => name == tool && (candidate
+            ? (string?)args["mode"] == "preview" && !string.IsNullOrEmpty((string?)args["route"]) : (bool?)args["dryRun"] == true),
+            s => s["binding"] = OtherBinding.DeepClone());
+        var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => Run(vci, tool, false, host.Root));
+        Assert.Equal(Loc.Current["Project.BindingChanged"], error.Message);
+        Assert.Equal(0, host.ExecutedWrites);
+        Assert.DoesNotContain(host.Calls, c => (bool?)c.Arguments["dryRun"] == false || (string?)c.Arguments["mode"] == "apply");
+        Assert.All(host.Calls.Where(c => c.Arguments.ContainsKey("expectedProjectFile")),
+            c => Assert.Equal(BoundFile, (string?)c.Arguments["expectedProjectFile"]));
+    }
+
+    [Theory]
+    [InlineData("ConnectProjectToWorkspace")]
+    [InlineData("SynchronizeVersionControlWorkspace")]
+    public async Task A_rebind_after_a_reviewed_VCI_preview_stops_the_later_apply(string tool)
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client); using var vci = new McpVersionControlClient(project);
+        await Run(vci, tool, true, host.Root);
+        await host.Notify(s => s["binding"] = OtherBinding.DeepClone());
+        using var notice = new CancellationTokenSource(TestDeadlines.Hang);
+        while ((string?)client.State?["binding"]?["projectFile"] != @"D:\fixture\Other.ap19") await Task.Delay(10, notice.Token);
+        host.Calls.Clear();
+        var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => Run(vci, tool, false, host.Root));
+        Assert.Equal(Loc.Current["Project.BindingChanged"], error.Message);
+        Assert.Empty(host.Calls);
+        Assert.Equal(0, host.ExecutedWrites);
+    }
+
     [Theory, InlineData("20"), InlineData("21")]
     public async Task Invalid_generic_creation_preview_is_not_an_apply_permission(string release)
     {

@@ -41,24 +41,35 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         else if (properties?["workspaceName"] != null) arguments["workspaceName"] = name ?? "";
         return arguments;
     }
+    // The binding each reviewed preview ran on, by tool and arguments. The apply of that preview runs only on the same session,
+    // TIA process and project; a stale record stops one apply and is then dropped.
+    private readonly Dictionary<string, McpProjectClient.BindingPin> reviewed = new(StringComparer.Ordinal);
+    private static string ReviewKey(string tool, Dictionary<string, object?> arguments)
+        => tool + "|" + string.Join("|", arguments.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Key + "=" + pair.Value));
     private async Task<JsonObject> Write(string tool, Dictionary<string, object?> arguments, bool dryRun)
     {
         if (!CanWrite) throw new InvalidOperationException("VCI writes require the MCP VCI tools.");
-        if (!dryRun) return await Apply(tool, arguments);
-        arguments = await CandidateArguments(tool, arguments);
+        string key = ReviewKey(tool, arguments);
+        if (!dryRun) return await Apply(tool, arguments, key);
+        var pin = project.CurrentBinding();
+        arguments = await CandidateArguments(tool, arguments, pin);
         bool candidate = project.Session.ToolSchema(tool)?["properties"]?["mode"] != null;
         arguments[candidate ? "mode" : "dryRun"] = candidate ? "preview" : true;
         if (project.Session.ToolSchema(tool)?["properties"]?["expectedProjectFile"] != null)
-            arguments["expectedProjectFile"] = (string?)project.Session.State?["binding"]?["projectFile"] ?? "";
-        return await project.Read(tool, arguments);
+            arguments["expectedProjectFile"] = pin?.ProjectFile ?? (string?)project.Session.State?["binding"]?["projectFile"] ?? "";
+        var preview = await project.Read(tool, arguments);
+        if (pin != null) reviewed[key] = pin;
+        return preview;
     }
-    private async Task<Dictionary<string, object?>> CandidateArguments(string tool, Dictionary<string, object?> arguments)
+    private async Task<Dictionary<string, object?>> CandidateArguments(string tool, Dictionary<string, object?> arguments,
+        McpProjectClient.BindingPin? pin = null)
     {
         if (project.Session.ToolSchema(tool)?["properties"]?["route"] == null) return arguments;
         string name = arguments.TryGetValue("route", out var selected) ? selected?.ToString() ?? "" : "";
         var discovery = new Dictionary<string, object?>(arguments) { ["mode"] = "preview", ["route"] = "",
-            ["expectedProjectFile"] = (string?)project.Session.State?["binding"]?["projectFile"] ?? "" };
+            ["expectedProjectFile"] = pin?.ProjectFile ?? (string?)project.Session.State?["binding"]?["projectFile"] ?? "" };
         var data = await project.Read(tool, discovery);
+        project.Verify(pin);
         string prefix = tool is "CreateVersionControlWorkspace" or "ListVersionControlWorkspaces" ? "vci/project/"
             : "vci/workspace/" + Uri.EscapeDataString(name) + "/";
         var routes = (data["observedState"]?["routes"] as JsonArray ?? new()).OfType<JsonObject>()
@@ -67,17 +78,23 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         arguments["route"] = routes[0];
         return arguments;
     }
-    private async Task<JsonObject> Apply(string tool, Dictionary<string, object?> arguments)
+    private async Task<JsonObject> Apply(string tool, Dictionary<string, object?> arguments, string key)
     {
+        // The apply runs on the binding of the user's command: the host previews and applies it in one call, and a rebind between them
+        // stops it before the apply. A preview the user reviewed earlier must come from the same binding.
+        var pin = project.PinBinding();
+        if (reviewed.Remove(key, out var previewed) && !project.Holds(previewed)) throw new McpProjectClient.BindingChangedException();
         var properties = project.Session.ToolSchema(tool)?["properties"];
         if (properties?["mode"] != null || properties?["dryRun"] != null)
-            return await project.Write(tool, await CandidateArguments(tool, arguments));
+            return await project.Write(tool, await CandidateArguments(tool, arguments, pin), pin);
+        if (properties?["expectedProjectFile"] != null) arguments["expectedProjectFile"] = pin.ProjectFile;
         string binding = project.Session.SessionKey + ":" + project.Session.State?["binding"];
         var preview = await project.Read("PreviewToolCall", new() { ["name"] = tool, ["arguments"] = new Dictionary<string, object?>(arguments) });
         if ((bool?)preview["ok"] == false)
             throw new InvalidOperationException("The VCI call did not pass the MCP argument preview.");
         if (binding != project.Session.SessionKey + ":" + project.Session.State?["binding"])
             throw new InvalidOperationException("The shared project changed after preview.");
+        project.Verify(pin);
         return await project.Read(tool, arguments);
     }
     public Task<bool> VcSupportedAsync() => Task.FromResult(CanRead);

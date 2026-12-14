@@ -378,6 +378,143 @@ public sealed partial class ProjectPageInteractionTests
         finally { dir.Delete(true); }
     }
 
+    /// <summary>A bound session whose import calls succeed unless a refusal or a transport failure is scripted for them.</summary>
+    private sealed class ImportSession : IMcpSessionClient
+    {
+        internal readonly List<(string Tool, IReadOnlyDictionary<string, object?> Args)> Calls = [];
+        // A host refusal of one call with its error code and meta.execution (null leaves execution out).
+        internal Func<string, IReadOnlyDictionary<string, object?>, (string Code, string? Execution)?>? Refuse;
+        internal Func<string, IReadOnlyDictionary<string, object?>, Exception?>? Transport;
+        public string SessionKey => "fixture";
+        public JsonObject State => new() { ["releaseKey"] = "21",
+            ["binding"] = new JsonObject { ["projectFile"] = DocumentSession.Project, ["bindingEpoch"] = 1, ["processId"] = 4204 } };
+        public JsonObject? ToolSchema(string tool) => new() { ["properties"] = new JsonObject { ["softwarePath"] = new JsonObject() } };
+        public Task<JsonObject> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken token = default)
+        {
+            Calls.Add((tool, new Dictionary<string, object?>(arguments)));
+            if (Transport?.Invoke(tool, arguments) is { } failure) return Task.FromException<JsonObject>(failure);
+            var meta = new JsonObject { ["tool"] = tool };
+            if (Refuse?.Invoke(tool, arguments) is { } refusal)
+            {
+                if (refusal.Execution != null) meta["execution"] = refusal.Execution;
+                return Task.FromResult(new JsonObject { ["schemaVersion"] = 4, ["ok"] = false, ["data"] = null,
+                    ["error"] = new JsonObject { ["code"] = refusal.Code, ["message"] = "Host refusal" }, ["meta"] = meta });
+            }
+            var data = tool == "ListPlcBlocks" ? new JsonObject { ["items"] = new JsonArray() } : new JsonObject();
+            return Task.FromResult(new JsonObject { ["schemaVersion"] = 4, ["ok"] = true, ["data"] = data, ["error"] = null, ["meta"] = meta });
+        }
+        public event EventHandler<JsonObject>? StateChanged { add { } remove { } }
+        public event EventHandler? Detached { add { } remove { } }
+        public Task<IReadOnlyList<OperatorSession>> DiscoverAsync(string releaseKey, CancellationToken token = default) => throw new NotSupportedException();
+        public Task AttachAsync(OperatorSession session, CancellationToken token = default) => throw new NotSupportedException();
+        public Task CreateAsync(string releaseKey, CancellationToken token = default) => throw new NotSupportedException();
+        public Task DetachAsync() => Task.CompletedTask;
+        public void CancelPending() { }
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private static readonly string[] ImportFiles = [@"D:\Input\First.xml", @"D:\Input\Second.xml", @"D:\Input\Third.xml"];
+    private static bool ImportApply(string tool, IReadOnlyDictionary<string, object?> args) => tool == "ImportPlcBlock" && args["dryRun"] is false;
+
+    [Theory]
+    [InlineData("transport", null, ItemOutcome.Unknown)]
+    [InlineData("NATIVE_OPERATION_FAILED", "unknown", ItemOutcome.Unknown)]
+    [InlineData("NATIVE_OPERATION_FAILED", "partial", ItemOutcome.Unknown)]
+    [InlineData("NATIVE_OPERATION_FAILED", "completed", ItemOutcome.Failed)]
+    [InlineData("PLAN_STALE", "not-started", ItemOutcome.Failed)]
+    [InlineData("PLAN_STALE", "read-only", ItemOutcome.Failed)]
+    public async Task Import_apply_outcome_is_classified_and_the_remaining_files_are_not_run(string code, string? execution, ItemOutcome outcome)
+    {
+        var session = new ImportSession();
+        if (code == "transport") session.Transport = (tool, args) => ImportApply(tool, args) ? new IOException("pipe broken") : null;
+        else session.Refuse = (tool, args) => ImportApply(tool, args) ? (code, execution) : null;
+        using var client = new McpProjectClient(session);
+        var result = await client.ImportBlocksAsync("Line/PLC", ImportFiles, overwrite: true);
+        Assert.Equal(new object?[] { true, false }, session.Calls.Select(call => call.Args["dryRun"]));
+        Assert.All(session.Calls, call => Assert.Equal(ImportFiles[0], call.Args["importPath"]));
+        Assert.Equal(new[] { outcome, ItemOutcome.NotRun, ItemOutcome.NotRun }, result.Items.Select(item => item.Outcome));
+        Assert.Equal((3, 0, outcome == ItemOutcome.Failed ? 1 : 0, outcome == ItemOutcome.Unknown ? 1 : 0, 2),
+            (result.Requested, result.Succeeded, result.Failed, result.Unknown, result.NotRun));
+        Assert.All(result.Items, item => Assert.False(item.Succeeded));
+        Assert.Equal(outcome == ItemOutcome.Unknown, result.Items[0].Error!.StartsWith(Loc.Current.T("Project.BatchUnknown", ""), StringComparison.Ordinal));
+        Assert.All(result.Items.Skip(1), item =>
+            Assert.Equal(Loc.Current.T("Project.BatchNotRun", Loc.Current["Project.BatchEarlierFailure"]), item.Error));
+    }
+
+    [Fact]
+    public async Task Import_preview_failure_is_a_clean_failure_and_sends_no_apply()
+    {
+        var session = new ImportSession
+        {
+            Refuse = (tool, args) => tool == "ImportPlcBlock" && args["dryRun"] is true ? ("INVALID_ARGUMENT", "not-started") : null,
+        };
+        using var client = new McpProjectClient(session);
+        var result = await client.ImportBlocksAsync("Line/PLC", ImportFiles, overwrite: false);
+        Assert.Equal(true, Assert.Single(session.Calls).Args["dryRun"]);
+        Assert.Equal(new[] { ItemOutcome.Failed, ItemOutcome.NotRun, ItemOutcome.NotRun }, result.Items.Select(item => item.Outcome));
+        Assert.Equal((3, 0, 1, 0, 2), (result.Requested, result.Succeeded, result.Failed, result.Unknown, result.NotRun));
+        Assert.Contains("INVALID_ARGUMENT", result.Items[0].Error);
+    }
+
+    [Theory]
+    [InlineData(AppLanguage.English)]
+    [InlineData(AppLanguage.Chinese)]
+    public void Import_page_logs_unknown_and_not_run_files_apart_from_failures(AppLanguage language) => wpf.RunWithLanguage(language, () =>
+    {
+        var session = new ImportSession
+        {
+            Refuse = (tool, args) => ImportApply(tool, args) ? ("NATIVE_OPERATION_FAILED", "unknown") : null,
+        };
+        var activity = new WorkbenchActivity();
+        var dialogs = new FakeDialogService { Result = DialogResult.Yes, Files = ImportFiles };
+        using var model = new EngineeringViewModel(new McpProjectClient(session), dialogs, activity);
+        var device = new DeviceInfo { Id = "Line/PLC", Name = "PLC", Category = "Plc" };
+        model.Devices.Add(device);
+        model.SelectedDevice = device;
+        Assert.True(model.Import.CanExecute(null));
+        model.Import.Execute(null);
+        Assert.False(model.Import.IsRunning);
+        var keys = activity.Entries.Select(entry => entry.Key).ToArray();
+        Assert.Equal(1, keys.Count(key => key == "Log.Unknown"));
+        Assert.Equal(2, keys.Count(key => key == "Log.NotRun"));
+        Assert.DoesNotContain("Log.Failed", keys);
+        // The block refresh after the import replaces the status line; the import's status stays in the log.
+        Assert.Equal(1, keys.Count(key => key == "Status.ImportedUnknown"));
+        Assert.DoesNotContain("Status.Imported", keys);
+        Assert.Contains(Loc.Current.T("Status.ImportedUnknown", 0, 3, 1), activity.Log);
+        activity.Dispose();
+    });
+
+    [Fact]
+    public async Task Export_pins_a_binding_that_appears_during_the_run_and_stops_when_it_then_changes()
+    {
+        var dir = Directory.CreateTempSubdirectory("project-late-binding-");
+        try
+        {
+            DocumentSession? session = null;
+            session = new DocumentSession((_, args) =>
+            {
+                string result = ExportXml(args);
+                if (args["dryRun"] is false)
+                {
+                    // The first export runs unbound; a project is bound after it, and another one after the second.
+                    if (session!.BoundFile.Length == 0) session.BoundFile = DocumentSession.Project;
+                    else session.BoundFile = @"D:\Fixture\Other.ap21";
+                }
+                return result;
+            }) { BoundFile = "" };
+            using var client = new McpProjectClient(session);
+            string[] paths = ["A/" + SampleBlock, "B/" + SampleBlock, "C/" + SampleBlock];
+            var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(
+                () => client.ExportBlocksAsync("Line/PLC", paths, dir.FullName, ExportFormat.SimaticMl));
+            Assert.Equal(Loc.Current["Project.BindingChanged"], error.Message);
+            Assert.Equal(new object?[] { "A/" + SampleBlock, "A/" + SampleBlock, "B/" + SampleBlock, "B/" + SampleBlock },
+                session.Calls.Select(call => call.Args["blockPath"]));
+            Assert.False(Directory.Exists(Path.Combine(dir.FullName, "C")) && Directory.GetFiles(Path.Combine(dir.FullName, "C")).Length > 0);
+        }
+        finally { dir.Delete(true); }
+    }
+
     [Fact]
     public async Task Invalid_encoded_names_are_rejected_before_creating_any_group_or_contacting_the_host()
     {

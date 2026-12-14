@@ -63,8 +63,8 @@ public sealed partial class McpProjectClient
     /// <summary>
     /// Exports the selected blocks into the staging directory, then repeats the read-only candidate report of ExtractComponentLibrary and
     /// exports each missing closure member (blocks through <paramref name="blockPath"/>, PLC data types through ListPlcTypes and
-    /// ExportPlcType) until nothing is missing, a round exports nothing new or a limit is reached. Every round runs against the
-    /// project bound at the start; a change of session, TIA process or project stops the closure with an error.
+    /// ExportPlcType) until nothing is missing, a round exports nothing new or a limit is reached. Every step runs against the first
+    /// project binding the closure sees; a change of session, TIA process or project stops the closure with an error.
     /// </summary>
     internal async Task<LibraryClosure> ExportLibraryClosureAsync(string plc, IReadOnlyList<string> blockPaths, string exports,
         Func<string, string?> blockPath, CancellationToken token)
@@ -77,7 +77,7 @@ public sealed partial class McpProjectClient
         foreach (string path in blockPaths)
         {
             token.ThrowIfCancellationRequested();
-            Verify(pin);
+            pin = Pin(pin);
             await ExportBlockXmlAsync(plc, path, exports, null, stripVolatile: true, preservePath: true, pin);
             members++;
         }
@@ -102,7 +102,7 @@ public sealed partial class McpProjectClient
                 // a later round reports.
                 if (!attempted.Add(item.Name)) continue;
                 token.ThrowIfCancellationRequested();
-                Verify(pin);
+                pin = Pin(pin);
                 // The extractor also reports a quoted FB data type (a multi-instance without a call) as a "type": a name that is no PLC
                 // data type is looked up among the blocks.
                 if (item.Kind == "type" && await FindPlcTypeAsync(plc, item.Name) is { } typePath)
@@ -119,7 +119,7 @@ public sealed partial class McpProjectClient
         // The staged exports are handed on only while the binding the closure started with still holds.
         LibraryClosure Closure(int round, string[] missing)
         {
-            Verify(pin);
+            Pin(pin);
             return new(round, members, missing);
         }
     }
