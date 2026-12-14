@@ -466,8 +466,7 @@ namespace TiaMcp.Adapters
                 var library=ExactOpenEngineeringLibrary(libraryName);
                 string basePath=Path.Combine(file.DirectoryName!,Path.GetFileNameWithoutExtension(file.Name));
                 LibraryPolicy
-                    .ValidateDocumentImportScope(int
-                        .Parse(ReleaseKey == "14sp1" ? "14" : ReleaseKey == "15.1" ? "15" : ReleaseKey, System.Globalization.CultureInfo.InvariantCulture),
+                    .ValidateDocumentImportScope(TiaRelease.ParseMajor(ReleaseKey, System.Globalization.CultureInfo.InvariantCulture),
                         library is ProjectLibrary,
                     importOptions, File.Exists(basePath+".xml"), File.Exists(basePath+".s7dcl"));
                 var options=(LibraryImportOptions)System.Enum.Parse(typeof(LibraryImportOptions),importOptions);var create=(CreateOptions)System.Enum

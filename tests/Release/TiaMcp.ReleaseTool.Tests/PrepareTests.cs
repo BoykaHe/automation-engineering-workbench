@@ -377,11 +377,31 @@ public sealed class PrepareTests
             Assert.Equal(Path.Combine(context.PublicApiRoot, ReleaseCommands.PlcWorkerApi(key).Directory), File.ReadAllText(Path.Combine(tree.Root, key + ".txt")).Trim());
     }
 
+    [Theory]
+    [InlineData("14")]
+    [InlineData("15")]
+    [InlineData("15_1")]
+    [InlineData("21.1")]
+    [InlineData("V21")]
+    public void ReleaseMatrixRejectsUnknownWorkerSdkKeys(string key)
+        => Assert.Equal("Unsupported precise release key: " + key, Assert.Throws<ReleaseException>(() => ReleaseCommands.PlcWorkerApi(key)).Message);
+
     [Fact]
     public void ReleaseMatrixKeysAndSdkFoldersMatchTheWorkerCatalog()
     {
         var root = StaticCheckVectorTests.Root;
         var releases = TiaReleaseMatrix.Releases(root);
+        var catalog = TiaMcp.Adapters.Contracts.TiaRelease.All;
+        Assert.Equal(catalog.Select(row => row.Key), releases.Select(row => row.Key));
+        foreach (var row in catalog)
+        {
+            Assert.Equal(row.PublicApiDirectory, TiaReleaseMatrix.Get(root, row.Key).PublicApi);
+            var modules = TiaReleaseMatrix.Modules(root, row.Key);
+            Assert.Equal(row.SplitAssemblies, modules.Count > 1);
+            Assert.Single(modules, module => module.ApiName == row.CoreAssemblyName && module.ExpectedIdentity == row.CoreAssemblyIdentity.FullName);
+            Assert.All(modules, module => Assert.Equal(
+                TiaMcp.Adapters.Contracts.OpennessAssemblyNames.Sibling(row.CoreAssemblyIdentity, module.ApiName).FullName, module.ExpectedIdentity));
+        }
         Assert.Equal(PlcWorkerFixtures.Keys, releases.Select(row => row.Key));
         Assert.Equal(TiaMcp.Versioning.TiaVersionCatalog.Runnable.Select(release => release.Key).Order(StringComparer.Ordinal),
             releases.Select(row => row.Key).Order(StringComparer.Ordinal));

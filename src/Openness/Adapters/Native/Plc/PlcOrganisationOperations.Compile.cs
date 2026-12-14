@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using Siemens.Engineering;
 using Siemens.Engineering.Compiler;
 using Siemens.Engineering.HW;
@@ -89,11 +88,12 @@ namespace TiaMcp.Adapters
             bool loggedOnHere=false;
             if(password.Length!=0)
             {
-                if(ReleaseKey==OpennessApi.SplitAssemblyRelease)
+                var release = TiaRelease.Get(ReleaseKey);
+                if(release.SplitAssemblies)
                 {
                     var assembly=typeof(Siemens.Engineering.Safety.SafetyAdministration).Assembly;
                     EngineeringAssemblyIdentity
-                        .RequireMatch(new AssemblyName("Siemens.Engineering.Safety, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b"),
+                        .RequireMatch(OpennessAssemblyNames.Sibling(release.CoreAssemblyIdentity, "Siemens.Engineering.Safety"),
                             assembly.GetName(),assembly.Location);
                     if(!string
                             .Equals(Path.GetDirectoryName(assembly.Location),Path.GetDirectoryName(typeof(PlcSoftware).Assembly.Location),StringComparison

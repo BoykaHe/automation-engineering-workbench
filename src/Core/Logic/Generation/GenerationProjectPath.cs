@@ -25,8 +25,10 @@ namespace TiaMcp.Logic.Generation
             if (string.IsNullOrWhiteSpace(name) || name == "." || name == ".." || name.Contains("/") || name.Contains("\\"))
                 throw new ArgumentException("A single new project name is required.");
             Segment(name);
-            string suffix = release == "14sp1" ? "14" : release == "15.1" ? "15_1" : release;
-            if (suffix != "14" && suffix != "15_1" && suffix != "16" && suffix != "17" && suffix != "18" && suffix != "19" && suffix != "20" && suffix != "21")
+            // This path builder also accepts a known project suffix, unlike precise release selection.
+            var rows = TiaMcp.Adapters.Contracts.TiaRelease.All;
+            string suffix = TiaMcp.Adapters.Contracts.TiaRelease.Find(release)?.ProjectSuffix ?? release;
+            if (!rows.Any(row => row.ProjectSuffix == suffix))
                 throw new ArgumentException("Unsupported precise release key.");
             return Normalize(Normalize(directory).TrimEnd('\\') + "\\" + name + "\\" + name + ".ap" + suffix);
         }

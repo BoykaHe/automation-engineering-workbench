@@ -104,7 +104,8 @@ namespace TiaMcp.Shared
             InstallMachine machine)
         {
             yield return new KeyValuePair<string?, string>(machine.Configured, EnvironmentSource);
-            string version = releaseKey == "15.1" ? "15_1" : majorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string version = TiaMcp.Adapters.Contracts.TiaRelease.Find(releaseKey)?.ProjectSuffix
+                ?? majorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
             foreach (var path in machine.RegistryPaths("TIAP" + version)) yield return new KeyValuePair<string?, string>(path, RegistrySource);
             var roots = machine.ProgramRoots.Where(root => !string.IsNullOrWhiteSpace(root)).ToArray();
             foreach (var root in roots)

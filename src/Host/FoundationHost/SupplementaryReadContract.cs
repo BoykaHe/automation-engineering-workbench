@@ -27,7 +27,7 @@ internal static class SupplementaryReadContract
             throw new InvalidDataException("Unexpected supplementary read field.");
         if(scope!=(tool=="ListPlcWatchTables"?WatchScope:OpennessApi.TechnologyGroups.Includes(release)?TechnologyScope:TechnologyRootScope))
             throw new InvalidDataException("Unexpected supplementary read scope.");
-        if(release is not ("14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21") || (tool=="ListPlcWatchTables" && release=="14sp1"))
+        if(TiaRelease.Find(release) == null || (tool=="ListPlcWatchTables" && release=="14sp1"))
             throw new InvalidDataException("Unsupported supplementary release.");
         var seen=new HashSet<string>(StringComparer.Ordinal); var outputItems=new JsonArray(); var unavailable=new JsonArray();
         string Wire(string name)=>options.PropertyNamingPolicy?.ConvertName(name)??name;

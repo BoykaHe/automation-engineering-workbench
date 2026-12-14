@@ -1,30 +1,13 @@
 # One use of each fragment is allowed in the named source. Repeated lines represent distinct occurrences.
 # Approved runtime policies and real-machine guards (U3, U4, U6, VMFIX).
-Openness/Adapters/Native/Session/AdapterRoot.cs|throw new InvalidOperationException(releaseKey == "20" || releaseKey == "21"
-Openness/Adapters/Policy/PlcLifecyclePolicy.cs|release == "20" || release == "21" ? System.Threading.ApartmentState.MTA
-Openness/Adapters/Policy/PlcLifecyclePolicy.cs|throw new InvalidOperationException(release == "20" || release == "21"
-Openness/PlcWorker/Program.cs|if (options.ReleaseKey != "20" && options.ReleaseKey != "21") return Run(options)
 Host/Pipeline/ReleaseCatalogData.cs|DeclaredPortReleases = TiaMcp.Adapters.Contracts.ReleaseRange.Since("20")
 # Exact SDK identities in the API table.
 Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs|public const string SplitAssemblyRelease = "21";
+Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs|new TiaRelease("20", "V20", 20, "20", "20", "20.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs|new TiaRelease("21", "V21", 21, "21", "21", "21.0.0.0", true, "Siemens.Engineering.Base", "29bfe5fdf4ba5d3b",
 Openness/Adapters.Contracts/Releases/OpennessApi.cs|public const string DeviceEditorEmptyViewGuardRelease = "20";
 Openness/Adapters.Contracts/Releases/OpennessApi.cs|public const string PlcDocumentFbdSclRelease = "21";
 # Exact release identities, file extensions, catalog entries and SDK fixture directories.
-Openness/Adapters.Contracts/Releases/ReleaseRange.cs|"14sp1", "15.1", "16", "17", "18", "19", "20", "21"
-Openness/Adapters.Contracts/PlcExchange/SimaticMlImportWindow.cs|"16" or "17" or "18" or "19" or "20" or "21" => new Version
-Openness/Adapters/Native/Session/MutationIdentityPolicy.cs|&& releaseKey!="20" && releaseKey!="21")
-Openness/Adapters/Native/Session/MutationIdentityPolicy.cs|major!="19" && major!="20" && major!="21")
-Host/FoundationHost/BatchImportContract.cs|"14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"
-Host/FoundationHost/ExternalSourceDeleteContract.cs|"14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"
-Host/FoundationHost/ExternalSourcePlanContract.cs|"14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"
-Host/FoundationHost/ExternalSourceWorkflowContract.cs|"14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"
-Host/FoundationHost/SpecialExportContract.cs|"14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"
-Host/FoundationHost/SupplementaryReadContract.cs|"14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"
-Core/Logic/Generation/GenerationProjectPath.cs|suffix != "19" && suffix != "20" && suffix != "21")
-Core/Protocol/Locations/TiaVersionCatalog.cs|Foundation("20", "V20", 20)
-Core/Protocol/Locations/TiaVersionCatalog.cs|Foundation("21", "V21", 21)
-Core/Protocol/Locations/BundleLayout.cs|{ "20", new Product("20", "TiaMcp.FoundationHost.exe", "--release-key") }
-Core/Protocol/Locations/BundleLayout.cs|{ "21", new Product("21", "TiaMcp.FoundationHost.exe", "--release-key") }
 # Explicit output formats (U7), builder defaults and validation fixtures.
 Host/FoundationHost/OfflineBlockCompositionBuilders.cs|if (release != "21") throw new ArgumentException("Explicit output release 21 required.")
 Host/FoundationHost/OfflineBlockCompositionBuilders.cs|OfflineCompositionBuilders.Build("BuildStructuredText", "21",
@@ -150,4 +133,3 @@ Core/Logic/Siemens/EngineeringAuditLogic.cs|if (major == 20 && (installedUpdate 
 Core/Logic/Siemens/EngineeringAuditLogic.cs|if (major == 20)
 Core/Logic/Siemens/EngineeringAuditLogic.cs|["patchSupportKnown"] = major > 20 || major == 20 && installedUpdate >= 4,
 Core/Logic/Siemens/LibraryDeepLogic.cs|if (major != 21 || !properties.Contains("Name", StringComparer.Ordinal)) return;
-Core/Protocol/Locations/TiaVersionCatalog.cs|get { return MajorVersion == 20 || MajorVersion == 21 ? ApartmentState.MTA : ApartmentState.STA; }

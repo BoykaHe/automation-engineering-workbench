@@ -31,7 +31,8 @@ internal static class Program
             var file = WorkerAssemblyResolver.SelectFile(api, request.Name);
             return file == null ? null : Assembly.LoadFrom(file);
         };
-        if (options.ReleaseKey != "20" && options.ReleaseKey != "21") return Run(options);
+        var apartment = TiaMcp.Versioning.TiaVersionCatalog.Get(options.ReleaseKey).OwnerApartment;
+        if (apartment == System.Threading.ApartmentState.STA) return Run(options);
         int result = 0;
         Exception? failure = null;
         var owner = new System.Threading.Thread(() =>
@@ -39,7 +40,7 @@ internal static class Program
             try { result = Run(options); }
             catch (Exception ex) { failure = ex; }
         });
-        owner.SetApartmentState(System.Threading.ApartmentState.MTA);
+        owner.SetApartmentState(apartment);
         owner.Start();
         owner.Join();
         if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();

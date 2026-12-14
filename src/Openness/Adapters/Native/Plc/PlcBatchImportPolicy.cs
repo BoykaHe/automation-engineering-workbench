@@ -142,7 +142,7 @@ namespace TiaMcp.Adapters
             if(node.Name.NamespaceName!="" || !kinds.TryGetValue(node.Name.LocalName,out var kind) || (!request.Program && Namespace(kind)!="block"))
                 throw new AdapterPreconditionException("Unknown or out-of-scope XML root; nothing was skipped.","dir",false);
             var engineering=document.Root.Elements("Engineering").ToArray();
-            var expected=request.Release=="14sp1" ? "V14 SP1" : "V"+request.Release;
+            var expected=TiaRelease.Find(request.Release)?.DisplayName ?? "V"+request.Release;
             // Original V14 markers cannot establish SP1. Exact producer only, no inferred upgrades.
             if(engineering.Length!=1 || (string?)engineering[0].Attribute("version")!=expected)
                 throw new AdapterPreconditionException("XML must identify the exact reviewed release producer; no version rewrite or cross-release inference.",

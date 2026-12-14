@@ -155,7 +155,12 @@ namespace TiaMcp.Logic
             var extension = (string?)Data.Value["calls"]?["releaseExtensions"]?[release] ?? release;
             // Only our explicit format tokens are replaced; braces in JSON/code are preserved.
             return JsonNode.Parse(row.ToJsonString().Replace("{extension}", extension).Replace("{release}", release)
-                .Replace("{major}", release == "14sp1" ? "14" : release == "15.1" ? "15" : release))!.AsObject();
+                .Replace("{major}", ReleaseMajor(release)))!.AsObject();
+        }
+
+        private static string ReleaseMajor(string release)
+        {
+            return TiaMcp.Adapters.Contracts.TiaRelease.Find(release)?.MajorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? release;
         }
 
         public static JsonObject ServedArguments(JsonNode calls, string name, string release, JsonNode template)
@@ -328,7 +333,7 @@ namespace TiaMcp.Logic
                         if (schema == null) return false;
                         var extension = (string?)Data.Value["calls"]?["releaseExtensions"]?[release] ?? release;
                         var arguments = JsonNode.Parse(step["arguments"]!.ToJsonString().Replace("{release}", release).Replace("{extension}", extension)
-                            .Replace("{major}", release == "14sp1" ? "14" : release == "15.1" ? "15" : release));
+                            .Replace("{major}", ReleaseMajor(release)));
                         return new TiaMcp.Logic.V4.Inputs.InputSchema(System.Text.Json.JsonSerializer.SerializeToElement(schema))
                             .Validate(System.Text.Json.JsonSerializer.SerializeToElement(arguments), "arguments") == null;
                     });

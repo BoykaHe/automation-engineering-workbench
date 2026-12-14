@@ -1,17 +1,18 @@
 using System;
+using System.Linq;
 
 namespace TiaMcp.Adapters.Contracts
 {
     /// <summary>Ordered release availability for reviewed families and tools.</summary>
     public static class ReleaseRange
     {
-        private static readonly string[] Keys = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" };
+        private static readonly string[] Keys = TiaRelease.All.Select(row => row.Key).ToArray();
 
         public static string[] All => (string[])Keys.Clone();
 
         /// <summary>TIA display name of a release key ("V14 SP1", "V15.1", "V16" ...); other keys and null are returned unchanged.</summary>
         public static string? DisplayName(string? key)
-            => key == "14sp1" ? "V14 SP1" : key != null && Array.IndexOf(Keys, key) >= 0 ? "V" + key : key;
+            => TiaRelease.Find(key)?.DisplayName ?? key;
 
         public static string[] Since(string first) => Between(first, Keys[Keys.Length - 1]);
 

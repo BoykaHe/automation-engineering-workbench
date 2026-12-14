@@ -25,6 +25,7 @@ public static class FoundationProxyIdentity
         "src/Openness/Adapters.Contracts/Common/ObjectPathEncoding.cs",
         "src/Openness/Adapters.Contracts/Candidates/CandidateContracts.cs",
         "src/Openness/Adapters.Contracts/Candidates/CandidateObservations.cs",
+        "src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs",
         "src/Openness/Adapters.Contracts/Releases/ReleaseRange.cs",
         "src/Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs",
         "src/Openness/Adapters.Contracts/Session/ProjectFileCanonicalizer.cs",

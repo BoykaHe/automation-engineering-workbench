@@ -15,7 +15,7 @@ internal static class ExternalSourceWorkflowContract
         if(Text("Operation")!=operation || !ExternalSourcePlanContract.SameSoftware(Text("SoftwarePath"),request["softwarePath"]?.GetValue<string>())
                 || Text("GroupPath")!="")
             throw new InvalidDataException("External-source result target mismatch.");
-        if(Text("Release") is not ("14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21") || Text("PlanHash").Length!=64 || string
+        if(TiaMcp.Adapters.Contracts.TiaRelease.Find(Text("Release")) == null || Text("PlanHash").Length!=64 || string
                 .IsNullOrWhiteSpace(Text("ProjectFile")) || string.IsNullOrWhiteSpace(Text("SourceName")) || result["ProcessId"] is not JsonValue pid || !pid
                 .TryGetValue<int>(out var processId) || processId<=0)
             throw new InvalidDataException("External-source result lacks an exact target and plan hash.");

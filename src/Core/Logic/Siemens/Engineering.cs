@@ -154,7 +154,8 @@ namespace TiaMcp.Logic.Siemens
             if (string.IsNullOrEmpty(installPath))
             {
                 var probed = TiaMcp.Versioning.TiaVersionCatalog.All.SingleOrDefault(v => v.MajorVersion == TiaMajorVersion);
-                string registryKey = probed?.Key == "15.1" ? "15_1" : TiaMajorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string registryKey = TiaMcp.Adapters.Contracts.TiaRelease.Find(probed?.Key)?.ProjectSuffix
+                    ?? TiaMajorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 return (false, null, null,
                     $"no TIA Portal {probed?.DisplayName ?? "V" + TiaMajorVersion} install path with its own Openness API (explicit CLI path, " +
                     $"TiaPortalLocation, registry TIAP{registryKey}\\TIA_Opns / Global in both views, default folder, minor-update keys and " +

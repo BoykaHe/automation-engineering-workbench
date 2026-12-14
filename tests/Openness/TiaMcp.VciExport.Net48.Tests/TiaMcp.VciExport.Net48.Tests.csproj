@@ -38,6 +38,7 @@
     <Compile Include="../../../src/Openness/Adapters.Contracts/Candidates/CandidateContracts.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/PlcExchange/PlcImportOptionPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Releases/OpennessApi.cs" />
+    <Compile Include="../../../src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Releases/ReleaseRange.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciContentProof.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciStoredEqual.cs" />

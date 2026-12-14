@@ -68,7 +68,7 @@ internal static class ToolCountGenerator
         };
         foreach (var key in CatalogJson.Keys)
         {
-            var label = key switch { "14sp1" => "V14 SP1", "15.1" => "V15.1", _ => "V" + key };
+            var label = TiaMcp.Adapters.Contracts.TiaRelease.Find(key)?.DisplayName ?? "V" + key;
             var count = data.Rosters[key].Count.ToString(CultureInfo.InvariantCulture);
             var small = lite[key] == 0 ? chinese ? "不适用" : "Not applicable"
                 : lite[key].ToString(CultureInfo.InvariantCulture);

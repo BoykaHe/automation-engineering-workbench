@@ -9,6 +9,7 @@ namespace TiaMcp.ReleaseTool;
 internal static class CatalogJson
 {
     internal static readonly IReadOnlyList<string> Keys = TiaMcp.Versioning.TiaVersionCatalog.All.Select(release => release.Key).ToArray();
+    internal static readonly string KeyPattern = string.Join("|", Keys.Select(Regex.Escape));
     internal static JsonNode Read(string root, string path) => JsonNode.Parse(Repository.ReadSource(Path.Combine(root, path))) ?? throw new ReleaseException("Empty JSON: " + path);
     internal static string Text(JsonNode? node) => node?.GetValue<string>() ?? "";
     internal static string[] Strings(JsonNode? node) => node?.AsArray().Select(Text).ToArray() ?? [];
@@ -153,7 +154,8 @@ internal sealed class CatalogData
         CatalogJson.Require(Definitions.Keys.Concat(helpers).All(name => !Renames.TryGetValue(name, out var target) || name == target), "Foundation names differ from reviewed rename data");
         foreach (var key in CatalogJson.Keys.Take(6))
         {
-            var major = key == "14sp1" ? 14 : int.Parse(key.Split('.')[0], System.Globalization.CultureInfo.InvariantCulture);
+            var major = TiaMcp.Adapters.Contracts.TiaRelease.Find(key)?.MajorVersion
+                ?? int.Parse(key.Split('.')[0], System.Globalization.CultureInfo.InvariantCulture);
             var accepted = Definitions.Where(p => !(p.Value is "HardwareCatalog" or "DeviceAdd" && major < 18)
                 && !(p.Value == "SpecialExport" && p.Key == "ExportPlcWatchTable" && key == "14sp1")
                 && !(p.Value is "DocumentExport" or "BatchDocumentExport" or "DocumentImport" or "BatchDocumentImport" && major < 20)

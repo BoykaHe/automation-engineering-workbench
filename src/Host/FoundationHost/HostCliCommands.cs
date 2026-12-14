@@ -289,7 +289,7 @@ USAGE
 HTTP: --transport http --http-prefix http://IP:PORT/ listens on a private/LAN IP without bearer keys.
   --http-allowed-origins https://trusted.example:PORT,... adds explicit Origin/Host authorities.
 
-RELEASES: 14sp1, 15.1, 16, 17, 18, 19, 20, 21. Original V14/V15 are unsupported.
+RELEASES: " + string.Join(", ", TiaMcp.Adapters.Contracts.ReleaseRange.All) + @". Original V14/V15 are unsupported.
   --tia-version KEY and --tia-major-version N are aliases for --release-key.
   The packaged release-key.txt selects the default; development output defaults to 21.
   --bundle-root ABSOLUTE_PATH overrides TIA_MCP_BUNDLE_ROOT and installation anchors.

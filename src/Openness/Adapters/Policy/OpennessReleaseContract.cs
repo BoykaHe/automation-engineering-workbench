@@ -4,8 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
-using System.Text.RegularExpressions;
-using TiaMcp.Versioning;
 using TiaMcp.Logic.Siemens;
 
 namespace TiaMcp.Adapters
@@ -15,12 +13,10 @@ namespace TiaMcp.Adapters
     // References and deliberately unknown fields: docs/reference/openness-coverage.md.
     internal sealed class OpennessReleaseContract
     {
-        internal string Key { get; }
-        internal string CoreAssemblyName => Key == OpennessApi.SplitAssemblyRelease ? "Siemens.Engineering.Base" : "Siemens.Engineering";
-        // Recorded from authorized PublicAPI PE metadata, not from a candidate being admitted.
-        internal AssemblyName CoreAssemblyIdentity => new AssemblyName(CoreAssemblyName +
-            ", Version=" + (Key == "14sp1" ? "14.0.1.0" : Key == "15.1" ? "15.1.0.0" : Key + ".0.0.0") +
-            ", Culture=neutral, PublicKeyToken=" + (Key == OpennessApi.SplitAssemblyRelease ? "29bfe5fdf4ba5d3b" : "d29ec89bac048f84"));
+        internal string Key => Release.Key;
+        internal TiaRelease Release { get; }
+        internal string CoreAssemblyName => Release.CoreAssemblyName;
+        internal AssemblyName CoreAssemblyIdentity => Release.CoreAssemblyIdentity;
         internal string SoftwareContainerType => Key == "14"
             ? "Siemens.Engineering.HW.ISoftwareContainer"
             : "Siemens.Engineering.HW.Features.SoftwareContainer";
@@ -34,7 +30,7 @@ namespace TiaMcp.Adapters
         private readonly string? selectedDirectory;
         private OpennessReleaseContract(string key, AssemblyName? expected, string? directory)
         {
-            Key = key;
+            Release = TiaRelease.Get(key);
             expectedIdentity = expected == null ? null : new AssemblyName(expected.FullName);
             if (expectedIdentity != null)
                 EngineeringAssemblyIdentity.RequireMatch(CoreAssemblyIdentity, expectedIdentity, "reference inventory");
@@ -49,7 +45,6 @@ namespace TiaMcp.Adapters
         // never derive it from the candidate assembly being admitted.
         internal static OpennessReleaseContract For(string key, AssemblyName? expected = null, string? selectedPublicApiDirectory = null)
         {
-            TiaVersionCatalog.Get(key); // Exact release key, never a decimal/major conversion.
             return new OpennessReleaseContract(key, expected, selectedPublicApiDirectory);
         }
 
@@ -84,9 +79,14 @@ namespace TiaMcp.Adapters
         {
             // Match a full directory segment immediately after PublicAPI. A host
             // installation can contain older APIs; Portal Vxx is not API identity.
-            var match = Regex.Match(path ?? "", @"(?:^|[\\/])PublicAPI[\\/]V(14 SP1|15\.1|16|17|18|19|20|21)(?:[\\/]|$)", RegexOptions.IgnoreCase);
-            if (!match.Success) return null;
-            return match.Groups[1].Value.Equals("14 SP1", StringComparison.OrdinalIgnoreCase) ? "14sp1" : match.Groups[1].Value;
+            var segments = (path ?? "").Split('/', '\\');
+            for (int i = 1; i < segments.Length; i++)
+            {
+                if (!string.Equals(segments[i - 1], "PublicAPI", StringComparison.OrdinalIgnoreCase)) continue;
+                var release = TiaRelease.All.FirstOrDefault(row => string.Equals(row.ApiFolder, segments[i], StringComparison.OrdinalIgnoreCase));
+                if (release != null) return release.Key;
+            }
+            return null;
         }
 
         internal void RequireAssembly(Assembly assembly)

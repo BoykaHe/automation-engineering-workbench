@@ -20,7 +20,9 @@ namespace TiaMcp.Shared
                     + ". End the holder's connection in that host's Workbench or MCP client, then call ConnectPortal again. No attachment attempted.";
         internal static bool IsLeaseReserved(string message)
             => message == LeaseReserved || System.Text.RegularExpressions.Regex.IsMatch(message,
-                @"\ATIA instance is reserved by MCP host PID [1-9][0-9]*, release (14sp1|15\.1|16|17|18|19|20|21)\. "
+                @"\ATIA instance is reserved by MCP host PID [1-9][0-9]*, release ("
+                + string.Join("|", System.Array.ConvertAll(TiaMcp.Adapters.Contracts.ReleaseRange.All, System.Text.RegularExpressions.Regex.Escape))
+                + @")\. "
                 + @"End the holder's connection in that host's Workbench or MCP client, then call ConnectPortal again\. No attachment attempted\.\z");
     }
 }

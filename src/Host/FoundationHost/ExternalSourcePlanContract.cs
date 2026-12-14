@@ -24,7 +24,7 @@ internal static class ExternalSourcePlanContract
             throw new InvalidDataException("Plan cannot claim a native mutation outcome.");
         foreach(var k in new[]{"Generation","Compilation","Save","Download"}) if(Text(k)!="notRun")
             throw new InvalidDataException("Plan cannot claim downstream execution.");
-        if(Text("Release") is not ("14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21") || Text("GroupPath")!=""
+        if(TiaMcp.Adapters.Contracts.TiaRelease.Find(Text("Release")) == null || Text("GroupPath")!=""
                 || Text("SessionKind")!="ordinary-project" || Text("Policy")!="root-external-source-plan-v1" || Number("ProcessId")<=0
                 || Number("ProcessId")>int.MaxValue)
             throw new InvalidDataException("Invalid plan target scope.");

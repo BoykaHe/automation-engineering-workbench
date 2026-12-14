@@ -90,7 +90,7 @@ namespace TiaMcp.Adapters.Contracts.Candidates
                     var document = Xml(bytes);
                     var native = Object(document);
                     var producer = document.Root!.Elements("Engineering").SingleOrDefault();
-                    if ((string?)producer?.Attribute("version") != (release == "14sp1" ? "V14 SP1" : "V" + release)) CandidatePrimitives
+                    if ((string?)producer?.Attribute("version") != (TiaRelease.Find(release)?.DisplayName ?? "V" + release)) CandidatePrimitives
                         .Unsupported(release, "exact-producer");
                     string kind = native.Name.LocalName.Substring(native.Name.LocalName.LastIndexOf('.') + 1);
                     if (kind == "PlcStruct") kind = "UDT"; if (kind == "PlcTagTable") kind = "TagTable";

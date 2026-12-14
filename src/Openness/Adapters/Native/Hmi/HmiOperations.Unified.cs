@@ -40,7 +40,7 @@ namespace TiaMcp.Adapters
             try
             {
                 UnifiedRequestValues.Inputs = request.Inputs.ToDictionary(p => p.Key, p => UnifiedRequestValues.Decode(p.Value), StringComparer.Ordinal);
-                UnifiedRequestValues.Major = int.Parse(ReleaseKey);
+                UnifiedRequestValues.Major = TiaRelease.ParseMajor(ReleaseKey, System.Globalization.CultureInfo.CurrentCulture);
                 HmiValues.Renderer = EngineeringPlcSession.SerializeEvidence;
                 UnifiedCodecs.Current = this;
                 UnifiedHmiAccess.Inputs = request.Inputs.ToDictionary(p => p.Key, p => HmiInput(p.Value), StringComparer.Ordinal);

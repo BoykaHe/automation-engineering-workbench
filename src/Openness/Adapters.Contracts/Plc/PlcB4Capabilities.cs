@@ -18,7 +18,7 @@ namespace TiaMcp.Adapters.Contracts
 
         public static string? Unsupported(string release, PlcSoftwareRequest request)
         {
-            int version = release == "14sp1" ? 14 : release == "15.1" ? 15 : int.Parse(release, System.Globalization.CultureInfo.InvariantCulture);
+            int version = TiaRelease.ParseMajor(release, System.Globalization.CultureInfo.InvariantCulture);
             // Guard a real V21 crash, not an API difference. Extend these pairs only after native verification.
             if (version == 21 && request.Operation == "ManageTechnologyObject" && request.Action == "create"
                 && !((request.TypeIdentifier == "TO_PositioningAxis" || request.TypeIdentifier == "TO_SpeedAxis") && request.Version == "5.0")

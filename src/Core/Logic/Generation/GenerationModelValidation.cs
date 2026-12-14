@@ -368,7 +368,7 @@ namespace TiaMcp.Logic.Generation
         internal static bool ReleaseMatches(string range, string release)
         {
             if (range == "*") return true;
-            var number = decimal.Parse(release == "14sp1" ? "14.1" : release, CultureInfo.InvariantCulture);
+            var number = decimal.Parse(TiaMcp.Adapters.Contracts.TiaRelease.Find(release)?.EngineeringVersion ?? release, CultureInfo.InvariantCulture);
             foreach (var term in Regex.Split(range, @"\s+", RegexOptions.CultureInvariant).Where(t => t.Length > 0))
             {
                 var match = Regex.Match(term, @"\A(>=|<=|>|<|=|\^)?([0-9]+(?:\.[0-9]+)?)\z", RegexOptions.CultureInvariant);

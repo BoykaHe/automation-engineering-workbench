@@ -32,13 +32,13 @@ namespace TiaMcp.Adapters.Contracts
             return true;
         }
 
-        public static Version ApiVersion(string release) => release switch
+        public static Version ApiVersion(string release)
         {
-            "14sp1" => new Version(14, 1),
-            "15.1" => new Version(15, 1),
-            "16" or "17" or "18" or "19" or "20" or "21" => new Version(int.Parse(release, CultureInfo.InvariantCulture), 0),
-            _ => throw new ArgumentException("Unsupported TIA release: " + release, nameof(release))
-        };
+            var row = TiaRelease.Find(release);
+            if (row == null || !TryParse("V" + row.EngineeringVersion, out var version))
+                throw new ArgumentException("Unsupported TIA release: " + release, nameof(release));
+            return version;
+        }
 
         // Inclusive lower bound; null up to V18 (only "API >= file" applies).
         public static Version? Lowest(string release)
@@ -55,7 +55,7 @@ namespace TiaMcp.Adapters.Contracts
                 : "engineering versions V" + lowest.Major.ToString(CultureInfo.InvariantCulture) + " to " + name;
         }
 
-        private static string PlcDeclarationText(string release) => release == "14sp1" ? "V14 SP1" : "V" + release;
+        private static string PlcDeclarationText(string release) => TiaRelease.Get(release).DisplayName;
 
         // Null when the header is inside the window; otherwise the refusal text naming the window and the file's version.
         public static string? Refusal(string release, string? fileVersion)

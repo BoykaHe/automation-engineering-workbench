@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using TiaMcp.Adapters.Contracts;
-using TiaMcp.Versioning;
 
 namespace TiaMcp.Adapters
 {
@@ -62,11 +61,11 @@ namespace TiaMcp.Adapters
     internal static class PlcLifecyclePolicy
     {
         internal static System.Threading.ApartmentState OwnerApartment(string release)
-            => release == "20" || release == "21" ? System.Threading.ApartmentState.MTA : System.Threading.ApartmentState.STA;
+            => TiaRelease.Find(release)?.OwnerApartment ?? System.Threading.ApartmentState.STA;
         internal static void RequireOwner(string release, int ownerThread)
         {
             if (System.Threading.Thread.CurrentThread.ManagedThreadId != ownerThread)
-                throw new InvalidOperationException(release == "20" || release == "21"
+                throw new InvalidOperationException(OwnerApartment(release) == System.Threading.ApartmentState.MTA
                     ? "Use the owning MTA thread; cross-thread native access is refused."
                         : "Use the owning STA thread; cross-thread native access is refused.");
         }
@@ -78,8 +77,7 @@ namespace TiaMcp.Adapters
                     isArgument:false);
         }
         // TIA names project files by release: V14 SP1 keeps .ap14, V15.1 uses .ap15_1 (.ap15 is the older V15 format).
-        internal static string FileSuffix(string release) {
-            TiaVersionCatalog.Get(release); return release=="14sp1" ? "14" : release=="15.1" ? "15_1" : release; }
+        internal static string FileSuffix(string release) => TiaRelease.Get(release).ProjectSuffix;
         internal static bool IsSessionFile(string release,string path)
         {
             var major=FileSuffix(release); var extension=Path.GetExtension(path);

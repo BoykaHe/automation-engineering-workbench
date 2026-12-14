@@ -94,26 +94,83 @@ public sealed partial class VersionCatalogWiring
     public void PreciseKeysAndExistingEngines()
     {
         var source = Read(Path.Combine(ROOT, "src/Core/Protocol/Locations/TiaVersionCatalog.cs"));
-        var keys = FindAll("(?:Foundation|new TiaVersionDescriptor)\\(\"([0-9.a-z]+)\",", source);
+        var catalog = Read(Path.Combine(ROOT, "src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs"));
+        var keys = FindAll("new TiaRelease\\(\"([0-9.a-z]+)\",", catalog);
         Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }, keys);
 
         static IEnumerable<string> Tokens(string code) => new CSharpLexer(code).Scan().Tokens.Select(token => token.Value);
-        var entries = AdapterSourceList.BlockAfter(source, "ReadOnlyCollection<TiaVersionDescriptor> Entries =");
-        var rows = keys.Select((key, index) =>
-        {
-            var displayName = key == "14sp1" ? "V14 SP1" : "V" + key;
-            return $"Foundation(\"{key}\", \"{displayName}\", {14 + index})";
-        });
-        Assert.Equal(Tokens("{ " + string.Join(", ", rows) + " }"), Tokens(entries));
-
-        var factory = AdapterSourceList.BlockAfter(source, "TiaVersionDescriptor Foundation(");
-        Assert.Equal(Tokens("{ return new TiaVersionDescriptor(key, displayName, major, true, \"v\" + key); }"), Tokens(factory));
-        var descriptor = AdapterSourceList.BlockAfter(source, "internal TiaVersionDescriptor(");
-        Assert.Equal(Tokens("{ Key = key; DisplayName = displayName; MajorVersion = majorVersion; " +
-            "IsRunnable = runnable; RuntimeDirectory = runtimeDirectory; }"), Tokens(descriptor));
+        var rows = AdapterSourceList.BlockAfter(catalog, "Array.AsReadOnly(new[]");
+        Assert.Equal(Tokens("""
+            {
+                new TiaRelease("14sp1", "V14 SP1", 14, "14", "14.1", "14.0.1.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V14", "V14 SP1", "TIA_V14SP1_PublicAPI/V14 SP1", "v14sp1", ApartmentState.STA),
+                new TiaRelease("15.1", "V15.1", 15, "15_1", "15.1", "15.1.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V15_1", "V15.1", "TIA_V15.1_PublicAPI/V15.1", "v15.1", ApartmentState.STA),
+                new TiaRelease("16", "V16", 16, "16", "16", "16.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V16", "V16", "TIA_V16_PublicAPI/V16", "v16", ApartmentState.STA),
+                new TiaRelease("17", "V17", 17, "17", "17", "17.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V17", "V17", "TIA_V17_PublicAPI/V17", "v17", ApartmentState.STA),
+                new TiaRelease("18", "V18", 18, "18", "18", "18.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V18", "V18", "TIA_V18_PublicAPI/V18", "v18", ApartmentState.STA),
+                new TiaRelease("19", "V19", 19, "19", "19", "19.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V19", "V19", "TIA_V19_PublicAPI/V19", "v19", ApartmentState.STA),
+                new TiaRelease("20", "V20", 20, "20", "20", "20.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
+                    "Portal V20", "V20", "TIA_V20_PublicAPI/V20", "v20", ApartmentState.MTA),
+                new TiaRelease("21", "V21", 21, "21", "21", "21.0.0.0", true, "Siemens.Engineering.Base", "29bfe5fdf4ba5d3b",
+                    "Portal V21", "V21", "TIA_V21_PublicAPI/V21/net48", "v21", ApartmentState.MTA)
+            }
+            """), Tokens(rows));
+        var row = AdapterSourceList.BlockAfter(catalog, "internal TiaRelease(");
+        Assert.Equal(Tokens("""
+            {
+                Key = key; DisplayName = displayName; MajorVersion = majorVersion; ApiVersion = apiVersion; SplitAssemblies = splitAssemblies;
+                CoreAssemblyName = coreAssemblyName; PublicKeyToken = publicKeyToken; InstallFolder = installFolder; ApiFolder = apiFolder;
+                PublicApiDirectory = publicApiDirectory; RuntimeDirectory = runtimeDirectory; ProjectSuffix = projectSuffix;
+                EngineeringVersion = engineeringVersion; OwnerApartment = ownerApartment;
+            }
+            """), Tokens(row));
+        var entries = Split(Split(source, "ReadOnlyCollection<TiaVersionDescriptor> Entries =", 1)[1], ";", 1)[0];
+        Assert.Equal(Tokens("Array.AsReadOnly(TiaRelease.All.Select(row => new TiaVersionDescriptor(row)).ToArray())"), Tokens(entries));
+        var descriptor = AdapterSourceList.BlockAfter(source, "internal TiaVersionDescriptor(TiaRelease release)");
+        Assert.Equal(Tokens("{ Release = release; }"), Tokens(descriptor));
+        var properties = source[Find(source, "internal TiaRelease Release")..Find(source, "public bool MatchesApiAssembly")];
+        Assert.Equal(Tokens("""
+            internal TiaRelease Release { get; }
+            public string Key => Release.Key;
+            public string DisplayName => Release.DisplayName;
+            public int MajorVersion => Release.MajorVersion;
+            public ApartmentState OwnerApartment => Release.OwnerApartment;
+            public bool IsRunnable => true;
+            public string RuntimeDirectory => Release.RuntimeDirectory;
+            public string HostKind { get { return "foundation"; } }
+            public string ApiVersion => Release.ApiVersion;
+            public string ApiFolder => Release.ApiFolder;
+            public string InstallFolder => Release.InstallFolder;
+            public string ApiAssembly => Release.CoreAssemblyName + ".dll";
+            """), Tokens(properties));
         var runnable = AdapterSourceList.BlockAfter(source, "IEnumerable<TiaVersionDescriptor> Runnable");
         Assert.Equal(Tokens("{ get { return Entries.Where(v => v.IsRunnable).Reverse(); } }"), Tokens(runnable));
         Assert.DoesNotContain("EngineOutputDirectory", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void XmlBuilderDescriptionsListTheExactOutputReleases()
+    {
+        var source = Read(Path.Combine(ROOT, "src/Host/Tools/Generation/XmlBuilderTools.cs"));
+        Assert.Equal(4, Count(source, "outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21."));
+        Assert.Equal(2, Count(source, "outputReleaseKey supports 14sp1, 15.1 and 16-21;"));
+    }
+
+    [Fact]
+    public void WorkerStartsTheOwnerInTheRegisteredApartment()
+    {
+        var worker = Read(Path.Combine(ROOT, "src/Openness/PlcWorker/Program.cs"));
+        Assert.Contains("[STAThread]", worker);
+        var apartment = Find(worker, "var apartment = TiaMcp.Versioning.TiaVersionCatalog.Get(options.ReleaseKey).OwnerApartment;");
+        var sta = Find(worker, "if (apartment == System.Threading.ApartmentState.STA) return Run(options);");
+        var mta = Find(worker, "owner.SetApartmentState(apartment);");
+        Assert.True(apartment < sta && sta < mta && mta < Find(worker, "owner.Start();"));
+        Assert.True(Find(worker, "owner.Join();") < Find(worker, "ExceptionDispatchInfo.Capture(failure).Throw();"));
     }
 
     [Fact]

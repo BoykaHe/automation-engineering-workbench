@@ -603,7 +603,7 @@ namespace TiaMcp.Logic.Generation
                 {
                     var key = "project/backup";
                     var path = options.BackupPath ?? options.ArtifactRoot.TrimEnd('/', '\\').Replace('\\', '/') + "/backups/" + plan.PlanId + ".zap"
-                        + (machine.Target.Release == "15.1" ? "15_1" : machine.Target.Release);
+                        + (TiaMcp.Adapters.Contracts.TiaRelease.Find(machine.Target.Release)?.ProjectSuffix ?? machine.Target.Release);
                     steps.Add(key, Step(key, "project", "execute", "ArchiveSavedProject", Args(("archivePath", path), ("dryRun", false)), "GetSessionState"));
                     foreach (var step in steps.Values.Where(s => s.Key != key)) step.DependsOn.Add(key);
                 }

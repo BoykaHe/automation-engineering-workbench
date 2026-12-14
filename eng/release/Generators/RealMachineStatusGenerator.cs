@@ -65,7 +65,7 @@ internal static class RealMachineStatusGenerator
         }
     }
 
-    internal static string Label(string release) => release == "14sp1" ? "V14 SP1" : "V" + release;
+    internal static string Label(string release) => TiaRelease.Find(release)?.DisplayName ?? "V" + release;
     private static bool Matches(string value, string pattern) => Regex.IsMatch(value, @"\A(?:" + pattern + @")\z", RegexOptions.CultureInvariant);
     private static string? Field(JsonElement obj, string key) =>
         obj.TryGetProperty(key, out var field) && field.ValueKind == JsonValueKind.String ? field.GetString() : null;

@@ -26,7 +26,8 @@ internal static class DerivedSuiteGates
     // These sixteen SDK-only XSD assertions are extra rows produced inside FoundationChecks, rather than an API class.
     // The SDK-less original never produced them. All other rows, including its skipped DeclarationXmlFormatTests, remain.
     internal static bool FoundationSdkOnly(Case row) => row.Class == "FoundationChecks" && row.Method == "Check" &&
-        Regex.IsMatch(Normalize(row.Class, row.Display), @"\AFoundationChecks\.Check\(row: OfflineXmlBuilderTests #: (14sp1|15\.1|16|17|18|19|20|21) (UDT|GlobalDB) official interface XSD: \)\z");
+        Regex.IsMatch(Normalize(row.Class, row.Display), @"\AFoundationChecks\.Check\(row: OfflineXmlBuilderTests #: ("
+            + CatalogJson.KeyPattern + @") (UDT|GlobalDB) official interface XSD: \)\z");
 
     internal static Case[] Select(string name, IEnumerable<Case> rows, JsonObject suite) =>
         rows.Where(row => Matches(row, suite) && (name != "foundation" || !FoundationSdkOnly(row))).ToArray();

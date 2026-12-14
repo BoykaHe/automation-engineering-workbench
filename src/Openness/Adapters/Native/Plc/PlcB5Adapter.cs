@@ -21,8 +21,7 @@ namespace TiaMcp.Adapters.Native.Plc
         private readonly AdapterDomains domains;
         private readonly PlcB5Request request;
         internal bool MayHaveChanged { get; private set; }
-        private int Version => _session.ReleaseKey == "14sp1" ? 14 : _session.ReleaseKey == "15.1" ? 15 : int
-            .Parse(_session.ReleaseKey, System.Globalization.CultureInfo.InvariantCulture);
+        private int Version => TiaRelease.ParseMajor(_session.ReleaseKey, System.Globalization.CultureInfo.InvariantCulture);
         internal PlcB5Adapter(IPlcOrganisationSession session, AdapterDomains domains, PlcB5Request request)
         { _session = session; this.domains = domains; this.request = request; }
         private PlcB5Reply RunTool(string tool, Func<Dictionary<string, object?>, string> action)

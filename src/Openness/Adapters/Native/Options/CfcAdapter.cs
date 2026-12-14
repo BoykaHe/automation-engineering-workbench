@@ -64,7 +64,8 @@ internal sealed class CfcAdapter
         private void RequireSafeChartInventory(HmiObject meta, string action)
         {
             try {
-                CfcSafetyPolicy.RequireSafeChartInventory(int.Parse(_session.ReleaseKey, System.Globalization.CultureInfo.InvariantCulture), "CFC " + action); }
+                CfcSafetyPolicy.RequireSafeChartInventory(
+                    TiaRelease.ParseMajor(_session.ReleaseKey, System.Globalization.CultureInfo.InvariantCulture), "CFC " + action); }
             catch (NotSupportedException error) { meta["unsupportedReason"] = error.Message; throw; }
         }
 

@@ -345,17 +345,8 @@ namespace TiaMcp.Core.Protocol.Locations
         }
 
         // Workbench commands and health checks consume this release-to-product table.
-        private static readonly Dictionary<string, Product> Products = new Dictionary<string, Product>
-        {
-            { "14sp1", new Product("14sp1", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "15.1", new Product("15.1", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "16", new Product("16", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "17", new Product("17", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "18", new Product("18", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "19", new Product("19", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "20", new Product("20", "TiaMcp.FoundationHost.exe", "--release-key") },
-            { "21", new Product("21", "TiaMcp.FoundationHost.exe", "--release-key") }
-        };
+        private static readonly Dictionary<string, Product> Products = TiaVersionCatalog.All.ToDictionary(
+            release => release.Key, release => new Product(release.Key, "TiaMcp.FoundationHost.exe", "--release-key"), StringComparer.Ordinal);
 
         public static Product GetProduct(string releaseKey)
         {

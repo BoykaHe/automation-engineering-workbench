@@ -17,20 +17,18 @@ namespace TiaMcp.Versioning
     public sealed class TiaVersionDescriptor
 #endif
     {
-        public string Key { get; private set; }
-        public string DisplayName { get; private set; }
-        public int MajorVersion { get; private set; }
-        public ApartmentState OwnerApartment
-        {
-            get { return MajorVersion == 20 || MajorVersion == 21 ? ApartmentState.MTA : ApartmentState.STA; }
-        }
-        public bool IsRunnable { get; private set; }
-        public string RuntimeDirectory { get; private set; }
+        internal TiaRelease Release { get; }
+        public string Key => Release.Key;
+        public string DisplayName => Release.DisplayName;
+        public int MajorVersion => Release.MajorVersion;
+        public ApartmentState OwnerApartment => Release.OwnerApartment;
+        public bool IsRunnable => true;
+        public string RuntimeDirectory => Release.RuntimeDirectory;
         public string HostKind { get { return "foundation"; } }
-        public string ApiVersion { get { return Key == "14sp1" ? "14.0.1.0" : Key == "15.1" ? "15.1.0.0" : Key + ".0.0.0"; } }
-        public string ApiFolder { get { return Key == "14sp1" ? "V14 SP1" : "V" + Key; } }
-        public string InstallFolder { get { return "Portal V" + (Key == "14sp1" ? "14" : Key == "15.1" ? "15_1" : Key); } }
-        public string ApiAssembly { get { return Key == OpennessApi.SplitAssemblyRelease ? "Siemens.Engineering.Base.dll" : "Siemens.Engineering.dll"; } }
+        public string ApiVersion => Release.ApiVersion;
+        public string ApiFolder => Release.ApiFolder;
+        public string InstallFolder => Release.InstallFolder;
+        public string ApiAssembly => Release.CoreAssemblyName + ".dll";
         // The one Openness API identity rule (server readiness and doctor): assembly name and AssemblyVersion, never the file version.
         // A V21.1 installation ships the V21 compatibility API as 21.0.0.0 with file version 2101; its native V21.1 API is 21.1.0.0.
         public bool MatchesApiAssembly(AssemblyName identity)
@@ -75,13 +73,11 @@ namespace TiaMcp.Versioning
             for (int i = segments.Length - 1; i >= 0; i--)
             {
                 var segment = segments[i];
-                foreach (var release in TiaVersionCatalog.All)
-                {
-                    if (string.Equals(segment, release.ApiFolder, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(segment, "V" + release.MajorVersion, StringComparison.OrdinalIgnoreCase)
-                        || (release.Key == "15.1" && string.Equals(segment, "V15_1", StringComparison.OrdinalIgnoreCase)))
-                        return release.Key;
-                }
+                var exact = TiaRelease.All.FirstOrDefault(row => string.Equals(segment, row.ApiFolder, StringComparison.OrdinalIgnoreCase));
+                if (exact != null) return exact.Key;
+                var alias = TiaRelease.All.FirstOrDefault(row => string.Equals(segment, "V" + row.ProjectSuffix, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(segment, "V" + row.MajorVersion, StringComparison.OrdinalIgnoreCase));
+                if (alias != null) return alias.Key;
             }
             return null;
         }
@@ -95,14 +91,9 @@ namespace TiaMcp.Versioning
             return candidates.FirstOrDefault(p => File.Exists(Path.Combine(p, ApiAssembly)));
         }
 
-        internal TiaVersionDescriptor(string key, string displayName, int majorVersion,
-            bool runnable, string runtimeDirectory)
+        internal TiaVersionDescriptor(TiaRelease release)
         {
-            Key = key;
-            DisplayName = displayName;
-            MajorVersion = majorVersion;
-            IsRunnable = runnable;
-            RuntimeDirectory = runtimeDirectory;
+            Release = release;
         }
     }
 
@@ -119,22 +110,7 @@ namespace TiaMcp.Versioning
 #endif
     {
         private static readonly ReadOnlyCollection<TiaVersionDescriptor> Entries =
-            Array.AsReadOnly(new[]
-            {
-                Foundation("14sp1", "V14 SP1", 14),
-                Foundation("15.1", "V15.1", 15),
-                Foundation("16", "V16", 16),
-                Foundation("17", "V17", 17),
-                Foundation("18", "V18", 18),
-                Foundation("19", "V19", 19),
-                Foundation("20", "V20", 20),
-                Foundation("21", "V21", 21)
-            });
-
-        private static TiaVersionDescriptor Foundation(string key, string displayName, int major)
-        {
-            return new TiaVersionDescriptor(key, displayName, major, true, "v" + key);
-        }
+            Array.AsReadOnly(TiaRelease.All.Select(row => new TiaVersionDescriptor(row)).ToArray());
 
         public static IEnumerable<TiaVersionDescriptor> All { get { return Entries; } }
         public static IEnumerable<TiaVersionDescriptor> Runnable
@@ -145,11 +121,8 @@ namespace TiaMcp.Versioning
         // Only canonical keys are accepted; no float conversion or major-version collapse.
         public static TiaVersionDescriptor Get(string key)
         {
-            var version = Entries.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal));
-            if (version == null)
-                throw new ArgumentException("Unsupported TIA version key '" + key + "'. Use: " +
-                    string.Join(", ", Entries.Select(v => v.Key)) + ".", nameof(key));
-            return version;
+            var row = TiaRelease.Get(key);
+            return Entries.First(entry => entry.Release == row);
         }
 
         public static TiaVersionDescriptor RequireRunnable(string key)
@@ -176,7 +149,7 @@ namespace TiaMcp.Versioning
                 var match = Entries.FirstOrDefault(v => {
                     var expected = new Version(v.ApiVersion);
                     return parsed.Major == expected.Major && parsed.Minor == expected.Minor
-                        && (v.Key != "14sp1" || parsed.Build == 1);
+                        && (expected.Build == 0 || parsed.Build == expected.Build);
                 });
                 if (match != null) return match;
             }

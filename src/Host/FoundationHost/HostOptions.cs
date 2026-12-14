@@ -107,7 +107,7 @@ internal sealed class HostOptions
                 throw new ArgumentException("--preset-project-file requires an absolute existing project file for the selected release.");
             string canonicalProject = TiaMcp.Logic.V4.PresetProjectPath.Canonical(project);
             string extension = Path.GetExtension(canonicalProject);
-            string major = release == "15.1" ? "15_1" : version.MajorVersion.ToString(CultureInfo.InvariantCulture);
+            string major = TiaMcp.Adapters.Contracts.TiaRelease.Get(release).ProjectSuffix;
             if (!string.Equals(extension, ".ap" + major, StringComparison.OrdinalIgnoreCase)
                     && !(version.MajorVersion >= 17 && string.Equals(extension, ".als" + major, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("--preset-project-file requires an absolute existing project file for the selected release.");

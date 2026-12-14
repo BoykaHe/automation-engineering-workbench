@@ -53,7 +53,7 @@ public static class OptionalEngineeringCapabilities
     public static string? Unsupported(string release, OptionalEngineeringRequest request)
     {
         if (UnavailableTool(release, request.Operation) is string blockProblem) return blockProblem;
-        int major = release == "14sp1" ? 14 : release == "15.1" ? 15 : int.Parse(release, System.Globalization.CultureInfo.InvariantCulture);
+        int major = TiaRelease.ParseMajor(release, System.Globalization.CultureInfo.InvariantCulture);
         if (major == 14 && request.DriveObjectIndex > 0)
             return "V14 SP1 exposes one DriveObject service per device item; select driveObjectIndex=0.";
         if (major == 14 && (request.Operation == "ManageStartdriveParameter" && request.Action == "write"

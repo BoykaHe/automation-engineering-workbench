@@ -294,6 +294,33 @@ public sealed partial class ScorecardTests
         Assert.Contains("4.0 dev builds", row.Detail);
     }
 
+    [Theory]
+    [InlineData("v21.1.json")]
+    [InlineData("v15.1.1.json")]
+    [InlineData("v14.1.json")]
+    [InlineData("v12.21.json")]
+    public void StaleEvidenceDoesNotTreatPartOfAnUnknownVersionAsARelease(string path)
+    {
+        using var tree = new StaticTree();
+        tree.Write(path, """[{"tool":"Known","seconds":1}]""");
+        Assert.Empty(ScorecardRuns.Stale(tree.Root));
+    }
+
+    [Theory]
+    [InlineData("v21.json", "21")]
+    [InlineData("v15.1.json", "15.1")]
+    [InlineData("v14-final.json", "14sp1")]
+    [InlineData("v14.json", "14sp1")]
+    [InlineData("v17/archive.json", "17")]
+    public void StaleEvidenceRecognizesCompleteReleaseKeysInTheRelativePath(string path, string release)
+    {
+        using var tree = new StaticTree();
+        tree.Write(path, """[{"tool":"Known","seconds":1}]""");
+        var found = Assert.Single(ScorecardRuns.Stale(tree.Root));
+        Assert.Equal(release, found.Key);
+        Assert.Equal(1, found.Value.Rows);
+    }
+
     [Fact]
     public void OlderArrayAndSummaryShapesUseReleaseFromFilenameOrSummary()
     {

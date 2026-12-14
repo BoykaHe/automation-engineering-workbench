@@ -154,7 +154,7 @@ internal sealed class WorkerProjectScaffold
                             "session", false);
                 var directory = Path.GetFullPath(text[0]);
                 Directory.CreateDirectory(directory);
-                string suffix = _release == "14sp1" ? "14" : _release == "15.1" ? "15_1" : _release;
+                string suffix = TiaRelease.Find(_release)?.ProjectSuffix ?? _release;
                 Write("CreateProject", new JsonObject { ["directoryPath"] = directory, ["projectName"] = text[1] },
                     Path.Combine(directory, text[1], text[1] + ".ap" + suffix));
                 return Message($"Project '{text[1]}' created in '{text[0]}'");

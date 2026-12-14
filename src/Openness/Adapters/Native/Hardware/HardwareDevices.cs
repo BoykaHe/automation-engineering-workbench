@@ -353,8 +353,7 @@ namespace TiaMcp.Adapters
             }
             return arr;
         }
-        private int HardwareMajorVersion => ReleaseKey == "14sp1" ? 14 : ReleaseKey == "15.1" ? 15 : int
-            .Parse(ReleaseKey, System.Globalization.CultureInfo.InvariantCulture);
+        private int HardwareMajorVersion => TiaRelease.ParseMajor(ReleaseKey, System.Globalization.CultureInfo.InvariantCulture);
 
         internal static IEnumerable<(DeviceItem Item, string Path)> HardwareTraverseDeviceItems(DeviceItem root, string path)
         {

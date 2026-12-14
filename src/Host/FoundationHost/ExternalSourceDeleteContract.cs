@@ -8,7 +8,7 @@ internal static class ExternalSourceDeleteContract
         string Text(string k)=>r[k] is JsonValue v&&v.TryGetValue<string>(out var s)?s:throw new InvalidDataException("Missing delete text: "+k);
         bool Flag(string k)=>r[k] is JsonValue v&&v.TryGetValue<bool>(out var b)?b:throw new InvalidDataException("Missing delete flag: "+k);
         bool dry=request["dryRun"]?.GetValue<bool>()??true;
-        if(Text("Release") is not ("14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21") || Text("GroupPath")!=""
+        if(TiaMcp.Adapters.Contracts.TiaRelease.Find(Text("Release")) == null || Text("GroupPath")!=""
                 || Text("Policy")!="root-external-source-delete-v1" || r["ProcessId"] is not JsonValue pid || !pid.TryGetValue<int>(out var process)
                 ||process<=0)
             throw new InvalidDataException("Invalid delete target.");

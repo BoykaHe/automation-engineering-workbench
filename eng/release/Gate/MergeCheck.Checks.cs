@@ -144,11 +144,11 @@ internal static partial class MergeCheck
             Py("foundation-transport", "Test-FoundationTransport.py", true, "--max-parallel", maxParallel, "--host-exe", host, "--fixture", fixture,
                 "--releases", "14sp1", "15.1", "16", "17", "18", "19", "--temp-root", Path.Combine(output, "transport-temp"),
                 "--output", Path.Combine(output, "transport"));
-            Py("foundation-transport-plc", "Test-FoundationTransport.py", true, "--max-parallel", maxParallel, "--host-exe", host, "--fixture", fixture,
-                "--plc-worker", "--releases", "14sp1", "15.1", "16", "17", "18", "19", "20", "21",
+            Py("foundation-transport-plc", "Test-FoundationTransport.py", true, ["--max-parallel", maxParallel, "--host-exe", host, "--fixture", fixture,
+                "--plc-worker", "--releases", .. CatalogJson.Keys,
                 "--plc-sdk-worker", "20=" + ReleaseCommands.ReleasePlcFixture(output, "20"),
                 "--plc-sdk-worker", "21=" + ReleaseCommands.ReleasePlcFixture(output, "21"),
-                "--public-api-root", api, "--temp-root", Path.Combine(output, "transport-plc-temp"), "--output", Path.Combine(output, "transport-plc"));
+                "--public-api-root", api, "--temp-root", Path.Combine(output, "transport-plc-temp"), "--output", Path.Combine(output, "transport-plc")]);
             Py("stdio-framing", "Test-StdioFraming.py", true, "--exe", host, "--release", "19", "--iterations", "2000",
                 "--output", Path.Combine(output, "stdio-framing"));
         }

@@ -144,7 +144,11 @@ internal static partial class ReleaseCommands
         return 0;
     }
 
-    internal static (string Directory, string Core) PlcWorkerApi(string key) => key switch { "14sp1" => ("TIA_V14SP1_PublicAPI/V14 SP1", "Siemens.Engineering"), "15.1" => ("TIA_V15.1_PublicAPI/V15.1", "Siemens.Engineering"), "16" => ("TIA_V16_PublicAPI/V16", "Siemens.Engineering"), "17" => ("TIA_V17_PublicAPI/V17", "Siemens.Engineering"), "18" => ("TIA_V18_PublicAPI/V18", "Siemens.Engineering"), "19" => ("TIA_V19_PublicAPI/V19", "Siemens.Engineering"), "20" => ("TIA_V20_PublicAPI/V20", "Siemens.Engineering"), "21" => ("TIA_V21_PublicAPI/V21/net48", "Siemens.Engineering.Base"), _ => throw new ReleaseException("Unsupported precise release key: " + key) };
+    internal static (string Directory, string Core) PlcWorkerApi(string key)
+    {
+        var release = TiaMcp.Adapters.Contracts.TiaRelease.Find(key) ?? throw new ReleaseException("Unsupported precise release key: " + key);
+        return (release.PublicApiDirectory, release.CoreAssemblyName);
+    }
 
     internal static void AssertBundledRuntime(string executable, string[] arguments, string name, string logs,
         string? bundleRoot = null, IDictionary<string, string?>? environment = null, SuiteProcess? process = null)

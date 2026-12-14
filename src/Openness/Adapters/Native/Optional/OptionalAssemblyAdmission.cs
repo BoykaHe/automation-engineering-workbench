@@ -15,9 +15,9 @@ internal static class OptionalAssemblyAdmission
     internal static T RunAs<T>(string release, string assembly, Func<T> operation, Func<HardwareAddressingReply, T> convert,
         Func<AssemblyName, Assembly>? load = null)
     {
-        if (release == OpennessApi.SplitAssemblyRelease)
+        if (TiaRelease.Find(release) is { SplitAssemblies: true } row)
         {
-            try { (load ?? Assembly.Load)(OpennessAssemblyNames.Sibling(OpennessAssemblyNames.V21Core, assembly)); }
+            try { (load ?? Assembly.Load)(OpennessAssemblyNames.Sibling(row.CoreAssemblyIdentity, assembly)); }
             catch (FileNotFoundException)
             {
                 /* swallow(probe-optional): expected resolution failures return a typed refusal before native calls. */

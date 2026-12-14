@@ -194,8 +194,9 @@ internal static class CatalogAudits
             error ??= TiaMcp.Logic.V4.CanonicalToolParameters.ValidateAliases(name, arguments);
             if (error != null) problems.Add(release + "/" + location + ": " + TiaMcp.Core.Protocol.V4.V4Json.Serialize(error));
         }
+        var major = TiaMcp.Adapters.Contracts.TiaRelease.Find(release)?.MajorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? release;
         JsonObject Bound(JsonNode arguments) => JsonNode.Parse(arguments.ToJsonString()
-            .Replace("{release}", release, StringComparison.Ordinal).Replace("{major}", release is "14sp1" ? "14" : release is "15.1" ? "15" : release, StringComparison.Ordinal)
+            .Replace("{release}", release, StringComparison.Ordinal).Replace("{major}", major, StringComparison.Ordinal)
             .Replace("{extension}", Text(catalog["calls"]!["releaseExtensions"]![release]), StringComparison.Ordinal))!.AsObject();
         foreach (var name in schemas.Select(pair => pair.Key))
         {

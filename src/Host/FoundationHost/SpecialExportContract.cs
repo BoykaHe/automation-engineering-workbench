@@ -21,7 +21,7 @@ internal static class SpecialExportContract
             throw new InvalidDataException("Empty special export identity.");
         var kind=Text("Kind"); var release=Text("ReleaseKey"); var status=Text("Status"); var evidence=Text("MethodEvidence");
         if(kind is not ("watch-table" or "technology-object") || Text("ExportOptions")!="None" ||
-            release is not ("14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21")
+            TiaRelease.Find(release) == null
                 || (kind=="watch-table" && release=="14sp1")) throw new InvalidDataException("Invalid special export scope.");
         if (Text("Scope") != (kind == "watch-table" ? SupplementaryReadContract.WatchScope
             : OpennessApi.TechnologyGroups.Includes(release) ? SupplementaryReadContract.TechnologyScope : SupplementaryReadContract.TechnologyRootScope))

@@ -44,14 +44,14 @@ namespace TiaMcp.Adapters
                 .Single(a => a.Key == "TiaReleaseKey").Value!;
             PlcFoundationPolicy.RequireRelease(compiled, releaseKey);
             if (Thread.CurrentThread.GetApartmentState() != PlcLifecyclePolicy.OwnerApartment(releaseKey))
-                throw new InvalidOperationException(releaseKey == "20" || releaseKey == "21"
+                throw new InvalidOperationException(PlcLifecyclePolicy.OwnerApartment(releaseKey) == ApartmentState.MTA
                     ? "PLC operations require the worker's owning MTA thread." : "PLC operations require an owning STA thread.");
             var contract = OpennessReleaseContract.For(releaseKey);
             contract = OpennessReleaseContract.For(releaseKey, contract.CoreAssemblyIdentity, selectedPublicApiDirectory);
             contract.RequireAssembly(typeof(TiaPortal).Assembly);
-            if (releaseKey == OpennessApi.SplitAssemblyRelease)
+            if (contract.Release.SplitAssemblies)
             {
-                var expected = new AssemblyName("Siemens.Engineering.Step7, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b");
+                var expected = OpennessAssemblyNames.Sibling(contract.CoreAssemblyIdentity, "Siemens.Engineering.Step7");
                 var actual = typeof(PlcSoftware).Assembly;
                 EngineeringAssemblyIdentity.RequireMatch(expected, actual.GetName(), actual.Location);
                 if (!string

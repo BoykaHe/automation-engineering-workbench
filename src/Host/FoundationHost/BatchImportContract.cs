@@ -28,7 +28,7 @@ internal static class BatchImportContract
         if((Flag(result,"Executed")==dryRun && !(blocked && !Flag(result,"Executed"))) || string.IsNullOrWhiteSpace(Text(result,"ProjectFile")) || string
                 .IsNullOrWhiteSpace(Text(result,"SoftwarePath")) || Text(result,"DependencyStatus")!="unverified-caller-order-required")
             throw new InvalidDataException("Conflicting batch identity/state.");
-        if(Text(result,"Release") is not ("14sp1" or "15.1" or "16" or "17" or "18" or "19" or "20" or "21"))
+        if(TiaMcp.Adapters.Contracts.TiaRelease.Find(Text(result,"Release")) == null)
             throw new InvalidDataException("Unknown release.");
         Flag(result,"Recursive");Hash(Text(result,"PlanHash"));
         if(result["Items"] is not JsonArray items || items.Count is <1 or >256) throw new InvalidDataException("Invalid batch item count.");

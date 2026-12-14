@@ -61,7 +61,7 @@ internal static class ScorecardEvidence
         while (reader.Read())
         {
             if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "UnitTestResult") continue;
-            var match = Regex.Match(reader.GetAttribute("testName") ?? "", "release: \"(14sp1|15\\.1|16|17|18|19|20|21)\"");
+            var match = Regex.Match(reader.GetAttribute("testName") ?? "", "release: \"(" + CatalogJson.KeyPattern + ")\"");
             if (!match.Success) continue;
             int index = reader.GetAttribute("outcome") switch { "Passed" => 0, "Failed" => 1, _ => 2 };
             result[match.Groups[1].Value][index]++;

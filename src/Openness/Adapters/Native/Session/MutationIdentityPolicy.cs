@@ -36,15 +36,13 @@ namespace TiaMcp.Adapters
             else if(operation=="OpenProject") RequireSameProject(expected,file);
             else if(operation=="CreateProject")
             {
-                if(releaseKey!="14sp1" && releaseKey!="15.1" && releaseKey!="16" && releaseKey!="17" && releaseKey!="18" && releaseKey!="19"
-                        && releaseKey!="20" && releaseKey!="21")
+                var release = Contracts.TiaRelease.Find(releaseKey);
+                if(release == null)
                     throw new ArgumentException("Unsupported precise release key.");
                 if(string.IsNullOrWhiteSpace(name) || name=="." || name==".." || name.Contains("/") || name.Contains("\\"))
                     throw new ArgumentException("A single new project name is required.");
                 RequireSegment(name);
-                var major=releaseKey=="14sp1" ? "14" : releaseKey=="15.1" ? "15_1" : releaseKey;
-                if(major!="14" && major!="15_1" && major!="16" && major!="17" && major!="18" && major!="19" && major!="20" && major!="21")
-                    throw new ArgumentException("Unsupported release key.");
+                var major = release.ProjectSuffix;
                 RequireSameProject(expected,Absolute(directory).TrimEnd('\\')+"\\"+name+"\\"+name+".ap"+major);
             }
             else requireBound(expected);

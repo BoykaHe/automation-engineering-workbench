@@ -4,8 +4,7 @@ namespace TiaMcp.Adapters.Contracts;
 
 public static class OpennessAssemblyNames
 {
-    public static AssemblyName V21Core => new AssemblyName(
-        "Siemens.Engineering.Base, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b");
+    public static AssemblyName V21Core => TiaRelease.Get(OpennessApi.SplitAssemblyRelease).CoreAssemblyIdentity;
 
     public static AssemblyName Sibling(AssemblyName core, string simpleName)
     {

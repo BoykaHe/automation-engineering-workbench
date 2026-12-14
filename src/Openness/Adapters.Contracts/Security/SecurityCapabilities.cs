@@ -8,7 +8,7 @@ public static class SecurityCapabilities
 {
     public static string? Unsupported(string release, string operation, string action = "", string scope = "", string category = "", string filePath = "")
     {
-        int version = release == "14sp1" ? 14 : release == "15.1" ? 15 : int.Parse(release);
+        int version = TiaRelease.ParseMajor(release, System.Globalization.CultureInfo.CurrentCulture);
         if (operation == "ManageDeviceUsers" && scope == "simpleWebserver" && version < 18)
             return "Simple web users require V18 or later.";
         if (operation == "ManageSyslogServers" && scope == "project" && version < 20)

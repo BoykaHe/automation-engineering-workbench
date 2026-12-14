@@ -200,8 +200,8 @@ internal static class ScorecardRuns
             var header = data as JsonObject;
             string release = Scorecard.Text(header?["release"] ?? header?["summary"]?["release"]);
             if (release.Length == 0)
-                release = Regex.Match(Path.GetRelativePath(directory, path), @"(?<!\d)(14sp1|15\.1|16|17|18|19|20|21)(?!\d)").Value;
-            if (release.Length == 0 && Regex.IsMatch(Path.GetFileName(path), @"^v14[-.]", RegexOptions.IgnoreCase)) release = "14sp1";
+                release = Regex.Match(Path.GetRelativePath(directory, path), @"(?<!\d)(?<!\d\.)(" + CatalogJson.KeyPattern + @")(?!\d|\.\d)").Value;
+            if (release.Length == 0 && Regex.IsMatch(Path.GetFileName(path), @"^v14(?:-|\.(?!\d))", RegexOptions.IgnoreCase)) release = "14sp1";
             if (!CatalogJson.Keys.Contains(release)) continue;
             if (!records.TryGetValue(release, out var list)) records[release] = list = [];
             foreach (var row in rows)

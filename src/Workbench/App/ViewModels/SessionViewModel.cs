@@ -89,7 +89,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     public bool CanSelectRelease => (_client is McpProjectClient ? !_client.IsRunning : !_sessionStarted) && !_activity.Busy && !ServiceOwnsRelease;
 
     public string ProjectFilePlaceholder => Loc.Current.T("Project.FilePlaceholder",
-        SelectedReleaseKey switch { "14sp1" => "14", "15.1" => "15_1", _ => SelectedReleaseKey });
+        TiaMcp.Adapters.Contracts.TiaRelease.Find(SelectedReleaseKey)?.ProjectSuffix ?? SelectedReleaseKey);
     public string SelectedReleaseKey
     {
         get => _selectedReleaseKey;
