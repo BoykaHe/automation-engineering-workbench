@@ -12,7 +12,7 @@ using Siemens.Engineering.SW.Tags;
 using Siemens.Engineering.SW.Types;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Native.Engineering;
-
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Plc
 {
@@ -236,7 +236,7 @@ namespace TiaMcp.Adapters.Native.Plc
                 .DirectorySeparatorChar;
             string recovery = recoveryPath.Length == 0 ? Path.Combine(root, "plc-move-" + Guid.NewGuid().ToString("N"), "original.xml") : Path
                 .GetFullPath(recoveryPath);
-            if (!recovery.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            if (!PathContainment.IsWithin(recovery, root, allowRoot: false, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Recovery path is outside the recovery directory.", nameof(recoveryPath));
             using var editAccess = _session.AcquireHmiEditAccess();
             var movePlc = _session.ExactPlcForEngineering(softwarePath, true);

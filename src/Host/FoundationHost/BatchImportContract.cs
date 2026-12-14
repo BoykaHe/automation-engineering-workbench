@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.FoundationHost;
 
@@ -59,10 +60,10 @@ internal static class BatchImportContract
                 {
                     var directory=(string?)result["RecoveryDirectory"];
                     if(string.IsNullOrEmpty(directory) || !Path.IsPathRooted(directory) || !Path.IsPathRooted(backup)
-                        || !Path.GetFullPath(backup)
-                            .StartsWith(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path
-                                .DirectorySeparatorChar,StringComparison
-                                .OrdinalIgnoreCase)) throw new InvalidDataException("Backup path escapes its recovery directory.");
+                        || !PathContainment.IsWithin(Path.GetFullPath(backup),
+                            Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar,
+                            allowRoot: false, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Backup path escapes its recovery directory.");
                 }
             }
             Object(planned);Hash(Text(item,"InputSha256"));var status=Text(item,"Status");var attempted=Flag(item,"Attempted");var failure=Text(item,"Failure");

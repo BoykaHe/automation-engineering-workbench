@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters
 {
@@ -70,8 +71,8 @@ namespace TiaMcp.Adapters
                 if(string.IsNullOrWhiteSpace(plannedExportRoot)) throw new TiaMcp.Adapters.Contracts
                     .AdapterPreconditionException("A validated batch export directory is required.","exportPath");
                 string root=Path.GetFullPath(plannedExportRoot).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
-                if(!Path.GetFullPath(output).StartsWith(root,StringComparison.OrdinalIgnoreCase)) throw new TiaMcp.Adapters.Contracts
-                    .AdapterPreconditionException("Export path is outside the validated batch directory.","exportPath");
+                if(!PathContainment.IsWithin(Path.GetFullPath(output), root, allowRoot: false, StringComparison.OrdinalIgnoreCase))
+                    throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException("Export path is outside the validated batch directory.","exportPath");
             }
             var destination=Output(output,allowPlannedDirectories);
             var result=new PlcSpecialExportResult {

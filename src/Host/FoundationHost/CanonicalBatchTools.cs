@@ -16,6 +16,7 @@ using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Shared;
 using TiaMcp.McpSdk;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.FoundationHost;
 
@@ -384,7 +385,8 @@ internal static class CanonicalBatchTools
                 || part.Contains('/') || part.Contains('\\')))
                 throw new ArgumentException("Export group and object names must be ordinary path components.");
             string output = Path.GetFullPath(Path.Combine(root, Path.Combine(parts) + ".xml"));
-            if (!output.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Export escapes its directory.");
+            if (!PathContainment.IsWithin(output, root, allowRoot: false, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Export escapes its directory.");
             return output;
         }
         private static string Hash(JsonNode? value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(BatchPlanStore.Stable(value))));

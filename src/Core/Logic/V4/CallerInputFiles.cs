@@ -30,8 +30,7 @@ namespace TiaMcp.Logic.V4
                 if (target.StartsWith(@"\\", StringComparison.Ordinal)) return false;
                 string current = Path.GetFullPath(root!.Trim());
                 string boundary = current.TrimEnd(Path.DirectorySeparatorChar);
-                if (!target.Equals(boundary, comparison)
-                    && !target.StartsWith(boundary + Path.DirectorySeparatorChar, comparison)) return false;
+                if (!PathContainment.IsWithin(target, boundary, allowRoot: true, comparison)) return false;
                 // Check only the root and its descendants: install ancestors may themselves be junctions.
                 string[] descendants = target.Substring(boundary.Length).Split(new[] { Path.DirectorySeparatorChar },
                     StringSplitOptions.RemoveEmptyEntries);

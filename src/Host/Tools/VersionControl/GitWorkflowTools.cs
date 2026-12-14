@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using ModelContextProtocol.Server;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
 {
@@ -70,8 +71,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var paths = nodes.Select(n => n?.GetValue<string>() ?? "").ToList();
                 string root = Path.GetFullPath(repositoryPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 foreach (var path in paths)
-                    if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path) || !Path.GetFullPath(Path.Combine(root, path))
-                            .StartsWith(root, StringComparison.OrdinalIgnoreCase) || Directory.Exists(Path.Combine(root, path)))
+                    if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path)
+                        || !PathContainment.IsWithin(Path.GetFullPath(Path.Combine(root, path)), root, allowRoot: false, StringComparison.OrdinalIgnoreCase)
+                        || Directory.Exists(Path.Combine(root, path)))
                         throw new ArgumentException("Select individual repository-relative files, no directories/traversal.");
                 var command = new List<string>(); string? input = null;
                 switch (action)

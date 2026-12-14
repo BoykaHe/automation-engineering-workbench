@@ -21,6 +21,7 @@ using TiaMcp.Adapters.Hardware;
 using TiaMcp.Adapters.Native.Engineering;
 using Policy = TiaMcp.Adapters.Native.Plc.PlcMotionPolicy;
 using WatchNative = TiaMcp.Adapters.WatchTechnologyPrimitives;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Plc
 {
@@ -146,7 +147,8 @@ namespace TiaMcp.Adapters.Native.Plc
                 var table = (PlcForceTable)PlcGroupOperations.Call(PlcBlockPrimitives.ForceTables(group), "Find", new[] { typeof(string) }, parts.Last());
                 TiaMcp.Shared.NativeExportPolicy.RequireApply(WatchNative.IsConsistent(table) ? "planned" : "inconsistent");
                 string output = Path.GetFullPath(Path.Combine(root, Path.Combine(parts) + ".xml"));
-                if (!output.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new AdapterPreconditionException("Export escapes its directory.");
+                if (!PathContainment.IsWithin(output, root, allowRoot: false, StringComparison.OrdinalIgnoreCase))
+                    throw new AdapterPreconditionException("Export escapes its directory.");
                 PlcSpecialExportPolicy.Output(output, true);
                 selected.Add(table);
                 plan.Add(new Dictionary<string, object?> { ["objectPath"] = name, ["outputFile"] = output, ["status"] = "planned" });

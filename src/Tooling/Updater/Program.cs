@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Updater
 {
@@ -129,7 +130,7 @@ namespace TiaMcp.Updater
         private static bool IsWithin(string path, string root)
         {
             string file = Path.GetFullPath(path), directory = Path.GetFullPath(root).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
-            return file.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+            return PathContainment.IsWithin(file, directory, allowRoot: false, StringComparison.OrdinalIgnoreCase);
         }
 
         private static void Relaunch(UpdaterOptions options)

@@ -13,6 +13,7 @@ using TiaOpenness.Contracts.Models.Errors;
 using TiaOpenness.Core.Abstractions;
 using TiaOpenness.Core.Inspection;
 using TiaOpenness.Gui.Localization;
+using TiaMcp.Core.Security;
 
 namespace TiaOpenness.Gui.Services;
 
@@ -430,7 +431,7 @@ public sealed partial class McpProjectClient : IProjectClient
         var root = new DirectoryInfo(directory);
         string prefix = root.FullName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
         string output = Path.GetFullPath(Path.Combine(root.FullName, Path.Combine(names) + ".xml"));
-        if (!output.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        if (!PathContainment.IsWithin(output, prefix, allowRoot: false, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException(Loc.Current["Project.InvalidExportPath"]);
         var parent = new DirectoryInfo(Path.GetDirectoryName(output)!);
         for (var current = parent; current != null; current = current.Parent)

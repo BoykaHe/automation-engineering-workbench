@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters
 {
@@ -43,7 +44,7 @@ namespace TiaMcp.Adapters
             var relative=preservePath ? Path.Combine(segments) : segments.Last();
             var file=Path.GetFullPath(Path.Combine(root.FullName,relative+".xml"));
             var prefix=root.FullName.TrimEnd('\\','/')+Path.DirectorySeparatorChar;
-            if(!file.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))
+            if(!PathContainment.IsWithin(file, prefix, allowRoot: false, StringComparison.OrdinalIgnoreCase))
                 throw new AdapterPreconditionException("Export target escapes the selected directory.","exportPath");
             // Preview never creates directories or removes an existing export.
             return PlcFoundationPolicy.XmlOutput(file);

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using TiaMcp.Versioning;
 using TiaOpenness.Contracts.Models;
+using TiaMcp.Core.Security;
 
 namespace TiaOpenness.Core.Environment
 {
@@ -233,8 +234,9 @@ namespace TiaOpenness.Core.Environment
         private bool IsBundleExecutable(string? executablePath)
         {
             if (string.IsNullOrEmpty(context.BundleRoot) || string.IsNullOrEmpty(executablePath)) return false;
-            static bool Under(string root, string path) => path.StartsWith(
-                root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            static bool Under(string root, string path)
+                => PathContainment.IsWithin(path, root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar,
+                    allowRoot: false, StringComparison.OrdinalIgnoreCase);
 
             try
             {

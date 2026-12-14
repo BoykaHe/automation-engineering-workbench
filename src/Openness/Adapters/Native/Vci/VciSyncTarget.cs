@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Vci;
 
@@ -45,7 +46,7 @@ internal sealed class VciSyncTarget
         try
         {
             string? root = AbsoluteDirectory(workspaceRoot);
-            if (root == null || directory == null || !directory.StartsWith(root, PathComparison)
+            if (root == null || directory == null || !PathContainment.IsWithin(directory, root, allowRoot: true, PathComparison)
                 || string.IsNullOrEmpty(Stem) || Stem == "?" || Stem.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
             var folder = new DirectoryInfo(directory);
             for (var parent = folder; parent != null; parent = parent.Parent)

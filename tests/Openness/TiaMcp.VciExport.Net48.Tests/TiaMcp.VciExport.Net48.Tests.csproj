@@ -46,6 +46,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciExportAttempts.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciSyncTarget.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Common/NativeFailureText.cs" />
+    <Compile Include="../../../src/Core/Security/PathContainment.cs" />
     <Compile Include="../../../src/Core/Security/SensitiveNames.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Common/NativeRefusalProbe.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Hmi/HmiReadPolicy.cs" />

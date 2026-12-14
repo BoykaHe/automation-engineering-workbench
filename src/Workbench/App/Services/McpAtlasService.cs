@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using TiaOpenness.Contracts.Models;
 using TiaOpenness.Gui.Services.Stubs;
 using TiaMcp.Core.Protocol.Locations;
+using TiaMcp.Core.Security;
 
 namespace TiaOpenness.Gui.Services;
 
@@ -21,7 +22,8 @@ internal sealed class McpAtlasService(McpProjectClient client) : IAtlasService
         var exported = await client.ExportAsync(request.DeviceId, request.BlockPaths, exports, ExportFormat.SimaticMl, cancellationToken, progress: progress);
         if (exported.Items.Any(item => !item.Succeeded || !File.Exists(item.FilePath))) return new(null, "SimaticML export is incomplete.");
         string prefix = Path.GetFullPath(exports) + Path.DirectorySeparatorChar;
-        if (exported.Items.Any(item => !Path.GetFullPath(item.FilePath ?? string.Empty).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        if (exported.Items.Any(item => !PathContainment.IsWithin(Path.GetFullPath(item.FilePath ?? string.Empty), prefix,
+            allowRoot: false, StringComparison.OrdinalIgnoreCase)))
             return new(null, "Export returned a file outside the requested directory.");
         progress.Report(new(exported.Succeeded, exported.Requested, request.SingleBlock ? request.BlockPaths[0] : exports));
         cancellationToken.ThrowIfCancellationRequested();

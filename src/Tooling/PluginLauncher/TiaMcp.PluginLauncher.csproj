@@ -14,6 +14,7 @@
     <InternalsVisibleTo Include="TiaMcp.ShippedTools.Tests" />
     <Compile Include="../../Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs" Link="Versioning/OpennessApi.AssemblyIdentity.cs" />
     <Compile Include="../../Core/Protocol/Locations/TiaVersionCatalog.cs" Link="Versioning/TiaVersionCatalog.cs" />
+    <Compile Include="../../Core/Security/PathContainment.cs" Link="Shared/PathContainment.cs" />
     <Compile Include="../../Core/Protocol/Locations/BundleLayout.cs;../../Core/Shared/OpennessEnvironment.cs;../../Core/Shared/ProcessArguments.cs" LinkBase="Shared" />
     <Compile Include="../../Workbench/Core/Environment/WorkbenchReleaseSelection.cs;../../Workbench/Core/Environment/OpennessLocator.cs" LinkBase="Environment" />
     <Compile Include="../../Workbench/Contracts/Models/OpennessInstallation.cs" Link="Environment/OpennessInstallation.cs" />

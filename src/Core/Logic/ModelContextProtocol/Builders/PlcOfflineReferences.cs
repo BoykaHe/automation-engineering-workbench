@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Logic.ModelContextProtocol
 {
@@ -112,7 +113,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (var source in exportedFiles)
                 {
                     var file = Path.GetFullPath(source);
-                    if (!file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || Path.GetDirectoryName(file) != directory)
+                    if (!PathContainment.IsWithin(file, prefix, allowRoot: false, StringComparison.OrdinalIgnoreCase)
+                        || Path.GetDirectoryName(file) != directory)
                         throw new ArgumentException("Only published files directly under the export scope are accepted.");
                     if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) throw new ArgumentException("Reparse files refused.");
                     files.Add(file);

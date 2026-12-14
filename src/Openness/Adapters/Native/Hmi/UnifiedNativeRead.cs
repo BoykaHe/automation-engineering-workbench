@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Hmi
 {
@@ -249,7 +250,7 @@ namespace TiaMcp.Adapters.Native.Hmi
         private static string RelativeFile(DirectoryInfo root, FileInfo file) => file.FullName.Substring(root.FullName.Length + 1).Replace('\\', '/');
         private static void CheckExportFile(DirectoryInfo root, FileInfo file)
         {
-            if (!file.FullName.StartsWith(root.FullName + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            if (!PathContainment.IsWithin(file.FullName, root.FullName + Path.DirectorySeparatorChar, allowRoot: false, StringComparison.OrdinalIgnoreCase))
                 throw new NotSupportedException("Exported file is outside the unique export directory; it was not read.");
             if (!file.Exists) throw new FileNotFoundException("The API reported a native document that does not exist.", file.FullName);
             if ((file.Attributes & FileAttributes.ReparsePoint) != 0) throw new NotSupportedException("Exported file is a reparse point.");

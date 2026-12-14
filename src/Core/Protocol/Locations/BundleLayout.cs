@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TiaMcp.Versioning;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Core.Protocol.Locations
 {
@@ -294,7 +295,8 @@ namespace TiaMcp.Core.Protocol.Locations
             var path = ResolvePath(root, relative);
             var full = Path.GetFullPath(path);
             var prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            if (!full.StartsWith(prefix, Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            if (!PathContainment.IsWithin(full, prefix, allowRoot: false,
+                Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                 throw new ArgumentException("Bundle resource must be under the selected root: " + path);
             if (!(directory ? Directory.Exists(path) : File.Exists(path))) throw new BundleResourceUnavailableException(path);
             return path;

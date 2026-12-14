@@ -14,6 +14,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using TiaMcp.Versioning;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Updater
 {
@@ -566,7 +567,7 @@ namespace TiaMcp.Updater
         {
             string boundary = NormalizeForCompare(root).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
             string path = Combine(root, relative);
-            if (!NormalizeForCompare(path).StartsWith(boundary, StringComparison.OrdinalIgnoreCase))
+            if (!PathContainment.IsWithin(NormalizeForCompare(path), boundary, allowRoot: false, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Package path leaves install root: " + relative);
             for (string? probe = path; probe != null && IsWithin(probe, NormalizeForCompare(root)); probe = Path.GetDirectoryName(probe))
                 if (ExistsAny(probe) && (File.GetAttributes(Prefix(probe)) & FileAttributes.ReparsePoint) != 0)

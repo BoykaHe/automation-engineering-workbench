@@ -16,6 +16,7 @@ using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Hardware;
 using Policy = TiaMcp.Adapters.Native.Plc.PlcMotionPolicy;
 using WatchNative = TiaMcp.Adapters.WatchTechnologyPrimitives;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Plc
 {
@@ -110,7 +111,8 @@ namespace TiaMcp.Adapters.Native.Plc
                     || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || part.IndexOf('/') >= 0 || part.IndexOf('\\') >= 0))
                     throw new AdapterPreconditionException("Technology group and object names must be ordinary path components.");
                 string path = Path.GetFullPath(Path.Combine(root, Path.Combine(parts) + ".xml"));
-                if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new AdapterPreconditionException("Export escapes its directory.");
+                if (!PathContainment.IsWithin(path, root, allowRoot: false, StringComparison.OrdinalIgnoreCase))
+                    throw new AdapterPreconditionException("Export escapes its directory.");
                 PlcSpecialExportPolicy.Output(path, true);
                 plan.Add(new Dictionary<string, object?> { ["objectPath"] = row.Folder.Length == 0 ? name : row.Folder + "/" + name,
                     ["outputFile"] = path, ["status"] = "planned" });

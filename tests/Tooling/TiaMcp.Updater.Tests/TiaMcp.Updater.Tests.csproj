@@ -15,6 +15,7 @@
     <Compile Include="../../../src/Tooling/Updater/Updater.Release.cs" Link="Updater/Updater.Release.cs" />
     <Compile Include="../../../src/Tooling/Updater/UpdaterLog.cs" Link="Updater/UpdaterLog.cs" />
     <Compile Include="../../../src/Tooling/Updater/Updater.Files.cs" Link="Updater/Updater.Files.cs" />
+    <Compile Include="../../../src/Core/Security/PathContainment.cs" Link="Shared/PathContainment.cs" />
     <Compile Include="../../../src/Core/Protocol/Locations/BundleLayout.cs" Link="Shared/BundleLayout.cs" />
     <Compile Include="../../../src/Core/Shared/ProductReleaseVersion.cs" Link="Shared/ProductReleaseVersion.cs" />
     <Compile Include="../../../src/Core/Shared/DeliveryPackage.cs" Link="Shared/DeliveryPackage.cs" />

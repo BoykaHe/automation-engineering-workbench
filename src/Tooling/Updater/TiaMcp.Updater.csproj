@@ -22,6 +22,7 @@
     <OutputPath>$(MSBuildThisFileDirectory)..\..\..\bin-build\updater-test\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\Core\Security\PathContainment.cs" Link="Shared\PathContainment.cs" />
     <Compile Include="..\..\Core\Shared\ProductReleaseVersion.cs" Link="Shared\ProductReleaseVersion.cs" />
     <Compile Include="..\..\Core\Shared\DeliveryPackage.cs" Link="Shared\DeliveryPackage.cs" />
     <Reference Include="System.IO.Compression" />

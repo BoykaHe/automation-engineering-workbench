@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Contracts.Candidates;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Vci;
 
@@ -69,7 +70,8 @@ internal sealed class VciContentProof
             var temp =
                 new DirectoryInfo(Path
                     .Combine(TiaMcp.Core.Protocol.Locations.DataLocations.Current.TempDirectory, "vci-proof-" + Guid.NewGuid().ToString("N")));
-            if (temp.FullName.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new IOException("Comparison needs a folder outside the workspace.");
+            if (PathContainment.IsWithin(temp.FullName, root, allowRoot: false, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Comparison needs a folder outside the workspace.");
             CandidateImportFiles.SafePath(temp.Parent!);
             temp.Create();
             bool comparisonThrew = false;

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.FoundationHost;
 
@@ -59,10 +60,8 @@ internal static class OfflineSymbolManifest
                 Require(relative.EndsWith(".xml", StringComparison.OrdinalIgnoreCase), "xml-extension-required");
                 Require(names.Add(relative), "duplicate-or-case-colliding-path");
                 var full = Path.GetFullPath(Path.Combine(root, relative));
-                Require(full
-                        .StartsWith(root + Path.DirectorySeparatorChar, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison
-                            .Ordinal),
-                        "path-outside-root");
+                Require(PathContainment.IsWithin(full, root + Path.DirectorySeparatorChar, allowRoot: false,
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal), "path-outside-root");
                 CheckChain(full);
                 Require(File.Exists(full) && (File.GetAttributes(full) & (FileAttributes.Directory | FileAttributes.Device)) == 0, "regular-file-required");
                 selected.Add((relative, full));

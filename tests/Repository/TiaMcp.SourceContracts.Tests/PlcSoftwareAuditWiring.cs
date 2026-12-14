@@ -52,7 +52,16 @@ public sealed class PlcSoftwareAuditWiring
         Assert.Contains("part == \"..\"", body, StringComparison.Ordinal);
         Assert.Contains("part.IndexOf('/') >= 0", body, StringComparison.Ordinal);
         Assert.Contains("part.IndexOf('\\\\') >= 0", body, StringComparison.Ordinal);
-        Assert.Contains("path.StartsWith(root, StringComparison.OrdinalIgnoreCase)", body, StringComparison.Ordinal);
+        int root = Find(body, "string root = Path.GetFullPath(exportDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;");
+        int path = Find(body, "string path = Path.GetFullPath(Path.Combine(root, Path.Combine(parts) + \".xml\"));");
+        const string guard = "if (!PathContainment.IsWithin(path, root, allowRoot: false, StringComparison.OrdinalIgnoreCase))";
+        const string refusal = "throw new AdapterPreconditionException(\"Export escapes its directory.\");";
+        Assert.Contains(guard, body, StringComparison.Ordinal);
+        int boundary = Find(body, guard);
+        Assert.True(root < path && path < boundary);
+        Assert.StartsWith(refusal, body[(boundary + guard.Length)..].TrimStart(), StringComparison.Ordinal);
+        int output = Find(body, "PlcSpecialExportPolicy.Output(path, true);");
+        Assert.True(Find(body, refusal) < output && output < Find(body, "if (dryRun) return"));
         Assert.True(Find(body, "if (dryRun) return") < Find(body, "Directory.CreateDirectory"));
         Assert.True(Find(body, "if (hash != expectedPlanHash)") < Find(body, "TechnologyExport(selected[i].To"));
         Assert.DoesNotContain("Documented(", body, StringComparison.Ordinal);

@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Logic.ModelContextProtocol
 {
@@ -143,8 +144,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             try { output = Path.GetFullPath(outputPath); NoLinks(Path.GetDirectoryName(output)!, "outputPath"); }
             catch (ArgumentException)
             { throw new AdapterPreconditionException("Supply a valid absolute outputPath using the suggested GUID ZIP filename.", "outputPath"); }
-            if (!Directory.Exists(Path.GetDirectoryName(output)) || output
-                    .StartsWith(root.FullName.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            if (!Directory.Exists(Path.GetDirectoryName(output))
+                || PathContainment.IsWithin(output, root.FullName.TrimEnd('\\', '/') + Path.DirectorySeparatorChar,
+                    allowRoot: false, StringComparison.OrdinalIgnoreCase))
                 throw new AdapterPreconditionException("Choose an existing output directory outside the source tree.", "outputPath");
             if (File.Exists(output) || Directory.Exists(output))
                 throw new AdapterPreconditionException("Choose a new outputPath; existing files and directories cannot be overwritten.", "outputPath");

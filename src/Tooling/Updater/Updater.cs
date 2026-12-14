@@ -14,6 +14,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using TiaMcp.Versioning;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Updater
 {
@@ -488,9 +489,7 @@ namespace TiaMcp.Updater
             return full.TrimEnd('\\', '/');
         }
         private static bool IsWithin(string path, string root) {
-            string normalized = NormalizeForCompare(path); return normalized
-                .StartsWith(root.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || string
-                .Equals(normalized, root.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+            return PathContainment.IsWithin(NormalizeForCompare(path), root.TrimEnd('\\', '/'), allowRoot: true, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string Prefix(string path)

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using TiaOpenness.Contracts.Models;
 using TiaMcp.Core.Protocol.Locations;
 using PlcProgramRenderer = TiaMcp.Logic.ModelContextProtocol.PlcProgramRenderer;
+using TiaMcp.Core.Security;
 
 namespace TiaOpenness.Gui.Services.Stubs;
 
@@ -37,7 +38,8 @@ public sealed class AtlasService : IAtlasService
             || exported.Items.Count != request.BlockPaths.Count || exported.Items.Any(item => !item.Succeeded || !File.Exists(item.FilePath)))
             return new AtlasResult(null, "SimaticML export is incomplete. No atlas was generated. Export files: " + exports);
         string prefix = Path.GetFullPath(exports) + Path.DirectorySeparatorChar;
-        if (exported.Items.Any(item => !Path.GetFullPath(item.FilePath ?? string.Empty).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        if (exported.Items.Any(item => !PathContainment.IsWithin(Path.GetFullPath(item.FilePath ?? string.Empty), prefix,
+            allowRoot: false, StringComparison.OrdinalIgnoreCase)))
             return new AtlasResult(null, "Export returned a file outside the requested directory.");
         string input = (request.SingleBlock ? exported.Items[0].FilePath : exports) ?? exports;
         progress.Report(new AtlasProgress(exported.Succeeded, exported.Requested, input));

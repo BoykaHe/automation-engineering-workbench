@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.Core.Protocol.Locations;
 using TiaMcp.Core.Protocol.Settings;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Logic.Generation
 {
@@ -515,10 +516,8 @@ namespace TiaMcp.Logic.Generation
         internal static string Absolute(string path, string parameter) => LocalPathGuard.Absolute(path, parameter);
         internal static void Safe(string path) => LocalPathGuard.Safe(path);
         private static FileAttributes? Attributes(string path, bool optionalProbe = false) => LocalPathGuard.Attributes(path, optionalProbe);
-        private static bool Within(string path, string root) => path.Equals(root, StringComparison.OrdinalIgnoreCase)
-            || path
-                .StartsWith(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison
-                    .OrdinalIgnoreCase);
+        private static bool Within(string path, string root)
+            => PathContainment.IsWithin(path, root, allowRoot: true, StringComparison.OrdinalIgnoreCase);
         private string NewOutput(string path, string extension)
         {
             path = NewDirectory(path);

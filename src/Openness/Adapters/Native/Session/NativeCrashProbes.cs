@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters;
 
@@ -153,7 +154,7 @@ internal static class NativeCrashProbes
     {
         if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(path)) return false;
         string prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return Path.GetFullPath(path).StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        return PathContainment.IsWithin(Path.GetFullPath(path), prefix, allowRoot: false, StringComparison.OrdinalIgnoreCase);
     }
 
     // The explicit (FileInfo, names, languages) overload; the workbook stays under the session output root.

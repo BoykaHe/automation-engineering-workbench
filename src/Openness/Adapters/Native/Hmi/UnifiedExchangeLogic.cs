@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Hmi
 {
@@ -71,7 +72,7 @@ namespace TiaMcp.Adapters.Native.Hmi
             foreach (var item in sequence)
             {
                 var reported = item as FileInfo ?? throw new InvalidOperationException("Unexpected native output entry; export not complete.");
-                if (!reported.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                if (!PathContainment.IsWithin(reported.FullName, prefix, allowRoot: false, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Native export file outside the export directory: " + reported.FullName);
                 var file = ResolveReportedFile(reported, dir)
                     ?? throw new InvalidOperationException("Native export file missing or empty: " + reported.FullName);

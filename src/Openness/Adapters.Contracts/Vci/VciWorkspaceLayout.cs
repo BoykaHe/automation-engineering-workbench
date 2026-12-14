@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Contracts;
 
@@ -30,7 +31,7 @@ public static class VciWorkspaceLayout
         if (!Path.IsPathRooted(root)) throw new IOException("The workspace root is unavailable.");
         var file = new FileInfo(Path.Combine(root, LegacyRelativePath(relativeWorkspacePath)));
         string prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (!file.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        if (!PathContainment.IsWithin(file.FullName, prefix, allowRoot: false, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(file.Extension, ".xml", StringComparison.OrdinalIgnoreCase))
             throw new IOException("Expected an XML file inside the workspace.");
         return file;

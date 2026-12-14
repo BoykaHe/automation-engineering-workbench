@@ -7,6 +7,31 @@ namespace TiaMcp.Adapters.Contracts.Tests;
 // ConnectProjectToWorkspace puts the UngroupedDevicesGroup devices under one fixed workspace folder (decided 2026-10-19).
 public sealed class VciWorkspaceLayoutTests
 {
+    [Fact]
+    public void PathContainment_keeps_root_mappings_and_rejects_prefix_siblings()
+    {
+        var parent = Directory.CreateTempSubdirectory();
+        try
+        {
+            var workspace = parent.CreateSubdirectory("workspace");
+            var sibling = parent.CreateSubdirectory("workspace-old");
+            foreach (var directory in new[] { workspace, sibling })
+                File.WriteAllText(Path.Combine(directory.FullName, "Motor.xml"), "<Document/>");
+            foreach (var root in new[] { workspace.FullName, workspace.FullName + Path.DirectorySeparatorChar })
+            {
+                var mapped = VciSyncTarget.Capture("Motor", () => workspace.FullName);
+                Assert.Equal("Motor.xml", Assert.Single(mapped.Snapshot(root)!).Name);
+                Assert.Null(VciSyncTarget.Capture("Motor", () => sibling.FullName).Snapshot(root));
+                Assert.Throws<IOException>(() => VciWorkspaceLayout.LegacyMappingFile(root, "../workspace-old/Motor.xml"));
+                Assert.Equal(Path.Combine(workspace.FullName, "Motor.xml"), VciWorkspaceLayout.LegacyMappingFile(root, @"\Motor.xml").FullName);
+                Assert.False(NativeCrashProbes.UnderRoot(workspace.FullName, root));
+                Assert.True(NativeCrashProbes.UnderRoot(workspace.FullName + Path.DirectorySeparatorChar, root));
+                Assert.False(NativeCrashProbes.UnderRoot(Path.Combine(sibling.FullName, "Motor.xml"), root));
+            }
+        }
+        finally { parent.Delete(true); }
+    }
+
     [Theory]
     [InlineData(@"\Motor.xml", "")]
     [InlineData(@"\PLC_1\Blocks\Line.Motor.xml", "PLC_1/Blocks")]

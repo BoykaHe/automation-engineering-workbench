@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
-
+using TiaMcp.Core.Security;
 
 namespace TiaMcp.Adapters.Native.Hmi
 {
@@ -134,8 +134,8 @@ namespace TiaMcp.Adapters.Native.Hmi
                 var records = new HmiArray();
                 foreach (var file in files)
                 {
-                    if (!file.FullName
-                            .StartsWith(dir.FullName.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                    if (!PathContainment.IsWithin(file.FullName, dir.FullName.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+                            allowRoot: false, StringComparison.OrdinalIgnoreCase)
                             || !file.Exists || file.Length == 0)
                         throw new InvalidOperationException("Native output missing, empty or outside selected directory.");
                     using var sha = SHA256.Create(); using var stream = file.OpenRead();
