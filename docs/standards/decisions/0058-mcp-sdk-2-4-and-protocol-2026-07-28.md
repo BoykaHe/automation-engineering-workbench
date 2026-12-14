@@ -4,7 +4,7 @@
 - 日期：2026-12-12
 - 决策者：维护者（2026-12-05 追加批准阶段 7，ARCH-7A–7C；2026-12-12 批准本 ADR 草稿并逐条选定 D1–D7：D1 选 A，D2 选 2.4.0，D3 选 stdio 同时服务新旧两个时代，D4 保持 `InvalidParams`，D5 管道锁定 2025-06-18，D6 阶段 7 立即独占执行并随 4.5 发布、收官后再恢复 4.5 其余功能，D7 局部 `#pragma` 带注释）
 - 置信度：中（SDK 2.x 的部分行为取自官方源码主分支，开工前由 7A-0 用锁定的包版本复核）
-- 相关：[ADR 0056](0056-architecture-blueprint-refactor.md)（本 ADR 只取代其第 2 条中对 MCP 协议修订的冻结）；[ADR 0038](0038-keyless-http-transport.md)（HTTP 不设密钥）；[ADR 0054](0054-no-check-loosening-without-approval.md)（检查不放宽）；[ADR 0043](0043-recording-maintainer-approvals.md)（批准记录）；[设计规范](../design.md) 第 4.1 节与偏差 MCP-01、MCP-15；[标准说明](../README.md)中的 PRO-03、PRO-08、PRO-13；[开发计划](../../plan/plan.md#架构蓝图重构) ARCH-7A–7C
+- 相关：[ADR 0056](0056-architecture-blueprint-refactor.md)（本 ADR 只取代其第 2 条中对 MCP 协议修订的冻结）；[ADR 0038](0038-keyless-http-transport.md)（HTTP 不设密钥）；[ADR 0054](0054-no-check-loosening-without-approval.md)（检查不放宽）；[ADR 0043](0043-recording-maintainer-approvals.md)（批准记录）；[设计规范](../design.md) 第 4.1 节与偏差 MCP-01、MCP-15；[标准说明](../README.md)中的 PRO-03、PRO-08、PRO-13；[v4.5.0 发布说明](../../releases/v4.5.0.md)（ARCH-7A–7C 随 4.5 发布）
 
 ## 背景
 

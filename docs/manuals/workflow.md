@@ -2,7 +2,7 @@
 
 状态：现行 · 最后核对：2026-11-04，master `ef1988bc`
 
-本文写改动从任务说明到进入 master 的项目做法，附录取代已归档的[工具规格模板](../archive/development/templates/tool-spec.md)；通用流程见[《工程开发规范》通用规范](https://github.com/asckye/engineering-standards/blob/v2.0/general/README.md)第 18、19、23 节，命令见[验证分层](validation.md)，发布见[发布流程](release.md)。
+本文写改动从任务说明到进入 master 的项目做法，附录是工具规格模板；通用流程见[《工程开发规范》通用规范](https://github.com/asckye/engineering-standards/blob/v2.0/general/README.md)第 18、19、23 节，命令见[验证分层](validation.md)，发布见[发布流程](release.md)。
 
 ## 1 角色
 

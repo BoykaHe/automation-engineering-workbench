@@ -2,7 +2,7 @@
 
 状态：现行 · 最后核对：2026-11-03，master `1dfe2067`
 
-本文写在真实 TIA Portal 上验证本项目的方法：VM 回归、两套原生测试脚本、原生调用诊断和工具示例库的维护；取代已归档的[原生调用诊断](../archive/development/native-call-diagnostics.md)、[独立原生生命周期测试](../archive/development/native-lifecycle-tests.md)和[统一工具示例](../archive/development/official-tool-usage.md)。
+本文写在真实 TIA Portal 上验证本项目的方法：VM 回归、两套原生测试脚本、原生调用诊断和工具示例库的维护。
 
 ## 证据边界
 

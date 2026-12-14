@@ -23,17 +23,18 @@
 | 许可证与图片 | `docs/licenses/`、`docs/assets/` | 是 |
 | 规范 | `docs/standards/`：`README.md`（采用范围、项目偏差、外部参考）、`development.md`、`design.md`、`ui.md`、`security.md`、`documentation.md` | 否 |
 | ADR | `docs/standards/decisions/` | 否 |
-| 计划 | `docs/plan/plan.md`（版本、放行门槛、未决决定）、`docs/plan/progress.md`（当前状态、分支、测试者反馈） | 否 |
+| 计划 | `docs/plan/plan.md`（未完成和将来的版本范围、放行门槛、长期决定、未决决定）、`docs/plan/progress.md`（当前状态、当前候选的真机结果） | 否 |
 | 分阶段实施方案 | [梯形图渲染优化方案](../plan/ladder-rendering.md)（代码入口、实施顺序和回归样例） | 否 |
 | 手册 | `docs/manuals/`：`workflow.md`、`validation.md`、`release.md`、`real-machine-testing.md` | 否 |
-| 历史资料 | `docs/archive/` | 否 |
+| 历史资料 | `docs/archive/`（仅留仍被现行文档、ADR、代码或检查引用的文件） | 否 |
 | 代理说明 | `AGENTS.md`、`CLAUDE.md`、`content/plugin/skill/SKILL.md`（包内 `plugin/skill/SKILL.md`） | 只有 `SKILL.md`（随插件） |
 | 代码旁说明 | `src/**`、`tests/**`、`eng/**` 下的 `README.md` | 否 |
 
 | 级别 | 规则 |
 |---|---|
 | MUST | 新主题写进同类的现有文件。新建独立文档要有理由，写在任务说明中，并在本节的表中登记位置。 |
-| MUST | `docs/archive/` 只读：放在其中的文件按位置视为历史记录，原样保留，不再修改；现行文档不把归档文件当作规范出处。 |
+| MUST | 做完就删（维护者 2026-12-14 批准）：版本发布时删除它在 `plan.md` 的章节和 `progress.md` 的条目，不移入归档；历史留在 Git、发布说明、CHANGELOG 和 ADR。仍然有效的决定先写进 ADR、规范或 `plan.md` 的“长期决定”。 |
+| MUST | `docs/archive/` 只读：放在其中的文件按位置视为历史记录，不再修改，也不再新增；没有引用的文件直接删除；现行文档不把归档文件当作规范出处。 |
 | MUST | 用户文档不得依赖不随包的文件才能读懂。 |
 | MUST | 移动被代码、交付清单或检查读取的路径时，在同一批次修改引用并加测试。搬迁的第一个提交只含 `git mv`，第二个只改链接和路径常量，内容改写放在之后。 |
 

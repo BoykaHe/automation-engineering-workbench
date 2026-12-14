@@ -4,7 +4,7 @@
 - 日期：2026-12-05
 - 决策者：维护者（2026-12-05 明确批准全新架构蓝图重构，并要求与 4.4 协同排期）
 - 置信度：中
-- 相关：[ADR 0043](0043-recording-maintainer-approvals.md)（批准记录）；[ADR 0054](0054-no-check-loosening-without-approval.md)（检查不放宽）；[ADR 0022](0022-engine-retirement-and-eight-release-unification.md)（八版共用一套逻辑）；[ADR 0039](0039-repository-rename-never-reuse-old-name.md)（可执行文件名不变）；[ADR 0053](0053-bundle-root-and-data-root.md)（包根与数据根）；[开发计划](../../plan/plan.md#架构蓝图重构)
+- 相关：[ADR 0043](0043-recording-maintainer-approvals.md)（批准记录）；[ADR 0054](0054-no-check-loosening-without-approval.md)（检查不放宽）；[ADR 0022](0022-engine-retirement-and-eight-release-unification.md)（八版共用一套逻辑）；[ADR 0039](0039-repository-rename-never-reuse-old-name.md)（可执行文件名不变）；[ADR 0053](0053-bundle-root-and-data-root.md)（包根与数据根）
 
 ## 背景
 

@@ -2,575 +2,59 @@
 
 状态：现行 · 最后核对：2026-12-14。v4.4.5 是最新发布（2026-12-12，`a41ab89fb`）。阶段 7 已验收，改动随 4.5 发布。[v4.5.0](../releases/v4.5.0.md) 尚未发布。待核对候选包、V21 和 V20 真机结果。
 
-本页是开发计划：按版本记录范围、任务状态、放行门槛和待维护者决定，取代已归档的[路线图](../archive/development/roadmap.md)和[重构计划](../archive/development/refactor-plan.md)（阶段 0–8 的 P0–P8 任务表、历史目标和风险留在那里）。
+本页是开发计划，只记录未完成和将来的工作：放行门槛、各版范围、待办与候选、长期有效的决定和待维护者决定。版本发布后，它在本页的章节和[开发进度](progress.md)中的条目随即删除；已完成的工作见 Git 历史、[发布说明](../releases/v4.5.0.md)、[CHANGELOG](../../CHANGELOG.md) 和 [ADR](../standards/decisions/README.md)。
 
-当前状态和进行中的分支见[开发进度](progress.md)，决定见 [ADR](../standards/decisions/README.md)。`bin-build/refactor/tasks/followups.md`（不入库）只是收件箱，条目在决定当天转写到本页或 ADR；任务说明只引用本页的编号。
+当前状态见[开发进度](progress.md)。`bin-build/refactor/tasks/followups.md`（不入库）只是收件箱，条目在决定当天转写到本页或 ADR；任务说明只引用本页的编号，文件和行号写在任务说明里，不写在本页。
 
-4.0 的方向：八个版本使用 FoundationHost 加每会话一个 PLC worker，除工具集合和官方 API 差异外共用一套逻辑（[ADR 0022](../standards/decisions/0022-engine-retirement-and-eight-release-unification.md)、[ADR 0014](../standards/decisions/0014-tool-counts-follow-official-api.md)）；真机可靠性优先，每批修复在 VM 上复测；补齐对照 T-IA 和官方 API 的小缺口；流程变简单：合并看受影响的检查，注册套件和传输检查在 `merge-check`，交付构建和包检查在 `prepare`，确认后 `publish-prepared` 只核对、推送、打标签并公开草稿。离线通过不证明原生行为，未在真实 TIA Portal 上验证的项写进发布说明。
+总体方向：八个版本使用 FoundationHost 加每会话一个 PLC worker，除工具集合和官方 API 差异外共用一套逻辑（[ADR 0022](../standards/decisions/0022-engine-retirement-and-eight-release-unification.md)、[ADR 0014](../standards/decisions/0014-tool-counts-follow-official-api.md)）。离线通过不证明原生行为，未在真实 TIA Portal 上验证的项写进发布说明。
 
-状态取值：已集成（本基线含实现与提交号）· 已合并（带提交号）· 待合并（分支已完成，等合并窗口）· 进行中 · 排队（任务说明已写，等前置任务）· 未开始 · 推迟 · 取消 · 提议（待维护者决定）· 并入（由另一任务完成）。新任务用主题编号（VMFIX、DES、SPD、Q 等），已有的 P8 编号不变（D-P12）。
+状态取值：已合并（带提交号）· 进行中 · 排队（任务说明已写，等前置任务）· 未开始 · 候选 · 提议（待维护者决定）· 推迟 · 等样本。新任务用主题编号，已有编号不变。
 
 ## 放行门槛
 
 | 关口 | 门槛 | 依据 |
 |---|---|---|
-| 合并 | 本机 `merge-check`，普通 `dotnet build`、受影响的 `dotnet test` 与生成/仓库检查。FAST-GATE 目标约 10 分钟，当前宽范围运行报告约 12 分钟，优化前测得 1268.6 秒（约 21 分钟，2026-11-04，失败但各作业运行到底的诊断轮次）。任务说明先经独立 AI 审查，交付后经审查与主机验证。GitHub CI 不阻塞合并 | [ADR 0031](../standards/decisions/0031-release-path.md)与 FAST-GATE 任务记录 |
-| 预发布 `4.0.0-beta.N` | GitHub 预发布，不设为最新版，3.3 更新器不提示；发布说明附未验收清单；发布后测试者按[清单](../guides/beta-tester-checklist.md)报告，维护者做 VM 回归；每次公开前维护者确认，确认后保持候选提交不变 | [ADR 0020](../standards/decisions/0020-prereleases-tested-by-users.md) |
-| 发布准备与公开 | 候选前手动运行 `merge-check -All`；`prepare` 构建、打包并完成 ZIP 检查后封存候选和上传草稿，实测约 6 分钟；`publish-prepared` 不构建或测试，300 秒内完成公开。没有 nightly，也不采纳旧收据。发布后只校验 ZIP 与 sidecar | [ADR 0031](../standards/decisions/0031-release-path.md) |
-| 4.0 正式版 | 全部 4.0 任务合并、完整准备通过、rc 经验证、没有未决 blocker、维护者确认；正式版公开规则由 REL-GA 实现（latest、新包名，3.3 更新器不匹配）。起初不向 3.3 更新器提供，不设固定公测期或连续通过次数 | [ADR 0023](../standards/decisions/0023-release-4-0-final-criteria.md)、[0031](../standards/decisions/0031-release-path.md) |
-
-检查、测试、断言、超时和阈值只有维护者批准后才能删除、跳过或放宽，已经批准的移除范围见[验证](../manuals/validation.md#已批准移除的检查机制)。REVIEW-PORT 已接入安全分析器、检查放宽检测和完整 `prepare` 的新鲜漏洞扫描。只有 High、Medium 审查发现触发下一轮返工；2026-11-22 起 Low 审查发现在同一个 rc 中修复，不再留待合并后处理（取代 2026-11-04 的“Low 合并后排期”），用户可见项写入发布说明。任务超过三轮审查即暂停，先复核设计并告知维护者（2026-11-04、2026-11-05 决定）。
-
-## 4.0.0-beta.3（已发布，2026-11-04）
-
-beta.3 已于 2026-11-04 在 `1d57c277` 发布，含 PIPE-INT/SLIM-1、VMFIX-2、新发布路径、SEC-1、Q1–Q9、CPM、NEW-REL-2/3、THIRD-1 和整理工作，见[发布说明](../releases/v4.0.0-beta.3.md)。依赖仍在开发的产品文件的拆分、共享工具流程目录改名与长行合并门已移至 beta.5，等 DES-4 Parts 2、3 合并。
-
-### 发布前顺序
-
-| 顺序 | 任务 | 内容与状态 |
-|---|---|---|
-| 1 | NEW-REL-B、SEC-1 | 已合并（`0ae4b1e8`、`1af64ce7`；`6ae345fd`、`b711e0bb`、`979b1263`）：NEW-REL-B 接入所有套件、保留检查、候选和自动草稿上传；SEC-1 修补审批设置保护、文件写入与 Git 调用的小范围安全问题（调查 S1/S2）。输出根以外写文件的完整审批另排 beta.4 |
-| 2 | Q1–Q9、CPM | 已合并（Q1 `5f956ea8`、Q5 `a26c60bd`、Q2 `84c4e966`、Q3 `bd30bc9d`、Q4 `c001c1c4`、Q7 `6d771add`、CPM `975a0ff5`、Q8 `02548d27`、Q9 `74073ed0`，Q-INT-1 `3cac74e0`）：清理引擎残留、重复检查、SafeV4 候选，集中包版本、压缩契约公共 schema、派生发布键 |
-| 3 | NEW-REL-2、NEW-REL-3、THIRD-1、主机测试精简 | 已合并（NEW-REL-2 `90be875b`、`9485a33b`；NEW-REL-3a–e `bce6994c`、`6a489b47`、`3e343bd6`、`3b66a7be`、`090ebab1`；THIRD-1 `63281105`）：新合并门；删除旧发布工具和全部八版响应捕获/基线；第三方裁剪；版本重复的准入用例精简 1,810 例；引擎删除后注册表保留 38 个套件。保留功能、协议、审批、写安全、故障恢复测试及各数量门槛 |
-| 4 | DOCS-1 → DOCS-2 → DOCS-3 | 在 NEW-REL-3 之后依次合并：DOCS-1 分目录并归并规范，DOCS-2 刷新发布路径与调查，DOCS-3 核对重基后的事实和指令；已合并（`eec44ca0`、`d0d40b6e`、`230c6d1d`、`1c1deb63`，后续路径修订至 `edbf4ef8`）；[ADR 0030](../standards/decisions/0030-documentation-and-repository-structure.md) 与 [0031](../standards/decisions/0031-release-path.md) |
-| 5 | REORG-2 | 整理数据与脚本：`schemas/` 并入 `reference/`、运行布局并入设计规范、一个 `.slnx`；`hooks/` 保留根目录，根目录 `runtime/` 与项目 `bin`/`obj` 保留；清理旧记录和 LibraryRenameProbe，核对交付清单与许可文件引用；已合并（`9406ee46`） |
-| 6 | REORG-3 | 整理源码、测试和交付包路径，更新所有引用、注册与交付规则；已合并（`f10e45b3`、`edbf4ef8`） |
-| 7 | TIDY-1–TIDY-6 | 已合并（TIDY-1 `0f2ffd29`，TIDY-2–6 至 `b0b4d9a7`），完成长行整理和无行为变更拆分。受产品分支影响的文件留给 beta.5 的 TIDY-7，文档中文段落不在句中换行 |
-| 8 | 实际准备 | 已完成 beta.3 准备（公开提交 `1d57c277`）；后续 PREP-SLIM 将注册套件移至合并门 |
-| 9 | 确认与公开 | 已公开 beta.3（`1d57c277`）；修复后的 VM 回归与测试者验证仍待执行 |
-
-THIRD-1 保留交付源码、每个项目的 README、LICENSE、UPSTREAM.json、NOTICE 中的来源，以及 `third_party/simaticml-decoder/docs/SIMATICML_READING_GUIDE.md`。裁剪上游测试、示例、其他文档与 Studio 上游归档，并同步修复保留文件的链接和生态检查；不删除本项目自己的桥接测试。
-
-### 已集成的 beta.3 工作
-
-| 编号 | 内容 | 状态 | 决定日期 |
-|---|---|---|---|
-| beta3-rename | 对外名称改为自动化工程工作台，维护者版权行，西门子商标声明 | 已合并（`77bdf060`、`1f37ab3d`、`1cad1df2`） | 2026-10-30 |
-| beta3-docs | 3.3 到 4.0 迁移指南、预发布真机验证清单、测试者反馈台账、Issue 表单 | 已合并（`f6bf1dea`） | 2026-10-30 |
-| SPD-1、SPD-2、SPD-4 | 旧检查链的增量与派生子集，已由新发布路径取代；此行仅记录历史集成 | 已合并（`a6ced5da`、`b7db27a0`、`bf04b534`、`c68c31d3`） | 2026-10-30 |
-| PREFLIGHT | 发布前检查伴随 Python 与跟踪文件的规范化字节；主机注册文件容忍并发读取 | 已合并（`7830383b`、`e57b64c5`） | 2026-10-30 |
-| XREF | 原生交叉引用 V14 SP1–V20 默认允许、V21 工作台会话开关、`AnalyzePlcCrossReferences` | 已合并（`4b17a042`、`f51c9f20`） | 2026-10-30 |
-| HMI-B3 | HMI 复核 B6–B8、D6：`PropertyName` 选择接口项、旧 Ensure/Apply/Bind 默认预览、路径预校验 | 已合并（`e5c3d365`） | 2026-10-27 |
-| EX-V20V21 | V20/V21 改用维护的调用示例，重新生成工具档案与用法数据 | 已合并（`0494dcac`、`219132f1`、`902a86fe`） | 2026-11-01 |
-| S0 | 文档状态刷新、ADR 0020 修订与 0022–0025、标准文档与 ADR 0026–0028 | 已合并（`75abe21f`、`1b9404e6`、`a1740189`） | 2026-11-01 |
-| DES-1、VMFIX-1、FIX-R1 | 一份会话状态，MCP 宿主在工作台可见、可重启（[ADR 0029](../standards/decisions/0029-authoritative-session-state.md)）；beta.2 真机发现修复（超时与会话污染、`OUTCOME_UNKNOWN`、L2 工具、`expectedProject`、去掉设备白名单）；两者的审查修复，生命周期测试去掉真实等待 | 已合并（`5df51c71`、`998ebe53`、`438939b8`、`b80d410b`、`68abfab1`、`5c6d5549`、`ce81e748`、`ab5a89af`） | 2026-11-01 |
-| SU-1 | 软件单元（V16–V21）：导入导出范围、导入选项、单元内容读取、`SetPlcUnitObjectAccess` | 已合并（`ccebed95`、`cd347719`） | 2026-10-31 |
-| DES-5 | 大结果分页；`DecodePlcSimaticMl` 随包带隔离的 CPython 运行时 | 已合并（`cfc5b649`、`4a54952b`、`c99af171`） | 2026-11-01 |
-| UI-2a | UI-v2 第 1 批：工作台资源改为 EplanMcp 设计系统的颜色、字体、高对比描边与焦点环（[ADR 0028](../standards/decisions/0028-workbench-visual-design-eplanmcp.md)） | 已合并（`b7e17a5a`、`00a8ce91`、`be1d3b4a`、`d9a13dab`） | 2026-11-01 |
-| FIXTURE-CRASH | 测试夹具入口捕获未处理异常并以独立退出码结束，不再弹出 WER；check-all 长路径修复 | 已合并（`997f2e29`） | 2026-11-01 |
-| DEP-1 | Microsoft.Extensions、System.Text.Json 等从 10.0.0-preview.4 改为 10.0.12；MCP C# SDK 在 4.0 保持 0.3.0-preview.4（D-P10） | 已合并（`d5d94583`） | 2026-11-01 |
-| HANDBOOK | 采用通用《工程开发手册》v1.1，记录项目档位与偏差（[标准说明](../standards/README.md)） | 已合并（`f176e938`） | 2026-11-02 |
-| BATCH2 | 批次 2 的正式重新生成与门禁修复，CHANGELOG 与发布说明定稿 | 已合并（`030f1660`、`dbe12b88`、`757ce94d`、`c6c1d99c`、`34e85560`、`1dfe2067`） | 2026-11-02 |
-| PIPE-INT、SLIM-1 | 旧检查链精简；已批准的延迟门槛、HTTP 稳定性、静默阶段、套件输出对照及重复变体清理；后续由新工具接替 | 已合并（`eee7b372`） | 2026-11-03 |
-| VMFIX-2 | 扩展族回复校验、Unified 读取范围和脚本、HMI 探测与状态原因；第二轮修复安全管理回复回归 | 已合并（`93371695`、`b769d196`） | 2026-11-03 |
-| NEW-REL-A | 全新 `prepare` 的构建、暂存校验和打包 | 已合并（`545e3604`、`55f9c737`） | 2026-11-04 |
-| NEW-REL-C | 预上传草稿、300 秒公开预算、重跑恢复；发布后 ZIP 与 sidecar 校验 | 已合并（`2db5bf1e`） | 2026-11-04 |
-
-## 4.0.0-beta.4
-
-beta.3 之后已合并：CI-FIX（`67ca6816`）、PREP-SLIM（`ccc8f7aa`、`d1a7b042`）、CI-FIX2（`3a01f49c`）、TRANSPORT-FAST（`e702434f`、`043dd8bf`、`163accea`）。
-
-本节按当前 worktree 基线记录已集成代码。beta.4 已于 2026-11-05 发布为预发布（`48abffe8`，[发布说明](../releases/v4.0.0-beta.4.md)），尚无本版真机复验。DES-4 仅 Part 1 随本版交付，Parts 2、3 已移至 beta.5。
-
-| 编号 | 内容 | 状态 | 决定日期 |
-|---|---|---|---|
-| HANG-GUARD | 已批准的 151 处等待改为 120 秒防挂起保护，速度转为趋势报告，保留功能断言和数量门槛 | 已集成（`bc860ac7`、`242200dd`） | 2026-11-04 |
-| FAST-GATE | 构建复用、共享分片历史、GUI 与传输并行、GUI 四分片和输入独占通道 | 已集成（`1c4031b6`、`47437168`、`6e4cc3a0`），仍高于约 10 分钟目标 | 2026-11-04 |
-| TREND-ALERT | 对最近中位数两倍以上的测试和成功作业耗时提示，发布准备摘要带出最近记录 | 已集成（`3c7a1a4b`），不改变退出码 | 2026-11-04 |
-| Q6a、Q6b、P8-04n2 | 已移植工具的调用管线和发布策略统一 | 并入 UNIFY-1，尚未完成 | 2026-11-04 |
-| Q10a、Q10b | 声明式工具清单的读取与生成，Q6c 后续另行评估 | 排队（UNIFY-1 之后，Q10b 任务说明待写） | 2026-11-02 |
-| DES-PORT A/B/C（取代 DES-INT，承接 DES-2、DES-3） | 统一兼容转发、批次、安全移块、27 个工具默认预览与失败回滚，生成步骤使用自己的预览哈希 | 已集成（A `e32b0d76`，B `61bb78a0`，C `1012d0b7`） | 2026-11-04 |
-| DES-PORT-FIX | 补诊断计划真实 apply、提示词与读示例，计划哈希绑定输入内容与宿主生命周期，修正独占访问拒绝 | 已集成（`fd757a65`），仅离线验证 | 2026-11-04 |
-| DES-4 Part 1 | 统一参数与一代兼容别名，缺省会话导出目录，根 schema 无组合器，[ADR 0033](../standards/decisions/0033-canonical-tool-parameters.md) | 已集成（`4aef120b`、`250a68c1`、`185d80ce`、`13eb7725`） | 2026-11-04 |
-| VMFIX-3 | 写入结果如实（R2/R4）：确定的结果不报 `OUTCOME_UNKNOWN`、不要求会话重置；独占访问；`ImportDeviceAml` 只在 V21 移出独占访问；已批准 `HmiDryRunTests`、`PortedPortalAdmissionTests` 及第 5 轮 `HonestWriteSources` 两项替换断言；保留的结果映射测试移入 KeptCode/FoundationHost，已删除引擎路径不再移植 | 已合并（VMFIX-3-PORT，`8fe022bd`、`871d54da`） | 2026-11-02 |
-| VMFIX-4 | 会话生命周期与恢复（R3/R5），绑定纪元、TIA 重启判断、读超时排空、重置关口、日志过滤 | 已集成（`76c51b5a`、`8757f27a`），待真机复验 | 2026-11-04 |
-| VMFIX-5a、VMFIX-5b | 结果映射、去敏和原生原因，PLC 服务解析、V21 工艺对象崩溃保护、Unified 标签和画面修复 | 已集成（`f902c069`、`a31afbe0`、`93eeb016`），待真机复验 | 2026-11-04 |
-| VMFIX-6a | 返回数据、示例、更新查询、SCL 编码、只读计划与审批设置迁移等余项 | 排队，D1–D5 已批准，6b 跟随 DES-4 Part 2 | 2026-11-04 |
-| RELAY-1 | 代理安全的远程连接：随包本地 stdio 中继，私网地址绕过 HTTP(S)_PROXY，其他地址遵守 NO_PROXY，令牌只在工作台数据目录；环境检查“代理与远程连接”及一键修复 | 已合并（`d635fbb6`、`0f58eabc`、`ccf9b263`） | 2026-11-01 |
-| UI-v2：UI-2b、UI-2d、UI-2c | UI-2b 外壳（232/64 侧栏、工具栏、合并的安全横幅、设置与审批成为页面）与 UI-2d 各页面重绘合在 UI-INT；UI-2c 审批改为列表加详情页，宿主计算风险等级，写入决定按钮等权重，破坏性操作默认拒绝 | 已合并（UI-INT：`400ad350`、`21a8a59a`；UI-2c：`32a8aa1c`；集成修订 `ccf9b263`） | 2026-11-01 |
-| APR-05 | 关闭写操作审批时输入并核对本地化确认词，普通审批沿用原流程 | 已集成（`0b08a09b`） | 2026-11-04 |
-| P8-04n1（N1-PORT） | 八版统一对外呈现：精简清单默认启用、服务器说明、档案名、目录呈现（P8-04n 的后半 P8-04n2 已并入 UNIFY-1） | 已合并（`fb3bb356`、`89ef43c4`、`1a4add6d`） | 2026-11-01 |
-| P8-84 | 工作台 TIA 进程选择器：多个 TIA 进程时由用户选择，按 PID 精确附着 | 已合并（`699e989b`、`ccf9b263`） | 2026-10-21 |
-| P8-21f | 删除工作台重复的 TIA 适配代码：Studio 改用共享适配器（P4-03 第 G3 步，删除 `StudioOpenness.V*`），VCI 平铺工作区与 MCP `UngroupedDevices` 对齐 | `StudioOpenness.V*` 已由 ARCH-2B-1 删除（2026-12-07，退役桥接路线而非改用共享适配器；VCI 对齐项随之不再适用）；Foundation 适配器内的 Studio 原生源码归 ARCH-4 | 2026-10-08 |
-| FB-VM | beta.2、beta.3 测试包发现登记与 VMFIX 修复复测，含 P8-20 端到端验收 | beta.4 的 V21 回归已完成，不通过，见[进度](progress.md#真机结果)；另外七个版本未测，修复后复测 | 2026-11-04 |
-| REVIEW-PORT（取代 REVIEW-1） | 未批准检查放宽检测、安全分析器与棘轮、完整 prepare 漏洞扫描，复杂度仅报告 | 已集成（`16567017`、`5c433428`、`f7465f45`），批准记录独立保存 | 2026-11-04 |
-| SCORE-PORT（取代 SCORE-1） | 从源码、契约与实际结果生成各维度质量评分 | 已集成（`90b243e1`），首份评分的来源、分档和口径修订待 beta.4 后处理，分档尚未获维护者批准 | 2026-11-05 |
-| VMAUTO-1 | 虚拟机自动回归程序 | 已取消（维护者 2026-11-04）：实机回归改由发布后的单独 AI 会话按测试说明执行，只在工程副本上写，原始结果存到 `bin-build/vm-test/<run>/` | 2026-11-04 |
-| FILE-APPROVAL（OUTROOT-1） | 文件写入目标在安装级输出根以外时须审批，卡片显示真实完整目标 | 已集成（`9707cd07`、`76ee906f`） | 2026-11-04 |
-| CI-MSG | 改善 GitHub CI 失败信息与诊断 | 已合并（`a368066a`） | 2026-11-04 |
-| TRANSPORT-FAST、TRANSPORT-KEEP | 传输检查 `full` 档，独立调用默认最多并行 4 个版本，合并门最多 8 个并支持 10055 回退。测试客户端复用连接，不再耗尽主机端口 | 已合并（`efc58105`） | 2026-11-04 |
-| GUI-SPACE | 工作台测试窗口放到屏幕外，真实鼠标点不到；按空格的测试等鼠标松开 | 已合并（`7a8ba945`） | 2026-11-04 |
-| CI-FIX4 | 会话导出句柄隔离、worker 重启清理，版本策略使用请求的发布键，GUI 输入测试识别与调度 | 已集成（`1d8eb834`、`327c3d82`、`6e4cc3a0`） | 2026-11-05 |
-| COV-V21 | 更正 [Openness 覆盖](../reference/openness-coverage.md)中的 V21 数字（直接引用 1,748，待复核 2,575）和复现命令（`prepare -BuildOnly` 后运行 `audit-version-tools`） | 已完成（2026-11-25）：审计输入由 `prepare` 生成（`6a58d5cf5`），八版在各自 PLC worker 上重测，V21 直接引用 1768、待复核 2555 | 2026-11-02 |
-| STD-REF | 改为引用已发布的《工程开发规范》2.0（tag `v2.0`），删除本仓库的 HTML 副本；`mcp/` 草案待采纳（[ADR 0032](../standards/decisions/0032-published-engineering-standards.md)） | 已合并 | 2026-11-05 |
-
-### 2026-11-04、2026-11-05 实施决定
-
-以下为维护者批准的决定，任务表区分已集成与待做。尚未进行 beta.4 真机验收。
-
-- OUTROOT-1 D1–D4。每个安装一个输出根，正常安装为 `<bundle>/exports`，checkout 为 `bin-build/exports`。UNC 写入需显示真实目标的审批卡，审批前查找另由 S8 处理。`BuildDeviceAmlDocument` 本批按目标审批，分类另行重捕获。预览、产品自行选择的目标、Workbench 操作者和已批准计划步骤沿用原规则，输入派生的实际输出仍检查。DES-4 在根内另建会话目录。
-- REVIEW-PORT D1–D3。新安全规则的已有警告只允许一次正式登记基线。harness 固定 `Microsoft.Bcl.Memory 9.0.14`。完整 `prepare` 使用新鲜漏洞扫描，取代七天内 CI 证据。`check-loosening` 保持严格，任务说明提前列出拟改断言，由维护者批准、主导代理独立登记。
-- DES-PORT D1–D4。OB 移动继续拒绝，八版 SDK 无直接移动 API，往返尚未证明能保留 OB 编号与事件分配。V14 SP1–V17 保留 `CreateDevice` 的原生入口与通用预览。生成步骤统一先执行自身 `write-preview/1` 预览再填入哈希。仅批准说明中逐项列出的断言变化。工艺对象目录导出八版统一走原生路线，只有官方 API 确实不同才按发布键分流。
-- VMFIX-3-PORT A1、A2。批准 HmiBetaFixTests、UnifiedPortAdmissionTests 改为检查类型化拒绝与内部参数异常，保留零派发断言。WorkerFamilyCallbackTests 用真实 AML 策略验证绝对路径与相对路径。失败导入后对象不存在，只有原生明确 Failure、无导入身份且无 Success 才证明未改变，否则仍未知并需重置。这一已集成细化比原批准文字更保守，待真机复验。
-- VMFIX-4 N1–N3。Workbench 块列表通过 `ListPlcBlocks` 分页。重置期间四个需要 worker 的宿主工具继续拒绝。批准列出的断言与 `shared=false, hang` 行调整。VMFIX-5 D3 保留 V21 工艺对象创建崩溃保护。PortalProcessPickerTests 的三位小数舍入与 HostLifecycleTests 的 Windows 计时粒度 20 ms 容差均已批准。
-- DES-4 D1–D6。D1 别名保留至 5.0 并发出弃用警告。D2 导出参数采用 `exportFile`、`exportDirectory`，旧名保留原义。D3 七个原字符串 `devicePath` 入口增加数组形式，字符串作为别名。D4 保留项目名 `expectedProject` 与项目文件 `expectedProjectFile` 两种身份。D5 缺省导出落到输出根内的会话目录。D6 仅改名参数以省略表示未提供，不全库迁移空串。Part 1 已集成，根 schema 组合器改为描述和运行时校验，含 PrefillWorkbenchForm。Part 2 的 `InvalidArgumentDetails.parameter` 使用 JSON pointer 并列允许值，批准原参数名断言迁移且保留隐私断言。Parts 2、3 于 2026-11-05 移到 beta.5。
-- VMFIX-6 D1–D5。D1 纯 ASCII 的 SCL 输出不写 BOM，非 ASCII 保留 BOM 并明确导入器限制，现有导入检查保留。D2 词过滤从变量名移到 provider `options`，接受 TIA 引号形式的符号路径。D3 停止从旧配置迁入关闭状态的 `approval.settings`，新安装从开启审批开始，并在 VM 复查审计。D4 参数名与允许值由 DES-4 Part 2 处理，6b 随后补余项。D5 `CreateDevice` 的确定拒绝保留当前 not-started 分类。6a 基于 DES-PORT B/C，6b 等 Part 2。
-- S3、S5。更新签名未完成，维护者接受同一发布摘要无法防御 GitHub 账户被控制的风险。LAN 继续明文 HTTP，维护者接受同网者可读访问密钥与 PLC 密码的风险，仅在可信网络使用。两项均移出 4.0 前实施清单，见[安全标准](../standards/security.md)。（2026-11-23 注：访问密钥已于 2026-11-19 移除，MCP 连接不设密钥，见 [ADR 0038](../standards/decisions/0038-keyless-http-transport.md)；S3 记入 [ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md)。）
-- S8 D1、D2。采用方案 A，AI 调用拒绝网络路径，Workbench 人工操作不受此规则影响。指向 localhost 和 127.0.0.1 的网络路径同样拒绝。由 REV-SEC 实现，已合并（`31c3b9f69`），随 rc.2。
-- T3 D1、D2。保留 `rollbackCompleted` 字段并写清语义，迁移 bridge 路由的审批与回滚测试。U4、C2 优先，其后 T2、T3，S9、U3、S8 独立进行，均在 beta.4 之后。
-- UNIFY-1 替代 Q6a、Q6b、P8-04n2 并吸收 C9，是 4.0 条件。U1 解除没有官方 API 依据的工艺对象导出版本限制。U2 八版保留一致的无 TIA、能力优先及安装判断。U4 保留 `.s7res` 配对并在 VM 复测，移除无官方依据的 V20 库导入 None-only 限制，保留有官方依据的 Update 4 提示。U5 向旧版开放已有 API 的 seed HMI 导入。U8 从 V15.1 用指纹作生成见证，V14 SP1 保留 modified-date，历史记录按保存的种类验证。U3 线程模型留待旧版实机证据与 MTA-1。U6 保留实机事件触发的保护。U7 V21 builder 输出保持至 4.1 的 P8-40。统一 foundation 审计标签、披露和调用流程，共用会话、状态、观测，关闭 engine emulation，实际 API 差异进入能力表。
-- VM 回归。2026-11-04 取消 VMAUTO-1，取代早前自动回归决定。beta.4 公开后另开 AI 会话，书面说明 VM、工程副本、覆盖和通过规则，写入只作用于副本。原始结果按固定格式保存在 `bin-build/vm-test/<run>/` 供 scorecard 读取。已归档代码留在 `refs/archive/branches/refactor/VMAUTO-1`，Campaign.Alive 缺陷未修复。首轮评分未识别无 run.json 的旧结果，回归须产出可读取的记录。
-- FAST-GATE D1、D2、D4 批准，D3 仅在 Part 2 后仍超过 10 分钟时考虑，D5–D8 暂不实施。HANG-GUARD 的等待、已列速度断言和预算调整获批，WriteGuard 的 15、20 秒保持，先于 FAST-GATE Part 2 合并。GUI 输入通道独占，其余三分片随后并行。传输保持 full，每组最多八版，遇 WinError 10055 写主 checkout 持久标记后降至四版。测试管道隔离来自每个分片独立设置路径派生的名称。
-- TREND-ALERT 只提示测试与成功作业超过近期中位数两倍的耗时，至少五条历史，比较最近至多二十条。历史缺失、坏行和读写失败不改变退出码。每次发布前在 prepare 摘要中报告最近提示及其提交、时间与当前 HEAD 的关系。
-- 整理与审查。TIDY-7、HOST-RENAME、LONG-LINE-GATE 移到 beta.5 开头，在 DES-4 Parts 2、3 合并之后执行，避免仍开的分支无法跟随文件拆分或改名。只有 High、Medium 触发返工，Low 合并后排期（Low 部分已由 2026-11-22 决定取代：Low 在同一个 rc 中修复）。超过三轮审查先停下复核设计并告知维护者。
-- 取消锁会话。2026-11-05 维护者决定全面取消锁会话，以及对重启 TIA、worker 和 MCP 的要求，八版一致，取代 [ADR 0008](../standards/decisions/0008-worker-timeouts-and-faults.md) 的显式恢复。任何调用都不因之前的调用出错而被拒绝；确实未知的写入只对该次调用如实报告，不重放、不自动保存；worker 故障自动恢复并重新绑定；到期不终止仍在运行原生调用的 worker；租约随持有者结束，空闲的遗弃会话让出 TIA。任务 NO-LOCK 的 8 个部分已于 2026-11-15 全部合并，决定见 ADR 0034。
-- 暂停。2026-11-05 维护者决定 beta.4 回归的分析结束后暂停开发，以后再继续。
-- 回归修复决定。2026-11-11 维护者恢复开发，批准 VMFIX-7、8、9、10A、10B，NO-LOCK 和 EXAMPLES-B4 的全部 34 项建议，含其中列出的断言、检查与阈值变更：只读调用丢失回复报读取失败；弹窗只自动确认仅有“确定”的提示，“是”永不代答；一直不返回的调用只能由人结束；worker 长操作预算 1800 秒改为 300 秒；`mcp/` 草案 WS-23、WS-24、WS-41 在 ADR 0034 登记为有意偏离；离线发布校验的 5 个工具另立任务撤回；PUT/GET 与可下载文件、块指纹工具先保留，真机探查后再定。
-
-## 4.0.0-beta.5
-
-**2026-11-13 维护者决定：新功能移出 beta.5。** beta.5 只做 beta.4 真机回归的修复、取消会话锁（NO-LOCK）、错误信息（DES-4R2/R3）和合并后的整理；原属 beta.5 的十项新功能（API-P1a–d、TIA-TEST、TIA-SAFE、TIA-BATCH、TIA-GAPS、ECO-S、SELF）移到 4.0.0-beta.6。4.0 正式版的条件不变，仍需这些任务在 beta.6 完成。
-
-TIDY-7、HOST-RENAME 和 LONG-LINE-GATE 必须等 DES-4R2、DES-4R3 合并，拆分与改名后的文件无法靠重命名检测跟随仍开的分支。许可沿用 2026-10-30 决定。
-
-本表状态于 2026-11-16 对照 master（`af2e8238`）核实：判据是任务说明点名的源文件与测试是否存在并具备所述行为，辅以 `eng/release/baselines/approved-check-changes.json` 的 `task` 字段。提交信息不带任务编号，不能据此判断。
-
-### 已合并
-
-| 编号 | 内容 |
-|---|---|
-| VMFIX-6a、6b | 工具提示去重、成员列表上限、随附示例；参数与结果文字的剩余修正，步骤失败状态与 NOT_FOUND 口径 |
-| VMFIX-7A、7B | 确定的结果被报成未知（移块、工艺对象、交叉引用、批量文档导入、验证导入等） |
-| VMFIX-8、8B | Unified PLC 绑定变量、按钮事件脚本回归、动态化删除、主题颜色；模板布局尺寸、PLC 同步预检理由 |
-| VMFIX-9A、9B | 可选 Openness 程序集按精确 SDK 标识加载；`PreviewToolCall` 与安全自检 |
-| VMFIX-10A、10B、10C | beta.4 回归的中等缺陷；实时监视判定、在线比较拒绝、离线库分析、删除确认；Classic HMI 与 SiVArc 绝对路径 |
-| VMFIX-11（11a–11j） | beta.4 回归的低优先级余项：写前拒绝不再报未知、硬件与项目调用的类型化错误码和公开参数名、批量调用指针、29 个通用写预览注明目标未核实、Web API 证书与设备联系如实报告、HMI 返回整理、硬件读取完整性、找不到类错误指向声明参数、工具族条件与 ISO 8601 日期、目录上限与工艺对象说明 |
-| EXAMPLES-B4、EXAMPLES-B4B | 工具示例改用 V21 实测参数；示例工程名统一为 `ExampleProject` |
-| MEMBER-COMMENT | `PatchPlcBlockDocument` 的 `setMemberComment`，八版 |
-| GUI-FLAKE、GUI-FOCUS-3 | GUI 测试稳定性；GUI 套件在独立桌面上运行，门禁期间可正常使用电脑 |
-| NO-LOCK 1–8 | 取消锁会话：未知结果只记入未确认清单、到期不结束 worker、租约为记录、worker 自动恢复并重新绑定、对话框随执行中答复报告、遗弃会话让出 TIA、可回读的工具自行确认；8a 只把发出原生写入却无法确认的情况报为未知，去掉适配器内的残留锁；8b 删除 `meta.requiresSessionReset` 与 `SESSION_RESET_REQUIRED`（不兼容改动，八版契约基线已重新捕获），ADR 0034 |
-| DES-4R2、DES-4R3 | 参数错误给出准确 JSON 指针、`details.expected` 与枚举允许值；原生失败带去敏首行与 `innererror`，`GetNativeInvocationLog` 按诊断编号筛选 |
-| B21、B27、B28 | 编译设备预览、导入工艺对象默认不覆盖；硬件路径统一解析并列出候选；修改 Windows 用户组的工具提示更明确 |
-| STDIO-FRAME、TEST-TRIM、CI-RED | STDIO 每条消息整行写出；删除恒绿测试；GitHub `validate-bundle` 恢复通过 |
-| TIDY-7、HOST-RENAME | 拆分剩余大文件，IL 不变；`src/EngineHost` 改名为 `src/ToolPipeline`，C# 类型与命名空间保持 |
-| LONG-LINE-GATE | 已合并 `b6036d85`；合并门检查分支新增或改动行的 160 字符上限，不做全仓重排 |
-| LOW-B5 | 已合并 `1bd676ca`、`af2e8238`；执行结果去掉预览标记、已存在错误指向声明参数、网络与硬件准入理由、原生单字符秘密去敏等收尾修正 |
-
-## 4.0.0-beta.6（已发布，2026-11-18）
-
-已作为预发布公开（`02107734`）。V21 完成候选首测和一次复测，末轮保护改动尚待真机复验。逐项结果见[版本说明](../releases/v4.0.0-beta.6.md)。
-
-| 编号 | 已纳入源码的范围 | 验证边界或后续 |
-|---|---|---|
-| API-P1a | 从母版和已发布类型版本实例化到项目；写操作绑定预览 | V21 修复系统类型组的预览，实例化执行待验 |
-| API-P1b（含 P8-97b） | V15.1 起建监控表和离线导入导出强制表；按块、块组和 V16 起标准软件单元编译 | V21 建表通过，强制表导入执行与分范围编译待验 |
-| API-P1c | V18 起更换设备项型号，八版均可新建和删除项目子网 | V21 新建子网通过 |
-| API-P1d | V19 起删除 Unified 连接与变量表，支持报警多语言文本和批处理 | V21 图形列表仍只能导入创建 |
-| TIA-TEST | 用例库、顺序执行和历史、JUnit、FAT/SAT、复现报告及 CLI 退出码 | V21 缺 Test Suite、仿真和运行记录，执行与真实报告待验 |
-| TIA-SAFE | 显式在线地址、地址白名单、下载确认与计划时限、凭据保管库、工作台编辑器与审批状态 | V21 未执行实物传输或保管库录入 |
-| TIA-BATCH | 按预览批量执行、递归导出变量表、CSV/XLSX 交换、DB 起始值、V19 起 Unified 变量与报警审阅（5a） | BATCH-5b 移到 4.1 |
-| TIA-GAPS | Unified 嵌套运行设置、脚本更新、V15.1 起只读次工程、工程概览与比较流程 | 脚本模块创建在 V19–V21 拒绝执行，次工程开关待实机验收 |
-| ECO-S | 32 份 Siemens 指南、强制预设、稳定 XML 导出、编译导出提交流程、PLC 模式库与 V21 LAD 网络构建 | 模式样例待按版本和 CPU 导入编译后开放；V21 拒绝以触点开头的扇出分支 |
-| SELF | 核对 DB 快照和值服务、编译设置的注册范围并修正文案 | 快照从 V15.1、值动作仅 V21；仿真编译设置从 V16、虚拟 PLC 标志从 V19 |
-| SHOW-EDITOR | 写入后直接在 TIA 编辑器中打开对象，增加监控表、强制表和设备视图 | 需要有界面的 TIA |
-| VMFIX-10D | 已集成 S7DCL 准入及 PLC 文档差异修复（M11、M13） | 原生导入及真实差异复验仍待完成 |
-| UNIFY-1 A–D1 | 八版共用会话、准入、审计标签和行为披露；按实际 API 开放工艺对象导出等工具 | 其余部分排 RC |
-| BETA6-FIX、BETA6-FIX2 | 修复会话状态、库预览与 LAD 数组下标；限制脚本创建和 LAD 扇出，保留脱敏的脚本导入证据 | 区分 V21 复测通过项与复测后加的保护，见版本说明 |
-| MTA-1 | 单独分支已实现，未纳入 beta.6 | 等八版 VM 冒烟；V14 SP1–V19 仍用 STA |
-
-## 4.0 正式版（rc → 4.0.0）
-
-RC 代码已合并（2026-11-19 至 11-21），八版 RC 候选全量真机回归已完成，逐版结果见[开发进度](progress.md#真机结果)。rc.1 已于 2026-11-22 发布（`149ab2e4c`），rc.2 见下一节；之后的 rc 处理测试反馈、崩溃探查和余下的 LOW。
-
-门槛见上文。除 beta.3–beta.6 的全部任务外，还需完成：
-
-| 编号 | 内容 | 状态 | 决定日期 |
-|---|---|---|---|
-| ADR-0023 | ADR 0023 补写 D-P1 一行（没有未决的 blocker 报告） | 并入 DOCS-1 | 2026-11-01 |
-| VMFIX-12 | 处理 V21 等真机遗留问题，包括明确拒绝仍报未知的调用，复验目标状态 | 已合并（12a–f，2026-11-19） | 2026-11-18 |
-| VMFIX-13–19 | 八版 RC 候选回归的修复：13a/b 结果确定与编译范围；14A–C 结果确定、V14 SP1 SCL 保护；15 V16 告警导出下架与崩溃后同会话恢复；16 V16 母版副本与版本控制；17A–D 发送写入、AML、SiVArc、OPC UA 删除预览、关闭工程；18A–D 版本控制证明、CAx、屏幕导入、真机状态表；19 V21 标签导入与 syslog | 已合并（2026-11-19 至 11-21），V17、V21 已复验，其余待 rc.1 | 2026-11-19 |
-| UNIFY-1 | 八版共用包装、就绪规则、版本目录和 API 能力表；U3、U6、U7 按决定保留 | 已完成（A–D1 beta.6；B2、C2、D2、E 2026-11-19） | 2026-11-18 |
-| 收件箱 LOW | 核对并处理尚未关闭的低优先级反馈 | LOW-B–F 已合并（2026-11-20）；LOW-A 已合并（`596a765d5`–`f2cef0f62`，2026-11-21 至 11-22）；其余 LOW 按 2026-11-22 决定在 rc.2 中修复（RC2-LOW、LOW-TOOLS、LOW-RC2C、LOW-RC2D、VMFIX-22 已合并） | 2026-11-18 |
-| ADR 0035、ADR 0036 | 去掉 HTTP 访问密钥与凭据保管库；工作台按最终设计稿重做（UI-0036A–GC），审批规则不变 | 已合并（2026-11-19 至 11-21） | 2026-11-19 |
-| XREF-1、CRASH-PROBE、AUDIT-DOC | V21 默认允许原生交叉引用；隐藏崩溃探测与 V17–V20 SiVArc 反射拒绝；按 API 审计修正版本范围 | 已合并（2026-11-20）；崩溃探测需维护者带界面操作 | 2026-11-20 |
-| CI-FIX | GitHub validate-bundle 恢复 | 已合并 `3d01787bc` | 2026-11-21 |
-| REL-GA | 正式版包名 `TIA_MCP_v<版本>_<日期>`、正式版设 latest、预发布不变；README/NOTICE 写明不携带 Siemens 程序集 | 已合并（`a5045cecb`，随 rc.1 发布） | 2026-11-21 |
-| RENAME-GH | GitHub 仓库改名为 automation-engineering-workbench，同步 README、NOTICE、插件和发布工具中的仓库地址；旧名永不再用（[ADR 0039](../standards/decisions/0039-repository-rename-never-reuse-old-name.md)） | 已完成：仓库 2026-11-22 改名，代码已合并（`1c3d23a15`–`acfc0096d`） | 2026-10-30 |
-| 崩溃探查 | V21 OPC UA 报警类型 nodeId 更新在带界面实例上崩溃；V16–V20 崩溃探测；V21 交叉引用带界面检查 | 不再是 4.0 条件，写入 4.0 已知限制，探查移到 4.1（维护者 2026-11-25） | 2026-11-25 |
-| RC | 用完整 `prepare` 生成 rc；定稿 [4.0 发布说明](../releases/v4.0.0.md)；4.0 起初不向 3.3 更新器提供 | rc.1 至 rc.8 已发布（2026-11-22 至 11-26，预发布）；[4.0 发布说明](../releases/v4.0.0.md)已按 rc.8 复验定稿，待维护者确认 | 2026-10-30 |
-| S8 | AI 调用拒绝网络路径（含 localhost、127.0.0.1 的网络路径），防止审批前 SMB 查找泄露凭据 | 已合并，并入 REV-SEC（`31c3b9f69`），随 rc.2 | 2026-11-04 |
-| T2 | 夹具从契约序列化回复；用真实包装器和记录 worker 检查维护的示例 | 未完成（2026-11-25 核对）。没有全目录的示例执行测试，`FoundationFakes.cs` 的 `FakeWorker` 回复多数仍为手写。已有的相关覆盖：示例与输入 schema（`ServedExamplesTests`）、逐族真实返回类型（`FamilyReplyApiMetadataChecks`）、28 个写工具的示例预览（`WritePreviewCoverageTests`）。估计 Codex 一轮约 3 小时，另加审查 余下部分移到 4.1（维护者 2026-11-25），不再是 4.0 条件 | 2026-11-04 |
-| T3 | 全目录审批拒绝零写入、预览无原生写入、`dryRun.effective`、B33 防护、`rollbackCompleted` 语义、bridge 路由测试 | 部分完成（2026-11-25 核对）。已有：`dryRun.effective` 断言（`PreviewToolCallTruthTests`）、每个写工具有默认预览或计划（`WritePreviewCoverageTests`）、回滚与 `Dispose` 抛出的结果判定（`3f2cc836e`，`B6TransactionRoutingTests`）。没有找到：全目录审批拒绝零写入、全目录预览无原生写入、B33 防护测试、`rollbackCompleted` 的文字说明（D1 A），以及 5 个 bridge 路由审批用例（其中 4 个只剩 `TimeSensitiveTests.cs:200-207` 中的旧名）。估计 2 至 3 小时，依赖 T2 的测试工具 余下部分移到 4.1（维护者 2026-11-25），不再是 4.0 条件 | 2026-11-04 |
-| U3 | 参数描述具体化 | 未完成（2026-11-25 核对）。`FoundationTools.cs:215` 仍生成占位描述；八版契约基线的顶层参数中占位 214（V14 SP1）至 274（V20、V21）个，空描述 62 至 172 个。EXAMPLES-RC4 只补了 `GetToolUsage` 的参数说明，不改 `inputSchema`。估计 2 小时，另加八版契约重捕获 余下部分移到 4.1（维护者 2026-11-25），不再是 4.0 条件 | 2026-11-04 |
-| U4 | `FindTools` 示例与 schema 一致 | 已完成（`5725ebf67`，`FindOrDerive` 改用维护的示例）。`ServedExamplesTests.Discovery_and_preview_serve_schema_valid_release_examples` 在八版对目录中每个工具核对 `FindTools` 与 `PreviewToolCall` 的示例 | 2026-11-04 |
-| C2 | wire DTO 从契约派生并核对故障边界 | 部分完成（2026-11-25 核对）。读失败污染会话已由取消会话锁解决（`a8aca1f68`，[ADR 0034](../standards/decisions/0034-no-session-lock.md)）。UNIFY-1 提交中的“C2”是 UNIFY-1 的子任务，不是本项。DTO 派生未做：`HardwareFamilyWire.cs` 仍手写成员清单，漂移由 `FamilyReplyApiMetadataChecks` 用真实返回类型核对发现。余项估计 2 小时 余下部分移到 4.1（维护者 2026-11-25），不再是 4.0 条件 | 2026-11-04 |
-| S4 | 发布令牌权限与生命周期，多数是 GitHub 设置，由维护者操作 | 待核对。仓库内可见：4 个工作流都只有 `contents: read`，发布令牌按 `-Token`、`GITHUB_TOKEN`、Git Credential Manager 取得（[发布手册](../manuals/release.md)）。缺：令牌类型、权限与有效期，账户两步验证，分支与标签规则；须维护者在 GitHub 设置中核对，约 30 分钟 | 2026-11-04 |
-| S9 | 统一调用日志、写入守卫和错误映射的脱敏规则 | 未完成（2026-11-25 核对）。`WriteGuard/Program.cs:33`、`:198` 仍用自己的窄规则（不含 `apiKey`、`authorization`、`pwd`），多个契约的清理和 `HostBehavior.cs:318` 只删除恰好名为 `password` 的字段。审批卡过度遮蔽的部分已由 4.1“审批摘要绑定真实值”承接。余项估计 2 小时 4.0 前只修两处漏遮（写入守卫日志和工具返回），审批摘要与卡片的过度遮蔽留在 4.1（维护者 2026-11-25）。两处漏遮已合并（`ee67d7eba`、`75d8bc9c0`），随 rc.7 | 2026-11-04 |
-| COV-V21 | 更正 Openness 覆盖中的 V21 数字和复现命令 | 已完成（2026-11-25）：审计输入由 `prepare` 生成（`6a58d5cf5`），八版在各自 PLC worker 上重测，V21 直接引用 1768、待复核 2555 | 2026-11-02 |
-| ADR 补写 | [ADR 索引](../standards/decisions/README.md)“待补写的决定”中“4.0 前”为“是”的 11 条（B02、B03、B13、B17、B18、B22、B24、B25、B26、B29、B36） | 已写成 ADR 0044–0054，维护者 2026-11-25 同意按“已采纳（回溯）”写入 | 2026-11-01 |
-
-## 4.0.0-rc.2
-
-rc.2 已于 2026-11-23 发布（`bb154034d`，预发布），在 rc.1 反馈的修复合并后发布（维护者 2026-11-22 决定）。LOW 审查发现在同一个 rc 中修复。rc.1 真机复验结果见[开发进度](progress.md#真机结果)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| RDY-RESTART | 无就绪 TIA 环境时重启 worker 先于审批拒绝，八版一致；独立模拟器重启保留自己的准入 | 已合并（`36de2bc00`、`149ab2e4c`），随 rc.1 发布 |
-| LOW-A | 收件箱 LOW：工具示例、`GetToolUsage` 数据与注册修正；`ManageCfcChartProtection` 八版不再注册（[ADR 0041](../standards/decisions/0041-unregister-cfc-chart-protection.md)） | 已合并（`596a765d5`–`f2cef0f62`，批准记录 `46bafcadc`） |
-| CHECK-FP | `check-loosening` 识别改名和改签名的检查，修正误报，不放宽任何检查 | 已合并（`6afbc8f50`、`b52a53830`） |
-| GATE-HANG | 门禁子进程截止时间、`merge-check` 与 `prepare` 总时限、静默心跳 | 已合并（`4e98e2d28`、`580b87685`、`76f0ce363`） |
-| RC2-LOW | 会启动 worker 的移植工具在无 TIA 时审批前拒绝（[ADR 0040](../standards/decisions/0040-readiness-before-approval.md)），就绪测试隔离审批设置 | 已合并（`c5144e0a6`、`724292ddd`） |
-| LOW-TOOLS | GATE-HANG、CHECK-FP 与就绪测试的审查 LOW；预置挂起自检从测试开始计时（维护者 2026-11-22 批准） | 已合并（`6d365e0af`、`5aa125cca`） |
-| VMFIX-20B | rc.1 V14 SP1 复验的 LOW：更新检查限流报 `RESOURCE_UNAVAILABLE`（维护者 2026-11-22 批准）、发布报告工具拒绝格式错误的套件报告、分页完整性、按版本的工具说明 | 已合并（`54ccbade1`–`5e317781f`）；通用大用法分页规则撤回，移到 4.1 |
-| RENAME-GH | 仓库改名与有效地址、更新 API 重定向限于 GitHub HTTPS、证书吊销检查（[ADR 0039](../standards/decisions/0039-repository-rename-never-reuse-old-name.md)） | 已合并（`1c3d23a15`–`acfc0096d`） |
-| LOW-RC2C | 恢复 Open Pipe 忙碌消息、按日期标题冻结已发布 CHANGELOG 条目、更新器允许列表测试 | 已合并（`70ac0a683`） |
-| VMFIX-20A | rc.1 V14 SP1 与 V15.1 的 HIGH/MEDIUM：`ExportDeviceAml` 输出根外的确定拒绝、OPC UA 导出的确定失败、V14 SP1 读回对照 UDT 声明、审批宿主读取计划（`setAccessLevel`） | 已合并（`629f75777`–`1908c9a99`）；批处理短 PLC 名别名（B099）撤回，移到 4.1 |
-| LOW-RC2D | OPC UA、PSC 与 AML 导出失败报告目标文件和可能残留的部分文件 | 已合并（`9f03a7549`） |
-| 文档与 ADR | rc.1 之后的计划、进度、更新日志、安全文档与发布说明，2026-11-21 至 11-23 的决定写入 ADR 0038–0043 | 已合并（`16f764d6c`） |
-| VMFIX-21 | V15.1 `ImportHmiScreensFromDirectory` 批次汇总（HIGH）：目录导入在导入前全部被拒时给出确定结果，部分导入给出部分结果，只有已派发未确认的导入报未知；审批开启时 `setAccessLevel` 与标签表示例的回归测试 | 已合并（`5beb5b429`–`bd9cf708f`） |
-| REV-REL | 全面审查的发布修复：`prepare` 须有同一提交的 `merge-check -All` 通过记录（`-BuildOnly` 除外）、golden 重新生成不能通过门禁、工作流动作固定到提交、公开时报告 CI 状态 | 已合并（`42a85227a`–`81c4d065a`） |
-| REV-DESK | 全面审查的桌面修复：审批防误点随请求变化重新启用、第二实例检测、设置原子写入且损坏时 AI 控制关闭、后台崩溃日志与诊断编号、诊断包隐私与写入前预览、抽屉遮蔽声明的凭据字段、更新器替换前核对暂存包、锁定重试与日志。整目录切换和配置页后台检测撤回，移到 4.1。关闭审批时列出不再确认内容的工作台提示不在本任务中，归属待核对 | 已合并（`5b624ab57`–`9616378f5`，批准记录 `eddae6326`） |
-| REV-SEC | 全面审查的安全修复：宿主拒绝通配与公网绑定地址、S8 网络与设备输入路径拒绝、可备份目标备份失败或读不到状态时拒绝覆盖导入、审计开始记录写不进时拒绝写入、审批卡转义控制与双向字符、派发后异常报未知、用户 XML 禁用 DTD。审批摘要绑定真实参数值与卡片不按名称遮蔽撤回，移到 4.1 | 已合并（`31c3b9f69`–`ffc4c3527`，批准记录 `cdcfee9e2`） |
-| VMFIX-22 | rc.1 V15.1 批次 C、D 的 LOW：监视表与当前值的版本限制、环境诊断版本名、PLCSIM 实例 `NOT_FOUND`、批次预览确认、`ShowWorkbenchCall`、`ValidateAutomationContext`、工艺对象只读参数、运动连接预览、上传站点地址、`callers` 歧义、分页完整性、按版本的兼容信息。只读监视计划接受变量表全局变量撤回，移到 4.1；短 PLC 名拒绝消息并入 REV-AUTH | 已合并（`f64cc76d4`–`0b19ca836`） |
-| REV-AUTH | 带安全密码的编译须审批，普通编译不须；HTTP 审计记录客户端远程地址；REV-REL、REV-DESK、REV-SEC 审查的小修 | 已合并，随 rc.2 |
-
-从 rc.2 撤回、移到 4.1 的项目见下方 4.1 表：更新器整目录切换、配置页后台检测、审批摘要绑定真实参数值并在卡片上显示未遮蔽的值、只读监视计划接受变量表全局变量、批处理短 PLC 名别名（B099）、通用大用法分页规则和 Engine harness 完整形状模式。
-
-rc.2 之后、4.0.0 之前还剩：在 V16、V18、V19、V20 上用 rc.2 复验（rc.2 对 V14 SP1、V15.1 的修复也待真机复验）；崩溃探查；11 条 ADR 补写；上方 4.0 正式版表中当时标为待核对的 T2、T3、U3、U4、C2、S4、S9、COV-V21。
-
-## 4.0.0-rc.3
-
-rc.2 于 2026-11-23 在 V14 SP1 和 V15.1 真机上定向复验（结果见 `bin-build/vm-test/rc2-verify-v14sp1`、`rc2-verify-v15.1`），发现 2 个 HIGH；
-维护者同日报告工作台内容列不居中。rc.3 包含这些修复，发布说明见 [v4.0.0-rc.3](../releases/v4.0.0-rc.3.md)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| VMFIX-24 | 验证导入对带 UDT 成员的 DB 按成员名称、类型、顺序和初始值核对展开内容；不一致时给出成员路径和差异类别 | 已合并 |
-| VMFIX-23 | 无口令编译 API 的版本（V14 SP1、V15.1、V16）在审批前以 `UNSUPPORTED_CAPABILITY` 拒绝带口令的编译；`ManageTechnologyObject` 删除须 `confirm=true` 和 `expectedProjectFile`；工具与参数说明不再提到本版本未注册的工具；输入错误点名参数；更正 rc.2 说明中关于输出根之外导出的表述 | 已合并 |
-| UI-CENTER | 工作台阅读列居中；环境检查页按设计稿；最大化不超出屏幕；状态栏空分隔符 | 已合并 |
-| UI-POLISH | 工作台占位与内部文字、每页访问键唯一、空在线目标列表保存前确认、损坏列表保持全部拒绝、环境检查单一入口 | 已合并 |
-
-rc.3 的修复尚未在真机上复验。rc.3 之后、4.0.0 之前还剩：八个版本在 rc.3 上复验（V14 SP1、V15.1 确认两个 HIGH）；工作台逐页走查
-（清单 `bin-build/vm-test/workbench-walkthrough-rc2.md`）；崩溃探查；11 条 ADR 补写；上方 4.0 正式版表中标为待核对的各项。
-
-## 4.0.0-rc.4
-
-rc.4 把工作台改成最终设计稿的样子，MCP 工具、参数、结果和审批规则与 rc.3 相同。发布说明见 [v4.0.0-rc.4](../releases/v4.0.0-rc.4.md)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| UI-FINAL | 工作台外壳按最终设计稿：通知卡片取代横幅、设置改为四部分的居中对话框、状态栏一键切换审批方式；七个页面按设计稿重建（UI-AGENT、UI-BPAGES、UI-PROJECT） | 已合并 |
-| UI-AIHINT | AI 预填、AI 活动和 AI 控制通道状态改为通知卡片；被挤下的常驻卡片在有空位时重新出现 | 已合并 |
-| UI-CFGFIX | 配置页检查覆盖最终设计的 MCP 服务器、AI 客户端和设置布局 | 已合并 |
-| UI-RAILFIX | 模态框关闭后准确恢复页面原有的可用状态，绑定保留 | 已合并 |
-| UI-LOWS | 审查发现的修复：取消的审计核验不再显示上次结果、选中行和断链行不再错位、后台事件不再关闭设置、窄窗口 AI 客户端 Tab 顺序、Git/VCI 试运行用预览字样、三张常驻通知时 AI 活动通知可见 | 已合并 |
-
-rc.4 于 2026-11-24 在全部八个版本的真机上定向复验，结果见[开发进度](progress.md#真机结果)。之后的任务见下一节。
-
-## 4.0.0-rc.5
-
-rc.5 修复 rc.4 真机复验发现的缺陷，并按证据更正部分失败结果的判定。发布说明见 [v4.0.0-rc.5](../releases/v4.0.0-rc.5.md)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| VMFIX-26 | 离线文档工具的参数和文件错误报确定拒绝；验证导入接受 TIA 添加的空标题和空注释；嵌套 UDT 成员路径可修改；范围错误写出字段和范围 | 已合并（`d1b064fe1`、`36aed9d4e`） |
-| VMFIX-27 | V17–V21 编译前安全登录失败、且确认会话已注销时报确定拒绝 | 已合并（`594e4ad81`、`c2872f0df`） |
-| VMFIX-28 | `ExportDeviceAml` 的 CAx 返回 `false` 时报确定失败，指出日志和可能的部分文件；SCL 误报部分并入 VMFIX-29 | 已合并（`929e8d424`） |
-| VMFIX-29 | 验证导入的完整读回不一致时，再以同样式导出比较（取代已停止的 VMFIX-25） | 已合并（`b050237f8`） |
-| VMFIX-30 | `ConnectProjectToWorkspace` 被拒绝的导出在映射不存在且工作区没有变化时报确定失败 | 已合并（`a3b8e21f7`） |
-| EXAMPLES-RC4 | 补全和更正工具示例，覆盖检查，给有记录的真机调用加标记 | 已合并（`06fb71629`） |
-| UNK-B | 写入失败而没有效果证据时报结果未知；共用的宿主默认规则撤回，移到 UNK-C | 已合并（`2730d7e18`、`3e4dbba63`） |
-| UNK-A | 以重新读取证明没有变化的写入失败报失败，不再报未知；在线连接与断开撤回，移到 UNK-C | 已合并（`c20664123`、`991b3c334`） |
-
-rc.5 于 2026-11-25 在全部八个版本的真机上定向复验，结果见[开发进度](progress.md#真机结果)。之后的任务见下一节。
-
-## 4.0.0-rc.6
-
-rc.6 修复 rc.5 真机复验发现的缺陷，并给工作台加应用图标。工具名称和输入没有变化。发布说明见 [v4.0.0-rc.6](../releases/v4.0.0-rc.6.md)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| UI-APPICON | 工作台、启动器、更新器和审批托盘共用钴蓝色图标；高对比度的标题栏仍用主题颜色和描边 | 已合并（`5e477ce72`、`f4ac7c7de`） |
-| VMFIX-31 | 验证导入接受手写最小文档中 TIA 添加的空文字和恢复的块属性，指出实际改变的成员；编译导入去除 UDT 展开后多做一次标准导出，核对嵌套 UDT 的旧值 | 已合并（`2dd59a313`、`401538911`） |
-| VMFIX-32 | 验证导入编译报错改报 `COMPILE_ERRORS`；TIA 拒绝且证明没有变化时报失败；同一 UDT 的两个实例按完整路径比较 | 已合并（`2dc79488e`、`195d30b03`） |
-| VMFIX-33 | 硬件写入拒绝保留西门子原因，重名改报前置条件不满足，更正 `SetDeviceAddress` 说明和示例；诊断文字保留级别标签并遮蔽凭据 | 已合并（`6c3fec9e5`、`41efb7fe3`） |
-
-rc.6 于 2026-11-25 在全部八个版本的真机上定向复验，结果见[开发进度](progress.md#真机结果)。11 条 ADR 已补写为 0044–0054（2026-11-25）。T2、T3、U3、C2 的余下部分移到 4.1；U4 已完成。
-
-维护者 2026-11-25 决定：UNK-C 移到 4.1，崩溃探查写成 4.0 已知限制，两者都不再是 4.0 条件。之后的任务见下一节。
-
-## 4.0.0-rc.7
-
-rc.7 修复 rc.6 真机复验发现的缺陷，包括 V20/V21 SIMATIC SD 覆盖导入静默改动块的 HIGH。工具名称和输入没有变化，V16–V21 的版本控制工具和 V20/V21 的 SD 文档工具说明改变。发布说明见 [v4.0.0-rc.7](../releases/v4.0.0-rc.7.md)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| VMFIX-34 | 验证导入把空 XML 元素的两种写法视为相同；预览令牌可能与 rc.6 不同 | 已合并（`eaaa578bf`） |
-| S9 | 工具返回删除密码和密钥的值；写保护钩子先拒绝再遮蔽审计参数，自由文本扫描有上限。审批卡的过度遮蔽留在 4.1 | 已合并（`ee67d7eba`、`75d8bc9c0`） |
-| LOW-GENERR | `GenerateBlocksFromExternalSource` 失败时错误消息带西门子编译器诊断（敏感内容遮蔽） | 已合并（`a369f45f8`、`b9a9a171e`） |
-| VCI-STATUS | V16–V19 读状态前刷新映射；V17–V19 拒绝刷新时报 TIA 存储的结果，保留 `refreshMessage`，计入 `unverifiedEqual` | 已合并（`4ca8c5285`、`c2e3a4a91`） |
-| SD-OVERRIDE | V20/V21 SD 导入核对声明的块，拒绝会丢失 OB 分类或 DB 属性的覆盖；覆盖前 SimaticML 备份，导入后核对属性和编号；GlobalDB 文档导入说明拒绝覆盖的原因 | 已合并（`4925b86de`、`d57a8a8cf`、`f1bd0137f`） |
-| LOW-DEVREASON | `CreateDevice`、`CreateHardwareDevice` 指出目录字段，面板版本不兼容报 `PRECONDITION_FAILED`；`SetDeviceItemAttribute` 写出只读属性和访问方式 | 已合并（`5d72f4600`、`70347cb51`） |
-| SD-RESTORE | 工作台版本控制还原对已映射的 SD 块做同样的检查，区分失败与结果未知 | 已合并（`d8806d5c5`–`b69599018`） |
-| VCI-EXPORT、VCI-PROOF | V16/V17 先导出文件再建映射；V16–V19 刷新被拒的 Equal 以官方导出的内容证明后才跳过 | 已合并（`73c77fd47`、`0394b2358`、`de986b93e`、`e7343a592`） |
-| 4.1 候选 | 4.1 表新增十个候选项，待批准 | 已写入（`55cf522ee`） |
-
-rc.7 于 2026-11-25 至 11-26 在全部八个版本的真机上定向复验，结果见[开发进度](progress.md#真机结果)：rc.6 的 SD 覆盖导入 HIGH 在 V20/V21 确认修复，V16–V19 的版本控制检查通过；新发现 V18/V19 连接时覆盖已有工作区文件（HIGH）和 V20/V21 普通 FB/FC 的 SD 覆盖导入误报（MEDIUM），由 rc.8 修复。COV-V21 已完成（`6a58d5cf5`，数字见 Openness 覆盖）。之后的任务见下一节。
-
-## 4.0.0-rc.8
-
-rc.8 修复 rc.7 真机复验发现的缺陷，并处理审查积累的 LOW 问题。工具名称和输入没有变化；八版的 `CloseProject`、`GenerateBlocksFromExternalSource`、`ImportPlcBlocksFromDirectory`、`PatchPlcBlockDocument` 说明，V16–V21 的 `ConnectProjectToWorkspace` 说明，以及两个参数说明改变；`MonitorPlcWatchTableS7`、`ManagePlcTestLibrary` 等几处错误码和结果改变。发布说明见 [v4.0.0-rc.8](../releases/v4.0.0-rc.8.md)。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| VMFIX-35 | 连接工作区在所有版本上都不覆盖内容不同的已有文件（修复 V18/V19 的 HIGH），预览列出待比较文件，重复映射可见；SD 覆盖导入把 `LibraryConformanceStatus` 视为派生状态（修复 V20/V21 的 MEDIUM）并拒绝库类型实例；复验 LOW 的原因和示例 | 已合并（`cc395166c`、`f9e788218`、`b5685f4f9`、`4970da18a`、`71817213a`、`0627b1ae7`、`83ce458c2`、`0daeefc4e`） |
-| RC8-A | 宿主、worker 客户端、契约和工具链的 LOW 问题 | 已合并（`59de18e4c`） |
-| RC8-B | PLC 软件、验证导入、文档和编译的 LOW 问题 | 已合并（`f29bfa676`、`8d4827a39`） |
-| RC8-C | 硬件、HMI、库、安全、生成和工作台的 LOW 问题 | 已合并（`58fd74a92`、`bcaddaed0`） |
-| RC8-D | 维护者决定 D1–D16（例如 `MonitorPlcWatchTableS7` 改报 `plc-online`、放弃更改关闭时释放绑定、恢复时重试绑定） | 已合并（`23e68a210`、`a47291bec`；断言批准记录 `807b90578`） |
-| RC8-E | 与 VMFIX-35 重叠的 LOW 问题和工作台版本控制的 LOW 问题 | 已合并（`e31516b61`、`cbbcfd1c0`） |
-| RC8-F | 合并门失败：种子目录判定、SiVArc 反射版本、仿真器 CPU 说明 | 已合并（`2b3eff163`；夹具 `5724ea8b3`，批准记录 `807b90578`） |
-| RC8-G | 合并门失败：软件编译结果类型、分析器路径列表改用响应文件、故障夹具的编译常量 | 已合并（`8f58c6c0e`） |
-
-rc.8 于 2026-11-26 在全部八个版本的真机上复验（V18–V21 定向复验，V14 SP1–V17 冒烟检查），结果见[开发进度](progress.md#真机结果)：HIGH 0，没有新的 MEDIUM；rc.7 的 HIGH（V18/V19 连接时覆盖已有工作区文件）和 MEDIUM（V20/V21 普通 FB/FC 的 SD 覆盖导入误报）确认修复。复验发现的 LOW 由 GA-LOWS 修复，直接进入 4.0.0，不再发布 rc.9。之后的任务见下一节。
-
-## 4.0.0
-
-4.0.0 是 4.0 的正式版，在 rc.8 之上只加 GA-LOWS。工具名称、参数名和参数类型没有变化；连接工作区的结果多一个 `reused` 计数，部分消息文字改变。发布说明见 [v4.0.0](../releases/v4.0.0.md)，GitHub 设为 latest，不向 3.3 更新器提供。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| GA-LOWS | rc.8 复验的 LOW：设备创建预览只回显传入的 `family`；同步汇总按未验证原因给建议（不一致的块提示编译）；`changes=[]` 和其他 `minItems` 错误写出参数名和数量；连接报告复用的已有文件并单独计数 `reused`；证书提示包括 V21；状态点名断开的映射和没有映射的工作区文件，重复映射各行显示各自的状态 | 已合并（`ff72c1cf5`） |
-
-GA-LOWS 由离线测试和 V17 真实复验数据的回放覆盖，不在真机上重跑。4.0.0 发布前还剩：
-
-- 完整 `prepare -Version 4.0.0`，然后 `publish-prepared`（维护者 2026-11-26 同意准备好后直接发布）。
-- 维护者逐页手动走查工作台（包括新图标）并核对 S4，不阻塞发布。
-
-## 4.0.1
-
-4.0.1 是 4.0 的第一个修复版，修复 4.0.0 已知限制中计划在 4.0.1 的两项和验证导入的长证据路径，并让 GitHub CI 的离线检查恢复通过。工具名称、参数和结果格式没有变化，部分消息文字改变。发布说明见 [v4.0.1](../releases/v4.0.1.md)，GitHub 设为 latest；维护者 2026-11-26 同意 CI 转绿后发布，2026-11-27 已发布（`b1d48f670`）。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| FIX-401 | V16–V19 同步建议按比较结果给出：两次导出都完成且不同才建议删除过期文件，中断报告错误，比较未完成建议重试；V16–V21 工作区根路径或映射路径无效时状态照常报告映射 | 已合并（`6407426ee`、`e3b0fa094`） |
-| CI-FIX | net48 夹具与宿主读取统一用 UTF-8，界面测试固定设计宽度，测试证据放到短路径；八版验证导入在证据路径会达到 260 个字符时提前拒绝 | 已合并（`407969b7e`、`cbbb199fa`、`1e0a99c56`） |
-
-修复只经过离线测试和完整门禁，不在虚拟机上重跑。审查的剩余 LOW 在收件箱，排入后续版本。
-
-## 4.1
-
-### 范围（维护者 2026-12-02 决定）
-
-4.1 只做已批准进入 4.1 的项和从 4.0 撤回的小项；候选项与大项不进 4.1。已批准的项如果实施时证明工作量大（尤其 MCP-SDK 和 C1、C3–C6 重构），先说明并提议移到 4.2，不自行扩大范围。
-
-进入 4.1：
-
-- 新功能：工程关系图、可交付的 IO 表、中文任务指南、工作台密码输入。
-- 维护者 2026-12-03 追加：分阶段结论（候选转入）、IO 表槽号、上线/离线结果补确认。
-- 维护者 2026-12-03 批准 SDX-41 从 API-P2 进入 4.1。V21 的 SIMATIC SD 单块和批量导出增加 FBD、SCL（含 OB），V20 继续只导出 LAD 和 DB（全局和实例）。UDT 的 SD 导出排在 4.2。
-- 从 4.0 移出：UNK-C、崩溃探查（需维护者带界面操作）、T2、T3、U3、C2 余下部分。
-- 审查提议（2026-11-04 批准）：U2、U5、C3、C7，见下方“调查提议”表；C1、C4、C5、C6 于 2026-12-03 移到 4.2。
-- 维护者 2026-12-03 移到 4.2：MTA-1（八版 VM 冒烟后合并）及收尾、MCP-SDK（D-P10）、长操作进度上报（D-P13）、代码精简其余批次（D-Q11，尚未定义批次），以及 C1、C4、C5、C6。
-- 维护者 2026-12-03 追加的修复：防火墙规则建立失败与报错弹窗（FW-41）、环境检查页三项误报与摘要缺细节（ENV-41）、SIMATIC SD 导出在 V21 放行 FBD 与 SCL（SDX-41，V20 保持 LAD/DB 并提前说明原因）。
-- 维护者 2026-12-03 决定已写好的工作提前合入：4.2 第 1 梯队的 FEAT-VC-a、FEAT-AUDIT-a（两份说明）、FEAT-PROD-a 进入 4.1；其余 4.2 项不拖延 4.1，4.1 发布后做好一批发一个小版本（4.2、4.3……），修复进 4.1.x。
-- 从 4.0 撤回的小项：更新器整目录切换、配置页后台检测、审批摘要绑定真实值、只读监视的全局变量、B099、大用法分页、Engine harness。
-- 审查收件箱的 LOW 项随时处理（LOWS-403 进行中）。
-
-只做决定、不安排开发：更新签名、D-D6（是否合并工具矩阵）、D-MCP（是否采纳 `mcp/` 草案）；维护者 2026-12-03 决定 4.1 都不做，延后再定。
-
-不进 4.1：其余九个“4.1 候选”项和“删除总是确认”（仍待批准，可排入以后的版本）；P8-31f–i（含 P8-31j1）、P8-40、API-P2 余项、API-P3、P8-95a–g、T-IA 大项、生态大项、BATCH-5b、其他（托盘与开机启动）。
-
-| 编号 | 内容 | 状态 | 决定日期 |
-|---|---|---|---|
-| P8-31f–i | 库与母版实例化、`CheckProjectStandard`（2026-11-02 更正后仍在 4.1）、工作台生成模块、状态模型包；P8-31h1 审批抽屉扩展；P8-31e6 延后（族通过 L5 后基于现行代码重建规则，候选实现已归档删除）。设计见已归档的[项目生成框架](../archive/development/design/project-generation-framework.md)和[分阶段生成](../archive/development/design/p8-31-staged-generation.md) | 推迟 | 2026-10-22 |
-| P8-40 | 表格与 ECAD 导入、Classic VB 到 Unified JS、V20/V21 补深度、按版本输出的构建工具 | 推迟 | 2026-10-22 |
-| API-P2、API-P3 | V21 API 差距评审的 P2（SDX-41 以外的 SIMATIC SD 语言支持、Multiuser、UMAC 与证书设置、PLC 与显示屏密码、参考工程、VCI 管理、GSD 参数、运动解释程序、项目文本筛选、带依赖生成源）和 P3（Classic 删除、空 FB、块元数据、少量硬件服务等） | 推迟 | 2026-11-02 |
-| P8-95a–g | EplanMCP 借鉴项：VM HTTP 加固、“工程内容是数据”的服务器说明与审批卡清理、防误点、退出确认与单实例、Claude Desktop（MSIX）配置路径、CI 加固、doctor/audit 的 `schemaVersion` | 推迟 | 2026-11-01 |
-| T-IA 大项 | 块接口编辑与 SCL 体替换（带回滚）；其余硬件缺口（插槽兼容、命名 CPU/网络/PN 属性、AML/GSD 预检；改型号和子网已提前到 API-P1c）；异步作业与取消；离线快照与撤销；工程报告与交付物；PLCSIM Advanced 扩展；Classic HMI 动画与事件；GRAPH/FBD/STL 生成；流水线与工作计划；帮助与文档搜索；多工程会话；模式库内容；VCI 工作区分组；一次调用导出整个工程到 Git | 推迟 | 2026-10-30 |
-| 生态大项 | 整程序导出、磁盘编辑、只导入变化（先预览）；覆盖前自动快照与回滚；PLC 代码规则检查（规则目录、SARIF、评分）；SCL 单元测试库与运行器；CI 入口与 GitHub/GitLab 模板；Siemens 文档搜索；Web API 补全；生成后自检循环；AML 离线核对与 IO 变量生成；DB 注释生成 HMI 报警、导出全部 Unified 画面脚本；GRAPH 文本 DSL 与 STL 控制流 | 推迟 | 2026-10-30 |
-| MCP-SDK | MCP C# SDK 从 0.3.0-preview.4 迁到 2.x；MCP 协议在 .NET SDK 支持后迁到无状态修订 | 并入[架构蓝图重构](#架构蓝图重构)阶段 7（ARCH-7A–7C，维护者 2026-12-05） | 2026-12-03 |
-| MTA-1 收尾 | 删除隐藏的 STA 回退开关 | 4.2（维护者 2026-12-03，与 MTA-1 重做和八版 VM 冒烟一起） | 2026-12-03 |
-| BATCH-5b | 余下的表格交换工作（2026-11-18：不发 beta.7，beta.6 之后直接 RC） | 推迟 | 2026-11-18 |
-| 其他 | 托盘与开机启动；非 Studio 命名空间统一 | 推迟 | 2026-10-22 |
-| Engine harness | `tests/FoundationHost/TiaMcp.Engine.Harness` 的完整形状模式（声明数量 64 与 69 不符、CFC 用例调用已撤下的工具）；删除用例或改数量须维护者批准 | 推迟（2026-11-22） | 2026-11-22 |
-| B099 | 批处理、文档、交叉引用和目录工具接受短 PLC 名别名，需要在 WorkerClient 层的单一解析点和测试 | 4.1 已合并（从 VMFIX-20A 撤回） | 2026-11-22 |
-| 大用法分页 | `GetToolUsage` 大条目的通用分页与 schema 压缩规则（当前只对 `BuildAndImportPlcArtifact` 生效） | 4.1 已合并（从 VMFIX-20B 撤回） | 2026-11-22 |
-| 工作台密码输入 | 只在工作台输入、不经过 AI 的密码方式（[ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md)、[ADR 0055](../standards/decisions/0055-workbench-credential-references.md)）；a 部分（引用、审批协议、工作台输入，替换前在派发前拒绝）已合并 `aa2db5ef`，b 部分（派发时替换、结果遮蔽、实值按字段规则校验）已合并 `7ff9e4f5` | 4.1 已合并 | 2026-11-23 |
-| 更新签名 | 是否签名更新包及签名方式（[ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md)） | 待 4.1 决定 | 2026-11-23 |
-| 删除总是确认 | 关闭审批时删除仍须确认的选项 | 候选；不进 4.1（2026-12-02） | 2026-11-23 |
-| UNK-C | 先在各拒绝点加入没有变化的证据，再改共用的宿主默认规则，包括 `ConnectOnlinePlc` 和 `DisconnectOnlinePlc` 的结果判定；4.0 写入已知限制；UNK-C-b 已合并 `7ff9e4f5` | 4.1（维护者 2026-11-25 从 4.0 移出） | 2026-11-25 |
-| 崩溃探查 | V21 OPC UA 报警类型 nodeId 更新、V16–V20 崩溃探测、V21 交叉引用带界面检查，需维护者带界面操作 | 4.1（维护者 2026-11-25 从 4.0 移出） | 2026-11-25 |
-| T2、T3、U3、C2 余下部分 | T2 全目录示例执行测试（FakeWorker 按工作进程契约校验答复已合并 `aa2db5ef`）；T3 全目录审批拒绝零写入、预览无原生写入、B33 防护、bridge 审批用例和 `rollbackCompleted` 说明；U3 参数说明具体化（与服务器开场说明一起做）；C2 传输结构从契约派生。现状见 4.0 正式版表 | 4.1（维护者 2026-11-25 从 4.0 移出） | 2026-11-25 |
-| 工程关系图 | 把导出的块、接口、变量表和 DB 在本机建成一张只读的关系图，按问题反复查询：谁调用谁、一个信号有几个写点和读点、从输入追到输出、没有调用的块和只写不读的变量、找不到定义的引用、改动影响范围。每条结论给出块和网络位置；先说明覆盖与未覆盖的范围，读不到的写“未读到”。现有交叉引用分析、`TraceTagCause` 和程序图册作为数据来源 | 4.1（维护者 2026-11-25 批准） | 2026-11-25 |
-| 可交付的 IO 表 | 变量表与硬件槽位按地址对齐成一张表（站、槽、地址、信号、类型、注释、型号、订货号），另给三份清单：地址冲突、变量有而硬件没有、硬件有地址而没有变量。只读，读不到的写“未读到” | 4.1（维护者 2026-11-25 批准） | 2026-11-25 |
-| 中文任务指南 | 按任务写：提示词、成功判据、常见错误对照；包括“先只读诊断、再放行修改”的两段式和装好后的只读自检 | 4.1，可提前随 4.0 发布（维护者 2026-11-25 批准） | 2026-11-25 |
-| 更新器整目录切换 | 在同级目录暂存新版本、核对后以改名整体切换，中断时只留旧版或新版（从 REV-DESK 撤回；rc.2 替换前核对暂存包、锁定重试并写日志） | 4.1 已合并 | 2026-11-23 |
-| 配置页后台检测 | 工作台配置页的 AI 客户端扫描和 TIA 安装检测移出界面线程（从 REV-DESK 撤回） | 4.1 已合并 | 2026-11-23 |
-| 审批摘要绑定真实值 | 审批摘要以 HMAC 绑定真实参数值，卡片只遮蔽声明的凭据参数，不再按名称遮蔽 `Door_Key` 这类用户数据（从 REV-SEC 撤回） | 4.1 已合并 | 2026-11-23 |
-| 只读监视的全局变量 | `PlanOnlineReadOnlyMonitoring` 接受变量表中的全局变量（从 VMFIX-22 撤回，rc.2 拒绝并说明原因） | 4.1 已合并 | 2026-11-23 |
-| DB 起始值直接改写 | 全局 DB 的成员按路径用官方接口成员属性读写起始值，不经整块导出导入；写前核对旧值，写后读回该成员及其余成员。公开 API 有 `Interface.Member`（本机 V17–V21 元数据可见，`SetAttribute` 只核对了 V21，V14 SP1–V16 未核对），各版 `StartValue` 的可写性真机确认后才登记；只改工程值，不改 CPU 当前值 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 导入失败归类 | 块导入失败时，原生消息原样保留，另给归类（版本不符、工程未启用该语言、引脚名不对、引脚未接、其他）和只读的下一步；归类依据各版真机原文，认不出就写“未归类”，不猜 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 导入前本地预检 | 块 XML 导入预览时本地检查：文件版本、文件所用语言与工程启用语言、同一网络内 `UId` 唯一、导线引用的部件存在；只报告，不改文件，不代替原生导入 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 已是目标内容则不导入 | 覆盖导入前比较当前块与候选：已相同则说明“无需导入”并不写；与预览时的基线和候选都不同则拒绝。用于结果未知后的核对，不据此推断是哪次调用写入 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 单个网络编辑 | 对导出的 LAD/FBD 块离线插入、替换、删除或复制一个网络，复制时可改操作数、实例和文字；生成新文件并证明接口与其余网络未变，再走现有的核对导入。GRAPH、安全块和受保护块拒绝 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 新建前查复用 | 新建 FB、FC、UDT 的预览列出工程和库中同名或接口相近的对象及差别，由人决定；只提示，不拦截，“没找到”写明查过的范围 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 跨工程搬移 | 从一个工程的导出物求所选块的依赖闭包，与目标工程对照，列出缺少、同名不同内容和可直接用的对象，生成导入顺序；同名默认拒绝，IO、HMI、报警接入单列为未覆盖。复用 `PlanArtifactImportOrder` 和批量导入 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 面板实例复制并改绑 | 选一个已有的 Unified 面板实例，复制到指定画面和位置并成批改绑变量；写前核对旧绑定，脚本和间接绑定原样报告、不覆盖，写后逐项读回 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| 分阶段结论 | 写类结果统一分列写入、读回、编译、保存、下载、行为各阶段的“已做、未做、不适用”，前一阶段成功不代替后一阶段；结果加可选的 `meta.stages`，六项各取 done、failed、partial、unknown、not-done、not-applicable，只报本次调用做了什么，在宿主统一入口生成、不新增 Openness 调用；第一部分做契约与 PLC 块导入、编译、保存、下载，第二部分做其余写工具；八版契约基线重新捕获（STAGED-41） ；b1（66 个工具档案与目录检查）已合并 `aa2db5ef`；b2 已合并（b2a `fb7acce5`、b2b `689d24d5`）：302 个写类工具中 205 个有阶段档案、97 个有写明理由的无阶段条目，宿主工具在所有最终出口标注，不确定的审批预检不标注 | 4.1（维护者 2026-12-03 批准） | 2026-12-03 |
-| 提示文字自检 | 离线检查：错误提示、工具说明和指南里提到的工具名和参数名在该版本目录中真实存在；声明只读的工具确实没有写路径 | 候选，待批准；不进 4.1（2026-12-02） | 2026-11-25 |
-| IO 表槽号 | IO 表的槽号从地址所在子项逐级向上找到第一个带订货号的设备项（最多 8 级，到设备为止），S7-1200 板载 IO 和 S7-1500/GSD 子模块报机架槽号；`GetDeviceAddressing` 只增加 `slot*` 字段（IOLIST-SLOT） | 4.1（维护者 2026-12-03 批准） | 2026-12-03 |
-| 上线/离线结果补确认 | `ConnectOnlinePlc`、`DisconnectOnlinePlc` 结果未知时，宿主读一次在线状态确认结果，不重做操作；之后已有新的上线/离线调用时不再用旧结果确认；R/H 冗余 CPU 保持未确认（ONLINE-SETTLE） | 4.1（维护者 2026-12-03 批准） | 2026-12-03 |
-| 防火墙规则与报错 | 工作台“配置网络权限”给防火墙规则设了空的程序名和服务名，Windows 拒绝建规则（0x80070057）；报错弹窗标题写成 TIA Portal 且只显示反射包装信息；状态检查不认 `IP/255.255.255.255` 形式的地址（FW-41） | 4.1（维护者 2026-12-03 VM 复现） | 2026-12-03 |
-| 环境检查误报 | Openness 允许列表要求未安装版本的 worker 也在列表中；端口被工作台自己的 MCP 服务占用时判为冲突；“复制摘要”不带失败项细节（ENV-41） | 4.1（维护者 2026-12-03 VM 复现） | 2026-12-03 |
-
-## 4.2
-
-### 生态与功能加强（维护者 2026-12-03 决定）
-
-来自 2026-12-03 的功能加强交接（收件箱 `bin-build/refactor/tasks/ECOSYSTEM-UPGRADE-HANDOFF.md`）。交接里的前提已逐条对照 master `6b931652` 核实，过时的前提在各任务说明中更正。原定全部进 4.2；维护者 2026-12-03 改为已写好的提前合入：第 1 梯队三项进入 4.1（见“## 4.1”），其余做好一批发一个小版本。各项都在已有工具上增加参数、动作或种类，不新增工具名，除非下表写明；改动输入 schema 或说明的项重新捕获八版契约基线。需要真实样本的项先由单独的 AI 会话在 VM 上只读取样，样本到位后再写任务说明。
-
-| 编号 | 内容 | 状态 | 决定日期 |
-|---|---|---|---|
-| FEAT-VC-a | `TraceTagCauseLive` 增加输入 `channel`（默认 `s7`，新增 `plcsimAdvanced`，按符号读取门控条件，含优化 DB 成员），`ip` 改为可选，在线目标准入按通道核对；`opcUa` 等节点号规则定了再做 | 4.1（2026-12-03 提前，已合并 `f0e6fbbf`） | 2026-12-03 |
-| FEAT-AUDIT-a | `AuditEngineeringExports` 可选参数 `semanticRules`（默认关，不改变现有 `qualityPassed`）：Temp 区有状态实例与边沿存储位、同一输出多个普通线圈、主循环与中断 OB 共用写点、CASE 顺控跳到未定义步或死状态；分两份任务说明 | 4.1（2026-12-03 提前；a1 已合并 `f0e6fbbf`，a2 已合并 `5fbf00af`；其他 OB 类待 VM 样本确认类名） | 2026-12-03 |
-| FEAT-PROD-a | `ConvertEngineeringTable` 新种类 `dataBlockLayout`：按 S7 标准访问规则离线计算全局 DB 与 UDT 成员的字节和位偏移，写出点表；优化访问块拒绝计算，缺少的 UDT 列为未读到；FB 背景 DB 以后再定 | 4.1（2026-12-03 提前，已合并 `f0e6fbbf`） | 2026-12-03 |
-| FEAT-VC-b | `RunPlcSimAdvancedTestScenario` 公开 `cycles` 等步骤，新增 `waitUntil` 步骤和逐周期变化录波（`traceTags`）；虚拟时间推进先在 VM 上列出 API 成员再做 | 4.2，已合并 `5a29a7da`（2026-12-05，第一批）；虚拟时间推进等 VM 取样 | 2026-12-03 |
-| FEAT-VC-c | 同一工具的场景可选 `plantModel`：数字反馈、气缸、一阶惯性/积分、PROFIdrive 握手四类模型和故障注入，纯逻辑计算 | 4.2，已合并 `d917773e`（2026-12-05，第二批）；PROFIdrive 状态字边界与模型调用计数两项 LOW 记在收件箱 | 2026-12-03 |
-| FEAT-PROD-b | `AnalyzePlcReferences` 索引 V20/V21 `.s7dcl` 的调用与读写点（解析器已有，缺读写点抽取）；`.s7res` 回写不做 | 4.2，已合并 `ebc60208`（2026-12-05，第一批）；`.s7res` 回写不做 | 2026-12-03 |
-| FEAT-AUDIT-b | `AnalyzePlcReferences` 增加 `unusedDefinitions`、`readOnlyUnwritten` 动作；SCL CASE 顺控状态机提取与 Mermaid 图 | 4.2，b1 已合并 `055495b6`（2026-12-05，第二批）；b2 已合并 `27f57192`（2026-12-05，进 4.3.0：`stateMachines` 动作列出 SCL CASE 步序并画 Mermaid 状态图） | 2026-12-03 |
-| FEAT-PROD-c | 项目文本翻译：待译分片、术语表与占位符校验、回填到副本 | 转 4.5 第 4 批；方案与新增工具名已批准（2026-12-05），等 VM 上的真实 XLSX 列布局 | 2026-12-05 |
-| FEAT-MIG-a | STL/AWL 结构与寻址风险拆解；WinCC Unified JS 中经典 VBS 写法的检查（只提示，不拦截写入） | 4.2，a1 已合并 `33bcf997`（2026-12-05，第二批：`AnalyzePlcSclSource` 的 `language` 参数）；a2 待 VM 样本与新增载体批准 | 2026-12-03 |
-| FEAT-GUARD-a | 覆盖写入前的目标状态复核，只做 PLC 块、UDT 和变量表：预览时记下目标状态（`ModifiedDate`，V15.1 起加指纹），worker 在同一调用里写前复核，不一致报 `PLAN_STALE`；批准多一次只读调用；核对导入现有错误码不变；排在 STAGED-41 第二部分之后；“已是目标内容则不写”仍不做 | 4.2，已合并 `52359c13`、`032815e4`（2026-12-05，第一批）；VM 上核对修改时间与指纹在恢复导出和编译后保持不变 | 2026-12-03 |
-| 生态目录刷新 | `reference/v21-ecosystem.json` 新条目由 Opus 按证据准则核实后再改，修正过时的 `ourTools` | 4.3.0；11 个改名的 `ourTools` 已更正并加了名称检查（LOWS-43，`2aea5a08`）；ECO-REFRESH 已合并 `ec45e6c5`（2026-12-05）：按 2026-12-05 读取的上游证据核实，目录 86 → 99 条，每条核对过的条目带 `checkedAt` | 2026-12-03 |
-| FEAT-VC-d | PLCSIM Advanced 硬件中断与存档点、联合验收配方 | 4.2，第 4 梯队；等 VM 上的 API 成员清单，配方须先实测 | 2026-12-03 |
-| FEAT-PROD-d | 本机 TIA 离线帮助检索 | 转 4.5 第 2 批；方案与新增工具名已批准（2026-12-05），帮助格式已在 VM 取样 | 2026-12-05 |
-| FEAT-MIG-b | AML 离线对账；驱动与工艺轴一致性核对等真机证据 | 4.2，第 4 梯队；等 AML 样本 | 2026-12-03 |
-
-## 4.3.0
-
-### 审查修复（维护者 2026-12-05 决定先发修复版，再做组件库）
-
-维护者 2026-12-05 原定把这批修复作为 4.2.1 发布；准备发布时 master 已含 4.3 第 0 批和 4.2 遗留（README 重写、`stateMachines` 新动作、`DeletePlcTagTable` 预览、LOWS-43、生态目录刷新），按 CHANGELOG 的语义化版本规则应升次版本号，master 又是唯一发布分支，维护者同日决定改发 4.3.0，原定 4.3 的组件库与极速工程工作顺延为 4.4。
-
-来自 2026-12-05 的外部优化方案（Batch 1–3），各条前提已对照 `8893a1f5` 核实，过时或有意设计的条目在任务说明中更正后剔除（`IF..THEN` 分句本就正确、`TracedReadBound` 按设计、`OpenProject` 的 UNC 有意放行且有测试固定、安装器只加单步超时不改去重和版本界）。断言改动按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 登记在 `41c84b50`。
-
-| 编号 | 内容 | 状态 |
-|---|---|---|
-| FIX-REF-42 | `AnalyzePlcReferences` 与跨块检查不区分大小写匹配符号并沿用定义写法；SCL InOut 实参按被调接口计为读写；循环体内写入按分句识别；`.s7dcl` SCL 的无引号用户块调用 | 已合并 `dddcec41`（2026-12-05） |
-| FIX-SIM-MIG-42 | PLCSIM 设备模型故障步立即更新 ZSW1；场景预算只在仍有未执行步骤时超限；STL 德文助记符、`:P`、绝对背景 DB；签名比较只看内联结构的嵌套成员；Unified JS 模板、前置自增和复合赋值 | 已合并 `badbfbc6`（2026-12-05） |
-| FIX-XML-42 | 所有 XML 解析经 `SafeXml`（禁止 DTD、大小上限）并由源码契约测试固定；诊断脱敏默认屏蔽，只放行发行版密钥、进程密钥、宿主会话密钥和公钥令牌 | 已合并 `9a860fc7`（2026-12-05） |
-| FIX-SEC-42 | 在线目标白名单先审计后改写；输入路径拒绝 DOS 设备名和指向其他网络共享的链接（映射盘照常）；更新链接只认本项目发布页；过期导入计划统一 `PLAN_STALE`；安装器单步 300 秒；审批凭据绑定动作和访问级别 | 已合并 `aa3bc3f3`（2026-12-05）；DFS 映射盘若最终路径指向别的服务器会被拒绝，记为已知限制 |
-| FIX-CI-DOC-42 | CI 补跑 operator-host、updater、shared-session、plugin-launcher 套件；验证页 studio-gui 最低数更正 | 已合并 `da5c310a`（2026-12-05） |
-| 真机状态表刷新 | 用 `bin-build/vm-test` 中 4.1–4.2 的复测记录刷新[真机工具状态表](../reference/real-machine-status.md) | 已完成（2026-12-05）：从 2026-12-01 备份的 `bin-build/vm-test` 补录 rc.1–rc.8 八版复验，加上 V21 上 4.1.0（`d9294e95`）和 4.1.1（`5fbf8d0c`）两次复测，共新增 48 次候选记录；有记录的工具与版本组合 3205 → 3226/3251，有失败的从 647 降到 262。原有 13 次候选的记录逐条不变；已撤下或当前未注册的工具的旧记录不再列入 |
-
-后续（维护者 2026-12-05 决定，2026-12-08 更正）：原记“全部版本都报 `UNSUPPORTED_CAPABILITY` 的 13 个工具在 4.5 按 [ADR 0041](../standards/decisions/0041-unregister-cfc-chart-protection.md) 的做法撤下注册”有误。经复核源码与刷新后的 [真机工具状态表](../reference/real-machine-status.md)，原表中的工具（Startdrive 在线、安全、硬件模块与 OA 扩展，SINAMICS DCC 图表、块、引脚与库，SINUMERIK 安全模式，已脱表的 V21 `GetOpcUaAccessControl`/`ManageOpcUaAccessControl`，以及 `action=update` 可用的 `SetUnifiedGlobalScript`）底层都有真实的官方 Openness 调用，并非无公开接口的空壳；它们在真机状态表中报 `UNSUPPORTED_CAPABILITY`，只因测试 VM 未安装 DCC/SINUMERIK 授权选件包、未连接真实在线变频器（或固件低于 V6.1）、夹具未预置目标模块，且都不在默认 lite 档，不占默认 `tools/list` 体积。更正为：（1）严格按 [ADR 0014](../standards/decisions/0014-tool-counts-follow-official-api.md) 与 ADR 0041（至少一个动作能安全运行即保留注册）逐个复核适配器源码，凡底层确有真实 Openness 调用、仅因测试 VM 缺选件包或硬件目标而拒绝的工具一律保留注册，不得撤下；（2）只有核实某工具在代码内所有动作都像 `ManageCfcChartProtection` 那样在访问原生接口前被无条件硬编码拒绝时才撤下注册，核实为 0 个则不撤下任何工具；（3）收紧 `RunToolTransaction.calls` 的参数结构不变，仍随 4.5 收尾契约重捕获批（与 AI-DX-2..4 同批）执行，改变对外契约，须重新捕获八版基线并按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 登记批准。
+| 合并 | 本机 `merge-check`：普通 `dotnet build`、受影响的 `dotnet test` 与生成/仓库检查；实现代理交回前跑 `merge-check -Quick`。任务说明先经独立 AI 审查，交付后经审查与主机验证。GitHub CI 不阻塞合并 | [ADR 0031](../standards/decisions/0031-release-path.md)、[验证](../manuals/validation.md) |
+| 预发布 | GitHub 预发布，不设为最新版；发布说明附未验收清单；测试者按[清单](../guides/beta-tester-checklist.md)报告，维护者做 VM 回归；每次公开前维护者确认，确认后候选提交不变 | [ADR 0020](../standards/decisions/0020-prereleases-tested-by-users.md) |
+| 发布准备与公开 | 候选前手动运行 `merge-check -All`；`prepare` 构建、打包并完成 ZIP 检查后封存候选和上传草稿；`publish-prepared` 不构建或测试，300 秒内完成公开。没有 nightly，也不采纳旧收据。发布后只校验 ZIP 与 sidecar | [ADR 0031](../standards/decisions/0031-release-path.md)、[发布](../manuals/release.md) |
+| 正式版 | 计划内任务合并、完整准备通过、没有未决 blocker、维护者确认；minor 版本公开前用候选包完成 V20、V21 固定任务验收（见长期决定） | [ADR 0023](../standards/decisions/0023-release-4-0-final-criteria.md)、[ADR 0031](../standards/decisions/0031-release-path.md) |
+
+检查、测试、断言、超时和阈值只有维护者批准后才能删除、跳过或放宽（[ADR 0054](../standards/decisions/0054-no-check-loosening-without-approval.md)），已经批准的移除范围见[验证](../manuals/validation.md#已批准移除的检查机制)。
+
+## 工作方式（维护者 2026-12-14 批准）
+
+维护者 2026-12-14 批准“做完就删”，按版本攒修复批：
+
+- 每个版本有 2–4 个主题。
+- 一个版本里的小修复攒成一个修复批，一次审查、一次门禁。
+- 记录提交每批一个。
+- 版本发布时，删除它在本页的章节和开发进度中的条目（“做完就删”），历史留在 Git、发布说明、CHANGELOG 和 ADR。
+
+## 长期决定（仍然有效）
+
+以下决定没有写进 ADR 或规范，删除已发布章节时从中保留；出处是删除前的本页（`470b19e30`）或所列文件。已写进 ADR 或规范的决定不再重复（例如八个版本全部保留见[标准说明](../standards/README.md)，MCP 连接不设密钥见 [ADR 0038](../standards/decisions/0038-keyless-http-transport.md)，审批只管 WRITE 与 ONLINE-WRITE 见[安全规范](../standards/security.md)，目录结构冻结见 [ADR 0056](../standards/decisions/0056-architecture-blueprint-refactor.md)）。
+
+- 审查返工（2026-11-04、2026-11-22）：只有 High、Medium 审查发现触发下一轮返工；Low 在同一版本内修复，不留到合并后；用户可见的写入发布说明。原“4.0.0-beta.4 实施决定”与“待维护者决定”节。
+- 三轮审查即停（2026-11-04、2026-11-05）：任务超过三轮审查先暂停，复核设计并告知维护者。原“放行门槛”节。
+- 不扩大已批准范围（2026-12-02）：已批准的项实施时证明工作量大，先说明并提议移到下一版，不自行扩大范围。原“4.1 范围”节。
+- 样本先行（2026-12-03）：需要真实样本的项先由单独的 AI 会话在 VM 上只读取样，样本到位后再写任务说明。原“4.2”节。
+- 西门子文件红线（2026-12-06）：仓库与交付包不携带西门子受版权保护的手册、离线帮助、官方规则集或 `.al*` 库文件，不联网自动下载西门子文件；新增检查只做本地只读或静态分析，不改变现有工具的默认输出和 `qualityPassed`。原“4.5 补充授权”节。
+- 4.4.x 补丁节奏（2026-12-11）：修复和安全加固在 master 合并并通过门禁后，移植到从上一个标签拉出的 `release/4.4.<n>` 分支逐个发布；新功能与架构重构不进 4.4.x；4.5 发布后 4.4.x 结束。步骤见[发布](../manuals/release.md)。原“整理线 B”节。
+- 不做经 S7 PUT/GET 直接写 PLC（2026-12-11）：需要在 PLC 上开启 PUT/GET，降低设备侧安全；在线写入由 Web API 写入加审批与 IPv4 限制覆盖。原“4.6+ 候选池”节。
+- 不重新开放 VCI“工作区推回工程”（2026-12-11，维持 P8-81f）：改代码继续走带核对的导入工具。原“4.6+ 候选池”节。
+- 发布包不签名（2026-12-12，CODE-SIGN 不做）：取代 [ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md) 中“签名在 4.1 决定”，接受的风险不变。原“流程改进”节。
+- 真机固定任务（2026-12-12，REAL-TASKS-1）：minor 版本在 `prepare` 之后、公开之前用候选包在 V20、V21 虚拟机上跑完[固定任务](../manuals/real-machine-testing.md)，启动虚拟机前先问维护者；补丁版只跑相关项。原“流程改进”节。
+- 项目健康指标（2026-12-12）：每次发布 minor 版本时按 `bin-build/scorecard/merge-check-runs.jsonl`、[真机状态](../reference/real-machine-status.md)、GitHub issue 与 `approved-check-changes.json` 重算门禁中位耗时与失败率、真机全部成功与失败组合数、用户报告缺陷与同类入口漏改、未修复安全问题、审批记录条目和代理规则行数；2026-12-12 基准与目标见 `470b19e30` 的开发进度。原开发进度“项目健康指标”节。
+- 已公开的资产不删（2026-11-21）：历史标签和 3.x 资产保持不动。原“待维护者决定”节。
 
 ## 4.5
 
-
-**范围冻结（维护者 2026-12-11）**：4.5 只含已合并的内容、下文“4.5 收尾批”的缺陷修复（FIX-S5-PATH 为发布阻断）以及同期合并的整理线 B 与安全加固；下表中注明“移到 4.6”的未完成部分不再进入 4.5。
-
-### 外挂组件库、工作台组件库页与极速工程闭环（维护者 2026-12-05 批准）
-
-原定为 4.3，4.3.0 改为发布修复批后顺延为 4.4（2026-12-05）；4.4.0 改为发布第 1 批前两项与修复后再顺延为 4.5（2026-12-06），下文“第 N 批”沿用原编号；交接文件和批准记录中的“4.3 交接授权 N”名称不变。第 0 批 DOCS-README 已随 4.3.0 发布。
-
-来自 2026-12-05 的交接（收件箱 `bin-build/refactor/tasks/WORKBENCH-LIBRARY-AND-SPEED-HANDOFF.md`）。维护者 2026-12-05 在 v4.2.0 公开后明确批准交接头部的四项授权，原话见下；转写时按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 记下日期和依据。四项授权批准方向和接口扩展；各批任务中因设计有意改变而需要改动的检查、断言或基线，仍逐条以“Record maintainer approval”提交登记，依据写“维护者 2026-12-05 批准 4.3 交接授权 N”，不在授权范围内的检查改动先问维护者。交接中的前提在写任务说明前逐条对照当时的 master 核实，过时的在任务说明中更正。
-
-维护者批准（2026-12-05）：
-
-1. 套用新版中英文 README 重写稿（`README-REWRITE-DRAFT.zh-CN.md`、`README-REWRITE-DRAFT.en.md`），第 0 批先落地并通过 `check-repository -NoBinaries`；稿中功能说法先核对代码，未交付的不写。
-2. FEAT-PROD-c（项目文本翻译分片、术语锁与占位符回填）和 FEAT-PROD-d（本机 TIA 离线帮助检索）的方案和所需新增工具名；工具名在任务说明中按动词加名词规范定稿，八版契约基线和 `manifest/tools-list.json` 用正式工具重新捕获。仓库和交付包不携带任何西门子帮助或库文件。
-3. 外挂式组件库架构：`data/` 下可热插拔的轻量外挂库包（空库时不提示、不打扰）、库块引脚与防呆调用契约索引、`GetSessionState` 中不超过 200 字节的库摘要、激活 P8-31f（外部全局库与母版落位）、从老项目提炼高复用块，以及必要的契约重捕获。
-4. 工作台新增第 8 个一级页面“组件库 / Libraries”（`Ctrl+8`，先补 ADR，遵守现有主题令牌和无障碍门禁，不放宽任何断言）、`@lib:` 待用篮与项目块回流入库，以及 FEAT-SPEED-a、FEAT-XREF-hmi、FEAT-MECH-a。
-
-| 编号 | 内容 | 批次 | 状态 |
-|---|---|---|---|
-| DOCS-README | 套用中英文 README 重写稿，核对功能说法；同步本页状态头 | 第 0 批 | 已合并（2026-12-05；稿中功能说法经独立核对后改正，未交付的状态机提取不写） |
-| FEAT-LIB-a | 在 `StandardPackageStore` 上支持轻量外挂组件包（`componentLibrary` 与现有整机标准包两档）、启用状态持久化、空库静默；不附带西门子库文件 | 第 1 批 | 已合并 `495e0321`（2026-12-05） |
-| FEAT-LIB-b | 库块接口卡（引脚、依赖闭包、可选防呆调用契约）索引器；lite 档库检索入口、`GetSessionState` 库摘要、服务器说明的复用提示 | 第 1 批 | 接口卡与检索已合并 `91eb43048`–`23fbd5809`（2026-12-07，S1：启用的外挂组件包按块建接口卡（引脚、默认值、依赖、可选调用契约，声明与源码不一致时以源码为准并附 `warnings`，不拒绝导入）；`ListStandardPackages(query)` 进入 lite，最多返回 10 张卡；`GetSessionState` 在有启用的组件库时附不超过 200 字节的 `data.libraries`，摘要按目录时间戳缓存，空库零额外读取；八版契约重捕获，依据交接授权 3）；对标见下方 FEAT-LIB-b 扩展 |
-| FEAT-SPEED-a | 目录批量导入前的本地四重预检（语法、XSD 与重名、语义规则、库调用契约）和固化的批量工作流示例 | 第 1 批 | a1 已合并 `686ab405`（2026-12-05，审计工具的 `preflight`、`schemaDirectory`）；a2 已合并（2026-12-07，S3：第 4 项预检 `libraryContracts` 按启用组件库的接口卡与调用契约检查库块调用——引脚存在与方向、图形调用的引脚类型、必填引脚、沿触发与互斥引脚的常量 TRUE、OB 类别；未启用组件库时不出现，原有输出逐字节不变；两条“先查库、预检、一次导入”批量序列、任务指南一节与 PDF 预检段；八版契约只改 `preflight` 参数说明；`ShowObjectInEditor` 用法改用既有的示例索引压缩） |
-| FEAT-LIB-c | 激活 P8-31f：生成计划中的 `globalLibrary`、`masterCopy` 条目按依赖顺序落位，一次预览一次审批 | 第 2 批 | 已合并（2026-12-08，C1：FB/FC 库类型与块母版八版均可落位，UDT 从库或母版落位仅 V20/V21，其余版本确定性不可用；只从用户已打开的全局库读取，不打开、升级或保存库；库 UDT 独立阶段 `plcLibraryTypes`；真机未运行） |
-| FEAT-LIB-d | 从工程导出中筛选无硬件地址、无业务全局 DB 耦合的块，求依赖闭包并打包为外挂组件包 | 第 2 批 | 筛选与依赖闭包已合并（2026-12-08，D1：纯逻辑 `ReusableBlockExtractor`，绝对地址、全局与背景 DB、整变量与常量均计为耦合，闭包含被调块与接口 UDT，缺失成员也判为不纯；打包工具已合并（2026-12-08，D2：新增文件类工具 `ExtractComponentLibrary`，八版注册、不进 lite；不给块名时只出候选报告，给块名时预览闭包完整的组件包并要求计划哈希后才写入数据目录；多块源文件、不纯或缺失成员、包内路径冲突与超出加载上限一律拒绝；工具总数 526） |
-| FEAT-PROD-d | 本机 TIA 离线帮助检索（只读扫描本机合法安装，本地带上限的索引，按指令名、参数名和状态码中英文检索） | 第 2 批 | 索引逻辑已合并（2026-12-08，P1：每个帮助压缩包一个自校验段文件、整次调用 20 秒墙钟预算、`data/manuals` 的 .md/.txt；版式按 V20/V21 样本，其余版本待 VM 列表）；检索工具已合并（2026-12-08，P2：只读工具 `SearchOfflineHelp`，八版注册、进 lite（63 → 64）；安装目录查找不要求 Openness 选件；未装帮助时 `source=all` 只返回手册结果，`source=tiaHelp` 报资源不可用；工具总数 527） |
-| UI-LIB-a | 工作台第 8 页“组件库”（双栏浏览、搜索、启停），先写 ADR 更新页面枚举。细化（维护者 2026-12-08）：空库状态除给出官方基准库的 SIOS Entry ID 获取指引外，提供显式操作“生成内置演示组件包”：只用仓库自有、MIT 许可的自编 SCL 样例写入一个默认 `enabledForAi: false` 的演示包，不含任何西门子文件，不改变默认会话输出与既有金样 | 第 3 批 | 进行中（2026-12-09：ADR 0057；S2 浏览接口与演示包、S4a 页面外壳（Ctrl+8，设置移到第 9 位，只供人导航）已合并；S4b 浏览页按维护者 2026-12-09 排期暂停到架构阶段 4–6 收官后）；维护者 2026-12-11 冻结 4.5，未完成的浏览页 S4b移到 4.6 |
-| UI-LIB-b | `@lib:` 引用与会话待用清单；项目程序块页“存入外挂库”；README 补入第 8 页。细化（维护者 2026-12-08）：外部 AI 客户端常以独立 stdio 子进程启动 FoundationHost，不与工作台共享内存，`@lib:` 待用清单持久化到 `<data>/standards/library-state.json`（复用现有 `WithLibraryStateLock` 跨进程锁），独立 stdio 与 HTTP 会话的 `GetSessionState` 都能即时读到工作台勾选的待用块；“存入外挂库”复用现有块导出与 `ExtractComponentLibrary` 同一套校验打包逻辑，自动产出含完整引脚接口卡、依赖闭包与 SHA-256 的 `plcDocument` 组件包，不产生无引脚空卡 | 第 3 批 | 进行中（2026-12-09：S1 跨进程待用清单状态、S3 拒绝空接口卡已合并；S5 存入外挂库已合并，组路径修复已合并，待候选包真机复验，见下方 [4.5 收尾批](#45-收尾批回顾审查登记的缺陷维护者-2026-12-09-记入) FIX-S5-PATH；S4c 待用清单界面、S6 对标入口、S7 文档按维护者 2026-12-09 排期暂停到架构阶段 4–6 收官后）；维护者 2026-12-11 冻结 4.5，未完成的S4c 待用清单界面、S6 对标入口、S7 文档移到 4.6 |
-| FEAT-XREF-hmi | `AnalyzePlcReferences` 可选 `hmiPath` 与动作 `hmiBindings`：PLC 与 HMI 符号绑定断链、影响面和孤儿 HMI 变量的离线对账。防误报三原则（维护者 2026-12-08）：递归展开全局 DB 中嵌套 UDT 成员的完整符号路径与数组下标区间；WinCC Unified 面板实例绑定整个根 UDT 结构体时判为有效绑定，不把其子成员误报为孤儿或断链；无法静态核实的原始绝对地址绑定单列为 `unverifiedAbsoluteBindings`，与确定的符号断链严格区分 | 第 4 批 | 未开始（维护者 2026-12-09：第 4 批整体暂停到架构阶段 4–6 收官后）；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| FEAT-MECH-a | 库块伴随的 `plantModel` 模板和硬件特征到库驱动块的推荐配对 | 第 4 批 | 未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| FEAT-PROD-c | 见 4.2 表；方案与工具名已批准，等 VM 上的真实 XLSX 列布局；待译分片按下文“PLC 注释与翻译双通道单一真源”通道一去重并剥离实例 DB 派生行 | 第 4 批 | 等样本；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-
-FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026-12-06）；FEAT-LIB-b、FEAT-SPEED-a2 等[架构蓝图重构](#架构蓝图重构)阶段 1 合入后开始。4.2 的遗留（C4a、LOWS-43、FEAT-AUDIT-b2、生态目录刷新）已合并，随 4.3.0 发布；两边一次只跑一个主机门禁。FEAT-MIG-b、FEAT-VC-d 仍等 VM 样本。
-
-### 4.5 补充授权：官方工程指南规则包、自封装块对标样例与外挂手册目录（维护者 2026-12-06 批准）
-
-不打断架构蓝图阶段 1（ARCH-1A-4c-1 → 1A-4c-2 → 阶段 1 收尾继续独占完成，一次只跑一个主机门禁）。阶段 1 全部合入后、编写对应批次的 T.4 任务说明前，先对照当时的 master 核实既有类与签名再并入实施。
-
-边界与合规红线：
-
-- 仓库与交付包不携带任何西门子受版权保护的 PDF 手册、离线帮助文件、`.tps`/`.xml` 官方规则集或 `.al*` 库文件；不联网自动下载西门子文件。
-- 新增检查均为本地只读或静态分析，不新增非必要的 Openness 写入调用，不改变现有工具的默认输出和现有 `qualityPassed` 判定。
-- 涉及公开 `inputSchema` 或说明扩展的批次，用正式生成器与契约捕获工具重新捕获八版契约基线和 `manifest/tools-list.json`，并按 ADR 0043 单独提交“Record maintainer approval …”登记，依据写“维护者 2026-12-06 批准 4.5 补充授权：官方指南规则与自封装块对标”；不放宽、删除或跳过任何既有测试、断言和数量门槛。
-
-| 编号 | 内容 | 批次 | 状态 |
-|---|---|---|---|
-| FEAT-GUIDE-a | 官方工程指南离线规则包：`AuditEngineeringExports` 新增可选参数 `guidelineProfile`（默认空字符串，默认输出逐字节不变；可按档位或组合启用；不新增工具名）。首批三组：`plc-core`（对标 Programming Guideline 与 Programming Styleguide V2.1，SIOS 81318674：S7-1200/1500 块是否开启优化块访问；Input/Output 直接传 Struct/UDT/Array/String 造成周期拷贝时提示改走 InOut；SCL 中 Temp 变量未经本周期先赋值即读取；块内残留绝对地址（%I/%Q/%M/%DB）或跨块直连业务全局 DB，与 FEAT-LIB-d 纯净度筛选共用同一套引用与语法树逻辑；带状态机或跨周期动作的 FB 是否符合 execute（沿触发）/enable（电平保持）+ done/busy/error/status（Word，16#0000、16#7000–7002、16#8xxx）握手契约；可选官方前缀规范如 stat/temp/inst）；`library-unit`（对标 Guideline on Library Handling 109747503 与 Software Units 109994876：入库候选块依赖闭包缺失、跨 Software Unit 引用未 Published 对象、单元间循环依赖）；`wincc-unified`（对标 WinCC Unified Engineering Guideline 109827603 与 HMI Styleguide 81318674：在现有 Unified JS 遗留写法检查基础上，增加循环内逐个 `Tags()` 读写提示改用 TagSet 批量读写，以及常见阻塞写法提示）。每条发现标明官方规则域标签（ES/GL/NF/RU/AL/SE/DA/PE）和指南 SIOS Entry ID 出处，只引用编号与工程准则，不复制版权原文。枚举预留后续档位（视工时排入第 4 批或 4.6）：`safety-f`（F-CPU 安全编程指南 109750255）、`s7-migration`（S7-300/400 迁移指南 109478811）、`cybersecurity-diag`（59192925 / 109756885：整块全局 DB 无差别勾选 OPC UA 可写、必备诊断 OB82/83/86/122 缺失）。与 V17–V21 原生 `TestSuiteTools`（`category="styleGuide"`）形成“原生选件包 + 免授权离线八版”双轨互补。维护者 2026-12-07 决定不做 VM 软件单元取样：`library-unit` 随 FEAT-LIB-d 只做依赖闭包检查，软件单元规则推迟；第 1 批做 `plc-core`（S2）与 `wincc-unified`（S5，工时不够移到第 2 批） | 随 FEAT-LIB-b / FEAT-LIB-d | `plc-core` 已合并 `cd27aff01`–`3a5841615`（2026-12-07，S2：六条规则 R1–R6，结果在单独的 `data.guideline`，不计入 `findings` 与 `qualityPassed`，默认输出逐字节不变；新增共用的 `PlcBlockCouplingAnalyzer` 供 FEAT-LIB-d 复用；八版契约只多 `guidelineProfile`；可选前缀规则不做，握手规则只查含 CASE 状态机的 FB）；`wincc-unified` 已合并（2026-12-07，S5：只在选中时读取 `.js`/`.hmi.js` Unified 脚本，复报既有遗留写法提示并新增循环内逐个 `Tags()` 读写与阻塞写法两条规则，解析放在独立大栈线程并有长度与嵌套双重上限，结果在 `data.guideline.scripts`；默认与仅 `plc-core` 输出逐字节不变；八版契约只改两处说明）；`library-unit` 已合并（2026-12-08，D1：一条规则 `guide-library-closure`，领域 RU、SIOS 109747503，结果在 `data.guideline.library`；拒绝提示列出三个已实现档位；八版契约只改 `guidelineProfile` 说明） |
-| FEAT-LIB-b 扩展 | 组件库对标（维护者 2026-12-07 定为新增只读工具 `ComparePlcBlockWithLibrary`，八版注册、不进 lite；原写法“组件库工具增加 `compare` 动作”因 `ListStandardPackages` 无动作参数且在 lite 中拿不到项目块导出而不可行）：把当前打开项目中的自封装块（或本地导出文件）与 `data/standards/` 已启用外挂组件包中的目标标准块对标（用户自行导入官方基准库如 LBC 109792175、LGF 109479728、LPMLV2022 109821198、LAxisCtrl 109925893 / LSINAExt 109747655、LCommSuite 109780503，或团队自有标准包）。宿主层纯逻辑复用 `ComparePlcBlockDocuments`、`ExtractPlcBlockMetrics`、`AnalyzePlcReferences`（`stateMachines`）与 `guidelineProfile`，一次返回接口引脚差距、最大嵌套深度与规模对比、状态机死步和断头路及逐条封装优化点 | 第 1 批（FEAT-LIB-b） | 已合并（2026-12-07，S4：只读工具 `ComparePlcBlockWithLibrary`，八版注册、不进 lite；导出文件模式离线可用，块路径模式复用 `ComparePlcBlockDocuments` 的工作进程导出读取、真机未运行；源码差异按 hunk 分页（默认 100、上限 500）；15 条优化点规则带领域标签，只引用已核对的规则号；八版契约只新增此工具）。增强（维护者 2026-12-08，随 4.5 收尾契约重捕获批与 AI-DX-2..4 同批，或 4.6）：`libraryBlock` 省略或为空时，在已启用外挂组件库中按名称与接口引脚类型相似度自动匹配 Top-3 候选标准块并给出对标结果，同时覆盖候选池“新建前查复用”场景；维护者 2026-12-11 冻结 4.5，未完成的按名称与接口自动匹配 Top-3 候选的增强移到 4.6 |
-| UI-LIB-b 扩展 | 工作台第 1 页【项目】程序块详情（“存入外挂库”旁）与第 8 页【组件库】（Ctrl+8）提供“封装体检 / 对标库块”查看入口；空库或帮助提示附上述官方基准库的 SIOS Entry ID 获取说明 | 第 3 批（UI-LIB-b） | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| FEAT-PROD-d 扩展 | 本机离线帮助检索之外，同源只读读取工作台数据目录 `data/manuals/` 下用户自行放入的正版官方手册（如用户从 SIOS 下载的编程指南）；空目录完全静默，带文件数与大小上限；先支持 `.md`/`.txt`，PDF 文本章节与页码索引需许可证干净的纯 .NET 轻量库，引入前按第三方依赖规范单独评估；供优化点说明与 16# 状态码定位本地手册章节出处 | 第 2 批（FEAT-PROD-d） | `.md`/`.txt` 部分已合并（2026-12-08，随 P1 索引与 P2 工具 `SearchOfflineHelp` 的 `source=manuals`）；PDF 未做，引入前按第三方依赖规范单独评估；维护者 2026-12-11 冻结 4.5，未完成的PDF 手册移到 4.6 |
-
-### AI 调用轻量直觉度（AI-DX-1..4，收编 U2、U3、U5、U6；维护者 2026-12-07 批准）
-
-不插队、不抢 4.5 工期，一次只跑一个主机门禁。AI-DX-1 不改契约，可随 4.5 顺带完成；AI-DX-2..4 改动公开 `inputSchema`、说明或 `tools/list` 内容，集中排在 4.5 收尾批或 4.6，一次性用正式生成器与契约捕获工具重新捕获八版契约基线和 `manifest/tools-list.json`，并按 ADR 0043 单独提交批准记录。不放宽、删除或跳过任何既有测试、断言和数量门槛。
-
-| 编号 | 内容 | 批次 | 状态 |
-|---|---|---|---|
-| AI-DX-1（U5） | 扩充 `src/Logic/ModelContextProtocol/ToolSearchTerms.json`（现 44 个中文词）及别名，覆盖 4.1–4.5 的中英工程词汇：状态机、双线圈、梯形图、关系图集、点表、槽号、录波、气缸模型、组件库、编程指南、封装对标、触摸屏、断链、软件单元等；改进 `McpServer.ToolBridge.Search.cs` 中 `SearchScore` 的多词评分：命中核心能力词时，未命中的修饰词按比例降权而不是直接归零；补 30 组中英意图检索测试。不改契约 | 随 4.5 顺带 | 已合并（2026-12-08：词表 44 → 150 条，每个映射词都须出现在现有工具名或说明中；按用户输入的词计数，3 个词起允许少量修饰词未命中，1–2 个英文词的检索结果与顺序和原来逐项一致；通用动词不能单独放开部分匹配；八版契约不变） |
-| AI-DX-2（U3） | 把维护的参数含义、取值来源（如 `GetProjectTree` 的路径格式）与允许值回填到 `inputSchema` 属性的 `description`，清零八版顶层参数的通用占位文字与空描述；每条保持精炼短语，并加静态检查防止回归。前置或同期（维护者 2026-12-08）：先把 `ToolMetadata.Parameters.cs`（约 1,840 行，已整理区最大单文件）按领域拆为 `ToolMetadata.Parameters.<领域>.cs`，或评估改由统一参数元数据生成以减少双份手工同步，再补参数说明，便于审查 | 4.5 收尾批或 4.6（一次重捕八版契约） | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| AI-DX-3（U2） | 把冗长的边注下沉到 `GetToolUsage`，保证补齐 AI-DX-2 后默认 lite 档 `tools/list` 总字节数不增反降；新增可选 `compact` 极简路由档（约 30 个核心入口加 `FindTools`、`CallTool`、`PreviewToolCall`、`RunReadOnlyToolBatch`，目标 `tools/list` 小于 80 KB，兼顾车间离线本地小模型），工作台客户端页可切换，默认仍为 lite。补充（维护者 2026-12-07，面向 Claude Code、Cursor、Copilot、OpenAI、Gemini 与车间离线 Ollama 小模型）：（a）省略重复的通用 `outputSchema`：`DeclaredToolMetadata` 现为每个工具挂同一份约 2.2 KB 的通用 `EnvelopeSchema.Value`，在 V21 lite（约 104 个工具）的 `tools/list` 中重复约 230 KB 且无区分度；`compact` 档默认省略，并评估在 lite 对外 `tools/list` 中一并省略（MCP 规范中为可选字段，信封约定改在服务器说明与 `GetToolUsage` 中简述；宿主内部产出与 `EnvelopeSchemaValidator` 仍严格校验 V4 信封）；若受 ADR 0056 阶段 0–6 线格式冻结约束，则随阶段 7 解冻一并落地，`design.md:662`、`ServedSizeBudgetTests:26` 等断言的变化按 ADR 0043 登记；（b）稳态双档与前缀缓存保护：`compact` 网关档控制在 20–25 个核心入口加 `FindTools`、`CallTool`、`PreviewToolCall`、`RunReadOnlyToolBatch`，省略 `outputSchema` 后目标小于 40 KB，兜底 Cursor、Copilot 的多 MCP 工具数量上限和 16K–32K 上下文的本地模型；预留与阶段 7（MCP SDK 2.4）衔接的可选方向：对强 Agent 在连接项目识别出设备特征（如只有 PLC 与 Unified）时做会话级一次性 `tools/list_changed` 领域挂载，会话中途绝不按轮次增删工具列表，以保护 Claude、OpenAI、Gemini 的前缀提示缓存。补充（维护者 2026-12-08）：精简 `tools/list` 单工具 `description` 时，统一移除重复拼接的历史免责噪音（如 “Native behaviorPolicy=current; V4 native acceptance is pending.”、“[PLC foundation; native unverified]”、“Windows SDK/native unverified.”、“Native acceptance NOT RUN.”），信封 `meta.behaviorPolicy` 契约字段保持不变；既减体积，也消除诱导大模型自我拒调的负面提示 | 同上 | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| AI-DX-4（U6） | 精炼服务器开场说明（`DiscoveryInstructions`），给出首次接入的 5 条最短调用链路；提供只读的标准 MCP Prompts 常用工程任务模板。补充（维护者 2026-12-07）：响应内嵌即时路标与预览内化预检，不单靠开场说明（防止长对话或 `/compact` 压缩后注意力衰减）：在关键状态与预览返回（如 `InitializeEnvironment` 检出待连接实例、写工具 `dryRun=true` 产出 `expectedPlanHash`）的 `data` 字段或摘要提示中，直接附带填好关键参数的下一步调用路标（如 apply 所需的 `dryRun=false` 与对应哈希字段）；不改动 V4 信封顶层与 `meta` 固定结构，不影响现有默认金样；并评估在目录批量导入的 `dryRun` 预览中内化快速本地预检提示，减少机械往返轮次。补充（维护者 2026-12-08，参考 qocfick-dotcom/siemens-tia-portal-mcp 的实践）：`DiscoveryInstructions` 采用高信噪比的分节硬闸门短清单（约 25–35 行核心路标：会话附着优先于重开工程、结构写入前确认离线、预览 → 工作台审批 → 不自动重放结果未知的调用、实时值通道边界），长篇背景留给 `GetToolUsage`；在标准 MCP Prompts 与 `reference/tool-examples` 中补一条面向本地编辑器的 VCI 增量开发序列（定向核对目标块状态并先拉回博图侧最新变更 → 本地修改工作区文件 → 只对变化映射预览同步并编译，冲突即停下由人决定）。再补充（维护者 2026-12-08，收编 GitHub Issue #20 与实测痛点）：硬闸门清单明确写入两条防误判规则：`switches.approval.readOnly=true` 只表示 AI 客户端不能远程关闭人工审批开关，并非工程或会话只读；已注册工具均可调用，真正不支持的能力由服务端返回 `UNSUPPORTED_CAPABILITY` / `PRECONDITION_FAILED`，写安全由 `dryRun` 预览加工作台人工审批兜底；同步修正 `McpPrompts.cs` 中易诱导模型拒调的 “L5 is NOT RUN... Do not use candidate parameters”措辞 | 同上 | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-
-### PLC 注释与翻译双通道单一真源（维护者 2026-12-08 批准）
-
-起因：让 AI 补注释或翻译注释时，AI 会把大量实例 DB 一并导出、逐个改成员注释再覆盖导回。`GetSoftwareTree` 把全局 DB 与实例 DB 都显示为 DB，批量导出也不区分；`PatchPlcBlockDocument` 未拦截实例 DB 的 `setMemberComment`，而实例 DB 成员注释本应由所属 FB 与 UDT 经编译继承。逐块导出改 XML 再覆盖导入浪费大量 Token 和审批轮次，还容易误伤背景 DB 起始值或库连接。
-
-不新增工具名，排入第 4 批或与 4.5 收尾契约重捕获批统筹实施；写 T.4 任务说明前先对照当时的 master 核实既有类、签名与测试；涉及公开 schema 或说明重捕获、或因有意设计改变既有断言时，按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 单独提交批准记录，不放宽任何门槛。
-
-| 编号 | 内容 | 批次 | 状态 |
-|---|---|---|---|
-| CMT-1 | 通道一（已有注释多语言互译，并入 FEAT-PROD-c 零导块流）：基于八版已有的 `ExportProjectTexts` / `ImportProjectTexts`，全程不导出、不覆盖导入任何程序块；待译分片提取器除相同源文本去重（译一次回填全部命中行）外，默认剥离实例 DB（含工艺背景 DB）的派生继承成员文本行与系统指令（如 TON、TOF、CTU）内部引脚行，提供默认关闭的可选开关，从源头消除实例 DB 重复翻译 | 第 4 批（FEAT-PROD-c） | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| CMT-2 | 通道二（无注释或少注释程序按逻辑补注释）：`ConvertEngineeringTable` 新增 `kind="plcComments"`。`toTable` 离线扫描导出目录（SimaticML .xml 及已支持解析的 .s7dcl），按 TIA 注释继承关系做四重折叠：（a）跳过全部 `SW.Blocks.InstanceDB` 与工艺背景 DB；（b）跳过库类型绑定块与受保护块；（c）折叠 FB 内多重背景及系统指令实例（IEC_Timer 等）的展开子引脚，只保留实例变量自身一行；（d）折叠全局 DB 与 FB 中引用 UDT 的展开子成员，子成员注释唯一归口到 UDT 行。复用现有 `LadTextRenderer` 与 SCL 提取器为每个保留的 FB/FC/OB 程序段附一行逻辑摘要 `logicHint`，按 UDT → FB/FC/OB → 全局 DB 顺序输出紧凑 .xlsx/.csv 待注表（与 `kind="plcTagTable"` 衔接）。`fromTable` 校验原文件指纹与 culture，复用 `PlcDocumentEditing.Patch` 只向新输出目录写出注释确有变化的真源 XML（未改动块与所有实例 DB 零写出，代码、连线与起始值不变），返回按依赖排序的导回步骤与一次 `CompilePlcSoftware` 同步指引 | 第 4 批或收尾批 | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-| CMT-3 | 单块防呆与任务指南闭环：`GetPlcBlockEditCapabilities` 与 `PatchPlcBlockDocument` 识别 `SW.Blocks.InstanceDB`，回显所属 `InstanceOfName`，从 `supportedPatchActions` 移除并在 Patch 时拒绝实例 DB 的 `setMemberComment` / `setNetworkText`，拒绝消息指明改所属 FB（或改走 `plcComments` / 项目文本）后编译同步；在 `reference/tool-examples`、`docs/guides/task-guide.zh-CN.md` 与 AI-DX-4 任务模板中补齐“有注释走项目文本零导块互译、无注释走 `plcComments` 单一真源表加编译同步、严禁覆盖导入实例 DB”的标准序列；评估让 `GetSoftwareTree`（或引导优先用 `ListPlcBlocks.TypeName`）区分全局 DB 与实例 DB，受树输出金样或线格式约束时按阶段规则排期 | 第 4 批或收尾批 | 已批准，未开始；维护者 2026-12-11 冻结 4.5，未完成的全部移到 4.6 |
-
-### 4.5 收尾批：回顾审查登记的缺陷（维护者 2026-12-09 记入）
-
-2026-12-09 对 master `2d9ec5e5b` 的回顾审查发现，逐条对照当时源码核实后登记。不打断架构阶段 4–6；阶段 6 收官、4.5 恢复后与收尾批一起实施，写 T.4 任务说明前再对照当时的 master 核实行号（阶段 4 会移动部分适配器文件）。FIX-S5-PATH 是发布阻断项：修复并通过主机检查前，含 S5“存入外挂库”的 master 不得发布。
-
-| 编号 | 内容 | 批次 | 状态 |
-|---|---|---|---|
-| FIX-S5-PATH | 严重：“存入外挂库”在真机上必然失败。`McpProjectClient.Library.cs:72` 只建暂存根目录，`:128`（`ExportPlcType`）与 `McpProjectClient.cs:377`（`ExportBlockXmlAsync`，闭包导出 `Library.cs:76` 与项目页批量导出 `:368` 共用）都以 `preservePath=true` 导出，目标为 `<目录>/<组路径>/<名称>.xml`，却不建组子目录；真实 worker 的 `PlcExchangePolicy.ExportDestination` 经 `PlcFoundationPolicy.XmlOutput`（`PlcFoundationPolicy.cs:96-107`，`!file.Directory.Exists`）在预览时即拒绝，位于组内的块和 UDT 都导不出。`ProjectLibrarySaveTests.cs:63` 的假宿主截掉组路径前缀，掩盖了问题，修复时假宿主按真实规则拒绝不存在的子目录（修改前失败）。同批修正：`CanSaveToLibrary`（`Library.cs:59-60`）补查 `ExportPlcType` schema；`EngineeringViewModel.Library.cs:94` 用 `DataLocations.Current.Root` 拼暂存目录，只读根下 `Root == null` 会抛 `ArgumentNullException`，改用 `DataLocations.Current.ReportsDirectory`。核查项目页单块导出与软件单元打开。用户选择空目录导出单个文件时按末段平铺，避免预览失败或取消后残留组目录，回归覆盖单元名与本地打开回退 | 收尾批 | 已合并，`767b44a9c`。初始块、闭包、UDT 和批量导出保留组目录，单块和软件单元平铺。已过主机门，真机另验 |
-| FIX-STJ-ADVISORY | 安全（2026-12-10 构建审计发现，维护者决定 4.5 发布前修复）：NuGet 审计 NU1903 报告 `System.Text.Json` 10.0.12 有已知高危漏洞（GHSA-jhxf-6qff-p2jg），见于 `TiaMcp.Logic` 与 `TiaMcp.Core.Protocol`（net10.0）；核对修复版本及所有解析到该包的工程与集中版本固定（含 net48 构建与发布的 worker/宿主），升级后八版本重建、契约字节有变则正式重抓，确认告警消失 | 收尾批 | 已合并 `a91201416`。10.0.16 升级完成，独立工程的扫描覆盖另列 |
-| FIX-S5-BUTTON | 高：`BlocksView.xaml:43-45` 把“存入外挂库”按钮放在 `TextActions` 内，`BlocksView.xaml.cs:96` 在 LAD/FBD 图形视图下折叠 `TextActions`，按钮随之不可见；移到始终可见的块顶栏（`LadderToolbar`） | 收尾批 | 已合并，`cb6c1bedd`。中英文四档窗口宽度下的图形和文本切换、可用性及提示均通过 |
-| FIX-HMI-QUAR | 高：V21 `HmiTag.ConfirmationType` 读取隔离（Issue #18）可被三条反射路径绕过，均未经 `HmiReadPolicy.RequireReadable`：`PropertyPathReader.cs:46` 直接 `GetValue`；`OpennessReflection.cs` 的 `InvokeObject` 只读白名单放行 `GetAttribute`（`:250-255`），`SetAttribute` 的 `AttributeFingerprint`（`:201-210`，调用见 `:315-318`）逐个读取全部可读属性；`UnifiedObjectAddress.cs:35-40` 的自定义键过滤经 `PlcGroupOperations.Get(item, key)` 读取未检查，且对空值直接 `ToString()`，需补空值保护 | 收尾批 | 已合并，`fc9ab636b`。V21 受限读取在路径、属性、指纹、筛选和写入前绑定各处均受保护，V20 对照通过 |
-| FIX-DX-ZH | 高：AI-DX-1 中文检索。`ToolSearchTerms.json:64-65` 把“帮助”“手册”映射为 `guidance`，`:55` 把“组件库”映射为 `standard package`，严格模式下 `SearchOfflineHelp`、`ExtractComponentLibrary` 得 0 分；改为覆盖 `help manual`、`component library package`，补“提炼”“外挂库”。`ToolSearchTerms.cs:51` 的 `ExpandGroups` 只按分隔符切分，不含空格的中文短语整体成为一组，一个未映射的虚词即令严格查询得 0 分，改为对中文短语分段 | 收尾批 | 已合并，`0e9f416a5`。八版各 5 个连续中文查询均在前五项中命中预期工具 |
-| FIX-GUIDE-SCAN | 高：指南审计漏报。`EngineeringGuidelineAudit.cs:368`（`guide-temp-read-before-write`）把括号内命名 Input 实参 `param := #temp` 当作写入，掩盖未初始化的 Temp；`UnifiedScriptGuideline.cs:133`（`guide-unified-tag-in-loop`）只把循环上下文传给循环体，for/while/do 的条件与更新表达式不在循环上下文中 | 收尾批 | 已合并，`57baeea55`。区分命名输入和输出，循环条件与更新表达式纳入检查。99 项定向通过 |
-| FIX-LIB-READS | 中：`StandardPackageStore.cs:42-44`（`List`）、`StandardPackageStore.Browse.cs:19-21`（`LibraryCards`）与 `:42-44`（`Browse`）只在遍历后读一次开关，改用 S1 的 `AroundWalk`（`StandardPackageStore.LibraryState.cs:116`）在遍历前后各读一次；`PublishOrRemoveLibrary`（`LibraryState.cs:163-171`）在 `MalformedHash != null` 时照常发布，应拒绝或报告 `stateError`；`LibraryBlockComparison.cs:28` 的 `lib:` 引用正则拒绝块名中合法的空格；`LibraryService.cs:221-226` 中 `GetLibraryOverview` 的 `MasterCopyRow` 读 `ContentDescriptions` 无逐行保护，一个母版抛错即整次失败，按 `TypeRow` 的 try/catch 改为逐行报告 | 收尾批 | 已合并，`40523e197`。遍历前后核对开关，损坏状态阻止发布和移除，保留合法空格，单行读取失败不阻断后续母版 |
-
-### 4.6+ 候选池（维护者 2026-12-08 记入，不在 4.5 扩范围）
-
-参考社区开源项目 qocfick-dotcom/siemens-tia-portal-mcp（原 superplc-mcp，MIT）的非标工程实践记入；开工前按当时的 master 核实并写 T.4 任务说明。
+**范围冻结（维护者 2026-12-11）**：4.5 只含已合并的内容、收尾批缺陷修复以及同期合并的整理线 B 与安全加固；不再加入新功能，未完成部分移到 4.6。已完成的内容见 [v4.5.0 说明](../releases/v4.5.0.md)。
 
 | 编号 | 内容 | 状态 |
 |---|---|---|
-| CAND-SM-TEXTLIST | 状态机步序转 HMI 文本列表：把 `AnalyzePlcReferences(action="stateMachines")` 提取的 SCL CASE 步号与步注释一键导出或转换为 HMI 状态文本列表（TextList），免去非标产线手工对齐步号文本 | 候选 |
-| DIAG-FEEDBACK | 工作台人话故障诊断与一键反馈闭环（维护者 2026-12-08 由 CAND-CALL-HOTSPOTS 升级；纯桌面界面与只读诊断层，八版 MCP 契约不变，绝不向防篡改审计哈希链写入只读或预览噪音）：（1）三页职责：【审计】保持真实写入黑匣子不变，页头或空状态用大白话说明只记录实际工程/在线写入、审批决定与安全设置变更；【日志】在工作台操作日志之外只读合流显示调用日志中的告警、失败、异常终止调用与博图退出事件（过滤正常只读调用），带人话单行摘要和来源标签（工作台 / AI 调用 / 博图环境），点击 AI 异常行定位到【AI 调用】对应记录；（2）调用详情失败抽屉顶部置顶人话故障卡（原始结果下移或折叠）：基于 `meta.execution` 的工程安全说明（执行前已拦截、工程未改 / 结果待核实勿盲目重跑）、按 `error.code` 与细节细分的病因（Openness 弹窗待点“全部是”、PLC 在线未断开、审批未点或超时、预览过期、缺选件包、博图进程退出等）、下一步建议与跳转（审批、环境检查、诊断包）；比对同一会话后续调用做三态降噪（已自愈弱化 / 需操作员配合 / 未恢复待反馈），保留按“工具名 + 错误码”的高频受阻簇统计；（3）“复制问题反馈单”：经 `CallJournalPayload` / `DiagnosticRedactor` 脱敏，含工作台与 TIA 版本、环境检查未通过项、故障前最近 5 步调用、工程影响与结论、脱敏参数与 requestId 的紧凑文本；（4）诊断包附同一份脱敏数据生成的单文件 `report.html`（环境检查表与最近异常时间线） | 4.6 或 4.5 主线后的界面打磨批 |
-| MCP-BINDING-HANDLE | 4.7 候选（ADR 0058 D1 未采用的方案 B，维护者 2026-12-12 登记）：HTTP 改为 `StatefulForInitializeClients`，只说 MCP 2026-07-28 的客户端用服务器签发的不透明、随机、带期限的绑定句柄（PRO-09），每次调用传入，宿主按句柄路由到所属 worker，句柄过期返回可恢复的工具错误；八版有状态工具增加可选参数，属于 ADR 0056 第 2 条之外的新例外；完成后 PRO-08 完整核销、MCP-01 偏差关闭 | 候选（4.7） |
-| CAND-ECO-QOCFICK | 生态目录备忘：下次刷新 `reference/v21-ecosystem.json` 时，按上游证据准则核实并补录 qocfick-dotcom/siemens-tia-portal-mcp 及其关联的工业 MCP 仓库 | 随下次生态目录刷新 |
-| CAND-VCI-FILTER | 版本控制按对象过滤（维护者 2026-12-11 同意）：`GetVersionControlStatus` 与 `SynchronizeVersionControlWorkspace` 新增按块名或工作区相对路径过滤的参数，AI 改块前只同步该块，不必等整个工作区；内容一致的证明规则（刷新被拒读到 Equal 时做 SHA-256 内容比对）不变。对外接口新增参数，按正式工具重抓八版契约基线；V16–V19 刷新可能被拒，按对象耗时须上真机测量 | 4.6 优先 |
-| CAND-VCI-BASELINE | 版本控制本地基线（维护者 2026-12-11 同意暂缓）：只记录经内容比对或同步后复核一致的文件，以跳过全量比较。基线过期会把未同步文件误判为干净，有违“未证实就不算一致”；先做 CAND-VCI-FILTER，在真机大工程上测量后仍嫌慢再立项 | 待测量后决定 |
-| CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（维护者 2026-12-11 同意）：离线工程功能，不写 PLC；开工前先调研八版 Openness 对 HMI 离散报警与 PLC 报警的读取和创建差异，再定范围 | 4.6 候选 |
-| CAND-HMI-PANEL-DOWNLOAD | HMI 下载到面板（维护者 2026-12-11 记入）：需要真实面板验证，参考实现只支持一种型号；先补齐真机回归再考虑 | 候选，不排期 |
-
-维护者 2026-12-11 另决定（参考上表来源的竞品评估，`bin-build/refactor/tasks/COMPETITOR-SUPERPLC-2026-12-11.md`）：不重新开放版本控制“工作区推回工程”（维持 P8-81f，改代码继续走带核对的导入工具）；不做经 S7 PUT/GET 直接写 PLC（需在 PLC 上开启 PUT/GET，降低设备侧安全；在线写入已由 Web API 写入加审批与 IPv4 限制覆盖）。
+| VCI-V20-XML | V20 版本控制导出：连接工作区只遍历工程、设备、硬件项、分组和软件容器，保留已有映射，逐节点报告格式查询结果 | 修复已合并（`1de364764`–`7f930962d`），待新候选包按 RT-V02 复测；发布阻断 |
+| REAL-TASKS-1 验收 | 新候选包在 V21、V20 上完成 20 项[固定任务](../manuals/real-machine-testing.md)，维护者确认后公开 | 分段实测已做，正式签核未完成，见[开发进度](progress.md#真机结果) |
 
 ## 4.6 及以后的路线（维护者 2026-12-14 批准）
 
@@ -599,7 +83,7 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 
 | 批次 | 内容 | 验收 | 状态 |
 |---|---|---|---|
-| 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT（提议，见下）。DIAG-FEEDBACK（见 4.6+ 候选池）。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | LADDER-1、SAMPLE-1 排队；FIRST-CONNECT 提议 |
+| 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT（提议，见下）。DIAG-FEEDBACK（见下方“4.6 待办与候选”）。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | LADDER-1、SAMPLE-1 排队；FIRST-CONNECT 提议 |
 | 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 排队，需要 V21.1 环境 |
 | 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 未开始 |
 
@@ -663,201 +147,51 @@ MCP-BINDING-HANDLE 仍是 4.7 候选，不并入 NODE-1。
    - 按[真机测试手册](../manuals/real-machine-testing.md)登记精确版本、两端请求编号、实际工程结果和未测项。没有环境或没有实测记录时标为 `NOT RUN`。
    - 发布后按自愿反馈分别记录试用、持续使用宿主机审批、退回单机的项目数及原因，注明样本范围。证据不足时先复核部署障碍。
 
-## 整理线 B、安全加固与 4.4.1（维护者 2026-12-11 批准）
+## 4.6 待办与候选
 
-**4.4.x 补丁节奏（维护者 2026-12-11）**：先在 4.4 线上逐个发补丁版，能发的就发。每个修复或安全加固在 master 合并并通过门禁后，移植到从上一个标签拉出的 `release/4.4.<n>` 分支，按 4.4.1 的流程（完整门禁、prepare、本地升级实测、维护者确认后公开）发布；4.5 的新功能与架构重构不进入 4.4.x。
+4.6 各批引用的未完成项，以及其余仍未开始、排队、提议或推迟的项。每项开工前对照当时的 master 核实前提，写 T.4 任务说明；改变公开 schema、说明或断言的批次用正式工具重抓八版契约基线，并按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 单独登记批准。
 
-全面审查（2026-12-10/11）后维护者批准的顺序：先降低整理成本（门禁提速、重命名识别），再消除已经出过缺陷的重复机制，同时出 4.4.1 补丁；安全加固优先于线 B。每项由实现代理按任务说明完成，独立审查后过主机门禁合并，一次一个门禁。任务说明在 `bin-build/refactor/tasks/`；整理遗漏审查见 `CLEANUP-GAPS-AUDIT-2026-12-11.md`。
-
-| 编号 | 内容 | 时机 | 状态 |
-|---|---|---|---|
-| SEC-A1、SEC-A2 | 维护者 2026-12-11 批准的安全加固两项，细节随发布公开 | 线 B 之前；SEC-A2 在 6B-3 合并后 | 已合并，SEC-A1 至 `7e64f9c6e`，SEC-A2 至 `2efdcc94b` |
-| SEC-A3 | 审批和 Git 后续加固 | 线 B | 已合并，审批至 `f82d35847`，Git 至 `eef820fcf` |
-| REL-4.4.1 | v4.4.0 上的补丁版：#18（V21 Unified 变量 `ConfirmationType`）、#16（V16 编号白名单条目）移植，随包 .NET 运行时与 System.Text.Json 等升至 10.0.16；分支 `release/4.4.1` | 立即 | 已发布（2026-12-11，`1fe29d594`）。最新补丁为 v4.4.5 |
-| REL-BRANCH-1 | 发布工具支持从 `release/<版本>` 分支准备与公开补丁版（只快进推送该分支，草稿指向该分支，只在版本最新时标 Latest）；已用于 4.4.1，再移植到 master 的 `eng/release` 并处理审查的 4 个小项（公开时复核当前分支、列表异常带状态前缀、真实 git 测试 `PreviousFinalTag`、文档写明先推分支）；CI 工作流是否监听 `release/**` 待定 | 4.4.1 公开后 | 已合并至 master，`b135ef10c`。四项审查均已处理。CI 触发范围未改 |
-| SPEED-1 | 门禁提速：注册表只改数量时只选相关套件（派生子集连带父套件），不需构建产物的检查与编译并行且失败即停，GUI 布局分片进入套件池 | 线 B 第一步 | 已合并 `eed7a4196`、`6b38a135a`。后续分片与 Quick 见 GATE-SPEED-1 |
-| CHECK-LOOSE-3 | 收紧检查豁免，仅接受能证明原有输入与期望仍受检查的增量变更，补充回归并同步上调套件最低通过数 | 线 B | 已合并 `16d8f0aa6` |
-| CHECK-RENAME-1 | `check-loosening` 识别经批准且核验过的改名映射（旧名消失、新名新增、不得多对一、不得含断言名、工作区干净），重构不再逐条登记断言 | 线 B 第一步 | 已合并 `313125193` |
-| ID-UNIFY-1 | 统一请求编号来源（审计、日志关联、worker 请求、生成步骤、原生失败诊断），批量应用每项独立编号，修复批量中第二个需审批写操作被当作重放拒绝；审批重放记录按截止时间清理 | 线 B 第二步 | 已合并 `4a18cbb60` 至 `3229aeb58` |
-| GIT-SAFE-1 | MCP Git 工具与工作台变更审阅共用 `SafeGit`：拒绝仓库本地配置定义的过滤器、LFS 扩展与传输程序、配置钩子和部分克隆设置；子进程标准输入与超时同时开始 | 线 B 第二步 | 已合并 `2b8044a4c` 等，后续加固见 SEC-A3 |
-| CI-FIX-1 | master 随包运行时与 .NET 包升至 10.0.16（吸收 FIX-STJ-ADVISORY，CI 漏洞扫描转绿）；修复 CI 反复失败的 `ProcessCacheTests` 并发读竞争与升级器测试 `obj` 文件锁；记录并调查 GUI `AccessibilityTests` 字号检查的偶发失败 | 4.4.1 公开后立即 | 已合并。运行时和包见 `a91201416`，升级器独立目录见 `325741f5e`，并发缓存见 `943dc4086`。升级器并行复测和字号检查各 6 次未复现，保留原检查 |
-| 增量门禁脚本依赖 | 补齐 `Test-FoundationTransport.py` 等检查对公共模块的依赖映射，含 offline_fixtures、tool_usage_checks、release_tool_families、call_latency 及间接依赖。用 `MergeCheckTests` 锁定选择结果 | 4.5 收尾 P1 | 已合并，`1a42d9b8b`。覆盖真实传输、离线自检、用法和 campaign 依赖，新增 48 个选择用例 |
-| 解决方案与漏洞扫描 | 更新 `TiaPortalOpenness.slnx` 虚拟分组和工程归属，核对 ToolPipeline、OnlineChannels、PlcSimAdvanced、PlcWorker 等独立工程及参数化构建的实际扫描范围 | 4.5 收尾 P1 | 已合并，`1f1769732`。72 项常规工程加参数化 worker，按解决方案及八版适配器与 worker 共 17 批核对报告。漏项或未完成会阻断准备 |
-| 已合并的缺陷修复 | #23–#28、#30、#31 及 LAD 引脚显示 | 4.4.x 与 master 对账 | 同类入口已补至 `21859364a`。LAD 四项变基至 `1de1802da`，旧工作树不重复合入 |
-| WRITE-RULE-1 | “调用是否改变状态”的判断原有 6 份且例外不同（`McpServer.ToolBridge.Preflight.cs`、`FoundationTools.cs`、`ToolDescriptor.cs`、`PresetProjectGuard.cs`、`WorkerToolInvoker.cs`、`McpServer.Worker.cs`），统一为 `ToolTaxonomy` 的一个判断，调用方全部改用 | SEC-A1 合并后 | 已合并，`c104310e5`。八版 3,275 个组合与两份工具索引逐项核对，审批结果不变 |
-| PY-RESOLVE-1 | 门禁与发布工具解析 Python 的方式统一为一个解析器（现有 `TIA_MCP_DECODER_PYTHON`、`PYTHON`、`TIA_MCP_TEST_PYTHON` 与直接调用 PATH 上的 `python`），在 `docs/manuals/validation.md` 写明主机前提 | 线 B | 已合并 `c196bba89`，阶段 7 收官前完成。普通检查跳过 WindowsApps，固定解码器保持显式配置与哈希校验 |
-| REL-TABLE-1 | 统一版本信息。线程模型（STA/MTA）原由 `TiaVersionCatalog.cs`、`PlcLifecyclePolicy.cs`、`PlcWorker/Program.cs` 三处决定；“全部八版”的写死列表在 7 个源文件和 138 个测试文件；改为从 `ReleaseRange`/`TiaVersionCatalog` 推导。版本表统一维护版本键、四段 API 版本、程序集名称和拆分能力、安装与 API 目录、线程模型。消除 `Key + ".0.0.0"` 对小版本产生五段版本号、仅 `"21"` 识别拆分程序集和各入口按主版本选择 STA/MTA 的特判 | 4.5，V21.1 第九版本键之前必须完成 | 已合并，`4ab9520d5`。现有八版共用精确版本信息，固定期望与构建矩阵独立校验。4.6 添加 V21.1 前还须将精确键传到 Engineering 和 EnvironmentDoctor，避免只按主版本选择 |
-| TOOL-JSON-1 | 发布工具不再用正则读取产品源码（`eng/` 中 45 处，如 `ReleaseToolFamilies.cs` 解析）：构建输出一份 JSON 表供发布工具读取 | 4.5 候选 | 未开始 |
-| PATH-CONTAIN-1 | 初查约 15 处手写的路径包含检查（规则各异，仅 `CallerInputFiles` 检查链接）统一为 `Core.Security` 中的一个函数 | 4.5 候选 | 已合并，`4bcc92952`。29 处共用目录边界判断，原有大小写、根目录、链接和卷限制逐处保留 |
-| PERF-CATALOG-1 | 阶段 5C 未达成的目标（2026-12-11 复核）：`CatalogApprovalSafetyTests` 仍接近 5 分钟挂起上限，热点为 `CallJournalPayload` 的静态正则脱敏（约 35–40%）、`AuditLog.Append` 每次重开文件（约 24%）和目录审批测试里启动真实 git（约 25%）；只测过 foundation 的代表性子集。正则改为预编译实例须经安全审查 | 线 B 之后 | 未开始 |
-
-## 流程改进（维护者 2026-12-12 批准）
-
-维护者 2026-12-12 同意项目评价后的改进方案（“全部按推荐”），签名一项不做。同日维护者同意真机验证与用户反馈方案（REAL-TASKS-1、REAL-FAIL-1、COMMUNITY-RUN-1、FEEDBACK-1），并指出真机测试需要社区参与，不能只靠维护者的虚拟机。
-
-| 编号 | 内容 | 时机 | 状态 |
-|---|---|---|---|
-| STRUCT-FREEZE-1 | 阶段 6 验收后冻结目录结构：ADR 0056 写明结论；以后移动目录或批量改命名空间须维护者批准，并只在没有待合并分支时进行 | 随 6D | 完成（2026-12-12，写入 ADR 0056 阶段 6 完成说明） |
-| GATE-SPEED-1 | 门禁提速，不删除或放宽任何检查（不需构建产物的检查已由 SPEED-1 提前并失败即停，约 2 分钟报出）：新增 `merge-check -Quick`（提前检查、构建与分析器警告检查，约 4 分钟），实现代理交回前运行，把分析器和源码契约一类问题挡在完整门禁之前；`release-tool`、`tool-pipeline` 分片，并行度经内存实测后由 12 提到 16；根治工作台 GUI 测试的管道竞争。依据：12-08 至 12-12 共 195 次门禁，大范围门禁 107 次、中位 19.5 分钟，失败 46 次；主要耗时在套件阶段（约 13.5 分钟，最慢为 foundation-api、未分片的 release-tool 与 tool-pipeline）；目标大范围 12–14 分钟 | 阶段 6 验收后第一项 | 已合并（`c148d216d`）。并行度实测（2026-12-12，三次 `-All`，主机 24 核 / 63 GB）：12 路套件阶段 782 秒、16 路 804 秒、20 路 832 秒，可用内存始终不低于 37%；瓶颈是 CPU 与磁盘争用而不是内存，默认并行度维持 12 |
-| SIBLING-RULE-1 | 修复缺陷的任务说明必须有“同类入口”一节，实现报告逐项说明，独立审查再搜一遍（`CLAUDE.md`、`AGENTS.md`） | 立即 | 已生效 |
-| HMI-NAV-1 | 经典 HMI 与 Unified 的“切换画面”按钮和导航栏模板生成器；原始 XML 画面导入前拒绝博途导出中没有出现过的事件、函数和参数名，避免博途在导入时不可恢复地退出（2026-12-12 V21 导入 `ActivateScreen` 事件时进程退出）。格式以博途手工配置后导出的 XML 为准，先在虚拟机导入、回读、编译一个按钮再推广 | 4.6 | 等博途导出的样例 XML |
-| CODE-SIGN | 发布包签名 | — | 维护者 2026-12-12 决定不做 |
-| REAL-TASKS-1 | 常用任务清单（约 20 项：连接与绑定、块导出导入、编译、IO 对账、PLCSIM 场景、HMI 画面生成与切换、版本控制等），每项写成固定调用序列与预期结果；minor 版本在 prepare 之后、公开之前用候选包在 V20、V21 虚拟机上跑完（启动虚拟机前先问维护者），补丁版只跑相关项 | 阶段 7 期间写清单与脚本；4.5 发布前首跑 | [20 项固定任务](../manuals/real-machine-testing.md)和[离线证据核验](../../eng/scripts/checks/Test-RealTasks.py)已合并（`6a5886705`）。V20、V21 各 20 项均未实跑。候选包就绪且维护者同意后才启动虚拟机 |
-| REAL-FAIL-1 | 真机记录中有失败的 262 个“工具 × 版本”组合按工具类别分组逐个定论：能修的修，接口不支持的按“只注册可用工具”改为明确拒绝，过时记录用新候选重跑 | 阶段 7 期间分组；修复随后续版本 | 已分组安排同版复测。144 个工具共 262 项，HIGH 3、MEDIUM 10、LOW 249。255 项来自旧候选。110 项缺错误码，须补原始诊断。4 项结果未知须先对账，禁止自动重放。正式台账仍无同版后续通过记录 |
-| COMMUNITY-RUN-1 | 社区实机确认：工作台与命令行一键运行常用任务清单（只在自动新建的临时工程中离线操作，不连接 PLC、不做在线写入，开始前列明操作与收集内容），生成脱敏报告并打开预填的 GitHub issue（“实机确认结果”模板）；导入工具把社区报告录入真机记录表并标注来源“社区”；由真机记录自动生成公开的“待确认清单”，放在 README 与发布说明；经同意在发布说明致谢。审批（维护者 2026-12-12 选定方案 A）：自检开始时在工作台一张卡上批准一次，之后只放行目标为本次自动新建临时工程（按工程身份核对）、离线、限本次自检运行期间的写操作；在线写入、下载和其他工程照常逐张审批，审计日志逐条记录；不关闭写入审批 | 模板、待确认清单与导入工具在阶段 7 期间；一键运行（涉及主机代码）在阶段 7 之后 | 未开始 |
-| FEEDBACK-1 | GitHub issue 模板（缺陷 / 实机确认结果 / 功能建议，必填版本、工具名、请求编号）；发布说明增加“待实机确认”一节；健康指标增加用户报告的 issue 数、修复用时与重开比例；DIAG-FEEDBACK（工作台“报告问题”）与 COMMUNITY-RUN-1 共用脱敏与提交流程 | 模板与发布说明格式在阶段 7 期间；DIAG-FEEDBACK 随 COMMUNITY-RUN-1 | 未开始 |
-
-## 架构蓝图重构
-
-> 维护者 2026-12-09 调整排期：4.5 第 3 批 S4a 与 S5 合入后，暂停 S4b–S7 与第 4 批等新功能子步，集中按顺序推进架构阶段 4（ARCH-4A–4E）→ 阶段 5（ARCH-5A–5C，尽早落地 5C 门禁提速）→ 阶段 6（ARCH-6A 等目录收官与 ARCH-TAIL 尾项）；全仓架构整理收官后，再在定型结构上继续剩余 4.5 功能与阶段 7。主机 `merge-check` 在内存超频未下调前以 `-MaxParallelism 10` 运行。
-
-
-### 全仓重构与 4.5 穿插（维护者 2026-12-05 批准）
-
-维护者 2026-12-05 批准按外部方案 `claude_blueprint_refactor_plan.md` 的完整架构蓝图推进全仓重构，与 4.5 协同排期；决定、四条外部兼容红线（交付 ZIP 内部路径、MCP 与进程间通信线格式、Openness 线程与织入不变量、检查强度只增不减）和阶段顺序见 [ADR 0056](../standards/decisions/0056-architecture-blueprint-refactor.md)。每个子批写任务说明前对照当时的 master 核实前提；因搬迁、合并工程和重命名引起的等价映射（`tests/test-suites.json`、`CheckLoosening`、`analyzer-warnings-baseline.json`、契约基线）逐批单独提交“Record maintainer approval …”，依据写“维护者 2026-12-05 批准全新架构蓝图重构”；降低最低通过数、删除断言或放宽阈值不在批准范围内。
-
-维护者 2026-12-05 追加批准 ARCH-5C（测试热路径只读缓存提速）和阶段 7（ARCH-7A–7C，在阶段 6 验收后升级官方 MCP C# SDK 2.4.0 与 MCP 2026-07-28 协议）；阶段 0–6 期间 ADR 0056 第 2 条的线格式冻结不变，阶段 7 开工前另写 ADR 取代其中对协议版本的冻结。
-
-排期：4.5 第 1 批的 FEAT-LIB-a、FEAT-SPEED-a1 已在批准前交给 Codex（2026-12-05），与阶段 0 并行；两者合入后立即独占执行阶段 1，FEAT-LIB-b、FEAT-SPEED-a2 在阶段 1 合入后从新的目录结构开分支。两条线一次只跑一个主机门禁。
-
-| 编号 | 内容 | 与 4.5 的关系 | 状态 |
-|---|---|---|---|
-| FIX-SM-43 | 阶段 0：`stateMachines` 转换数上限与 `transitionsTruncated`、哨兵状态与用户状态分开；Mermaid 标签折叠换行并转义；SCL 词法识别时间字面量和语句标号；`SafeXml` 源码契约逐个调用点检查并要求 `MaxCharactersInDocument`；删除零调用的 `SwallowedExceptions.Note` | 与 FEAT-LIB-a、FEAT-SPEED-a1 并行 | 已合并 `15744e08`（2026-12-05；另修正 SimaticML 渲染丢失跳转标号名、REGION 标题被当作标签；7 个旧测试按 C4 D3 删除，登记 `87af0868`） |
-| ARCH-1A | 阶段 1：`src/Shared/*.props` 移到 `eng/msbuild/`（1A-1）；统一脱敏词表，输出逐字节不变（1A-2）；无依赖的安全原语收敛为多目标类库 `src/Core/Security`（1A-3）；审批与审计原语在下移所需的 V4 基础类型后迁入（1A-4） | 独占，FEAT-LIB-a、FEAT-SPEED-a1 合入后 | 1A-1 已合并 `2debf958`–`23e3a279`（2026-12-05：六个 props 移到 `eng/msbuild`，构建求值与产物逐字节不变）；1A-2 已合并 `e5f26a4e`–`17d753b2`（2026-12-06：八处脱敏词表、规范化和掩码文字收敛到 `src/Adapters.Contracts/SensitiveNames.cs`，各处判定规则不变；先在未改代码上生成 1818 个名称和 28 个载荷的等价金样，重构后原样通过，八版契约零差异）；1A-3 已合并 `1ea885a72`–`e14deac65`（2026-12-06：新建 `src/Core/Security`（`TiaMcp.Core.Security`，net48;net10.0，不依赖 JSON），7 个安全原语移入并改为公开类型，各消费者改为引用；交付包八个宿主目录、八个工作进程目录和 Studio 及其桥接目录新增该 DLL 并列入 `delivery-files.json`；八版契约零差异）；1A-4 拆为 4a/4b/4c：4a 已合并 `c69b1bf91`–`f1eedb5e8`（2026-12-07：新建 `src/Core/Protocol`（`TiaMcp.Core.Protocol`，net48;net10.0，可用 JSON，适配器与 Contracts 不得引用），`OperatorProtocol`、`WorkbenchControlFrames`、`WorkbenchControlProtocol`、`ToolCallTiming`、`CredentialParameters` 移入并改为公开类型；新 DLL 进入八个宿主目录与 Studio 目录；八版契约零差异）；4b 已合并 `bc7c633d7`–`e686201d7`（2026-12-07：9 个 V4 信封基础文件移到 `src/Core/Protocol/V4`，命名空间仍为 `TiaMcp.Logic.V4`，只公开跨程序集使用的静态成员，序列化相关成员和构造函数可见性不变；信封架构与样例回复前后 SHA-256 相同；Studio Core 改为引用 Protocol 与 Contracts，桥接目录新增该 DLL；八版契约零差异）；4c 拆为 4c-1/4c-2：4c-1 已合并 `b9e9a5b1e`–`4b0add589`（2026-12-07：`TiaVersionCatalog`、`BundleLayout`、`DataLocations`、`JournalRetention` 移到 `src/Core/Protocol/Locations`，Logic、GUI、Studio Core 与桥接只用 Protocol 中的一份公开类型，工作进程、适配器、插件启动器和部分测试保留内部链接副本；GUI 进程内进程标识与日志开关合为一份；三个管道名用固定输入做金样，前后一致；交付清单不变；八版契约零差异）；4c-2 已合并 `f904a399f`–`7eec89d5d`（2026-12-07：`AuditLog`、`AuditInvocation`、`AuditCli` 移到 `src/Core/Protocol/Audit`，`ApprovalSettings`、`OnlineTargetSettings` 移到 `Settings`，`WorkbenchControlPipe` 移到 Protocol 根目录，只编译一份并公开，命名空间不变；删除 `AuditSources.props` 与 `WorkbenchControlSources.props`；审计文件格式、哈希链、设置文件与管道名不变；八版契约零差异）。1A 全部完成 |
-| ARCH-1B | 阶段 1：212 个仅宿主编译的文件按领域迁入 `src/Host/Tools/<领域>/` 与 `src/Host/Pipeline/`，仍编入 `TiaMcp.ToolPipeline`；依次为 1B-1 骨架、检查工具路径与管线（23）、1B-2 HMI（52）、1B-3 PLC/库/版本控制（44）、1B-4 硬件/会话（45）、1B-5 在线/生态/生成（49）并删除 `ToolPipelineSources.props`；严格先后执行 | 独占 | 1B-1 已合并 `4d4b0e07`–`59c055b9`（2026-12-05：22 个管线文件移到 `src/Host/Pipeline`，`InstallPlcToolsCommand` 移到 `src/FoundationHost/Cli`，八版契约零差异）；1B-2 已合并 `a6240ee2`–`ef49e92b`（2026-12-06：52 个 HMI 工具文件移到 `src/Host/Tools/Hmi`，八版契约零差异）；1B-3 已合并 `d2314b07`–`d21c57bc`（2026-12-06：PLC 37、库 3、版本控制 3 个工具文件移到 `src/Host/Tools/<领域>`，通用导出句柄工具移到 `src/Host/Pipeline`，八版契约零差异）；1B-4 已合并 `17047d49`–`95c277c4`（2026-12-06：硬件 24、会话 21 个工具文件移到 `src/Host/Tools/<领域>`，换行规则路径随迁并经三方对照证明仍生效，八版契约零差异）；1B-5 已合并 `961eb345`–`bd3234ca`（2026-12-06：在线 18、生态 22、生成 9 个工具文件移到 `src/Host/Tools/<领域>`，删除 `ToolPipelineSources.props`，`src/ToolPipeline` 下 22 个文件改由默认通配编入，八版契约零差异）；1B 全部完成 |
-| ARCH-1C | 阶段 1：1D 收尾（删除 4 个无工程编译的孤立文件，worker/适配器专用文件归位）；1C-1 `src/Adapters.Contracts` 按领域归位；1C-2 `TiaMcp.FoundationHost.Tests` 按领域和 Admission/Approval/Catalog/Transport 子目录归位（命名空间不变；原拆 2a/2b，因移动测试文件本就触发全量门禁，改为一批） | 独占 | 1C-1 与 1C-2 同一分支合并 `d41f8a231`–`696a9869f`（2026-12-07：`src/Adapters.Contracts` 根目录 137 个文件归入 17 个领域子文件夹，`VendorDiagnostics.resx` 等 5 个留在根目录；`TiaMcp.FoundationHost.Tests` 根目录 305 个文件归入 21 个子文件夹，`Program.cs`、`Fixtures/` 留在根目录；两次纯改名提交均为 R100，命名空间与类名不变；引用由可重跑脚本改写，Contracts 程序集反射清单、离线目录与测试清单不变；29 项路径类检查改动按 ADR 0043 登记；八版契约零差异，主机全量 `merge-check` 通过）；1D 已合并 `dbbae910d`–`50b031c8f`（2026-12-07：删除 4 个无工程编译的孤立文件；9 个仅工作进程编译的文件移到 `src/PlcWorker`，5 个仅适配器编译的文件移到 `src/Adapters/Diagnostics`、`src/Adapters/Native/Session`、`src/Adapters/Session`；命名空间、链接名与编译顺序不变，109 次工程求值的有序编译输入一致，V21/V20/V16/V14 SP1 适配器 DLL 与原生调用覆盖逐字节相同；22 项路径类检查改动按 ADR 0043 登记；八版契约零差异）。阶段 1 全部完成；`src/Shared` 余下多方共用文件的去向（D3）随后续阶段决定 |
-| ARCH-2A | 阶段 2：V16–V19 工作台版本控制页改走 Operator 管道，去掉对 `TiaOpenness.Bridge.exe` 的运行时回退 | 与 4.5 第 1 批后半并行 | 已合并 `c8a4800e3`–`a9b66ae5a`（2026-12-07：版本控制页在全部版本只用 MCP 操作员会话，删除只读桥接回退 `ReadOnlyVciBridge` 与 `StudioClient`；会话缺少版本控制工具时显示新提示 `Vc.ToolsUnavailable`；新增结构测试保证工作台程序集不引用桥接客户端；运行时已无组件启动桥接，余下的构建、打包与测试残留由 ARCH-2B 删除；14 项测试改动按 2026-12-03 常设批准登记；八版契约零差异） |
-| ARCH-2B | 阶段 2：删除 `src/Studio/Bridge`、`src/Studio/Client` 和 8 个 `src/Studio/Openness/*` 工程，`runtime/studio/bridge/` 列入 `legacyCleanup`（并入 P8-21f） | 同上 | 2B-1 已合并 `7740d713e`–`115bd1b8a`（2026-12-07：删除桥接、客户端与 8 个 Studio Openness 工程及其专属测试，两个事件参数类移入工作台；交付包不再含 `runtime/studio/bridge/` 与 `runtime/studio/TiaOpenness.Client.dll`，两者列入 `exclude` 与 `legacyCleanup`，更新器删除未改动的旧文件并可回滚；32 项随代码删除的测试与 4 个套件最低通过数（按实测删除数下调）按维护者 2026-12-07 确认的常设批准登记；八版契约零差异）；2B-2 已合并 `f602da239`–`fd45713c6`（2026-12-07：删除 Studio Core 中只供桥接的分发器、通道、只读绑定、会话工厂与解析器、演示用模拟会话，删除 `TiaSharedAdapterPaths` 开关与 `BundleLayout` 桥接辅助和锚点，环境页不再提示“重启桥接”；删除套件 `vci-read-only-binding` 与随代码删除的 44 项测试，不下调任何最低通过数（studio-core 由 512 提回 553，实测 583）；适配器原生调用覆盖的 Openness 调用点集合不变，仅 `FindAnchorRoot` 中 4 个非西门子枚举调用的 IL 偏移变化；交付路径不变；八版契约零差异）。阶段 2 完成 |
-| ARCH-3A | 阶段 3：`src/Studio` 迁为 `src/Workbench/{Core,App}`，工作台与更新器全面启用 Nullable，更新器中断恢复与回滚改用切换日志 | 与 4.5 第 2 批并行，第 3 批前合入 | 3A-1 迁移已合并（2026-12-08：`src/Studio/{Gui,Core,Contracts,Launcher}` 纯改名为 `src/Workbench/{App,Core,Contracts,Launcher}`，因 Contracts 与 Launcher 也在其中，目录比原写法多两个；工程名、程序集名、命名空间、套件名与交付布局不变）；3A-2 Nullable 已合并（2026-12-08：工作台 App、Core、Contracts、Launcher 全部启用 Nullable，可空警告即错误，行为不变）；3A-3 更新器 Nullable 与 3A-4 回滚改用切换日志已合并（2026-12-08：回滚在切换锁下按备份哈希清单校验后暂存、写格式 1 切换日志再切换，任一步中断都由现有恢复逻辑收尾；第二次回滚为前滚），计划见 `bin-build/refactor/tasks/ARCH-3-PLAN.md` |
-| ARCH-3B | 阶段 3：按一级页面拆分 `FeaturePagesViewModel` 和页面目录；`ConfigurationView` 改为强类型 ViewModel 绑定，非路由 `async void` 改为受控命令 | 同上 | 3B-1 已合并（2026-12-08：强类型页面目录 `WorkbenchPages` 统一页面解析、标题与导航顺序，与控制协议页面枚举一一对应，协议与页面 id 不变；App 文件按页面移入 `Pages/<页面>/`，命名空间不变）；3B-2 已合并（2026-12-08：按页面拆为协作、审计、检查三个页面视图模型与共用宿主，`FeaturePagesViewModel` 保留为无自身状态的转发门面）；3B-3 已合并（2026-12-08：`ConfigurationView` 绑定强类型 `ConfigurationViewModel`，`Configuration/` 下按名查找控件 34 → 0，四处非路由 `async void` 改为受控命令或返回 Task；新增源码契约，`source-contracts` 最低通过数 140 → 155）。阶段 3B 完成 |
-| ARCH-3C | 阶段 3：原构建工具目录下的 `common`、`native-call-weaver`、`release` 迁入 `eng/`，发布工具按门禁、打包、静态检查、生成器、记分卡分目录 | 同上 | 3C-1 已合并（2026-12-08：`common`、`native-call-weaver`、`assets`、`bundled-dotnet.json`、离线解决方案筛选迁入 `eng/`，织入器与 V21/V20/V16/V14 SP1 适配器及 worker 前后逐字节一致）；3C-2 已合并（2026-12-08：发布工具迁入 `eng/release` 并分为 `Gate/`、`Packaging/`、`StaticChecks/`、`Generators/`、`Scorecard/`，命令改为 `dotnet run --project eng/release -- <命令>`，原构建工具目录已不存在；审批账本移动后的来源审计读旧路径、接受逐字节相同的纯移动）。阶段 3 完成 |
-| ARCH-4A–4D | 阶段 4：提取 `OpennessSessionContext`，把 `PlcFoundationEngine`（89 个 partial 文件，14,897 行）拆成 8 个领域适配器；每批八版编译并核对织入调用点清单。细化（维护者 2026-12-08 按主导代理建议采纳，修订 ADR 0056 阶段 4 的“8 个领域适配器”写法）：（1）`OpennessSessionContext` 只含 portal、project、本地会话、所属线程、是否拥有 portal 与线程门禁，会话重置改用观察者列表替代现有委托链，结果未知时一次失效各领域缓存；（2）`WorkerOperationModule` 改为绑定领域服务实例，取消只反射 `PlcFoundationEngine` 的写法与 `ProjectTextProbeWorker` 特判，现有 16 个 `*Worker.cs` 胶水 partial 文件改由已有的领域 `*Adapter` 类直接承接；操作名不变，线格式不变；（3）按实际规模拆分而非平均凑 8 份：Plc（21 个文件）拆为读取、导入导出、组织与编译三块，Hardware（21 个文件）拆为设备与网络两块，其余领域视规模归并；（4）织入等价证据改为逐方法映射：调用点 ID 由调用方类型全名加 IL 偏移计算，移动方法必然改变 ID，故核对每个被移动方法的调用目标、类别与数量不变、未包装原生边界为 0，并先查明崩溃证据或测试基线是否存储调用点 ID；（5）同步更新从构建产物按 `PlcFoundationEngine` 读取返回类型的 `FamilyReplyApiMetadataChecks`，等价映射按 ADR 0043 登记；（6）补充拧紧（维护者 2026-12-08）：`*Worker.cs` 不一刀切，只做薄转发的胶水（如 `VersionControlWorker`、`TeamcenterWorker`、`SafetyWorker`）并入既有 `*Adapter` 类后删除，含大量原生实现与状态管理的（如 `HmiWorker`、`UnifiedHmiWorker`、`PlcOrganisationWorker` 的原生部分、`OptionalWorker`、`ProjectLifecycleWorker`）去掉 `partial class PlcFoundationEngine`、改注入 `OpennessSessionContext` 成为独立领域适配器类；任务说明逐个文件写明归类，不笼统写“全部删除”；（7）补登（2026-12-09 回顾审查）：ARCH-2B 后留在适配器里的 Studio 原生遗留——`src/Adapters/Native/Studio/` 的 11 个文件（`OpennessSession*.cs` 四个、`OpennessVersionControl*.cs` 三个、`EngineeringExtensions`、`HmiNavigator`、`PlcNavigator`、`StudioAdapter`）与 `src/Adapters/Policy/StudioThreadGuard.cs`，经 `Adapter.Sources.props:342-353` 编入八版适配器——`src/Adapters/README.md` 写明“留到 ARCH-4（P8-21f）”，但未列入 ARCH-4 方案；生产代码已无引用，只剩测试与源码契约（`OpennessSession.cs:48-49,57` 与 `OpennessVersionControl.cs:67` 声明 `TiaPortal`/`Project` 字段），须在 4D-5c 的“`OpennessSessionContext.cs` 之外不声明会话句柄字段”源码契约启用前删除，另设子步 4D-5s（4D-5b 之后、4D-5c 之前），见 `ARCH-4D-5b.md` | 与 4.5 第 3 批并行 | 已完成（2026-12-09） |
-| ARCH-4E | 阶段 4：8 个 `Adapter.*.csproj` 收敛为一个参数化工程。细化（维护者 2026-12-08 采纳）：8 份 `Release.props`（各版西门子程序集清单与身份）并入 `eng/msbuild` 下按 `TiaReleaseKey` 索引的一张版本矩阵，删去 8 个版本子目录，只留一个 `src/Adapters/TiaMcp.Adapter.csproj`（未传版本时默认 21，保证 IDE 开箱可用）；另加一个固定的遍历工程，一条命令并行构建八版适配器与八版 worker，供开发与子代理核对各版条件编译；交付的 DLL 名与路径、适配器禁止引用 JSON 与 Logic 的约束和织入范围不变；顺手更正版本工程中过时的注释。补充拧紧（维护者 2026-12-08）：同时瘦身 418 行的 `src/Adapters/build/Adapter.Sources.props` 与只剩单一消费方的 `src/Shared/shared-native/*.props`，只属于适配器的原生源文件收归领域子目录的分组声明，去掉不必要的中转 .props，边界继续由 `RejectAdapterHostDependencies` 与织入调用点清单守住；构建与门禁保持单图统一：`eng/release` 的合并检查（现场拼装 `table-restore.proj`、`table-Adapter.proj`、`table-Worker.proj`）与 `PrepareBuild`（按 `src/Adapters/<目录>/Adapter.<版本>.csproj` 定位适配器工程）直接复用新的遍历工程，同步核对 `CatalogGenerator` 等按旧工程路径匹配的逻辑与 `TiaMcp.PlcWorker.csproj` 的引用参数 | 同上 | 已完成（2026-12-09：4E-1 八版本矩阵与统一构建遍历 `1c277122f`、`40e43273c`；4E-2 单一参数化适配器工程 `9ea249dba`；4E-3 shared-native 并入按领域分组的显式源文件清单 `87b52a3c9`、`19f931e42`） |
-| ARCH-5A | 阶段 5：子进程夹具、FakeApi 等统一迁入 `tests/TestFixtures/` |  阶段 4 后，各自独占门禁（5A 与 5B-1 可并行开发，5B-2 在两者之后） | 已完成（2026-12-09，`609536cb7`、`3430ff6c9`、`4779ea4f5`） |
-| ARCH-5B | 阶段 5：自写控制台断言工程迁入注册的 xUnit 套件。补登（2026-12-09 回顾审查）：`tests/Adapters/TiaMcp.Adapters.Diagnostics.Tests` 只被 `MergeCheck.Checks.cs:124` 列入构建，断言从不运行，其中两条已过时：`Program.cs:71` 断言 worker 不直接引用 `Siemens*` 程序集，但 `TiaMcp.PlcWorker.csproj:45-47,54` 直接引用 Siemens.Engineering（V21 为 `.Base` 与 `.Step7`）；`Program.cs:88` 断言 V21 适配器有 3 个 `Siemens.Engineering*` 引用，实际 13 个（与 `eng/msbuild/TiaReleases.props` 中 V21 的 13 个模块一致，其余版本 1 个）。迁入 xUnit 时这两条改为从 `TiaReleaseMatrix`（`eng/release/Packaging/TiaReleaseMatrix.cs` 的 `Modules`）取期望值，属有意改变的断言，按 ADR 0043 登记 |  阶段 4 后，各自独占门禁（5A 与 5B-1 可并行开发，5B-2 在两者之后） | 已完成（2026-12-09：5B-1 `b9bf925f5`；5B-2 `b578b63de`、`84a46c842`、`e02096823`） |
-| ARCH-5C | 阶段 5（维护者 2026-12-05 追加批准）：把按 `(releaseKey, profile)` 构建的工具描述符、预编译输入 schema 和写入阶段档案提取为进程级只读缓存，测试用例只实例化各自的会话状态；不删减用例和断言，目标是 `foundation` 和 `tool-pipeline` 的耗时减半，并解决 `CatalogApprovalSafetyTests` 在 20 路并行下接近 5 分钟挂起判定的问题（4.3.0 发布门禁曾因此中止一次） | 与 4.5 第 4 批并行 | 部分达成（2026-12-09，`8426b4930`…`44d350a41`；`CatalogApprovalSafetyTests` 只快约 15%，余下热点见 PERF-CATALOG-1） |
-| ARCH-5D | 阶段 5（2026-12-09 补登，ADR 0056 承诺而计划缺行）：测试工程去掉 `extern alias`（约 218 个测试源文件）；处理“保留到阶段 5”的命名空间 `TiaMcp.Logic.V4` 与 `TiaOpenness.Shared`；测试层按源码一一对应重整，收掉没有工程文件、只被其他工程编译的测试目录（如 `tests/FoundationHost/TiaMcp.Engine.Tests`、`Engine.PlcExchange.Tests`、`tests/FoundationHost/Windows`）；2026-12-10 任务说明 `bin-build/refactor/tasks/ARCH-5D.md`（5D-1 宿主测试不再重编译产品源码并去掉 `toolpipeline`/`foundationhost` 别名，5D-3 进程启动辅助只编译一次，5D-2 `TiaMcp.Logic.V4` → `TiaMcp.Core.Protocol.V4` 等改名，5D-4 收掉无工程测试目录并加别名白名单与目录契约）；同一测试进程需多个替身构建的夹具别名（34 个文件）按维护者交叉审查保留并由白名单钉住；`BundleLayout` 与 `DataLocations` 的 AppDomain 键名属运行时数据，不改 | 5B-2 之后、阶段 6 之前，独占 | 完成（2026-12-10；5D-3 已合并 `297ae2b1b`：进程启动辅助只在 Core.Protocol 编译一次，去掉 `PlcRendering` 别名；5D-1 已合并 `95437b853`：主机测试不再重编译宿主与 ToolPipeline 已编进被引用程序集的源码（74 个文件；仍链接 63 个适配器策略、PlcWorker 与工作台文件）、去掉 `toolpipeline`/`foundationhost` 别名；5D-4 已合并 `deabfb051`、`5c1b04ae2`：收掉无工程测试目录，别名白名单与测试目录契约；5D-2 已合并 `8c8dd10d1`：`TiaMcp.Logic.V4` 中 Core.Protocol 的 9 个文件改为 `TiaMcp.Core.Protocol.V4`，`TiaOpenness.Shared` 的 Core.Protocol 文件改为 `TiaMcp.Core.Protocol.{Audit,Locations,Settings}`，加命名空间源码契约） |
-| ARCH-6A | 阶段 6：静态资产迁到 `content/`，发布工具建“源码路径 → 包内路径”映射表，证明交付包文件清单不变。补充（维护者 2026-12-08）：除 `hooks/`、`plugin/`、`templates/`、`reference/` 外，一并评估把 `.claude-plugin/`、`manifest/` 迁入 `content/`（打包时原样映射回交付 ZIP 根目录，交付包内路径零变化），`scripts/` 收拢到 `eng/scripts/`、`Version.props` 收拢到 `eng/msbuild/`（或并入 `Directory.Build.props`），源码根目录只保留 Git、.NET、GitHub 与 AI 代理必需的根锚点文件和核心一级目录；外部工作流或门禁硬约束需要保留的个别项在 6A 报告中据实说明；运行时锚点约束见 `bin-build/refactor/tasks/ARCH-6-NOTES.md`（开发态解析 `manifest/package-manifest.json`、`Version.props`、`reference/*`、`templates/`、`scripts/ecosystem/*.py` 及插件本地挂载） | 阶段 5 之后独占（2026-12-09 架构优先） | 完成（2026-12-10 任务说明 `bin-build/refactor/tasks/ARCH-6A.md`，决定见 `ARCH-6-DECISIONS.md`：`manifest/` 与 `.claude-plugin/` 留在根目录，开发态插件改挂 prepare 暂存目录；6A-1 已合并 `4095551ce`、`c7507d494`：`templates/`、`hooks/`、`plugin/` 移入 `content/`，`eng/release/package-map.json` 映射到原包内路径，包内 519 个路径不变，开发根以映射表识别；6A-2 已合并 `6b322e786`、`3c1fe10a1`：`reference/` 移入 `content/reference/`，包内路径不变（`3c1fe10a1` 改了 10 份随包文档中的 GitHub 链接，其余字节不变）；6A-3 已合并 `9faffec84`、`b13a5f5c2`：随包脚本移入 `content/scripts/`，开发脚本移入 `eng/scripts/`，`Version.props` 移到 `eng/msbuild/`；三步完成） |
-| ARCH-6B | 阶段 6：清除 `TiaMcpServer`、`TiaMcpConfigurator`、`Engine*`、`Ported*`、`KeptCode`、`Studio` 等历史名称；补充（2026-12-09）：`src/Adapters/Native/` 下承载 `*Operations` 门面的 14 个 `*Worker.cs` 旧文件名，以及 4D-5s 后已无实现类的 `src/Adapters.Contracts/Studio/StudioInterfaces.cs`（保留 `VersionControl.cs`、`PortalProcessSelection.cs`） | 独占 | 完成（2026-12-11；任务说明 `bin-build/refactor/tasks/ARCH-6B-1.md`；6B-1a 已合并 `a91714ca6`、`17b2e0f80`、`0e704c8b7`：正式的分析器基线重映射命令，Logic、适配器、worker、通道、FoundationHost、Shared 命名空间改为 `TiaMcp.*`；6B-1b 已合并 `f771d1f92`：Host 与 ToolPipeline 命名空间改为 `TiaMcp.ToolPipeline.*`，历史命名空间只剩织入器类型对与 `PortalException`；6B-2 已合并 `aeb2c9e39`、`da3047490`：宿主 Engine/Ported 历史类型按职责改名（`ToolHostPipeline`、`IHostWorker`、`ReleaseToolFamilies`、`FamilyToolContract`、`AdapterSourceList` 等）；6B-3 已合并 `26d5cbd3e`、`d3734626a`、`2f1ea0fca`、`dab957329`、`5ca374fec`：适配器门面文件按 Operations 类改名，删除闲置的 Studio 会话接口（D-B2），`PlcFoundationEngine` 改为 `AdapterRoot`（D-B3），Studio 契约改为 `Portal`，其余 Studio/Engine 旧名按职责改名并由退役名单固定；6B 完成） |
-| ARCH-6E | 阶段 6（2026-12-10 补登，ADR 0056:24 六个顶层目录的落地缺行）：把 `src/` 现有 14 个一级目录按 Core（Core、Shared 余部、Logic）、Openness（Adapters、Adapters.Contracts、PlcWorker）、Channels（WorkerChannel、OnlineChannels）、Host（FoundationHost、Host、ToolPipeline）、Workbench、Tooling（Tools、Updater）归位，测试目录同步（`tests/Studio` → `tests/Workbench`、`tests/FoundationHost` → `tests/Host`、`tests/Adapters` → `tests/Openness`、`tests/WorkerChannel` → `tests/Channels`，`tests/KeptCode` 拆回被测代码所在目录）；ZIP 路径与线格式不变 | 紧接 6B 之后、同一独占窗口，6C 之前 | 完成（2026-12-12；6E-1 已合并 `b42ed2b99`：Logic、Shared 移入 `src/Core`，WorkerChannel、OnlineChannels 移入 `src/Channels`，Tools、Updater 移入 `src/Tooling`，各目录的 merge-check 选择与原路径相同；6E-2 已合并 `6095bcec2`：Adapters、Adapters.Contracts、PlcWorker 移入 `src/Openness`，FoundationHost、ToolPipeline 移入 `src/Host`，`src/` 一级目录正好是 ADR 0056 的六个；6E-3a 已合并 `9a5a6bd39`：`tests/` 一级目录与 `src/` 对应，七个历史名测试工程改名（KeptCode → `TiaMcp.Offline.Tests`，D-E1），套件键 kept-code/engine-harness/studio-core/studio-gui → offline/harness/workbench-core/workbench-gui（D-E2）；同批 `aa847dd82` 把 `STUDIO_VCI*` 编译符号改为 `OPENNESS_VCI*`；6E-3b 已合并 `cd242a7ed`：测试命名空间与 RootNamespace 去掉 Engine/EngineHost 历史名，历史名扫描扩到 `tests/`，同批 `a2403ef04` 把 `TIA_ENGINE_HOST` 改为 `TOOL_PIPELINE_HOST`；6E 完成） |
-| ARCH-6C | 阶段 6：启用 `UseArtifactsOutput`，构建输出统一到 `artifacts/`；前置约束见 `bin-build/refactor/tasks/ARCH-6-NOTES.md`（不导入根 props 的三个目录与适配器、八版本并行构建的 artifacts 区分键、开发态 `bin/` 路径锚点） | 独占 | 完成（2026-12-12；6C-1 已合并 `099ac6153`：产品、发布工具、测试三层各一张开发输出路径表，行为不变，`ProjectOutputAnchorSources` 固定其余 bin/obj 字面量；按 D-C1 保留 `runtime/` 与 `bin-build/`；6C-2 已合并 `1d05c00b8`、`dc42a6e29`：全部项目经 `eng/msbuild/ArtifactsOutput.props` 输出到 `artifacts/`，适配器与 worker 按版本键分 pivot，三张路径表切到 `artifacts/bin/<项目名>/<pivot>`；6C 完成） |
-| ARCH-6D | 阶段 6：更新 AGENTS.md、CLAUDE.md 和规范中的路径表；`merge-check -All` 与完整 `prepare` 验收 | 独占 | 完成（2026-12-12：文档 `ac5583fc9`；验收在 `94429d960` 上 `merge-check -All` 通过（1008 秒），完整 `prepare -Version 4.4.5 -NoDraftUpload` 通过：漏洞扫描无发现，八版构建、交付检查、契约比对、织入、审批与运行时字节检查均通过；交付包文件清单与阶段 6 前的 4.4.0 候选相比，差异只来自运行时 10.0.16、4.4.1–4.4.5 发布说明、早前阶段删除的 Studio 桥接与新增的 Core.Protocol，阶段 6 本身不改包内路径） |
-| ARCH-TAIL-1 | 阶段 0–3 已整理区剩余尾项（维护者 2026-12-08，不新开插队窗口，随阶段 5/6 的 D3 统筹收尾，明显孤立的可顺手移位）：清理 `src/Shared`（现 35 个文件）与跨工程伪共享重编译：`ToolUsageCatalog.cs` 与 `ToolUsageData.json` 只由 `TiaMcp.Logic` 编译，迁入 `src/Logic/ModelContextProtocol/`；`TiaMcp.ToolPipeline` 已引用 `TiaMcp.Logic`，去掉其对 `StartdriveLogic.cs`、`CallJournalPayload.cs`、`ImportDependencyPlanner.cs` 等的重复源码编译（改引用公开类型或收归 `Core.Protocol`）；评估把 `ApprovalSources.props` 的 5 个审批协议文件并入 `TiaMcp.Core.Protocol` 并删去该 props；收掉只放一个 `EnvironmentDoctor.cs` 的 `src/Shared/Host/`。补登（2026-12-09 回顾审查）：`eng/scripts/checks/Test-FoundationProxyIdentity.{cs,py}` 不在任何门禁中运行，契约路径已在 ARCH-1C-1（`bd0ddec65`）改正，但两份的源码清单已分叉（`.py` 缺 `IWorkerOperationReply.cs`、`NativePathSelection.cs`、`NativeInputPolicy.cs`），且替身硬编码 `partial class PlcFoundationEngine`；4D-2 把外部源导入导出移出引擎后替身失效，须改为按注册表 `WorkerOperations.FacadeOf` 取门面类型，并决定保留一份接入门禁或删除；`src/Workbench/Core/TiaOpenness.Core.csproj:8` 引用 `TiaMcp.WorkerChannel` 而工作台源码不用该命名空间（`WorkbenchEnvironmentChecks.cs:63` 只拼宿主目录里的文件名），去掉该引用；`src/Workbench/Contracts/Rpc/JsonRpc.cs` 的生产调用方只剩 `ProgressPayload`（`ProjectClientEvents.cs`、`WorkbenchActivity.cs`），`RpcRequest`、`RpcResponse` 只被桥接金样测试 `BridgeJsonGoldenTests` 引用，`RpcErrorCodes`、`RpcError`、`RpcNotification`、`RpcMethods` 已无引用，随 ARCH-6B 评估收窄；补充（维护者 2026-12-09 回顾审查）：`OptionalProductWorker.cs` 的 `ExecuteOptionalProductCore`（及 CFC/TestSuite 分支）补 `[MethodImpl(NoInlining)]`，`TeamcenterWorker.cs` 的 `ExecuteTeamcenter` 补不内联与可选产品准入包装、会话重置时重置 `teamcenter` 实例，门面隔离检查递归到 `TeamcenterAdapter` 的 `TcGatewayConnectionInfo` 字段；`UnifiedWorker.cs` 把 `try {` 移到 8 个静态字段赋值之前，消除构造失败时的静态状态泄漏窗口；补充（2026-12-09 阶段 5 规划）：prepare 传给 `Test-ResourceDiscovery` 的 `--host-harness` 参数被忽略（只查文件存在）；`ScriptInputChecks.cs` 为死代码；7 个夹具（CaxLegacy、CaxTransfer、NativeWrites、PlcPath、UnifiedWorker、FaultFixture、SuiteHang）不在 slnx/slnf；4E-3 后 `src/Shared` 为 27 个文件；`TiaPublicApi.props:6-11` 的版本到 SDK 目录映射与发布矩阵重复；适配器构建未导入 `CodeAnalysis.props`（分析器从未在适配器上运行，单独一步处理）；补充（维护者 2026-12-09 交叉审查）：`src/Shared` 余下 18 个未点名文件逐一定去向（`WindowsFirewallRule.cs` 仅工作台用；`ProcessArguments.cs` 由 `PrepareBuild.cs:232` 以 .NET 4.0 csc 按路径编进根启动器；无 JSON 纯策略归 `Adapters.Contracts` 或 `Core.Security`）；`WorkerSessionCallbacks.cs:35` 的 `object? _workerProject` 持有原生项目句柄却逃过类型名扫描，空项目早退与 `InvalidateSharedSession` 时未置空，句柄 setter 扫描补 `SetLocalSession(`；`EngineeringTransaction.cs` 的事务字段补会话重置观察者；阶段 5 测试尾项（`HostDomainShapeChecks` 恢复 `EngineHostConfiguration.Worker`、Engine.Harness 中零调用的 `HmiScreenTraversalTests`/`SerializedCallGuardTests`/`PackagedEngineLayout`/`UnifiedNativeFixture` 与 Offline.Fixtures 的 5 个未引用数据文件要么运行要么经批准退役、夹具布局契约不以解决方案文件或兄弟夹具作唯一消费方）；`plcsim` 产品侧重编译别名；适配器导入 `CodeAnalysis.props` 时重抓分析器基线的 `DefineConstants` 上下文 | 阶段 5/6 | 完成（2026-12-12；2026-12-10 任务说明 `bin-build/refactor/tasks/ARCH-TAIL.md`；TAIL-1a 已合并 `4363fdbe3`、`75a3eb209`：可选产品与 Teamcenter 不内联与准入、Unified 静态值恢复、`_workerProject` 清理、工程事务只在门户释放或更换时遗忘；TAIL-1b/1c 已合并 `b61ffa0c8`、`659b892bf`、`0f40fab21`：工具用法目录迁入 `src/Logic/ModelContextProtocol/`，防火墙规则只在工作台核心编译，`src/Shared/Host` 取消，删除无用编译符号和三个无引用 RPC 类型；进程辅助类、纯策略类和 ToolPipeline 重复编译需改类型身份，并入 6B，审批源文件因依赖 Logic 暂留链接；TAIL-1d/1e 已合并 `e7dcfc737`、`e92b962fc`、`988a8d4dc`：代理身份检查只留 C# 版并接入 merge-check，七个夹具进解决方案，零调用的 HMI 遍历与宿主域检查接入套件，串行调用防护测试改为 ToolPipeline.Tests 的 net10 测试，无断言辅助类与重复夹具副本退役；TAIL-1f/1g 已合并 `eac48adcd`：`TiaPublicApi.props` 从 `TiaReleases.props` 取 SDK 目录（唯一来源），去掉 worker 的 `plcsim` 别名，适配器运行仓库分析器（新增 0 条，基线上下文经新的 `-RecaptureContexts` 正式模式重抓）；1k 与 TAIL-2 已完成（见各行）；撤回 WorkerChannel 引用一项，见 `ARCH-6-DECISIONS.md`） |
-| ARCH-TAIL-1h | Logic 与适配器中的重复文件（维护者 2026-12-11 批准）：`HmiReadSafety.cs`、`ClassicHmiFoldersLogic.cs`、`WatchTableEntryXml.cs`、`WatchTableImportValidation.cs` 在 `src/Logic/Siemens` 与适配器各有一份且已分叉，测试只测 Logic 副本；每对只留一个归属，测试改测发布的代码 | 阶段 6 收尾 | 完成（2026-12-12，`8272dfe1c`） |
-| ARCH-TAIL-1i | 零引用文件（维护者 2026-12-11 批准）：`HmiAccessPrimitives.cs`、`UnifiedPrimitiveBridge.cs`、`PlcBatchImportRunner.cs`（仍列在 `Adapter.Sources.props`）、`src/Logic/Siemens/ConnectLogic.cs`、`NativeOutcome.cs`，再全量扫描其余零引用类型；删除并附原生调用覆盖与 IL 等价证据；顺带处理 `oracle-sources.json` 过期哈希 | 阶段 6 收尾 | 完成（2026-12-12，`8272dfe1c`） |
-| ARCH-TAIL-1j | 桥接时代工作台残留（维护者 2026-12-11 批准，已完成整理复核 F2）：删除 `LegacyVersionControlClient`（`IVersionControlClient.cs`）、`MainViewModel` 的 `IStudioClient` 分支、`SessionViewModel.EnsureBridge` 与 `Log.BridgeStarted/BridgeExited`、界面文字“bridge 已启动/bridge 进程已退出”和 `"bridge: "` 前缀，测试替身改走 `McpProjectClient`；同批删除只为 GUI 测试保留的 `FeaturePagesViewModel.Forwarding.cs`（测试改用各页面对象） | 阶段 6 收尾 | 完成（2026-12-12，`8272dfe1c`） |
-| ARCH-DONE-AUDIT | 已完成整理复核（2026-12-11，`bin-build/refactor/tasks/DONE-AUDIT-*.md`）的其余遗留，按维护者批准的去向处理：`STUDIO_VCI*` 编译符号进 6B 改名清单（分析器基线重映射）；TAIL-1b/1c 并入 6B 的未落实项（进程辅助类、纯策略类、ToolPipeline 重复编译 `CallJournalPayload.cs`/`ImportDependencyPlanner.cs`）写进 6B-3 或 6E 任务说明；6B-2 生成文本残留（工具示例与用法数据 28 处 `PortedFamilies`、真机状态与目录生成器标题）随 4.5 内容批与契约重抓；`engine-source.json` 过期路径随 6B-3 改名删除或重生成；6A-3 原生调用覆盖证据由主导代理补跑；零调用测试代码、`TIA_GENERATION_PLANNER` 死编译符号、`#else` 死分支、过期注释并入 TAIL-1e；ADR 0022/0030、真机台账场景 B、`Adapters.Contracts/README.md` 清单、旧源码路径文档并入 6D；`DataLocations.OverrideForTests`/`Resolve`、`OnlineTargetSettings.Save` 改为内部可见放 4.5；收件箱 5 条未转写事项逐条转入或关闭 | 见各去向 | 完成（2026-12-12：各项按去向在 6B、6E-3、TAIL 各批与 6D 处理；`PortedFamilies` 生成文案与 `DataLocations` 等内部可见性随 4.5 内容批；`host-source.json` 登记路径按冻结来源保留；6A-3 之后各单元均有八版原生调用点零差异证据） |
-| ARCH-6E-DEP | `TiaMcp.Core.Protocol.csproj`（3 个文件）和 `TiaMcp.Logic.csproj`（68 处 using）引用 `Adapters.Contracts`，6E 后成为 Core 依赖 Openness。主导代理建议（2026-12-12 只读调研）：在 ADR 0056 登记 Core 只允许依赖不含西门子与 JSON 引用的 `Adapters.Contracts`（其构建检查已强制），Openness 下其他项目一律不许，由 ARCH-LAYER-1 固定；不整体搬迁契约项目 | 6D | 完成（2026-12-12：方案 A，Core 只依赖 `Adapters.Contracts`，写入 ADR 0056 阶段 6 完成说明并由 ARCH-LAYER-1 固定） |
-| ARCH-LAYER-1 | 通用层级方向检查（2026-12-12 评分核对补登）：源码契约固定 `src/` 六个目录之间允许的项目引用与链接方向（Core → Core 与 `Adapters.Contracts`；Channels、Openness 适配器 → Core 与契约；Host 不依赖 Workbench；Tooling → Core），任何新增越层引用失败；同时列出或挪正 Logic 链接的 `src/Openness/Adapters/Native/Hmi/ClassicHmi*Logic.cs` | 6D 窗口 | 完成（2026-12-12，`453dd1f49`：`LayerDirectionSources` 静态读取全部 `src` 工程的引用与链接，按方向表检查；Openness 可依赖 Channels（worker 一端）；现存 9 条越层引用列为例外转 ARCH-LAYER-2；Logic 不链接 `ClassicHmi*Logic.cs`，只有测试工程链接，不在分层范围） |
-| ARCH-LAYER-2 | 层级例外收口（ARCH-LAYER-1 审查补登，4.6 候选）：插件启动器链接的工作台版本选择与 Openness 定位源码、契约对 Core.Security 的引用与误放的 `PlcDeclarationXmlFormat.cs`、主机链接的三个 worker 纯源码，逐项迁到合适目录后删除对应例外 | 4.6 | 候选 |
-| ARCH-TAIL-1k | 适配器根对象收口（2026-12-12 评分核对补登）：`AdapterRoot` 散在 `AdapterRoot.*.cs` 之外的分部文件（`PortalSessionGuards.cs`、`PlcSecondaryProjects.cs`、`WorkerFamilyCallbacks.cs`、`Session/WorkerSessionCallbacks.cs` 等 13 个文件 1506 行）按职责并入或改名，`EngineDomainSplitSources` 的句柄白名单复核并扩展扫描到 `src/Openness/PlcWorker`；`ChannelProfile { Foundation, Studio, Engine }` 先核对线格式与 JSON 使用，不上线时改名 | 阶段 6 收尾 | 完成（2026-12-12，`21e74c77d`：13 个分部文件统一为 `AdapterRoot.*.cs`，句柄白名单复核并扩展到 PlcWorker，`ChannelProfile` 改为 Worker/Workbench/Engine） |
-| ARCH-TAIL-2 | 工程细节与可空覆盖（维护者 2026-12-08，视余力，不抢功能批）：`TiaMcp.PluginLauncher.csproj` 的 `Nullable` 从 `annotations` 升为 `enable`；梳理 `TiaMcp.ToolPipeline` 与 `src/Host/`（216 个文件，无独立工程）的目录对应；按需续拆偏胖文件 `Strings.cs`（沿用 `Strings.<页面>.cs` 模式）、`WorkbenchControl.cs`、`WorkbenchShell.cs`、`ConfigurationView.xaml.cs`、`EngineeringViewModel.cs`、`GenerationExecutionTools.cs`、`OfflineHelpIndex.cs`（约 590–875 行），门禁阈值与外部契约不变 | 阶段 5/6 | 完成（2026-12-12；PluginLauncher 可空检查与 6 个偏胖文件拆分已合并 `d9c301b70`；`Strings.cs` 需改为属性才能拆，转 4.6 候选；ToolPipeline 工程移到 `src/Host/`、源码并入 `src/Host/Pipeline` 已合并 `21e74c77d`） |
-| ARCH-7A | 阶段 7（维护者 2026-12-05 追加批准）：官方 MCP C# SDK（`ModelContextProtocol`、`.Core`、`.AspNetCore`）从 0.3.0-preview.4 升到 2.4.0（MCP 协议 2025-06-18 → 2026-07-28），在宿主管线集中适配注册、结果和进度通知，V4 信封和八版输入输出 schema 语义不退化；取代 MCP-SDK 一项 | 阶段 6 验收后独占；开工前先写新 ADR，取代 ADR 0056 第 2 条对协议版本的冻结 | 已合并 `a09ff261a`。按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 完成 7A-0 至 7A-4，SDK 2.4.0、八版契约零差异、50 项线格式测试与主机门禁通过 |
-| ARCH-7B | HTTP 显式保持有状态会话，隔离 worker，断开后防止重放。保留私网字面量绑定、Host 与 Origin 防护。stdio 同时支持新旧协议 | 按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 执行 | 已合并。核销 PRO-03、PRO-13。PRO-08 按适用范围核销，显式绑定句柄仍为 4.7 候选 |
-| ARCH-7C | stdio-HTTP 中继、工作台 Operator 管道、诊断客户端及八版传输检查 | 7C-1、7C-2 可与 7B-2 并行。7C-3 在 7B-3 后执行 | 已合并并通过阶段验收，见下表 |
-
-### 阶段 7 子批与验收
-
-维护者于 2026-12-12 选定 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 的 D1–D7，阶段 7 随 4.5 发布。7A-2 至 7C-3 的各实现批均已通过主机 `merge-check`，7A-2 和 7A-3 合并验证。详见[开发进度](progress.md)。
-
-| 子批 | 工作与验收结果 | 提交 |
+| 编号 | 一句话内容 | 状态/前提 |
 |---|---|---|
-| 7A-0 | 复核锁定的 SDK 2.4.0，登记握手、列表及依赖差异 | `868906b31` |
-| 7A-1 | 升级前采集 V17、V20、V21 共 50 项线格式测试 | `dd05340e9` |
-| 7A-2 | 升级三个 SDK 包和宿主管线，保留工具异常映射及 V4 信封 | `89e2f70f4` |
-| 7A-3 | 迁移测试并核对 51 个工程的断言计数，拆分验证解析对象身份和跨 SDK 分派，补充共享路径检查 | `705986cb3`、`647222c4b`、`ebe59ec56` |
-| 7A-4 | 八版契约逐字节一致，三个生成器无差异。核对工具清单、30 份获批线格式差异及传递依赖 | `a09ff261a` |
-| 7B-1 | 只有成功握手才绑定 HTTP 会话。同会话复用 worker，不同会话隔离 | `8fb0f437a` |
-| 7B-2 | 真实 HTTP 断流分别覆盖派发前取消、派发后未知结果与同摘要写入的重放保护 | `07bce1456` |
-| 7B-3 | 2026-07-28 stdio 发现、元数据、结果字段和旧握手回落，线格式测试共 54 项 | `14729d4ee` |
-| 7C-1 | 中继保留 HTTP 400 与 -32022，按请求号类型取消，对旧客户端保留回落路径 | `4cc38cbc2` |
-| 7C-2 | 实测工作台管道的 2025-06-18 握手、状态推送与取消 | `0314fc9d5` |
-| 7C-3 | 诊断客户端及五个修订的传输检查，包含进程、会话和 worker 隔离。同步设计规范与验证手册 | `8f70ddac4` |
-| 7-close | 已验收（2026-12-13）。分片隔离和 Python 统一解析已合入。干净 master 的 `merge-check -All -MaxParallelism 10` 与完整 `prepare -Version 4.4.5 -NoDraftUpload` 通过。八版传输、交付清单与旧更新器验证通过，解除 `src/Host` 独占 | `00b749f4e` |
-
-## 调查提议（2026-11-04 已排期）
-
-下列来自 2026-11-03 只读调查，维护者已于 2026-11-04 排定版本；调查中的推测仍需复现，每条写任务说明前先确认问题还在。编号是调查编号，不等于已批准任务。涉及接口、安全或测试范围时先决定方案，再写任务说明；不因登记而授权修改检查。
-
-| 编号 | 发现与提议 | 状态 |
-|---|---|---|
-| P2 | 原调查列出 31 个无任务的 VM 缺陷：B22、B23、B25、B27、B29–B33、B37、B38、B40、B41、B42–B59；需逐项认领。B27/B30 已要求补入 DES-4，余项仍待分配；B21/B28 同时补入 DES-4 | B23、B31、B32、B33、B38、B42、B43、B44、B57 排 4.0 前（2026-11-04 批准）；其余beta.4 VM 回归后决定 |
-| T3 | 全目录审批拒绝零写入、预览无原生写入、`dryRun.effective`、B33 与回滚读回，保留并说明 `rollbackCompleted`，迁移 bridge 路由测试 | 4.0 前，D1/D2 已批准，顺序为 U4/C2 → T2 → T3；部分完成（2026-11-25 核对），见 4.0 正式版表 |
-| T2 | 夹具手写回复、跳过派发环节、只测注入故障导致真实缺陷漏检；从契约序列化回复，用真实包装器和记录 worker 检查维护的示例 | 4.0 前（2026-11-04 批准）；未完成（2026-11-25 核对），见 4.0 正式版表 |
-| U2 | 工具清单与 `GetToolUsage` 输出过大；评估共享错误 schema 和短索引 | 4.1（2026-11-04 批准）；tools/list 部分已合并 `84608030`（2026-12-05，4.2 第二批：信封错误码列表改为指向 GetToolUsage，`meta.stages` 合并为一处枚举，用法提示与弃用别名文字缩短），V21 lite 507,111 字节；`GetToolUsage` 输出未动；余下部分由 AI-DX-3 收编（2026-12-07，见 4.5） |
-| U3 | 参数描述为空或只有通用占位文字；维护具体参数含义 | 4.0 前（2026-11-04 批准）；未完成（2026-11-25 核对），由 AI-DX-2 收编（2026-12-07，见 4.5） |
-| U4 | `FindTools` 示例与自身 schema 不符；复用维护的调用示例 | 4.0 前（2026-11-04 批准）；已完成（2026-11-25 核对），见 4.0 正式版表 |
-| U5 | 搜索排序与中文检索缺口；评估相关性与中文词汇 | 4.1（2026-11-04 批准）；由 AI-DX-1 收编（2026-12-07，见 4.5） |
-| U6 | 非插件客户端缺少连接顺序、审批和不重放规则；统一首次使用引导 | 由 AI-DX-4 收编（2026-12-07，见 4.5） |
-| U10 | 反馈入口分散、支持页 issue 类型不符、清单未标状态、发布说明计数空位及 `GenerateErrorReport` 文档缺口 | beta.4 VM 回归后决定 |
-| C1 | 统一结果映射，处理各族写入 NotFound/Unknown 的不同语义 | 4.1（2026-11-04 批准） |
-| C2 | wire DTO 手工复制易漂移，读取失败可能污染会话；从契约派生并核对故障边界 | 4.0 前（2026-11-04 批准）；部分完成（2026-11-25 核对），见 4.0 正式版表 |
-| C3 | 重复遍历设备、属性和块列表；评估按绑定纪元缓存。七处 PLC 导入导出改为沿用第一次解析得到的路径，各少一次设备遍历（C3a，`06a5c405`）；按绑定纪元缓存不做并结项：纪元不随本工具写入或用户在 TIA 界面的修改变化，缓存会给出旧数据 | 已合并（2026-12-04） |
-| C4 | 原生层大量 catch-all 与吞异常；统一可观察的探测失败语义 | 4.1（2026-11-04 批准）；C4a 已合并 `43842a5e`（2026-12-05：`DeletePlcTagTable` 预览列出读不到的字段）。后续分片按维护者 2026-12-05 决定：先做 Studio 属性缓存防误存、DeletePlcBlock/Type 预览、D2（读不出 IsDefault 时拒绝删除）、D3（删除无调用的 SwallowedExceptions.Note 及其孤立测试）；再做硬件插槽读取与 VCI 占位符；最后做 HMI Describe 的 NotFound 和 D1（VM 回归后，只对明确的会话或通道断开异常上抛，不拦截普通 COMException） |
-| C5 | 操作事实分散维护；统一读取/写入及故障后的会话处理规则 | 4.1（2026-11-04 批准） |
-| C6 | 适配器与逻辑层重复规则、重复动态辅助代码；合并纯逻辑 | 4.1（2026-11-04 批准） |
-| C7 | 简化 `PortedToolContract` 工厂选择：改为按 `nameof` 键的一张表，未知类型报明确错误，删去不可达的 `DocumentsTools` 工厂；八版逐工具选择与改前一致（`5e50a26a`） | 已合并（2026-12-04） |
-| C8 | 静态发布键与导出池跨会话状态 | CI-FIX4 已隔离导出句柄并使用请求的发布键，余项待 beta.4 VM 回归后决定 |
-| C9 | 版本旗标及重复分支；统一能力档案，先评估状态形状影响 | 并入 UNIFY-1（2026-11-04 批准） |
-| C10 | 不可达与无引用代码；核实后删除 | beta.4 VM 回归后决定 |
-| S3 | 更新器仅凭同一发布的摘要验证，账户被控制即可发布恶意更新 | 4.0 接受的风险（维护者 2026-11-04；2026-11-23 记入 [ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md)），签名在 4.1 决定 |
-| S4 | 发布令牌权限及生命周期；评估细粒度短期令牌、分支和标签规则 | 4.0 前（2026-11-04 批准）；多数是 GitHub 设置，由维护者操作；完成情况待维护者核对 |
-| S5 | 局域网明文 HTTP 暴露工程数据与 PLC 密码（访问密钥已于 2026-11-19 移除，MCP 连接不设密钥，[ADR 0038](../standards/decisions/0038-keyless-http-transport.md)） | 未实现加密，维护者 2026-11-04 接受风险，仅可信网络使用，移出 4.0 前实施清单 |
-| S8 | AI 调用拒绝网络路径及 loopback 网络路径，防止审批前 SMB 查找泄露凭据，Workbench 人工操作不受此限制 | 4.0 前，D1 A、D2 已批准；并入 REV-SEC，已合并（`31c3b9f69`） |
-| S9 | 调用日志、写入守卫和错误映射的脱敏规则不一致；统一脱敏策略 | 4.0 前（2026-11-04 批准）；未完成（2026-11-25 核对），见 4.0 正式版表 |
-
-## 仍需任务说明
-
-P8-95、S4 与后续零散任务仍需编写或补齐说明。S8、S9、T2、T3、C2、U3、U4、VMFIX-6 和 UNIFY-1 已有说明或并入对应任务，HANG-GUARD 已集成。B23、B31、B32、B33、B38、B42、B43、B44、B57 由 VMFIX-6 与 DES-4 承接。开工前核对问题仍可复现，已批准不等于已完成。
+| AI-DX-2 | 参数含义、取值来源与允许值写进 `inputSchema` 描述，清零占位与空描述并加静态检查；先按领域拆分参数元数据文件（收编 U3） | 4.6-B，已批准（2026-12-07），未开始 |
+| AI-DX-3 | 边注下沉到 `GetToolUsage`，lite `tools/list` 不增反降；可选 `compact` 网关档；省略重复的通用 `outputSchema`；移除描述中的历史免责噪音；会话中途绝不增删工具列表（收编 U2） | 4.6-B，已批准（2026-12-07、12-08），未开始 |
+| AI-DX-4 | 精简服务器开场说明为硬闸门短清单，标准 MCP Prompts 模板，响应内嵌下一步路标，VCI 增量开发序列，修正易诱导拒调的措辞（收编 U6、Issue #20） | 4.6-B，已批准（2026-12-07、12-08），未开始 |
+| RunToolTransaction.calls | 收紧 `calls` 参数结构 | 与 AI-DX-2..4 同批重抓契约（维护者 2026-12-05 决定，2026-12-08 更正） |
+| CMT-1 | 项目文本零导块互译：待译分片去重，默认剥离实例 DB 派生行与系统指令引脚行（并入 FEAT-PROD-c） | 4.6-B，已批准（2026-12-08），未开始 |
+| CMT-2 | `ConvertEngineeringTable` 新种类 `plcComments`：按注释继承四重折叠的待注表与只写变化真源 XML 的回导 | 4.6-B，已批准，未开始 |
+| CMT-3 | 实例 DB 拒绝 `setMemberComment`/`setNetworkText` 并指向所属 FB；任务指南与模板补标准序列 | 4.6-B，已批准，未开始 |
+| FEAT-PROD-c | 项目文本翻译：待译分片、术语锁、占位符校验与回填；方案与工具名已批准（2026-12-05） | 4.6-B，等 VM 上的真实 XLSX 列布局 |
+| HMI-NAV-1 | 经典 HMI 与 Unified 的切换画面按钮和导航栏生成器；原始 XML 导入前拒绝导出中未出现过的事件、函数和参数名 | 4.6-B，等博途导出的样例 XML |
+| UI-LIB 余项 | 组件库浏览页（S4b）、待用清单界面（S4c）、对标与“封装体检”入口（S6）、文档（S7） | 4.6-B，已批准（[ADR 0057](../standards/decisions/0057-workbench-libraries-page-and-pick-list.md)），未开始 |
+| FEAT-XREF-hmi | `AnalyzePlcReferences` 的 `hmiBindings`：PLC 与 HMI 绑定断链和孤儿变量离线对账，按防误报三原则 | 4.6-B，已批准（2026-12-05），未开始 |
+| FEAT-MECH-a | 库块伴随的 `plantModel` 模板和硬件特征到库驱动块的推荐配对 | 4.6-B，已批准，未开始 |
+| FEAT-LIB-b 增强 | `ComparePlcBlockWithLibrary` 省略库块时按名称与接口自动匹配 Top-3 候选（覆盖“新建前查复用”） | 已批准（2026-12-08），未开始 |
+| FEAT-PROD-d 扩展 | `data/manuals/` 下 PDF 手册的章节与页码索引 | 引入 PDF 库前按第三方依赖规范单独评估 |
+| FEAT-GUIDE-a 余档 | `guidelineProfile` 预留档 `safety-f`、`s7-migration`、`cybersecurity-diag`；软件单元规则 | 未开始；软件单元规则推迟（2026-12-07 决定不做 VM 取样） |
+| CAND-VCI-FILTER | 版本控制状态与同步按块名或工作区路径过滤 | 4.6-B，维护者同意（2026-12-11）；V16–V19 按对象耗时须真机测量 |
+| CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（离线） | 4.6-B，维护者同意（2026-12-11）；先调研八版 Openness 差异 |
+| CAND-VCI-BASELINE | 版本控制本地基线，跳过全量比较 | 暂缓，CAND-VCI-FILTER 真机测量后再定 |
+| CAND-SM-TEXTLIST | 状态机步号与步注释转 HMI 文本列表 | 候选 |
+| CAND-ECO-QOCFICK | 生态目录下次刷新时核实并补录 qocfick-dotcom/siemens-tia-portal-mcp 等仓库 | 随下次生态目录刷新 |
+| CAND-HMI-PANEL-DOWNLOAD | HMI 下载到面板 | 候选，不排期；需要真实面板回归 |
+| DIAG-FEEDBACK | 工作台人话故障诊断、脱敏反馈单与诊断包 `report.html`；八版契约不变，不向审计链写只读或预览噪音 | 4.6-C，随 COMMUNITY-RUN-1 共用脱敏与提交流程 |
+| MCP-BINDING-HANDLE | HTTP 为只说 2026-07-28 的客户端签发不透明绑定句柄（ADR 0058 D1 方案 B） | 4.7 候选，不并入 NODE-1 |
+| ARCH-LAYER-2 | 收口 ARCH-LAYER-1 列出的 9 条越层引用例外，迁到合适目录后删除对应例外 | 4.6 候选，随相关改动处理 |
+| ARCH-TAIL-2 余项 | `Strings.cs` 改为属性后按页面拆分 | 4.6 候选 |
+| TOOL-JSON-1 | 发布工具不再用正则读取产品源码，改读构建输出的 JSON 表 | 未开始 |
+| PERF-CATALOG-1 | `CatalogApprovalSafetyTests` 接近挂起上限：脱敏正则、审计重开文件、测试里启动 git 三处热点 | 未开始；正则改动须经安全审查 |
+| V21.1 精确键 | 4.6-A 接入前把精确版本键传到 Engineering 和 EnvironmentDoctor | 随 4.6-A |
+| REAL-FAIL-1 | 真机台账 262 个失败的“工具 × 版本”组合逐类定论：能修的修，接口不支持的改为明确拒绝，过时记录用新候选重跑 | 进行中：已分组（HIGH 3、MEDIUM 10、LOW 249），110 项缺错误码，4 项结果未知须先对账 |
+| COMMUNITY-RUN-1 | 社区一键运行常用任务清单（只在临时新建工程离线操作），脱敏报告、预填 issue、导入真机记录与待确认清单；审批采用方案 A（2026-12-12） | 未开始 |
+| FEEDBACK-1 | issue 模板、发布说明“待实机确认”一节、健康指标增加用户报告缺陷 | 未开始 |
+| VM 样本项 | FEAT-VC-b 虚拟时间推进、FEAT-VC-d 硬件中断与存档点、FEAT-MIG-a2 STL 与 VBS 拆解、FEAT-MIG-b AML 对账、FEAT-AUDIT-a 其他 OB 类 | 等 VM 样本或 API 成员清单 |
+| 4.1 未批准候选 | DB 起始值直接改写、导入失败归类、导入前本地预检、单个网络编辑、跨工程搬移、面板实例复制并改绑、提示文字自检、删除总是确认 | 候选，待批准 |
+| 推迟的大项 | P8-31g–i 生成框架余项、P8-40、API-P2/P3、P8-95a–g、T-IA 大项、生态大项、BATCH-5b、托盘与开机启动、Engine harness 完整形状 | 推迟，按需求逐项评估 |
+| 4.1–4.2 遗留 | C1 结果映射、C4 后续分片、C5、C6、C2 DTO 派生、T2 全目录示例执行、MTA-1 收尾、V16–V21 崩溃探查、C8/C10、U10、S4 令牌核对、调查 P2 余下 VM 缺陷 | 未排期；开工前核实问题仍在 |
 
 ## 待维护者决定
 
-暂无。2026-11-21 维护者要求“按照推荐来做”，原列各项的决定见下方。
-
-已决定（2026-11-22）：
-
-- rc.2 只在 rc.1 反馈的修复合并后发布，目标 2026-11-24 至 11-26。
-- LOW 审查发现在同一个 rc 中修复，不再留到合并后，取代 2026-11-04 的规则。
-- 没有就绪的 TIA 环境时，会启动 worker 的工具在审批前拒绝，补充 ADR 0004（[ADR 0040](../standards/decisions/0040-readiness-before-approval.md)）。
-- 预置挂起自检从测试开始计时（维护者 2026-11-22 批准，LOW-TOOLS）。
-- 更新检查遇到 GitHub 限流报 `RESOURCE_UNAVAILABLE`（VMFIX-20B）。
-- Engine harness 的完整形状模式、批处理短 PLC 名别名（B099）和通用大用法分页规则移到 4.1。
-- 执行仓库改名，旧名永不再用（[ADR 0039](../standards/decisions/0039-repository-rename-never-reuse-old-name.md)）。
-
-已决定（2026-11-23，全面审查的建议，维护者 2026-11-23 按建议批准）：
-
-- MCP 连接不设密码或访问密钥，回环与局域网相同；局域网可选密钥经考虑后否决。缓解措施见 [ADR 0038](../standards/decisions/0038-keyless-http-transport.md)，宿主拒绝通配和公网绑定地址由 REV-SEC 实现。
-- 作为工具参数传入的密码会到达模型服务商和对话记录，在 4.0 作为已知风险写明；4.1 计划工作台专用密码输入（[ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md)）。
-- 审批开关的范围不变：关闭后只有 ONLINE-WRITE 仍须人确认。工作台须列出关闭后不再确认的内容；“删除总是确认”作为 4.1 候选。
-- 带安全密码的编译须审批，普通编译不须审批。
-- 更新包不签名是 4.0 接受的风险（同一发布的 SHA-256），签名在 4.1 决定（[ADR 0042](../standards/decisions/0042-accepted-risks-for-4-0.md)）。
-- 主导代理只为维护者明确批准的事项写批准记录（[ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md)）。
-- 从 rc.2 撤回并移到 4.1：更新器整目录切换、配置页后台检测、审批摘要绑定真实参数值及卡片显示未遮蔽的值、只读监视计划接受变量表全局变量；连同 2026-11-22 移出的批处理短 PLC 名别名、通用大用法分页规则和 Engine harness。
-
-已决定（2026-11-21，维护者按推荐批准）：
-
-- 仓库改名 RENAME-GH 执行当天再向维护者确认一次（对外操作）；同日稍后维护者决定 rc.1 不改名，改名排在 rc.2 或正式版之前。
-- 正式版发布：`publish-prepared` 增加正式版规则（任务 REL-GA），4.0 正式版标为 latest，不推送给 3.3 更新器（与 2026-10-30 决定一致）。
-- S7：历史标签和 3.x 资产保持不动，不删除已公开的资产；在 README 与 NOTICE 写明 4.0 起发布包不再携带 Siemens 程序集，用户须使用本机 TIA 安装的程序集。
-- 暂缓的三项检查改动：修正 `check-loosening` 对“方法签名变化”和“测试改名”的误报（只修检测，不放宽任何检查）；Linux `maximumSkipped` 与 `TeamcenterTests`/`HostCatalogTests` 精简保持现状。
-- D-ECO-S4：保持现有五个语言示例原样，不追溯应用 S4 门禁。
-- D-P8：预发布不在 `capabilities.md` 增加条目，以生成的真机状态表为准。
-- D-P9：HMI 审查遗留项在下次 HMI 真机回归时核对，未复现的关闭。
-- D-P13：长操作进度上报放到 4.1。
-- D-Q11：代码精简其余批次放到 4.1。
-- D-J1：P8-31j1 随 P8-31f–i 进入 4.1。
-- D-D4：保留 `v3.2.0.md`、`v3.3.0.md`。
-- D-D6：4.1 再定是否合并工具矩阵。
-- D-MCP：4.0 发布后再评估采纳《工程开发规范》`mcp/` 草案。
-
-已决定（2026-11-04）：
-
-- 4.0 继续支持全部八个版本，含 V14 SP1 和 V15.1。
-
-已决定（2026-11-01）：
-
-- D-P1：4.0 正式版门槛加“没有未决的 blocker 报告”，已补记到 ADR 0023（DOCS-1）。
-- D-P6：旧 `transport-usage-v18` 预算决定已随相应作业移除失去适用对象，不能据此放宽其他功能检查。
-- D-P7：`ReleaseUnifiedReadCursor` 移出只读批处理，随 DES-3。
-- D-P10：八版 worker 改为 MTA（MTA-1，待八版 VM 冒烟）；Microsoft.Extensions 等改用稳定版（DEP-1）；MCP C# SDK 在 4.0 保持 0.3.0-preview.4，4.1 迁到 2.x。
-- D-P12：新任务用主题编号，已有的 P8 编号不变。
+- FIRST-CONNECT、TRY-OFFLINE 是否立项及形态（见 4.6-C）。
+- D-D6：是否合并工具矩阵（2026-12-03 延后再定）。
+- REL-BRANCH-1：CI 工作流是否监听 `release/**`。
+- 4.7 及以后各方向逐项立项（见上文路线）。
