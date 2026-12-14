@@ -57,21 +57,25 @@ public sealed class ProcessCacheTests
     {
         const int Readers = 16;
         int builds = 0, arrived = 0;
+        var threads = new Thread?[Readers];
         var cache = new ProcessCache<string, object>(key =>
         {
             if (Interlocked.Increment(ref builds) > 1) return new object();
-            // Hold the failing build until every reader has asked for the key, so all of them share this attempt.
-            Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref arrived) == Readers, TimeSpan.FromSeconds(10)),
-                "Not every reader asked for the key within 10 s; the thread pool started too slowly for this check.");
-            Thread.Sleep(100);
+            // Counting arrivals alone leaves a gap before Get. Only release the failure once every other reader is blocked inside it.
+            var builder = Thread.CurrentThread;
+            Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref arrived) == Readers &&
+                threads.All(thread => thread != null && (thread == builder || (thread.ThreadState & ThreadState.WaitSleepJoin) != 0)),
+                TimeSpan.FromSeconds(10)), "Not every reader was waiting for the same build within 10 s.");
             throw new InvalidDataException("first build");
         });
-        var readers = Enumerable.Range(0, Readers).Select(_ => Task.Run(() =>
+        // Dedicated readers can all enter Get even when the thread pool has fewer workers than readers.
+        var readers = Enumerable.Range(0, Readers).Select(index => Task.Factory.StartNew(() =>
         {
+            threads[index] = Thread.CurrentThread;
             Interlocked.Increment(ref arrived);
             try { cache.Get("21"); return null; }
             catch (InvalidDataException error) { return error; }
-        })).ToArray();
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
         var failures = await Task.WhenAll(readers);
         Assert.All(failures, failure => Assert.Same(failures[0], Assert.IsType<InvalidDataException>(failure)));
         Assert.Equal(1, builds);
