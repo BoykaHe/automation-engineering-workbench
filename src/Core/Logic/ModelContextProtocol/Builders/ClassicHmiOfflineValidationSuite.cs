@@ -170,6 +170,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
             md.AppendLine();
             md.AppendLine("## Next Validation");
+            md.AppendLine("- " + ClassicHmiScreenXmlBuilder.StartScreenGuidance);
             md.AppendLine("- 离线套件通过后，下一步仍需导入临时 Classic/Basic HMI 工程，读回 HMI tags/items/bindings/events 并编译诊断。");
             return md.ToString();
         }

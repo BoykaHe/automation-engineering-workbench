@@ -302,6 +302,55 @@ namespace PlcExchangeTests
             Assert.Equal("PROJECT_NOT_BOUND", (string?)result["error"]?["code"]);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ClassicScreenImportPreviewsExplainTheManualFirstScreenStep(bool batch)
+        {
+            var directory = Directory.CreateTempSubdirectory();
+            string file = Path.Combine(directory.FullName, "RT_Overview.xml");
+            try
+            {
+                var screen = TiaMcp.Logic.ModelContextProtocol.ClassicHmiScreenXmlBuilder.BuildFromJson(
+                    """{"screen":{"name":"RT_Overview","width":800,"height":480}}""");
+                File.WriteAllText(file, (string)screen["xml"]!);
+                var tools = new HmiExchangeTools(new HmiExchangeService((_, _) => throw new InvalidOperationException(), () => ""));
+                var preview = Body(batch ? tools.ImportHmiScreensFromDirectoryV4("HMI", "/", directory.FullName)
+                    : tools.ImportHmiScreenV4("HMI", "/", file));
+                Assert.True((bool?)preview["ok"]);
+                Assert.True((bool?)preview["data"]?["dryRun"]);
+                Assert.Null(preview["data"]?["planHash"]);
+                var scope = (string?)preview["data"]?["scope"];
+                Assert.Contains("screen size is checked when the import is applied", scope);
+                Assert.Contains("Runtime settings", scope);
+                Assert.Contains("start screen", scope);
+                Assert.Contains("before compiling", scope);
+            }
+            finally { File.Delete(file); directory.Delete(); }
+        }
+
+        [Theory]
+        [InlineData("Runtime settings", "A start screen has not been configured.")]
+        [InlineData("运行系统设置", "尚未配置启动画面。")]
+        public void HmiCompilerRetainsTheNativeStartScreenError(string path, string description)
+        {
+            var evidence = new JsonObject
+            {
+                ["success"] = false, ["effectiveState"] = "Error",
+                ["rootCounts"] = new JsonObject { ["errors"] = 1, ["warnings"] = 0 },
+                ["nodes"] = new JsonArray(new JsonObject { ["path"] = path, ["description"] = description, ["state"] = "Error" })
+            };
+            var body = Body(HmiInspectionContract.Map("CompileHmiDiagnostics", new ResponseMessage { Meta = evidence }, true, true));
+            Assert.False((bool?)body["ok"]);
+            Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
+            Assert.Equal("COMPILE_ERRORS", (string?)body["error"]?["code"]);
+            var details = body["error"]!["details"]!;
+            Assert.Equal(1, (int?)details["errorCount"]);
+            var error = Assert.Single(details["errors"]!.AsArray());
+            Assert.Equal(path, (string?)error!["path"]);
+            Assert.Equal(description, (string?)error["description"]);
+        }
+
         [Fact]
         public void ScreenImportPreviewExplainsWhenThePanelSizeIsChecked()
         {

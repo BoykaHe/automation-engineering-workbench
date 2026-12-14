@@ -487,7 +487,7 @@
           "meaning": "Compilation failed despite a returned tool response."
         }
       ],
-      "result": "Read the V4 envelope first, then inspect data.effectiveState, data.rootCounts and data.nodes. The wrapper traverses native child diagnostics recursively. A missing count is unknown, not zero; root/subtree counts overlap and must not be added. data.incomplete, data.truncated and data.collectFailures explain partial diagnostics. Compilation does not imply save or download. errorCount is max(native root count, the number of leaf error messages), before limiting details to ten messages.",
+      "result": "Read the V4 envelope first, then inspect data.effectiveState, data.rootCounts and data.nodes. The wrapper traverses native child diagnostics recursively. A missing count is unknown, not zero; root/subtree counts overlap and must not be added. data.incomplete, data.truncated and data.collectFailures explain partial diagnostics. Compilation does not imply save or download. errorCount is max(native root count, the number of leaf error messages), before limiting details to ten messages. For Classic WinCC only, if the compiler reports a missing start screen, select it manually in TIA Portal Runtime settings and compile again. Importing a screen does not configure it.",
       "sourceUrls": [
         "https://docs.tia.siemens.cloud/r/en-us/v21/tia-portal-openness-api-for-automation-of-engineering-workflows/tia-portal-openness-api/functions-for-projects-and-project-data/compiling-a-project"
       ],
@@ -593,7 +593,7 @@
       "sourceUrls": []
     },
     "ImportHmiScreen": {
-      "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Native Unified packages are opaque: a nonempty target is refused unless overwrite=true; expected-name arrays do not prove all file identities."
+      "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Classic WinCC only. Match the panel resolution. After importing the first screen, select the intended start screen manually in TIA Portal Runtime settings before compiling. Screen import does not configure it."
     },
     "ImportHmiTagTable": {
       "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Native Unified packages are opaque: a nonempty target is refused unless overwrite=true; expected-name arrays do not prove all file identities."
@@ -602,7 +602,7 @@
       "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Native Unified packages are opaque: a nonempty target is refused unless overwrite=true; expected-name arrays do not prove all file identities."
     },
     "ImportHmiScreensFromDirectory": {
-      "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Native Unified packages are opaque: a nonempty target is refused unless overwrite=true; expected-name arrays do not prove all file identities."
+      "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Classic WinCC only. Match the panel resolution. After importing the first screen, select the intended start screen manually in TIA Portal Runtime settings before compiling. Screen import does not configure it."
     },
     "ImportHmiTagTablesFromDirectory": {
       "input": "overwrite defaults false; existing targets refuse before native Import. Explicit true permits replacement. Native Unified packages are opaque: a nonempty target is refused unless overwrite=true; expected-name arrays do not prove all file identities."

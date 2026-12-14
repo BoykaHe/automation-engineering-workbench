@@ -367,7 +367,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     data.Remove("planHash");
                     data["scope"] = "Bind a project and preview again to verify the Classic HMI destination folder.";
                 }
-                if (screen) data["scope"] = (string?)data["scope"] + " The Classic panel screen size is checked when the import is applied.";
+                if (screen)
+                    data["scope"] = (string?)data["scope"] + " The Classic panel screen size is checked when the import is applied. " +
+                        ClassicHmiScreenXmlBuilder.StartScreenGuidance;
                 result.SetStructured(body);
                 result.Content = new[] { new TextContentBlock { Text = V4Json.Serialize(body) } };
             }

@@ -47,11 +47,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     ["write"] = "No project, reference project, or delivery package content is modified.",
                     ["binding"] = "PLC-side symbols and Classic HMI imports are not verified until a temporary TIA project import/readback succeeds.",
                     ["apply"] =
-                        "Import tag table first, then screen XML in a temporary Classic/Basic HMI project. Read back HMI tags, screen items, connections, " +
-                        "controller tags, and compile/diagnose before using a real project."
+                        "Import the tag table first, then the screen XML in a temporary Classic/Basic HMI project. " +
+                        ClassicHmiScreenXmlBuilder.StartScreenGuidance +
+                        " Read back HMI tags, screen items, connections and controller tags, then check compile diagnostics before using a real project."
                 },
                 ["importOrder"] =
-                    new JsonArray("Build/import HMI tag table XML", "Build/import HMI screen XML", "Read back HMI tags and screen items",
+                    new JsonArray("Build/import HMI tag table XML", "Build/import HMI screen XML. " + ClassicHmiScreenXmlBuilder.StartScreenGuidance,
+                        "Read back HMI tags and screen items",
                         "Compile/diagnose Classic HMI", "Save only after successful readback and diagnostics"),
                 ["readiness"] = readiness,
                 ["tagTable"] = tagResult,
@@ -99,7 +101,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["tagTableAnalysis"] = package["tagTable"]?["analysis"]?.DeepClone(),
                 ["nextValidation"] = new JsonArray(
                     "Import tagTableXmlPath into a temporary Classic/Basic HMI project first.",
-                    "Import screenXmlPath after the tag table import succeeds.",
+                    "Import screenXmlPath after the tag table import succeeds. " + ClassicHmiScreenXmlBuilder.StartScreenGuidance,
                     "Read back HMI tags, controller bindings, screen items, dynamic bindings, and button events.",
                     "Compile/diagnose the HMI and use the files on a real project only after temporary validation succeeds.")
             };
@@ -260,7 +262,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["errors"] = errors,
                 ["warnings"] = warnings,
                 ["nextValidation"] = errors.Count == 0
-                    ? "Import into a temporary project, read back each ControllerTag, and compile to inspect diagnostics."
+                    ? "Import into a temporary project. " + ClassicHmiScreenXmlBuilder.StartScreenGuidance +
+                        " Read back each ControllerTag and compile to inspect diagnostics."
                     : "Supply the missing PLC symbols or correct the HMI tag table bindings before import."
             };
         }
@@ -287,7 +290,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["missingTags"] = new JsonArray(missing.Select(x => JsonValue.Create(x)).ToArray()),
                 ["unusedTags"] = new JsonArray(unused.Select(x => JsonValue.Create(x)).ToArray()),
                 ["recommendedNextAction"] = ok
-                    ? "Import tag table and screen XML into a temporary Classic/Basic HMI project, then read back tags/items and compile/diagnose."
+                    ? "Import tag table and screen XML into a temporary Classic/Basic HMI project. " + ClassicHmiScreenXmlBuilder.StartScreenGuidance +
+                        " Read back tags and items and check compile diagnostics."
                     : "Fix screen XML, tag table XML, or missing HMI tag declarations before attempting a temporary-project import."
             };
         }
@@ -393,7 +397,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["errors"] = errors,
                 ["warnings"] = warnings,
                 ["nextValidation"] = errors.Count == 0
-                    ? "Import into a temporary Classic or Basic HMI project, read back tags, items, bindings and events, and inspect compile diagnostics."
+                    ? "Import into a temporary Classic or Basic HMI project. " + ClassicHmiScreenXmlBuilder.StartScreenGuidance +
+                        " Read back tags, items, bindings and events and inspect compile diagnostics."
                     : "Correct the manifest, XML files or HMI tag references before project import."
             };
         }

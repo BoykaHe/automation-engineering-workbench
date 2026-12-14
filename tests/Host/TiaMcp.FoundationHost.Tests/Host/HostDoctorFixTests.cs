@@ -84,6 +84,12 @@ public sealed class HostDoctorFixTests : IDisposable
             Assert.Equal(api, (string?)report["environment"]?["publicApiPath"]);
             Assert.True((bool?)report["environment"]?["publicApiExists"]);
             Assert.True((bool?)report["environment"]?["portalExeExists"]);
+            var screenStep = report["importPlan"]!["steps"]![3]!;
+            Assert.Contains("ImportHmiScreen", (string?)screenStep["tool"]);
+            Assert.Contains("Runtime settings", (string?)screenStep["title"]);
+            Assert.Contains("start screen", (string?)screenStep["title"]);
+            Assert.Contains("before compiling", (string?)screenStep["title"]);
+            Assert.Contains((string)screenStep["title"]!, File.ReadAllText((string)report["markdownPath"]!));
         }
         finally
         {

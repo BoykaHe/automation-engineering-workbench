@@ -19,6 +19,50 @@ public sealed class HmiTemplateOfflineQaTests : IDisposable
     public HmiTemplateOfflineQaTests() => Directory.CreateDirectory(directory);
 
     [Fact]
+    public void Classic_screen_and_package_require_a_manual_start_screen_check_before_compilation()
+    {
+        const string design = """
+            {"screen":{"name":"RT_Overview","width":800,"height":480,"culture":"en-US"},
+             "items":[{"type":"Text","name":"StatusText","left":20,"top":20,"width":160,"height":40,"text":"Ready"}]}
+            """;
+        string spec = $$$"""
+            {"name":"Line","screenDesign":{{{design}}},
+             "tagTable":{"name":"MotorTags","tags":[{"name":"Ready","dataType":"Bool","length":"1","connection":"HMI_Connection_1","plcTag":"DB.Status"}]}}
+            """;
+        var screen = ClassicHmiScreenXmlBuilder.BuildFromJson(design);
+        var package = ClassicHmiMinimalPackageBuilder.BuildFromJson(spec);
+        var written = ClassicHmiMinimalPackageBuilder.WriteFiles(spec, directory);
+        var manifest = JsonNode.Parse(File.ReadAllText((string)written["manifestPath"]!))!;
+        var files = ClassicHmiMinimalPackageBuilder.ValidateFiles(directory);
+        var sync = ClassicHmiMinimalPackageBuilder.ValidateFilesWithPlcSymbols(directory, """["DB.Status"]""");
+        foreach (var report in new[] { screen, package, written, manifest, files, sync })
+            Assert.True((bool?)report["ok"], report.ToJsonString());
+        Assert.DoesNotContain("StartScreen", (string)screen["xml"]!);
+        Assert.Equal((string)screen["xml"]!, File.ReadAllText((string)written["screenXmlPath"]!));
+        foreach (var step in new[] { screen["safetyPolicy"]!["apply"], package["safetyPolicy"]!["apply"],
+            package["readiness"]!["recommendedNextAction"], manifest["readiness"]!["recommendedNextAction"],
+            files["nextValidation"], sync["nextValidation"] })
+        {
+            Assert.Contains("Runtime settings", (string?)step);
+            Assert.Contains("start screen", (string?)step);
+            Assert.Contains("before compiling", (string?)step);
+        }
+        Assert.Contains("Runtime settings", (string?)manifest["importOrder"]?[1]);
+        Assert.Contains("Runtime settings", (string?)manifest["nextValidation"]?[1]);
+    }
+
+    [Fact]
+    public void Classic_offline_report_includes_the_start_screen_step_before_temporary_project_compilation()
+    {
+        var report = ClassicHmiOfflineValidationSuite.Run(directory);
+        Assert.True((bool?)report["ok"], report.ToJsonString());
+        string markdown = File.ReadAllText((string)report["markdownPath"]!);
+        Assert.Contains("Runtime settings", markdown);
+        Assert.Contains("Screen import does not configure the Classic HMI start screen. After importing the first screen, " +
+            "select the intended start screen manually in TIA Portal Runtime settings before compiling.", markdown);
+    }
+
+    [Fact]
     public void Classic_package_validation_uses_English_for_policy_and_next_steps()
     {
         Write("Line_manifest.json", """{"packageName":"Line","files":[]}""");

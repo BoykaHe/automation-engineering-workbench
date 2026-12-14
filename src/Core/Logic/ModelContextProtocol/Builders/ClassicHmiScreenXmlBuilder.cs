@@ -17,6 +17,10 @@ namespace TiaMcp.Logic.ModelContextProtocol
     /// </summary>
     public static class ClassicHmiScreenXmlBuilder
     {
+        internal const string StartScreenGuidance =
+            "Screen import does not configure the Classic HMI start screen. After importing the first screen, " +
+            "select the intended start screen manually in TIA Portal Runtime settings before compiling.";
+
         public static JsonObject BuildFromJson(string designJson)
         {
             var design = JsonNode.Parse(designJson) as JsonObject
@@ -34,8 +38,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     ["tia"] = "Offline XML generation only; TIA Portal is not connected.",
                     ["write"] = "No project, reference project, or delivery package content is modified.",
                     ["apply"] =
-                        "Import this XML only in a temporary Classic/Basic HMI project first, then read back the screen and compile/diagnose before using a " +
-                        "real project."
+                        "Import this XML into a temporary Classic/Basic HMI project first. " + StartScreenGuidance +
+                        " Read back the screen and check compile diagnostics before using a real project."
                 },
                 ["ok"] = analysis["ok"]?.GetValue<bool>() == true,
                 ["analysis"] = analysis,
