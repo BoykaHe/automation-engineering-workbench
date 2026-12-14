@@ -123,6 +123,9 @@
     <DefineConstants Condition="$([System.String]::Copy('|16|17|18|19|20|21|').Contains('|$(TiaReleaseKey)|'))">$(DefineConstants);OPENNESS_VCI</DefineConstants>
     <DefineConstants Condition="$([System.String]::Copy('|16|17|').Contains('|$(TiaReleaseKey)|'))">$(DefineConstants);OPENNESS_VCI_INITIAL</DefineConstants>
     <DefineConstants Condition="$([System.String]::Copy('|20|21|').Contains('|$(TiaReleaseKey)|'))">$(DefineConstants);OPENNESS_VCI_MODERN</DefineConstants>
+    <!-- V20 Workspace.ExportObject wrote PLC XML and then threw (RT-V02, 2026-12-14). V20 exports that XML with the object's own
+         Export, verifies it and calls ConnectObject. -->
+    <DefineConstants Condition="'$(TiaReleaseKey)' == '20'">$(DefineConstants);OPENNESS_VCI_EXPORT_BEFORE_CONNECT</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TiaFeatureProfile)' == 'Adapter' and '$(TiaReleaseKey)' == '20'"><DefineConstants>$(DefineConstants);PLC_B5_V20_PLUS</DefineConstants></PropertyGroup>
   <PropertyGroup Condition="'$(TiaFeatureProfile)' == 'Adapter'">

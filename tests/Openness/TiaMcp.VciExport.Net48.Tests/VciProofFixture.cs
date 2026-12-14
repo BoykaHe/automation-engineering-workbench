@@ -16,7 +16,7 @@ internal static class VciProofFixture
         var workspace = new Workspace(readableRoot ? root : null!);
         var project = new Project();
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         var events = new List<string>();
         foreach (string path in new[] { "Legacy.txt", @"MissingFolder\Table.xml", "Next.xml" })
         {
@@ -94,7 +94,7 @@ internal static class VciProofFixture
                 ((PlcBlock)first.LinkedProjectObject).Write = (_, _) => throw new EngineeringUserAbortException("Aborted");
             try
             {
-                cases[key] = new VersionControlAdapter(() => project, release).SyncVersionControlWorkspace(dryRun: false);
+                cases[key] = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" }.SyncVersionControlWorkspace(dryRun: false);
             }
             finally
             {
@@ -201,7 +201,7 @@ internal static class VciProofFixture
         string? initialMessage = proof.Message;
         proof.Finish(() => mapped, SynchronizationMode.ProjectToWorkspace, false);
         block.Write = initialExport;
-        var reply = new VersionControlAdapter(() => project, release).SyncVersionControlWorkspace(dryRun: false);
+        var reply = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" }.SyncVersionControlWorkspace(dryRun: false);
         return new { initialMessage, proof.Inconsistent, proof.ComparisonInterrupted, proof.Proof.ExportSucceeded, reply };
     }
 
@@ -220,7 +220,7 @@ internal static class VciProofFixture
             var workspace = new Workspace(root);
             var project = new Project();
             project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-            var adapter = new VersionControlAdapter(() => project, release);
+            var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
             var events = new List<string>();
             var temporary = new List<string>();
             var block = new PlcBlock { Name = "Motor" };

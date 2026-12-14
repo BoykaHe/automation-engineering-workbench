@@ -16,6 +16,12 @@ internal sealed partial class VersionControlAdapter
 #else
     internal static bool LegacyXmlExport => false;
 #endif
+    // From the release feature table (eng/msbuild/TiaFeatures.props): V20 exports PLC XML before ConnectObject.
+#if OPENNESS_VCI_EXPORT_BEFORE_CONNECT
+    internal static bool ReleaseExportsXmlBeforeConnect => true;
+#else
+    internal static bool ReleaseExportsXmlBeforeConnect => false;
+#endif
 
     internal static T Select<T>(IReadOnlyList<T> workspaces, string name, Func<T, string> readName) where T : class
     {

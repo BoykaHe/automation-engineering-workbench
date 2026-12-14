@@ -92,8 +92,8 @@ namespace TiaMcp.Adapters.Native.Vci
         }
 
         // V20 PLC XML: the object's own Export writes the file, the content proof verifies it, then ConnectObject maps it.
-        private bool ExportsXmlBeforeConnect(IEngineeringObject target, string format)
-            => release == OpennessApi.VciXmlExportBeforeConnectRelease && VciExportPolicy.IsXml(format)
+        private bool ExportsXmlFirst(IEngineeringObject target, string format)
+            => ExportsXmlBeforeConnect && VciExportPolicy.IsXml(format)
                 && target is PlcBlock or PlcType or PlcTagTable;
 
 #if OPENNESS_VCI_MODERN
@@ -480,7 +480,7 @@ namespace TiaMcp.Adapters.Native.Vci
 #else
                             bool exported;
 #if OPENNESS_VCI_MODERN
-                            if (ExportsXmlBeforeConnect(node.Obj, fmt))
+                            if (ExportsXmlFirst(node.Obj, fmt))
                             {
                                 var file = VciWorkspaceLayout.LegacyMappingFile(wsRootPath, flatName + ".xml");
                                 bool Selected(MappedObject? mapping) => mapping != null && MapsTarget(mapping, node.Obj, wsRootPath, flatName, fmt);

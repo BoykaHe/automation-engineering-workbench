@@ -30,7 +30,7 @@ internal static class VciStatusFixture
         var workspace = new Workspace(root);
         var project = new Project();
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         var replies = new Dictionary<string, object>();
 
         WorkspaceMapping Add(string name, CompareState state, CompareState? refreshed = null)

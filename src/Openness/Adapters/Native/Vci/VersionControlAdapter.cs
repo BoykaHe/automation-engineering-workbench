@@ -45,14 +45,10 @@ namespace TiaMcp.Adapters.Native.Vci
 
         private IEngineeringServiceProvider? VciProject => project();
 
-        // The release key selects V20-only native sequences. Fixtures pass it explicitly.
-        private readonly string release;
+        public VersionControlAdapter(Func<IEngineeringServiceProvider?> project) => this.project = project;
 
-        public VersionControlAdapter(Func<IEngineeringServiceProvider?> project, string release)
-        {
-            this.project = project;
-            this.release = release;
-        }
+        // Follows the release feature table. Fixtures that run one build for V20 and V21 set it explicitly per release.
+        internal bool ExportsXmlBeforeConnect { get; set; } = ReleaseExportsXmlBeforeConnect;
 
         // The VCI service must be kept alive for the whole session. Openness disposes the objects
         // reached through a service once that service instance is collected, so re-acquiring it on

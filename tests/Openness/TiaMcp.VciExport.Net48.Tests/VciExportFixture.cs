@@ -26,7 +26,7 @@ internal static class VciExportFixture
         var workspace = new Workspace(root);
         var project = new Project();
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         string xml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"));
         foreach (var stem in new[] { "MappedByStem", "MappedByFileName" })
         {
@@ -97,7 +97,7 @@ internal static class VciExportFixture
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         void AddDevice(string name, Software software, int items)
         {
             var device = new Device { Name = name };
@@ -168,7 +168,7 @@ internal static class VciExportFixture
             var project = new Project { Name = "Project" };
             var workspace = new Workspace(root) { ExportFormat = key == "nonXml" ? "SIMATIC SD" : "SimaticML" };
             project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-            var adapter = new VersionControlAdapter(() => project, release);
+            var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
             var device = new Device { Name = "PLC" };
             var cpu = new DeviceItem { Name = "PLC" };
             device.DeviceItems.Add(cpu);
@@ -319,7 +319,7 @@ internal static class VciExportFixture
             project.Vci.WorkspaceGroup.Workspaces[0] = fresh;
             throw new EngineeringNotSupportedException("Not supported");
         };
-        var result = new VersionControlAdapter(() => project, release).ConnectProjectToWorkspace(dryRun: newTargetId == 1);
+        var result = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" }.ConnectProjectToWorkspace(dryRun: newTargetId == 1);
         return new { result, Disposed = OriginalDisposed(), workspace.Calls, freshCalls = fresh.Calls };
     }
 
@@ -328,7 +328,7 @@ internal static class VciExportFixture
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         foreach (int id in new[] { 1, 2 })
         {
             var device = new DeviceProxy(id) { Name = "Device" + id };
@@ -363,7 +363,7 @@ internal static class VciExportFixture
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         var device = new Device { Name = "PLC" };
         var item = new DeviceItem { Name = "CPU" };
         project.Devices.Add(device);
@@ -403,7 +403,7 @@ internal static class VciExportFixture
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project, release);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
         var device = new Device { Name = "PLC" };
         var item = new DeviceItem { Name = "CPU" };
         project.Devices.Add(device);
@@ -506,7 +506,7 @@ internal static class VciExportFixture
             var workspace = new Workspace(root);
             var project = new Project { Name = "Project" };
             project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-            var adapter = new VersionControlAdapter(() => project, release);
+            var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
             var device = new Device { Name = "MCP_RC_PLC" };
             if (scenario == "lookupRefused") project.Devices.Add(new Device { Name = "PendingDevice" });
             project.Devices.Add(device);
@@ -544,7 +544,7 @@ internal static class VciExportFixture
             {
                 var inner = new IOException(@"Catalog lookup refused. password=fixture-credential. File C:\PrivateFixture\Panel.xml");
                 var refusal = new InvalidOperationException("Outer workspace refusal", inner);
-                var direct = new VersionControlAdapter(() => throw refusal, release);
+                var direct = new VersionControlAdapter(() => throw refusal) { ExportsXmlBeforeConnect = release == "20" };
                 replies["catch-direct"] = new { reply = direct.ConnectProjectToWorkspace(dryRun: false) };
 
                 bool lookupFailed = false;
@@ -554,7 +554,8 @@ internal static class VciExportFixture
 #else
                 workspace.Mappings.BeforeLookup = RefuseLookup;
 #endif
-                var prior = new VersionControlAdapter(() => lookupFailed ? throw new IOException("Workspace reacquisition failed.") : project, release);
+                var prior = new VersionControlAdapter(() => lookupFailed ? throw new IOException("Workspace reacquisition failed.") : project)
+                    { ExportsXmlBeforeConnect = release == "20" };
                 replies[scenario] = new { reply = prior.ConnectProjectToWorkspace(dryRun: false) };
                 continue;
             }
