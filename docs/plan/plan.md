@@ -593,11 +593,11 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | 增量门禁脚本依赖 | 补齐 `Test-FoundationTransport.py` 等检查对公共模块的依赖映射，含 offline_fixtures、tool_usage_checks、release_tool_families、call_latency 及间接依赖。用 `MergeCheckTests` 锁定选择结果 | 4.5 收尾 P1 | 已合并，`1a42d9b8b`。覆盖真实传输、离线自检、用法和 campaign 依赖，新增 48 个选择用例 |
 | 解决方案与漏洞扫描 | 更新 `TiaPortalOpenness.slnx` 虚拟分组和工程归属，核对 ToolPipeline、OnlineChannels、PlcSimAdvanced、PlcWorker 等独立工程及参数化构建的实际扫描范围 | 4.5 收尾 P1 | 已合并，`1f1769732`。72 项常规工程加参数化 worker，按解决方案及八版适配器与 worker 共 17 批核对报告。漏项或未完成会阻断准备 |
 | 已合并的缺陷修复 | #23–#28、#30、#31 及 LAD 引脚显示 | 4.4.x 与 master 对账 | 同类入口已补至 `21859364a`。LAD 四项变基至 `1de1802da`，旧工作树不重复合入 |
-| WRITE-RULE-1 | “调用是否改变状态”的判断现有 6 份且例外不同（`McpServer.ToolBridge.Preflight.cs`、`FoundationTools.cs`、`ToolDescriptor.cs`、`PresetProjectGuard.cs`、`WorkerToolInvoker.cs`、`McpServer.Worker.cs`），统一为 `ToolTaxonomy` 的一个判断，调用方全部改用 | SEC-A1 合并后 | 未开始 |
+| WRITE-RULE-1 | “调用是否改变状态”的判断原有 6 份且例外不同（`McpServer.ToolBridge.Preflight.cs`、`FoundationTools.cs`、`ToolDescriptor.cs`、`PresetProjectGuard.cs`、`WorkerToolInvoker.cs`、`McpServer.Worker.cs`），统一为 `ToolTaxonomy` 的一个判断，调用方全部改用 | SEC-A1 合并后 | 已合并，`c104310e5`。八版 3,275 个组合与两份工具索引逐项核对，审批结果不变 |
 | PY-RESOLVE-1 | 门禁与发布工具解析 Python 的方式统一为一个解析器（现有 `TIA_MCP_DECODER_PYTHON`、`PYTHON`、`TIA_MCP_TEST_PYTHON` 与直接调用 PATH 上的 `python`），在 `docs/manuals/validation.md` 写明主机前提 | 线 B | 已合并 `c196bba89`，阶段 7 收官前完成。普通检查跳过 WindowsApps，固定解码器保持显式配置与哈希校验 |
-| REL-TABLE-1 | 版本表单一来源：线程模型（STA/MTA）现由 `TiaVersionCatalog.cs`、`PlcLifecyclePolicy.cs`、`PlcWorker/Program.cs` 三处决定；“全部八版”的写死列表在 7 个源文件和 138 个测试文件；改为从 `ReleaseRange`/`TiaVersionCatalog` 推导。版本表统一维护版本键、四段 API 版本、程序集名称和拆分能力、安装与 API 目录、线程模型。消除 `Key + ".0.0.0"` 对小版本产生五段版本号、仅 `"21"` 识别拆分程序集和各入口按主版本选择 STA/MTA 的特判 | 4.5，V21.1 第九版本键之前必须完成 | 待实施，排在 WRITE-RULE-1、PATH-CONTAIN-1 后。V21.1 独立版本键留在 4.6 |
+| REL-TABLE-1 | 统一版本信息。线程模型（STA/MTA）原由 `TiaVersionCatalog.cs`、`PlcLifecyclePolicy.cs`、`PlcWorker/Program.cs` 三处决定；“全部八版”的写死列表在 7 个源文件和 138 个测试文件；改为从 `ReleaseRange`/`TiaVersionCatalog` 推导。版本表统一维护版本键、四段 API 版本、程序集名称和拆分能力、安装与 API 目录、线程模型。消除 `Key + ".0.0.0"` 对小版本产生五段版本号、仅 `"21"` 识别拆分程序集和各入口按主版本选择 STA/MTA 的特判 | 4.5，V21.1 第九版本键之前必须完成 | 已合并，`4ab9520d5`。现有八版共用精确版本信息，固定期望与构建矩阵独立校验。4.6 添加 V21.1 前还须将精确键传到 Engineering 和 EnvironmentDoctor，避免只按主版本选择 |
 | TOOL-JSON-1 | 发布工具不再用正则读取产品源码（`eng/` 中 45 处，如 `ReleaseToolFamilies.cs` 解析）：构建输出一份 JSON 表供发布工具读取 | 4.5 候选 | 未开始 |
-| PATH-CONTAIN-1 | 约 15 处手写的路径包含检查（规则各异，仅 `CallerInputFiles` 检查链接）统一为 `Core.Security` 中的一个函数 | 4.5 候选 | 未开始 |
+| PATH-CONTAIN-1 | 初查约 15 处手写的路径包含检查（规则各异，仅 `CallerInputFiles` 检查链接）统一为 `Core.Security` 中的一个函数 | 4.5 候选 | 已合并，`4bcc92952`。29 处共用目录边界判断，原有大小写、根目录、链接和卷限制逐处保留 |
 | PERF-CATALOG-1 | 阶段 5C 未达成的目标（2026-12-11 复核）：`CatalogApprovalSafetyTests` 仍接近 5 分钟挂起上限，热点为 `CallJournalPayload` 的静态正则脱敏（约 35–40%）、`AuditLog.Append` 每次重开文件（约 24%）和目录审批测试里启动真实 git（约 25%）；只测过 foundation 的代表性子集。正则改为预编译实例须经安全审查 | 线 B 之后 | 未开始 |
 
 ## 流程改进（维护者 2026-12-12 批准）
@@ -611,8 +611,8 @@ FEAT-LIB-a 和 FEAT-SPEED-a1 已合并（2026-12-05），随 4.4.0 发布（2026
 | SIBLING-RULE-1 | 修复缺陷的任务说明必须有“同类入口”一节，实现报告逐项说明，独立审查再搜一遍（`CLAUDE.md`、`AGENTS.md`） | 立即 | 已生效 |
 | HMI-NAV-1 | 经典 HMI 与 Unified 的“切换画面”按钮和导航栏模板生成器；原始 XML 画面导入前拒绝博途导出中没有出现过的事件、函数和参数名，避免博途在导入时不可恢复地退出（2026-12-12 V21 导入 `ActivateScreen` 事件时进程退出）。格式以博途手工配置后导出的 XML 为准，先在虚拟机导入、回读、编译一个按钮再推广 | 4.6 | 等博途导出的样例 XML |
 | CODE-SIGN | 发布包签名 | — | 维护者 2026-12-12 决定不做 |
-| REAL-TASKS-1 | 常用任务清单（约 20 项：连接与绑定、块导出导入、编译、IO 对账、PLCSIM 场景、HMI 画面生成与切换、版本控制等），每项写成固定调用序列与预期结果；minor 版本在 prepare 之后、公开之前用候选包在 V20、V21 虚拟机上跑完（启动虚拟机前先问维护者），补丁版只跑相关项 | 阶段 7 期间写清单与脚本；4.5 发布前首跑 | 清单已有草稿，固定脚本和候选包真机验收待完成。启动虚拟机前需维护者确认 |
-| REAL-FAIL-1 | 真机记录中有失败的 262 个“工具 × 版本”组合按工具类别分组逐个定论：能修的修，接口不支持的按“只注册可用工具”改为明确拒绝，过时记录用新候选重跑 | 阶段 7 期间分组；修复随后续版本 | 已分组，待复测。144 个工具共 262 项，HIGH 3、MEDIUM 10、LOW 249。其中 255 项来自旧候选，正式台账均无同版后续通过记录。结果未知的调用先核对状态 |
+| REAL-TASKS-1 | 常用任务清单（约 20 项：连接与绑定、块导出导入、编译、IO 对账、PLCSIM 场景、HMI 画面生成与切换、版本控制等），每项写成固定调用序列与预期结果；minor 版本在 prepare 之后、公开之前用候选包在 V20、V21 虚拟机上跑完（启动虚拟机前先问维护者），补丁版只跑相关项 | 阶段 7 期间写清单与脚本；4.5 发布前首跑 | [20 项固定任务](../manuals/real-machine-testing.md)和[离线证据核验](../../eng/scripts/checks/Test-RealTasks.py)已合并（`6a5886705`）。V20、V21 各 20 项均未实跑。候选包就绪且维护者同意后才启动虚拟机 |
+| REAL-FAIL-1 | 真机记录中有失败的 262 个“工具 × 版本”组合按工具类别分组逐个定论：能修的修，接口不支持的按“只注册可用工具”改为明确拒绝，过时记录用新候选重跑 | 阶段 7 期间分组；修复随后续版本 | 已分组安排同版复测。144 个工具共 262 项，HIGH 3、MEDIUM 10、LOW 249。255 项来自旧候选。110 项缺错误码，须补原始诊断。4 项结果未知须先对账，禁止自动重放。正式台账仍无同版后续通过记录 |
 | COMMUNITY-RUN-1 | 社区实机确认：工作台与命令行一键运行常用任务清单（只在自动新建的临时工程中离线操作，不连接 PLC、不做在线写入，开始前列明操作与收集内容），生成脱敏报告并打开预填的 GitHub issue（“实机确认结果”模板）；导入工具把社区报告录入真机记录表并标注来源“社区”；由真机记录自动生成公开的“待确认清单”，放在 README 与发布说明；经同意在发布说明致谢。审批（维护者 2026-12-12 选定方案 A）：自检开始时在工作台一张卡上批准一次，之后只放行目标为本次自动新建临时工程（按工程身份核对）、离线、限本次自检运行期间的写操作；在线写入、下载和其他工程照常逐张审批，审计日志逐条记录；不关闭写入审批 | 模板、待确认清单与导入工具在阶段 7 期间；一键运行（涉及主机代码）在阶段 7 之后 | 未开始 |
 | FEEDBACK-1 | GitHub issue 模板（缺陷 / 实机确认结果 / 功能建议，必填版本、工具名、请求编号）；发布说明增加“待实机确认”一节；健康指标增加用户报告的 issue 数、修复用时与重开比例；DIAG-FEEDBACK（工作台“报告问题”）与 COMMUNITY-RUN-1 共用脱敏与提交流程 | 模板与发布说明格式在阶段 7 期间；DIAG-FEEDBACK 随 COMMUNITY-RUN-1 | 未开始 |
 
