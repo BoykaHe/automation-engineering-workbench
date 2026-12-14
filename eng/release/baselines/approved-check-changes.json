@@ -44163,6 +44163,33 @@
           "identifier": "TiaMcp.SourceContracts.Tests.PlcSoftwareAuditWiring/Native_technology_batch_keeps_directory_bounds_and_no_write_preview_on_the_uniform_route( ):897d2d62820b1531ec4f0a961f88d6e6ce4b89b682b985457dd08dd5103ed357:1"
         }
       ]
+    },
+    {
+      "task": "REL-TABLE-1",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u660E\u786E\u6279\u51C6 PreciseKeysAndExistingEngines \u7684\u7B49\u5F3A\u8FC1\u79FB\u548C ReleaseKeyedSites.txt \u7684\u4E24\u6761\u7CBE\u786E\u7248\u672C\u884C\u53CA\u5931\u6548\u7247\u6BB5\u6E05\u7406\u3002\u72EC\u7ACB\u56FA\u5B9A\u516B\u7248\uFF0C\u9010\u8BCD\u590D\u6838\u7248\u672C\u884C\u3001\u6784\u9020\u548C\u6295\u5F71\uFF0C\u4FDD\u7559\u539F\u952E\u987A\u5E8F\u3001\u53EF\u8FD0\u884C\u6027\u3001\u76EE\u5F55\u53CA\u9006\u5E8F\u68C0\u67E5\uFF0C\u589E\u52A0 API\u3001\u62C6\u5206\u548C\u7EBF\u7A0B\u6A21\u578B\u6838\u5BF9\u3002\u539F\u626B\u63CF\u786E\u8BA4 20 \u6761\u5931\u6548\uFF0C\u4EC5\u8FC1\u79FB\u4E24\u6761\u5B8C\u6574\u7248\u672C\u884C\uFF0C\u4E0D\u6539\u53D8\u626B\u63CF\u89C4\u5219\u3002",
+      "items": [
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/ReleaseKeyedSites.txt",
+          "kind": "fixture-changed",
+          "identifier": "2ad3dabe8647e3f0fef765f64f07da6b525216515dc400b62ee860d59738a850-\u003Ebfe0a44a968f09c29bc9530a8c7a497b9df50a45842b48b937e294c15468792e"
+        },
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/VersionCatalogWiring.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.VersionCatalogWiring/PreciseKeysAndExistingEngines( ):64cfef5bf1bec9044b878201fce1d52359a91bf5ec46044c2c1d81ededa66773:1"
+        },
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/VersionCatalogWiring.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.VersionCatalogWiring/PreciseKeysAndExistingEngines( ):cea3a5934f4f5dabd9d4a7266210426d6c2b68e7320b947ad3283fdd51f8dacc:1"
+        },
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/VersionCatalogWiring.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.VersionCatalogWiring/PreciseKeysAndExistingEngines( ):f43221f6db2ffe0a4d246ccb7688444ac2f09b5452f43b5f5d93c6783dbed12d:1"
+        }
+      ]
     }
   ]
 }
