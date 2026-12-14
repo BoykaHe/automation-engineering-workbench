@@ -318,28 +318,38 @@ public sealed class ProjectLibrarySaveTests(WpfContext wpf)
         }, approve, name);
     }
 
-    [Theory, InlineData(true, true), InlineData(false, true), InlineData(true, false), InlineData(false, false)]
-    public void A_refusal_appears_verbatim_and_staging_is_kept_for_diagnosis(bool atPublish, bool grouped)
+    [Theory, InlineData(true), InlineData(false)]
+    public void A_refusal_appears_verbatim_and_staging_is_kept_for_diagnosis(bool atPublish)
     {
         const string refusal = "The package cannot be published while interface cards list no pins or static members read from the source: FB_Motor.";
         var session = new LibrarySession { PublishRefusal = atPublish ? refusal : null, PreviewRefusal = atPublish ? null : refusal,
-            BlockGroup = grouped ? "Program blocks/" : "" };
+            BlockGroup = "" };
         WithPage(session, run =>
         {
             Execute(run);
             Assert.Contains(refusal, run.Activity.Status, StringComparison.Ordinal);
             Assert.Empty(run.Changes);
             string staging = Assert.Single(run.StagingDirectories);
-            if (grouped)
-            {
-                Assert.True(File.Exists(Path.Combine(staging, "exports", "Program blocks", "FB_Motor.xml")));
-                Assert.False(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
-            }
-            else
-            {
-                Assert.True(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
-                Assert.Empty(Directory.GetDirectories(Path.Combine(staging, "exports")));
-            }
+            Assert.True(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
+            Assert.Empty(Directory.GetDirectories(Path.Combine(staging, "exports")));
+            Assert.Contains(run.Activity.Entries, entry => entry.Key == "Project.LibraryStagingKept");
+            Assert.Equal(atPublish ? 1 : 0, run.Reviews.Count);
+        });
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void A_refusal_retains_the_grouped_export_without_a_flat_copy(bool atPublish)
+    {
+        const string refusal = "The package cannot be published while interface cards list no pins or static members read from the source: FB_Motor.";
+        var session = new LibrarySession { PublishRefusal = atPublish ? refusal : null, PreviewRefusal = atPublish ? null : refusal };
+        WithPage(session, run =>
+        {
+            Execute(run);
+            Assert.Contains(refusal, run.Activity.Status, StringComparison.Ordinal);
+            Assert.Empty(run.Changes);
+            string staging = Assert.Single(run.StagingDirectories);
+            Assert.True(File.Exists(Path.Combine(staging, "exports", "Program blocks", "FB_Motor.xml")));
+            Assert.False(File.Exists(Path.Combine(staging, "exports", "FB_Motor.xml")));
             Assert.Contains(run.Activity.Entries, entry => entry.Key == "Project.LibraryStagingKept");
             Assert.Equal(atPublish ? 1 : 0, run.Reviews.Count);
         });
