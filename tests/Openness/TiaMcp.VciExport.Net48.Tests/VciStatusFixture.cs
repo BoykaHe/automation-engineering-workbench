@@ -26,10 +26,11 @@ internal static class VciStatusFixture
 
     internal static object Run(DirectoryInfo root, bool refreshesKnownState)
     {
+        string release = refreshesKnownState ? "16" : "17";
         var workspace = new Workspace(root);
         var project = new Project();
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         var replies = new Dictionary<string, object>();
 
         WorkspaceMapping Add(string name, CompareState state, CompareState? refreshed = null)

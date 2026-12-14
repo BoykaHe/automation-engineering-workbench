@@ -60,6 +60,7 @@
     <Compile Include="../../Host/TiaMcp.FoundationHost.DeviceAdd.Tests/Fakes.cs" />
     <Compile Include="../../Host/TiaMcp.FoundationHost.DeviceAdd.Tests/DeviceCreateRefusalTests.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciSyncAttempts.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringFailureDetail.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciSyncTarget.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VersionControlAdapter.Policy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VersionControlAdapter.Create.cs" />

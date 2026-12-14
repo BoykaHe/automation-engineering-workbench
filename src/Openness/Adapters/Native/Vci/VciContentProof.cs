@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using TiaMcp.Adapters.Contracts.Candidates;
 using TiaMcp.Core.Security;
 
@@ -42,7 +43,7 @@ internal sealed class VciContentProof
     {
         try { return File == null ? null : CandidatePrimitives.ByteHash(Read(File)); }
         catch (Exception error) when (NativeRefusalProbe.AllowsRefusalProof(error))
-        { Message = NativeFailureText.BoundedDiagnostic(error); return null; }
+        { Message = EngineeringFailureDetail.Diagnostic(error); return null; }
     }
 
     internal void Preview() => Sha256 = CurrentHash();
@@ -86,10 +87,10 @@ internal sealed class VciContentProof
                     try { export(candidate, defaults); }
                     catch (Exception error) when (ordinary(error))
                     {
-                        Message = NativeFailureText.BoundedDiagnostic(error);
+                        Message = EngineeringFailureDetail.Diagnostic(error);
                         FirstExportFailure ??= Message;
-                        ExportFailure = NativeFailureText.BoundedMessage(NativeFailureText.Compose(error.Message,
-                            error.GetBaseException().Message, Array.Empty<string>()), NativeFailureText.WithoutLocalPaths);
+                        ExportFailure = NativeFailureText.BoundedMessage(NativeFailureText.Compose(EngineeringFailureDetail.Diagnostic(error),
+                            EngineeringFailureDetail.Diagnostic(error.GetBaseException()), Array.Empty<string>()), NativeFailureText.WithoutLocalPaths);
                         continue;
                     }
                     ExportSucceeded = true;
@@ -106,7 +107,7 @@ internal sealed class VciContentProof
                         mismatches++;
                     }
                     catch (Exception error) when (ordinary(error))
-                    { Message = NativeFailureText.BoundedDiagnostic(error); }
+                    { Message = EngineeringFailureDetail.Diagnostic(error); }
                 }
             }
             catch
@@ -125,7 +126,7 @@ internal sealed class VciContentProof
         catch (Exception error) when (ordinary(error))
         {
             Verification = "not-comparable";
-            Message = NativeFailureText.BoundedDiagnostic(error);
+            Message = EngineeringFailureDetail.Diagnostic(error);
         }
     }
 }

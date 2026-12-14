@@ -21,12 +21,12 @@ internal static class VciExportFixture
     private const string Deleted = "Error when calling method 'UpdateStatus' of type " + IndividualObjectSynchronizationStatus.NativeType
         + " The file is deleted";
 
-    internal static object WorkspaceFileStatus(DirectoryInfo root)
+    internal static object WorkspaceFileStatus(DirectoryInfo root, string release)
     {
         var workspace = new Workspace(root);
         var project = new Project();
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         string xml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"));
         foreach (var stem in new[] { "MappedByStem", "MappedByFileName" })
         {
@@ -92,12 +92,12 @@ internal static class VciExportFixture
 
 #if OPENNESS_VCI_MODERN
     // Mirrors the two 4.5.0 project walks: 46 structural nodes and four individual PLC mappings.
-    private static object SiteWalk(DirectoryInfo root)
+    private static object SiteWalk(DirectoryInfo root, string release)
     {
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         void AddDevice(string name, Software software, int items)
         {
             var device = new Device { Name = name };
@@ -120,10 +120,13 @@ internal static class VciExportFixture
         plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "FC_Add" });
         plc.TagTableGroup.TagTables.Add(new PlcTagTable { Name = "Default" });
         plc.TagTableGroup.TagTables.Add(new PlcTagTable { Name = "RT_Tags" });
+        WritesXml(workspace, plc.BlockGroup.Blocks.Concat<Exportable>(plc.TagTableGroup.TagTables));
 
         var queried = new List<string>();
         int lookups = 0;
         workspace.MappedObjects.BeforeLookup = () => lookups++;
+        // V20 records each mapping lookup in the native call order: export, verify, connect, find.
+        if (release == "20") workspace.MappedObjects.Lookup = target => workspace.Calls.Add("Find:" + ((NamedObject)target).Name);
         workspace.QueryFormats = target => {
             queried.Add(((NamedObject)target).Name);
             if (target is not Exportable) throw new EngineeringTargetInvocationException("The Object {0} is not supported");
@@ -131,7 +134,150 @@ internal static class VciExportFixture
         var preview = adapter.ConnectProjectToWorkspace();
         var apply = adapter.ConnectProjectToWorkspace(dryRun: false);
         var repeat = adapter.ConnectProjectToWorkspace(dryRun: false);
-        return new { preview, apply, repeat, queried, lookups, workspace.Calls };
+        var files = root.GetFiles().Select(file => file.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        return new { preview, apply, repeat, queried, lookups, workspace.Calls, files };
+    }
+
+    // The SDK's own Export writes the object's SimaticML. V20 calls it before ConnectObject; V21 never does.
+    private static void WritesXml(Workspace workspace, IEnumerable<Exportable> items, Func<Exportable, string>? content = null)
+    {
+        string block = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"));
+        foreach (var item in items)
+        {
+            string xml = content?.Invoke(item) ?? (item is PlcTagTable
+                ? "<Document><SW.Tags.PlcTagTable ID=\"0\"><AttributeList><Name>" + item.Name + "</Name></AttributeList></SW.Tags.PlcTagTable></Document>"
+                : block.Replace("MCP_RC_FC", item.Name));
+            item.Write = (file, options) => {
+                workspace.Calls.Add("Export:" + file.Name + ":" + options);
+                File.WriteAllText(file.FullName, xml);
+            };
+        }
+    }
+
+    // V20 PLC XML: Export, content proof, ConnectObject and Find, each with its own failure. V21 keeps Workspace.ExportObject.
+    private static Dictionary<string, object> ExportBeforeConnect(DirectoryInfo parent, string release)
+    {
+        const string native = "Error when calling method 'ExportObject' of type 'Siemens.Engineering.VersionControl.Workspace'.";
+        var cases = new Dictionary<string, object>();
+        foreach (string key in new[] { "fresh", "reuse", "differs", "nameConflict", "exportRefused", "exportWroteThenThrew",
+            "connectThrowsAbsent", "connectThrowsPresent", "returnedMismatch", "readBackMissing", "uncertainProof", "nonXml",
+            "connectNonRefusal", "connectSnapshotChanged", "readBackThrows", "exportLeavesNoRegularFile", "proofDiffersAfterExport",
+            "fileVanishedBeforeProof", "connectThrowsElsewhere" })
+        {
+            var root = parent.CreateSubdirectory(key);
+            var project = new Project { Name = "Project" };
+            var workspace = new Workspace(root) { ExportFormat = key == "nonXml" ? "SIMATIC SD" : "SimaticML" };
+            project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+            var adapter = new VersionControlAdapter(() => project, release);
+            var device = new Device { Name = "PLC" };
+            var cpu = new DeviceItem { Name = "PLC" };
+            device.DeviceItems.Add(cpu);
+            project.Devices.Add(device);
+            var plc = (PlcSoftware)cpu.Container.Software;
+            plc.Name = "PLC";
+            var first = new PlcBlock { Name = key == "nameConflict" ? "FC_Same" : "FC_Add" };
+            var second = new PlcBlock { Name = key == "nameConflict" ? "FC_Same" : "Main" };
+            // The walk pops the last child first: second is visited before first.
+            plc.BlockGroup.Blocks.Add(first);
+            plc.BlockGroup.Blocks.Add(second);
+            var table = new PlcTagTable { Name = "默认变量表" };
+            plc.TagTableGroup.TagTables.Add(table);
+            if (key == "fresh")
+            {
+                // Other object kinds keep Workspace.ExportObject on V20.
+                var module = new DeviceItem { Name = "Module" };
+                module.Container.Software = new Software { Name = "Extension" };
+                device.DeviceItems.Add(module);
+                workspace.Whole = module.Container.Software;
+            }
+            WritesXml(workspace, new Exportable[] { first, second, table },
+                key == "nameConflict" ? item => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"))
+                    .Replace("MCP_RC_FC", item == first ? "FC_Same" : "FC_Same_Other") : null);
+            bool connected = false;
+            workspace.MappedObjects.Lookup = target => {
+                workspace.Calls.Add("Find:" + ((NamedObject)target).Name);
+                if (key == "readBackThrows" && connected && target == second)
+                    throw new EngineeringTargetInvocationException("Error when calling method 'Find' of type 'MappedObjectComposition'.");
+            };
+            string stem = "PLC_" + second.Name;
+            string file = Path.Combine(root.FullName, stem + ".xml");
+            string recorded = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"));
+            if (key == "reuse") File.WriteAllText(file, recorded.Replace("MCP_RC_FC", "Main"));
+            if (key == "differs") File.WriteAllText(file, recorded.Replace("MCP_RC_FC", "Other"));
+            var write = second.Write;
+            if (key == "exportRefused")
+                second.Write = (target, options) => {
+                    workspace.Calls.Add("Export:" + target.Name + ":" + options);
+                    throw new EngineeringTargetInvocationException("Error when calling method 'Export' of type 'Siemens.Engineering.SW.Blocks.PlcBlock'.");
+                };
+            if (key == "exportWroteThenThrew")
+                second.Write = (target, options) => {
+                    write(target, options);
+                    if (target.Name == stem + ".xml")
+                        throw new EngineeringTargetInvocationException(native, new[] {
+                            "The object cannot be exported in the current state.", @"Export log: password=fixture-secret C:\PrivateFixture\Main.xml" });
+                };
+            if (key == "uncertainProof")
+                second.Write = (target, options) => {
+                    if (target.Name == "object.xml") throw new EngineeringObjectDisposedException("Access to a disposed object of type 'PlcBlock'.");
+                    write(target, options);
+                };
+            string connectFailure = native.Replace("ExportObject", "ConnectObject");
+            if (key == "connectThrowsAbsent")
+                workspace.BeforeConnect = name => { if (name == stem) throw new EngineeringTargetInvocationException(connectFailure); };
+            if (key == "connectThrowsPresent")
+                workspace.Connected = mapping => {
+                    if (mapping.FileNameWithoutExtension == stem) throw new EngineeringTargetInvocationException(connectFailure);
+                };
+            if (key == "returnedMismatch")
+                workspace.Connected = mapping => { if (mapping.FileNameWithoutExtension == stem) mapping.DirectoryPath = root.CreateSubdirectory("Other"); };
+            if (key == "connectNonRefusal")
+                workspace.BeforeConnect = name => { if (name == stem) throw new EngineeringObjectDisposedException("Access to a disposed object."); };
+            if (key == "connectSnapshotChanged")
+                workspace.BeforeConnect = name => {
+                    if (name != stem) return;
+                    File.WriteAllText(Path.Combine(root.FullName, "Partial.xml"), "<Document/>");
+                    throw new EngineeringTargetInvocationException(connectFailure);
+                };
+            if (key == "readBackThrows") workspace.Connected = mapping => connected |= mapping.FileNameWithoutExtension == stem;
+            if (key == "exportLeavesNoRegularFile")
+                second.Write = (target, options) => {
+                    workspace.Calls.Add("Export:" + target.Name + ":" + options);
+                    Directory.CreateDirectory(target.FullName);
+                    throw new EngineeringTargetInvocationException(native);
+                };
+            if (key == "proofDiffersAfterExport")
+                second.Write = (target, options) => {
+                    write(target, options);
+                    if (target.Name != stem + ".xml") File.WriteAllText(target.FullName, recorded.Replace("MCP_RC_FC", "Changed"));
+                };
+            if (key == "fileVanishedBeforeProof")
+                second.Write = (target, options) => workspace.Calls.Add("Export:" + target.Name + ":" + options);
+            if (key == "connectThrowsElsewhere")
+                workspace.Connected = mapping => {
+                    if (mapping.FileNameWithoutExtension != stem) return;
+                    mapping.FileNameWithoutExtension = stem + "_Other";
+                    throw new EngineeringTargetInvocationException(connectFailure);
+                };
+            if (key == "readBackMissing")
+                workspace.Connected = mapping => {
+                    if (mapping.FileNameWithoutExtension != stem) return;
+                    // The returned mapping is right, but the composition now holds another file name for the same object.
+                    workspace.MappedObjects.Remove(mapping);
+                    workspace.MappedObjects.Add(new MappedObject { Target = mapping.Target, DirectoryPath = mapping.DirectoryPath,
+                        FileNameWithoutExtension = stem + "_Moved", FileFormat = mapping.FileFormat });
+                };
+            var preview = adapter.ConnectProjectToWorkspace();
+            var previewAgain = adapter.ConnectProjectToWorkspace();
+            var previewCalls = workspace.Calls.ToArray();
+            var previewFiles = root.GetFiles().Select(f => f.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            workspace.Calls.Clear();
+            var apply = adapter.ConnectProjectToWorkspace(dryRun: false);
+            cases[key] = new { preview, repeatedPreview = previewAgain, previewCalls, previewFiles, apply, workspace.Calls,
+                files = root.GetFiles().Select(f => f.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray(),
+                mappings = workspace.MappedObjects.Select(m => m.FileNameWithoutExtension).ToArray() };
+        }
+        return cases;
     }
 
     private sealed class DeviceProxy(int id, Action? beforeComparison = null) : Device
@@ -145,7 +291,7 @@ internal static class VciExportFixture
         public override int GetHashCode() => Id;
     }
 
-    private static object ReacquiredMappings(DirectoryInfo root, int? newTargetId)
+    private static object ReacquiredMappings(DirectoryInfo root, int? newTargetId, string release)
     {
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root);
@@ -173,16 +319,16 @@ internal static class VciExportFixture
             project.Vci.WorkspaceGroup.Workspaces[0] = fresh;
             throw new EngineeringNotSupportedException("Not supported");
         };
-        var result = new VersionControlAdapter(() => project).ConnectProjectToWorkspace(dryRun: newTargetId == 1);
+        var result = new VersionControlAdapter(() => project, release).ConnectProjectToWorkspace(dryRun: newTargetId == 1);
         return new { result, Disposed = OriginalDisposed(), workspace.Calls, freshCalls = fresh.Calls };
     }
 
-    private static object WholeMappings(DirectoryInfo root)
+    private static object WholeMappings(DirectoryInfo root, string release)
     {
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         foreach (int id in new[] { 1, 2 })
         {
             var device = new DeviceProxy(id) { Name = "Device" + id };
@@ -207,17 +353,17 @@ internal static class VciExportFixture
         project.Devices[0].DeviceItems[0].Container.Software = (Software)workspace.Whole;
         var whole = adapter.ConnectProjectToWorkspace(dryRun: false);
         return new { preview, unreadable, missing, whole, queried, workspace.Calls,
-            refreshed = ReacquiredMappings(root.CreateSubdirectory("refresh"), 1),
-            replaced = ReacquiredMappings(root.CreateSubdirectory("replaced"), 2),
-            lost = ReacquiredMappings(root.CreateSubdirectory("lost"), null) };
+            refreshed = ReacquiredMappings(root.CreateSubdirectory("refresh"), 1, release),
+            replaced = ReacquiredMappings(root.CreateSubdirectory("replaced"), 2, release),
+            lost = ReacquiredMappings(root.CreateSubdirectory("lost"), null, release) };
     }
 
-    private static object RefusalWalk(DirectoryInfo root, int start, int count, string diagnostic)
+    private static object RefusalWalk(DirectoryInfo root, int start, int count, string diagnostic, string release)
     {
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         var device = new Device { Name = "PLC" };
         var item = new DeviceItem { Name = "CPU" };
         project.Devices.Add(device);
@@ -225,6 +371,7 @@ internal static class VciExportFixture
         var plc = (PlcSoftware)item.Container.Software;
         plc.Name = "PLC";
         for (int i = 0; i < 4; i++) plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "Block" + i });
+        WritesXml(workspace, plc.BlockGroup.Blocks);
         for (int i = start; i < start + count; i++)
         {
             var module = new DeviceItem { Name = "Module" + i };
@@ -249,14 +396,14 @@ internal static class VciExportFixture
         return new { preview, apply, repeat, queried, workspace.Calls, lateFailure };
     }
 
-    internal static object FormatQueries(DirectoryInfo root)
+    internal static object FormatQueries(DirectoryInfo root, string release)
     {
         const string diagnostic = "Error when calling method 'GetSupportedFileFormats' of type 'Siemens.Engineering.VersionControl.Workspace'. "
             + @"The Object {0} is not supported. C:\PrivateFixture\Panel.xml";
         var project = new Project { Name = "Project" };
         var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         var device = new Device { Name = "PLC" };
         var item = new DeviceItem { Name = "CPU" };
         project.Devices.Add(device);
@@ -264,6 +411,7 @@ internal static class VciExportFixture
         var plc = (PlcSoftware)item.Container.Software;
         plc.Name = "PLC";
         for (int i = 0; i < 4; i++) plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "Block" + i });
+        WritesXml(workspace, plc.BlockGroup.Blocks);
         for (int i = 0; i < 39; i++) project.DeviceGroups.Add(new DeviceUserGroup { Name = "Group" + i });
 
         workspace.QueryFormats = target => {
@@ -271,11 +419,12 @@ internal static class VciExportFixture
         };
         var cases = new Dictionary<string, object> {
             ["preview"] = adapter.ConnectProjectToWorkspace(),
-            ["site"] = SiteWalk(root.CreateSubdirectory("site")),
-            ["wholeMappings"] = WholeMappings(root.CreateSubdirectory("whole")),
-            ["allRefusals"] = RefusalWalk(root.CreateSubdirectory("all"), 0, 46, diagnostic),
-            ["firstRefusals"] = RefusalWalk(root.CreateSubdirectory("first"), 0, 23, diagnostic),
-            ["lastRefusals"] = RefusalWalk(root.CreateSubdirectory("last"), 23, 23, diagnostic),
+            ["site"] = SiteWalk(root.CreateSubdirectory("site"), release),
+            ["wholeMappings"] = WholeMappings(root.CreateSubdirectory("whole"), release),
+            ["exportBeforeConnect"] = ExportBeforeConnect(root.CreateSubdirectory("connect"), release),
+            ["allRefusals"] = RefusalWalk(root.CreateSubdirectory("all"), 0, 46, diagnostic, release),
+            ["firstRefusals"] = RefusalWalk(root.CreateSubdirectory("first"), 0, 23, diagnostic, release),
+            ["lastRefusals"] = RefusalWalk(root.CreateSubdirectory("last"), 23, 23, diagnostic, release),
             ["walkLimit"] = adapter.ConnectProjectToWorkspace(maxObjects: 2),
             ["apply"] = adapter.ConnectProjectToWorkspace(dryRun: false),
             ["repeat"] = adapter.ConnectProjectToWorkspace(dryRun: false),
@@ -333,8 +482,9 @@ internal static class VciExportFixture
     }
 #endif
 
-    internal static object Run(DirectoryInfo parent, bool refreshesKnownState)
+    internal static object Run(DirectoryInfo parent, string release)
     {
+        bool refreshesKnownState = release == "16";
 #if !OPENNESS_VCI_MODERN
         const string typeXml = "<Document><SW.Types.PlcStruct ID=\"0\"><AttributeList><Name>MCP_RC_B</Name>"
             + "</AttributeList></SW.Types.PlcStruct></Document>";
@@ -356,7 +506,7 @@ internal static class VciExportFixture
             var workspace = new Workspace(root);
             var project = new Project { Name = "Project" };
             project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-            var adapter = new VersionControlAdapter(() => project);
+            var adapter = new VersionControlAdapter(() => project, release);
             var device = new Device { Name = "MCP_RC_PLC" };
             if (scenario == "lookupRefused") project.Devices.Add(new Device { Name = "PendingDevice" });
             project.Devices.Add(device);
@@ -394,7 +544,7 @@ internal static class VciExportFixture
             {
                 var inner = new IOException(@"Catalog lookup refused. password=fixture-credential. File C:\PrivateFixture\Panel.xml");
                 var refusal = new InvalidOperationException("Outer workspace refusal", inner);
-                var direct = new VersionControlAdapter(() => throw refusal);
+                var direct = new VersionControlAdapter(() => throw refusal, release);
                 replies["catch-direct"] = new { reply = direct.ConnectProjectToWorkspace(dryRun: false) };
 
                 bool lookupFailed = false;
@@ -404,7 +554,7 @@ internal static class VciExportFixture
 #else
                 workspace.Mappings.BeforeLookup = RefuseLookup;
 #endif
-                var prior = new VersionControlAdapter(() => lookupFailed ? throw new IOException("Workspace reacquisition failed.") : project);
+                var prior = new VersionControlAdapter(() => lookupFailed ? throw new IOException("Workspace reacquisition failed.") : project, release);
                 replies[scenario] = new { reply = prior.ConnectProjectToWorkspace(dryRun: false) };
                 continue;
             }
@@ -690,10 +840,10 @@ internal static class VciExportFixture
                 contents = File.Exists(file) ? File.ReadAllText(file) : null });
         }
 #if !OPENNESS_VCI_MODERN
-        replies.Add("proof", VciProofFixture.Run(parent));
-        replies.Add("sequences", VciProofFixture.ProofAfterOtherOperations(parent));
-        replies.Add("invalidPaths", VciProofFixture.UncheckableFiles(parent, true));
-        replies.Add("unreadableRoot", VciProofFixture.UncheckableFiles(parent, false));
+        replies.Add("proof", VciProofFixture.Run(parent, release));
+        replies.Add("sequences", VciProofFixture.ProofAfterOtherOperations(parent, release));
+        replies.Add("invalidPaths", VciProofFixture.UncheckableFiles(parent, true, release));
+        replies.Add("unreadableRoot", VciProofFixture.UncheckableFiles(parent, false, release));
 #endif
         return replies;
     }

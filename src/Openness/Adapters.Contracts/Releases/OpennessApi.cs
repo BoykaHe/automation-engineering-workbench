@@ -10,6 +10,10 @@ public sealed partial class OpennessApi
     // V14 SP1–V19 also expose only ShowInEditor(View) on Device.
     public const string DeviceEditorEmptyViewGuardRelease = "20";
 
+    // On V20, Workspace.ExportObject wrote PLC XML and then threw (RT-V02, 2026-12-14); V21 succeeds with the same call.
+    // This release exports PLC blocks, types and tag tables with their own Export, then connects the verified XML.
+    public const string VciXmlExportBeforeConnectRelease = "20";
+
     // SW.Units.PlcUnitProvider
     public static readonly OpennessApi PlcUnits = new(16);
     // SW.SWImportOptions.IgnoreUnitAttributes

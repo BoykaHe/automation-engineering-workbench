@@ -160,9 +160,11 @@ namespace Siemens.Engineering.VersionControl
     public sealed class MappedObjectComposition : List<MappedObject>
     {
         internal Action? BeforeLookup;
+        internal Action<IEngineeringObject>? Lookup;
         public MappedObject? Find(IEngineeringObject target)
         {
             BeforeLookup?.Invoke();
+            Lookup?.Invoke(target);
             return this.FirstOrDefault(m => m.Target == target);
         }
     }
@@ -174,6 +176,8 @@ namespace Siemens.Engineering.VersionControl
         internal string ExportFormat = "xml";
         internal IEngineeringObject? Whole;
         internal Action<IEngineeringObject>? QueryFormats;
+        internal Action<string>? BeforeConnect;
+        internal Action<MappedObject>? Connected;
         public IEnumerable<string> GetSupportedFileFormats(IEngineeringObject target)
         {
             QueryFormats?.Invoke(target);
@@ -187,7 +191,10 @@ namespace Siemens.Engineering.VersionControl
         public MappedObject ConnectObject(IEngineeringObject target, DirectoryInfo directory, string name, string format)
         {
             Calls.Add("Workspace.ConnectObject:" + name + ":" + format);
-            return AddMapping(target, name, format);
+            BeforeConnect?.Invoke(name);
+            var mapping = AddMapping(target, name, format);
+            Connected?.Invoke(mapping);
+            return mapping;
         }
         private MappedObject AddMapping(IEngineeringObject target, string name, string format)
         {
@@ -228,10 +235,14 @@ namespace Siemens.Engineering
 {
 #if !VCI_SDK_EXCEPTIONS
     // Keep the same exception hierarchy for the FoundationHost suite on SDK-free machines.
-    public struct ExceptionMessageData { public string? DetailText { get; set; } }
+    public struct ExceptionMessageData
+    {
+        public string? Text { get; set; }
+        public string? DetailText { get; set; }
+    }
     public class EngineeringException(string message, Exception? inner = null) : Exception(message, inner)
     {
-        public ExceptionMessageData MessageData { get; } = new();
+        public ExceptionMessageData MessageData { get; protected set; } = new();
         public IList<ExceptionMessageData> DetailMessageData { get; } = new List<ExceptionMessageData>();
     }
     public class EngineeringNotSupportedException(string message) : EngineeringException(message)
@@ -244,6 +255,12 @@ namespace Siemens.Engineering
     {
         public EngineeringTargetInvocationException(string text, Exception inner) : this(text)
             => DetailMessageData.Add(new ExceptionMessageData { DetailText = inner.Message });
+        // Like the SDK: the message repeats each detail after a blank line, and each detail is a message text.
+        public EngineeringTargetInvocationException(string text, string[] details) : this(string.Concat(new[] { text }.Concat(details.Select(d => "\n\n" + d))))
+        {
+            MessageData = new ExceptionMessageData { Text = text };
+            foreach (var detail in details) DetailMessageData.Add(new ExceptionMessageData { Text = detail });
+        }
     }
     public class EngineeringUserAbortException(string message) : EngineeringTargetInvocationException(message) { }
     public class EngineeringObjectDisposedException(string message) : EngineeringException(message) { }

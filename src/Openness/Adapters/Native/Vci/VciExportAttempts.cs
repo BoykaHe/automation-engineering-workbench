@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using TiaMcp.Adapters.Native.Hmi;
 #if OPENNESS_VCI_MODERN
 using Siemens.Engineering;
@@ -171,7 +172,7 @@ internal sealed class VciExportAttempts
                 if (issuedSeed) Unconfirmed++;
                 MappingProbeFailed = true;
             }
-            NativeMessage = NativeFailureText.BoundedDiagnostic(error);
+            NativeMessage = EngineeringFailureDetail.Diagnostic(error);
             report("FAILED: " + NativeMessage);
             if (issuedSeed && File.Exists(file.FullName))
             {
@@ -201,6 +202,132 @@ internal sealed class VciExportAttempts
         return mapped;
     }
 
+    // V20 PLC XML: the object's own Export writes a missing file. The content proof keeps the file read-locked through
+    // ConnectObject and a fresh read-back. A written file stays reported when no mapping follows. An uncertain step stops the
+    // remaining writes of this call. There is no retry and no fallback to Workspace.ExportObject.
+    internal bool ExportBeforeConnect(string root, FileInfo file, Action export, Func<IDisposable> proveTarget, Func<bool> connect,
+        Func<bool> readBack, Func<bool?> selectedMapping, Action<string> report, out bool fileWritten)
+    {
+        fileWritten = false;
+        bool issued = false;
+        try
+        {
+            if (!VciExportPolicy.TargetExists(file))
+            {
+                issued = true;
+                Issued++;
+                ExportsIssued++;
+                export();
+                fileWritten = true;
+                FilesWritten++;
+            }
+        }
+        catch (Exception error)
+        {
+            NativeMessage = Diagnostic(error);
+            report("FAILED: " + NativeMessage);
+            if (issued)
+            {
+                bool? present = VciExportPolicy.FileExists(file);
+                if (present != false || !NativeRefusalProbe.AllowsRefusalProof(error))
+                {
+                    Unconfirmed++;
+                    MappingProbeFailed = true;
+                }
+                if (present == true)
+                {
+                    fileWritten = true;
+                    FilesWritten++;
+                    RecordFailureFile(file, "absent");
+                    report("file present after failed export, mapping not attempted: " + file.Name);
+                    return false;
+                }
+            }
+            report("no mapping attempted");
+            return false;
+        }
+
+        bool written = fileWritten;
+        bool NotMapped(string state)
+        {
+            if (!written) return false;
+            if (state == "absent" && VciExportPolicy.FileExists(file) == false)
+            {
+                report("export returned but its file is absent, mapping not created: " + file.Name);
+                return false;
+            }
+            RecordFailureFile(file, state);
+            report((state == "absent" ? "file written, mapping not created: " : state == "present" ? "file written, mapping unconfirmed: "
+                : "file written, mapping unknown: ") + file.Name);
+            return false;
+        }
+        bool Unverified(string reason)
+        {
+            NativeMessage = reason;
+            report("FAILED: mapping not verified: " + reason);
+            MappingProbeFailed = true;
+            return NotMapped("unknown");
+        }
+
+        IDisposable lease;
+        try { lease = proveTarget(); }
+        catch (Exception error)
+        {
+            NativeMessage = EngineeringFailureDetail.Diagnostic(error);
+            report("FAILED: " + NativeMessage);
+            if (!NativeRefusalProbe.AllowsRefusalProof(error)) MappingProbeFailed = true;
+            return NotMapped("absent");
+        }
+        using (lease)
+        {
+            string stem = Path.GetFileNameWithoutExtension(file.Name);
+            var before = VciSyncTarget.ConnectSnapshot(root, stem);
+            Issued++;
+            Unconfirmed++;
+            bool linked;
+            try { linked = connect(); }
+            catch (Exception error)
+            {
+                NativeMessage = Diagnostic(error);
+                report("FAILED: " + NativeMessage);
+                string state = "unknown";
+                if (NativeRefusalProbe.AllowsRefusalProof(error))
+                {
+                    try
+                    {
+                        // A mapping for this object that names another folder, file or format leaves the outcome unknown.
+                        bool? selected = selectedMapping();
+                        if (selected == true)
+                        {
+                            state = "present";
+                            MappedAfterFailure++;
+                            Unconfirmed--;
+                            report("mapping present after failed connection; inspect the mapping and workspace file");
+                        }
+                        else if (selected == null) report("mapping after failed connection names another folder, file or format");
+                        else if (before != null && VciSyncTarget.ConnectSnapshot(root, stem) is { } after
+                            && before.SequenceEqual(after))
+                        {
+                            state = "absent";
+                            Unconfirmed--;
+                        }
+                    }
+                    catch (Exception probeError)
+                    { report("mapping lookup failed after connection: " + Diagnostic(probeError)); }
+                }
+                if (state == "unknown") MappingProbeFailed = true;
+                return NotMapped(state);
+            }
+            if (!linked) return Unverified("ConnectObject returned a mapping for another target, folder, name or format.");
+            bool confirmed;
+            try { confirmed = readBack(); }
+            catch (Exception error) { return Unverified("The mapping read-back failed: " + Diagnostic(error)); }
+            if (!confirmed) return Unverified("The mapping read back does not point at the selected target, folder, name and format.");
+            Unconfirmed--;
+            return true;
+        }
+    }
+
     internal bool ExportToWorkspace(string root, string stem, Action write, Func<bool> freshMapping, Action<string> report,
         Func<IDisposable?>? checkTarget = null)
         => Export(write, freshMapping, report, () => VciSyncTarget.ConnectSnapshot(root, stem), checkTarget: checkTarget);
@@ -214,7 +341,7 @@ internal sealed class VciExportAttempts
         try { lease = checkTarget?.Invoke(); }
         catch (Exception error)
         {
-            NativeMessage = NativeFailureText.BoundedDiagnostic(error);
+            NativeMessage = EngineeringFailureDetail.Diagnostic(error);
             report("FAILED: " + NativeMessage);
             MappingProbeFailed = !NativeRefusalProbe.AllowsRefusalProof(error);
             return false;
@@ -253,5 +380,5 @@ internal sealed class VciExportAttempts
         return true;
     }
 
-    internal static string Diagnostic(Exception error) => NativeFailureText.BoundedDiagnostic(error.GetBaseException());
+    internal static string Diagnostic(Exception error) => EngineeringFailureDetail.ChainDiagnostic(error);
 }

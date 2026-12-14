@@ -192,7 +192,7 @@ namespace TiaOpenness.Openness
                     var stored = service.GetStatus();
                     if (stored.CompareState != CompareState.Unknown)
                     {
-                        refreshMessage = TiaMcp.Adapters.Contracts.NativeFailureText.BoundedDiagnostic(refreshError);
+                        refreshMessage = TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.Diagnostic(refreshError);
                         return stored;
                     }
                 }

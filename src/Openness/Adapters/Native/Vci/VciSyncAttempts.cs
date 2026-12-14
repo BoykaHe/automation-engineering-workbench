@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.IO;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using TiaMcp.Adapters.Native.Hmi;
 
 namespace TiaMcp.Adapters.Native.Vci;
@@ -46,7 +47,7 @@ internal sealed class VciSyncSelection
             status = "Unknown";
             probeCount++;
             if (probeRows.Count < 40)
-                probeRows.Add(new HmiObject { ["name"] = name?.Invoke(), ["nativeMessage"] = NativeFailureText.BoundedDiagnostic(error) });
+                probeRows.Add(new HmiObject { ["name"] = name?.Invoke(), ["nativeMessage"] = EngineeringFailureDetail.Diagnostic(error) });
             if (isDisconnected?.Invoke(error) == true)
             {
                 skippedDisconnected = true;
@@ -129,7 +130,7 @@ internal sealed class VciSyncAttempts
     internal VciSyncAttempts(bool legacyXml = false) => this.legacyXml = legacyXml;
 
     private static string WriteDiagnostic(Exception error) =>
-        NativeFailureText.BoundedDiagnostic(error.GetBaseException());
+        EngineeringFailureDetail.ChainDiagnostic(error);
 
     internal string? Synchronize<T>(string workspaceRoot, VciSyncTarget target, Action write, Func<T> reacquireMapping, Func<T, string> readStatus,
         bool selectionProbeFailed, out string? statusAfter, string mode = "ProjectToWorkspace", Func<Action, bool>? repairFile = null)
@@ -147,7 +148,7 @@ internal sealed class VciSyncAttempts
             catch (Exception error)
             {
                 if (issued > beforeRepair && !NativeRefusalProbe.AllowsRefusalProof(error)) { InterruptedBatch = true; unconfirmed++; }
-                string reason = NativeFailureText.BoundedDiagnostic(error);
+                string reason = EngineeringFailureDetail.Diagnostic(error);
                 nativeMessage ??= reason;
                 ReportWrittenFile("present");
                 return reason;

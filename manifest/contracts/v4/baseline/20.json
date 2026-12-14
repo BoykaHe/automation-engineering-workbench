@@ -11934,7 +11934,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "0bc4208b345a841168681c775bc025765be8d85ff47217ed3aea63b1fb3cc5f8",
+      "descriptionSha256": "3f1c1018c434519b3a959943509d42ed32d6d6342557ab63018b1f9fa8a26e57",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

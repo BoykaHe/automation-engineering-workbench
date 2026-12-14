@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using TiaMcp.Adapters.Native.Hmi;
 using NativeVci = TiaOpenness.Openness.VersionControlPrimitives;
 #if !OPENNESS_VCI_MODERN
@@ -35,7 +36,8 @@ namespace TiaMcp.Adapters.Native.Vci
     // commitable. Native Openness supports synchronization in both directions; this adapter exposes
     // ProjectToWorkspace only and refuses WorkspaceToProject, including previews.
     //
-    // ExportObject writes new workspace files and creates their mappings (V20+).
+    // ExportObject writes new workspace files and creates their mappings (V20+). V20 instead exports PLC XML with the
+    // object's own Export, proves it and connects it, because its ExportObject wrote the file and threw.
     // ConnectObject links a verified existing XML without exporting over it. Older releases use
     // WorkspaceMapping.Create. V16/V17 first export missing XML or verify an existing file,
     // then synchronize the new mapping if needed. V18/V19 synchronize after Create for new files.
@@ -70,9 +72,6 @@ namespace TiaMcp.Adapters.Native.Vci
             or Siemens.Engineering.Hmi.HmiTarget or Siemens.Engineering.HmiUnified.HmiSoftware;
 #endif
 
-        private static string Flatten(string s)
-            => NativeFailureText.Compose(s, null, Array.Empty<string>());
-
         private static string ObjName(IEngineeringObject o)
         {
             try
@@ -91,6 +90,27 @@ namespace TiaMcp.Adapters.Native.Vci
             var bad = Path.GetInvalidFileNameChars();
             return new string(s.Trim().Select(c => bad.Contains(c) ? '_' : c).ToArray());
         }
+
+        // V20 PLC XML: the object's own Export writes the file, the content proof verifies it, then ConnectObject maps it.
+        private bool ExportsXmlBeforeConnect(IEngineeringObject target, string format)
+            => release == OpennessApi.VciXmlExportBeforeConnectRelease && VciExportPolicy.IsXml(format)
+                && target is PlcBlock or PlcType or PlcTagTable;
+
+#if OPENNESS_VCI_MODERN
+        // The mapping must name the selected object, the workspace root, the planned file stem and an XML format.
+        private static bool MapsTarget(MappedObject mapping, IEngineeringObject target, string root, string stem, string format)
+        {
+            try
+            {
+                VciSyncTarget.Capture(stem, () => root).Find(new[] { mapping }, PortVci.FileName, m => PortVci.Directory(m)?.FullName ?? "");
+            }
+            catch (InvalidOperationException) /* swallow(probe-optional): a different folder or stem is reported as a mismatch. */
+            { return false; }
+            string actual = PortVci.Format(mapping);
+            return (string.Equals(actual, format, StringComparison.OrdinalIgnoreCase) || VciExportPolicy.IsXml(actual) && VciExportPolicy.IsXml(format))
+                && target.Equals(PortVci.MappedTarget(mapping));
+        }
+#endif
 
         /// <summary>Pick the most Git-friendly of the formats VCI offers for an object.</summary>
         private static string? PreferredFormat(IList<string> formats)
@@ -332,9 +352,9 @@ namespace TiaMcp.Adapters.Native.Vci
                             queryRefused = true;
                             if (walkTrace) Console.Error.WriteLine("[VCI-walk]     query threw: " + ex.Message.Split('\n')[0]);
                             if (node.UngroupedDevice)
-                                lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, Flatten(ex.Message)));
+                                lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, EngineeringFailureDetail.Diagnostic(ex)));
                             else lines.Add(node.Label + " | format query refused: " +
-                                (unsupportedFormat ? "not supported by VCI" : Flatten(ex.GetBaseException().Message)));
+                                (unsupportedFormat ? "not supported by VCI" : EngineeringFailureDetail.ChainDiagnostic(ex)));
                             if (node.FormatEvidence != null) node.FormatEvidence["item"] = lines.Count;
                             ws = ReAcquire();
                         }
@@ -360,7 +380,7 @@ namespace TiaMcp.Adapters.Native.Vci
                         catch (Exception error)
                         {
                             attempts.QueryRefused(error);
-                            lines.Add(node.Label + " | mapping query refused: " + Flatten(error.GetBaseException().Message));
+                            lines.Add(node.Label + " | mapping query refused: " + EngineeringFailureDetail.ChainDiagnostic(error));
                             node.Record("failed", lines.Count);
                             Note(node); ws = ReAcquire();
                             continue;
@@ -389,7 +409,7 @@ namespace TiaMcp.Adapters.Native.Vci
                         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
                         {
                             failed++;
-                            lines.Add(node.Label + " | FAILED: " + NativeFailureText.BoundedDiagnostic(error));
+                            lines.Add(node.Label + " | FAILED: " + EngineeringFailureDetail.Diagnostic(error));
                             continue;
                         }
                         if (dryRun) plannedFiles.Add(new HmiObject { ["filePath"] = file.FullName, ["fileExists"] = collision, ["target"] = node.Label });
@@ -420,7 +440,7 @@ namespace TiaMcp.Adapters.Native.Vci
                             catch (Exception error) when (NativeVci.Ordinary(error))
                             {
                                 wouldRefuse++;
-                                lines.Add(node.Label + " | would refuse | " + NativeFailureText.BoundedDiagnostic(error));
+                                lines.Add(node.Label + " | would refuse | " + EngineeringFailureDetail.Diagnostic(error));
                                 node.Record("would-refuse", lines.Count);
                                 continue;
                             }
@@ -458,12 +478,35 @@ namespace TiaMcp.Adapters.Native.Vci
                             bool exported = attempts.ExportFileFirst(file, () => NativeVci.ExportObject(node.Obj, file, ExportOptions.None), Connect,
                                 Lookup, Report, MatchesExisting);
 #else
-                            void MapTarget()
+                            bool exported;
+#if OPENNESS_VCI_MODERN
+                            if (ExportsXmlBeforeConnect(node.Obj, fmt))
                             {
-                                if (reuse) PortVci.ConnectExisting(ws, node.Obj, VciExportPolicy.RootDirectory(), flatName, fmt);
-                                else Connect();
+                                var file = VciWorkspaceLayout.LegacyMappingFile(wsRootPath, flatName + ".xml");
+                                bool Selected(MappedObject? mapping) => mapping != null && MapsTarget(mapping, node.Obj, wsRootPath, flatName, fmt);
+                                bool? SelectedAfterFailure()
+                                {
+                                    ws = ReAcquire();
+                                    var found = PortVci.Find(PortVci.MappedObjects(ws), node.Obj);
+                                    return found == null ? false : Selected(found) ? true : null;
+                                }
+                                string unverifiable = "Cannot verify workspace target " + file.Name + ". " + VersionControlResult.Reconnect;
+                                exported = attempts.ExportBeforeConnect(wsRootPath, file, () => NativeVci.ExportObject(node.Obj, file, ExportOptions.None),
+                                    () => CheckTarget() ?? throw new IOException(unverifiable),
+                                    () => Selected(PortVci.ConnectExisting(ws, node.Obj, VciExportPolicy.RootDirectory(), flatName, fmt)),
+                                    () => Selected(PortVci.Find(PortVci.MappedObjects(ws), node.Obj)), SelectedAfterFailure, Report, out bool fileWritten);
+                                reuse = !fileWritten;
                             }
-                            bool exported = attempts.ExportToWorkspace(wsRootPath, flatName, MapTarget, Lookup, Report, CheckTarget);
+                            else
+#endif
+                            {
+                                void MapTarget()
+                                {
+                                    if (reuse) PortVci.ConnectExisting(ws, node.Obj, VciExportPolicy.RootDirectory(), flatName, fmt);
+                                    else Connect();
+                                }
+                                exported = attempts.ExportToWorkspace(wsRootPath, flatName, MapTarget, Lookup, Report, CheckTarget);
+                            }
 #endif
                             if (exported)
                             {
@@ -500,7 +543,7 @@ namespace TiaMcp.Adapters.Native.Vci
                         queryRefused = true;
                         kids = new List<VcNode>();
                         Note(node);
-                        lines.Add(node.Label + " | could not enumerate children: " + Flatten(ex.Message));
+                        lines.Add(node.Label + " | could not enumerate children: " + EngineeringFailureDetail.Diagnostic(ex));
                         node.Record("failed", lines.Count);
                     }
                     if (walkOnly && !queryRefused)
@@ -600,7 +643,7 @@ namespace TiaMcp.Adapters.Native.Vci
                 meta["nativeMessage"] = attempts.NativeMessage ?? VciExportAttempts.Diagnostic(ex);
                 return new VersionControlResult
                 {
-                    Message = "ConnectProjectToWorkspace failed: " + NativeFailureText.BoundedDiagnostic(ex),
+                    Message = "ConnectProjectToWorkspace failed: " + EngineeringFailureDetail.Diagnostic(ex),
                     Items = lines,
                     Meta = meta,
                 };

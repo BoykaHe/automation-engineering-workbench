@@ -369,7 +369,9 @@ public sealed class VciExportFrameworkTests
             "18" or "19" => ("vci-net48", "TiaMcp.VciExport.Net48.Tests.exe"),
             _ => ("vci-modern-net48", "TiaMcp.VciModern.Net48.Tests.exe")
         };
-        using var process = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, folder, name), command ?? "--export-replies " + release) {
+        // Every fixture command names the release key; the adapter selects release-specific native sequences from it.
+        string arguments = (command ?? "--export-replies") + " " + release;
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, folder, name), arguments) {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = System.Text.Encoding.UTF8
         })!;
@@ -924,6 +926,16 @@ public sealed class VciExportFrameworkTests
             var evidence = body["data"]!["evidence"]!;
             if (release is "20" or "21")
             {
+                if (release == "20")
+                {
+                    // V20 PLC XML: the block's own Export, the content proof, then ConnectObject. Workspace.ExportObject is not called.
+                    Assert.Equal(new[] { "Export:" + file + ":None", "Export:object.xml:None", "Workspace.ConnectObject:" + stem + ":xml" },
+                        Strings(scenario["Calls"]));
+                    Assert.True((bool?)body["ok"]);
+                    Assert.Equal(1, (int?)evidence["filesWritten"]);
+                    Assert.Contains("<Name>MCP_RC_FC</Name>", (string?)scenario["contents"]);
+                    continue;
+                }
                 Assert.Equal(new[] { "Workspace.ExportObject:" + stem + ":xml" }, Strings(scenario["Calls"]));
                 Assert.True((bool?)body["ok"]);
                 Assert.Null(evidence["filesWritten"]);
@@ -1153,8 +1165,22 @@ public sealed class VciExportFrameworkTests
         var site = (await ExportReplies(release, "--format-replies"))["site"]!;
         string[] names = { "RT_Tags", "Default", "FC_Add", "Main" };
         Assert.Equal(names.Concat(names).Concat(names), Strings(site["queried"]));
-        Assert.Equal(12, (int?)site["lookups"]);
-        Assert.Equal(names.Select(name => "Workspace.ExportObject:PLC_" + name + ":SimaticML"), Strings(site["Calls"]));
+        if (release == "20")
+        {
+            // The 50-node field walk: preview looks up, apply exports, proves, connects and reads back, repeat finds all four.
+            var finds = names.Select(name => "Find:" + name).ToArray();
+            Assert.Equal(16, (int?)site["lookups"]);
+            Assert.Equal(finds.Concat(names.SelectMany(name => new[] { "Find:" + name, "Export:PLC_" + name + ".xml:None",
+                "Export:object.xml:None", "Workspace.ConnectObject:PLC_" + name + ":SimaticML", "Find:" + name })).Concat(finds),
+                Strings(site["Calls"]));
+            Assert.Equal(names.Select(name => "PLC_" + name + ".xml").OrderBy(name => name, StringComparer.Ordinal), Strings(site["files"]));
+            Assert.Equal(4, (int?)site["apply"]!["Meta"]!["filesWritten"]);
+        }
+        else
+        {
+            Assert.Equal(12, (int?)site["lookups"]);
+            Assert.Equal(names.Select(name => "Workspace.ExportObject:PLC_" + name + ":SimaticML"), Strings(site["Calls"]));
+        }
         foreach (string key in new[] { "preview", "apply", "repeat" })
         {
             var body = Tools(new JsonObject { ["reply"] = site[key]!.DeepClone() })
@@ -1176,6 +1202,160 @@ public sealed class VciExportFrameworkTests
             Assert.Equal(4, rows.Count(r => (string?)r!["kind"] == "leaf" && (string?)r["query"] == "supported"));
             Assert.Equal(50, body["data"]!["items"]!.AsArray().Count);
         }
+    }
+
+    [Theory, InlineData("20"), InlineData("21")]
+    public async Task V20_exports_plc_xml_before_connecting_it_and_V21_keeps_ExportObject(string release)
+    {
+        using var selected = Host.HardwareContract.UseRelease(release);
+        var cases = (await ExportReplies(release, "--format-replies"))["exportBeforeConnect"]!.AsObject();
+        string[] Track(string name) => new[] { "Find:" + name, "Export:PLC_" + name + ".xml:None", "Export:object.xml:None",
+            "Workspace.ConnectObject:PLC_" + name + ":SimaticML", "Find:" + name };
+        JsonNode Meta(string key) => cases[key]!["apply"]!["Meta"]!;
+        string[] Calls(string key) => Strings(cases[key]!["Calls"]);
+        string[] Items(string key) => Strings(cases[key]!["apply"]!["Items"]);
+        string? Code(string key) => (string?)Tools(new JsonObject { ["reply"] = cases[key]!["apply"]!.DeepClone() })
+            .ConnectProjectToWorkspaceV4(dryRun: false).Structured()!["error"]?["code"];
+        foreach (var (key, scenario) in cases)
+        {
+            // A preview never writes, and a repeated preview plans the same.
+            Assert.Equal(Strings(scenario!["preview"]!["Items"]), Strings(scenario["repeatedPreview"]!["Items"]));
+            Assert.DoesNotContain(Strings(scenario["previewCalls"]), call => call.StartsWith("Workspace.") || call.StartsWith("Export:PLC_"));
+            Assert.Equal(key is "reuse" or "differs" ? new[] { "PLC_Main.xml" } : Array.Empty<string>(), Strings(scenario["previewFiles"]));
+            if (release == "21") Assert.DoesNotContain(Strings(scenario["Calls"]), call => call.StartsWith("Export:PLC_"));
+        }
+        Assert.Equal(1, (int?)cases["differs"]!["preview"]!["Meta"]!["wouldRefuse"]);
+        if (release == "21")
+        {
+            Assert.Equal(new[] { "Find:Extension", "Workspace.ExportObject:PLC_Extension:SimaticML" }.Concat(
+                new[] { "默认变量表", "Main", "FC_Add" }.SelectMany(name => new[] { "Find:" + name, "Workspace.ExportObject:PLC_" + name + ":SimaticML" })),
+                Calls("fresh"));
+            Assert.Null(Meta("fresh")["filesWritten"]);
+            return;
+        }
+
+        Assert.Equal(new[] { "Find:Extension", "Workspace.ExportObject:PLC_Extension:SimaticML" }
+            .Concat(Track("默认变量表")).Concat(Track("Main")).Concat(Track("FC_Add")), Calls("fresh"));
+        Assert.Equal(4, (int?)Meta("fresh")["mapped"]);
+        Assert.Equal(3, (int?)Meta("fresh")["filesWritten"]);
+        Assert.Equal(4, (int?)Meta("fresh")["exportsIssued"]);
+        Assert.Null(Code("fresh"));
+        Assert.Equal(new[] { "Find:Main", "Export:object.xml:None", "Workspace.ConnectObject:PLC_Main:SimaticML", "Find:Main" },
+            Calls("reuse").Skip(5).Take(4));
+        Assert.Equal(1, (int?)Meta("reuse")["reused"]);
+        Assert.Equal(2, (int?)Meta("reuse")["filesWritten"]);
+        Assert.Contains(Items("reuse"), line => line.EndsWith("Main | mapped | reused existing file | format=SimaticML | dir=<root> | file=PLC_Main"));
+
+        foreach (var (key, file) in new[] { ("differs", "PLC_Main.xml"), ("nameConflict", "PLC_FC_Same.xml") })
+        {
+            Assert.Equal(1, (int?)Meta(key)["failed"]);
+            Assert.Equal(2, (int?)Meta(key)["mapped"]);
+            Assert.Equal(0, (int?)Meta(key)["unconfirmed"]);
+            Assert.StartsWith("Target file already exists: " + file, (string?)Meta(key)["nativeMessage"]);
+        }
+        Assert.DoesNotContain("Workspace.ConnectObject:PLC_Main:SimaticML", Calls("differs"));
+        Assert.Single(Calls("nameConflict"), call => call == "Workspace.ConnectObject:PLC_FC_Same:SimaticML");
+
+        // Export refused without a file: no mapping is attempted and the walk continues.
+        Assert.Equal(new[] { "Find:Main", "Export:PLC_Main.xml:None" }.Concat(Track("FC_Add")), Calls("exportRefused").Skip(5));
+        Assert.Contains(Items("exportRefused"), line => line.EndsWith("Main | no mapping attempted"));
+        Assert.Equal(0, (int?)Meta("exportRefused")["unconfirmed"]);
+        Assert.Equal(2, (int?)Meta("exportRefused")["mapped"]);
+        Assert.DoesNotContain("PLC_Main.xml", Strings(cases["exportRefused"]!["files"]));
+
+        // The field failure: the export wrote the XML and threw. The outcome is unknown and nothing else is written.
+        var wrote = Meta("exportWroteThenThrew");
+        Assert.Equal(new[] { "Find:Main", "Export:PLC_Main.xml:None" }, Calls("exportWroteThenThrew").Skip(5));
+        Assert.Equal(1, (int?)wrote["unconfirmed"]);
+        Assert.Equal(1, (int?)wrote["notAttempted"]);
+        Assert.Equal(2, (int?)wrote["filesWritten"]);
+        Assert.Equal("PLC_Main.xml", (string?)wrote["writtenFilesAfterFailure"]![0]!["fileName"]);
+        Assert.Equal("absent", (string?)wrote["writtenFilesAfterFailure"]![0]!["mappingState"]);
+        string native = (string)wrote["nativeMessage"]!;
+        Assert.StartsWith("Error when calling method 'ExportObject' of type 'Siemens.Engineering.VersionControl.Workspace'.; "
+            + "The object cannot be exported in the current state.; Export log: password=", native);
+        Assert.EndsWith(" <path>", native);
+        Assert.DoesNotContain("fixture-secret", native);
+        Assert.DoesNotContain("PrivateFixture", native);
+        Assert.Contains(Items("exportWroteThenThrew"), line => line.EndsWith("Main | FAILED: " + native));
+        Assert.Equal("OUTCOME_UNKNOWN", Code("exportWroteThenThrew"));
+
+        // ConnectObject threw after the file write: the read-back decides between absent and present, and the walk continues.
+        foreach (var (key, state) in new[] { ("connectThrowsAbsent", "absent"), ("connectThrowsPresent", "present") })
+        {
+            Assert.Equal(Track("Main").Concat(Track("FC_Add")), Calls(key).Skip(5));
+            Assert.Equal(0, (int?)Meta(key)["unconfirmed"]);
+            Assert.Equal(state == "present" ? 1 : 0, (int?)Meta(key)["mappedAfterFailure"]);
+            Assert.Equal(state, (string?)Meta(key)["writtenFilesAfterFailure"]![0]!["mappingState"]);
+            Assert.Equal(2, (int?)Meta(key)["mapped"]);
+            Assert.Contains("Error when calling method 'ConnectObject'", (string?)Meta(key)["nativeMessage"]);
+        }
+        Assert.Contains(Items("connectThrowsAbsent"), line => line.EndsWith("Main | file written, mapping not created: PLC_Main.xml"));
+
+        // A mapping that cannot be confirmed for the selected target stops the remaining writes.
+        foreach (var (key, calls) in new[] { ("returnedMismatch", Track("Main").Take(4)), ("readBackMissing", Track("Main").AsEnumerable()) })
+        {
+            Assert.Equal(calls, Calls(key).Skip(5));
+            Assert.Equal(1, (int?)Meta(key)["unconfirmed"]);
+            Assert.Equal(1, (int?)Meta(key)["notAttempted"]);
+            Assert.Equal("unknown", (string?)Meta(key)["writtenFilesAfterFailure"]![0]!["mappingState"]);
+            Assert.Equal("OUTCOME_UNKNOWN", Code(key));
+        }
+
+        // An uncertain content proof stops before ConnectObject and keeps the written file in the evidence.
+        var proof = Meta("uncertainProof");
+        Assert.Equal(new[] { "Find:Main", "Export:PLC_Main.xml:None" }, Calls("uncertainProof").Skip(5));
+        Assert.Equal(1, (int?)proof["notAttempted"]);
+        Assert.False((bool?)proof["dataComplete"]);
+        Assert.Equal("absent", (string?)proof["writtenFilesAfterFailure"]![0]!["mappingState"]);
+        Assert.Contains("PLC_Main.xml", Strings(cases["uncertainProof"]!["files"]));
+
+        // A ConnectObject failure that is not a refusal, changes the workspace or leaves a mapping that names another file, and a
+        // read-back that throws, leave the outcome unknown and stop the remaining writes.
+        foreach (var (key, calls, state) in new[] {
+            ("connectNonRefusal", Track("Main").Take(4), "unknown"), ("connectSnapshotChanged", Track("Main").AsEnumerable(), "unknown"),
+            ("connectThrowsElsewhere", Track("Main").AsEnumerable(), "unknown"), ("readBackThrows", Track("Main").AsEnumerable(), "unknown") })
+        {
+            Assert.Equal(calls, Calls(key).Skip(5));
+            Assert.Equal(1, (int?)Meta(key)["unconfirmed"]);
+            Assert.Equal(0, (int?)Meta(key)["mappedAfterFailure"]);
+            Assert.Equal(1, (int?)Meta(key)["notAttempted"]);
+            Assert.Equal(state, (string?)Meta(key)["writtenFilesAfterFailure"]![0]!["mappingState"]);
+            Assert.Equal("OUTCOME_UNKNOWN", Code(key));
+        }
+        Assert.Contains(Items("connectThrowsElsewhere"), line => line.EndsWith("Main | mapping after failed connection names another folder, file or format"));
+        Assert.StartsWith("The mapping read-back failed: Error when calling method 'Find'", (string?)Meta("readBackThrows")["nativeMessage"]);
+
+        // An export that throws and leaves no readable regular file is unknown; nothing is connected or listed as written.
+        var noFile = Meta("exportLeavesNoRegularFile");
+        Assert.Equal(new[] { "Find:Main", "Export:PLC_Main.xml:None" }, Calls("exportLeavesNoRegularFile").Skip(5));
+        Assert.Equal(1, (int?)noFile["unconfirmed"]);
+        Assert.Equal(1, (int?)noFile["notAttempted"]);
+        Assert.Equal(1, (int?)noFile["filesWritten"]);
+        Assert.Null(noFile["writtenFilesAfterFailure"]);
+        Assert.Equal("OUTCOME_UNKNOWN", Code("exportLeavesNoRegularFile"));
+
+        // A proof that differs right after the export, or a file that is gone before the proof: no ConnectObject, the walk continues.
+        Assert.Equal(new[] { "Find:Main", "Export:PLC_Main.xml:None", "Export:object.xml:None", "Export:defaults.xml:WithDefaults" }
+            .Concat(Track("FC_Add")), Calls("proofDiffersAfterExport").Skip(5));
+        Assert.Contains(Items("proofDiffersAfterExport"), line => line.EndsWith("Main | file written, mapping not created: PLC_Main.xml"));
+        Assert.Equal("absent", (string?)Meta("proofDiffersAfterExport")["writtenFilesAfterFailure"]![0]!["mappingState"]);
+        Assert.Equal(new[] { "Find:Main", "Export:PLC_Main.xml:None" }.Concat(Track("FC_Add")), Calls("fileVanishedBeforeProof").Skip(5));
+        Assert.StartsWith("Cannot verify workspace target PLC_Main.xml.", (string?)Meta("fileVanishedBeforeProof")["nativeMessage"]);
+        Assert.Contains(Items("fileVanishedBeforeProof"),
+            line => line.EndsWith("Main | export returned but its file is absent, mapping not created: PLC_Main.xml"));
+        Assert.Null(Meta("fileVanishedBeforeProof")["writtenFilesAfterFailure"]);
+        foreach (var key in new[] { "proofDiffersAfterExport", "fileVanishedBeforeProof" })
+        {
+            Assert.Equal(0, (int?)Meta(key)["unconfirmed"]);
+            Assert.Equal(2, (int?)Meta(key)["mapped"]);
+            Assert.Equal(1, (int?)Meta(key)["failed"]);
+        }
+
+        // Other formats keep Workspace.ExportObject.
+        Assert.Equal(new[] { "默认变量表", "Main", "FC_Add" }.SelectMany(name => new[] { "Find:" + name, "Workspace.ExportObject:PLC_" + name + ":SIMATIC SD" }),
+            Calls("nonXml"));
+        Assert.Null(Meta("nonXml")["filesWritten"]);
     }
 
     [Fact]
@@ -1232,7 +1412,7 @@ public sealed class VciExportFrameworkTests
             Assert.Equal(count - 1, (int?)late["unsupported"]);
             Assert.Equal(1, (int?)late["failed"]);
             Assert.Equal(1, (int?)late["queryRefusals"]);
-            Assert.Equal(new[] { "3", "2", "1", "0" }.Select(i => "Workspace.ExportObject:PLC_Block" + i + ":SimaticML"), Strings(walk["Calls"]));
+            Assert.Equal(BlockCalls(release), Strings(walk["Calls"]));
             foreach (string key in new[] { "preview", "apply", "repeat" })
             {
                 var result = Tools(new JsonObject { ["reply"] = walk[key]!.DeepClone() }).ConnectProjectToWorkspaceV4(dryRun: key == "preview");
@@ -1283,12 +1463,17 @@ public sealed class VciExportFrameworkTests
         }
     }
 
+    // V20 exports, proves and connects each PLC block; V21 calls Workspace.ExportObject.
+    private static IEnumerable<string> BlockCalls(string release) => new[] { "3", "2", "1", "0" }.SelectMany(i => release == "20"
+        ? new[] { "Export:PLC_Block" + i + ".xml:None", "Export:object.xml:None", "Workspace.ConnectObject:PLC_Block" + i + ":SimaticML" }
+        : new[] { "Workspace.ExportObject:PLC_Block" + i + ":SimaticML" });
+
     [Theory, InlineData("20"), InlineData("21")]
     public async Task Format_evidence_accounts_for_the_full_walk_in_preview_and_apply(string release)
     {
         using var selected = Host.HardwareContract.UseRelease(release);
         var cases = await ExportReplies(release, "--format-replies");
-        Assert.Equal(new[] { "3", "2", "1", "0" }.Select(i => "Workspace.ExportObject:PLC_Block" + i + ":SimaticML"), Strings(cases["calls"]));
+        Assert.Equal(BlockCalls(release), Strings(cases["calls"]));
         foreach (string key in new[] { "preview", "apply", "repeat" })
         {
             var result = Tools(new JsonObject { ["reply"] = cases[key]!.DeepClone() }).ConnectProjectToWorkspaceV4(dryRun: key == "preview");

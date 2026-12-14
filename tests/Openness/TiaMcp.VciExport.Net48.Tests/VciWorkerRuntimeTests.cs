@@ -24,21 +24,22 @@ internal static class VciWorkerRuntimeTests
                 }));
                 return 0;
             }
-            if (args.Length is 1 or 2 && args[0] == "--export-replies")
+            // The release key selects the native sequence under test. Every command names it explicitly.
+            if (args.Length == 2 && args[0] == "--export-replies")
             {
-                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.Run(workspace, args.Length == 2 && args[1] == "16")));
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.Run(workspace, args[1])));
                 return 0;
             }
 #if OPENNESS_VCI_MODERN
-            if (args.Length == 1 && args[0] == "--format-replies")
+            if (args.Length == 2 && args[0] == "--format-replies")
             {
-                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.FormatQueries(workspace)));
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.FormatQueries(workspace, args[1])));
                 return 0;
             }
 #endif
-            if (args.Length == 1 && args[0] == "--workspace-files")
+            if (args.Length == 2 && args[0] == "--workspace-files")
             {
-                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.WorkspaceFileStatus(workspace)));
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.WorkspaceFileStatus(workspace, args[1])));
                 return 0;
             }
             Console.WriteLine(runtime);

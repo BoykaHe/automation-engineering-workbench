@@ -37,6 +37,7 @@
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringWriteJournal.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringEvidence.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringFailureDetail.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringFileOutput.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringTransaction.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringServices.cs" />

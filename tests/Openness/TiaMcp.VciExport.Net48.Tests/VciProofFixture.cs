@@ -10,13 +10,13 @@ using TiaMcp.Adapters.Native.Vci;
 
 internal static class VciProofFixture
 {
-    internal static object UncheckableFiles(DirectoryInfo parent, bool readableRoot)
+    internal static object UncheckableFiles(DirectoryInfo parent, bool readableRoot, string release)
     {
         var root = parent.CreateSubdirectory(readableRoot ? "invalid-path" : "unreadable-root");
         var workspace = new Workspace(readableRoot ? root : null!);
         var project = new Project();
         project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-        var adapter = new VersionControlAdapter(() => project);
+        var adapter = new VersionControlAdapter(() => project, release);
         var events = new List<string>();
         foreach (string path in new[] { "Legacy.txt", @"MissingFolder\Table.xml", "Next.xml" })
         {
@@ -34,7 +34,7 @@ internal static class VciProofFixture
         return new { preview, reply, unknown, events };
     }
 
-    internal static object ProofAfterOtherOperations(DirectoryInfo parent)
+    internal static object ProofAfterOtherOperations(DirectoryInfo parent, string release)
     {
         string xml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"));
         string changed = xml.Replace("<Name>MCP_RC_FC</Name>", "<Name>Changed</Name>");
@@ -94,7 +94,7 @@ internal static class VciProofFixture
                 ((PlcBlock)first.LinkedProjectObject).Write = (_, _) => throw new EngineeringUserAbortException("Aborted");
             try
             {
-                cases[key] = new VersionControlAdapter(() => project).SyncVersionControlWorkspace(dryRun: false);
+                cases[key] = new VersionControlAdapter(() => project, release).SyncVersionControlWorkspace(dryRun: false);
             }
             finally
             {
@@ -119,7 +119,7 @@ internal static class VciProofFixture
         cases["repeated-comparison"] = new { initial, unreadable, final = proof.Inconsistent, proof.Proof.ExportSucceeded, proof.Message };
         void RecordComparison(string name, Action<FileInfo, ExportOptions> initialExport,
             Action<FileInfo, ExportOptions> finalExport, bool acceptEqual = true) =>
-            cases[name] = ComparisonFailure(parent.CreateSubdirectory(name), xml, initialExport, finalExport, acceptEqual);
+            cases[name] = ComparisonFailure(parent.CreateSubdirectory(name), xml, initialExport, finalExport, acceptEqual, release);
         void Refuse(FileInfo file, ExportOptions options) => throw new EngineeringTargetInvocationException("Comparison export refused");
         void InterruptWithDefaults(FileInfo file, ExportOptions options)
         {
@@ -183,7 +183,7 @@ internal static class VciProofFixture
     }
 
     private static object ComparisonFailure(DirectoryInfo root, string xml, Action<FileInfo, ExportOptions> initialExport,
-        Action<FileInfo, ExportOptions> finalExport, bool acceptEqual)
+        Action<FileInfo, ExportOptions> finalExport, bool acceptEqual, string release)
     {
         var ws = new Workspace(root);
         var project = new Project();
@@ -201,11 +201,11 @@ internal static class VciProofFixture
         string? initialMessage = proof.Message;
         proof.Finish(() => mapped, SynchronizationMode.ProjectToWorkspace, false);
         block.Write = initialExport;
-        var reply = new VersionControlAdapter(() => project).SyncVersionControlWorkspace(dryRun: false);
+        var reply = new VersionControlAdapter(() => project, release).SyncVersionControlWorkspace(dryRun: false);
         return new { initialMessage, proof.Inconsistent, proof.ComparisonInterrupted, proof.Proof.ExportSucceeded, reply };
     }
 
-    internal static Dictionary<string, object> Run(DirectoryInfo parent)
+    internal static Dictionary<string, object> Run(DirectoryInfo parent, string release)
     {
         var cases = new Dictionary<string, object>();
         string xml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MCP_RC_FC.xml"));
@@ -220,7 +220,7 @@ internal static class VciProofFixture
             var workspace = new Workspace(root);
             var project = new Project();
             project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
-            var adapter = new VersionControlAdapter(() => project);
+            var adapter = new VersionControlAdapter(() => project, release);
             var events = new List<string>();
             var temporary = new List<string>();
             var block = new PlcBlock { Name = "Motor" };

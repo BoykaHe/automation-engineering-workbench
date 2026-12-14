@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using TiaMcp.Adapters.Native.Hmi;
 using NativeVci = TiaOpenness.Openness.VersionControlPrimitives;
 #if !OPENNESS_VCI_MODERN
@@ -35,7 +36,8 @@ namespace TiaMcp.Adapters.Native.Vci
     // commitable. Native Openness supports synchronization in both directions; this adapter exposes
     // ProjectToWorkspace only and refuses WorkspaceToProject, including previews.
     //
-    // ExportObject writes new workspace files and creates their mappings (V20+).
+    // ExportObject writes new workspace files and creates their mappings (V20+). V20 instead exports PLC XML with the
+    // object's own Export, proves it and connects it, because its ExportObject wrote the file and threw.
     // V16/V17 export or verify the XML before creating the mapping. V18/V19 create the mapping then synchronize.
     internal sealed partial class VersionControlAdapter
     {
@@ -43,7 +45,14 @@ namespace TiaMcp.Adapters.Native.Vci
 
         private IEngineeringServiceProvider? VciProject => project();
 
-        public VersionControlAdapter(Func<IEngineeringServiceProvider?> project) => this.project = project;
+        // The release key selects V20-only native sequences. Fixtures pass it explicitly.
+        private readonly string release;
+
+        public VersionControlAdapter(Func<IEngineeringServiceProvider?> project, string release)
+        {
+            this.project = project;
+            this.release = release;
+        }
 
         // The VCI service must be kept alive for the whole session. Openness disposes the objects
         // reached through a service once that service instance is collected, so re-acquiring it on
@@ -159,7 +168,7 @@ namespace TiaMcp.Adapters.Native.Vci
             {
                 return new VersionControlResult
                 {
-                    Message = "ListVersionControlWorkspaces failed: " + ex.Message,
+                    Message = "ListVersionControlWorkspaces failed: " + EngineeringFailureDetail.Diagnostic(ex),
                     Meta = FailureEvidence(ex),
                 };
             }
@@ -198,7 +207,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     catch (Exception ex)
                     {
                         state = CompareState.Unknown;
-                        error = NativeFailureText.BoundedDiagnostic(ex);
+                        error = EngineeringFailureDetail.Diagnostic(ex);
 #if OPENNESS_VCI_MODERN
                         mappingDisconnected = NativeRefusalProbe.DisposedTarget(mo, ex);
 #else
@@ -251,7 +260,7 @@ namespace TiaMcp.Adapters.Native.Vci
             {
                 return new VersionControlResult
                 {
-                    Message = "GetVersionControlStatus failed: " + ex.Message,
+                    Message = "GetVersionControlStatus failed: " + EngineeringFailureDetail.Diagnostic(ex),
                     Meta = FailureEvidence(ex),
                 };
             }
@@ -664,7 +673,7 @@ namespace TiaMcp.Adapters.Native.Vci
                 }
                 return new VersionControlResult
                 {
-                    Message = selection.Summary("SynchronizeVersionControlWorkspace failed: " + ex.Message)
+                    Message = selection.Summary("SynchronizeVersionControlWorkspace failed: " + EngineeringFailureDetail.Diagnostic(ex))
                         + RecoveryAdvice(meta),
                     Items = lines,
                     Meta = meta,

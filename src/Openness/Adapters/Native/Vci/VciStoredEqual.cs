@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Siemens.Engineering.VersionControl;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using NativeVci = TiaOpenness.Openness.VersionControlPrimitives;
 using MappedObject = Siemens.Engineering.VersionControl.WorkspaceMapping;
 
@@ -85,7 +86,7 @@ internal sealed class VciStoredEqual
             }
             catch (Exception error) when (!NativeVci.Ordinary(error))
             {
-                Message = NativeFailureText.BoundedDiagnostic(error);
+                Message = EngineeringFailureDetail.Diagnostic(error);
                 comparisonFailed = true;
                 Interrupted = !LocalDisposal(error);
             }
@@ -119,7 +120,7 @@ internal sealed class VciStoredEqual
         try { Prepare(acquire(), false); }
         catch (Exception error)
         {
-            Message = NativeFailureText.BoundedDiagnostic(error);
+            Message = EngineeringFailureDetail.Diagnostic(error);
             Interrupted = !NativeVci.Ordinary(error) && !LocalDisposal(error);
         }
     }
@@ -176,7 +177,7 @@ internal sealed class VciStoredEqual
             try { NativeVci.Synchronize(mapping, mode); }
             catch (Exception error)
             {
-                string refusal = NativeFailureText.BoundedDiagnostic(error);
+                string refusal = EngineeringFailureDetail.Diagnostic(error);
                 string comparison = Message ?? Proof.FirstExportFailure;
                 Message = !Proof.ComparisonComplete && comparison != null ? "Comparison: " + comparison + " Synchronize: " + refusal : refusal;
                 Unconfirmed = true;
@@ -205,7 +206,7 @@ internal sealed class VciStoredEqual
                 {
                     ComparisonInterrupted = !NativeVci.Ordinary(error) && !LocalDisposal(error);
                     Interrupted = ComparisonInterrupted;
-                    string diagnostic = NativeFailureText.BoundedDiagnostic(error);
+                    string diagnostic = EngineeringFailureDetail.Diagnostic(error);
                     if (ComparisonInterrupted) Message = diagnostic;
                     else SetComparisonDiagnostic(diagnostic);
                     if (FileChanged != true) return;
@@ -236,7 +237,7 @@ internal sealed class VciStoredEqual
         }
         catch (Exception error)
         {
-            Message = NativeFailureText.BoundedDiagnostic(error);
+            Message = EngineeringFailureDetail.Diagnostic(error);
             Unconfirmed |= Issued && FileChanged != false;
             Interrupted = !NativeVci.Ordinary(error) && !LocalDisposal(error);
         }

@@ -445,7 +445,7 @@ public sealed class ReadOnlySourceContracts
             "Label = node.Label + \"/\" + VciWorkspaceLayout.UngroupedFolder,", "Structural = true,", "case DeviceSystemGroup system:",
             "UngroupedDevice = node.Structural && o is Device,", "UngroupedRoot = node.UngroupedDevice ? node : node.UngroupedRoot,");
         var connect = AdapterSourceList.BlockAfter(adapter, "public VersionControlResult ConnectProjectToWorkspace(");
-        Contains(connect, "if (!node.Structural)", "lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, Flatten(ex.Message)));",
+        Contains(connect, "if (!node.Structural)", "lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, EngineeringFailureDetail.Diagnostic(ex)));",
             "catch (Exception ex) when (!(ex is AdapterPreconditionException))", "lines.Add(VciWorkspaceLayout.NothingMappable(device.Label));");
         Contains(adapter, ": error is AdapterPreconditionException ? \"PRECONDITION_FAILED\"");
         Contains(Read("src/Openness/Adapters/Native/Vci/LegacyVciPortPrimitives.cs"),

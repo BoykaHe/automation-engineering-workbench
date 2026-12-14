@@ -204,4 +204,44 @@ public sealed class NativeFailureTextTests
     [Fact]
     public void Compose_omits_empty_texts()
         => Assert.Equal("", NativeFailureText.Compose(null, " ", new string?[] { null, "" }));
+
+    [Fact]
+    public void Engineering_failure_detail_composes_message_data_and_every_detail_redacted_and_bounded()
+    {
+        var error = new global::Siemens.Engineering.EngineeringException("Outer message") {
+            DetailMessageData = new[] {
+                new global::Siemens.Engineering.ExceptionMessageData { Text = "First reason", DetailText = @"See C:\PrivateFixture\Main.xml" },
+                new global::Siemens.Engineering.ExceptionMessageData { Text = "token=fixture-secret", DetailText = "" }
+            }
+        };
+        error.MessageData.Text = "Error when calling method 'ExportObject'.";
+        error.MessageData.DetailText = "The XML file was written.";
+        string text = TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.Diagnostic(error);
+        Assert.Equal("Error when calling method 'ExportObject'.; The XML file was written.; First reason; See <path>; token="
+            + TiaMcp.Core.Security.SensitiveNames.Bullet, text);
+
+        error.MessageData.Text = "";
+        error.DetailMessageData = new[] { new global::Siemens.Engineering.ExceptionMessageData { Text = new string('界', 3000), DetailText = "" } };
+        string bounded = TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.Diagnostic(error);
+        Assert.StartsWith("Outer message; The XML file was written.; 界", bounded);
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(bounded), 4000, 4096);
+        Assert.Equal("Plain refusal", TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.Diagnostic(new IOException("Plain refusal")));
+    }
+
+    [Fact]
+    public void Engineering_failure_chain_starts_at_the_outermost_engineering_exception_and_adds_the_base_text()
+    {
+        var engineering = new global::Siemens.Engineering.EngineeringException("Outer", new IOException(@"Workspace file locked: C:\PrivateFixture\Main.xml"));
+        engineering.MessageData.Text = "Error when calling method 'ConnectObject'.";
+        engineering.MessageData.DetailText = "";
+        var wrapped = new InvalidOperationException("Proxy call failed", engineering);
+        string expected = "Error when calling method 'ConnectObject'.; Workspace file locked: <path>";
+        Assert.Equal(expected, TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.ChainDiagnostic(engineering));
+        Assert.Equal(expected, TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.ChainDiagnostic(wrapped));
+        engineering.DetailMessageData = new[] {
+            new global::Siemens.Engineering.ExceptionMessageData { Text = @"Workspace file locked: C:\PrivateFixture\Main.xml", DetailText = "" } };
+        Assert.Equal(expected, TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.ChainDiagnostic(engineering));
+        Assert.Equal("Plain refusal", TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.ChainDiagnostic(
+            new InvalidOperationException("Outer", new IOException("Plain refusal"))));
+    }
 }

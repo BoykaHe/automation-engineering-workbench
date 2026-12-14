@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 using TiaMcp.Adapters.Native.Hmi;
 #if OPENNESS_VCI_MODERN
 using PortVci = TiaOpenness.Openness.VersionControlPrimitives;
@@ -53,7 +54,8 @@ namespace TiaMcp.Adapters.Native.Vci
                     return after.Length == before.Length && before.SequenceEqual(after) && !dir.EnumerateFileSystemInfos().Any();
                 }))
                 {
-                    var evidence = HmiMeta.Basic(false, ("mayHaveChanged", false), ("apiCallSuccess", false), ("nativeMessage", error.Message));
+                    var evidence = HmiMeta.Basic(false, ("mayHaveChanged", false), ("apiCallSuccess", false),
+                        ("nativeMessage", EngineeringFailureDetail.Diagnostic(error)));
                     return new VersionControlResult { Message = "Workspace creation refused. Registration and the empty folder were verified.",
                         Meta = evidence };
                 }
@@ -69,7 +71,7 @@ namespace TiaMcp.Adapters.Native.Vci
             {
                 return new VersionControlResult
                 {
-                    Message = "CreateVersionControlWorkspace failed: " + ex.Message,
+                    Message = "CreateVersionControlWorkspace failed: " + EngineeringFailureDetail.Diagnostic(ex),
                     Meta = FailureEvidence(ex, issued),
                 };
             }

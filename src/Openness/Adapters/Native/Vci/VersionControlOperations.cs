@@ -10,7 +10,7 @@ public sealed partial class VersionControlOperations
 {
 #if OPENNESS_VCI
     private VersionControlAdapter? versionControl;
-    private VersionControlAdapter VersionControl => versionControl ??= new VersionControlAdapter(() => project);
+    private VersionControlAdapter VersionControl => versionControl ??= new VersionControlAdapter(() => project, ReleaseKey);
 
 #endif
 

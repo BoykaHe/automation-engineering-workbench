@@ -80,14 +80,12 @@ namespace TiaMcp.Adapters
                 {
                     try
                     {
-                        var data = engineering.MessageData;
-                        string message = data.Text, detailText = data.DetailText;
+                        var (message, detailText) = EngineeringFailureDetail.Message(engineering);
                         meta["messageData"] = new Dictionary<string, object?> { ["text"] = message, ["detailText"] = detailText };
-                        var details = engineering.DetailMessageData
+                        var details = EngineeringFailureDetail.Details(engineering);
+                        meta["detailMessageData"] = details
                             .Select(d => new Dictionary<string, object?> { ["text"] = d.Text, ["detailText"] = d.DetailText }).ToArray();
-                        meta["detailMessageData"] = details;
-                        meta["nativeMessage"] = NativeFailureText.Compose(message, detailText,
-                            details.SelectMany(d => new[] { (string?)d["text"], (string?)d["detailText"] }));
+                        meta["nativeMessage"] = EngineeringFailureDetail.Compose(message, detailText, details);
                     }
                     catch { /* swallow(probe-optional): unavailable engineering detail metadata must not replace the original exception */ }
                 }

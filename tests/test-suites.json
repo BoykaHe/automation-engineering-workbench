@@ -88,7 +88,7 @@
   },
   "foundation": {
     "project": "tests/Host/TiaMcp.FoundationHost.Tests/TiaMcp.FoundationHost.Tests.csproj",
-    "minimumPassed": 27947,
+    "minimumPassed": 27949,
     "maximumSkipped": 1,
     "arguments": [
       "--filter",
@@ -109,7 +109,7 @@
   },
   "foundation-api": {
     "project": "tests/Host/TiaMcp.FoundationHost.Tests/TiaMcp.FoundationHost.Tests.csproj",
-    "minimumPassed": 28983,
+    "minimumPassed": 28985,
     "maximumSkipped": 1,
     "arguments": [
       "--filter",
@@ -166,7 +166,7 @@
   },
   "adapter-contracts": {
     "project": "tests/Openness/TiaMcp.Adapters.Contracts.Tests/TiaMcp.Adapters.Contracts.Tests.csproj",
-    "minimumPassed": 1901,
+    "minimumPassed": 1903,
     "maximumSkipped": 0,
     "arguments": [],
     "platforms": {

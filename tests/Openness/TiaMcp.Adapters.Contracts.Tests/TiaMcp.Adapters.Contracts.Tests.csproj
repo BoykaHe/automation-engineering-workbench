@@ -51,6 +51,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/EngineeringFileExport.cs" Link="Hmi/EngineeringFileExport.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/HmiEngineeringSteps.cs" Link="Hmi/HmiEngineeringSteps.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringSteps.cs" Link="Engineering/EngineeringSteps.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringFailureDetail.cs" Link="Engineering/EngineeringFailureDetail.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringSteps.Ports.cs" Link="Engineering/EngineeringSteps.Ports.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Session/AdapterDomains.cs" Link="Session/AdapterDomains.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VersionControlOperations.Ports.cs" Link="Vci/VersionControlOperations.Ports.cs" />
