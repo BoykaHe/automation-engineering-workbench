@@ -231,9 +231,7 @@ public sealed class GitWorkspaceDiffTests
         File.WriteAllText(Path.Combine(root, "Broken.s7dcl"), "committed body\n");
         Git(root, "add", "--", "Broken.s7dcl");
         Git(root, "-c", "user.name=f", "-c", "user.email=f@example.invalid", "commit", "--quiet", "-m", "fixture");
-        // The object id of a blob is the SHA-1 of "blob <length>\0<content>".
-        var blob = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(
-            System.Text.Encoding.UTF8.GetBytes("blob 15\0committed body\n"))).ToLowerInvariant();
+        var blob = GitOutput(root, "rev-parse", "HEAD:Broken.s7dcl");
         var objectFile = Path.Combine(root, ".git", "objects", blob.Substring(0, 2), blob.Substring(2));
         File.SetAttributes(objectFile, FileAttributes.Normal);
         File.Delete(objectFile);
@@ -506,6 +504,20 @@ public sealed class GitWorkspaceDiffTests
         Directory.CreateDirectory(root);
         Git(root, "init", "--quiet");
         return root;
+    }
+
+    private static string GitOutput(string root, params string[] arguments)
+    {
+        var info = new ProcessStartInfo("git") { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var arg in arguments) info.ArgumentList.Add(arg);
+        using var process = Process.Start(info);
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        Assert.True(process.WaitForExit(30000), "Temporary repository query timed out.");
+        System.Threading.Tasks.Task.WaitAll(output, errors);
+        Assert.True(process.ExitCode == 0, errors.Result);
+        return output.Result.Trim();
     }
 
     private static void Git(string root, params string[] arguments)

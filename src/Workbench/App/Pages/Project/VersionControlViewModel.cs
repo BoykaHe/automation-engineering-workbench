@@ -471,14 +471,21 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
         }
         else if (result.DryRun)
         {
-            _activity.SetStatus(result.Incomplete ? "Status.VcMapDryIncomplete" : "Status.VcMapDry",
-                result.Mapped, result.AlreadyMapped, result.Unsupported);
+            if (result.Incomplete) _activity.SetStatus("Status.VcMapDryIncomplete", result.Mapped, result.AlreadyMapped, result.Unsupported);
+            else _activity.SetStatus("Status.VcMapDry", result.Mapped, result.AlreadyMapped, result.Unsupported);
         }
         else
         {
-            _activity.SetStatus(result.Incomplete ? "Status.VcMapAppliedIncomplete" : "Status.VcMapApplied",
-                result.Failed > 0 ? ToastKind.Error : result.Incomplete ? ToastKind.Warning : ToastKind.Success,
-                result.Mapped, result.AlreadyMapped, result.Unsupported, result.Failed);
+            var kind = result.Failed > 0 ? ToastKind.Error : result.Incomplete ? ToastKind.Warning : ToastKind.Success;
+            if (result.Incomplete)
+            {
+                _activity.SetStatus("Status.VcMapAppliedIncomplete", kind,
+                    result.Mapped, result.AlreadyMapped, result.Unsupported, result.Failed);
+            }
+            else
+            {
+                _activity.SetStatus("Status.VcMapApplied", kind, result.Mapped, result.AlreadyMapped, result.Unsupported, result.Failed);
+            }
         }
 
         _activity.AppendStatus();
