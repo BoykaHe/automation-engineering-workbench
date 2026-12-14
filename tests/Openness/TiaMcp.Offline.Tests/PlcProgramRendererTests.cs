@@ -518,6 +518,76 @@ namespace TiaMcp.Offline.Tests
                 .Select(e => Regex.Match((string)e.Attribute("d")!, @"^M (-?\d+) (-?\d+) V (-?\d+)$"))
                 .Select(m => (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value))).ToArray();
 
+        // Baseline for the ladder rendering plan: the four review samples keep their canvas sizes, every wire end belongs
+        // to a rail, a branch, a symbol lead, a pin or another wire, labels stay on the canvas and branches are wired at both ends.
+        [Theory]
+        [InlineData("content/templates/mcp-full-e2e-verify/plc/blocks/MCPVerify_FC_LAD.xml")]
+        [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BranchShapes.xml")]
+        [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml")]
+        [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/ReceiveBranches.xml")]
+        public void Review_samples_keep_endpoint_owners_label_bounds_and_branch_connections(string relative)
+        {
+            var svgs = Svgs(RenderFixture(relative, out _));
+            Assert.NotEmpty(svgs);
+            foreach (var svg in svgs)
+            {
+                var view = ((string)svg.Attribute("viewBox")!).Split(' ').Select(int.Parse).ToArray();
+                (int x, int top, int bottom)[] Vertical(string kind) => svg.Elements().Where(e => (string?)e.Attribute("class") == kind)
+                    .Select(e => Regex.Match((string)e.Attribute("d")!, @"^M (-?\d+) (-?\d+) V (-?\d+)$"))
+                    .Select(m => (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value))).ToArray();
+                var rails = Vertical("power-rail");
+                var branches = VerticalBranches(svg);
+                Assert.Equal(branches.Length, Vertical("branch").Length);
+                var wires = svg.Elements().Where(e => (string?)e.Attribute("class") == "wire")
+                    .Select(e => Regex.Match((string)e.Attribute("d")!, @"^M (-?\d+) (-?\d+) H (-?\d+)$"))
+                    .Select(m =>
+                    {
+                        Assert.True(m.Success);
+                        return (from: int.Parse(m.Groups[1].Value), y: int.Parse(m.Groups[2].Value), to: int.Parse(m.Groups[3].Value));
+                    })
+                    .ToArray();
+                var leads = svg.Descendants().Where(e => (string?)e.Attribute("class") is "symbol" or "pin")
+                    .SelectMany(e => Regex.Matches((string)e.Attribute("d")!, @"M (-?\d+) (-?\d+) H (-?\d+)").Cast<Match>())
+                    .SelectMany(m => new[] { (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value)),
+                        (int.Parse(m.Groups[3].Value), int.Parse(m.Groups[2].Value)) })
+                    .Concat(svg.Elements().Where(e => (string?)e.Attribute("class") == "open-pin")
+                        .Select(e => ((int)e.Attribute("cx")!, (int)e.Attribute("cy")!)))
+                    .ToHashSet();
+                var ends = wires.SelectMany(w => new[] { (w.from, w.y), (w.to, w.y) }).ToArray();
+                foreach (var end in ends)
+                    Assert.True(leads.Contains(end) || ends.Count(other => other == end) > 1
+                        || rails.Concat(branches).Any(line => line.x == end.Item1 && line.top <= end.Item2 && end.Item2 <= line.bottom),
+                        $"{relative}: loose wire end {end}");
+                foreach (var branch in branches)
+                    foreach (int y in new[] { branch.top, branch.bottom })
+                        Assert.True(ends.Contains((branch.x, y)) || rails.Any(rail => rail.x == branch.x), $"{relative}: open branch end {branch.x},{y}");
+                foreach (var text in svg.Descendants().Where(e => e.Name.LocalName == "text"))
+                {
+                    int x = (int)text.Attribute("x")!, y = (int)text.Attribute("y")!;
+                    int width = 7 * (text.HasElements ? text.Elements().Max(t => t.Value.Length) : text.Value.Length);
+                    int left = (string?)text.Attribute("text-anchor") switch { "end" => x - width, "middle" => x - width / 2, _ => x };
+                    Assert.InRange(left, 0, view[2] - width);
+                    Assert.InRange(y, 0, view[3]);
+                }
+            }
+            switch (Path.GetFileNameWithoutExtension(relative))
+            {
+                case "MCPVerify_FC_LAD":
+                    Assert.Equal(new[] { "0 0 640 138", "0 0 640 242" }, svgs.Take(2).Select(svg => (string)svg.Attribute("viewBox")!));
+                    break;
+                case "BranchShapes":
+                    Assert.All(svgs, svg => Assert.Equal("0 0 640 346", (string)svg.Attribute("viewBox")));
+                    Assert.Equal(new[] { 64, 168, 272 }, new[] { "10", "12", "15" }.Select(id => SymbolBounds(svgs[0], id).y));
+                    break;
+                case "BoxParts":
+                    // The label beside the compact 640 rail widens the tenth canvas to 734.
+                    Assert.Equal("0 0 734 232", (string)svgs[9].Attribute("viewBox"));
+                    Assert.Contains(svgs[9].Elements(), e => (string?)e.Attribute("class") == "power-rail" && (string?)e.Attribute("d") == "M 640 16 V 216");
+                    Assert.Equal(734, svgs.Max(svg => int.Parse(((string)svg.Attribute("viewBox")!).Split(' ')[2])));
+                    break;
+            }
+        }
+
         [Fact]
         public void Boxes_keep_types_parameters_instances_and_unknown_part_notes()
         {

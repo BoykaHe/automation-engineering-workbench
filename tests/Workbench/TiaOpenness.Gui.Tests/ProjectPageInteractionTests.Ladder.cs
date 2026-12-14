@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -37,6 +38,54 @@ public sealed partial class ProjectPageInteractionTests
             Assert.Contains("#DST", Labels());
             panel.DataContext = null;
             Assert.Empty(panel.Children);
+        });
+    }
+
+    // Baseline for the ladder rendering plan: each review sample draws at its viewBox size, one WPF element per SVG
+    // primitive or text line, with every label inside the panel, and late tag metadata changes no geometry.
+    [Theory]
+    [InlineData("content/templates/mcp-full-e2e-verify/plc/blocks/MCPVerify_FC_LAD.xml")]
+    [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BranchShapes.xml")]
+    [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml")]
+    [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/ReceiveBranches.xml")]
+    public void Review_samples_draw_at_their_canvas_size_and_keep_geometry_when_metadata_arrives(string relative)
+    {
+        var block = XDocument.Load(Path.Combine(McpOperatorFixture.RepositoryRoot, relative));
+        var networks = ProjectLadderNetwork.FromXml(block.ToString()).Where(n => n.HasDiagram).ToArray();
+        Assert.NotEmpty(networks);
+        var tagged = ProjectLadderNetwork.WithMetadata(networks, [new TagInfo { Name = "Gate", LogicalAddress = "%M1.3" }], (_, _, _) => "Input");
+        wpf.Run(() =>
+        {
+            for (int index = 0; index < networks.Length; index++)
+            {
+                var svg = networks[index].Diagram!;
+                var view = ((string)svg.Attribute("viewBox")!).Split(' ')
+                    .Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                int primitives = svg.Descendants().Count(e => e.Name.LocalName is "path" or "rect" or "circle")
+                    + svg.Descendants().Where(e => e.Name.LocalName == "text").Sum(e => Math.Max(1, e.Elements().Count(t => t.Name.LocalName == "tspan")));
+                (Size, int, Rect[]) Draw(ProjectLadderNetwork network)
+                {
+                    var panel = new ProjectLadderDiagram { DataContext = network };
+                    var size = new Size(panel.Width, panel.Height);
+                    panel.Measure(size);
+                    panel.Arrange(new Rect(size));
+                    var labels = panel.Children.OfType<TextBlock>().Select(t => new Rect(VisualTreeHelper.GetOffset(t).X, VisualTreeHelper.GetOffset(t).Y,
+                        t.ActualWidth, t.ActualHeight)).ToArray();
+                    foreach (var label in labels)
+                    {
+                        Assert.InRange(label.Left, 0, size.Width - label.Width);
+                        Assert.InRange(label.Top, 0, size.Height - label.Height);
+                    }
+                    Assert.Equal(1, panel.Scale);
+                    return (size, panel.Children.Count, labels);
+                }
+                var before = Draw(networks[index]);
+                Assert.Equal(new Size(view[2], view[3]), before.Item1);
+                Assert.Equal(primitives, before.Item2);
+                var after = Draw(tagged[index]);
+                Assert.Equal((before.Item1, before.Item2), (after.Item1, after.Item2));
+                Assert.Equal(before.Item3, after.Item3);
+            }
         });
     }
 

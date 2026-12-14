@@ -11,9 +11,15 @@ using TiaOpenness.Gui.ViewModels;
 
 namespace TiaOpenness.Gui.Views;
 
-/// <summary>Displays the shared ladder renderer's geometry in WPF. Only its drawing primitives are interpreted.</summary>
+/// <summary>
+/// Displays the shared ladder renderer's geometry in WPF. Only its drawing primitives are interpreted. The primitives keep
+/// their viewBox coordinates; the workbench zoom is one outer layout transform, so the scroll container sees the scaled extent.
+/// </summary>
 public sealed class ProjectLadderDiagram : Panel
 {
+    public static readonly DependencyProperty ViewportProperty = LadderViewport.ViewportProperty.AddOwner(typeof(ProjectLadderDiagram),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits, (d, _) => ((ProjectLadderDiagram)d).UpdateScale()));
+
     public ProjectLadderDiagram()
     {
         Width = Height = 0;
@@ -21,12 +27,26 @@ public sealed class ProjectLadderDiagram : Panel
         DataContextChanged += (_, e) => Draw(e.NewValue as ProjectLadderNetwork);
     }
 
+    /// <summary>The current workbench scale. The drawing's own width and height stay in viewBox units.</summary>
+    public double Scale { get; private set; } = 1;
+
+    internal void UpdateScale()
+    {
+        double scale = (GetValue(ViewportProperty) as LadderViewport)?.ScaleFor(this) ?? 1;
+        if (scale == Scale) return;
+        Scale = scale;
+        if (scale == 1) { LayoutTransform = Transform.Identity; return; }
+        var transform = new ScaleTransform(scale, scale);
+        transform.Freeze();
+        LayoutTransform = transform;
+    }
+
     private sealed record Anchor(double X, double Baseline, string Alignment);
 
     private void Draw(ProjectLadderNetwork? network)
     {
         Children.Clear();
-        if (network?.Diagram is not { } svg) { Width = Height = 0; return; }
+        if (network?.Diagram is not { } svg) { Width = Height = 0; UpdateScale(); return; }
         // Primitives are drawn unscaled in viewBox coordinates; labels beside a compact rail extend past its width.
         var view = ((string)svg.Attribute("viewBox")!).Split(' ');
         Width = double.Parse(view[2], CultureInfo.InvariantCulture);
@@ -55,6 +75,7 @@ public sealed class ProjectLadderDiagram : Panel
             }
         }
         AutomationProperties.SetName(this, network.NumberLabel + " " + network.Title);
+        UpdateScale();
     }
 
     private static Point Position(XElement element) => new((double)element.Attribute("x")!, (double)element.Attribute("y")!);

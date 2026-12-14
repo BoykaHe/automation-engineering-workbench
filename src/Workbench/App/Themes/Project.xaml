@@ -401,6 +401,23 @@
   <Style x:Key="Project.LadderOperand" TargetType="TextBlock" BasedOn="{StaticResource Primer.Mono}">
     <Setter Property="Foreground" Value="{DynamicResource Primer.accent}"/>
   </Style>
+  <!-- A network header keeps its number, name and layout warning while the drawing is collapsed. -->
+  <Style x:Key="Project.LadderNetworkToggle" TargetType="ToggleButton" BasedOn="{StaticResource Primer.IconButton}">
+    <Setter Property="Width" Value="24"/>
+    <Setter Property="Height" Value="24"/>
+    <Setter Property="MinHeight" Value="24"/>
+  </Style>
+  <Style x:Key="Project.LadderNetworkChevron" TargetType="Path" BasedOn="{StaticResource Primer.Chevron}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding IsChecked,RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+        <Setter Property="Data" Value="{DynamicResource Icon.ChevronRight}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="Project.LadderNetworkIssue" TargetType="TextBlock" BasedOn="{StaticResource Project.Caption}">
+    <Setter Property="Foreground" Value="{DynamicResource Primer.warn}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
   <Style x:Key="Project.SourceNotice" TargetType="TextBlock" BasedOn="{StaticResource Primer.Muted}">
     <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
   </Style>

@@ -1,8 +1,11 @@
 using System;
 using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using TiaOpenness.Gui.Services.Stubs;
 using TiaOpenness.Gui.ViewModels;
@@ -19,6 +22,12 @@ public sealed partial class BlocksView : UserControl, IDisposable
     {
         InitializeComponent();
         Options.LocalScrim.Source = BlockBackdrop;
+        LadderView = new LadderViewport(LadderPanel, LadderNetworks);
+        LadderView.Changed += (_, _) => ShowZoom();
+        Bind(LadderViewport.ZoomOutCommand, () => LadderView.ZoomOut(), () => LadderView.CanZoomOut);
+        Bind(LadderViewport.ZoomInCommand, () => LadderView.ZoomIn(), () => LadderView.CanZoomIn);
+        Bind(LadderViewport.FitWidthCommand, () => LadderView.FitToWidth(), () => !LadderView.FitWidth);
+        Bind(LadderViewport.ActualSizeCommand, () => LadderView.ActualSize(), () => !LadderView.IsActualSize);
         DataContextChanged += (_, change) =>
         {
             if (change.OldValue is MainViewModel old) old.Engineering.PropertyChanged -= OnDocumentChanged;
@@ -33,6 +42,35 @@ public sealed partial class BlocksView : UserControl, IDisposable
     }
 
     internal MenuItem ViewLadderAtlas => (MenuItem)FindName("ViewLadderAtlas");
+    /// <summary>The zoom and collapsed networks of the open block; kept across metadata and mode changes, cleared for another block.</summary>
+    internal LadderViewport LadderView { get; }
+
+    // Graphic commands and their shortcuts only act on drawn networks in the graphic mode.
+    private bool GraphicActive => LadderPanel.Visibility == Visibility.Visible
+        && DataContext is MainViewModel model && model.Engineering.Networks.Any(network => network.HasDiagram);
+    private void Bind(RoutedCommand command, Action execute, Func<bool> enabled) => CommandBindings.Add(new CommandBinding(command,
+        (_, e) => { execute(); e.Handled = true; CommandManager.InvalidateRequerySuggested(); },
+        (_, e) => { e.CanExecute = GraphicActive && enabled(); e.Handled = true; }));
+
+    private void ShowZoom()
+    {
+        ZoomLevel.Text = string.Format(CultureInfo.InvariantCulture, "{0:0}%", LadderView.Zoom * 100);
+        ZoomLevel.Visibility = LadderView.FitWidth ? Visibility.Collapsed : Visibility.Visible;
+        ZoomFitLevel.Visibility = LadderView.FitWidth ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnNetworkToggleLoaded(object sender, RoutedEventArgs e) => ShowCollapsed((ToggleButton)sender, null);
+    private void OnNetworkToggle(object sender, RoutedEventArgs e) => ShowCollapsed((ToggleButton)sender, ((ToggleButton)sender).IsChecked == true);
+
+    // The header keeps the number, the name and, for a network that could not be drawn, its warning.
+    private void ShowCollapsed(ToggleButton toggle, bool? collapsed)
+    {
+        if (toggle.DataContext is not ProjectLadderNetwork network) return;
+        if (collapsed is bool value) LadderView.SetCollapsed(network, value);
+        toggle.IsChecked = LadderView.IsCollapsed(network);
+        if (toggle.FindName("NetworkIssue") is UIElement issue)
+            issue.Visibility = toggle.IsChecked == true && network.DiagramUnavailable ? Visibility.Visible : Visibility.Collapsed;
+    }
     internal event Action<Services.ToastNotice>? AtlasNotice;
     internal event Action? ClearAtlasNotice;
     private AtlasPresentation CreateAtlas(MainViewModel model, IAtlasService service, Action<string>? open = null)
@@ -60,12 +98,14 @@ public sealed partial class BlocksView : UserControl, IDisposable
     {
         if (e.PropertyName == nameof(EngineeringViewModel.FocusedBlock))
         {
+            LadderView.Clear();
             UpdateEditor();
             ControlSelectionChanged?.Invoke(this, EventArgs.Empty);
         }
         if (e.PropertyName is nameof(EngineeringViewModel.Document) or nameof(EngineeringViewModel.EmptyBlockList)
             or nameof(EngineeringViewModel.EmptyDeviceList) or nameof(EngineeringViewModel.SourceFailed) or nameof(EngineeringViewModel.Xml)
             or nameof(EngineeringViewModel.Screens) or nameof(EngineeringViewModel.SelectedUnit)) UpdateEditor();
+        if (e.PropertyName == nameof(EngineeringViewModel.Networks)) CommandManager.InvalidateRequerySuggested();
     }
     private void UpdateEditor()
     {
@@ -94,6 +134,7 @@ public sealed partial class BlocksView : UserControl, IDisposable
         bool ladder = doc == ProjectDocument.Render && Model.Engineering.FocusedBlock?.HasLadderOrFbd == true;
         bool visualNetwork = ladder && VisualTab.IsChecked == true;
         TextActions.Visibility = visualNetwork ? Visibility.Collapsed : Visibility.Visible;
+        GraphicActions.Visibility = visualNetwork ? Visibility.Visible : Visibility.Collapsed;
         LadderModes.Visibility = ladder ? Visibility.Visible : Visibility.Collapsed;
         LadderPanel.Visibility = visualNetwork ? Visibility.Visible : Visibility.Collapsed;
         bool empty = (Model.Engineering.EmptyBlockList || Model.Engineering.EmptyDeviceList) && doc == ProjectDocument.Render;
@@ -107,6 +148,7 @@ public sealed partial class BlocksView : UserControl, IDisposable
         CodePanel.Visibility = doc == ProjectDocument.Render && !empty && !error && !visualNetwork
             ? Visibility.Visible : Visibility.Collapsed;
         InterfacePanel.Visibility = doc == ProjectDocument.Interface ? Visibility.Visible : Visibility.Collapsed;
+        CommandManager.InvalidateRequerySuggested();
     }
 
     private async void OnChooseBlock(object sender, MouseButtonEventArgs e) => await OpenChosenAsync();
@@ -155,6 +197,7 @@ public sealed partial class BlocksView : UserControl, IDisposable
     public void Dispose()
     {
         if (DataContext is MainViewModel model) model.Engineering.PropertyChanged -= OnDocumentChanged;
+        LadderView.Dispose();
         Atlas?.Dispose();
         Atlas = null;
     }

@@ -45,6 +45,25 @@
                   <Button x:Name="CopySource" Click="OnCopySource" Content="{l:Tr Project.CopySource}" AutomationProperties.Name="{l:Tr Project.CopySource}"
                     IsEnabled="{Binding Engineering.HasTextLines}" Style="{StaticResource Primer.IdeToolButton}"/>
                 </StackPanel>
+                <StackPanel x:Name="GraphicActions" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,8,0">
+                  <Button x:Name="ZoomOutButton" Command="{x:Static views:LadderViewport.ZoomOutCommand}" Content="−"
+                    AutomationProperties.Name="{l:Tr Project.LadderZoomOut}" AutomationProperties.AcceleratorKey="Ctrl+-"
+                    ToolTip="{l:Tr Project.LadderZoomOutTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
+                  <Grid MinWidth="56" VerticalAlignment="Center">
+                    <TextBlock x:Name="ZoomLevel" Text="100%" HorizontalAlignment="Center" Style="{StaticResource Project.Caption}"/>
+                    <TextBlock x:Name="ZoomFitLevel" Text="{l:Tr Project.LadderFitWidth}" HorizontalAlignment="Center" Visibility="Collapsed"
+                      Style="{StaticResource Project.Caption}"/>
+                  </Grid>
+                  <Button x:Name="ZoomInButton" Command="{x:Static views:LadderViewport.ZoomInCommand}" Content="+"
+                    AutomationProperties.Name="{l:Tr Project.LadderZoomIn}" AutomationProperties.AcceleratorKey="Ctrl++"
+                    ToolTip="{l:Tr Project.LadderZoomInTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
+                  <Button x:Name="FitWidthButton" Command="{x:Static views:LadderViewport.FitWidthCommand}" Content="{l:Tr Project.LadderFitWidth}"
+                    AutomationProperties.Name="{l:Tr Project.LadderFitWidth}" AutomationProperties.AcceleratorKey="Ctrl+Shift+W"
+                    ToolTip="{l:Tr Project.LadderFitWidthTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
+                  <Button x:Name="ActualSizeButton" Command="{x:Static views:LadderViewport.ActualSizeCommand}" Content="{l:Tr Project.LadderActualSize}"
+                    AutomationProperties.Name="{l:Tr Project.LadderActualSize}" AutomationProperties.AcceleratorKey="Ctrl+0"
+                    ToolTip="{l:Tr Project.LadderActualSizeTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
+                </StackPanel>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding Engineering.SourcePath}" Style="{StaticResource Project.Caption}"
                   MaxWidth="320" ToolTip="{Binding Engineering.SourcePath}" TextTrimming="CharacterEllipsis"/>
                 <TextBlock x:Name="BlocksSummary" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"
@@ -54,7 +73,7 @@
             <ScrollViewer x:Name="LadderPanel" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
               <StackPanel>
                 <TextBlock Text="{Binding Engineering.SourceStatus}" Style="{StaticResource Project.SourceNotice}"/>
-                <ItemsControl ItemsSource="{Binding Engineering.Networks}">
+                <ItemsControl x:Name="LadderNetworks" ItemsSource="{Binding Engineering.Networks}">
                   <ItemsControl.ItemTemplate><DataTemplate>
                     <Border Style="{StaticResource Primer.ProjectResultCard}" Padding="0" Margin="0,0,0,12">
                       <StackPanel>
@@ -67,10 +86,21 @@
                                 <TextBlock Text=" · " Style="{StaticResource Project.Caption}"/><TextBlock Text="{l:Tr Calls.Execution.ReadOnly}" Style="{StaticResource Project.Caption}"/>
                               </StackPanel>
                             </Grid>
+                            <TextBlock x:Name="NetworkIssue" DockPanel.Dock="Right" Text="{l:Tr Project.LadderNetworkIssue}" ToolTip="{Binding DiagramError}"
+                              Margin="8,0,0,0" Visibility="Collapsed"
+                              Style="{StaticResource Project.LadderNetworkIssue}"/>
+                            <ToggleButton x:Name="NetworkToggle" DockPanel.Dock="Left" Margin="-6,0,4,0" VerticalAlignment="Center"
+                              AutomationProperties.Name="{l:Tr Project.LadderToggleNetwork}" AutomationProperties.HelpText="{Binding NumberLabel}"
+                              ToolTip="{l:Tr Project.LadderToggleNetwork}" Loaded="OnNetworkToggleLoaded" Click="OnNetworkToggle"
+                              Style="{StaticResource Project.LadderNetworkToggle}">
+                              <Path Style="{StaticResource Project.LadderNetworkChevron}"/>
+                            </ToggleButton>
                             <TextBlock DockPanel.Dock="Left" Text="{Binding NumberLabel}" Style="{StaticResource Project.LadderOperand}" FontWeight="SemiBold" Margin="0,0,8,0"/>
                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                           </DockPanel>
                         </Border>
+                        <StackPanel x:Name="NetworkBody"
+                          Visibility="{Binding IsChecked,ElementName=NetworkToggle,Converter={StaticResource NotBoolToVisibility}}">
                         <StackPanel Margin="12,8" Visibility="{Binding HasDiagram,Converter={StaticResource BoolToVisibility}}">
                           <TextBlock Text="{Binding Comment}" Style="{StaticResource Project.SourceNotice}" TextWrapping="Wrap" Margin="2,0,2,6"/>
                           <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -164,6 +194,7 @@
                             </Grid>
                           </DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </StackPanel>
                       </StackPanel>
                     </Border>
                   </DataTemplate></ItemsControl.ItemTemplate>
