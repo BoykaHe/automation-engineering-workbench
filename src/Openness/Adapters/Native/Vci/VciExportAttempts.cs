@@ -4,6 +4,9 @@ using System.IO;
 using System.Linq;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Adapters.Native.Hmi;
+#if OPENNESS_VCI_MODERN
+using Siemens.Engineering;
+#endif
 
 namespace TiaMcp.Adapters.Native.Vci;
 
@@ -43,6 +46,13 @@ internal sealed class VciExportAttempts
         if (disconnectedFileReasons.Count > 0)
             meta["disconnectedFileReason"] = string.Join(" ", NativeFailureText.BoundedLines(disconnectedFileReasons, NativeFailureText.WithoutLocalPaths));
 #endif
+#if OPENNESS_VCI_MODERN
+        if (formatEvidence.Count > 0)
+        {
+            meta["formatEvidence"] = formatEvidence;
+            meta["formatEvidenceTruncated"] = formatEvidenceTruncated;
+        }
+#endif
         if (FilesWritten > 0) meta["filesWritten"] = FilesWritten;
         if (writtenFailureCount > 0)
         {
@@ -60,13 +70,68 @@ internal sealed class VciExportAttempts
         NativeMessage ??= Diagnostic(error);
     }
 
-    // No direct format on a container still permits a walk of its children. A null result stops this branch.
-    internal IList<string>? ReadFormats(Func<IList<string>?> read, bool descendable, bool ungroupedDevice, Action<Exception> onRefusal)
+#if OPENNESS_VCI_MODERN
+    private readonly HmiArray formatEvidence = new();
+    private bool formatEvidenceTruncated;
+
+    internal HmiObject? BeginFormat(int node, string kind)
     {
-        try { return read() ?? Array.Empty<string>(); }
+        if (formatEvidence.Count >= 64) { formatEvidenceTruncated = true; return null; }
+        var row = new HmiObject {
+            ["node"] = node, ["kind"] = kind, ["query"] = "not-queried", ["outcome"] = "failed", ["item"] = 0
+        };
+        formatEvidence.Add(row);
+        return row;
+    }
+
+    // SDK exception constructors can flatten an inner error into message details, losing the cause's type.
+    private static bool HasDetails(Exception error)
+    {
+        if (error is not EngineeringException sdk) return false;
+        try { return sdk.DetailMessageData?.Count != 0 || !string.IsNullOrEmpty(sdk.MessageData.DetailText); }
+        catch (Exception) /* swallow(probe-optional): unreadable details cannot prove a clean refusal. */
+        { return true; }
+    }
+
+    private static string RefusalKind(Exception error) => error switch
+    {
+        EngineeringUserAbortException or OperationCanceledException => "aborted",
+        EngineeringSecurityException or UnauthorizedAccessException or System.Security.SecurityException => "access-denied",
+        _ when error.GetType() == typeof(EngineeringNotSupportedException) =>
+            error.InnerException == null && !HasDetails(error) ? "not-supported" : "refused",
+        _ when error.GetType() == typeof(EngineeringTargetInvocationException) => "target-invocation",
+        _ when HmiReadPolicy.ConnectionUnavailable(error) => "disconnected",
+        _ => "refused"
+    };
+#endif
+
+    // No direct format on a container still permits a walk of its children. A null result stops this branch.
+    internal IList<string>? ReadFormats(Func<IEnumerable<string>?> read, bool descendable, bool ungroupedDevice, Action<Exception> onRefusal,
+        HmiObject? evidence = null)
+    {
+        IEnumerable<string>? available = null;
+        try
+        {
+            available = read();
+            IList<string>? formats = available?.ToList();
+            if (evidence != null) evidence["query"] = formats == null ? "refused" : formats.Count == 0 ? "empty" : "supported";
+            return formats ?? Array.Empty<string>();
+        }
         catch (Exception error)
         {
             bool walkChildren = descendable && !ungroupedDevice;
+#if OPENNESS_VCI_MODERN
+            if (evidence != null)
+            {
+                // A failure while enumerating a returned sequence cannot establish that the object is unsupported.
+                var kind = RefusalKind(error);
+                if (available != null && kind == "not-supported") kind = "refused";
+                evidence["query"] = kind;
+                evidence["outcome"] = !walkChildren ? "failed" : kind == "not-supported" ? "unsupported" : "children";
+                if (error.InnerException != null) evidence["cause"] = RefusalKind(error.InnerException);
+                else if (HasDetails(error)) evidence["cause"] = "unclassified-detail";
+            }
+#endif
             if (walkChildren) UnsupportedContainers++;
             else QueryRefused(error);
             onRefusal(error);

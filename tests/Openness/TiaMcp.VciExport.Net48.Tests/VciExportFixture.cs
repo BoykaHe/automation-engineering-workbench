@@ -90,6 +90,76 @@ internal static class VciExportFixture
         }
     }
 
+#if OPENNESS_VCI_MODERN
+    internal static object FormatQueries(DirectoryInfo root)
+    {
+        const string diagnostic = "Error when calling method 'GetSupportedFileFormats' of type 'Siemens.Engineering.VersionControl.Workspace'. "
+            + @"The Object {0} is not supported. C:\PrivateFixture\Panel.xml";
+        var project = new Project { Name = "Project" };
+        var workspace = new Workspace(root) { ExportFormat = "SimaticML" };
+        project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+        var adapter = new VersionControlAdapter(() => project);
+        var device = new Device { Name = "PLC" };
+        var item = new DeviceItem { Name = "CPU" };
+        project.Devices.Add(device);
+        device.DeviceItems.Add(item);
+        var plc = (PlcSoftware)item.Container.Software;
+        plc.Name = "PLC";
+        for (int i = 0; i < 4; i++) plc.BlockGroup.Blocks.Add(new PlcBlock { Name = "Block" + i });
+        for (int i = 0; i < 39; i++) project.DeviceGroups.Add(new DeviceUserGroup { Name = "Group" + i });
+
+        workspace.QueryFormats = target => {
+            if (target is not Exportable) throw new EngineeringNotSupportedException(diagnostic);
+        };
+        var cases = new Dictionary<string, object> {
+            ["preview"] = adapter.ConnectProjectToWorkspace(),
+            ["walkLimit"] = adapter.ConnectProjectToWorkspace(maxObjects: 2),
+            ["apply"] = adapter.ConnectProjectToWorkspace(dryRun: false),
+            ["repeat"] = adapter.ConnectProjectToWorkspace(dryRun: false),
+            ["calls"] = workspace.Calls
+        };
+        for (int i = 39; i < 54; i++) project.DeviceGroups.Add(new DeviceUserGroup { Name = "Group" + i });
+        cases["evidenceLimit"] = adapter.ConnectProjectToWorkspace();
+        project.DeviceGroups.Clear();
+        foreach (var exception in new Dictionary<string, Exception> {
+            ["unknown"] = new InvalidOperationException(diagnostic),
+            ["invocation"] = new EngineeringTargetInvocationException(diagnostic),
+            ["invocationCause"] = new EngineeringTargetInvocationException(diagnostic, new EngineeringNotSupportedException(diagnostic)),
+            ["denied"] = new EngineeringSecurityException(diagnostic),
+            ["unavailable"] = new EngineeringObjectDisposedException(diagnostic),
+            ["abort"] = new EngineeringUserAbortException(diagnostic),
+            ["wrapped"] = new InvalidOperationException(diagnostic, new EngineeringNotSupportedException(diagnostic)),
+            ["wrappedInvocation"] = new System.Reflection.TargetInvocationException(diagnostic, new EngineeringNotSupportedException(diagnostic)),
+            ["nested"] = new InvalidOperationException(diagnostic, new UnauthorizedAccessException()),
+            ["sdkNested"] = new EngineeringNotSupportedException(diagnostic, new UnauthorizedAccessException())
+        })
+        {
+            workspace.QueryFormats = target => { if (target == device) throw exception.Value; };
+            cases[exception.Key] = adapter.ConnectProjectToWorkspace();
+        }
+        IEnumerable<string> Interrupted()
+        {
+            yield return "SimaticML";
+            throw new EngineeringNotSupportedException(diagnostic);
+        }
+        var attempts = new VciExportAttempts();
+        var row = attempts.BeginFormat(1, "container");
+        int refusals = 0;
+        var formats = attempts.ReadFormats(Interrupted, true, false, _ => refusals++, row);
+        cases["enumeration"] = new { row, formats, refusals, failed = attempts.QueryRefusals, attempts.UnsupportedContainers };
+
+        workspace.QueryFormats = target => { if (target is Exportable) throw new EngineeringNotSupportedException(diagnostic); };
+        cases["leaf"] = adapter.ConnectProjectToWorkspace();
+
+        // A folder and a filtered device have no item. A duplicate notice precedes the actual mapping line.
+        workspace.QueryFormats = null;
+        project.UngroupedDevicesGroup.Devices.Add(new Device { Name = "Other" });
+        plc.BlockGroup.Blocks[3] = new PlcBlock { Name = "Block3" };
+        cases["offset"] = adapter.ConnectProjectToWorkspace(deviceFilter: "PLC");
+        return cases;
+    }
+#endif
+
     internal static object Run(DirectoryInfo parent, bool refreshesKnownState)
     {
 #if !OPENNESS_VCI_MODERN

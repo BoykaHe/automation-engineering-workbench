@@ -1,5 +1,7 @@
 #if VCI_SDK_EXCEPTIONS
 extern alias vciSdk;
+global using EngineeringNotSupportedException = vciSdk::Siemens.Engineering.EngineeringNotSupportedException;
+global using EngineeringSecurityException = vciSdk::Siemens.Engineering.EngineeringSecurityException;
 global using EngineeringException = vciSdk::Siemens.Engineering.EngineeringException;
 global using EngineeringTargetInvocationException = vciSdk::Siemens.Engineering.EngineeringTargetInvocationException;
 global using EngineeringUserAbortException = vciSdk::Siemens.Engineering.EngineeringUserAbortException;
@@ -223,8 +225,23 @@ namespace Siemens.Engineering
 {
 #if !VCI_SDK_EXCEPTIONS
     // Keep the same exception hierarchy for the FoundationHost suite on SDK-free machines.
-    public class EngineeringException(string message, Exception? inner = null) : Exception(message, inner) { }
-    public class EngineeringTargetInvocationException(string message) : EngineeringException(message) { }
+    public struct ExceptionMessageData { public string? DetailText { get; set; } }
+    public class EngineeringException(string message, Exception? inner = null) : Exception(message, inner)
+    {
+        public ExceptionMessageData MessageData { get; } = new();
+        public IList<ExceptionMessageData> DetailMessageData { get; } = new List<ExceptionMessageData>();
+    }
+    public class EngineeringNotSupportedException(string message) : EngineeringException(message)
+    {
+        public EngineeringNotSupportedException(string text, Exception inner) : this(text)
+            => DetailMessageData.Add(new ExceptionMessageData { DetailText = inner.Message });
+    }
+    public class EngineeringSecurityException(string message) : EngineeringException(message) { }
+    public class EngineeringTargetInvocationException(string message) : EngineeringException(message)
+    {
+        public EngineeringTargetInvocationException(string text, Exception inner) : this(text)
+            => DetailMessageData.Add(new ExceptionMessageData { DetailText = inner.Message });
+    }
     public class EngineeringUserAbortException(string message) : EngineeringTargetInvocationException(message) { }
     public class EngineeringObjectDisposedException(string message) : EngineeringException(message) { }
     public class NonRecoverableException(string message) : Exception(message) { }

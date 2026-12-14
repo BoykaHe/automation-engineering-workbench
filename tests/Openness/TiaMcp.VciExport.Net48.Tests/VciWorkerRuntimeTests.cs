@@ -29,6 +29,13 @@ internal static class VciWorkerRuntimeTests
                 Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.Run(workspace, args.Length == 2 && args[1] == "16")));
                 return 0;
             }
+#if OPENNESS_VCI_MODERN
+            if (args.Length == 1 && args[0] == "--format-replies")
+            {
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.FormatQueries(workspace)));
+                return 0;
+            }
+#endif
             if (args.Length == 1 && args[0] == "--workspace-files")
             {
                 Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.WorkspaceFileStatus(workspace)));

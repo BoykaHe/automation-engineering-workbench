@@ -53,6 +53,14 @@ namespace TiaMcp.Adapters.Native.Vci
             public bool UngroupedDevice; // a device of the UngroupedDevicesGroup: a VCI refusal is a failure
             public VcNode? UngroupedRoot; // the ungrouped device this node belongs to
             public bool Reported;        // on an ungrouped device: a line was written for it or below it
+            public HmiObject? FormatEvidence { get; set; }
+
+            public void Record(string outcome, int item = 0)
+            {
+                if (FormatEvidence == null) return;
+                FormatEvidence["outcome"] = outcome;
+                FormatEvidence["item"] = item;
+            }
         }
 
         private static string Flatten(string s)
@@ -243,6 +251,10 @@ namespace TiaMcp.Adapters.Native.Vci
                     if (visited >= maxObjects) { truncated = true; break; }
                     var node = stack.Pop();
                     visited++;
+#if OPENNESS_VCI_MODERN
+                    node.FormatEvidence = attempts.BeginFormat(visited, node.Structural ? "structural" : node.UngroupedDevice ? "ungrouped-device"
+                        : node.Descendable ? "container" : "leaf");
+#endif
 
                     if (walkTrace)
                         Console.Error.WriteLine("[VCI-walk] #" + visited + " " + node.Obj.GetType().Name + " :: " + node.Label);
@@ -250,14 +262,17 @@ namespace TiaMcp.Adapters.Native.Vci
                     if (!string.IsNullOrWhiteSpace(deviceFilter)
                         && node.Obj is Device
                         && !string.Equals(ObjName(node.Obj), deviceFilter.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        node.Record("filtered");
                         continue;
+                    }
                     if (node.UngroupedDevice) ungroupedDevices.Add(node);
 
                     bool queryRefused = false;
                     IList<string> formats = new List<string>();
                     if (!node.Structural)   // the UngroupedDevicesGroup is a folder only: never asked, always walked
                     {
-                        var supported = attempts.ReadFormats(() => PortVci.SupportedFormats(ws, node.Obj)?.ToList(),
+                        var supported = attempts.ReadFormats(() => PortVci.SupportedFormats(ws, node.Obj),
                             node.Descendable, node.UngroupedDevice, ex =>
                             {
                                 queryRefused = true;
@@ -265,8 +280,9 @@ namespace TiaMcp.Adapters.Native.Vci
                                 if (node.UngroupedDevice)
                                     lines.Add(VciWorkspaceLayout.NativeRefusal(node.Label, Flatten(ex.Message)));
                                 else lines.Add(node.Label + " | format query refused: " + Flatten(ex.GetBaseException().Message));
+                                if (node.FormatEvidence != null) node.FormatEvidence["item"] = lines.Count;
                                 ws = ReAcquire();
-                            });
+                            }, node.FormatEvidence);
                         if (supported == null) { Note(node); continue; }
                         formats = supported;
                     }
@@ -287,6 +303,7 @@ namespace TiaMcp.Adapters.Native.Vci
                         {
                             attempts.QueryRefused(error);
                             lines.Add(node.Label + " | mapping query refused: " + Flatten(error.GetBaseException().Message));
+                            node.Record("failed", lines.Count);
                             Note(node); ws = ReAcquire();
                             continue;
                         }
@@ -296,6 +313,7 @@ namespace TiaMcp.Adapters.Native.Vci
                             already++;
                             Note(node);
                             lines.Add(node.Label + " | already mapped");
+                            node.Record("already-mapped", lines.Count);
                             continue;
                         }
 
@@ -345,6 +363,7 @@ namespace TiaMcp.Adapters.Native.Vci
                             {
                                 wouldRefuse++;
                                 lines.Add(node.Label + " | would refuse | " + NativeFailureText.BoundedDiagnostic(error));
+                                node.Record("would-refuse", lines.Count);
                                 continue;
                             }
                         }
@@ -360,6 +379,7 @@ namespace TiaMcp.Adapters.Native.Vci
 #else
                                       " | dir=<root> | file=" + flatName + (reuse ? " | existing XML content verified; would reuse" : ""));
 #endif
+                            node.Record("would-map", lines.Count);
                         }
                         else
                         {
@@ -394,8 +414,13 @@ namespace TiaMcp.Adapters.Native.Vci
                                 if (reuse) reused++;
                                 lines.Add(node.Label + " | mapped" + (reuse ? " | reused existing file" : "")
                                     + " | format=" + fmt + " | dir=<root> | file=" + flatName);
+                                node.Record("mapped", lines.Count);
                             }
-                            else failed++;
+                            else
+                            {
+                                failed++;
+                                node.Record("failed", lines.Count);
+                            }
                         }
                         continue;   // coarse-first: a mapped object owns its children
                     }
@@ -404,6 +429,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     {
                         unsupported++;
                         lines.Add(node.Label + " | not supported by VCI (" + node.Obj.GetType().Name + ")");
+                        node.Record("unsupported", lines.Count);
                         Note(node);
                         continue;
                     }
@@ -417,12 +443,15 @@ namespace TiaMcp.Adapters.Native.Vci
                         kids = new List<VcNode>();
                         Note(node);
                         lines.Add(node.Label + " | could not enumerate children: " + Flatten(ex.Message));
+                        node.Record("failed", lines.Count);
                     }
                     if (!node.Structural && !queryRefused && !node.UngroupedDevice)
                     {
                         if (kids.Count == 0) unsupported++;
                         lines.Add(node.Label + (kids.Count == 0 ? " | not supported by VCI" : " | no direct mapping format; inspecting children"));
+                        node.Record(kids.Count == 0 ? "unsupported" : "children", lines.Count);
                     }
+                    else if (!queryRefused) node.Record("children");
                     if (walkTrace) Console.Error.WriteLine("[VCI-walk]     children=" + kids.Count);
                     foreach (var kid in kids) stack.Push(kid);
                 }
@@ -431,6 +460,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     {
                         unsupported++;
                         lines.Add(VciWorkspaceLayout.NothingMappable(device.Label));
+                        device.Record("unsupported", lines.Count);
                     }
 
                 mappingFiles.ReportDuplicates(lines);
