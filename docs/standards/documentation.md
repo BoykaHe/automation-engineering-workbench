@@ -24,6 +24,7 @@
 | 规范 | `docs/standards/`：`README.md`（采用范围、项目偏差、外部参考）、`development.md`、`design.md`、`ui.md`、`security.md`、`documentation.md` | 否 |
 | ADR | `docs/standards/decisions/` | 否 |
 | 计划 | `docs/plan/plan.md`（版本、放行门槛、未决决定）、`docs/plan/progress.md`（当前状态、分支、测试者反馈） | 否 |
+| 分阶段实施方案 | [梯形图渲染优化方案](../plan/ladder-rendering.md)（代码入口、实施顺序和回归样例） | 否 |
 | 手册 | `docs/manuals/`：`workflow.md`、`validation.md`、`release.md`、`real-machine-testing.md` | 否 |
 | 历史资料 | `docs/archive/` | 否 |
 | 代理说明 | `AGENTS.md`、`CLAUDE.md`、`content/plugin/skill/SKILL.md`（包内 `plugin/skill/SKILL.md`） | 只有 `SKILL.md`（随插件） |
