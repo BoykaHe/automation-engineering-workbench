@@ -358,11 +358,44 @@ public sealed class EngineeringGuidelineAuditTests : IDisposable
     {
         Copy("Guideline", "DB_Line.scl");
         File.WriteAllText(Path.Combine(root, "FC_Use.scl"), "FUNCTION \"FC_Use\" : Void\nVERSION : 0.1\nVAR_INPUT\n    i : Bool;\nEND_VAR\n" +
-            "VAR_TEMP\n    tempFlag : Bool;\nEND_VAR\nBEGIN\n    \"FC_Fill\"(out := #tempFlag, data := \"Line_DB\");\n" +
+            "VAR_TEMP\n    tempFlag : Bool;\nEND_VAR\nBEGIN\n    \"FC_Fill\"(out => #tempFlag, data := \"Line_DB\");\n" +
             "    IF #tempFlag THEN\n        \"Line_DB\".run := #i;\n    END_IF;\nEND_FUNCTION\n");
         var rows = Rows(Guideline(), "FC_Use");
         var row = Assert.Single(rows);
         Assert.Equal("FC FC_Use reads global data block \"Line_DB\" directly (\"Line_DB\"). " + Reusable, (string?)row["message"]);
+    }
+
+    [Fact]
+    public void Named_actual_is_read_even_when_the_parameter_is_named_out()
+    {
+        Copy("Guideline", "DB_Line.scl");
+        string file = Path.Combine(root, "FC_Use.scl");
+        File.WriteAllText(file, "FUNCTION \"FC_Use\" : Void\nVERSION : 0.1\nVAR_INPUT\n    i : Bool;\nEND_VAR\n" +
+            "VAR_TEMP\n    tempFlag : Bool;\nEND_VAR\nBEGIN\n    \"FC_Fill\"(out := #tempFlag, data := \"Line_DB\");\n" +
+            "    IF #tempFlag THEN\n        \"Line_DB\".run := #i;\n    END_IF;\nEND_FUNCTION\n");
+        var rows = Rows(Guideline(), "FC_Use");
+        Assert.Equal(2, rows.Length);
+        Assert.All(rows, r => Assert.Equal(file, (string?)r["file"]));
+        AssertRow(rows[0], TempRead, "SE", "info", null, 10, "tempFlag");
+        Assert.Equal("#tempFlag is read before it is assigned in this call. Assign every temporary variable before its first use.",
+            (string?)rows[0]["message"]);
+        AssertRow(rows[1], Global, "RU", "info", null, 10, "\"Line_DB\"");
+        Assert.Equal("FC FC_Use reads global data block \"Line_DB\" directly (\"Line_DB\"). " + Reusable, (string?)rows[1]["message"]);
+    }
+
+    [Fact]
+    public void Named_input_reports_only_the_first_read_of_an_unassigned_temporary()
+    {
+        string file = Path.Combine(root, "FC_Inputs.scl");
+        File.WriteAllText(file, "FUNCTION \"FC_Inputs\" : Void\nVERSION : 0.1\nVAR_TEMP\n" +
+            "    tempFlag : Bool;\n    assigned : Bool;\n    filled : Bool;\n    flags : Array[0..1] of Bool;\nEND_VAR\nBEGIN\n" +
+            "    #assigned := TRUE;\n    #flags[0] := TRUE;\n    \"FC_Fill\"(out => #filled);\n" +
+            "    \"FC_Check\"(Input := #tempFlag);\n    \"FC_Check\"(Input := #tempFlag);\n" +
+            "    \"FC_Check\"(Input := #assigned);\n    \"FC_Check\"(Input := #filled);\n    \"FC_Check\"(Input := #flags[0]);\nEND_FUNCTION\n");
+        var row = Assert.Single(Rows(Guideline(), "FC_Inputs"));
+        AssertRow(row, TempRead, "SE", "info", null, Line(file, "Input := #tempFlag"), "tempFlag");
+        Assert.Equal("#tempFlag is read before it is assigned in this call. Assign every temporary variable before its first use.",
+            (string?)row["message"]);
     }
 
     [Fact]

@@ -127,10 +127,16 @@ namespace TiaMcp.Logic.Siemens
                 if (LoopKind(node) is { } kind)
                 {
                     var body = LoopBody(node);
+                    var test = LoopTest(node);
+                    var update = (node as ForStatement)?.Update;
                     LoopContext? inner = context;
                     if (inner == null) contexts.Add(inner = new LoopContext { Kind = kind, Line = node.Location.Start.Line });
                     for (int i = children.Count - 1; i >= 0; i--)
-                        stack.Push((children[i], ReferenceEquals(children[i], body) ? inner : context, null));
+                    {
+                        var child = children[i];
+                        bool repeated = ReferenceEquals(child, body) || ReferenceEquals(child, test) || ReferenceEquals(child, update);
+                        stack.Push((child, repeated ? inner : context, null));
+                    }
                     continue;
                 }
                 if (node is IFunction function)

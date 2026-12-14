@@ -364,8 +364,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     if (!pending.TryGetValue(root, out var member)) continue;
                     int next = SkipSelectors(tokens, i + 1);
                     bool write = next < tokens.Count && tokens[next].Text == ":=" && before == 0
-                        || i >= 2 && tokens[i - 2].Text == "=" && tokens[i - 1].Text == ">"
-                        || i >= 1 && tokens[i - 1].Text == ":=" && before > 0;
+                        || i >= 2 && tokens[i - 2].Text == "=" && tokens[i - 1].Text == ">";
                     pending.Remove(root);
                     if (write) continue;
                     string severity = !optimized || !Elementary(member.Datatype) ? "warning" : "info";

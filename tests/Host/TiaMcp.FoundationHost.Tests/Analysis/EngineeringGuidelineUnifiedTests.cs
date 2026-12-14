@@ -203,21 +203,27 @@ public sealed class EngineeringGuidelineUnifiedTests : IDisposable
         CopyScripts();
         string file = In("Waits.js");
         var rows = Rows(Guideline(), "Waits");
-        Assert.Equal(new[] { TagInLoop, Blocking, Blocking, Blocking, Blocking }, rows.Select(r => (string?)r["rule"]));
+        Assert.Equal(7, rows.Length);
+        Assert.Equal(new[] { TagInLoop, TagInLoop, TagInLoop, Blocking, Blocking, Blocking, Blocking }, rows.Select(r => (string?)r["rule"]));
+        AssertRow(rows[0], TagInLoop, "PE", "warning", 8, "Pump_Ready", "Tags() is called once per iteration of the while loop on line 8 "
+            + "(1 call in the loop)." + BatchAdvice);
         int heartbeat = Line(file, "for (;;) {");
-        AssertRow(rows[0], TagInLoop, "PE", "warning", Line(file, "Tags(\"Heartbeat\")"), "Heartbeat", "Tags() is called once per iteration of the "
+        AssertRow(rows[1], TagInLoop, "PE", "warning", Line(file, "Tags(\"Heartbeat\")"), "Heartbeat", "Tags() is called once per iteration of the "
             + "for loop on line " + heartbeat + " (1 call in the loop)." + BatchAdvice);
+        AssertRow(rows[2], TagInLoop, "PE", "warning", 37, "Pump_Ready", "Tags() is called once per iteration of the while loop on line 37 "
+            + "(1 call in the loop)." + BatchAdvice);
         int half = Line(file, "while (Date.now()");
-        AssertRow(rows[1], Blocking, "PE", "warning", half, "Date.now()", "The while loop on line " + half + " waits by polling the clock "
+        AssertRow(rows[3], Blocking, "PE", "warning", half, "Date.now()", "The while loop on line " + half + " waits by polling the clock "
             + "(Date.now()), which keeps the script busy. Avoid busy-wait loops; schedule the follow-up step instead.");
         int ready = Line(file, "while (!Tags(\"Pump_Ready\").Read()) { }");
-        AssertRow(rows[2], Blocking, "PE", "warning", ready, "Pump_Ready", "The while loop on line " + ready + " polls a tag with Tags().Read() in "
+        AssertRow(rows[4], Blocking, "PE", "warning", ready, "Pump_Ready", "The while loop on line " + ready + " polls a tag with Tags().Read() in "
             + "its condition, which keeps the script busy. React to the tag change in an event or check it from a timer.");
         int date = Line(file, "do { } while");
-        AssertRow(rows[3], Blocking, "PE", "warning", date, "new Date()", "The do...while loop on line " + date + " waits by polling the clock "
+        AssertRow(rows[5], Blocking, "PE", "warning", date, "new Date()", "The do...while loop on line " + date + " waits by polling the clock "
             + "(new Date()), which keeps the script busy. Avoid busy-wait loops; schedule the follow-up step instead.");
-        AssertRow(rows[4], Blocking, "PE", "warning", heartbeat, null, "The for loop on line " + heartbeat + " has no exit and never awaits, so it "
+        AssertRow(rows[6], Blocking, "PE", "warning", heartbeat, null, "The for loop on line " + heartbeat + " has no exit and never awaits, so it "
             + "keeps the script busy. Run the work from a timer or a tag change event instead.");
+        Assert.Equal(new[] { half, ready, date, heartbeat }, rows.Where(r => (string?)r["rule"] == Blocking).Select(r => (int)r["line"]!));
     }
 
     [Fact]

@@ -40,6 +40,52 @@ public sealed class UnifiedScriptGuidelineTests
     public void Only_direct_tag_calls_in_the_loop_count(string text, int count) =>
         Assert.Equal(count, Analyze(text).Count(h => h.Rule == UnifiedScriptGuideline.TagInLoop));
 
+    [Theory]
+    [InlineData("for (; Tags('A').Read(); ) { step(); }", "for loop", 7)]
+    [InlineData("for (; more; Tags('A').Write(i++)) {}", "for loop", 13)]
+    [InlineData("while (HMIRuntime.Tags('A').Read()) { step(); }", "while loop", 7)]
+    [InlineData("do { step(); } while (Tags('A').Read());", "do...while loop", 22)]
+    public void Repeated_loop_expressions_report_tag_calls(string text, string kind, int column)
+    {
+        var hit = Assert.Single(Analyze(text));
+        Assert.Equal(UnifiedScriptGuideline.TagInLoop, hit.Rule);
+        Assert.Equal("A", hit.Symbol);
+        Assert.Equal(1, hit.Line);
+        Assert.Equal(column, hit.Column);
+        Assert.Equal("Tags() is called once per iteration of the " + kind + " on line 1 (1 call in the loop). Read or write these tags together as "
+            + "one tag set outside the loop.", hit.Message);
+    }
+
+    [Theory]
+    [InlineData("for (let i = Tags('A').Read(); i < n; i++) {}")]
+    [InlineData("for (const x of Tags('A').Read()) {}")]
+    [InlineData("for (const k in Tags('A').Read()) {}")]
+    public void One_time_expressions_count_only_in_the_enclosing_loop(string text)
+    {
+        Assert.Empty(Analyze(text));
+        var hit = Assert.Single(Analyze("while (more) {\n" + text + "\n}"));
+        Assert.Equal(UnifiedScriptGuideline.TagInLoop, hit.Rule);
+        Assert.Equal("A", hit.Symbol);
+        Assert.Equal(2, hit.Line);
+        Assert.Equal(text.IndexOf("Tags", StringComparison.Ordinal), hit.Column);
+        Assert.Equal("Tags() is called once per iteration of the while loop on line 1 (1 call in the loop). Read or write these tags together as "
+            + "one tag set outside the loop.", hit.Message);
+    }
+
+    [Fact]
+    public void Loop_condition_update_body_and_iteration_callbacks_share_the_first_location_and_count()
+    {
+        var hit = Assert.Single(Analyze("for (let i = Tags('Start').Read();\n  Tags('More').Read();\n  Tags('Index').Write(++i)) {\n" +
+            "    while (items.some(x => Tags(x).Read())) { Tags('Run').Write(true); }\n" +
+            "    const readLater = () => Tags('Later').Read();\n}"));
+        Assert.Equal(UnifiedScriptGuideline.TagInLoop, hit.Rule);
+        Assert.Equal("More", hit.Symbol);
+        Assert.Equal(2, hit.Line);
+        Assert.Equal(2, hit.Column);
+        Assert.Equal("Tags() is called once per iteration of the for loop on line 1 (4 calls in the loop). Read or write these tags together as "
+            + "one tag set outside the loop.", hit.Message);
+    }
+
     [Fact]
     public void A_literal_true_or_one_without_exit_is_endless()
     {
@@ -73,7 +119,17 @@ public sealed class UnifiedScriptGuidelineTests
     public void Polling_loops_that_call_work_are_not_blocking()
     {
         Assert.Empty(Analyze("while (Date.now() < deadline) { processNext(); }"));
-        Assert.Empty(Analyze("while (!Tags(\"Ready\").Read()) { step(); }"));
+        Assert.Empty(Analyze("while (!ready) { step(); }"));
+        var hits = Analyze("while (!Tags(\"Ready\").Read()) { step(); }");
+        var hit = Assert.Single(hits);
+        Assert.Equal(UnifiedScriptGuideline.TagInLoop, hit.Rule);
+        Assert.Equal("warning", hit.Severity);
+        Assert.Equal("Ready", hit.Symbol);
+        Assert.Equal(1, hit.Line);
+        Assert.Equal(8, hit.Column);
+        Assert.Equal("Tags() is called once per iteration of the while loop on line 1 (1 call in the loop). Read or write these tags together as "
+            + "one tag set outside the loop.", hit.Message);
+        Assert.DoesNotContain(hits, h => h.Rule == UnifiedScriptGuideline.Blocking);
         Assert.Equal("Date.now()", Single("while (Date.now() < deadline);", UnifiedScriptGuideline.Blocking).Symbol);
         Assert.Equal("Date.now()", Single("while (Date.now() < deadline) { n++; }", UnifiedScriptGuideline.Blocking).Symbol);
         Assert.Equal("Ready", Single("while (!Tags(\"Ready\").Read()) { const f = () => g(); }", UnifiedScriptGuideline.Blocking).Symbol);
