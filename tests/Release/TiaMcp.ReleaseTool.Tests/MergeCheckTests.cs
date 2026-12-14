@@ -650,6 +650,7 @@ public sealed partial class MergeCheckTests
     [Theory]
     [InlineData("README.md")]
     [InlineData("docs/manuals/example.md")]
+    [InlineData("docs/eng/scripts/checks/offline_fixtures.py")]
     [InlineData("")]
     public void DocsPlanHasExactlyFourChecksAndNoBuildsOrSuites(string path)
     {
@@ -849,6 +850,10 @@ public sealed partial class MergeCheckTests
     [Theory]
     [InlineData("eng/scripts/checks/Test-CampaignInputs.py")]
     [InlineData("eng/scripts/checks/Test-CampaignInputs.cs")]
+    [InlineData("eng/scripts/checks/Test-ResourceDiscovery.py")]
+    [InlineData("eng/scripts/checks/offline_fixtures.py")]
+    [InlineData("eng/scripts/checks/tool_usage_checks.py")]
+    [InlineData("eng/scripts/mcp_results.py")]
     public void CampaignSelfTestsAlwaysBuildTheValidator(string path)
     {
         var plan = Select([path]);
@@ -856,6 +861,94 @@ public sealed partial class MergeCheckTests
         Assert.Contains(path, plan.Builds["file:eng/scripts/checks/Test-CampaignInputs.cs"]);
         Assert.Contains(plan.Checks, job => job.Name == "campaign-self-test");
         Assert.Contains(plan.Checks, job => job.Name == "campaign-validator-self-test");
+    }
+
+    [Theory]
+    [InlineData("eng/scripts/checks/Test-ToolUsage.py")]
+    [InlineData("eng/scripts/checks/Test-CampaignInputs.py")]
+    [InlineData("eng/scripts/checks/Test-CampaignInputs.cs")]
+    [InlineData("eng/scripts/checks/Snapshot-ToolContracts.py")]
+    [InlineData("eng/scripts/checks/release_tool_families.py")]
+    [InlineData("eng/scripts/checks/Test-ResourceDiscovery.py")]
+    [InlineData("eng/scripts/checks/offline_fixtures.py")]
+    [InlineData("eng/scripts/checks/tool_usage_checks.py")]
+    [InlineData("eng/scripts/mcp_results.py")]
+    public void WorkerScriptInputsBuildAndRunBothReleaseFixtures(string path)
+    {
+        var plan = Select([path]);
+        Assert.False(plan.Wide);
+        foreach (var suite in new[] { "adapter-diagnostics", "harness", "release-tool" })
+            Assert.Contains(path, plan.Suites[suite]);
+        foreach (var build in new[] { "eight-release-table", "plc-fixtures", MergeCheck.SourceHostProject, MergeCheck.ApiCompileProject,
+            "campaign-file-program", MergeCheck.EngineHarnessProject, MergeCheck.AdapterDiagnosticsProject })
+            Assert.Contains(path, plan.Builds[build]);
+        foreach (var key in new[] { "20", "21" })
+        {
+            Assert.Contains(plan.Checks, job => job.Name == "usage-v" + key + "-plc");
+            Assert.Contains(plan.Checks, job => job.Name == "campaign-inputs-v" + key + "-plc");
+            Assert.DoesNotContain(plan.Checks, job => job.Name == "approval-v" + key + "-host");
+        }
+    }
+
+    [Theory]
+    [InlineData("eng/scripts/checks/Test-ResourceDiscovery.py")]
+    [InlineData("eng/scripts/checks/offline_fixtures.py")]
+    [InlineData("eng/scripts/checks/tool_usage_checks.py")]
+    [InlineData("eng/scripts/mcp_results.py")]
+    public void ResourceDiscoveryImportsSelectEachDependentSelfTest(string path)
+    {
+        var plan = Select([path]);
+        foreach (var name in new[] { "Test-ResourceDiscovery", "Test-ReleaseApprovalGate", "Test-ReleaseSmoke", "Test-RelocatedBundle" })
+            Assert.Equal(new[] { "eng/scripts/checks/" + name + ".py", "--self-test" }, Assert.Single(plan.Checks, job => job.Name == name).Arguments);
+        Assert.Contains(plan.Checks, job => job.Name == "ecosystem-self-test" && job.Arguments.Contains("--self-test"));
+        Assert.Contains(plan.Checks, job => job.Name == "contract-self-test" && job.Arguments.Contains("self-test"));
+        Assert.Contains(plan.Checks, job => job.Name == "contract-verify" && job.Arguments.Contains("verify"));
+        Assert.Equal(path == "eng/scripts/checks/offline_fixtures.py", plan.Checks.Any(job => job.Name == "Test-NativeLifecycle"));
+        Assert.Equal(path is "eng/scripts/checks/offline_fixtures.py" or "eng/scripts/mcp_results.py",
+            plan.Checks.Any(job => job.Name == "Test-NativeMcpSession"));
+    }
+
+    [Theory]
+    [InlineData("eng/scripts/checks/Test-ReleaseApprovalGate.py", "Test-ReleaseApprovalGate", "Test-ReleaseSmoke")]
+    [InlineData("eng/scripts/checks/Test-ReleaseSmoke.py", "Test-ReleaseSmoke")]
+    [InlineData("eng/scripts/checks/Test-RelocatedBundle.py", "Test-RelocatedBundle")]
+    [InlineData("eng/scripts/checks/Test-V21Ecosystem.py", "ecosystem-self-test")]
+    [InlineData("eng/scripts/checks/Test-NativeLifecycle.py", "Test-NativeLifecycle")]
+    [InlineData("eng/scripts/checks/Test-NativeMcpSession.py", "Test-NativeMcpSession")]
+    [InlineData("eng/scripts/checks/Compare-NativeCallOrder.py", "Compare-NativeCallOrder")]
+    [InlineData("eng/scripts/checks/phase6_groups.py", "contract-self-test")]
+    [InlineData("eng/scripts/checks/snapshot_text_migration.py", "contract-self-test")]
+    [InlineData("eng/scripts/other/offline_fixtures.py")]
+    [InlineData("eng/scripts/checks/mcp_results.py")]
+    [InlineData("eng/scripts/call_latency.py")]
+    public void StandaloneAndUnrelatedScriptsKeepTheNarrowPlan(string path, params string[] selfTests)
+    {
+        var plan = Select([path]);
+        Assert.False(plan.Wide);
+        Assert.Equal(new[] { "release-tool", "source-contracts" }, plan.Suites.Keys.Order());
+        Assert.Equal(new[] { "tests/release.csproj", "tests/source.csproj" }, plan.Builds.Keys.Order());
+        Assert.DoesNotContain(plan.Checks, job => job.Isolated);
+        Assert.Contains(plan.Checks, job => job.Name == "contract-verify");
+        Assert.Equal(selfTests.Order(), plan.Checks.Where(job => job.Arguments.Contains("--self-test") || job.Arguments.Contains("self-test"))
+            .Select(job => job.Name).Order());
+    }
+
+    [Theory]
+    [InlineData("eng/scripts/checks/Test-FoundationTransport.py", false, false, false)]
+    [InlineData("eng/scripts/checks/Test-StdioFraming.py", false, false, false)]
+    [InlineData("eng/scripts/checks/call_latency.py", false, false, false)]
+    [InlineData("eng/scripts/checks/Snapshot-ToolContracts.py", true, true, false)]
+    [InlineData("eng/scripts/checks/release_tool_families.py", true, true, true)]
+    public void TransportScriptsOnlySelectTheirOwnDependents(string path, bool worker, bool snapshot, bool relocated)
+    {
+        var plan = Select([path]);
+        Assert.False(plan.Wide);
+        Assert.Equal(worker, plan.Builds.ContainsKey(MergeCheck.ApiCompileProject));
+        Assert.Equal(snapshot, plan.Checks.Any(job => job.Name == "contract-self-test"));
+        Assert.Equal(relocated, plan.Checks.Any(job => job.Name == "Test-RelocatedBundle"));
+        Assert.DoesNotContain("file:eng/scripts/checks/Test-CampaignInputs.cs", plan.Builds.Keys);
+        Assert.DoesNotContain(plan.Checks, job => job.Name is "campaign-self-test" or "campaign-validator-self-test" or "Test-ResourceDiscovery"
+            or "approval-v20-host" or "approval-v21-host");
     }
 
     [Theory]
@@ -885,6 +978,13 @@ public sealed partial class MergeCheckTests
     [InlineData("eng/scripts/checks/Test-FoundationTransport.py")]
     [InlineData("eng/scripts/checks/Test-ResourceDiscovery.py")]
     [InlineData("Directory.Build.props")]
+    [InlineData("eng/scripts/checks/Test-StdioFraming.py")]
+    [InlineData("eng/scripts/checks/offline_fixtures.py")]
+    [InlineData("eng/scripts/checks/tool_usage_checks.py")]
+    [InlineData("eng/scripts/mcp_results.py")]
+    [InlineData("eng/scripts/checks/release_tool_families.py")]
+    [InlineData("eng/scripts/checks/call_latency.py")]
+    [InlineData("eng/scripts/checks/Snapshot-ToolContracts.py")]
     public void TransportClientChangesSelectLoopbackSelfTests(string path)
     {
         var plan = Select([path]);
@@ -910,6 +1010,12 @@ public sealed partial class MergeCheckTests
     [InlineData("src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs")]
     [InlineData("src/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs")]
     [InlineData("src/Openness/Adapters/Native/Session/SessionProcessIdentity.cs")]
+    [InlineData("eng/scripts/checks/offline_fixtures.py")]
+    [InlineData("eng/scripts/checks/tool_usage_checks.py")]
+    [InlineData("eng/scripts/mcp_results.py")]
+    [InlineData("eng/scripts/checks/release_tool_families.py")]
+    [InlineData("eng/scripts/checks/call_latency.py")]
+    [InlineData("eng/scripts/checks/Snapshot-ToolContracts.py")]
     public void TransportInputsSelectTheRealStdioFramingJob(string path)
     {
         var plan = Select([path], closures: new() { ["foundation-api"] = new(StringComparer.OrdinalIgnoreCase) { path } });
@@ -924,6 +1030,8 @@ public sealed partial class MergeCheckTests
             "--output", Path.Combine("output", "stdio-framing") }, job.Arguments);
         Assert.Contains(MergeCheck.SourceHostProject, plan.Builds.Keys);
         Assert.Contains(MergeCheck.TransportFixtureProject, plan.Builds.Keys);
+        foreach (var build in new[] { "eight-release-table", "plc-fixtures", MergeCheck.SourceHostProject, MergeCheck.TransportFixtureProject })
+            Assert.Contains(path, plan.Builds[build]);
         Assert.Contains(plan.Checks, candidate => candidate.Name == "foundation-transport");
         Assert.Contains(plan.Checks, candidate => candidate.Name == "foundation-transport-plc");
     }

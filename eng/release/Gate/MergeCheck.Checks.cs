@@ -12,6 +12,18 @@ namespace TiaMcp.ReleaseTool;
 internal static partial class MergeCheck
 {
 
+    private static bool ResourceDiscoveryInput(string path) => path is "eng/scripts/checks/Test-ResourceDiscovery.py"
+        or "eng/scripts/checks/offline_fixtures.py" or "eng/scripts/checks/tool_usage_checks.py" or "eng/scripts/mcp_results.py";
+
+    // Transport and usage import Snapshot's engine_overrides. Only the Snapshot CLI loads the migration helpers.
+    private static bool ContractRuntimeInput(string path) => ResourceDiscoveryInput(path)
+        || path is "eng/scripts/checks/Snapshot-ToolContracts.py" or "eng/scripts/checks/release_tool_families.py";
+
+    private static bool TransportScriptInput(string path) => ContractRuntimeInput(path)
+        || path is "eng/scripts/checks/Test-FoundationTransport.py" or "eng/scripts/checks/Test-StdioFraming.py" or "eng/scripts/checks/call_latency.py";
+
+    private static bool CampaignInput(string path) => ResourceDiscoveryInput(path) || path is "eng/scripts/checks/Test-CampaignInputs.py" or CampaignProgram;
+
     private static void AddChecks(Plan plan, string[] changes, string dotnet, string python, string api, string output)
     {
         void Tool(string name, params string[] args) => plan.Checks.Add(new(name, dotnet, [typeof(Program).Assembly.Location, name, .. args]));
@@ -25,18 +37,29 @@ internal static partial class MergeCheck
         // The managed proxy-identity stand-in compiles its production inputs unchanged; it runs when one of them changes.
         if (plan.Wide || changes.Any(FoundationProxyIdentity.Inputs.Contains))
             plan.Checks.Add(new("proxy-identity", dotnet, ["run", FoundationProxyIdentity.Program, "--", "-WorkDir", Path.Combine(output, "proxy-identity")]));
-        foreach (var script in new[] { "Test-ReleaseApprovalGate.py", "Test-RelocatedBundle.py", "Test-ReleaseSmoke.py", "Compare-NativeCallOrder.py",
-            "Test-NativeLifecycle.py", "Test-NativeMcpSession.py", "Test-ResourceDiscovery.py" })
-            if (Changed(script)) Py(Path.GetFileNameWithoutExtension(script), script, "--self-test");
-        if (Changed("Test-FoundationTransport.py", "Test-ResourceDiscovery.py"))
-            Py("Test-FoundationTransport", "Test-FoundationTransport.py", "--self-test");
-        if (Changed("Snapshot-ToolContracts.py", "phase6_groups.py", "snapshot_text_migration.py", "offline_fixtures.py")) Py("contract-self-test", "Snapshot-ToolContracts.py", "self-test");
-        if (Changed("Test-V21Ecosystem.py")) Py("ecosystem-self-test", "Test-V21Ecosystem.py", "--self-test", "--output", Path.Combine(output, "ecosystem"));
-        if (Changed("Test-CampaignInputs.py", "Test-CampaignInputs.cs"))
+        void SelfTest(string script, bool dependencyChanged = false)
         {
-            foreach (var path in changes.Where(path => path is "eng/scripts/checks/Test-CampaignInputs.py" or "eng/scripts/checks/Test-CampaignInputs.cs"))
-                Reason(plan.Builds, "file:eng/scripts/checks/Test-CampaignInputs.cs", path);
-            if (plan.Wide) Reason(plan.Builds, "file:eng/scripts/checks/Test-CampaignInputs.cs", "wide change");
+            if (dependencyChanged || Changed(script)) Py(Path.GetFileNameWithoutExtension(script), script, "--self-test");
+        }
+        bool resources = changes.Any(ResourceDiscoveryInput);
+        SelfTest("Test-ReleaseApprovalGate.py", resources);
+        SelfTest("Test-RelocatedBundle.py", resources || Changed("release_tool_families.py"));
+        SelfTest("Test-ReleaseSmoke.py", resources || Changed("Test-ReleaseApprovalGate.py"));
+        SelfTest("Compare-NativeCallOrder.py");
+        SelfTest("Test-NativeLifecycle.py", Changed("offline_fixtures.py"));
+        SelfTest("Test-NativeMcpSession.py", Changed("offline_fixtures.py") || changes.Contains("eng/scripts/mcp_results.py"));
+        SelfTest("Test-ResourceDiscovery.py", resources);
+        if (plan.Wide || changes.Any(TransportScriptInput))
+            Py("Test-FoundationTransport", "Test-FoundationTransport.py", "--self-test");
+        if (changes.Any(ContractRuntimeInput) || Changed("phase6_groups.py", "snapshot_text_migration.py"))
+            Py("contract-self-test", "Snapshot-ToolContracts.py", "self-test");
+        if (resources || Changed("Test-V21Ecosystem.py"))
+            Py("ecosystem-self-test", "Test-V21Ecosystem.py", "--self-test", "--output", Path.Combine(output, "ecosystem"));
+        var campaignInputs = changes.Where(CampaignInput).ToArray();
+        if (plan.Wide || campaignInputs.Length != 0)
+        {
+            foreach (var path in campaignInputs) Reason(plan.Builds, "file:" + CampaignProgram, path);
+            if (plan.Wide) Reason(plan.Builds, "file:" + CampaignProgram, "wide change");
             Py("campaign-self-test", "Test-CampaignInputs.py", "--self-test");
             Py("campaign-validator-self-test", "Test-CampaignInputs.py", "--validator-self-test");
         }
@@ -74,8 +97,8 @@ internal static partial class MergeCheck
                     "tests/TestFixtures/TiaMcp.WorkerChannel.TransportFixture" }.Any(dir => Under(path, dir))
             || CoreInput(path)
             || FormerSharedSources.Contains(path)
-            || path is "eng/scripts/checks/Test-FoundationTransport.py" or "eng/scripts/checks/Test-ResourceDiscovery.py"
-                or "eng/scripts/checks/Test-StdioFraming.py" or "src/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs"
+            || TransportScriptInput(path)
+            || path is "src/Openness/Adapters/Native/Session/SessionCallbackPrimitives.cs"
                 or "src/Openness/Adapters/Native/Session/SessionProcessIdentity.cs");
         bool worker = WorkerChange(plan.Wide, changes);
         bool approval = all || changes.Any(path =>
@@ -165,8 +188,8 @@ internal static partial class MergeCheck
             "tests/Openness/TiaMcp.Adapters.Diagnostics.Tests" }.Any(dir => Under(path, dir))
         || CoreInput(path)
         || FormerSharedSources.Contains(path)
-        || path is "eng/scripts/checks/Test-ToolUsage.py" or "eng/scripts/checks/tool_usage_checks.py"
-            or "eng/scripts/checks/Test-CampaignInputs.py" or CampaignProgram
+        || ContractRuntimeInput(path) || CampaignInput(path)
+        || path is "eng/scripts/checks/Test-ToolUsage.py"
             or "eng/release/Generators/CatalogGenerator.cs" or "eng/release/Generators/CatalogData.cs"
             or "eng/release/Generators/ToolUsageGenerator.cs" or "eng/release/Generators/ToolCountGenerator.cs");
 
