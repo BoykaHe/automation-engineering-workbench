@@ -44219,6 +44219,138 @@
           "identifier": "global-using:tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs:9f399a1530840bde1d875387a8bb250e81d24a409d4869825794ea6f7b0e2323"
         }
       ]
+    },
+    {
+      "task": "RT45-VCI-WALK",
+      "maintainerDate": "2026-12-14",
+      "reason": "Maintainer explicitly approved this VCI migration on 2026-12-14. Verify 46 structural visits and four mappings, retain 46 explicit refusals with partial results and indexed evidence in separate software fixtures, require failures for access, ambiguous and enumeration errors, and test whole-object identity and every query in order. No thresholds changed.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Connect_walk_observes_container_and_leaf_format_refusals( string scenario , int mapped , int failures ):e8afaacc395dd5f9d908daa2fdf74e594286a04e9585957ca63ca042cb850725:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_accounts_for_the_full_walk_in_preview_and_apply( string release ):10681eadac115e7191eba169d4168242cef224b3ecfc2f0824bf2ac5ec162847:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_accounts_for_the_full_walk_in_preview_and_apply( string release ):1353fd026b198ccc80ff3e60b45c2e010733824777a003679da54dee44f72435:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_accounts_for_the_full_walk_in_preview_and_apply( string release ):574cc29c5d7417385a7a4214fff982d9309228e11e214a1325a4298382881531:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_accounts_for_the_full_walk_in_preview_and_apply( string release ):9fafe52c3e7a9fc1b1ee15fdde4897d3aa7bd15c2136b8e279ec56b518bd837e:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_accounts_for_the_full_walk_in_preview_and_apply( string release ):d9faaa094bc894f4c29228d95dedc3b431b88f7ffa838dfb89b25217a6c22c58:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_accounts_for_the_full_walk_in_preview_and_apply( string release ):e937c0b147bb06e2a8ac75c95ac2aeed7d2c8903726c3c07f53e8de60abcb1a0:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):20e3a8e68e47ecb69884404947cd0c1e5f9789088e4d0869072518cc24b8a268:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):230e0cb30b4b2a80b3c1d14e684d9538d1c6d75bfc8078ef3c4d046d013a85f3:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):49ac2f7f7f598f936bf4aa602caa5cb480659a0e11ea2e51e520104e4ffd4737:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):4a261381687f83cde9a928e446c533efbf2ff8f5987c1e4a8086f347de961a6e:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):50299b4797969035c41c54c3e6e4f6be6f82e02081b21db70de1209040c505e3:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):612f19c8fda6996eec58ebc677690f5a7e1edf4ed97d0a273541ddf11b1b6780:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):6e5557572410d8a50b4495775f9d0a92a24c4b3440e862e7ca4b7ebcb9b5d5f5:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):6f15a6322d19b2b1d1b0774fd3978fba0296c41dfe49b9c72f01a3c9f188acc2:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):cc69e82cb50f9ea7d5f8c663f2d75add7d07d884f48aa0ca8b3edd40abbc35b6:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):df6f7436babffaaf560448fa646bd22db664145f9e58507c0f4fd578ad1a24d2:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):f25664905dc552a6a8b4b0c9e9e4e418156ba90728c1658ac6867c4cd02e7410:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Windows/VciExportFrameworkTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.VciExportFrameworkTests/Format_evidence_distinguishes_unproven_refusals_leaf_failures_and_each_limit( ):fe41a1943441138721fba26e8658fe058880762c20d88589120c5247be19cc09:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs",
+          "kind": "expectation-changed",
+          "identifier": "Siemens.Engineering.VersionControl.Workspace/AddMapping( IEngineeringObject target , string name , string format )/mapping:b51e83ac9583fe95448aa7d340c212d31af8a416cdd6ce29bb61d97c86822774:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs",
+          "kind": "helper-changed",
+          "identifier": "Siemens.Engineering.VersionControl.Workspace/AddMapping( IEngineeringObject target , string name , string format ):1dc1a564270e372de6ac0b1bceff648208b48383b51c90d29c6516598873a3e9-\u003E8882cf40664b93d98a5f3dc0d782229f60016240130dfc5b3b394f52cfadabfb"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/LegacyVciStandIns.cs",
+          "kind": "helper-changed",
+          "identifier": "Siemens.Engineering.VersionControl.Workspace/GetSupportedFileFormats( IEngineeringObject target ):3194742805402eda0791cd014c2cfaba91b65c50b1a1869aed65969819d6b276-\u003E29be21f298655350b27a191885d5920aaf27d6948b5f5de59ac6895775841e5d"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "assertion-guarded",
+          "identifier": "VciExportFixture/Run( DirectoryInfo parent , bool refreshesKnownState ):347cc542f8a9f22a06f3ab9b66641586f8272f8f9f8904046d2dcc93545404e2:1:c9edf51a71a5c78c08e38ad00585b66644f9d41c5113868e322221047ae82f2a-\u003E63d60c041e19b8d3e9323ece7b9f167675d125856a75ad8348711bbf483bff55"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/FormatQueries( DirectoryInfo root ):2407b86784004f97d47b6799f43e92786a605865ef2cddf402fe4112ddc28c73-\u003E382ed9a4395f54c1dd9dbab634ed87318387b53acd3af1c69d00c43b29aab2a2"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.VciExport.Net48.Tests/VciExportFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "VciExportFixture/Run( DirectoryInfo parent , bool refreshesKnownState ):c1450d978f6c4a937ab91efffda34476e5c12690a2156c105d54606d29756fc8-\u003Ea8b377502ce14f4afdccd8412da22959e58394a08a6c5a9b4fd76c29a65900b1"
+        }
+      ]
     }
   ]
 }
