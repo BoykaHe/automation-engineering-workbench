@@ -44052,6 +44052,48 @@
           "identifier": "UnifiedScriptGuidelineTests/Polling_loops_that_call_work_are_not_blocking( ):ecb2409880e2bd5a67508af842c50db241839bd994574cf5d8a2713f90333e92:1"
         }
       ]
+    },
+    {
+      "task": "REL-BRANCH-1",
+      "maintainerDate": "2026-12-13",
+      "reason": "\u7EF4\u62A4\u8005 2026-12-13 \u660E\u786E\u6279\u51C6\u8865\u4E01\u5206\u652F HTTP \u6D4B\u8BD5\u5939\u5177 7 \u9879\u7B49\u4EF7\u8FC1\u79FB\u3002\u4FDD\u7559\u539F GET \u8349\u7A3F\u54CD\u5E94\u3001POST/PATCH\u3001\u4E8B\u4EF6\u548C\u65AD\u8A00\uFF0C\u65B0\u589E GET \u6B63\u5F0F\u7248\u5206\u9875\u3001\u5F02\u5E38\u4E2D\u6B62\u548C\u5B8C\u6574 Git \u987A\u5E8F\uFF0C\u5355\u72EC\u6838\u5BF9\u8BB0\u5165\u7684\u5206\u652F\u3001\u6B21\u6570\u3001\u9884\u7B97\u3002",
+      "items": [
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):7539a3c06bac5e0db11404ce319eec05e297c0dc16726002c20c7ce4a22e6b3b:1:6aa6588423ce3c673ce949d8f38e652cf9bd35fb151e851250918d80239dfd74-\u003Ebffae2fe893602852bd8c656fccf196db2b637529727e64dd9ae1ad4497fb37b"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):7539a3c06bac5e0db11404ce319eec05e297c0dc16726002c20c7ce4a22e6b3b:2:8b7b5edb16e5fac874f05ba31ae48ed98eae9f97b0f758dab0e00b066f239d2f-\u003E3fe9315531c3eea68940a9c6ce4554cc2769754fb1cb0bbb4639c4c34f7ede27"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):7539a3c06bac5e0db11404ce319eec05e297c0dc16726002c20c7ce4a22e6b3b:3:87b20db5f8e0d54a4a16945e344d06316430b56cee8e35e4abc583dd829292f2-\u003Ecbb94bf354441551e88d3abf55464c0de0d2fb0704586e0c225fc186c4e27c79"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):7f4699d8676b1a0a8c0b179ba2fa9528869876ece98e66780559bc1f14af01d6:1:2800df9e511790a0de92b53f3634a59d5f4b2bec35f9ae29355ef2626c566c72-\u003Ee8ad4df60b3973c0fa32f3c8ac80e3efdd55977e194e0ab87a5655ae216a0674"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):9c86eb1deb73193e5744f0e6a4546736af238e3b0cb2ce850e7901cad1bf5938:2:87b20db5f8e0d54a4a16945e344d06316430b56cee8e35e4abc583dd829292f2-\u003Ecbb94bf354441551e88d3abf55464c0de0d2fb0704586e0c225fc186c4e27c79"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):a7e44531722708e53522f470fd5dd6816597004d5e8fa6264d83cce62bc5075e:1:d4f2391b637b667c2f84864f97cb848e054e9ed03fbc12b1a2c48835721d9065-\u003E264a933c593c3a0509db385789290a1b844d2c1c2837ee581625ace1819e5102"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/SendAsync( HttpRequestMessage request , CancellationToken token ):74d6c3aacbf466be54560d71195911509dad939c852e75a809df496302182826-\u003E20d33654ded896fcdcc7caa55acc91ac8e5e40ca4504d82835eac35da58f44a5"
+        }
+      ]
     }
   ]
 }
