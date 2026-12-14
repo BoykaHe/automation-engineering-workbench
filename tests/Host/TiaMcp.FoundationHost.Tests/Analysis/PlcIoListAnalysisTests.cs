@@ -179,6 +179,113 @@ public sealed class PlcIoListAnalysisTests
     }
 
     [Fact]
+    public void Device_addressing_preserves_worker_owner_evidence_in_the_tool_result()
+    {
+        var address = SlotFixture.ReadUnsupportedSubmoduleAddress(3);
+        var service = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareAddressingService((operation, args) =>
+        {
+            Assert.Equal(Read, operation);
+            return new JsonObject { ["Message"] = "Addressing read.", ["OutcomeUnknown"] = false,
+                ["Meta"] = new JsonObject { ["tool"] = "GetDeviceAddressing", ["success"] = true, ["isAddressController"] = true,
+                    ["registeredAddresses"] = new JsonArray(JsonSerializer.SerializeToNode(address)) } };
+        }, () => true, () => "project.ap21");
+        using var release = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract.UseRelease("21");
+        var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.AddressesTools(service);
+        var body = tools.GetDeviceAddressingV4(["Station"], ["CPU"]).Structured()!;
+        Assert.True((bool?)body["ok"], body.ToJsonString());
+        var row = Assert.Single(body["data"]!["evidence"]!["registeredAddresses"]!.AsArray())!;
+        Assert.True(JsonNode.DeepEquals(new JsonArray("OrderNumber", "TypeName"), row["ownerUnsupported"]));
+        Assert.True(JsonNode.DeepEquals(row["ownerNotRead"], row["ownerUnsupported"]));
+        Assert.Null(row["ownerOrderNumber"]);
+        Assert.Equal("6ES7 131-6BF01-0BA0", (string?)row["slotOrderNumber"]);
+    }
+
+    [Fact]
+    public async Task Slot_fallback_keeps_real_owner_failures_despite_an_unsupported_order_number()
+    {
+        using var worker = new Worker { RegisteredAddress = SlotFixture.ReadMixedOwnerAddress() };
+        var body = await Invoke(worker);
+        Assert.Equal("partial", (string?)body["meta"]?["outcome"]);
+        Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]?["code"]);
+        var data = body["data"]!;
+        Assert.Equal(1, (int?)data["counts"]!["notRead"]);
+        Assert.Equal("TypeName not read", (string?)Assert.Single(data["notRead"]!.AsArray())!["reason"]);
+        Assert.Equal("CPU 1214C DC/DC/DC", (string?)data["rows"]![0]!["typeName"]);
+        Assert.Equal(new[] { Read, "ExportTagTables:preview", "ExportTagTables:apply" }, worker.Calls);
+    }
+
+    [Fact]
+    public async Task Native_denial_flattened_into_sdk_details_cannot_hide_behind_a_readable_cpu_slot()
+    {
+        using var worker = new Worker { RegisteredAddress = SlotFixture.ReadAmbiguousOwnerAddress("flattened") };
+        var body = await Invoke(worker);
+        Assert.Equal("partial", (string?)body["meta"]?["outcome"]);
+        Assert.Equal("PARTIAL_FAILURE", (string?)body["error"]?["code"]);
+        Assert.Equal("OrderNumber not read", (string?)Assert.Single(body["data"]!["notRead"]!.AsArray())!["reason"]);
+        Assert.Equal("6ES7 214-1AG40-0XB0", (string?)body["data"]!["rows"]![0]!["orderNumber"]);
+    }
+
+    [Fact]
+    public async Task Legacy_registered_addresses_without_unsupported_evidence_keep_slot_only_semantics()
+    {
+        using var worker = new Worker { RegisteredAddress = SlotFixture.ReadMixedOwnerAddress(), ConfigureAddress = row => row.Remove("ownerUnsupported") };
+        var body = await Invoke(worker);
+        Assert.True((bool?)body["ok"], body.ToJsonString());
+        Assert.Empty(body["data"]!["notRead"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task Slot_failures_are_neither_masked_by_owner_unsupported_nor_repeated_for_the_same_attribute()
+    {
+        using var worker = new Worker { RegisteredAddress = SlotFixture.ReadMixedOwnerAddress(), ConfigureAddress = row => {
+            row["slotSource"] = "not-read";
+            row["slotNotRead"] = new JsonArray("OrderNumber", "TypeName");
+            row["slotPositionNumber"] = row["slotTypeName"] = row["slotOrderNumber"] = row["slotTypeIdentifier"] = null;
+        } };
+        var body = await Invoke(worker);
+        Assert.Equal("partial", (string?)body["meta"]?["outcome"]);
+        Assert.Equal(2, (int?)body["data"]!["counts"]!["notRead"]);
+        Assert.Equal(new[] { "OrderNumber not read", "TypeName not read" },
+            body["data"]!["notRead"]!.AsArray().Select(entry => (string)entry!["reason"]!));
+    }
+
+    [Theory]
+    [InlineData("missing-owner-not-read")]
+    [InlineData("unsupported-without-failure")]
+    [InlineData("unsupported-with-value")]
+    [InlineData("unknown-attribute")]
+    [InlineData("null-unsupported")]
+    [InlineData("slot-is-owner")]
+    public async Task Contradictory_owner_evidence_is_refused_before_export(string kind)
+    {
+        using var worker = new Worker { RegisteredAddress = SlotFixture.ReadUnsupportedSubmoduleAddress(3), ConfigureAddress = row => {
+            row["ownerUnsupported"] = new JsonArray("OrderNumber");
+            row["ownerNotRead"] = new JsonArray("OrderNumber");
+            row["ownerOrderNumber"] = null;
+            switch (kind)
+            {
+                case "missing-owner-not-read": row.Remove("ownerNotRead"); break;
+                case "unsupported-without-failure": row["ownerNotRead"] = new JsonArray(); break;
+                case "unsupported-with-value": row["ownerOrderNumber"] = "123"; break;
+                case "unknown-attribute":
+                    row["ownerNotRead"] = new JsonArray("Unknown");
+                    row["ownerUnsupported"] = new JsonArray("Unknown");
+                    break;
+                case "null-unsupported": row["ownerUnsupported"] = null; break;
+                case "slot-is-owner":
+                    row["slotSource"] = "owner";
+                    row["slotDepth"] = 0;
+                    row["slotPath"] = row["ownerPath"]!.DeepClone();
+                    break;
+            }
+        } };
+        var body = await Invoke(worker);
+        Assert.False((bool?)body["ok"]);
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]!["code"]);
+        Assert.Equal(new[] { Read }, worker.Calls);
+    }
+
+    [Fact]
     public async Task Slot_not_found_is_reported_as_not_read()
     {
         using var worker = new Worker { ConfigureAddress = row => {

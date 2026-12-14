@@ -83,6 +83,102 @@ public sealed class HardwareSlotResolutionTests
     }
 
     [Fact]
+    public void Shared_onboard_addresses_keep_unsupported_owner_fields_separate_from_the_cpu_slot()
+    {
+        var module = Item(station, "CPU 1511C-1 PN", 1, "6ES7 511-1CK01-0AB0", "CPU 1511C-1 PN");
+        var onboard = Item(module, "DI 16/DQ 16", 2, "", unsupported: ["TypeName", "OrderNumber"]);
+        for (int i = 0; i < 24; i++) Register(onboard, i < 12 ? AddressIoType.Input : AddressIoType.Output, i % 12);
+        module.Services[typeof(AddressController)] = controller;
+        var reply = engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU 1511C-1 PN"]);
+        var rows = Assert.IsType<Dictionary<string, object?>[]>(reply.Meta["registeredAddresses"]);
+        Assert.Equal(24, rows.Length);
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(new[] { "Station", "CPU 1511C-1 PN", "DI 16/DQ 16" }, Assert.IsType<string[]>(row["ownerPath"]));
+            Assert.Equal(2, row["ownerPositionNumber"]);
+            Assert.Equal("Module:DI 16/DQ 16", row["ownerTypeIdentifier"]);
+            Assert.Null(row["ownerOrderNumber"]);
+            Assert.Null(row["ownerTypeName"]);
+            Assert.Equal(new[] { "OrderNumber", "TypeName" }, Assert.IsType<string[]>(row["ownerNotRead"]));
+            Assert.Equal(new[] { "OrderNumber", "TypeName" }, Assert.IsType<string[]>(row["ownerUnsupported"]));
+            Assert.Equal("ancestor", row["slotSource"]);
+            Assert.Equal(1, row["slotDepth"]);
+            Assert.Equal(new[] { "Station", "CPU 1511C-1 PN" }, Assert.IsType<string[]>(row["slotPath"]));
+            Assert.Equal("6ES7 511-1CK01-0AB0", row["slotOrderNumber"]);
+            Assert.Equal("CPU 1511C-1 PN", row["slotTypeName"]);
+            Assert.Empty(Assert.IsType<string[]>(row["slotNotRead"]));
+        });
+        AssertReads("DI 16/DQ 16", "CPU 1511C-1 PN");
+    }
+
+    public static Dictionary<string, object?> ReadMixedOwnerAddress()
+    {
+        var fixture = new HardwareSlotResolutionTests();
+        fixture.Register(fixture.Item(fixture.cpu, "Channel", 2, "", unsupported: ["OrderNumber"], failing: "TypeName"));
+        var row = Assert.Single(fixture.Read());
+        fixture.AssertReads("Channel", "CPU");
+        return row;
+    }
+
+    [Fact]
+    public void Wrapped_not_supported_is_a_true_failure_even_when_the_slot_is_readable()
+    {
+        var row = ReadMixedOwnerAddress();
+        Assert.Equal(new[] { "OrderNumber", "TypeName" }, Assert.IsType<string[]>(row["ownerNotRead"]));
+        Assert.Equal(new[] { "OrderNumber" }, Assert.IsType<string[]>(row["ownerUnsupported"]));
+        Assert.Null(row["ownerTypeName"]);
+        Assert.Equal("ancestor", row["slotSource"]);
+        Assert.Empty(Assert.IsType<string[]>(row["slotNotRead"]));
+    }
+
+    public static Dictionary<string, object?> ReadAmbiguousOwnerAddress(string shape)
+    {
+        var fixture = new HardwareSlotResolutionTests();
+        var channel = fixture.Item(fixture.cpu, "Channel", 2, "");
+        var read = channel.AttributeReader!;
+        var denial = new UnauthorizedAccessException("Access denied");
+        var refusal = new EngineeringNotSupportedException("Unsupported", shape == "nested" ? denial : null);
+        if (shape == "flattened") refusal.Details = [new() { Text = denial.Message }];
+        if (shape == "detail") refusal.MessageData.DetailText = denial.Message;
+        if (shape == "unavailable") refusal.DetailsUnavailable = true;
+        channel.AttributeReader = name =>
+        {
+            var value = read(name);
+            return name == "OrderNumber" ? throw refusal : value;
+        };
+        fixture.Register(channel);
+        var row = Assert.Single(fixture.Read());
+        fixture.AssertReads("Channel", "CPU");
+        return row;
+    }
+
+    [Theory]
+    [InlineData("nested")]
+    [InlineData("flattened")]
+    [InlineData("detail")]
+    [InlineData("unavailable")]
+    public void Ambiguous_native_refusals_preserve_slot_walk_but_are_not_proof_of_unsupported_attributes(string shape)
+    {
+        var row = ReadAmbiguousOwnerAddress(shape);
+        Assert.Equal(new[] { "OrderNumber" }, Assert.IsType<string[]>(row["ownerNotRead"]));
+        Assert.Empty(Assert.IsType<string[]>(row["ownerUnsupported"]));
+        Assert.Equal("ancestor", row["slotSource"]);
+        Assert.Equal("6ES7 214-1AG40-0XB0", row["slotOrderNumber"]);
+        Assert.Empty(Assert.IsType<string[]>(row["slotNotRead"]));
+    }
+
+    [Fact]
+    public void Missing_owner_proves_no_unsupported_attributes()
+    {
+        controller.RegisteredAddresses.Add(new Address { Length = 8 });
+        var row = Assert.Single(Read());
+        Assert.Equal(new[] { "PositionNumber", "TypeIdentifier", "OrderNumber", "TypeName" }, Assert.IsType<string[]>(row["ownerNotRead"]));
+        Assert.Empty(Assert.IsType<string[]>(row["ownerUnsupported"]));
+        Assert.Equal("not-found", row["slotSource"]);
+        AssertReads();
+    }
+
+    [Fact]
     public void Et200sp_submodule_takes_the_module_slot()
     {
         var remote = new Device { Name = "Remote" };

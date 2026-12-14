@@ -39,7 +39,23 @@ public sealed class HardwareAddressingTests
         Assert.Null(row["ownerOrderNumber"]);
         Assert.Equal("Digital input", row["ownerTypeName"]);
         Assert.Equal(new[] { "OrderNumber" }, Assert.IsType<string[]>(row["ownerNotRead"]));
+        Assert.Empty(Assert.IsType<string[]>(row["ownerUnsupported"]));
         Assert.Equal(new[] { "PositionNumber", "TypeIdentifier", "OrderNumber", "TypeName" }, reads);
+    }
+
+    [Fact]
+    public void Worker_json_preserves_registered_owner_evidence_without_adding_it_to_direct_addresses()
+    {
+        var row = HardwareSlotResolutionTests.ReadUnsupportedSubmoduleAddress(3);
+        var direct = HardwareAddressPrimitives.AddressRow(new Address { Length = 8 });
+        var reply = new HardwareAddressingReply { Meta = { ["registeredAddresses"] = new[] { row }, ["records"] = new[] { direct } } };
+        using var json = JsonDocument.Parse(WorkerJson.Serialize(reply));
+        var meta = json.RootElement.GetProperty("Meta");
+        var registered = meta.GetProperty("registeredAddresses")[0];
+        Assert.Equal(new[] { "OrderNumber", "TypeName" }, registered.GetProperty("ownerUnsupported").Deserialize<string[]>());
+        Assert.Equal(new[] { "OrderNumber", "TypeName" }, registered.GetProperty("ownerNotRead").Deserialize<string[]>());
+        Assert.Equal(JsonValueKind.Null, registered.GetProperty("ownerTypeName").ValueKind);
+        Assert.False(meta.GetProperty("records")[0].TryGetProperty("ownerUnsupported", out _));
     }
 
     [Fact]

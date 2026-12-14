@@ -151,6 +151,19 @@ internal static class PlcIoListAnalysis
         string source = (string?)row["slotSource"] ?? throw new InvalidDataException("Missing slot evidence.");
         var path = row["ownerPath"]!.Deserialize<string[]>()!;
         var notRead = row["slotNotRead"]?.Deserialize<string[]>() ?? throw new InvalidDataException("Missing slot evidence.");
+        // Older workers cannot distinguish an unsupported owner attribute from a failed read.
+        if (row.AsObject().TryGetPropertyValue("ownerUnsupported", out var evidence))
+        {
+            var unsupported = evidence?.Deserialize<string[]>() ?? throw new InvalidDataException("Missing owner evidence.");
+            var owner = row["ownerNotRead"]?.Deserialize<string[]>() ?? throw new InvalidDataException("Missing owner evidence.");
+            if (owner.Any(name => name is not ("PositionNumber" or "TypeIdentifier" or "OrderNumber" or "TypeName")
+                    || !row.AsObject().TryGetPropertyValue("owner" + name, out var value) || value != null)
+                || unsupported.Except(owner, StringComparer.Ordinal).Any()
+                || (source == "owner" || (int?)row["slotDepth"] == 0)
+                    && unsupported.Any(name => row["slot" + name] != null || !notRead.Contains(name, StringComparer.Ordinal)))
+                throw new InvalidDataException("Inconsistent owner evidence.");
+            notRead = notRead.Union(owner.Except(unsupported, StringComparer.Ordinal), StringComparer.Ordinal).ToArray();
+        }
         if (source == "not-found") notRead = [.. notRead, "slot"];
         return new IoHardwareRange(path.FirstOrDefault() ?? "", path, (int?)row["slotPositionNumber"], (string)row["ioType"]!,
             (int)row["startAddress"]!, (int)row["length"]!, (string?)row["slotTypeName"], (string?)row["slotOrderNumber"],

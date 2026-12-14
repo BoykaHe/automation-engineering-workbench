@@ -84,11 +84,25 @@ namespace TiaMcp.Adapters.Hardware
                 try { values[name] = HardwareAddressingPolicy.ScalarValue(target.GetAttribute(name)); }
                 catch (Exception ex)
                 {
-                    if (ex is EngineeringNotSupportedException) unsupported?.Add(name);
-                    failures.Add(new Dictionary<string, object?> { ["attribute"] = name, ["error"] = ex.GetBaseException().Message });
+                    var failure = new Dictionary<string, object?> { ["attribute"] = name, ["error"] = ex.GetBaseException().Message };
+                    if (unsupported != null && ex is EngineeringNotSupportedException refusal)
+                    {
+                        unsupported.Add(name); // Keep the original slot walk even if the cause cannot be recovered.
+                        if (ExplicitlyUnsupported(refusal)) failure["unsupported"] = true;
+                    }
+                    failures.Add(failure);
                 }
             }
             return new Dictionary<string, object?> { ["values"] = values, ["failures"] = failures.ToArray() };
+        }
+
+        // SDK constructors can flatten an inner error into details without retaining the original exception type.
+        private static bool ExplicitlyUnsupported(EngineeringNotSupportedException error)
+        {
+            if (error.GetType() != typeof(EngineeringNotSupportedException) || error.InnerException != null) return false;
+            try { return error.DetailMessageData?.Count == 0 && string.IsNullOrEmpty(error.MessageData.DetailText); }
+            catch (Exception) /* swallow(probe-optional): unreadable details do not prove unsupported attributes. */
+            { return false; }
         }
 
         public static Dictionary<string, object?> AddressRow(Address address) => new HardwareAddressRow
@@ -133,6 +147,7 @@ namespace TiaMcp.Adapters.Hardware
             var attributes = owner == null ? null : reads.Attributes(owner).Evidence;
             AddItemValues(row, "owner", attributes?["values"] as Dictionary<string, object?>);
             row["ownerNotRead"] = attributes == null ? OwnerAttributes.ToArray() : FailedAttributeNames(attributes);
+            row["ownerUnsupported"] = attributes == null ? Array.Empty<string>() : FailedAttributeNames(attributes, unsupportedOnly: true);
             AddSlot(row, owner, reads);
             return row;
         }
@@ -190,8 +205,9 @@ namespace TiaMcp.Adapters.Hardware
                 row[prefix + name] = values != null && values.TryGetValue(name, out var value) ? value : null;
         }
 
-        private static string[] FailedAttributeNames(Dictionary<string, object?> attributes) =>
-            ((object[])attributes["failures"]!).Cast<Dictionary<string, object?>>().Select(f => (string)f["attribute"]!).ToArray();
+        private static string[] FailedAttributeNames(Dictionary<string, object?> attributes, bool unsupportedOnly = false) =>
+            ((object[])attributes["failures"]!).Cast<Dictionary<string, object?>>()
+                .Where(f => !unsupportedOnly || f.ContainsKey("unsupported")).Select(f => (string)f["attribute"]!).ToArray();
 
         public static Dictionary<string, object?> HwIdentifierRow(HwIdentifier id) => new Dictionary<string, object?>
         {
