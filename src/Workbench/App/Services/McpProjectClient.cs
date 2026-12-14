@@ -93,10 +93,9 @@ public sealed partial class McpProjectClient : IProjectClient
             var failure = new InvalidOperationException(code + ": " + ToolResultText.Error(code) + " " + (string?)envelope["error"]?["message"]);
             failure.Data["McpErrorCode"] = code;
             failure.Data[McpExecution] = (string?)envelope["meta"]?["execution"];
-            if (tool == "SynchronizeVersionControlWorkspace" && phase == "apply" && code is "NATIVE_OPERATION_FAILED" or "PARTIAL_FAILURE")
-                failure.Data["VciResult"] = envelope["data"];
-            // A failed mapping apply may have written files and mappings first; its data says which.
-            if (tool == "ConnectProjectToWorkspace" && phase == "apply" && code is "NATIVE_OPERATION_FAILED" or "PARTIAL_FAILURE" or "OUTCOME_UNKNOWN")
+            // A failed VCI apply may have written files and mappings first; its data says which.
+            if (tool is "SynchronizeVersionControlWorkspace" or "ConnectProjectToWorkspace" && phase == "apply"
+                && code is "NATIVE_OPERATION_FAILED" or "PARTIAL_FAILURE" or "OUTCOME_UNKNOWN")
                 failure.Data["VciResult"] = envelope["data"];
             throw failure;
         }

@@ -87,18 +87,88 @@ public sealed class GitWorkspaceDiffTests
     }
 
     [Fact]
-    public void File_format_picks_the_file_when_several_extensions_share_the_stem()
+    public void File_format_excludes_other_export_formats_of_the_same_stem()
     {
         var root = CreateRepository();
         File.WriteAllText(Path.Combine(root, "Main.s7dcl"), "declaration source\n");
         File.WriteAllText(Path.Combine(root, "Main.s7res"), "resource source\n");
-        var diff = GitWorkspaceDiff.Read("test", root, "Main", "s7res");
+        File.WriteAllText(Path.Combine(root, "Main.xml"), "xml source\n");
+        var xml = GitWorkspaceDiff.Read("test", root, "Main", "SimaticML");
+        Assert.True(xml.Available, xml.Detail);
+        Assert.Contains(xml.Lines, l => l.Text == "+xml source");
+        Assert.DoesNotContain(xml.Lines, l => l.Text == "+declaration source");
+        Assert.DoesNotContain(xml.Lines, l => l.Text == "+resource source");
+        // A format that names none of the files keeps every file of the stem.
+        var unknown = GitWorkspaceDiff.Read("test", root, "Main", "json");
+        Assert.Contains(unknown.Lines, l => l.Text == "+xml source");
+        Assert.Contains(unknown.Lines, l => l.Text == "+declaration source");
+        Assert.Contains(unknown.Lines, l => l.Text == "+resource source");
+    }
+
+    [Theory]
+    [InlineData("s7dcl")]
+    [InlineData("SimaticSd")]
+    public void Sd_block_keeps_its_resource_file_beside_the_declaration(string format)
+    {
+        // A comment-only change touches only the .s7res file of a SIMATIC SD block.
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Main.s7dcl"), "declaration source\n");
+        File.WriteAllText(Path.Combine(root, "Main.s7res"), "old comment\n");
+        File.WriteAllText(Path.Combine(root, "Main.xml"), "xml source\n");
+        Git(root, "add", "--", ".");
+        Git(root, "-c", "user.name=f", "-c", "user.email=f@example.invalid", "commit", "--quiet", "-m", "fixture");
+        File.WriteAllText(Path.Combine(root, "Main.s7res"), "new comment\n");
+        File.WriteAllText(Path.Combine(root, "Main.xml"), "changed xml source\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "Main", format);
         Assert.True(diff.Available, diff.Detail);
-        Assert.Contains(diff.Lines, l => l.Text == "+resource source");
-        Assert.DoesNotContain(diff.Lines, l => l.Text == "+declaration source");
-        var both = GitWorkspaceDiff.Read("test", root, "Main", "SimaticML");
-        Assert.Contains(both.Lines, l => l.Text == "+resource source");
-        Assert.Contains(both.Lines, l => l.Text == "+declaration source");
+        Assert.Contains(diff.Lines, l => l.Text == "-old comment");
+        Assert.Contains(diff.Lines, l => l.Text == "+new comment");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+changed xml source");
+    }
+
+    [Fact]
+    public void No_matching_workspace_file_is_not_reported_as_no_change()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Other.s7dcl"), "other source\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "Missing");
+        Assert.False(diff.Available);
+        Assert.Empty(diff.Lines);
+        Assert.Contains("No workspace file matches Missing", diff.Detail);
+    }
+
+    [Fact]
+    public void Case_mismatch_uses_the_real_file_name()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Motor.s7dcl"), "old motor body\n");
+        Git(root, "add", "--", "Motor.s7dcl");
+        File.WriteAllText(Path.Combine(root, "Motor.s7dcl"), "new motor body\n");
+        foreach (var file in new[] { "motor", "motor.s7dcl", "MOTOR" })
+        {
+            var diff = GitWorkspaceDiff.Read("test", root, file);
+            Assert.True(diff.Available, diff.Detail);
+            Assert.Contains(diff.Lines, l => l.Text == "-old motor body");
+            Assert.Contains(diff.Lines, l => l.Text == "+new motor body");
+        }
+    }
+
+    [Fact]
+    public void Workspace_in_a_repository_subfolder_finds_a_staged_deletion()
+    {
+        var repository = CreateRepository();
+        var root = Path.Combine(repository, "ws");
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "Gone.s7dcl"), "gone body\n");
+        File.WriteAllText(Path.Combine(root, "Kept.s7dcl"), "kept body\n");
+        Git(repository, "add", "--", ".");
+        Git(repository, "-c", "user.name=f", "-c", "user.email=f@example.invalid", "commit", "--quiet", "-m", "fixture");
+        Git(repository, "rm", "--quiet", "--", "ws/Gone.s7dcl");
+        File.AppendAllText(Path.Combine(root, "Kept.s7dcl"), "kept change\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "Gone");
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "-gone body");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+kept change");
     }
 
     [Fact]

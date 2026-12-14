@@ -494,7 +494,8 @@ public sealed class VciPanelTests(WpfContext wpf)
     }
 
     // The host's ConnectProjectToWorkspace reply shape: data.evidence counts and format evidence, data.items text lines, meta.completeness.
-    private static JsonObject ConnectEnvelope(bool apply, string completeness, JsonObject evidence, string[] items, string? code = null)
+    private static JsonObject ConnectEnvelope(bool apply, string completeness, JsonObject evidence, string[] items, string? code = null,
+        string tool = "ConnectProjectToWorkspace")
     {
         evidence["planHash"] = new string('a', 64);
         var (outcome, execution) = code switch
@@ -519,7 +520,7 @@ public sealed class VciPanelTests(WpfContext wpf)
             ["data"] = new JsonObject { ["evidence"] = evidence, ["items"] = new JsonArray(items.Select(line => (JsonNode)line).ToArray()) },
             ["error"] = code == null ? null : new JsonObject { ["code"] = code, ["message"] = "Mapping stopped after a native failure.",
                 ["details"] = details },
-            ["meta"] = new JsonObject { ["timestamp"] = DateTime.UtcNow.ToString("O"), ["releaseKey"] = "21", ["tool"] = "ConnectProjectToWorkspace",
+            ["meta"] = new JsonObject { ["timestamp"] = DateTime.UtcNow.ToString("O"), ["releaseKey"] = "21", ["tool"] = tool,
                 ["requestId"] = Guid.NewGuid().ToString("N"), ["outcome"] = outcome, ["execution"] = execution,
                 ["behaviorPolicy"] = "not-applicable", ["completeness"] = completeness, ["paging"] = null, ["warnings"] = warnings },
         };
@@ -663,6 +664,81 @@ public sealed class VciPanelTests(WpfContext wpf)
             Assert.DoesNotContain(ToastKind.Error, feedback);
             Assert.DoesNotContain(Loc.Current.T("Status.VcMapApplied", 1, 0, 0, 1), model.Activity.Log);
         });
+    }
+
+    [Theory]
+    [InlineData("OUTCOME_UNKNOWN", false)]
+    [InlineData("NATIVE_OPERATION_FAILED", true)]
+    public async Task Map_failure_with_an_unknown_write_outcome_and_no_counters_is_result_unknown(string code, bool mayHaveChanged)
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.ConnectReply = apply => apply
+            ? ConnectEnvelope(true, "partial", new JsonObject { ["mapped"] = 0, ["failed"] = 1, ["mayHaveChanged"] = mayHaveChanged,
+                ["writeOutcomeUnknown"] = code == "OUTCOME_UNKNOWN" }, new[] { "Station/PLC_1/Main | FAILED: connection lost" }, code)
+            : ConnectEnvelope(false, "complete", new JsonObject { ["visited"] = 1, ["mapped"] = 1 }, Array.Empty<string>());
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client);
+        using var vci = new McpVersionControlClient(project);
+        var result = await vci.VcMapProjectAsync("git", "Station", false);
+        Assert.True(result.ResultUnknown);
+        Assert.Contains(code, result.FailureMessage);
+        Assert.Equal(0, result.FilesWritten);
+        Assert.Contains("Station/PLC_1/Main | FAILED: connection lost", result.Lines);
+    }
+
+    [Fact]
+    public async Task Sync_unknown_outcome_keeps_its_data_and_text_lines()
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.SyncReply = apply => apply
+            ? ConnectEnvelope(true, "partial", new JsonObject { ["synchronized"] = 0, ["failed"] = 0, ["writeOutcomeUnknown"] = true,
+                ["items"] = new JsonArray(new JsonObject { ["name"] = "Main", ["outcome"] = "unknown", ["filePath"] = "Main.s7dcl" }) },
+                new[] { "Main | export issued, result unknown" }, "OUTCOME_UNKNOWN", "SynchronizeVersionControlWorkspace")
+            : ConnectEnvelope(false, "complete", new JsonObject { ["wouldSynchronize"] = 1 }, Array.Empty<string>(), null,
+                "SynchronizeVersionControlWorkspace");
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client);
+        using var vci = new McpVersionControlClient(project);
+        var result = Assert.IsType<VcSyncOutcome>(await vci.VcSyncAsync("git", SyncDirection.ProjectToWorkspace, false));
+        Assert.True(result.ResultUnknown);
+        Assert.Contains("OUTCOME_UNKNOWN", result.FailureMessage);
+        Assert.False(result.DataComplete);
+        Assert.Equal("unknown", Assert.Single(result.Items).Outcome);
+        Assert.Contains("Main | export issued, result unknown", result.Lines);
+        wpf.Run(() =>
+        {
+            var fake = new FakeProjectClient { AttachedProject = new ProjectInfo { Name = "Line", Path = @"D:\Line.ap21" } };
+            fake.SyncHandler = (_, _) => Task.FromResult<SyncResult>(result);
+            using var model = new MainViewModel(fake, new FakeDialogService(), versionControl: fake) { SelectedReleaseKey = "21" };
+            model.Session.Connect.Execute(null);
+            WpfContext.Complete(model.VersionControl.VcRefreshAsync());
+            var feedback = new List<ToastKind>();
+            model.Activity.Feedback += (_, notice) => feedback.Add(notice.Kind);
+            model.VersionControl.VcDryRun = false;
+            model.VersionControl.VcPush.Execute(null);
+            WpfContext.Drain();
+            Assert.Contains(Loc.Current.T("Status.VcSyncUnknown", 0, 0), model.Activity.Log);
+            Assert.Contains("Main | export issued, result unknown", model.Activity.Log);
+            Assert.Contains(ToastKind.Warning, feedback);
+            Assert.DoesNotContain(ToastKind.Success, feedback);
+            Assert.DoesNotContain(Loc.Current.T("Log.CommitHint", result.RootPath), model.Activity.Log);
+        });
+    }
+
+    [Fact]
+    public async Task Partial_sync_reply_is_not_complete_and_keeps_its_text_lines()
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.SyncReply = apply => ConnectEnvelope(apply, apply ? "partial" : "complete",
+            new JsonObject { ["synchronized"] = 1, ["failed"] = 0, ["wouldSynchronize"] = apply ? null : 1 },
+            new[] { "Main | synchronized", "Extension0 | not compared" }, null, "SynchronizeVersionControlWorkspace");
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client);
+        using var vci = new McpVersionControlClient(project);
+        var result = Assert.IsType<VcSyncOutcome>(await vci.VcSyncAsync("git", SyncDirection.ProjectToWorkspace, false));
+        Assert.False(result.ResultUnknown);
+        Assert.False(result.DataComplete);
+        Assert.Equal(new[] { "Main | synchronized", "Extension0 | not compared" }, result.Lines);
     }
 
     [Fact]

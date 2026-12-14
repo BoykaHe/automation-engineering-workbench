@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Write guard: `TIA_MCP_ALLOW_ONLINE_WRITE=1` now lifts only the built-in ONLINE-WRITE deny. Categories the operator denies with `TIA_MCP_GUARD_DENY_OPERATIONS` (for example WRITE, EXECUTE, UI or SESSION) stay denied, and those denies now also apply to previews (`dryRun=true`, `PreviewToolCall`, `PreviewToolBatch`). The deny message says to remove the category from `TIA_MCP_GUARD_DENY_OPERATIONS` to lift it.
+- 写入守卫：`TIA_MCP_ALLOW_ONLINE_WRITE=1` 现在只解除内置的 ONLINE-WRITE 禁止。操作员用 `TIA_MCP_GUARD_DENY_OPERATIONS` 禁止的类别（如 WRITE、EXECUTE、UI、SESSION）保持禁止，并且对预览（`dryRun=true`、`PreviewToolCall`、`PreviewToolBatch`）同样生效。拒绝信息说明：从 `TIA_MCP_GUARD_DENY_OPERATIONS` 中移除该类别即可解除。
+
 ## [4.5.0] - 2026-12-13
 
 [本地候选版说明](docs/releases/v4.5.0.md)（尚未发布，日期为候选版准备日） · [Local candidate notes](docs/releases/v4.5.0.md#english) (unreleased, dated for candidate preparation).

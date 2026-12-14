@@ -624,6 +624,8 @@ internal static partial class Strings
         ("Status.VcMapUnknown",        "Mapping failed after writing: {0} file(s) written, {1} mapping(s) unconfirmed, {2} mapped after the failure. " +
                                        "Result unknown — check the workspace.",
                                        "映射在写入后失败:已写入 {0} 个文件,{1} 个映射未确认,失败后已映射 {2} 个。结果未知——请检查工作区。"),
+        ("Status.VcSyncUnknown",       "Synchronization failed with an unknown result: {0} synchronized, {1} failed. Check the workspace and the project.",
+                                       "同步失败,结果未知:已同步 {0} 个,失败 {1} 个。请检查工作区和项目。"),
         ("Log.VcMapWrittenFile",       "Written before the failure: {0} (mapping {1}). Result unknown — check the workspace.",
                                        "失败前已写入:{0}(映射 {1})。结果未知——请检查工作区。"),
         ("Status.VcSyncDry",           "Dry run: {0} would sync {1}, {2} already equal. Clear Dry run to apply.",

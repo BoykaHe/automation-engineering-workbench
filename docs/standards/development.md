@@ -247,7 +247,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 | 工具定义契约基线 | `manifest/contracts/v4/baseline` 中八个发布键的工具定义快照 | 工具名、输入/输出 schema、注解与描述没有意外变化 | 原生调用成功 |
 | SDK 与 PublicAPI 形状 | 带 `publicApiRoot` 的套件编译 `sdk/` 中的 PublicAPI；生成的接口片段按各版本官方 XSD 校验 | API 形状、片段与 XSD 一致 | 原生导入成功 |
 | 生成器与仓库检查 | 生成器的 `-Check`、`check-repository`、死引用、分析器警告与棘轮 | 生成文件、链接、随包路径和警告没有漂移 | 运行时行为 |
-| 示例检查 | `GetToolUsage` 检索全部工具与动作，执行返回的离线示例（`manifest/tool-usage-coverage.json`） | 每个注册的工具和动作都有示例，离线示例可执行 | 示例参数在真实项目中正确 |
+| 示例检查 | `GetToolUsage` 检索全部工具与动作，执行返回的离线示例（`manifest/tool-usage-coverage.json` 是历史快照，不是发布证据） | 每个注册的工具和动作都有示例，离线示例可执行 | 示例参数在真实项目中正确 |
 | 宿主故障与恢复 | FoundationHost 与假 worker：超时、异常退出、错误响应、迟到响应后的恢复 | 宿主的故障处理与恢复 | Siemens 内部的可靠性 |
 | 真机验收 | 在匹配版本和许可的 TIA Portal 上读写往返、编译和显式保存 | 原生行为 | 其他版本和其他项目 |
 

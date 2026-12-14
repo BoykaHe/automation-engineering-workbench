@@ -543,8 +543,16 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
             if (item.Outcome == "skipped-disconnected") _activity.Append(item.Name + " — " + item.Error);
             else _activity.AppendLocalized("Log.Failed", item.Name, item.Error);
         }
+        var outcome = result as VcSyncOutcome;
+        foreach (var line in outcome?.Lines ?? new List<string>()) _activity.Append(line);
 
-        if (ModernRestorePreview(result) || result.Items.Any(row => row.Outcome is "refused" or "unknown"))
+        if (outcome is { ResultUnknown: true })
+        {
+            // The apply failed without saying what it wrote: neither a success nor a plain failure until the workspace is checked.
+            _activity.Append(outcome.FailureMessage ?? "", WorkbenchActivity.Severity.Warning);
+            _activity.SetStatus("Status.VcSyncUnknown", ToastKind.Warning, result.Synchronized, result.Failed);
+        }
+        else if (ModernRestorePreview(result) || result.Items.Any(row => row.Outcome is "refused" or "unknown"))
         {
             var kind = result.DryRun ? ToastKind.Warning : ToastKind.Error;
             if (result.Failed == 0 && result.UnverifiedEqual == 0) kind = ToastKind.Info;

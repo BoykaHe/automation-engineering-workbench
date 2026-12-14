@@ -73,9 +73,12 @@ namespace TiaOpenness.Core.Inspection
             {
                 paths = FilesFor(root, file, fileFormat, diff.ChangedFiles, out var failed);
                 if (failed != null) return Incomplete(diff, failed);
-                diff.Available = true;
-                diff.Detail = "No workspace file matches " + file + ".";
-                if (paths.Count == 0) return diff;
+                // No file to compare is not "no change": the object may never have been written out.
+                if (paths.Count == 0)
+                {
+                    diff.Detail = "No workspace file matches " + file + ", so there is nothing to compare.";
+                    return diff;
+                }
             }
 
             var arguments = new List<string> { "diff", "--no-color" };
@@ -122,11 +125,12 @@ namespace TiaOpenness.Core.Inspection
         /// Turns what version control reports into the workspace files Git should compare.
         ///
         /// A mapped object names its file without an extension — VCI decides that from the file
-        /// format — so the exact path is used only when it exists. Otherwise the files in the same
+        /// format — so a file whose path equals it is used as it is. Otherwise the files in the same
         /// folder whose name without its last extension equals the stem are taken: Motor does not
-        /// pick up Motor2.xml, and PLC.Line.Axis still finds PLC.Line.Axis.xml. When the file
-        /// format names one of them, that one is preferred. Paths are made relative, because a
-        /// pathspec is resolved against the repository, not the caller's working directory.
+        /// pick up Motor2.xml, and PLC.Line.Axis still finds PLC.Line.Axis.xml. The file format only
+        /// excludes the other export formats; a SIMATIC SD block keeps its .s7res next to its .s7dcl.
+        /// Names compare without case, as Windows does, and Git is given each file's own spelling,
+        /// because a literal pathspec is case-sensitive. Paths are relative to the workspace folder.
         /// </summary>
         private static List<string> FilesFor(string root, string file, string? fileFormat, IReadOnlyCollection<string> changed,
             out string? failed)
@@ -139,22 +143,32 @@ namespace TiaOpenness.Core.Inspection
                 path = Path.GetFullPath(path).Substring(rooted.Length);
             path = path.Replace('\\', '/');
 
-            if (File.Exists(Path.Combine(full, path))) return new List<string> { path };
-
-            var slash = path.LastIndexOf('/');
-            var folder = slash < 0 ? "" : path.Substring(0, slash);
-            var stem = path.Substring(slash + 1);
-            var listing = new List<string> { "ls-files", "--cached", "--others", "--exclude-standard", "-z" };
-            if (folder.Length > 0) listing.AddRange(new[] { "--", folder });
-            if (!TryRun(root, listing, out var listed))
+            // Status names paths from the repository root, ls-files from the workspace folder; the prefix joins them.
+            if (!TryRun(root, new[] { "rev-parse", "--show-prefix" }, out var prefixOutput))
+            {
+                failed = "git rev-parse --show-prefix";
+                return new List<string>();
+            }
+            var prefix = prefixOutput.Trim();
+            // The whole folder is listed: a pathspec would match the folder's spelling case-sensitively.
+            if (!TryRun(root, new[] { "ls-files", "--cached", "--others", "--exclude-standard", "-z" }, out var listed))
             {
                 failed = "git ls-files";
                 return new List<string>();
             }
             // A tracked file deleted with `git rm` is no longer listed, but status still names it.
-            var known = listed.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Concat(changed)
+            var known = listed.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries)
+                .Concat(changed.Where(name => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    .Select(name => name.Substring(prefix.Length)))
                 .Distinct(StringComparer.Ordinal).ToList();
-            if (known.Contains(path, StringComparer.OrdinalIgnoreCase)) return new List<string> { path };
+
+            var exact = known.Where(candidate => candidate.Equals(path, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(candidate => candidate.Equals(path, StringComparison.Ordinal) ? 0 : 1).Take(1).ToList();
+            if (exact.Count > 0) return exact;
+
+            var slash = path.LastIndexOf('/');
+            var folder = slash < 0 ? "" : path.Substring(0, slash);
+            var stem = path.Substring(slash + 1);
             var matches = known.Where(candidate =>
             {
                 var cut = candidate.LastIndexOf('/');
@@ -163,13 +177,25 @@ namespace TiaOpenness.Core.Inspection
                 var dot = name.LastIndexOf('.');
                 return dot > 0 && candidateFolder.Equals(folder, StringComparison.OrdinalIgnoreCase)
                     && name.Substring(0, dot).Equals(stem, StringComparison.OrdinalIgnoreCase);
-            }).OrderBy(candidate => candidate, StringComparer.Ordinal).ToList();
-            if (!string.IsNullOrWhiteSpace(fileFormat))
-            {
-                var preferred = matches.Where(candidate => candidate.EndsWith("." + fileFormat!.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-                if (preferred.Count > 0) return preferred;
-            }
-            return matches;
+            }).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(candidate => candidate, StringComparer.Ordinal).ToList();
+            var extensions = FormatExtensions(fileFormat);
+            if (extensions.Length == 0) return matches;
+            var formatted = matches.Where(candidate => extensions.Any(extension =>
+                candidate.EndsWith("." + extension, StringComparison.OrdinalIgnoreCase))).ToList();
+            return formatted.Count > 0 ? formatted : matches;
+        }
+
+        /// <summary>The file extensions one VCI file format writes; empty when the format is not known.</summary>
+        private static string[] FormatExtensions(string? fileFormat)
+        {
+            var format = (fileFormat ?? "").Trim().TrimStart('.');
+            if (format.Length == 0) return Array.Empty<string>();
+            // SIMATIC SD writes the declaration and its resources (comments, texts) as two files.
+            if (format.Equals("s7dcl", StringComparison.OrdinalIgnoreCase) || format.Equals("s7res", StringComparison.OrdinalIgnoreCase)
+                || format.StartsWith("SimaticSd", StringComparison.OrdinalIgnoreCase))
+                return new[] { "s7dcl", "s7res" };
+            if (format.Equals("SimaticML", StringComparison.OrdinalIgnoreCase)) return new[] { "xml" };
+            return new[] { format };
         }
 
         /// <summary>

@@ -99,7 +99,7 @@ dotnet run --project eng/release -- audit-version-tools -PublicApiRoot $sdk
 After a successful build, the audit reads `bin-build/prepared/<version>/version-audit/`.
 For each release, `tools-<key>.json` is the full offline FoundationHost catalog and `coverage-<key>.json` is the verified call inventory
 from the adapter copied into that release's production PLC worker. The audit writes the [summary and input hashes](https://github.com/asckye/automation-engineering-workbench/blob/master/manifest/version-api-audit.json)
-and eight identifier-only candidate lists under `bin-build/multi-version/api-audit/`. Use the resulting `versions` rows to refresh the table.
+(a historical snapshot, not release evidence: `prepare` and `merge-check` do not read it) and eight identifier-only candidate lists under `bin-build/multi-version/api-audit/`. Use the resulting `versions` rows to refresh the table.
 
 The previous V21 lexical audit (2.7.42) is preserved in [Git history](https://github.com/asckye/automation-engineering-workbench/blob/6f3a5e1f2d4554f2adfefce883843c4bb8f5d6d2/docs/reference/openness-coverage.md). It does not describe the newly enabled version routes.
 

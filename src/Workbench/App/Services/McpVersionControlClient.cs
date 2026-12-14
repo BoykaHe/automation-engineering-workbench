@@ -124,7 +124,8 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         string? failure = null;
         try { reply = await Write(tool, arguments, dryRun); }
         // A failed apply that wrote files or mappings first is kept: its outcome is unknown, not a plain failure.
-        catch (InvalidOperationException error) when (error.Data["VciResult"] is JsonObject failed && WroteBeforeFailure(Evidence(failed)))
+        catch (InvalidOperationException error) when (error.Data["VciResult"] is JsonObject failed
+            && (WroteBeforeFailure(Evidence(failed)) || OutcomeUnknown(error, Evidence(failed))))
         {
             reply = failed;
             failure = error.Message;
@@ -134,16 +135,11 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         var result = Model<VcMappingOutcome>(summary); result.DryRun = dryRun;
         result.WorkspaceName ??= name ?? "";
         result.FailureMessage = failure;
-        // data.items carries the per-object text lines (failures, refusals, unsupported objects); older replies carry rows instead.
-        foreach (var items in new[] { reply["items"], data == reply ? null : data["items"] }.OfType<JsonArray>())
-            result.Lines.AddRange(items.OfType<JsonValue>().Select(line => line.TryGetValue<string>(out var text) ? text : null)
-                .OfType<string>().Where(text => text.Length > 0));
+        result.Lines.AddRange(TextLines(reply, data));
         result.WrittenFiles.AddRange((data["writtenFilesAfterFailure"] as JsonArray ?? new()).OfType<JsonObject>()
             .Select(file => ((string?)file["fileName"] ?? "", (string?)file["mappingState"] ?? "unknown")));
-        // The receipt of the call that produced this reply: the client keeps its envelope, whose meta the data does not carry.
-        string? completeness = project.LastEnvelope.Length == 0 ? null : (string?)JsonNode.Parse(project.LastEnvelope)?["meta"]?["completeness"];
         result.Incomplete = result.Truncated || (bool?)data["formatEvidenceTruncated"] == true || (bool?)data["dataComplete"] == false
-            || completeness is not (null or "complete");
+            || !ReplyComplete();
         result.Items = (data["items"] as JsonArray ?? new()).OfType<JsonObject>().Select(row => new MappingItem
         {
             Target = (string?)row["target"] ?? (string?)row["object"] ?? "",
@@ -164,6 +160,17 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
     }
     private static bool WroteBeforeFailure(JsonObject evidence) => (int?)evidence["filesWritten"] > 0 || (int?)evidence["unconfirmed"] > 0
         || (int?)evidence["mappedAfterFailure"] > 0 || (evidence["writtenFilesAfterFailure"] as JsonArray)?.Count > 0;
+    // The host could not tell whether the write happened, or says it may have changed something.
+    private static bool OutcomeUnknown(Exception error, JsonObject evidence) => error.Data["McpErrorCode"] as string == "OUTCOME_UNKNOWN"
+        || (bool?)evidence["writeOutcomeUnknown"] == true || (bool?)evidence["mayHaveChanged"] == true;
+    // data.items carries the per-object text lines (failures, refusals, unsupported objects); older replies carry rows instead.
+    private static IEnumerable<string> TextLines(JsonObject reply, JsonObject data)
+        => new[] { reply["items"], data == reply ? null : data["items"] }.OfType<JsonArray>()
+            .SelectMany(items => items.OfType<JsonValue>()).Select(line => line.TryGetValue<string>(out var text) ? text : null)
+            .OfType<string>().Where(text => text.Length > 0);
+    // The receipt of the call that produced the reply: the client keeps its envelope, whose meta the data does not carry.
+    private bool ReplyComplete()
+        => project.LastEnvelope.Length == 0 || (string?)JsonNode.Parse(project.LastEnvelope)?["meta"]?["completeness"] is null or "complete";
     public async Task<WorkspaceStatusReport> VcStatusAsync(string? name, bool changedOnly)
     {
         const string tool = "GetVersionControlStatus";
@@ -196,14 +203,23 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
     {
         const string tool = "SynchronizeVersionControlWorkspace";
         var arguments = Target(tool, name); arguments["direction"] = direction.ToString();
-        JsonObject data;
-        try { data = Evidence(await Write(tool, arguments, dryRun)); }
-        catch (InvalidOperationException error) when (error.Data["VciResult"] is JsonObject reply && (int?)Evidence(reply)["failed"] > 0)
-        { data = Evidence((JsonObject)error.Data["VciResult"]!); }
+        JsonObject reply;
+        string? failure = null;
+        try { reply = await Write(tool, arguments, dryRun); }
+        catch (InvalidOperationException error) when (error.Data["VciResult"] is JsonObject failed
+            && ((int?)Evidence(failed)["failed"] > 0 || OutcomeUnknown(error, Evidence(failed))))
+        {
+            reply = failed;
+            if (OutcomeUnknown(error, Evidence(failed))) failure = error.Message;
+        }
+        var data = Evidence(reply);
         var summary = (JsonObject)data.DeepClone(); summary.Remove("items");
-        var result = Model<SyncResult>(summary);
+        var result = Model<VcSyncOutcome>(summary);
         result.Direction = direction; result.DryRun = dryRun;
         result.WorkspaceName ??= name ?? "";
+        result.FailureMessage = failure;
+        result.Lines.AddRange(TextLines(reply, data));
+        if (failure != null || !ReplyComplete()) result.DataComplete = false;
         result.Items = (data["items"] as JsonArray ?? new()).OfType<JsonObject>().Select(row =>
         {
             var item = Model<SyncItem>(row);
