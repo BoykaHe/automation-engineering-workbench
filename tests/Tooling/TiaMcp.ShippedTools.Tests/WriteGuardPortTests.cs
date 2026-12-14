@@ -463,6 +463,59 @@ public sealed class WriteGuardPortTests
         Assert.DoesNotContain("controller", fixture.Reason(denied));
     }
 
+    [Theory]
+    [InlineData("WRITE")]
+    [InlineData("EXECUTE")]
+    [InlineData("UI")]
+    [InlineData("SESSION")]
+    public void Online_write_allowance_does_not_lift_an_operator_deny_and_previews_obey_it(string operation)
+    {
+        using var fixture = new GuardFixture();
+        string bridge = fixture.Profiles.Single("CallTool")["currentName"]!.GetValue<string>();
+        string preflight = fixture.Profiles.Single("PreflightToolCall")["currentName"]!.GetValue<string>();
+        string previewBatch = fixture.Profiles.Single("PreviewToolBatch")["currentName"]!.GetValue<string>();
+        // Prefer a tool of this category with a dryRun parameter so the dryRun=true preview path is exercised too.
+        string tool = fixture.Manifest["tools"]!.AsArray().Select(node => node!.AsObject())
+            .Where(entry => (string?)entry["operation"] == operation)
+            .OrderBy(entry => entry["parameters"]!.AsArray().Any(parameter => (string?)parameter == "dryRun") ? 0 : 1)
+            .Select(entry => (string)entry["name"]!).First();
+        Assert.Equal(operation, (string?)fixture.Entry(tool)["operation"]);
+        bool hasDryRun = fixture.Entry(tool)["parameters"]!.AsArray().Any(parameter => (string?)parameter == "dryRun");
+        var apply = hasDryRun ? new JsonObject { ["dryRun"] = false } : new JsonObject();
+        var denyOnly = ("TIA_MCP_GUARD_DENY_OPERATIONS", operation);
+        var allowOnline = ("TIA_MCP_ALLOW_ONLINE_WRITE", "1");
+
+        fixture.ExpectAllow(fixture.Call(tool, apply.DeepClone(), allowOnline));
+        string denied = fixture.Call(tool, apply.DeepClone(), denyOnly, allowOnline);
+        fixture.ExpectDeny(denied, $"'{tool}' is a {operation} operation denied by TIA_MCP_GUARD_DENY_OPERATIONS");
+        fixture.ExpectDeny(denied, $"remove {operation} from TIA_MCP_GUARD_DENY_OPERATIONS");
+        fixture.ExpectDeny(fixture.Call(bridge, new JsonObject { ["name"] = tool, ["arguments"] = apply.DeepClone() }, denyOnly, allowOnline), tool);
+        // An explicit operator deny also covers previews: dryRun=true, the preflight bridge and the preview batch.
+        if (hasDryRun) fixture.ExpectDeny(fixture.Call(tool, new JsonObject { ["dryRun"] = true }, denyOnly), tool);
+        fixture.ExpectDeny(fixture.Call(preflight, new JsonObject { ["name"] = tool, ["arguments"] = apply.DeepClone() }, denyOnly), tool);
+        fixture.ExpectDeny(fixture.Call(previewBatch, new JsonObject
+        {
+            ["operations"] = new JsonArray(new JsonObject { ["name"] = tool, ["arguments"] = apply.DeepClone() })
+        }, denyOnly, allowOnline), tool);
+    }
+
+    [Fact]
+    public void Online_write_allowance_still_lifts_the_builtin_online_write_deny()
+    {
+        using var fixture = new GuardFixture();
+        string write = fixture.Profiles.Single("WritePlcWebVars")["currentName"]!.GetValue<string>();
+        string preflight = fixture.Profiles.Single("PreflightToolCall")["currentName"]!.GetValue<string>();
+        Assert.Equal("ONLINE-WRITE", (string?)fixture.Entry(write)["operation"]);
+        var apply = new JsonObject { ["dryRun"] = false };
+        fixture.ExpectDeny(fixture.Call(write, apply.DeepClone()), "TIA_MCP_ALLOW_ONLINE_WRITE=1");
+        fixture.ExpectAllow(fixture.Call(write, apply.DeepClone(), ("TIA_MCP_ALLOW_ONLINE_WRITE", "1")));
+        // Listing ONLINE-WRITE or other categories explicitly keeps the built-in rule: the allowance lifts it and previews pass.
+        var listed = ("TIA_MCP_GUARD_DENY_OPERATIONS", "ONLINE-WRITE,WRITE,EXECUTE,UI");
+        fixture.ExpectAllow(fixture.Call(write, apply.DeepClone(), listed, ("TIA_MCP_ALLOW_ONLINE_WRITE", "1")));
+        fixture.ExpectAllow(fixture.Call(write, new JsonObject { ["dryRun"] = true }, listed));
+        fixture.ExpectAllow(fixture.Call(preflight, new JsonObject { ["name"] = write, ["arguments"] = apply.DeepClone() }, listed));
+    }
+
     [Fact]
     public void Built_executable_reads_real_stdin_and_writes_the_hook_protocol_to_stdout()
     {

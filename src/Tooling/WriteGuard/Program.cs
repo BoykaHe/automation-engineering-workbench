@@ -165,9 +165,13 @@ public static class GuardHost
                     .Add("TIA write guard: 'ApplyToolBatch' has an opaque stored plan; its targets cannot be classified. Set TIA_MCP_ALLOW_ONLINE_WRITE=1 to " +
                     "execute the batch.");
         }
-        if (deny.Contains(entry.Operation) && !isPreview && !allowed)
-            reasons.Add(!entry.Operation.Equals("ONLINE-WRITE", StringComparison.OrdinalIgnoreCase)
-                ? $"TIA write guard: '{target}' is a {entry.Operation} operation denied by TIA_MCP_GUARD_DENY_OPERATIONS."
+        // ONLINE-WRITE is the built-in deny: previews pass and TIA_MCP_ALLOW_ONLINE_WRITE=1 lifts it. Any other category is denied only by the
+        // operator's TIA_MCP_GUARD_DENY_OPERATIONS list, which applies to previews too and which only the operator can lift.
+        bool online = entry.Operation.Equals("ONLINE-WRITE", StringComparison.OrdinalIgnoreCase);
+        if (deny.Contains(entry.Operation) && (!online || (!isPreview && !allowed)))
+            reasons.Add(!online
+                ? $"TIA write guard: '{target}' is a {entry.Operation} operation denied by TIA_MCP_GUARD_DENY_OPERATIONS. To lift the deny, remove " +
+                    $"{entry.Operation} from TIA_MCP_GUARD_DENY_OPERATIONS; TIA_MCP_ALLOW_ONLINE_WRITE does not lift it."
                 : $"TIA write guard: '{target}' is a {entry.Operation} operation on a real controller/runtime/simulation. " +
                 (hasDryRun ? "Run it with dryRun=true first; to execute, " : "To execute, ") +
                 "set TIA_MCP_ALLOW_ONLINE_WRITE=1 in the environment of this Claude Code session (or TIA_MCP_WRITE_GUARD=0 to disable the guard). Every " +

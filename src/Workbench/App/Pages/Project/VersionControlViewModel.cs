@@ -387,12 +387,13 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
 
         try
         {
-            var diff = await _client.VcDiffAsync(workspace?.Name, item.FilePath);
+            var diff = await _client.VcDiffAsync(workspace?.Name, item.FilePath, item.FileFormat);
             if (item != SelectedVcItem || workspace != SelectedWorkspace) return;
 
+            // A failed Git read is not "no change": say the diff could not be read and why.
             if (!diff.Available)
             {
-                VcDiffCaption = diff.Detail ?? string.Empty;
+                VcDiffCaption = Loc.Current.T("Vc.Diff.Unavailable", item.Name, diff.Detail ?? string.Empty);
                 return;
             }
 
@@ -459,14 +460,24 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
         {
             _activity.Append($"{item.Outcome}: {item.Target} - {item.Error}");
         }
+        foreach (var line in result.Lines) _activity.Append(line);
 
-        if (result.DryRun)
+        if (result.ResultUnknown)
         {
-            _activity.SetStatus("Status.VcMapDry", result.Mapped, result.AlreadyMapped, result.Unsupported);
+            // The apply failed after writing: neither a success nor a plain failure until the workspace is checked.
+            _activity.Append(result.FailureMessage ?? "", WorkbenchActivity.Severity.Warning);
+            foreach (var (file, mapping) in result.WrittenFiles) _activity.AppendLocalized("Log.VcMapWrittenFile", file, mapping);
+            _activity.SetStatus("Status.VcMapUnknown", ToastKind.Warning, result.FilesWritten, result.Unconfirmed, result.MappedAfterFailure);
+        }
+        else if (result.DryRun)
+        {
+            _activity.SetStatus(result.Incomplete ? "Status.VcMapDryIncomplete" : "Status.VcMapDry",
+                result.Mapped, result.AlreadyMapped, result.Unsupported);
         }
         else
         {
-            _activity.SetStatus("Status.VcMapApplied", result.Failed > 0 ? ToastKind.Error : ToastKind.Success,
+            _activity.SetStatus(result.Incomplete ? "Status.VcMapAppliedIncomplete" : "Status.VcMapApplied",
+                result.Failed > 0 ? ToastKind.Error : result.Incomplete ? ToastKind.Warning : ToastKind.Success,
                 result.Mapped, result.AlreadyMapped, result.Unsupported, result.Failed);
         }
 

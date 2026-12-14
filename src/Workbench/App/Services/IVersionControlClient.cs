@@ -12,8 +12,9 @@ public interface IVersionControlClient : IDisposable
     public Task<bool> VcSupportedAsync();
     public Task<List<WorkspaceInfo>> VcListWorkspacesAsync();
     public Task<WorkspaceInfo> VcCreateWorkspaceAsync(string name, string folderPath);
-    public Task<MappingResult> VcMapProjectAsync(string? workspaceName, string? deviceId, bool dryRun);
+    public Task<VcMappingOutcome> VcMapProjectAsync(string? workspaceName, string? deviceId, bool dryRun);
     public Task<WorkspaceStatusReport> VcStatusAsync(string? workspaceName, bool changedOnly);
-    public Task<WorkspaceDiff> VcDiffAsync(string? workspaceName, string? file);
+    /// <param name="fileFormat">The VCI file format from the status row; it picks the file when several share the stem.</param>
+    public Task<WorkspaceDiff> VcDiffAsync(string? workspaceName, string? file, string? fileFormat = null);
     public Task<SyncResult> VcSyncAsync(string? workspaceName, SyncDirection direction, bool dryRun);
 }

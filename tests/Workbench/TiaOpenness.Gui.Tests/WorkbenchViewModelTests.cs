@@ -258,7 +258,7 @@ public sealed class WorkbenchViewModelTests(WpfContext wpf)
             client.Calls.Clear();
             Execute(vc.VcRefresh);
             Assert.Equal(new[] { "VcSupported", "Workspaces", "VcStatus", "VcDiff" }, client.Calls.Select(c => c.Name));
-            Call(client.Calls[^1], "VcDiff", "git", "Main.xml");
+            Call(client.Calls[^1], "VcDiff", "git", "Main.xml", null);
             Assert.True(vc.HasVcDiff);
             Assert.Equal("Main", vc.VcDiffCaption);
         });

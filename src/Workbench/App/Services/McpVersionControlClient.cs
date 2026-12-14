@@ -116,14 +116,34 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         await Write("CreateVersionControlWorkspace", new() { ["workspaceName"] = name, ["folderPath"] = folderPath }, false);
         return new() { Name = name, RootPath = folderPath };
     }
-    public async Task<MappingResult> VcMapProjectAsync(string? name, string? deviceId, bool dryRun)
+    public async Task<VcMappingOutcome> VcMapProjectAsync(string? name, string? deviceId, bool dryRun)
     {
         const string tool = "ConnectProjectToWorkspace";
         var arguments = Target(tool, name); arguments["deviceFilter"] = deviceId ?? "";
-        var data = Evidence(await Write(tool, arguments, dryRun));
+        JsonObject reply;
+        string? failure = null;
+        try { reply = await Write(tool, arguments, dryRun); }
+        // A failed apply that wrote files or mappings first is kept: its outcome is unknown, not a plain failure.
+        catch (InvalidOperationException error) when (error.Data["VciResult"] is JsonObject failed && WroteBeforeFailure(Evidence(failed)))
+        {
+            reply = failed;
+            failure = error.Message;
+        }
+        var data = Evidence(reply);
         var summary = (JsonObject)data.DeepClone(); summary.Remove("items");
-        var result = Model<MappingResult>(summary); result.DryRun = dryRun;
+        var result = Model<VcMappingOutcome>(summary); result.DryRun = dryRun;
         result.WorkspaceName ??= name ?? "";
+        result.FailureMessage = failure;
+        // data.items carries the per-object text lines (failures, refusals, unsupported objects); older replies carry rows instead.
+        foreach (var items in new[] { reply["items"], data == reply ? null : data["items"] }.OfType<JsonArray>())
+            result.Lines.AddRange(items.OfType<JsonValue>().Select(line => line.TryGetValue<string>(out var text) ? text : null)
+                .OfType<string>().Where(text => text.Length > 0));
+        result.WrittenFiles.AddRange((data["writtenFilesAfterFailure"] as JsonArray ?? new()).OfType<JsonObject>()
+            .Select(file => ((string?)file["fileName"] ?? "", (string?)file["mappingState"] ?? "unknown")));
+        // The receipt of the call that produced this reply: the client keeps its envelope, whose meta the data does not carry.
+        string? completeness = project.LastEnvelope.Length == 0 ? null : (string?)JsonNode.Parse(project.LastEnvelope)?["meta"]?["completeness"];
+        result.Incomplete = result.Truncated || (bool?)data["formatEvidenceTruncated"] == true || (bool?)data["dataComplete"] == false
+            || completeness is not (null or "complete");
         result.Items = (data["items"] as JsonArray ?? new()).OfType<JsonObject>().Select(row => new MappingItem
         {
             Target = (string?)row["target"] ?? (string?)row["object"] ?? "",
@@ -131,7 +151,8 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
             FileFormat = (string?)row["fileFormat"] ?? (string?)row["format"] ?? "",
             Directory = (string?)row["directory"] ?? "", Error = (string?)row["error"] ?? "",
         }).ToList();
-        if (data["visited"] == null)
+        // Row-shaped replies carry no counts; a failure's evidence carries mapped and failed without visited.
+        if (data["visited"] == null && data["mapped"] == null)
         {
             result.Visited = result.Items.Count;
             result.Mapped = result.Items.Count(i => i.Outcome is "mapped" or "completed");
@@ -141,6 +162,8 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         }
         return result;
     }
+    private static bool WroteBeforeFailure(JsonObject evidence) => (int?)evidence["filesWritten"] > 0 || (int?)evidence["unconfirmed"] > 0
+        || (int?)evidence["mappedAfterFailure"] > 0 || (evidence["writtenFilesAfterFailure"] as JsonArray)?.Count > 0;
     public async Task<WorkspaceStatusReport> VcStatusAsync(string? name, bool changedOnly)
     {
         const string tool = "GetVersionControlStatus";
@@ -163,10 +186,11 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
             report.Differing = report.Items.Count(i => i.CompareState is VcCompareState.Unequal or VcCompareState.WorkspaceFileMissing);
         return report;
     }
-    public async Task<WorkspaceDiff> VcDiffAsync(string? name, string? file)
+    public async Task<WorkspaceDiff> VcDiffAsync(string? name, string? file, string? fileFormat = null)
     {
         var workspace = (await VcListWorkspacesAsync()).SingleOrDefault(w => w.Name == name);
-        return workspace == null ? new() { Available = false } : GitWorkspaceDiff.Read(workspace.Name ?? "", workspace.RootPath ?? "", file);
+        return workspace == null ? new() { Available = false }
+            : GitWorkspaceDiff.Read(workspace.Name ?? "", workspace.RootPath ?? "", file, fileFormat);
     }
     public async Task<SyncResult> VcSyncAsync(string? name, SyncDirection direction, bool dryRun)
     {

@@ -167,6 +167,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal string? SecondWorkspace;
     private Action<JsonObject>? deferredBinding;
     internal (Func<string, JsonObject, bool> When, Action<JsonObject> Change)? RebindAfter;
+    // A whole ConnectProjectToWorkspace envelope for the preview (false) or the apply (true), in the host's reply format.
+    internal Func<bool, JsonObject>? ConnectReply;
     private async Task Rebind(Action<JsonObject> change, CancellationToken token)
     {
         if (DeferBindingNotice) { deferredBinding = change; return; }
@@ -328,6 +330,9 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             paged.Content = [new TextContentBlock { Text = paged.Structured()!.ToJsonString() }];
             return paged;
         }
+        if (name == "ConnectProjectToWorkspace" && ConnectReply?.Invoke(apply) is { } scripted)
+            return new() { IsError = (bool?)scripted["ok"] != true, StructuredContent = StructuredContentBoundary.ToElement(scripted),
+                Content = [new TextContentBlock { Text = scripted.ToJsonString() }] };
         if (name == "SynchronizeVersionControlWorkspace" && apply && VciRefreshMessage != null) return Envelope(name, data, "NATIVE_OPERATION_FAILED");
         return Envelope(name, data);
     }

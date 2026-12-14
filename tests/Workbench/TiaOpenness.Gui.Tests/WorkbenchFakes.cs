@@ -163,15 +163,16 @@ internal sealed class FakeProjectClient : IProjectClient, IVersionControlClient
         Workspaces.Add(workspace);
         return Reply("VcCreate", workspace, name, folderPath);
     }
-    public Task<MappingResult> VcMapProjectAsync(string? workspaceName, string? deviceId, bool dryRun)
-        => Reply("VcMap", new MappingResult { DryRun = dryRun, Failed = FailedMappings }, workspaceName, deviceId, dryRun);
+    public VcMappingOutcome? MapFixture { get; set; }
+    public Task<VcMappingOutcome> VcMapProjectAsync(string? workspaceName, string? deviceId, bool dryRun)
+        => Reply("VcMap", MapFixture ?? new VcMappingOutcome { DryRun = dryRun, Failed = FailedMappings }, workspaceName, deviceId, dryRun);
     public Task<WorkspaceStatusReport> VcStatusAsync(string? workspaceName, bool changedOnly)
         => Reply("VcStatus", new WorkspaceStatusReport { Items = StatusItems, Total = StatusItems.Count, Differing = DifferingItems },
             workspaceName, changedOnly);
     public WorkspaceDiff? DiffFixture { get; set; }
-    public Task<WorkspaceDiff> VcDiffAsync(string? workspaceName, string? file)
+    public Task<WorkspaceDiff> VcDiffAsync(string? workspaceName, string? file, string? fileFormat = null)
         => Reply("VcDiff", DiffFixture ?? new WorkspaceDiff { Available = true, Lines = [new() { Kind = DiffLineKind.Added, Text = "+fixture" }] },
-            workspaceName, file);
+            workspaceName, file, fileFormat);
     public Func<SyncDirection, bool, Task<SyncResult>>? SyncHandler { get; set; }
     public Task<SyncResult> VcSyncAsync(string? workspaceName, SyncDirection direction, bool dryRun)
     {

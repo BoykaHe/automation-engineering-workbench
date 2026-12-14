@@ -564,6 +564,8 @@ internal static partial class Strings
 
         ("Vc.Diff.Unchanged",          "{0}: no uncommitted change in the workspace file.",
                                        "{0}:工作区文件没有未提交的改动。"),
+        ("Vc.Diff.Unavailable",        "{0}: the workspace change cannot be shown. {1}",
+                                       "{0}:无法显示工作区改动。{1}"),
 
         // ---- log -------------------------------------------------------------------
         ("Log.Title",                  "Log", "日志"),
@@ -613,6 +615,17 @@ internal static partial class Strings
                                        "预演:将映射 {0} 个,已映射 {1} 个,{2} 个不支持。取消勾选“预演”才会实际执行。"),
         ("Status.VcMapApplied",        "Mapped {0}, already {1}, unsupported {2}, failed {3}.",
                                        "已映射 {0} 个,原已映射 {1} 个,不支持 {2} 个,失败 {3} 个。"),
+        ("Status.VcMapDryIncomplete",  "Dry run (incomplete): {0} would be mapped, {1} already, {2} unsupported; some objects were not checked. " +
+                                       "See the log.",
+                                       "预演(不完整):将映射 {0} 个,已映射 {1} 个,{2} 个不支持;有对象未检查。请查看日志。"),
+        ("Status.VcMapAppliedIncomplete", "Incomplete: mapped {0}, already {1}, unsupported {2}, failed {3}; some objects were not checked. " +
+                                       "See the log.",
+                                       "不完整:已映射 {0} 个,原已映射 {1} 个,不支持 {2} 个,失败 {3} 个;有对象未检查。请查看日志。"),
+        ("Status.VcMapUnknown",        "Mapping failed after writing: {0} file(s) written, {1} mapping(s) unconfirmed, {2} mapped after the failure. " +
+                                       "Result unknown — check the workspace.",
+                                       "映射在写入后失败:已写入 {0} 个文件,{1} 个映射未确认,失败后已映射 {2} 个。结果未知——请检查工作区。"),
+        ("Log.VcMapWrittenFile",       "Written before the failure: {0} (mapping {1}). Result unknown — check the workspace.",
+                                       "失败前已写入:{0}(映射 {1})。结果未知——请检查工作区。"),
         ("Status.VcSyncDry",           "Dry run: {0} would sync {1}, {2} already equal. Clear Dry run to apply.",
                                        "预演:将同步 {0} 个({1}),{2} 个已一致。取消勾选“预演”才会实际执行。"),
         ("Status.VcSyncApplied",       "{0} synchronized, {1} failed, {2} already equal.",

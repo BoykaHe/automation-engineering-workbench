@@ -461,6 +461,210 @@ public sealed class VciPanelTests(WpfContext wpf)
         });
     }
 
+    [Theory]
+    [InlineData(AppLanguage.English)]
+    [InlineData(AppLanguage.Chinese)]
+    public void Diff_failure_text_differs_from_the_empty_result_text(AppLanguage language)
+    {
+        wpf.RunWithLanguage(language, () =>
+        {
+            const string detail = "git diff failed, so the workspace changes are not known. Check the repository with Git and try again.";
+            var client = new FakeProjectClient { AttachedProject = new ProjectInfo { Name = "Line", Path = @"D:\Line.ap21" } };
+            client.StatusItems.Add(new MappedObjectInfo { Name = "Main", FilePath = "Main", FileFormat = "s7dcl", CompareState = VcCompareState.Unequal });
+            client.DifferingItems = 1;
+            client.DiffFixture = new WorkspaceDiff { Available = true };
+            using var model = new MainViewModel(client, new FakeDialogService(), versionControl: client) { SelectedReleaseKey = "21" };
+            model.Session.Connect.Execute(null);
+            var vc = model.VersionControl;
+            WpfContext.Complete(vc.VcRefreshAsync());
+            WpfContext.Drain();
+            string unchanged = Loc.Current.T("Vc.Diff.Unchanged", "Main");
+            Assert.Equal(unchanged, vc.VcDiffCaption);
+            Assert.Equal(new object?[] { "git", "Main", "s7dcl" }, client.Calls.Last(c => c.Name == "VcDiff").Arguments);
+
+            client.DiffFixture = new WorkspaceDiff { Available = false, Detail = detail };
+            WpfContext.Complete(vc.VcRefreshAsync());
+            WpfContext.Drain();
+            Assert.NotEqual(unchanged, vc.VcDiffCaption);
+            Assert.Equal(Loc.Current.T("Vc.Diff.Unavailable", "Main", detail), vc.VcDiffCaption);
+            Assert.Contains("Main", vc.VcDiffCaption);
+            Assert.Contains(detail, vc.VcDiffCaption);
+            Assert.False(vc.HasVcDiff);
+        });
+    }
+
+    // The host's ConnectProjectToWorkspace reply shape: data.evidence counts and format evidence, data.items text lines, meta.completeness.
+    private static JsonObject ConnectEnvelope(bool apply, string completeness, JsonObject evidence, string[] items, string? code = null)
+    {
+        evidence["planHash"] = new string('a', 64);
+        var (outcome, execution) = code switch
+        {
+            null => ("succeeded", apply ? "completed" : "read-only"),
+            "PARTIAL_FAILURE" => ("partial", "partial"),
+            "OUTCOME_UNKNOWN" => ("unknown", "unknown"),
+            _ => ("failed", "completed"),
+        };
+        JsonObject details = code switch
+        {
+            "PARTIAL_FAILURE" => new() { ["succeeded"] = 1, ["failed"] = 1, ["notExecuted"] = 0 },
+            "OUTCOME_UNKNOWN" => new() { ["stage"] = null, ["evidence"] = new JsonObject(), ["reason"] = null },
+            _ => new() { ["nativeCode"] = null, ["nativeMessage"] = "Error when calling method 'ConnectObject'", ["evidence"] = new JsonObject() },
+        };
+        var warnings = new JsonArray();
+        if (code == null && completeness == "partial")
+            warnings.Add(new JsonObject { ["code"] = "INCOMPLETE_DATA", ["message"] = "Some objects were not mapped.", ["details"] = new JsonObject() });
+        return new JsonObject
+        {
+            ["schemaVersion"] = 4, ["ok"] = code == null,
+            ["data"] = new JsonObject { ["evidence"] = evidence, ["items"] = new JsonArray(items.Select(line => (JsonNode)line).ToArray()) },
+            ["error"] = code == null ? null : new JsonObject { ["code"] = code, ["message"] = "Mapping stopped after a native failure.",
+                ["details"] = details },
+            ["meta"] = new JsonObject { ["timestamp"] = DateTime.UtcNow.ToString("O"), ["releaseKey"] = "21", ["tool"] = "ConnectProjectToWorkspace",
+                ["requestId"] = Guid.NewGuid().ToString("N"), ["outcome"] = outcome, ["execution"] = execution,
+                ["behaviorPolicy"] = "not-applicable", ["completeness"] = completeness, ["paging"] = null, ["warnings"] = warnings },
+        };
+    }
+
+    private static JsonObject FormatRow(string kind, string query, string outcome)
+        => new() { ["kind"] = kind, ["query"] = query, ["outcome"] = outcome };
+
+    [Fact]
+    public async Task MapKeepsTextAndEvidence()
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.ConnectReply = apply => ConnectEnvelope(apply, "partial", new JsonObject
+        {
+            ["visited"] = 5, ["mapped"] = 1, ["alreadyMapped"] = 0, ["unsupported"] = 1, ["failed"] = 1, ["queryRefusals"] = 1,
+            ["truncated"] = false, ["formatEvidenceTruncated"] = false,
+            ["formatEvidence"] = new JsonArray(FormatRow("structural", "not-queried", "children"), FormatRow("leaf", "supported", "mapped"),
+                FormatRow("leaf", "unsupported", "unsupported"), FormatRow("container", "refused", "failed")),
+        }, new[] { "Station/PLC_1 | traversal only", "Station/PLC_1/Main | mapped | format=SimaticML | dir=<root> | file=PLC_Main",
+            "Station/PLC_1/Extension0 | unsupported", "Station/PLC_1/Tags | FAILED: refused" });
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client);
+        using var vci = new McpVersionControlClient(project);
+        foreach (bool dryRun in new[] { true, false })
+        {
+            var result = await vci.VcMapProjectAsync("git", "Station", dryRun);
+            Assert.Equal(new[] { "Station/PLC_1 | traversal only", "Station/PLC_1/Main | mapped | format=SimaticML | dir=<root> | file=PLC_Main",
+                "Station/PLC_1/Extension0 | unsupported", "Station/PLC_1/Tags | FAILED: refused" }, result.Lines);
+            Assert.Equal(5, result.Visited); Assert.Equal(1, result.Mapped); Assert.Equal(1, result.Unsupported); Assert.Equal(1, result.Failed);
+            // The host called the result partial: one object was refused, so the mapping is not established as complete.
+            Assert.True(result.Incomplete);
+            Assert.False(result.ResultUnknown);
+        }
+        wpf.Run(() =>
+        {
+            var fake = new FakeProjectClient { AttachedProject = new ProjectInfo { Name = "Line", Path = @"D:\Line.ap21" } };
+            fake.MapFixture = new VcMappingOutcome { DryRun = true, Mapped = 1, Unsupported = 1, Failed = 1, Incomplete = true };
+            fake.MapFixture.Lines.Add("Station/PLC_1/Extension0 | unsupported");
+            using var model = new MainViewModel(fake, new FakeDialogService(), versionControl: fake) { SelectedReleaseKey = "21" };
+            model.Session.Connect.Execute(null);
+            WpfContext.Complete(model.VersionControl.VcRefreshAsync());
+            model.VersionControl.VcDryRun = true;
+            model.VersionControl.VcMap.Execute(null);
+            WpfContext.Drain();
+            Assert.Contains("Station/PLC_1/Extension0 | unsupported", model.Activity.Log);
+            Assert.Equal(Loc.Current.T("Status.VcMapDryIncomplete", 1, 0, 1), model.Activity.Status);
+        });
+    }
+
+    [Theory]
+    [InlineData(true, false, "complete")]
+    [InlineData(false, true, "complete")]
+    [InlineData(false, false, "partial")]
+    public async Task TruncatedMapNeverReportsComplete(bool truncated, bool formatEvidenceTruncated, string completeness)
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.ConnectReply = apply => ConnectEnvelope(apply, completeness, new JsonObject
+        {
+            ["visited"] = 64, ["mapped"] = 4, ["alreadyMapped"] = 0, ["unsupported"] = 0, ["failed"] = 0, ["queryRefusals"] = 0,
+            ["truncated"] = truncated, ["formatEvidenceTruncated"] = formatEvidenceTruncated,
+            ["formatEvidence"] = new JsonArray(FormatRow("leaf", "supported", "mapped")),
+        }, new[] { "Station/PLC_1/Main | mapped | format=SimaticML | dir=<root> | file=PLC_Main" });
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client);
+        using var vci = new McpVersionControlClient(project);
+        var result = await vci.VcMapProjectAsync("git", "Station", false);
+        Assert.Equal(4, result.Mapped);
+        Assert.Equal(truncated, result.Truncated);
+        Assert.True(result.Incomplete);
+        wpf.Run(() =>
+        {
+            var fake = new FakeProjectClient { AttachedProject = new ProjectInfo { Name = "Line", Path = @"D:\Line.ap21" } };
+            fake.MapFixture = result;
+            using var model = new MainViewModel(fake, new FakeDialogService(), versionControl: fake) { SelectedReleaseKey = "21" };
+            model.Session.Connect.Execute(null);
+            WpfContext.Complete(model.VersionControl.VcRefreshAsync());
+            var feedback = new List<ToastKind>();
+            model.Activity.Feedback += (_, notice) => feedback.Add(notice.Kind);
+            model.VersionControl.VcDryRun = false;
+            model.VersionControl.VcMap.Execute(null);
+            WpfContext.Drain();
+            Assert.Contains(Loc.Current.T("Status.VcMapAppliedIncomplete", 4, 0, 0, 0), model.Activity.Log);
+            Assert.DoesNotContain(Loc.Current.T("Status.VcMapApplied", 4, 0, 0, 0), model.Activity.Log);
+            Assert.DoesNotContain(ToastKind.Success, feedback);
+        });
+    }
+
+    [Theory]
+    [InlineData("PARTIAL_FAILURE")]
+    [InlineData("OUTCOME_UNKNOWN")]
+    public async Task ConnectFailureShowsWrittenFilesAsUnknown(string code)
+    {
+        await using var host = new McpOperatorFixture("21");
+        host.ConnectReply = apply => apply
+            ? ConnectEnvelope(true, "partial", new JsonObject
+            {
+                ["mapped"] = 1, ["failed"] = 1, ["unconfirmed"] = 1, ["filesWritten"] = 2, ["mappedAfterFailure"] = 0,
+                ["exportsIssued"] = 2, ["mayHaveChanged"] = true, ["writeOutcomeUnknown"] = code == "OUTCOME_UNKNOWN",
+                ["writtenFilesAfterFailure"] = new JsonArray(new JsonObject { ["fileName"] = "PLC_Main.xml", ["mappingState"] = "unknown" }),
+            }, new[] { "Station/PLC_1/FC_Add | mapped | format=SimaticML | dir=<root> | file=PLC_FC_Add",
+                "Station/PLC_1/Main | file written, mapping not created: PLC_Main.xml" }, code)
+            : ConnectEnvelope(false, "complete", new JsonObject { ["visited"] = 2, ["mapped"] = 2 }, new[] { "Station/PLC_1/Main | would map" });
+        host.BindProject(); await using var client = host.Client(); await client.AttachAsync(Assert.Single(await client.DiscoverAsync("21")));
+        using var project = new McpProjectClient(client);
+        using var vci = new McpVersionControlClient(project);
+        var result = await vci.VcMapProjectAsync("git", "Station", false);
+        Assert.True(result.ResultUnknown);
+        Assert.Contains(code, result.FailureMessage);
+        Assert.Equal(2, result.FilesWritten); Assert.Equal(1, result.Unconfirmed); Assert.Equal(0, result.MappedAfterFailure);
+        // The failure evidence has no visited count; its mapped and failed counts are kept.
+        Assert.Equal(1, result.Mapped); Assert.Equal(1, result.Failed);
+        Assert.Equal(("PLC_Main.xml", "unknown"), Assert.Single(result.WrittenFiles));
+        Assert.Contains("Station/PLC_1/Main | file written, mapping not created: PLC_Main.xml", result.Lines);
+        Assert.True(result.Incomplete);
+
+        // A failure that wrote nothing stays a plain failure.
+        host.ConnectReply = apply => apply
+            ? ConnectEnvelope(true, "partial", new JsonObject { ["mapped"] = 0, ["failed"] = 1, ["unconfirmed"] = 0, ["exportsIssued"] = 0 },
+                new[] { "Station/PLC_1/Main | no mapping attempted" }, "NATIVE_OPERATION_FAILED")
+            : ConnectEnvelope(false, "complete", new JsonObject { ["visited"] = 1, ["mapped"] = 1 }, Array.Empty<string>());
+        var plain = await Assert.ThrowsAsync<InvalidOperationException>(() => vci.VcMapProjectAsync("git", "Station", false));
+        Assert.Contains("NATIVE_OPERATION_FAILED", plain.Message);
+
+        wpf.Run(() =>
+        {
+            var fake = new FakeProjectClient { AttachedProject = new ProjectInfo { Name = "Line", Path = @"D:\Line.ap21" } };
+            fake.MapFixture = result;
+            using var model = new MainViewModel(fake, new FakeDialogService(), versionControl: fake) { SelectedReleaseKey = "21" };
+            model.Session.Connect.Execute(null);
+            WpfContext.Complete(model.VersionControl.VcRefreshAsync());
+            var feedback = new List<ToastKind>();
+            model.Activity.Feedback += (_, notice) => feedback.Add(notice.Kind);
+            model.VersionControl.VcDryRun = false;
+            model.VersionControl.VcMap.Execute(null);
+            WpfContext.Drain();
+            // The comparison that follows an apply replaces the status line; the log keeps the mapping summary.
+            Assert.Contains(Loc.Current.T("Status.VcMapUnknown", 2, 1, 0), model.Activity.Log);
+            Assert.Contains(Loc.Current.T("Log.VcMapWrittenFile", "PLC_Main.xml", "unknown"), model.Activity.Log);
+            Assert.Contains(ToastKind.Warning, feedback);
+            Assert.DoesNotContain(ToastKind.Success, feedback);
+            Assert.DoesNotContain(ToastKind.Error, feedback);
+            Assert.DoesNotContain(Loc.Current.T("Status.VcMapApplied", 1, 0, 0, 1), model.Activity.Log);
+        });
+    }
+
     [Fact]
     public async Task Sync_preview_uses_the_planned_count_without_stored_equal()
     {

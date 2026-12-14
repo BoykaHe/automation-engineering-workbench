@@ -61,6 +61,123 @@ public sealed class GitWorkspaceDiffTests
     }
 
     [Fact]
+    public void StemDoesNotMatchSiblingPrefix()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Motor.xml"), "motor source\n");
+        File.WriteAllText(Path.Combine(root, "Motor2.xml"), "second motor source\n");
+        File.WriteAllText(Path.Combine(root, "Motor_Old.xml"), "old motor source\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "Motor");
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "+motor source");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+second motor source");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+old motor source");
+    }
+
+    [Fact]
+    public void DottedStemFindsItsXml()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "PLC.Line.Axis.xml"), "axis source\n");
+        File.WriteAllText(Path.Combine(root, "PLC.Line.Axis.Sub.xml"), "sub axis source\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "PLC.Line.Axis");
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "+axis source");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+sub axis source");
+    }
+
+    [Fact]
+    public void File_format_picks_the_file_when_several_extensions_share_the_stem()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Main.s7dcl"), "declaration source\n");
+        File.WriteAllText(Path.Combine(root, "Main.s7res"), "resource source\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "Main", "s7res");
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "+resource source");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+declaration source");
+        var both = GitWorkspaceDiff.Read("test", root, "Main", "SimaticML");
+        Assert.Contains(both.Lines, l => l.Text == "+resource source");
+        Assert.Contains(both.Lines, l => l.Text == "+declaration source");
+    }
+
+    [Fact]
+    public void Exact_path_is_used_when_the_file_exists()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Exact"), "exact source\n");
+        File.WriteAllText(Path.Combine(root, "Exact.xml"), "extension source\n");
+        var diff = GitWorkspaceDiff.Read("test", root, "Exact");
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "+exact source");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+extension source");
+    }
+
+    [Fact]
+    public void Chinese_and_spaced_stem_in_a_subdirectory_finds_its_tracked_change()
+    {
+        var root = CreateRepository();
+        var folder = Path.Combine(root, "程序 块", "Line 1");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "FB 轴.s7dcl"), "old axis body\n");
+        File.WriteAllText(Path.Combine(folder, "FB 轴2.s7dcl"), "sibling body\n");
+        Git(root, "add", "--", ".");
+        File.WriteAllText(Path.Combine(folder, "FB 轴.s7dcl"), "new axis body\n");
+        File.WriteAllText(Path.Combine(folder, "FB 轴2.s7dcl"), "changed sibling body\n");
+        var diff = GitWorkspaceDiff.Read("test", root, Path.Combine(folder, "FB 轴"));
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "-old axis body");
+        Assert.Contains(diff.Lines, l => l.Text == "+new axis body");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "+changed sibling body");
+        Assert.Contains("程序 块/Line 1/FB 轴.s7dcl", diff.ChangedFiles);
+    }
+
+    [Fact]
+    public void Deleted_workspace_file_shows_its_removed_lines()
+    {
+        var root = CreateRepository();
+        File.WriteAllText(Path.Combine(root, "Removed.s7dcl"), "removed body\n");
+        File.WriteAllText(Path.Combine(root, "Removed2.s7dcl"), "kept body\n");
+        Git(root, "add", "--", ".");
+        Git(root, "-c", "user.name=f", "-c", "user.email=f@example.invalid", "commit", "--quiet", "-m", "fixture");
+        File.Delete(Path.Combine(root, "Removed.s7dcl"));
+        File.Delete(Path.Combine(root, "Removed2.s7dcl"));
+        var diff = GitWorkspaceDiff.Read("test", root, "Removed");
+        Assert.True(diff.Available, diff.Detail);
+        Assert.Contains(diff.Lines, l => l.Text == "-removed body");
+        Assert.DoesNotContain(diff.Lines, l => l.Text == "-kept body");
+        Git(root, "rm", "--quiet", "--cached", "--", "Removed.s7dcl");
+        var staged = GitWorkspaceDiff.Read("test", root, "Removed");
+        Assert.True(staged.Available, staged.Detail);
+        Assert.Contains(staged.Lines, l => l.Text == "-removed body");
+    }
+
+    [Fact]
+    public void DiffFailureIsNotAnEmptySuccess()
+    {
+        // The committed blob is gone: status still compares object ids, but diff has to read the old content and fails.
+        var root = CreateRepository();
+        Git(root, "config", "core.autocrlf", "false");
+        File.WriteAllText(Path.Combine(root, "Broken.s7dcl"), "committed body\n");
+        Git(root, "add", "--", "Broken.s7dcl");
+        Git(root, "-c", "user.name=f", "-c", "user.email=f@example.invalid", "commit", "--quiet", "-m", "fixture");
+        // The object id of a blob is the SHA-1 of "blob <length>\0<content>".
+        var blob = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(
+            System.Text.Encoding.UTF8.GetBytes("blob 15\0committed body\n"))).ToLowerInvariant();
+        var objectFile = Path.Combine(root, ".git", "objects", blob.Substring(0, 2), blob.Substring(2));
+        File.SetAttributes(objectFile, FileAttributes.Normal);
+        File.Delete(objectFile);
+        File.WriteAllText(Path.Combine(root, "Broken.s7dcl"), "changed body that is longer\n");
+        foreach (var file in new[] { "Broken", null })
+        {
+            var diff = GitWorkspaceDiff.Read("test", root, file);
+            Assert.False(diff.Available);
+            Assert.Empty(diff.Lines);
+            Assert.Contains("git diff failed", diff.Detail);
+        }
+    }
+
+    [Fact]
     public void Relative_workspace_path_still_reads_the_real_repository()
     {
         var root = CreateRepository();

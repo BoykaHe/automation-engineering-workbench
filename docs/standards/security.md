@@ -179,7 +179,7 @@
 
 ### SEC-13 客户端侧的在线写入防护
 
-- 随插件分发的 WriteGuard 是 Claude Code 的 PreToolUse 钩子：按 `manifest/tools-list.json` 分类，拒绝非预览的 ONLINE-WRITE 和未知工具，也检查 `CallTool`、预览和批次中的目标；设置 `TIA_MCP_ALLOW_ONLINE_WRITE=1` 才放行在线写入。非读取调用记录到本机日志，敏感键被替换。
+- 随插件分发的 WriteGuard 是 Claude Code 的 PreToolUse 钩子：按 `manifest/tools-list.json` 分类，拒绝非预览的 ONLINE-WRITE 和未知工具，也检查 `CallTool`、预览和批次中的目标；设置 `TIA_MCP_ALLOW_ONLINE_WRITE=1` 才放行在线写入。操作员用 `TIA_MCP_GUARD_DENY_OPERATIONS` 禁止的其他类别对预览同样生效，`TIA_MCP_ALLOW_ONLINE_WRITE=1` 不解除，只能从该列表中移除。非读取调用记录到本机日志，敏感键被替换。
 - 限制：这是客户端侧的附加防线，`TIA_MCP_WRITE_GUARD=0` 可以关闭它；服务端审批（SEC-01）不依赖它。
 - 实现：`src/Tooling/WriteGuard/Program.cs`。
 - 测试：`tests/Tooling/TiaMcp.ShippedTools.Tests/WriteGuardPortTests.cs`（注册套件 `write-guard`）。
