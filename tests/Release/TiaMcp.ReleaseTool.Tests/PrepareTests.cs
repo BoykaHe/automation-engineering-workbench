@@ -39,6 +39,32 @@ public sealed class PrepareTests
     public void AcceptsCleanMaster() => Prepare.RequireRepository("\n", "master\n");
 
     [Theory]
+    [InlineData("master", "4.4.1", null)]
+    [InlineData("master", "4.5.0-beta.1", null)]
+    [InlineData("release/4.4.1\n", "4.4.1", "v4.4.0\n")]
+    [InlineData("release/4.4.2", "4.4.2", "v4.4.1")]
+    public void AcceptsMasterAndTheMatchingPatchReleaseBranch(string branch, string version, string? previous)
+        => Assert.Equal(branch.Trim(), Prepare.RequireRepository("", branch, version: version, previousTag: () => previous));
+
+    [Theory]
+    [InlineData("release/4.4.1", "4.4.2", "v4.4.0", "requires master or release/<Version> (here release/4.4.2)")]
+    [InlineData("release/4.5.0", "4.5.0", "v4.4.0", "must be cut from a final v4.5.x tag lower than v4.5.0")]
+    [InlineData("release/4.4.0", "4.4.0", "v4.4.0", "must be cut from a final v4.4.x tag lower than v4.4.0")]
+    [InlineData("release/4.4.1", "4.4.1", null, "previous release tag reachable from HEAD is none")]
+    [InlineData("release/4.4.1", "4.4.1", "v4.4.1-rc.1", "must be cut from a final v4.4.x tag")]
+    [InlineData("release/4.4.1-rc.1", "4.4.1-rc.1", "v4.4.0", "carries only final patch releases")]
+    [InlineData("feature/hotfix", "4.4.1", "v4.4.0", "requires master or release/<Version>")]
+    [InlineData("release/4.4.1", null, "v4.4.0", "requires master or release/<Version>")]
+    public void RefusesOtherBranchesAndReleaseBranchesThatCarryNoPatch(string branch, string? version, string? previous, string error)
+        => Assert.Contains(error, Assert.Throws<ReleaseException>(() =>
+            Prepare.RequireRepository("", branch, version: version, previousTag: () => previous)).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void BuildOnlyAcceptsAnyBranchWithoutReadingTags()
+        => Assert.Equal("feature/x", Prepare.RequireRepository("", "feature/x", buildOnly: true, version: "4.4.1",
+            previousTag: () => throw new InvalidOperationException("no tag read expected")));
+
+    [Theory]
     [InlineData("eng/msbuild/Version.props", "<Project><PropertyGroup><TiaMcpRelease>3.0.0</TiaMcpRelease></PropertyGroup></Project>", "Version.props")]
     [InlineData(".claude-plugin/plugin.json", "{\"version\":\"3.0.0\"}", "plugin.json")]
     [InlineData(".claude-plugin/marketplace.json", "{\"plugins\":[{\"version\":\"3.0.0\"}]}", "marketplace.json")]
@@ -501,6 +527,55 @@ public sealed class PrepareTests
         }
         var options = ContextOptions(tree.Root, refusal == "python" ? "missing.exe" : "python.exe");
         Assert.Contains(message, Assert.Throws<ReleaseException>(() => Prepare.CreateContext(tree.Root, options, SuccessfulProbe)).Message);
+    }
+
+    [Fact]
+    public void PatchContextRequiresAReachableFinalTagBeforeTheCandidate()
+    {
+        using var tree = ContextTree();
+        const string version = "4.4.1";
+        tree.Write("eng/msbuild/Version.props", "<Project><PropertyGroup><TiaMcpRelease>4.4.1</TiaMcpRelease></PropertyGroup></Project>");
+        tree.Write(".claude-plugin/plugin.json", """{"version":"4.4.1"}""");
+        tree.Write(".claude-plugin/marketplace.json", """{"plugins":[{"version":"4.4.1"}]}""");
+        tree.Write("CHANGELOG.md", "## [4.4.1] - 2026-12-11\n");
+        tree.Write("docs/README.md", "[当前版本说明](releases/v4.4.1.md)");
+        tree.Write("docs/plan/plan.md", "# Roadmap 4.4.1\n");
+        tree.Write(PrereleaseNotes.NotesPath(version), "# v4.4.1\n## 中文\n正式版。\n## English\nFinal release.\n");
+        SealRepository(tree);
+        string Child(string parent, int n)
+        {
+            var treeId = Git(tree, ["write-tree"]);
+            var id = Git(tree, ["hash-object", "-t", "commit", "-w", "--stdin"],
+                $"tree {treeId}\nparent {parent}\nauthor Fixture <fixture@example.invalid> {n} +0000\n"
+                + $"committer Fixture <fixture@example.invalid> {n} +0000\n\nfixture\n");
+            var path = Path.Combine(tree.Root, ".git", "objects", id[..2], id[2..]);
+            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+            return id;
+        }
+        string start = Git(tree, ["rev-parse", "HEAD"]);
+        string rc = Child(start, 2);
+        Git(tree, ["update-ref", "refs/tags/v4.4.1-rc.1", rc]);
+        string candidate = Child(rc, 3);
+        Git(tree, ["update-ref", "refs/heads/release/4.4.1", candidate]);
+        Git(tree, ["symbolic-ref", "HEAD", "refs/heads/release/4.4.1"]);
+        Git(tree, ["update-ref", "refs/tags/v4.4.1", candidate]);
+        Git(tree, ["update-ref", "refs/tags/v5.0.0", Child(start, 4)]);
+        var options = Options.Parse(["-Version", version, "-Python", Path.Combine(tree.Root, "python.exe"),
+            "-CompanionPython", Path.Combine(tree.Root, "python.exe"), "-NuGetConfig", Path.Combine(tree.Root, "nuget.config")], new HashSet<string>());
+        Assert.Contains("previous release tag reachable from HEAD is none",
+            Assert.Throws<ReleaseException>(() => Prepare.CreateContext(tree.Root, options, SuccessfulProbe)).Message);
+        Assert.Null(Prepare.PreviousFinalTag(tree.Root));
+        Git(tree, ["update-ref", "refs/tags/v4.4.0", start]);
+        Assert.Equal("v4.4.0", Prepare.PreviousFinalTag(tree.Root));
+        var context = Prepare.CreateContext(tree.Root, options, SuccessfulProbe);
+        Assert.Equal("release/4.4.1", context.Branch);
+        Assert.Equal(version, context.Version);
+        var before = new Dictionary<string, string> { ["CHANGELOG.md"] = FileHash.Sha256(Path.Combine(tree.Root, "CHANGELOG.md")) };
+        Prepare.RequireUnchanged(context, before, buildOnly: false);
+        Git(tree, ["update-ref", "refs/heads/master", candidate]);
+        Git(tree, ["symbolic-ref", "HEAD", "refs/heads/master"]);
+        Assert.Equal(candidate, Git(tree, ["rev-parse", "HEAD"]));
+        Assert.Contains("branch changed", Assert.Throws<ReleaseException>(() => Prepare.RequireUnchanged(context, before, buildOnly: false)).Message);
     }
 
     [Fact]

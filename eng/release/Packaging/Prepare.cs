@@ -20,6 +20,8 @@ internal sealed record PrepareContext(string Root, string Version, string Public
     internal string StageDirectory => Path.Combine(OutputDirectory, PackageName);
     internal string Logs => Path.Combine(OutputDirectory, "logs");
     internal MergeCheckRun? FullGate { get; init; }
+    /// <summary>The branch the candidate is published to: master or release/&lt;Version&gt;.</summary>
+    internal string Branch { get; init; } = Prepare.MasterBranch;
 }
 
 internal sealed record PreparedPackage(string ZipPath, string Sha256, int FileCount, long Size, string StageDirectory);
@@ -29,6 +31,8 @@ internal sealed record PreparedPackage(string ZipPath, string Sha256, int FileCo
 internal static class Prepare
 {
     internal const int DefaultCheckTimeoutMinutes = 120;
+    internal const string MasterBranch = "master";
+    internal const string ReleaseBranchPrefix = "release/";
     internal const string InventoryPath = "manifest/multi-version-build.json";
     internal static readonly string[] GeneratedPaths =
         ["manifest/package-manifest.json", "manifest/delivery.json", "manifest/tools-list.json", InventoryPath];
@@ -96,7 +100,8 @@ internal static class Prepare
         var context = Timed("prerequisites", () => CreateContext(root, options)) with { FullGate = gate };
         var tracked = Repository.GitFiles(root);
         var before = tracked.ToDictionary(path => path, path => FileHash.Sha256(Path.Combine(root, path)), StringComparer.Ordinal);
-        return WithRunEnvironment(context, () => RequireUnchanged(root, before, options.Has("BuildOnly")), environment =>
+        void CheckTree() => RequireUnchanged(context, before, options.Has("BuildOnly"));
+        return WithRunEnvironment(context, CheckTree, environment =>
         {
             RequireVulnerabilityScan(root, options, context.Logs);
             var check = Options.Parse(["-Root", root, "-Check"], Program.BooleanOptions);
@@ -104,17 +109,17 @@ internal static class Prepare
             var status = Timed("generate-real-machine-status", () => ReleaseCommands.GeneratorCommand("generate-real-machine-status", check));
             if (counts != 0 || status != 0) throw new ReleaseException("Stale generated tool counts or real-machine status.");
             new PrepareBuild(context, environment).Run();
-            RequireUnchanged(root, before, options.Has("BuildOnly"));
+            CheckTree();
             Timed("stage", () => Stage(context, tracked, environment));
             Timed("delivery-check", () =>
             {
                 var errors = DeliveryErrors(context.StageDirectory, DeliveryRules.Load(root));
                 if (errors.Count != 0) throw new ReleaseException("Prepared delivery failed:\n  " + string.Join("\n  ", errors));
             });
-            RequireUnchanged(root, before, options.Has("BuildOnly"));
+            CheckTree();
             var package = Timed("zip", () => Archive(context));
             Console.WriteLine($"Package: {package.ZipPath}\nSHA-256: {package.Sha256}\nFiles: {package.FileCount}\nSize: {package.Size} bytes");
-            return Complete(context, package, options, environment, () => RequireUnchanged(root, before, options.Has("BuildOnly")));
+            return Complete(context, package, options, environment, CheckTree);
         });
     }, root);
 
@@ -256,7 +261,8 @@ internal static class Prepare
         int testParallelism = options.Has("MaxParallelism") ? parallelism : Math.Max(1, (processorCount ?? Environment.ProcessorCount) - 4);
         var checkTimeoutMinutes = GateWatchdog.TimeoutMinutes(options, testParallelism, DefaultCheckTimeoutMinutes);
         var version = ReleaseVersions.Require(options.Get("Version"), "prepare requires -Version X.Y.Z[-beta.N|-rc.N]").Label;
-        RequireRepository(Git(root, "status", "--porcelain=v1", "--untracked-files=all"), Git(root, "branch", "--show-current"), options.Has("BuildOnly"));
+        var branch = RequireRepository(Git(root, "status", "--porcelain=v1", "--untracked-files=all"), Git(root, "branch", "--show-current"),
+            options.Has("BuildOnly"), version, () => PreviousFinalTag(root));
         GitWorkingBytes.RequireNormalizedWorkingBytes(root, "git");
         var date = RequireVersion(root, version);
         RequireNotes(root, version);
@@ -277,13 +283,37 @@ internal static class Prepare
         ReleasePrerequisites.RequireEcosystemPython(companion, Path.Combine(root, "content/scripts/ecosystem/plc_tools_bridge.py"), python, companionProbe);
         var output = Path.Combine(root, "bin-build/prepared", version);
         PrepareBuild.RequireOwnedTree(root, output);
-        return new(root, version, api, nuget, python, companion, output, date, parallelism, testParallelism, checkTimeoutMinutes);
+        return new(root, version, api, nuget, python, companion, output, date, parallelism, testParallelism, checkTimeoutMinutes) { Branch = branch };
     }
 
-    internal static void RequireRepository(string status, string branch, bool buildOnly = false)
+    /// <summary>Requires a clean tree and, unless building only, the publication branch: master, or release/&lt;Version&gt; for a final
+    /// patch release whose previous final tag reachable from HEAD has the same major.minor and a lower patch. Returns the branch.</summary>
+    internal static string RequireRepository(string status, string branch, bool buildOnly = false, string? version = null,
+        Func<string?>? previousTag = null)
     {
         if (!string.IsNullOrWhiteSpace(status)) throw new ReleaseException("prepare requires a clean working tree; commit or preserve changes before preparing");
-        if (!buildOnly && branch.Trim() != "master") throw new ReleaseException("prepare requires master; current branch is " + branch.Trim());
+        branch = branch.Trim();
+        if (buildOnly || branch == MasterBranch) return branch;
+        var accepted = $"prepare requires master or {ReleaseBranchPrefix}<Version> (here {ReleaseBranchPrefix}{version ?? "<Version>"})";
+        if (version is null || branch != ReleaseBranchPrefix + version)
+            throw new ReleaseException(accepted + "; current branch is " + branch);
+        var release = ReleaseVersions.Require(version, "Invalid release version");
+        if (release.IsPrerelease)
+            throw new ReleaseException($"{branch} carries only final patch releases; prepare prerelease {version} on master");
+        var tag = previousTag?.Invoke()?.Trim();
+        if (!ProductReleaseVersion.TryParseTag(tag, out var previous) || previous is null || previous.IsPrerelease
+            || previous.Major != release.Major || previous.Minor != release.Minor || previous.Patch >= release.Patch)
+            throw new ReleaseException($"{branch} must be cut from a final v{release.Major}.{release.Minor}.x tag lower than v{version};"
+                + " previous release tag reachable from HEAD is " + (string.IsNullOrEmpty(tag) ? "none" : tag));
+        return branch;
+    }
+
+    /// <summary>The nearest final release tag reachable from the parent of HEAD, or null.</summary>
+    internal static string? PreviousFinalTag(string root)
+    {
+        var result = ProcessRunner.Run("git", ["describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*",
+            "--exclude", "v*-*", "HEAD^"], root);
+        return result.ExitCode == 0 ? result.StandardOutput.Trim() : null;
     }
 
     internal static DateOnly RequireVersion(string root, string version)
@@ -337,12 +367,15 @@ internal static class Prepare
         return result.StandardOutput.Trim();
     }
 
-    private static void RequireUnchanged(string root, IReadOnlyDictionary<string, string> before, bool buildOnly)
+    internal static void RequireUnchanged(PrepareContext context, IReadOnlyDictionary<string, string> before, bool buildOnly)
     {
+        string root = context.Root;
         var changed = before.Where(row => !File.Exists(Path.Combine(root, row.Key)) || FileHash.Sha256(Path.Combine(root, row.Key)) != row.Value)
             .Select(row => row.Key).ToArray();
         if (changed.Length != 0) throw new ReleaseException("Tracked bytes changed during prepare: " + string.Join(", ", changed));
-        RequireRepository(Git(root, "status", "--porcelain=v1", "--untracked-files=all"), Git(root, "branch", "--show-current"), buildOnly);
+        string current = RequireRepository(Git(root, "status", "--porcelain=v1", "--untracked-files=all"), Git(root, "branch", "--show-current"),
+            buildOnly, context.Version, () => PreviousFinalTag(root));
+        if (!buildOnly && current != context.Branch) throw new ReleaseException("The branch changed during prepare. Run prepare again.");
     }
 
     internal static SortedDictionary<string, string> Contents(string root, IEnumerable<string> tracked, DeliveryRules rules)

@@ -1,6 +1,6 @@
 # 准备和发布版本
 
-状态：现行 · 最后核对：2026-11-22
+状态：现行 · 最后核对：2026-12-13
 
 本文说明维护者如何提前构建、检查和上传候选，再在维护者确认后公开。4.0 正式版须满足任务合并、检查通过、无未决 blocker、已生成 rc 和维护者确认等放行条件。见 [ADR 0023](../standards/decisions/0023-release-4-0-final-criteria.md) 和 [ADR 0031](../standards/decisions/0031-release-path.md)。
 
@@ -18,14 +18,14 @@
 
 ## 准备环境
 
-完整准备和公开从 Windows 上的 master 检出根目录运行；`prepare -BuildOnly` 可在任意分支的干净 worktree 中运行。准备前核对：
+完整准备和公开从 Windows 上的 `master` 或下述补丁分支检出根目录运行；`prepare -BuildOnly` 可在任意分支的干净 worktree 中运行。准备前核对：
 
-- 工作树干净；完整准备时，所有待发布改动已经过审查并在 master；跟踪文件的实际字节符合 `.gitattributes`。仅 `git status` 干净不足以证明行尾正确。
+- 工作树干净；完整准备时，所有待发布改动已经过审查并提交到待发布分支；跟踪文件的实际字节符合 `.gitattributes`。仅 `git status` 干净不足以证明行尾正确。
 - `eng/msbuild/Version.props`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` 和 `CHANGELOG.md` 最新版本条目一致；日期为有效 ISO 日期；`docs/releases/v<版本>.md` 含中英文两节。预发布还须核对生成的未验收清单。
 - .NET SDK 与依赖缓存可用；八版 Siemens PublicAPI 在 `sdk/`，或由 `-PublicApiRoot` 指向其父目录。可用 `-NuGetConfig` 指定已有的离线配置。
 - 解码器使用固定 CPython，必要时由 `-Python` 或 `TIA_MCP_DECODER_PYTHON` 指定；PLC Tools 伴随 Python 的依赖导入检查通过。伴随解释器按 `-CompanionPython`、`TIA_MCP_PLC_TOOLS_PYTHON`、已有的 `TiaMcp_Output/ecosystem-python/Scripts/python.exe` 解析。
 - 本机已有校验过的随包 .NET 压缩包缓存 `bin-build/cache/dotnet-10.0.16/`；SDK、缓存、密钥和私人项目均不随包分发。
-- GitHub 凭据能上传草稿、推送 master 和创建标签。上传和公开按 `-Token`、`GITHUB_TOKEN`、Git Credential Manager 的顺序取令牌；不要把令牌写进文档或命令历史。
+- GitHub 凭据能上传草稿、推送待发布分支和创建标签。上传和公开按 `-Token`、`GITHUB_TOKEN`、Git Credential Manager 的顺序取令牌；不要把令牌写进文档或命令历史。
 - 仓库为 `asckye/automation-engineering-workbench`。旧名（`asckye/` 下以产品旧名 TIA Portal Openness MCP 命名、单词以下划线连接的仓库名）永不再用于新仓库、复刻或改名，3.3 和 beta 更新器经 GitHub 的重定向读取发布（[ADR 0039](../standards/decisions/0039-repository-rename-never-reuse-old-name.md)）。
 
 准备会重建当前检出的 `runtime/`（保留其中的 `README.md`）和 `bin-build/prepared/<版本>/`，并清理 `artifacts/`（`artifacts/bin`、`artifacts/obj` 下 `src`、`tests`、`third_party` 和织入器的全部工程输出，以及 `artifacts/` 下的其他内容），避免旧依赖进入交付包；`eng/` 下除织入器外的工程（含运行中的 `eng/release`）不清理。`prepare` 拒绝重定向的 `ArtifactsPath`（环境变量或 `-p:ArtifactsPath=`）。`TEMP`、`TMP`、`TMPDIR` 和 `DOTNET_CLI_HOME` 使用仓库外的短 `tmr-<8位标识>` 目录，运行结束后删除；占用中的文件导致清理失败时保留目录并打印警告。重跑前保留仍需审查的旧日志；不要让运行中的程序占用这些输出。命令会验证跟踪文件未被改写，生成的包清单只写入暂存目录。
@@ -54,7 +54,7 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 成功产物位于 `bin-build/prepared/<版本>/`：
 
 - 4.0 起的正式版生成 `TIA_MCP_v<版本>_<YYYYMMDD>.zip`，预发布沿用 `TIA_MCP_Delivery_v<版本>_<YYYYMMDD>.zip`。两者均附同名 `.sha256` 文件，检查和上传使用同一份 ZIP。
-- `candidate.json`：版本、提交、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、检查名称和完成时间；上传成功后还含草稿与资产 ID。
+- `candidate.json`：版本、提交、分支（`branch`）、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、检查名称和完成时间；上传成功后还含草稿与资产 ID。
 - 暂存包及 `logs/`。候选记录和日志留在本机，不提交 Git。
 - `version-audit/` 保存八版宿主的离线工具目录和生产 PLC worker 适配器的原生调用清单。`audit-version-tools` 用这些文件与同一套 SDK XML 复核覆盖表，命令见 [Openness 覆盖审计](../reference/openness-coverage.md)。
 
@@ -86,7 +86,7 @@ dotnet run --no-build --project eng/release -- upload-draft -Version 4.0.1
 dotnet run --no-build --project eng/release -- publish-prepared -Version 4.0.1
 ```
 
-命令先核对候选、HEAD、干净工作树、ZIP 与 sidecar、草稿资产的大小与摘要以及已有标签的目标。核对通过后推送候选提交到 `origin/master`，按需创建 `v<版本>` 标签，公开草稿，再确认公开资产可下载。正式版设置 `prerelease=false`、`make_latest=true`，成为 GitHub **Latest**。beta 和 rc 设置 `prerelease=true`、`make_latest=false`。核对草稿与标签期间，工具向 GitHub Actions 查询候选提交，逐个显示工作流最近一次运行的最新尝试及其结论或当前状态。推送 master 应触发 offline-checks、validate-bundle 和 vulnerability-scan，任一失败或缺失都会报警。若没有匹配的运行，工具另查远端是否已有该提交；提交尚未推送时会明确提示。CI 状态不可用或查询超时也只报警，继续公开。
+命令先核对候选、HEAD、当前分支、干净工作树、ZIP 与 sidecar、草稿资产的大小与摘要以及已有标签的目标。核对通过后将候选提交快进推送到 `origin` 的记录分支，按需创建指向候选提交的 `v<版本>` 标签，公开草稿，再确认公开资产可下载。`master` 上的正式版设置 `prerelease=false`、`make_latest=true`，成为 GitHub **Latest**。beta 和 rc 设置 `prerelease=true`、`make_latest=false`。核对草稿与标签期间，工具向 GitHub Actions 查询候选提交，逐个显示工作流最近一次运行的最新尝试及其结论或当前状态。推送 master 应触发 offline-checks、validate-bundle 和 vulnerability-scan，任一失败或缺失都会报警。若没有匹配的运行，工具另查远端是否已有该提交；提交尚未推送时会明确提示。CI 状态不可用或查询超时也只报警，继续公开。
 
 300 秒是从发布工具进程启动起的硬性要求。超过 150 秒不再开始标签步骤；标签步骤后仍先尝试公开草稿，其余请求和重试受剩余预算约束。所有结果均打印总秒数。超时或网络故障不会变成成功；已创建标签或已公开的状态必须由重跑核实。
 
@@ -104,12 +104,36 @@ dotnet run --no-build --project eng/release -- publish-prepared -Version 4.0.0
 
 正式版上传和公开前均核对候选 ZIP 的版本和包名，以及 `docs/releases/v4.0.0.md` 的中英文两节。3.3 更新器无法识别正式版的新包名，现有安装会停留在 3.3。要升级，请手动下载并按[从 3.3 迁移到 4.0](../guides/migrate-3.3-to-4.0.md)并排安装。
 
+## 补丁版本（`release/<版本>` 分支）
+
+从上一正式版标签切出补丁分支，移植经过审查的修复。分支名必须与 `-Version` 完全一致，例如 `release/4.5.1` 对应 `4.5.1`。从 `HEAD^` 可达的上一正式版标签须与候选同主次版本、补丁号更低。次版本、beta 和 rc 仍在 `master` 准备。
+
+以下以采用 `eng/release` 布局的版本为例。请用实际标签、分支和版本号替换示例值。
+
+```powershell
+git switch -c release/4.5.1 v4.5.0
+# 用 git cherry-pick 移植修复，更新版本文件、CHANGELOG 和双语发布说明并提交
+dotnet run --project eng/release -- merge-check -All
+dotnet run --project eng/release -- prepare -Version 4.5.1 -NoDraftUpload
+# 确认检出分支和 HEAD 仍与候选一致，先推送分支，再上传私有草稿
+git push origin HEAD:refs/heads/release/4.5.1
+dotnet run --no-build --project eng/release -- upload-draft -Version 4.5.1
+# 维护者审查候选并明确确认公开后执行
+dotnet run --no-build --project eng/release -- publish-prepared -Version 4.5.1
+```
+
+- 在补丁分支运行 `merge-check -All`。通过记录的分支、提交及树哈希须与候选一致。普通 `merge-check` 默认仍与 `master` 比较。
+- 草稿首次上传和重试都以候选记录的分支作为 `target_commitish`。若使用默认自动上传的 `prepare`，请在运行它之前推送补丁分支。缺少 `branch` 字段的旧候选按 `master` 处理。
+- 公开时拒绝游离 HEAD 或分支不符。推送只允许创建或快进记录分支，禁止强推。若远端分支已分叉，先核实差异，源代码变更后重新跑全量门禁并准备候选。
+- 公开补丁前，工具分页读取 GitHub 发布列表。仅当补丁版本高于所有已公开正式版时才设为 **Latest**。查询失败会停止公开，恢复后按下表重跑。仅监听 `master` 推送的三个工作流在补丁分支上可能缺少运行记录，相关 CI 警告不阻塞公开。
+- 公开后按需将修复、版本记录和发布说明移植回 `master`。
+
 ## 失败后恢复
 
 | 失败位置或结果 | 处理 |
 |---|---|
-| 准备的前置条件、构建或检查失败 | 修复报告的问题，由维护者将源文件改动提交到 master 后重跑同一条 `prepare`；不要改候选或清单中的哈希 |
-| 草稿上传失败，候选仍存在 | 排除凭据或网络问题，重跑同一条 `upload-draft` |
+| 准备的前置条件、构建或检查失败 | 修复报告的问题，由维护者将源文件改动提交到待发布分支，重跑 `merge-check -All` 和同一条 `prepare`；不要改候选或清单中的哈希 |
+| 草稿上传失败，候选仍存在 | 确认远端已有候选分支，排除凭据或网络问题后重跑同一条 `upload-draft` |
 
 上传较大附件时，工具每隔至少 10 秒输出已发送字节数和平均速率。连续 60 秒没有发送进展或上传结束后仍未收到响应，本次尝试终止并按原次数重试。如果代理持续阻塞，可在绕开代理的网络上将同一候选目录中的 ZIP 和 `.sha256` 文件按原名上传到同一版本的 GitHub 草稿。保持草稿状态，随后运行上面的 `upload-draft` 命令；它按文件大小和 SHA-256 核对已有附件，补传缺失或不匹配的文件，并将核对后的附件 ID 写入本地候选记录。
 | 公开前核对失败 | 按报错修复候选与环境不一致的问题；源代码变化必须重新准备。条件一致后重跑同一条 `publish-prepared` |

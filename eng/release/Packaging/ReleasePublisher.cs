@@ -16,13 +16,13 @@ internal sealed record PublishOptions(string Version, string Token, string Repos
 
 internal static class ReleaseRequestBodies
 {
-    // A private draft cannot be Latest. Promote the final release in the same request that makes it public.
+    // A private draft cannot be Latest. Select Latest only when making a final release public.
     internal static object Draft(ProductReleaseVersion version, string commit, string body) =>
         new { tag_name = version.Tag, target_commitish = commit, name = version.Tag, body, draft = true,
             prerelease = version.IsPrerelease, make_latest = "false" };
 
-    internal static object Publish(ProductReleaseVersion version, string commit) =>
-        new { draft = false, prerelease = version.IsPrerelease, make_latest = version.IsPrerelease ? "false" : "true", target_commitish = commit };
+    internal static object Publish(ProductReleaseVersion version, string commit, bool latest) =>
+        new { draft = false, prerelease = version.IsPrerelease, make_latest = version.IsPrerelease || !latest ? "false" : "true", target_commitish = commit };
 }
 
 internal static class ReleasePublisher
@@ -56,8 +56,7 @@ internal static class ReleasePublisher
             ? "https://github.com" : options.ApiBaseUrl.TrimEnd('/');
         var notesBody = ComposeBody(notes, webBase, options.Repository, package.Commit, Path.GetFileName(package.Zip),
             package.Candidate["fileCount"]!.GetValue<long>(), package.Size, package.Digest);
-        // The prepared SHA need not exist on origin yet. A draft targets the existing master branch.
-        var body = ReleaseRequestBodies.Draft(version, "master", notesBody);
+        var body = ReleaseRequestBodies.Draft(version, package.Branch, notesBody);
         using var draft = await api.SendJsonRequiredAsync(existing is null ? HttpMethod.Post : HttpMethod.Patch,
             releases + (existing is null ? "" : "/" + JsonLong(existing.Value, "id").ToString(CultureInfo.InvariantCulture)), body, cancellationToken);
         var id = JsonLong(draft.RootElement, "id");
@@ -142,7 +141,31 @@ internal static class ReleasePublisher
         return true;
     }
 
-    internal static async Task PublishPreparedDraftAsync(GitHubApi api, PreparedCandidate package, HttpClient http, PublicationBudget budget)
+    internal static async Task<bool> IsNewestFinalAsync(GitHubApi api, ProductReleaseVersion version, CancellationToken cancellationToken)
+    {
+        for (int page = 1; ; page++)
+        {
+            using var list = await api.GetRequiredAsync("repos/" + api.Repository + "/releases?per_page=100&page="
+                + page.ToString(CultureInfo.InvariantCulture), cancellationToken);
+            if (list.RootElement.ValueKind != JsonValueKind.Array) throw new ReleaseException("Invalid release list.");
+            foreach (var release in list.RootElement.EnumerateArray())
+            {
+                if (release.ValueKind != JsonValueKind.Object || !release.TryGetProperty("draft", out var draft)
+                    || draft.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
+                    || !release.TryGetProperty("prerelease", out var prerelease)
+                    || prerelease.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    throw new ReleaseException("Invalid flags in release list.");
+                if (draft.GetBoolean() || prerelease.GetBoolean()) continue;
+                if (!ProductReleaseVersion.TryParseTag(JsonString(release, "tag_name"), out var published) || published == null)
+                    throw new ReleaseException("Invalid final tag in release list.");
+                if (!published.IsPrerelease && published.CompareTo(version) >= 0) return false;
+            }
+            if (list.RootElement.GetArrayLength() < 100) return true;
+        }
+    }
+
+    internal static async Task PublishPreparedDraftAsync(GitHubApi api, PreparedCandidate package, HttpClient http, PublicationBudget budget,
+        bool latest)
     {
         JsonElement published = default;
         for (var attempt = 1; attempt <= 3; attempt++)
@@ -153,7 +176,7 @@ internal static class ReleasePublisher
                 using var deadline = budget.BeginAttempt(firstFlip: attempt == 1);
                 using var response = await api.SendJsonRequiredAsync(HttpMethod.Patch,
                     "repos/" + api.Repository + "/releases/" + package.ReleaseId.ToString(CultureInfo.InvariantCulture),
-                    ReleaseRequestBodies.Publish(package.Version, package.Commit), deadline.Token);
+                    ReleaseRequestBodies.Publish(package.Version, package.Commit, latest), deadline.Token);
                 RequirePublishedVersion(response.RootElement, package.Version);
                 budget.State = PublicationBudget.PublicState;
                 published = response.RootElement.Clone();

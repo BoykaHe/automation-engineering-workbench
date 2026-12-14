@@ -32,6 +32,10 @@ internal static class PublishPrepared
             var head = git(["rev-parse", "HEAD"], budget.RemainingMilliseconds());
             ProcessRunner.RequireSuccess(head, "git rev-parse HEAD");
             if (!head.StandardOutput.Trim().Equals(package.Commit, StringComparison.Ordinal)) throw new ReleaseException("HEAD differs from candidate commit");
+            var branch = git(["branch", "--show-current"], budget.RemainingMilliseconds());
+            ProcessRunner.RequireSuccess(branch, "git branch --show-current");
+            if (branch.StandardOutput.Trim() != package.Branch)
+                throw new ReleaseException("Check out candidate branch " + package.Branch + " before publication.");
             var status = git(["status", "--porcelain", "--untracked-files=all"], budget.RemainingMilliseconds());
             ProcessRunner.RequireSuccess(status, "git status");
             if (!string.IsNullOrWhiteSpace(status.StandardOutput)) throw new ReleaseException("dirty tree; prepare and commit the source first");
@@ -44,11 +48,15 @@ internal static class PublishPrepared
             var ci = LatestCiAsync(api, package.Commit, ciWindow.Token);
             ReleasePublisher.PreparedRelease release;
             bool tagExists;
+            bool latest = !package.Version.IsPrerelease;
             try
             {
                 release = await ReleasePublisher.ReadPreparedReleaseAsync(api, package, deadline.Token);
                 if (release.Public) budget.State = PublicationBudget.PublicState;
                 tagExists = await ReleasePublisher.PreparedTagExistsAsync(api, package, deadline.Token);
+                if (!release.Public && tagExists) budget.State = PublicationBudget.TagState;
+                if (!release.Public && package.Branch != Prepare.MasterBranch)
+                    latest = await ReleasePublisher.IsNewestFinalAsync(api, package.Version, deadline.Token);
             }
             finally
             {
@@ -63,17 +71,17 @@ internal static class PublishPrepared
             }
             else
             {
-                if (tagExists) budget.State = PublicationBudget.TagState;
-                ProcessRunner.RequireSuccess(git(["push", "origin", package.Commit + ":refs/heads/master"], budget.RemainingMilliseconds()), "git push master");
+                ProcessRunner.RequireSuccess(git(["push", "origin", package.Commit + ":refs/heads/" + package.Branch], budget.RemainingMilliseconds()),
+                    "git push " + package.Branch);
                 if (budget.Elapsed.TotalSeconds > 150) throw new ReleaseException("150-second tag-start budget exceeded");
                 budget.State = PublicationBudget.TagState;
                 if (!tagExists) await EnsureTagAsync(api, package, budget);
-                await ReleasePublisher.PublishPreparedDraftAsync(api, package, http, budget);
+                await ReleasePublisher.PublishPreparedDraftAsync(api, package, http, budget, latest);
             }
             Console.WriteLine("PUBLISHED v" + options.Version);
             return 0;
         }
-        catch (Exception error) when (error is ReleaseException or HttpRequestException or OperationCanceledException)
+        catch (Exception error) when (error is ReleaseException or HttpRequestException or OperationCanceledException or JsonException)
         {
             throw new ReleaseException(budget.State + ": " + error.Message);
         }
@@ -164,7 +172,7 @@ internal sealed class PublicationBudget(Func<TimeSpan> elapsed, Func<TimeSpan, C
 }
 
 internal sealed record PreparedCandidate(string CandidatePath, JsonObject Candidate, string Zip, string Digest,
-    long Size, string Commit, ProductReleaseVersion Version, long ReleaseId, long AssetId)
+    long Size, string Commit, ProductReleaseVersion Version, long ReleaseId, long AssetId, string Branch)
 {
     internal string Sidecar => Path.ChangeExtension(Zip, ".sha256");
 
@@ -176,6 +184,15 @@ internal sealed record PreparedCandidate(string CandidatePath, JsonObject Candid
         string Text(string name) => candidate[name]?.GetValue<string>() ?? "";
         long Number(string name) => candidate[name]?.GetValue<long>() ?? 0;
         if (Text("version") != version) throw new ReleaseException("candidate version differs from -Version");
+        // Only records written before branch support may omit the branch.
+        string branch = Prepare.MasterBranch;
+        if (candidate.TryGetPropertyValue("branch", out var value))
+        {
+            if (value is not JsonValue field || !field.TryGetValue<string>(out var recorded)
+                || recorded != Prepare.MasterBranch && (parsed.IsPrerelease || parsed.Patch == 0 || recorded != Prepare.ReleaseBranchPrefix + parsed.Label))
+                throw new ReleaseException("Invalid candidate branch for " + parsed.Tag);
+            branch = recorded;
+        }
         var zip = Text("zip");
         if (!parsed.IsPrerelease && !DeliveryPackage.IsCanonicalZip(Path.GetFileName(zip), parsed))
             throw new ReleaseException("Invalid final release package name for " + parsed.Tag + ": " + Path.GetFileName(zip));
@@ -186,7 +203,7 @@ internal sealed record PreparedCandidate(string CandidatePath, JsonObject Candid
         }
         if (Text("commit").Length != 40 || Text("commit").Any(c => !char.IsAsciiHexDigit(c))) throw new ReleaseException("Invalid candidate commit");
         return new(path, candidate, Path.GetFullPath(zip), Text("zipSha256"), Number("zipSize"), Text("commit"), parsed,
-            Number("draftReleaseId"), Number("draftAssetId"));
+            Number("draftReleaseId"), Number("draftAssetId"), branch);
     }
 
     internal async Task VerifyAsync(CancellationToken cancellationToken)

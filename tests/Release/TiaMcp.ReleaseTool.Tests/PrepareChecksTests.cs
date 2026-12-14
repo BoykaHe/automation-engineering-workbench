@@ -73,12 +73,41 @@ public sealed class PrepareChecksTests
         Assert.Equal(package.Sha256, read.Digest);
         Assert.Equal(package.Size, read.Size);
         Assert.Equal(package.FileCount, (int)read.Candidate["fileCount"]!);
+        Assert.Equal("master", (string?)read.Candidate["branch"]);
         Assert.Equal(context.FullGate!.Tree, (string?)read.Candidate["mergeCheck"]!["tree"]);
         Assert.Equal(context.FullGate.Utc, (DateTime)read.Candidate["mergeCheck"]!["utc"]!);
         Assert.False(read.Candidate.ContainsKey("suites"));
         Assert.Equal("product-smoke", (string?)read.Candidate["checks"]![0]);
         Assert.True(DateTimeOffset.TryParse((string?)read.Candidate["finishedUtc"], out _));
         await read.VerifyAsync(default);
+    }
+
+    [Theory]
+    [InlineData("master", "4.0.0-beta.6")]
+    [InlineData("release/4.4.1", "4.4.1")]
+    public void CandidateRecordsThePreparedBranch(string branch, string version)
+    {
+        using var tree = new StaticTree();
+        var original = GatedContext(tree.Root);
+        var context = original with { Version = version, Branch = branch, FullGate = original.FullGate! with { Branch = branch } };
+        var path = PrepareChecks.WriteCandidate(context, Package(context), new([]), context.FullGate!.Commit);
+        var read = PreparedCandidate.Read(tree.Root, path, version);
+        Assert.Equal(branch, (string?)read.Candidate["branch"]);
+        Assert.Equal(branch, read.Branch);
+        Assert.Equal(context.FullGate.Commit, read.Commit);
+        Assert.Equal(context.FullGate.Tree, (string?)read.Candidate["mergeCheck"]!["tree"]);
+        Assert.Equal(context.FullGate.Utc, (DateTime)read.Candidate["mergeCheck"]!["utc"]!);
+    }
+
+
+    [Fact]
+    public void PatchRefusesFullGateEvidenceFromAnotherBranchEvenAtTheSameCommit()
+    {
+        using var tree = new StaticTree();
+        var context = GatedContext(tree.Root) with { Version = "4.4.1", Branch = "release/4.4.1" };
+        var error = Assert.Throws<ReleaseException>(() => PrepareChecks.WriteCandidate(context, Package(context), new([]), context.FullGate!.Commit));
+        Assert.Contains("merge-check -All", error.Message);
+        Assert.False(File.Exists(Path.Combine(context.OutputDirectory, "candidate.json")));
     }
 
     [Theory]
