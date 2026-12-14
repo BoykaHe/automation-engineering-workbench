@@ -141,6 +141,7 @@ public sealed class PlcFixtureWorkerRobustnessTests
                 Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", previous);
                 Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
                 Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_RECOVERY_PROCESSES", previousFacts);
+                TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(gate);
             }
         }
     }

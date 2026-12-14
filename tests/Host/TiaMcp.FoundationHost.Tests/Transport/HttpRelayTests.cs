@@ -143,6 +143,7 @@ public sealed class HttpRelayTests(ITestOutputHelper output)
                 Assert.StartsWith(root + Path.DirectorySeparatorChar, image, StringComparison.OrdinalIgnoreCase);
                 process.Kill(); await process.WaitForExitAsync();
             }
+            TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(data);
         }
     }
 
@@ -184,12 +185,16 @@ public sealed class HttpRelayTests(ITestOutputHelper output)
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (string argument in new[] { "--bundle-root", root, "--release-key", "21", "--transport", "http", "--http-prefix", "http://127.0.0.1:8765/", "--offline", "--catalog" }) start.ArgumentList.Add(argument);
         start.Environment["TIA_MCP_DATA_DIRECTORY"] = data;
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync(); var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        Assert.Equal(0, process.ExitCode);
-        string catalog = await output;
-        Assert.Equal("21", (string?)JsonNode.Parse(catalog)?["releaseKey"]);
+        try
+        {
+            using var process = Process.Start(start)!;
+            var output = process.StandardOutput.ReadToEndAsync(); var error = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            Assert.Equal(0, process.ExitCode);
+            string catalog = await output;
+            Assert.Equal("21", (string?)JsonNode.Parse(catalog)?["releaseKey"]);
+        }
+        finally { TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(data); }
     }
 
     private const string Modern = "2026-07-28";

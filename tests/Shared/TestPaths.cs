@@ -61,6 +61,18 @@ namespace TiaMcp.Tests.Shared
         // bin/obj folders left by builds before ARCH-6C-2 (kept until 6D).
         public static bool IsOutputFolder(string name) => name == ArtifactsFolder || name == OutputFolder || name == IntermediateFolder;
 
+        // A test's own scratch directory, removed when its scope ends. A child that has just exited can still hold a handle for a
+        // moment, so a few attempts are made; a directory that stays is left for clean-local and never fails the test.
+        public static void DeleteDirectoryBestEffort(string path)
+        {
+            for (int attempt = 0; attempt < 5 && Directory.Exists(path); attempt++)
+            {
+                try { Directory.Delete(path, true); return; }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                { /* swallow(cleanup): a file is still held; retry, then leave the directory for clean-local */ System.Threading.Thread.Sleep(200); }
+            }
+        }
+
         // Parallel shard processes share one output directory, and their worker fixtures hash this file at startup.
         // File.WriteAllText truncates it in place, so another process could hash an empty file or be refused by the
         // writer's handle and exit before its handshake. Write the content once and replace the file atomically.

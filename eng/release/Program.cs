@@ -8,7 +8,8 @@ internal static class Program
     internal static readonly HashSet<string> BooleanOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "RecordApprovals", "TranslationsOnly", "SkipMergeCheck", "Quick",
-        "NoDraftUpload", "DryRun", "SelfTest", "NoBinaries", "UseReferenceAssemblyPackage", "NoRestore", "NoBuild", "UpdateBaseline", "AllowGrowth", "Fix", "Check", "BuildOnly", "Initialize", "Complete", "ConfirmPublication", "Reuse", "All", "Offline"
+        "NoDraftUpload", "DryRun", "SelfTest", "NoBinaries", "UseReferenceAssemblyPackage", "NoRestore", "NoBuild", "UpdateBaseline", "AllowGrowth",
+        "Fix", "Check", "BuildOnly", "Initialize", "Complete", "ConfirmPublication", "Reuse", "All", "Offline", "Apply"
     };
 
     public static int Main(string[] args)
@@ -42,8 +43,10 @@ internal static class Program
             {
                 // The traversal also compiles this tool. Execute a private copy so
                 // Windows never locks the build outputs being refreshed.
-                var directory = Path.Combine(Environment.CurrentDirectory, "bin-build/check-runners", Guid.NewGuid().ToString("N"));
+                var runners = Path.Combine(Environment.CurrentDirectory, LocalScratch.RunnersFolder);
+                var directory = Path.Combine(runners, Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(directory);
+                LocalScratch.PruneRunners(runners, directory, DateTime.UtcNow);
                 foreach (var path in Directory.EnumerateFiles(Path.GetDirectoryName(typeof(Program).Assembly.Location)!))
                     File.Copy(path, Path.Combine(directory, Path.GetFileName(path)));
                 // ProcessRunner's JIT references BuildCommon; keep the bootstrapper free
@@ -61,7 +64,10 @@ internal static class Program
                 var error = process.StandardError.BaseStream.CopyToAsync(Console.OpenStandardError());
                 process.WaitForExit();
                 Task.WaitAll(output, error);
-                return process.ExitCode;
+                var exitCode = process.ExitCode;
+                // This run's copy is no longer mapped once the child has exited; a copy a grandchild still holds is pruned by a later run.
+                if (!LocalScratch.InUse(directory)) LocalScratch.DeleteBestEffort(directory);
+                return exitCode;
             }
             return ReleaseCommands.Run(command.ToLowerInvariant(), options);
         }
@@ -87,6 +93,7 @@ internal static class Program
     {
         Console.WriteLine("Usage: dotnet run --project eng/release -- <command> [options]");
         Console.WriteLine("Commands: " + string.Join(", ", CommandLine.Commands));
+        Console.WriteLine("  clean-local [-Apply] [-Base master]: list (default) or remove old bin-build output and merged, clean worktrees");
     }
 }
 
@@ -100,7 +107,7 @@ internal static class CommandLine
         "check-envelope-rewrite", "check-adapter-boundary", "check-bundle-layout", "check-repository", "check-dead-tool-references",
         "check-tia-features", "check-script-tool-calls", "generate-tool-capability-matrix", "generate-tool-counts", "generate-real-machine-status",
         "generate-catalogs", "generate-tool-usage", "generate-release-migration", "audit-version-tools", "audit-tool-usage", "check-tools-list",
-        "generate-prerelease-notes", "generate-app-icon", "wrap-long-lines",
+        "generate-prerelease-notes", "generate-app-icon", "wrap-long-lines", "clean-local",
         "compare-native-coverage"
     ];
 }

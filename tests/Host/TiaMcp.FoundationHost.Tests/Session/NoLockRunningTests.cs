@@ -978,17 +978,21 @@ public sealed class NoLockRunningTests
         }
         public void Dispose()
         {
-            Release();
-            if (!Child.HasExited)
-                Assert.Equal(image,
-                    Path.GetFullPath(Child.MainModule!.FileName), ignoreCase: true);
-            Worker.Dispose();
-            pipeline.Dispose();
-            Assert.True(Child.WaitForExit(TestDeadlines.HangMilliseconds));
-            Child.Dispose();
-            Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", previousFault);
-            Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
-            Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_RECOVERY_PROCESSES", previousFacts);
+            try
+            {
+                Release();
+                if (!Child.HasExited)
+                    Assert.Equal(image,
+                        Path.GetFullPath(Child.MainModule!.FileName), ignoreCase: true);
+                Worker.Dispose();
+                pipeline.Dispose();
+                Assert.True(Child.WaitForExit(TestDeadlines.HangMilliseconds));
+                Child.Dispose();
+                Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", previousFault);
+                Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
+                Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_RECOVERY_PROCESSES", previousFacts);
+            }
+            finally { TestPaths.DeleteDirectoryBestEffort(gate); }
         }
     }
 }

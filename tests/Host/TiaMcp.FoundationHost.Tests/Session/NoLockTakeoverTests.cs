@@ -422,21 +422,25 @@ public sealed class NoLockTakeoverTests
         }
         public void Dispose()
         {
-            Release();
-            HolderSession.Dispose(); NewSession.Dispose();
-            foreach (var worker in new[] { Holder, Newcomer })
+            try
             {
-                var child = (Process?)typeof(WorkerClient).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(worker);
-                if (child is { HasExited: false })
+                Release();
+                HolderSession.Dispose(); NewSession.Dispose();
+                foreach (var worker in new[] { Holder, Newcomer })
                 {
-                    Assert.StartsWith(Path.GetFullPath(TestPaths.RepositoryRoot(AppContext.BaseDirectory)) + Path.DirectorySeparatorChar,
-                        Path.GetFullPath(child.MainModule!.FileName), StringComparison.OrdinalIgnoreCase);
-                    Assert.Equal(Path.GetFullPath(child.StartInfo.FileName), Path.GetFullPath(child.MainModule!.FileName), ignoreCase: true);
+                    var child = (Process?)typeof(WorkerClient).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(worker);
+                    if (child is { HasExited: false })
+                    {
+                        Assert.StartsWith(Path.GetFullPath(TestPaths.RepositoryRoot(AppContext.BaseDirectory)) + Path.DirectorySeparatorChar,
+                            Path.GetFullPath(child.MainModule!.FileName), StringComparison.OrdinalIgnoreCase);
+                        Assert.Equal(Path.GetFullPath(child.StartInfo.FileName), Path.GetFullPath(child.MainModule!.FileName), ignoreCase: true);
+                    }
+                    worker.Dispose();
                 }
-                worker.Dispose();
+                audit.Dispose();
+                foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
             }
-            audit.Dispose();
-            foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
+            finally { TestPaths.DeleteDirectoryBestEffort(root); }
         }
     }
 }

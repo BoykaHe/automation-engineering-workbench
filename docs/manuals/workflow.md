@@ -56,6 +56,11 @@
 - 每次发布前由维护者确认，发布期间不改代码；4.0 预发布见 [ADR 0020](../standards/decisions/0020-prereleases-tested-by-users.md)，正式版条件见 [ADR 0023](../standards/decisions/0023-release-4-0-final-criteria.md)。
 - 实现代理并行数由维护者决定，有依赖的任务串行；只结束自己启动并核对过可执行文件路径的进程，不按名称或模糊匹配结束进程。
 
+本机清理：`dotnet run --project eng/release -- clean-local` 默认只列出可删的路径、大小和原因，加 `-Apply` 才删除。
+它只动 `bin-build/` 内的路径和 `git worktree list` 中位于主检出上一级目录内的 worktree：删除超过 3 天、且没有任何 worktree 或未合并分支名称包含该任务名的 `arch*/<任务>` 门禁输出，已打标签发布、且比最新已发布版本旧的 `prepared/<版本>`，超过 2 天且未占用的 `check-runners/*`，测试残留的 GUID 目录，超过 14 天且不是最新一份的 `test-results/<GUID>` 和 `analyzer-warnings/solutions-<GUID>`，超过 7 天的 `refactor/*.log` 和超过 14 天的 `refactor/*.result.md`，以及空目录。
+已合并、干净且一天内未动的 worktree 用不带 `--force` 的 `git worktree remove` 删除，有改动、或 `bin-build/` 中有不能重建的输出（证据、门禁输出等）的跳过并列出；删除 worktree 也会删去它的 HEAD 引用日志（reflog）。
+`vm-test/`、`exports/`、`refactor/` 下的 `evidence`、`research`、`competitors`、`reviews`，`trend.jsonl`、`scorecard/`、`merge-check/`、`doc-audit/`、`followups.md`，以及未合并分支和它们的 worktree 一律保留；任务说明只列出，需对照计划人工判断。
+
 ## 附录 工具规格模板
 
 新工具或 MCP 契约变化在实现前把下面的模板填进任务说明，随任务说明交审，不另建工具规格文件；现有工具不补写规格，事实以生成目录为准。规则与错误码见[设计规范](../standards/design.md)第 4.6 节和第 6 节。

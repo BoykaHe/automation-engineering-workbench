@@ -698,7 +698,7 @@ public sealed partial class EngineHttpSessionTestsPlc
                     }
                 }
             }
-            finally { handler.Dispose(); process.Dispose(); }
+            finally { handler.Dispose(); process.Dispose(); TestPaths.DeleteDirectoryBestEffort(directory); }
         }
     }
 }

@@ -86,9 +86,13 @@ public sealed class NoLockRecoveryTests
         }
         public void Dispose()
         {
-            File.WriteAllText(Path.Combine(root, "release"), "");
-            Worker.Dispose();
-            foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
+            try
+            {
+                File.WriteAllText(Path.Combine(root, "release"), "");
+                Worker.Dispose();
+                foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
+            }
+            finally { TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(root); }
         }
     }
 

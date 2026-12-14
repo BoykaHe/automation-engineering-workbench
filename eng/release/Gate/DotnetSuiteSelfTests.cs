@@ -183,7 +183,7 @@ internal static class DotnetSuiteSelfTests
     {
         var root = Repository.FindRoot();
         // The Codex sandbox can deny mini-dump collection. The Windows host gate requires real dumps in both runners.
-        // Retain the real collector artifacts for the reviewer, below this worktree.
+        // Retain the real collector artifacts for the reviewer, below this worktree, when the self-test fails.
         var directory = Path.Combine(root, "bin-build/suite-hang-self-tests", Guid.NewGuid().ToString("N")[..8]);
         var fixture = Directory.CreateDirectory(Path.Combine(directory, "fixture")).FullName;
         var collector = Directory.CreateDirectory(Path.Combine(directory, "collector")).FullName;
@@ -305,6 +305,8 @@ internal static class DotnetSuiteSelfTests
             catch (ReleaseException ex) { failures.Add(mode + (hang ? "-hang: " : "-normal: ") + ex.Message); }
         }
         if (failures.Count > 0) throw new ReleaseException(string.Join("\n", failures));
+        // The collector artifacts are kept for the reviewer only when a mode failed.
+        LocalScratch.DeleteBestEffort(directory);
     }
 
     // The hang limits in the collector settings of every VSTest data collector log written in this run directory.

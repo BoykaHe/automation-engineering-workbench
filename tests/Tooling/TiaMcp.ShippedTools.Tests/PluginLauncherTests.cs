@@ -285,7 +285,8 @@ public sealed class PluginLauncherTests
                 using (owned) StopOwned(owned);
             }
             Assert.StartsWith(Path.GetFullPath(RepositoryRoot) + Path.DirectorySeparatorChar, Path.GetFullPath(Work), StringComparison.OrdinalIgnoreCase);
-            // Retain synthetic bundles under bin-build for process and stream evidence.
+            // The owned processes have stopped; the synthetic bundle is no longer needed.
+            TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(Work);
         }
         private static void CopyDirectory(string source, string target)
         {
