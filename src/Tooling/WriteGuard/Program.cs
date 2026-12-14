@@ -29,7 +29,7 @@ public static class GuardHost
         "TIA_MCP_WRITE_GUARD=0 to disable the guard).";
     private static readonly HashSet<string> SafeOperations = new(StringComparer.OrdinalIgnoreCase) { "READ", "SESSION", "OFFLINE" };
     private static readonly HashSet<string> KnownOperations = new(StringComparer.OrdinalIgnoreCase)
-        { "READ", "SESSION", "OFFLINE", "WRITE", "FILE", "EXECUTE", "ONLINE", "ONLINE-WRITE" };
+        { "READ", "SESSION", "OFFLINE", "UI", "WRITE", "FILE", "EXECUTE", "ONLINE", "ONLINE-WRITE" };
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
     public static string ProcessInput(string raw, IReadOnlyDictionary<string, string?> environment, string baseDirectory, TextWriter? error = null)
@@ -166,7 +166,9 @@ public static class GuardHost
                     "execute the batch.");
         }
         if (deny.Contains(entry.Operation) && !isPreview && !allowed)
-            reasons.Add($"TIA write guard: '{target}' is a {entry.Operation} operation on a real controller/runtime/simulation. " +
+            reasons.Add(!entry.Operation.Equals("ONLINE-WRITE", StringComparison.OrdinalIgnoreCase)
+                ? $"TIA write guard: '{target}' is a {entry.Operation} operation denied by TIA_MCP_GUARD_DENY_OPERATIONS."
+                : $"TIA write guard: '{target}' is a {entry.Operation} operation on a real controller/runtime/simulation. " +
                 (hasDryRun ? "Run it with dryRun=true first; to execute, " : "To execute, ") +
                 "set TIA_MCP_ALLOW_ONLINE_WRITE=1 in the environment of this Claude Code session (or TIA_MCP_WRITE_GUARD=0 to disable the guard). Every " +
                     "write is recorded in the audit log.");

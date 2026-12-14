@@ -371,6 +371,99 @@ public sealed class WriteGuardPortTests
     }
 
     [Fact]
+    public void EveryCatalogOperationHasAnExplicitGuardPolicy()
+    {
+        using var fixture = new GuardFixture();
+        var groups = fixture.Manifest["tools"]!.AsArray().Select(node => node!.AsObject())
+            .GroupBy(tool => (string)tool["operation"]!, StringComparer.OrdinalIgnoreCase).ToArray();
+        Assert.NotEmpty(groups);
+        var dispatchers = new[] { "CallTool", "PreflightToolCall", "ReadToolBatch", "PreviewToolBatch", "ApplyToolBatch" }
+            .Select(source => fixture.Profiles.Single(source)["currentName"]!.GetValue<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in groups)
+        {
+            string operation = group.Key;
+            Assert.False(string.IsNullOrWhiteSpace(operation), "A catalog tool has no operation category.");
+            foreach (var tool in group)
+            {
+                string name = (string)tool["name"]!;
+                if (dispatchers.Contains(name)) continue;
+                fixture.ClearAudit();
+                string decision = fixture.Call(name, new JsonObject { ["dryRun"] = true });
+                Assert.True(decision.Length == 0 || !fixture.Reason(decision).Contains("is unknown", StringComparison.OrdinalIgnoreCase),
+                    $"'{name}' ({operation}) has no explicit write-guard policy: " + decision);
+                if (operation is "READ" or "SESSION" or "OFFLINE") Assert.Empty(fixture.AuditLines());
+                else Assert.Equal(operation, Assert.Single(fixture.AuditLines()).RootElement.GetProperty("operation").GetString());
+            }
+        }
+    }
+
+    [Fact]
+    public void UiCallsAreClassifiedAndAudited()
+    {
+        using var fixture = new GuardFixture();
+        string[] uiTools = fixture.Manifest["tools"]!.AsArray().Select(node => node!.AsObject())
+            .Where(tool => (string?)tool["operation"] == "UI").Select(tool => (string)tool["name"]!).ToArray();
+        Assert.Contains("ShowWorkbenchPage", uiTools);
+        Assert.Contains("ShowObjectInEditor", uiTools);
+        string bridge = fixture.Profiles.Single("CallTool")["currentName"]!.GetValue<string>();
+        string preview = fixture.Profiles.Single("PreflightToolCall")["currentName"]!.GetValue<string>();
+        string readBatch = fixture.Profiles.Single("ReadToolBatch")["currentName"]!.GetValue<string>();
+        string applyBatch = fixture.Profiles.Single("ApplyToolBatch")["currentName"]!.GetValue<string>();
+        string pluginName = JsonNode.Parse(File.ReadAllText(Path.Combine(fixture.RepositoryRoot, ".claude-plugin", "plugin.json")))!
+            ["name"]!.GetValue<string>();
+        foreach (string tool in uiTools)
+        {
+            var arguments = new JsonObject();
+            // The existing rule: a tool that has a dryRun parameter is a preview unless dryRun=false is passed.
+            bool defaultsToPreview = fixture.Entry(tool)["parameters"]!.AsArray().Any(parameter => (string?)parameter == "dryRun");
+            // Direct call under both server prefixes.
+            fixture.ClearAudit();
+            fixture.ExpectAllow(fixture.Call(tool, arguments));
+            fixture.ExpectUiAudit(tool, defaultsToPreview);
+            fixture.ClearAudit();
+            fixture.ExpectAllow(GuardHost.ProcessInput(new JsonObject
+            {
+                ["tool_name"] = "mcp__plugin_" + pluginName + "_tia-portal__" + tool, ["tool_input"] = arguments.DeepClone()
+            }.ToJsonString(), fixture.Environment, fixture.RepositoryRoot));
+            fixture.ExpectUiAudit(tool, defaultsToPreview);
+            // Through the bridge, its preview form and the read batch; the guard admits UI like any other known category.
+            fixture.ClearAudit();
+            fixture.ExpectAllow(fixture.Call(bridge, new JsonObject { ["name"] = tool, ["arguments"] = arguments.DeepClone() }));
+            fixture.ExpectUiAudit(tool, defaultsToPreview);
+            fixture.ClearAudit();
+            fixture.ExpectAllow(fixture.Call(preview, new JsonObject { ["name"] = tool, ["arguments"] = arguments.DeepClone() }));
+            fixture.ExpectUiAudit(tool, true);
+            fixture.ClearAudit();
+            var batch = new JsonObject { ["operations"] = new JsonArray(new JsonObject { ["name"] = tool, ["arguments"] = arguments.DeepClone() }) };
+            fixture.ExpectAllow(fixture.Call(readBatch, batch.DeepClone()));
+            fixture.ExpectUiAudit(tool, defaultsToPreview);
+            // An apply batch keeps its existing admission rule (denied unless explicitly allowed) and still audits the UI call.
+            fixture.ClearAudit();
+            fixture.ExpectDeny(fixture.Call(applyBatch, batch.DeepClone()), "opaque stored plan");
+            fixture.ExpectUiAudit(tool, false);
+        }
+
+        // UI does not widen anything else: unknown tools and unknown categories stay denied and audited as UNKNOWN.
+        fixture.ClearAudit();
+        fixture.ExpectDeny(fixture.Call("UnknownUiTool", new JsonObject()), "is unknown");
+        Assert.Equal("UNKNOWN", Assert.Single(fixture.AuditLines()).RootElement.GetProperty("operation").GetString());
+        string root = Path.Combine(fixture.Work, "tenth-category");
+        Directory.CreateDirectory(Path.Combine(root, "manifest"));
+        var changed = fixture.ReadManifest();
+        foreach (var tool in changed["tools"]!.AsArray().Select(node => node!.AsObject()).Where(tool => (string?)tool["operation"] == "UI"))
+            tool["operation"] = "TENTH";
+        File.WriteAllText(Path.Combine(root, "manifest", "tools-list.json"), changed.ToJsonString());
+        fixture.ClearAudit();
+        string tenth = fixture.Call("ShowWorkbenchPage", new JsonObject(), ("CLAUDE_PLUGIN_ROOT", root));
+        fixture.ExpectDeny(tenth, "is unknown");
+        Assert.Equal("UNKNOWN", Assert.Single(fixture.AuditLines()).RootElement.GetProperty("operation").GetString());
+        // UI is not an approval category: an operator deny list can still block it explicitly.
+        string denied = fixture.Call("ShowWorkbenchPage", new JsonObject(), ("TIA_MCP_GUARD_DENY_OPERATIONS", "UI"));
+        fixture.ExpectDeny(denied, "'ShowWorkbenchPage' is a UI operation denied by TIA_MCP_GUARD_DENY_OPERATIONS");
+        Assert.DoesNotContain("controller", fixture.Reason(denied));
+    }
+
+    [Fact]
     public void Built_executable_reads_real_stdin_and_writes_the_hook_protocol_to_stdout()
     {
         using var fixture = new GuardFixture();
@@ -450,6 +543,14 @@ public sealed class WriteGuardPortTests
                 tool_input = arguments,
             });
             return GuardHost.ProcessInput(input, env, RepositoryRoot);
+        }
+        public void ClearAudit() { foreach (var line in AuditLines()) line.Dispose(); if (File.Exists(AuditPath)) File.Delete(AuditPath); }
+        public void ExpectUiAudit(string tool, bool preview)
+        {
+            var row = Assert.Single(AuditLines(), line => line.RootElement.GetProperty("tool").GetString() == tool).RootElement;
+            Assert.Equal(tool, row.GetProperty("tool").GetString());
+            Assert.Equal("UI", row.GetProperty("operation").GetString());
+            Assert.Equal(preview, row.GetProperty("preview").GetBoolean());
         }
         public IReadOnlyList<JsonDocument> AuditLines() => File.Exists(AuditPath)
             ? File.ReadAllLines(AuditPath, Encoding.UTF8).Where(line => line.Length > 0).Select(line => JsonDocument.Parse(line)).ToArray()
