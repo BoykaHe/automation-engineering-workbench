@@ -59,7 +59,9 @@ namespace TiaOpenness.Gui.Configuration
 
         private async Task VerifyAssemblyPath(TiaVersionDescriptor release, string path, int request)
         {
-            bool verified = await Task.Run(() => release.InstalledAs(path) == null && release.FindApiDirectory(path) != null).ConfigureAwait(false);
+            // Several updates follow each other closely; only the last one reads the folder, and none does once the page is closed.
+            bool verified = await Task.Run(() => !closing && request == Volatile.Read(ref assemblyStatusRequest)
+                && release.InstalledAs(path) == null && release.FindApiDirectory(path) != null).ConfigureAwait(false);
             await Dispatcher.InvokeAsync(() =>
             {
                 if (!closing && request == assemblyStatusRequest) SetAssemblyStatus(verified);
