@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace TiaMcp.ReleaseTool;
 
@@ -21,19 +22,30 @@ internal static class UsageStats
     internal sealed record Snapshot(string Date, IReadOnlyList<ReleaseRow> Releases, RepoRow Repo, IReadOnlyList<TrafficDay> Traffic,
         long ViewCount, long ViewUniques, long CloneCount, long CloneUniques, IReadOnlyList<Referrer> Referrers, IReadOnlyList<PopularPath> Paths);
 
+    private static readonly Regex RepositoryName = new("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", RegexOptions.CultureInvariant);
+
+    internal static void RequireRepository(string repository)
+    {
+        if (!RepositoryName.IsMatch(repository) || repository.Split('/').Any(part => part is "." or ".."))
+            throw new ReleaseException($"-Repository must look like owner/name (letters, digits, '_', '.', '-'; no '.' or '..' segment): '{repository}'", 64);
+    }
+
     internal static int Run(string root, Options options)
     {
         var repository = options.Get("Repository", DefaultRepository);
+        RequireRepository(repository);
         var output = Path.GetFullPath(options.Get("Output") ?? Path.Combine(root, "bin-build", "usage-stats"));
-        return Run(repository, output, DateTime.UtcNow, args => ProcessRunner.Run("gh", args, root), Console.Out);
+        return Run(repository, output, DateTime.UtcNow, args => ProcessRunner.Run("gh", args, root,
+            standardOutputEncoding: Encoding.UTF8, standardErrorEncoding: Encoding.UTF8), Console.Out);
     }
 
     // Every gh call happens before the first write, so a missing or unauthenticated gh leaves the output folder untouched.
     internal static int Run(string repository, string output, DateTime nowUtc, Func<string[], CommandResult> gh, TextWriter console)
     {
+        RequireRepository(repository);
         var snapshot = Collect(repository, nowUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), gh);
-        var previous = Store(output, snapshot, out var changes);
-        Summarize(snapshot, previous, changes, output, console);
+        var previous = Store(output, snapshot, nowUtc);
+        Summarize(snapshot, previous, output, console);
         return 0;
     }
 
@@ -46,8 +58,12 @@ internal static class UsageStats
             catch (ReleaseException error)
             { throw new ReleaseException("usage-stats needs the GitHub CLI (gh) on PATH, signed in with push access (gh auth login): " + error.Message); }
             if (result.ExitCode != 0)
-                throw new ReleaseException($"gh api repos/{repository}{path} failed (exit {result.ExitCode}); check gh auth status and push access: "
-                    + result.StandardError.Trim());
+            {
+                var error = result.StandardError.Trim();
+                var old = error.Contains("slurp", StringComparison.OrdinalIgnoreCase) || error.Contains("unknown flag", StringComparison.OrdinalIgnoreCase)
+                    ? "; gh 2.48 or later is required" : "";
+                throw new ReleaseException($"gh api repos/{repository}{path} failed (exit {result.ExitCode}); check gh auth status and push access{old}: {error}");
+            }
             return result.StandardOutput;
         }
         var repo = Api("");
@@ -59,32 +75,45 @@ internal static class UsageStats
         return Parse(date, repo, releases, views, clones, referrers, paths);
     }
 
+    // A JSON answer of an unexpected shape fails with the endpoint's name instead of a raw parser exception.
+    private static T Shape<T>(string endpoint, Func<T> read)
+    {
+        try { return read(); }
+        catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or OverflowException)
+        { throw new ReleaseException($"usage-stats: unexpected answer from {endpoint}: {error.Message}"); }
+    }
+
     // Pure parsing of the five API answers; `releases` is the --slurp form (an array of pages) or a plain array of releases.
     internal static Snapshot Parse(string date, string repoJson, string releasesJson, string viewsJson, string clonesJson,
         string referrersJson, string pathsJson)
     {
-        using var repo = JsonDocument.Parse(repoJson);
-        using var releases = JsonDocument.Parse(releasesJson);
-        using var views = JsonDocument.Parse(viewsJson);
-        using var clones = JsonDocument.Parse(clonesJson);
-        using var referrers = JsonDocument.Parse(referrersJson);
-        using var paths = JsonDocument.Parse(pathsJson);
-
-        var rows = new List<ReleaseRow>();
-        long total = 0;
-        foreach (var release in Flatten(releases.RootElement))
+        var (repo, total, rows) = Shape("repository", () =>
         {
-            if (Bool(release, "draft")) continue;
-            long zips = 0;
-            if (release.TryGetProperty("assets", out var assets))
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var count = Number(asset, "download_count");
-                    total += count;
-                    if (Text(asset, "name").EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) zips += count;
-                }
-            rows.Add(new(Text(release, "tag_name"), zips));
-        }
+            using var document = JsonDocument.Parse(repoJson);
+            var root = document.RootElement;
+            return (new RepoRow(Number(root, "stargazers_count"), Number(root, "forks_count"), Number(root, "subscribers_count"),
+                Number(root, "open_issues_count"), 0), 0L, new List<ReleaseRow>());
+        });
+        rows = Shape("releases", () =>
+        {
+            using var document = JsonDocument.Parse(releasesJson);
+            var list = new List<ReleaseRow>();
+            total = 0;
+            foreach (var release in Flatten(document.RootElement))
+            {
+                if (Bool(release, "draft")) continue;
+                long zips = 0;
+                if (release.TryGetProperty("assets", out var assets))
+                    foreach (var asset in assets.EnumerateArray())
+                    {
+                        var count = Number(asset, "download_count");
+                        total += count;
+                        if (Text(asset, "name").EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) zips += count;
+                    }
+                list.Add(new(Text(release, "tag_name"), zips));
+            }
+            return list;
+        });
 
         var byDay = new SortedDictionary<string, long[]>(StringComparer.Ordinal);
         void Days(JsonElement root, string array, int offset)
@@ -99,82 +128,142 @@ internal static class UsageStats
                 slot[offset + 1] = Number(item, "uniques");
             }
         }
-        Days(views.RootElement, "views", 0);
-        Days(clones.RootElement, "clones", 2);
+        var counts = Shape("traffic/views", () =>
+        {
+            using var document = JsonDocument.Parse(viewsJson);
+            Days(document.RootElement, "views", 0);
+            return (Number(document.RootElement, "count"), Number(document.RootElement, "uniques"));
+        });
+        var cloneCounts = Shape("traffic/clones", () =>
+        {
+            using var document = JsonDocument.Parse(clonesJson);
+            Days(document.RootElement, "clones", 2);
+            return (Number(document.RootElement, "count"), Number(document.RootElement, "uniques"));
+        });
+        var referrers = Shape("traffic/popular/referrers", () =>
+        {
+            using var document = JsonDocument.Parse(referrersJson);
+            return document.RootElement.EnumerateArray().Select(r => new Referrer(Text(r, "referrer"), Number(r, "count"), Number(r, "uniques"))).ToList();
+        });
+        var paths = Shape("traffic/popular/paths", () =>
+        {
+            using var document = JsonDocument.Parse(pathsJson);
+            return document.RootElement.EnumerateArray()
+                .Select(p => new PopularPath(Text(p, "path"), Text(p, "title"), Number(p, "count"), Number(p, "uniques"))).ToList();
+        });
 
-        return new(date, rows,
-            new(Number(repo.RootElement, "stargazers_count"), Number(repo.RootElement, "forks_count"),
-                Number(repo.RootElement, "subscribers_count"), Number(repo.RootElement, "open_issues_count"), total),
+        return new(date, rows, repo with { TotalDownloads = total },
             [.. byDay.Select(p => new TrafficDay(p.Key, p.Value[0], p.Value[1], p.Value[2], p.Value[3]))],
-            Number(views.RootElement, "count"), Number(views.RootElement, "uniques"),
-            Number(clones.RootElement, "count"), Number(clones.RootElement, "uniques"),
-            [.. referrers.RootElement.EnumerateArray().Select(r => new Referrer(Text(r, "referrer"), Number(r, "count"), Number(r, "uniques")))],
-            [.. paths.RootElement.EnumerateArray().Select(p => new PopularPath(Text(p, "path"), Text(p, "title"), Number(p, "count"), Number(p, "uniques")))]);
+            counts.Item1, counts.Item2, cloneCounts.Item1, cloneCounts.Item2, referrers, paths);
     }
 
-    // Merges today's per-day arrays into the stored ones by day: stored days GitHub no longer reports stay, reported days win.
+    // Merges today's per-day arrays into the stored ones by day: stored days GitHub no longer reports stay, reported days win,
+    // and of several stored rows for one day the last wins.
     internal static List<TrafficDay> MergeTraffic(IEnumerable<TrafficDay> stored, IEnumerable<TrafficDay> fresh)
     {
-        var merged = stored.ToDictionary(d => d.Day, StringComparer.Ordinal);
+        var merged = new Dictionary<string, TrafficDay>(StringComparer.Ordinal);
+        foreach (var day in stored) merged[day.Day] = day;
         foreach (var day in fresh) merged[day.Day] = day;
         return [.. merged.Values.OrderBy(d => d.Day, StringComparer.Ordinal)];
     }
 
-    // Rows of other dates stay, rows of this date are replaced: running twice on one day never duplicates.
-    internal static List<string[]> ReplaceDate(IEnumerable<string[]> stored, string date, IEnumerable<string[]> fresh) =>
-        [.. stored.Where(row => row.Length == 0 || row[0] != date), .. fresh];
+    // Rows of other dates stay, rows of this date are replaced: running twice on one day never duplicates. A malformed row is not
+    // understood, so it stays whatever its first column says.
+    internal static List<string[]> ReplaceDate(IEnumerable<string[]> stored, string date, IEnumerable<string[]> fresh,
+        Func<string[], bool> valid) => [.. stored.Where(row => !valid(row) || row[0] != date), .. fresh];
+
+    private static bool Valid(string[] row, int columns, params int[] numeric) =>
+        row.Length == columns && numeric.All(i => long.TryParse(row[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out _));
+
+    private static bool ValidRelease(string[] row) => Valid(row, 3, 2);
+    private static bool ValidRepo(string[] row) => Valid(row, 6, 1, 2, 3, 4, 5);
+    private static bool ValidTraffic(string[] row) => Valid(row, 5, 1, 2, 3, 4);
+    private static bool ValidReferrer(string[] row) => Valid(row, 4, 2, 3);
+    private static bool ValidPath(string[] row) => Valid(row, 5, 3, 4);
+
+    private sealed record Previous(string? Date, List<string[]> Releases, List<string[]> Repo, int Malformed);
 
     // Writes the five files and returns the previous snapshot day (null on the first run) with the rows needed for the comparison.
-    private static string? Store(string output, Snapshot snapshot, out (List<string[]> Releases, List<string[]> Repo) previousRows)
+    private static Previous Store(string output, Snapshot snapshot, DateTime nowUtc)
     {
         var date = snapshot.Date;
-        var releases = ReplaceDate(ReadRows(Path.Combine(output, ReleasesFile)), date,
-            snapshot.Releases.Select(r => new[] { date, r.Tag, Num(r.ZipDownloads) }));
-        var repo = ReplaceDate(ReadRows(Path.Combine(output, RepoFile)), date,
+        RemoveStaleTemporaries(output, nowUtc);
+        int malformed = 0;
+        List<string[]> Read(string file, Func<string[], bool> valid)
+        {
+            var rows = ReadRows(Path.Combine(output, file));
+            malformed += rows.Count(row => !valid(row));
+            return rows;
+        }
+        var releases = ReplaceDate(Read(ReleasesFile, ValidRelease), date,
+            snapshot.Releases.Select(r => new[] { date, Safe(r.Tag), Num(r.ZipDownloads) }), ValidRelease);
+        var repo = ReplaceDate(Read(RepoFile, ValidRepo), date,
             [[date, Num(snapshot.Repo.Stars), Num(snapshot.Repo.Forks), Num(snapshot.Repo.Watchers), Num(snapshot.Repo.OpenIssues),
-                Num(snapshot.Repo.TotalDownloads)]]);
-        var traffic = MergeTraffic(ReadRows(Path.Combine(output, TrafficFile)).Where(r => r.Length >= 5)
-            .Select(r => new TrafficDay(r[0], Long(r[1]), Long(r[2]), Long(r[3]), Long(r[4]))), snapshot.Traffic);
-        var referrers = ReplaceDate(ReadRows(Path.Combine(output, ReferrersFile)), date,
-            snapshot.Referrers.Select(r => new[] { date, r.Name, Num(r.Count), Num(r.Uniques) }));
-        var paths = ReplaceDate(ReadRows(Path.Combine(output, PathsFile)), date,
-            snapshot.Paths.Select(p => new[] { date, p.Path, p.Title, Num(p.Count), Num(p.Uniques) }));
+                Num(snapshot.Repo.TotalDownloads)]], ValidRepo);
+        var storedTraffic = Read(TrafficFile, ValidTraffic);
+        var traffic = MergeTraffic(storedTraffic.Where(ValidTraffic)
+            .Select(r => new TrafficDay(r[0], Long(r[1]), Long(r[2]), Long(r[3]), Long(r[4]))), snapshot.Traffic)
+            .Select(d => new[] { d.Day, Num(d.Views), Num(d.ViewUniques), Num(d.Clones), Num(d.CloneUniques) }).ToList();
+        traffic.AddRange(storedTraffic.Where(row => !ValidTraffic(row)));
+        var referrers = ReplaceDate(Read(ReferrersFile, ValidReferrer), date,
+            snapshot.Referrers.Select(r => new[] { date, Safe(r.Name), Num(r.Count), Num(r.Uniques) }), ValidReferrer);
+        var paths = ReplaceDate(Read(PathsFile, ValidPath), date,
+            snapshot.Paths.Select(p => new[] { date, Safe(p.Path), Safe(p.Title), Num(p.Count), Num(p.Uniques) }), ValidPath);
 
-        var previousDate = repo.Select(r => r[0]).Where(d => string.CompareOrdinal(d, date) < 0).OrderBy(d => d, StringComparer.Ordinal).LastOrDefault();
-        previousRows = (releases.Where(r => r[0] == previousDate).ToList(), repo.Where(r => r[0] == previousDate).ToList());
+        var previousDate = repo.Where(ValidRepo).Select(r => r[0]).Where(d => string.CompareOrdinal(d, date) < 0)
+            .OrderBy(d => d, StringComparer.Ordinal).LastOrDefault();
+        var previous = new Previous(previousDate, releases.Where(r => ValidRelease(r) && r[0] == previousDate).ToList(),
+            repo.Where(r => ValidRepo(r) && r[0] == previousDate).ToList(), malformed);
 
         Directory.CreateDirectory(output);
         WriteAll([
             (Path.Combine(output, ReleasesFile), "date,tag,zipDownloads", releases),
             (Path.Combine(output, RepoFile), "date,stars,forks,watchers,openIssues,totalDownloads", repo),
-            (Path.Combine(output, TrafficFile), "day,views,viewUniques,clones,cloneUniques",
-                traffic.Select(d => new[] { d.Day, Num(d.Views), Num(d.ViewUniques), Num(d.Clones), Num(d.CloneUniques) }).ToList()),
+            (Path.Combine(output, TrafficFile), "day,views,viewUniques,clones,cloneUniques", traffic),
             (Path.Combine(output, ReferrersFile), "date,referrer,count,uniques", referrers),
             (Path.Combine(output, PathsFile), "date,path,title,count,uniques", paths)]);
-        return previousDate;
+        return previous;
     }
 
-    private static void Summarize(Snapshot s, string? previousDate, (List<string[]> Releases, List<string[]> Repo) previous, string output, TextWriter console)
+    // A move that failed halfway leaves *.tmp files; they are harmless, and a rerun of the same day writes every file again.
+    private static void RemoveStaleTemporaries(string output, DateTime nowUtc)
+    {
+        if (!Directory.Exists(output)) return;
+        foreach (var file in Directory.EnumerateFiles(output, "*.tmp"))
+            if (nowUtc - File.GetLastWriteTimeUtc(file) > TimeSpan.FromHours(1))
+                try { File.Delete(file); }
+                catch (IOException) { /* swallow(cleanup): another run may hold it; the next run retries */ }
+                catch (UnauthorizedAccessException) { /* swallow(cleanup): read-only leftover; the next run retries */ }
+    }
+
+    // Text that starts like a spreadsheet formula gets a leading quote so Excel shows it as text.
+    internal static string Safe(string value) => value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
+
+    private static void Summarize(Snapshot s, Previous previous, string output, TextWriter console)
     {
         console.WriteLine($"usage-stats {s.Date}: {output}");
         console.WriteLine($"Stars {s.Repo.Stars}, forks {s.Repo.Forks}, watchers {s.Repo.Watchers}, open issues {s.Repo.OpenIssues}, "
             + $"release downloads {s.Repo.TotalDownloads} (all assets)");
-        if (previousDate == null) console.WriteLine("No earlier snapshot; changes appear from the next run.");
+        if (previous.Date == null) console.WriteLine("No earlier snapshot; changes appear from the next run.");
         else
         {
-            var old = previous.Repo.FirstOrDefault();
-            if (old is { Length: >= 6 })
-                console.WriteLine($"Since {previousDate}: stars {Signed(s.Repo.Stars - Long(old[1]))}, forks {Signed(s.Repo.Forks - Long(old[2]))}, "
+            if (previous.Repo.LastOrDefault() is { } old)
+                console.WriteLine($"Since {previous.Date}: stars {Signed(s.Repo.Stars - Long(old[1]))}, forks {Signed(s.Repo.Forks - Long(old[2]))}, "
                     + $"downloads {Signed(s.Repo.TotalDownloads - Long(old[5]))}");
-            var before = previous.Releases.Where(r => r.Length >= 3).ToDictionary(r => r[1], r => Long(r[2]), StringComparer.Ordinal);
-            console.WriteLine("Zip downloads per release (change since " + previousDate + "):");
+            var before = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (var row in previous.Releases) before[row[1]] = Long(row[2]);
+            console.WriteLine("Zip downloads per release (change since " + previous.Date + "):");
             foreach (var release in s.Releases)
-                console.WriteLine($"  {release.Tag,-14} {release.ZipDownloads,6} ({(before.TryGetValue(release.Tag, out var was) ? Signed(release.ZipDownloads - was) : "new")})");
+                console.WriteLine($"  {release.Tag,-14} {release.ZipDownloads,6} "
+                    + $"({(before.TryGetValue(Safe(release.Tag), out var was) ? Signed(release.ZipDownloads - was) : "new")})");
         }
         console.WriteLine($"Last 14 days: views {s.ViewCount} ({s.ViewUniques} unique), clones {s.CloneCount} ({s.CloneUniques} unique)");
         console.WriteLine("Top referrers: " + (s.Referrers.Count == 0 ? "none" : string.Join(", ", s.Referrers.Take(3).Select(r => $"{r.Name} {r.Count}"))));
         console.WriteLine("Top paths: " + (s.Paths.Count == 0 ? "none" : string.Join(", ", s.Paths.Take(3).Select(p => $"{p.Path} {p.Count}"))));
+        if (previous.Malformed > 0)
+            console.WriteLine($"Warning: {previous.Malformed} malformed row(s) in the stored CSV files were kept unchanged and left out of the comparison.");
     }
+
 
     private static IEnumerable<JsonElement> Flatten(JsonElement root)
     {
