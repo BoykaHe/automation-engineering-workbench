@@ -39,17 +39,15 @@ public sealed partial class SetupWizardViewModel
         SetupWizardStep.Membership when Row("membership") is { Warning: true } && !_awaitingLogon => SetupWizardAction.JoinGroup,
         SetupWizardStep.AllowList => SetupWizardAction.AttachTia,
         SetupWizardStep.Deployment => SetupWizardAction.RunRemoteSetup,
-        SetupWizardStep.Finish => SetupWizardAction.CopyEndpoint,
         SetupWizardStep.Endpoint => SetupWizardAction.ProbeEndpoint,
         SetupWizardStep.Service => SetupWizardAction.StartLocal,
-        SetupWizardStep.Connect => SetupWizardAction.CopyEndpoint,
+        SetupWizardStep.Connect => SetupWizardAction.CopyPrompt,
         _ => SetupWizardAction.None,
     };
     public SetupWizardAction SecondaryAction => _step switch
     {
         SetupWizardStep.Release when Tone == FeatureTone.Warning => SetupWizardAction.Later,
         SetupWizardStep.AllowList when RegText.Length > 0 => SetupWizardAction.CopyReg,
-        SetupWizardStep.Connect => SetupWizardAction.CopyPrompt,
         _ => SetupWizardAction.None,
     };
     public string PrimaryLabel => ActionLabel(PrimaryAction);
@@ -69,7 +67,6 @@ public sealed partial class SetupWizardViewModel
         SetupWizardAction.AttachTia => "Env.WizardAttachTia",
         SetupWizardAction.CopyReg => "Env.WizardCopyReg",
         SetupWizardAction.RunRemoteSetup => "Env.WizardRunRemote",
-        SetupWizardAction.CopyEndpoint => "Env.WizardCopyEndpoint",
         SetupWizardAction.ProbeEndpoint => "Env.WizardProbe",
         SetupWizardAction.StartLocal => "Env.WizardStartLocal",
         SetupWizardAction.DisconnectTia => "Env.WizardDisconnect",
@@ -163,6 +160,18 @@ public sealed partial class SetupWizardViewModel
             RefreshAll();
         }
     }
+    // The address a step shows with its own copy button, and whether that address is the one copied last.
+    private string ShownAddress => IsConnect ? ConnectUrl : ServiceUrl;
+    private string _copiedAddress = "";
+    public bool CanCopyAddress => !_busy && CanRun(SetupWizardAction.CopyEndpoint);
+    public bool AddressCopied => (IsConnect || ShowServiceUrl) && _copiedAddress.Length > 0 && _copiedAddress == ShownAddress;
+
+    /// <summary>Who reaches the service and whether changes are asked for, with the approval setting as it is now.</summary>
+    public string LocalExposure => Loc.Current[Shell?.ApprovalEnabled == false ? "Config.LocalExposureOpen" : "Config.LocalExposure"];
+    public string NetworkExposure => Loc.Current["Config.NetworkExposure"]
+        + (Shell?.ApprovalEnabled == false ? "\n" + Loc.Current["Config.RemoteExposureOpen"] : "");
+    internal void RefreshExposure() { Raise(nameof(LocalExposure)); Raise(nameof(NetworkExposure)); }
+
     public bool ShowServiceUrl => _step == SetupWizardStep.Finish && ServiceReady;
 
     // Host: the virtual machine's service URL.
@@ -248,7 +257,9 @@ public sealed partial class SetupWizardViewModel
                 _answer = service.Ready ? service : null;
                 return "";
             case SetupWizardAction.CopyEndpoint:
-                return Copy(IsConnect ? ConnectUrl : ServiceUrl);
+                Copy(ShownAddress);
+                _copiedAddress = ShownAddress;
+                return "";
             case SetupWizardAction.ProbeEndpoint:
                 string text = _endpointText;
                 var endpoint = ParseEndpoint(text);

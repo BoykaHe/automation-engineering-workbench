@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using TiaOpenness.Gui.Configuration;
 using TiaOpenness.Gui.Controls;
 using TiaOpenness.Gui.ViewModels;
 
@@ -58,6 +59,7 @@ public partial class SetupWizardView : UserControl
     private async void OnDetachSession(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, SetupWizardAction.DetachSession); }
     private async void OnDisconnectTia(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, SetupWizardAction.DisconnectTia); }
     private async void OnPrimary(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, Model.PrimaryAction); }
+    private async void OnCopyAddress(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, SetupWizardAction.CopyEndpoint); }
     private async void OnSecondary(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, Model.SecondaryAction); }
 
     // The button is disabled while its action runs, which drops keyboard focus. Give it back, and announce what happened.
@@ -71,7 +73,8 @@ public partial class SetupWizardView : UserControl
         {
             if (button.IsVisible && button.IsEnabled) button.Focus(); else StepTitle.Focus();
         }
-        AccessibleStatus.Announce(Model.HasActionResult ? ActionResult : StepStatus);
+        AccessibleStatus.Announce(action == SetupWizardAction.CopyEndpoint && Model.AddressCopied ? step == SetupWizardStep.Connect ? ConnectUrlCopied
+            : ServiceUrlCopied : Model.HasActionResult ? ActionResult : StepStatus);
     }
     private void OnBack(object sender, RoutedEventArgs e) => Model.Back();
     private void OnNext(object sender, RoutedEventArgs e) => Model.Next();

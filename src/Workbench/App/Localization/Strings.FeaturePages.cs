@@ -389,9 +389,9 @@ internal static partial class Strings
                 "owning application yourself.",
                 "核对列出的 PID/进程；若为预期 MCP 宿主可继续使用，否则在 MCP 页选择其他端口，或自行停止占用程序。"),
         ("Env.FixUrl",
-                "Save a local HTTP endpoint on the MCP page, then use its network configuration button to reserve the exact URL for your Windows user. " +
-                "Review UAC there. This page only inspects the reservation and current-user execute permission.",
-                "在 MCP 页保存本机 HTTP 地址，再使用网络配置按钮为当前 Windows 用户保留对应 URL，在那里确认 UAC。本页仅检查 URL 保留及当前用户执行权限。"),
+                "On the MCP page choose “VM / Remote”, check the address and port, then select “Firewall rules”. It reserves exactly this address for " +
+                "your Windows user; Windows asks for administrator permission. This page only inspects the reservation.",
+                "在 MCP 页选择“虚拟机 / 远程”，核对地址和端口，再点“防火墙规则”，它会为当前 Windows 用户保留该地址，Windows 会请求管理员权限。本页只检查，不更改。"),
         ("Env.FixTiaProcessUser",
                 "Close that TIA Portal and start it again from the Start menu with the account you use for the Workbench. " +
                 "Do not use “Run as administrator” or “Run as different user”, and do not start it in another remote desktop session.",
@@ -406,9 +406,9 @@ internal static partial class Strings
                 "同一条记录的路径、修改时间和 SHA-256 哈希均须匹配当前 worker。" +
                 "如需长期授权，请在 TIA Portal 的 Openness 对话框核对 worker 路径后选择“全部是”。工作台只读取这些条目，从不写注册表。"),
         ("Env.FixFirewall",
-                "Use the network configuration button on the MCP page to create/enable the named TIA-MCP inbound TCP rule. The check covers its address, " +
+                "Use the “Firewall rules” button on the MCP page to create/enable the named TIA-MCP inbound TCP rule. The check covers its address, " +
                 "port, direction and allow action; it does not prove remote connectivity or override other firewall policies.",
-                "使用 MCP 页的网络配置按钮创建/启用 TIA-MCP 入站 TCP 规则。检查覆盖地址、端口、方向及允许操作，不证明远程连通性，也不覆盖其他防火墙策略。"),
+                "使用 MCP 页的“防火墙规则”按钮创建/启用 TIA-MCP 入站 TCP 规则。检查覆盖地址、端口、方向及允许操作，不证明远程连通性，也不覆盖其他防火墙策略。"),
         ("Env.NoDoctorHost",
                 "No bundled host is available for this release. Add the user manually in Computer Management › Local Users and Groups, then sign out and in.",
                 "此版本没有可用的随包宿主。在“计算机管理 › 本地用户和组”中手动添加用户，再注销重登。"),

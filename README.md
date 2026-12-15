@@ -38,7 +38,7 @@
   - **Migration helpers:** Break down S7-300/400 STL/AWL control flow and address-register risks, compare block signatures, and flag Classic HMI (VBS-style) leftovers in WinCC Unified JavaScript.
 - **Let an AI client do the work, under your control**
   - **Verified examples for the AI:** `FindTools` and `GetToolUsage` give the client verified, release-specific examples so it calls the right tool with the right parameters.
-  - **Every write waits for you:** Writes are previewed first, shown on a Workbench approval card with every value they will write, re-checked against the project before they run, reported stage by stage (`meta.stages`), and logged in a hash-chained audit trail. Passwords can stay in the Workbench (`workbench:<name>`, where `<name>` names the credential) instead of passing through the AI client.
+  - **Every write waits for you, unless you turned approval off:** Writes are previewed first, shown on a Workbench approval card with every value they will write, re-checked against the project before they run, reported stage by stage (`meta.stages`), and logged in a hash-chained audit trail. Passwords can stay in the Workbench (`workbench:<name>`, where `<name>` names the credential) instead of passing through the AI client.
 
 ![Workbench approval card for a pending write that deletes one block and imports another, with Reject and Approve buttons](docs/assets/workbench-approval.png)
 
@@ -53,7 +53,7 @@ Each TIA release has its own host, `runtime/v<key>/TiaMcp.FoundationHost.exe --r
 1. Install the matching Siemens TIA Portal release, Openness and licenses, and add your Windows account to the `Siemens TIA Openness` group.
 2. Download the delivery ZIP and its `.sha256` file from [Releases](https://github.com/asckye/automation-engineering-workbench/releases), and extract the whole archive to a short, permanent folder.
 3. Run `TiaOpenness.exe` and check readiness on the **Doctor** page.
-4. On **MCP**, select your TIA Portal release and topology (**Same machine** or **VM ↔ Host**), start the service and copy its address. Add the address to your AI client as an HTTP (Streamable HTTP) MCP server, without a key. The Workbench must stay open. [How to enter it (Chinese)](docs/getting-started/configuration.md#在-ai-客户端中填写地址).
+4. On **MCP**, select your TIA Portal release and topology (**Local Direct** or **VM / Remote**), start the service and copy its address. Add the address to your AI client as an HTTP (Streamable HTTP) MCP server, without a key. The Workbench must stay open. [How to enter it (Chinese)](docs/getting-started/configuration.md#在-ai-客户端中填写地址).
 5. Ask your AI client to work on the open project, or switch to **Project**, bind the project and PLC, and browse, export, import, compile and save yourself. Ready-to-copy prompts are in the [task guide (Chinese)](docs/guides/task-guide.zh-CN.md).
 
 > [!IMPORTANT]
@@ -95,7 +95,7 @@ Details and the current exceptions are in [write protection (Chinese)](docs/refe
   An online target IPv4 allowlist in **Settings** limits the calls that carry a target address (an empty list refuses them all); it does not limit `ScanAccessibleDevices` or tools that use an existing TIA Portal online connection.
 - **MCP HTTP:** runs only when you start the service in the Workbench or the host with `--transport http`. It has no key and no encryption, listens on `127.0.0.1` unless you choose another address,
   and accepts only loopback, private, link-local or CGNAT addresses. On `127.0.0.1` every program and user on the computer can reach it; on another address every device that can reach it can call tools,
-  so expose it only on a trusted LAN or a host-only VM network.
+  and change the project after your approval, or without asking if you turned approval off, so expose it only on a trusted LAN or a host-only VM network.
 - **Your AI client:** tool results, such as block source, tags and live values, go to the MCP client you connect and are subject to its privacy terms.
 
 Fully offline use, a read-only evaluation setup and release integrity are described in the [network and privacy guide (Chinese)](docs/guides/network-and-privacy.zh-CN.md).

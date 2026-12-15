@@ -194,7 +194,6 @@ internal static partial class Strings
         ("Settings.About", "About", "关于"),
         ("Settings.Homepage", "Project home", "项目主页"),
         ("Settings.PathMissing", "The folder does not exist yet: {0}", "目录尚不存在：{0}"),
-        ("Mcp.Detected", "Detected", "已检测到"),
         ("Mcp.ActivityLog", "Log", "日志"),
         ("Mcp.TestNotRun", "Not run yet", "尚未执行"),
         ("Config.Ipv4", "VM IPv4", "虚拟机 IPv4"),

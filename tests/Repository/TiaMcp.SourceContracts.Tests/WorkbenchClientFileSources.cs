@@ -28,6 +28,22 @@ public sealed class WorkbenchClientFileSources
         }
     }
 
+    // Every client keeps its files under the user's profile folder. Only the redactor needs that folder, to remove it from texts.
+    [Fact]
+    public void Workbench_sources_do_not_ask_for_the_user_profile_folder()
+    {
+        string root = Repository.FindRoot(AppContext.BaseDirectory);
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src/Workbench"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Split(Path.DirectorySeparatorChar).Any(TestPaths.IsOutputFolder)))
+        {
+            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (relative == "src/Workbench/Core/Environment/DiagnosticRedactor.cs") continue;
+            string source = Repository.ReadSource(file);
+            foreach (string name in new[] { "SpecialFolder.UserProfile", "\"USERPROFILE\"", "%USERPROFILE%" })
+                Assert.False(source.Contains(name, StringComparison.Ordinal), relative + ": " + name);
+        }
+    }
+
     // The command line and the stdio relay keep their own support for clients; the Workbench must not reach it through them.
     [Fact]
     public void Workbench_sources_do_not_call_the_command_line_installer_or_the_relay()

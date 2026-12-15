@@ -59,11 +59,12 @@ namespace TiaOpenness.Gui.Configuration
         {
             ReadEndpoint(out int port, bind: true);
             ConfigCore.Engine(root, SelectedVersion); ConfigCore.ValidateTia(TiaPathText, SelectedVersion);
-            return new ServerSettings {
-                Version = TiaVersionCatalog.Get(SelectedVersion).MajorVersion, ReleaseKey = SelectedVersion, Address = AddressText, Port = port,
-                    TiaPath = TiaPathText
-            };
+            return EndpointSettings(port);
         }
+        private ServerSettings EndpointSettings(int port) => new() {
+            Version = TiaVersionCatalog.Get(SelectedVersion).MajorVersion, ReleaseKey = SelectedVersion, Address = AddressText, Port = port,
+            TiaPath = TiaPathText
+        };
         internal async Task ReviewNetworkIssue(bool firewall, Uri? checkedEndpoint)
         {
             Model.IsRemote = checkedEndpoint is not { IsLoopback: true };
@@ -88,9 +89,13 @@ namespace TiaOpenness.Gui.Configuration
             if (ConfigCore.IsLoopback(ip)) { SetStatus("Env.LoopbackNoPermission"); return true; }
             string preview = Loc.Current["Config.NetworkPrompt"] + "\n\n" + change
                 + Loc.Current.T("Config.NetworkDetail", ConfigCore.Prefix(ip, port), ConfigCore.FirewallRuleName(ip, port), port)
-                + "\n\n" + Loc.Current["Config.NetworkExposure"] + "\n\n" + Loc.Current["Config.AskAdministrator"];
+                + "\n\n" + Loc.Current["Config.NetworkExposure"]
+                + ((Window as MainWindow)?.Approvals.Enabled == false ? "\n\n" + Loc.Current["Config.RemoteExposureOpen"] : "")
+                + "\n\n" + Loc.Current["Config.AskAdministrator"];
             if (!(ConfirmNetwork ?? (message => WorkbenchMessageBox.Show(Window, message, Loc.Current["Config.Network"], MessageBoxButton.OKCancel,
                 MessageBoxImage.Information) == MessageBoxResult.OK))(preview)) return false;
+            // The address is the user's choice from here on. A failed start or closing early does not lose it, and the checks can look at it.
+            SaveServiceSettings(EndpointSettings(port));
             var args = new[] { "--network", ip, port.ToString(), WindowsIdentity.GetCurrent().User?.Value ?? string.Empty };
             var info = new ProcessStartInfo(Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty,
                 string.Join(" ", args.Select(ConfigCore.Quote))) {
@@ -187,10 +192,13 @@ namespace TiaOpenness.Gui.Configuration
             try
             {
                 var saved = SavedService();
-                Settings();
+                var settings = Settings();
                 string prefix = ReadEndpoint(out int number, bind: true);
                 string? running = RunningPrefix();
                 bool local = ConfigCore.IsLoopback(AddressText);
+                // Kept before the port is tested; the user's own refusal below puts the previous choice back.
+                byte[]? before = File.Exists(StatePath) ? File.ReadAllBytes(StatePath) : null;
+                if (!local) SaveServiceSettings(settings);
                 // A loopback port is tested by the start itself, which knows which listeners are in the way.
                 if (!local && (running == null || new Uri(running).Port != number) && ReadPortOwners(number) is { Length: > 0 } owners)
                     return new(false, Loc.Current.T("Config.GuidedPortUsed", number,
@@ -202,12 +210,20 @@ namespace TiaOpenness.Gui.Configuration
                     Append(Loc.Current.T("Config.GuidedRestart", running, prefix));
                     Notify(ToastKind.Info, LocalizedText.Key("Config.GuidedRestart", running, prefix), "guided-setup");
                     await (StopServiceOverride ?? OnStopServer)();
-                    if (RunningPrefix() != null) return new(false, Loc.Current.T("Config.GuidedStillRunning", running));
+                    if (RunningPrefix() != null)
+                    {
+                        if (!local) RestoreServiceSettings(before);
+                        return new(false, Loc.Current.T("Config.GuidedStillRunning", running));
+                    }
                 }
                 string now = AddressText + ":" + PortText;
                 string change = saved is { } old && old.Address + ":" + old.Port != now
                     ? Loc.Current.T("Config.GuidedAddressChange", old.Address + ":" + old.Port, now) + "\n\n" : "";
-                if (!local && !await ConfigureNetworkPermission(change)) return new(false, Loc.Current["Config.GuidedCancelled"]);
+                if (!local && !await ConfigureNetworkPermission(change))
+                {
+                    RestoreServiceSettings(before);
+                    return new(false, Loc.Current["Config.GuidedCancelled"]);
+                }
                 if (RunningPrefix() == null) (StartServiceOverride ?? OnStartServer)();
                 return new(true, await ProbeUntilReady(AddressText, number));
             }
@@ -276,7 +292,11 @@ namespace TiaOpenness.Gui.Configuration
                 {
                     ReadEndpoint(out int number, bind: true);
                     var result = await Probe(address, number);
-                    if (result.Ready) SaveConnection(address, number);
+                    if (result.Ready)
+                    {
+                        lastTestResult = result.Message; lastTestFailed = false; UpdateLink();
+                        SaveConnection(address, number);
+                    }
                     return (result, result.Ready);
                 }
                 catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or IOException or UnauthorizedAccessException)
@@ -290,8 +310,11 @@ namespace TiaOpenness.Gui.Configuration
             try
             {
                 var settings = Settings();
+                // A network address is kept even when the start fails. A busy local port changes nothing that was saved.
+                bool local = ConfigCore.IsLoopback(settings.Address);
+                if (!local) SaveServiceSettings(settings);
                 CheckPort(settings.Address, settings.Port);
-                SaveServiceSettings(settings);
+                if (local) SaveServiceSettings(settings);
                 var process = new Process { StartInfo = ServiceStart(settings, SelectedVersion, owned: true) };
                 try { if (!process.Start()) throw new InvalidOperationException(Loc.Current["Config.ServiceNotStarted"]); }
                 catch { process.Dispose(); throw; }
@@ -311,6 +334,11 @@ namespace TiaOpenness.Gui.Configuration
             if (File.Exists(StatePath) && File.ReadAllText(StatePath) == ConfigCore.Json().Serialize(settings))
                 File.SetLastWriteTimeUtc(StatePath, DateTime.UtcNow);
             else ConfigCore.AtomicJson(StatePath, settings);
+        }
+
+        private void RestoreServiceSettings(byte[]? before)
+        {
+            if (before == null) File.Delete(StatePath); else ConfigCore.AtomicBytes(StatePath, before, null);
         }
 
         private ProcessStartInfo ServiceStart(ServerSettings settings, string release, bool owned)
@@ -356,13 +384,18 @@ namespace TiaOpenness.Gui.Configuration
             catch (InvalidOperationException) /* swallow(probe-optional): the service already ended; its end is reported by Exited */ { serverIdentity = null; }
             ShowServiceProblem(LocalizedText.Empty);
             Model.Connections.Start();
-            // The switch follows what the user starts by hand.
-            if (App.Settings.StartServiceWithWorkbench) SaveAutoStart(new(settings.EffectiveReleaseKey, settings.Address, settings.Port));
+            // The switch follows what the user starts by hand on this computer's own address. A network service leaves that choice alone.
+            FollowAutoStart(settings);
             StartServer.IsEnabled = false; StopServer.IsEnabled = true; Model.ReleaseEnabled = false;
             process.BeginOutputReadLine(); process.BeginErrorReadLine(); SetStatus("Config.ServiceRunning");
             ServiceStatus(true);
             Append(Loc.Current[ConfigCore.IsLoopback(settings.Address) ? "Config.KeepWorkbenchOpen" : "Config.CheckListening"]);
             process.EnableRaisingEvents = true;
+        }
+        internal void FollowAutoStart(ServerSettings settings)
+        {
+            if (App.Settings.StartServiceWithWorkbench && ConfigCore.IsLoopback(settings.Address))
+                SaveAutoStart(new(settings.EffectiveReleaseKey, settings.Address, settings.Port));
         }
         private async Task OnStopServer()
         {

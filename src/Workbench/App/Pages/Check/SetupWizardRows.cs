@@ -40,6 +40,8 @@ internal interface ISetupWizardShell
     /// <summary>Whether exactly this release and port start together with the Workbench.</summary>
     public bool AutoStarts(string release, int port);
     public void SetAutoStart(bool start, int port);
+    /// <summary>Changes to a project wait for the user's approval in this Workbench.</summary>
+    public bool ApprovalEnabled { get; }
     /// <summary>Who uses the service of this window; null while the window has no MCP page yet.</summary>
     public ServiceConnectionsViewModel? Connections { get; }
     public Task RefreshConnectionsAsync();

@@ -122,7 +122,7 @@ namespace TiaOpenness.Gui.Configuration
                 ReleaseKey = preview?.ReleaseKey ?? (owner.DataContext as MainViewModel)?.SelectedReleaseKey
                     ?? TiaOpenness.Core.Environment.WorkbenchReleaseSelection.DefaultKey(root, Array.Empty<string>()),
                 TestConnection = Command(OnTestConnection),
-                CopyEndpoint = Command(() => CopyConnection(ServiceEndpoint)),
+                CopyEndpoint = Command(CopyAddress),
                 CopyExample = Command(() => CopyConnection(ConnectionExample.Text)),
                 OpenConnectionGuide = Command(() => OpenPage("https://github.com/" + UpdateCheck.Repository
                     + "/blob/master/docs/getting-started/configuration.md")),
@@ -217,7 +217,9 @@ namespace TiaOpenness.Gui.Configuration
                     // RemoteNav binds IsRemote; its group partner follows here, because two two-way bindings in one
                     // radio group overwrite each other while the group updates.
                     LocalNav.IsChecked = !Model.IsRemote;
-                    Mode(Model.IsRemote);
+                    UpdateHostsCard();
+                    // Another mode is another address, so the last test says nothing about it.
+                    OnEndpointChanged();
                     break;
                 case nameof(ConfigurationViewModel.Address) or nameof(ConfigurationViewModel.Port):
                     OnEndpointChanged();

@@ -28,13 +28,16 @@ internal sealed class ServiceConnectionReader : IDisposable
     /// <summary>The journal directory; null is the installed one.</summary>
     internal string? JournalDirectory { get; init; }
 
+    /// <summary>The last read could not see every call, so an earlier one may be missing.</summary>
+    internal bool Incomplete { get; private set; }
+
     internal IReadOnlyList<ServiceConnection> Read((int Pid, long StartTicks) host)
     {
         lock (_sync)
         {
             if (_disposed) return [];
             // Another service process starts without connections.
-            if (_host != host) { _host = host; _known = []; }
+            if (_host != host) { _host = host; _known = []; Incomplete = false; }
             var sessions = Sessions(host).Select(ServiceSession.FromSnapshot).ToArray();
             return _known = ServiceConnections.Evaluate(sessions, sessions.Length == 0 ? [] : ReadCalls(),
                 ReadsTia, _known);
@@ -55,6 +58,7 @@ internal sealed class ServiceConnectionReader : IDisposable
         _journal ??= new CallJournalReader(JournalDirectory, live: false, initialRead: false);
         int polls = 0;
         do _journal.PollChangedFiles(); while (_journal.Behind && ++polls < JournalPolls);
+        Incomplete = _journal.Behind || _journal.Calls.Count >= CallJournalReader.MaximumCalls;
         return _journal.Calls;
     }
 

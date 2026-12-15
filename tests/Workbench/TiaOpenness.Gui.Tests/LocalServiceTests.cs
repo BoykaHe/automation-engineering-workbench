@@ -411,6 +411,186 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
         Assert.Equal("GetProjectInfo", Assert.Single(reader.Read((1, 1))).FirstRead!.Tool);
     }
 
+    // Who reaches the address and whether changes are asked for: the text follows the approval switch at once, on the page and in the guide.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_exposure_text_follows_the_approval_setting(bool network) => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            var wizard = window.Features.CheckPage.Wizard;
+            string prompt = "";
+            page.ConfirmNetwork = message => { prompt = message; return false; };
+            if (network) { page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10"; }
+            foreach (bool approval in new[] { true, false, true })
+            {
+                window.Approvals.Enabled = approval; WpfContext.Drain();
+                Assert.Equal(Loc.Current[(network ? "Config.RemoteExposure" : "Config.LocalExposure") + (approval ? "" : "Open")], page.Exposure.Text);
+                Assert.Equal(Loc.Current[approval ? "Config.LocalExposure" : "Config.LocalExposureOpen"], wizard.LocalExposure);
+                Assert.Equal(!approval, wizard.NetworkExposure.Contains(Loc.Current["Config.RemoteExposureOpen"], StringComparison.Ordinal));
+                if (!network) continue;
+                Click(page.Network); WpfContext.Drain();
+                Assert.Equal(!approval, prompt.Contains(Loc.Current["Config.RemoteExposureOpen"], StringComparison.Ordinal));
+            }
+            foreach (string key in new[] { "Config.LocalExposureOpen", "Config.RemoteExposureOpen" })
+            {
+                Assert.Contains("without asking", Strings.English[key]);
+                Assert.Contains("不会询问", Strings.Chinese[key]);
+            }
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public void Another_mode_address_or_port_clears_the_last_test_and_the_copy_state() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            string copied = "";
+            page.CopyText = text => copied = text;
+            page.ProbeService = (_, _) => "answered";
+            Action[] changes = [() => page.LocalNav.IsChecked = true, () => page.Model.Address = "192.168.56.11", () => page.Model.Port = "9001"];
+            foreach (var change in changes)
+            {
+                WpfContext.Complete(page.ProbeRemoteEndpoint("192.168.56.10", "9000"));
+                Assert.Equal((Loc.Current["Config.ProbeOk"], true), (page.HealthResult.Text, page.CopyEndpoint.IsEnabled));
+                Click(page.CopyEndpoint);
+                Assert.Equal(("http://192.168.56.10:9000/mcp", Visibility.Visible), (copied, page.AddressCopied.Visibility));
+                change();
+                Assert.Equal((Loc.Current["Config.NoProbe"], false, Visibility.Collapsed),
+                    (page.HealthResult.Text, page.CopyEndpoint.IsEnabled, page.AddressCopied.Visibility));
+            }
+            Assert.Equal(Loc.Current["Config.CopyAddress"], page.CopyEndpoint.Content);
+            Assert.True(page.CopyEndpoint.Focusable && page.CopyEndpoint.IsTabStop);
+            // An example without an address is nothing to copy.
+            page.RemoteNav.IsChecked = true; page.Model.Address = "";
+            Assert.False(page.CopyExample.IsEnabled);
+            page.Model.Address = "192.168.56.10";
+            Assert.True(page.CopyExample.IsEnabled);
+        }
+        finally { window.Close(); File.Delete(Path.Combine(ConfigCore.StateDirectory, "client.json")); }
+    });
+
+    [Fact]
+    public void An_address_that_answered_counts_even_when_it_cannot_be_saved() => wpf.Run(() =>
+    {
+        var window = Window();
+        string blocked = Path.Combine(ConfigCore.StateDirectory, "client.json");
+        try
+        {
+            var page = Page(window);
+            page.ProbeService = (_, _) => "answered";
+            Directory.CreateDirectory(blocked);
+            var result = page.ProbeRemoteEndpoint("192.168.56.10", "9000");
+            WpfContext.Complete(result); WpfContext.Drain();
+            Assert.Equal((true, "answered"), (result.Result.Ready, result.Result.Message));
+            Assert.Equal((Loc.Current["Config.ProbeOk"], true), (page.HealthResult.Text, page.CopyEndpoint.IsEnabled));
+            Assert.Contains(Loc.Current.T("Config.AddressNotSaved", "").Trim(), page.ActivityLogText);
+        }
+        finally { window.Close(); if (Directory.Exists(blocked)) Directory.Delete(blocked); }
+    });
+
+    // The permission step by hand: the address is kept once the user agreed, also when the elevated part fails.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_network_permission_keeps_the_address_the_user_agreed_to(bool agreed) => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10"; page.Model.Port = "9000";
+            page.ConfirmNetwork = _ => agreed;
+            page.RunElevated = _ => Task.FromResult(1);
+            Click(page.Network); WpfContext.Drain();
+            var saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(Path.Combine(ConfigCore.StateDirectory, "http-v21.json")))!;
+            Assert.Equal(agreed ? ("192.168.56.10", 9000, "21") : ("127.0.0.1", 8765, "21"), (saved.Address, saved.Port, saved.EffectiveReleaseKey));
+            Assert.Equal(("192.168.56.10", "9000"), (page.Model.Address, page.Model.Port));
+        }
+        finally { window.Close(); foreach (string file in Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*")) File.Delete(file); }
+    });
+
+    [Fact]
+    public void A_network_service_started_by_hand_leaves_the_local_start_with_the_Workbench_alone() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            var target = new Settings.ServiceStartTarget("21", "127.0.0.1", 8765);
+            (App.Settings.StartServiceTarget, App.Settings.StartServiceWithWorkbench) = (target, true);
+            page.FollowAutoStart(new ServerSettings { ReleaseKey = "20", Address = "192.168.56.10", Port = 9000 });
+            Assert.Equal((true, target), (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget));
+            page.FollowAutoStart(new ServerSettings { ReleaseKey = "20", Address = "127.0.0.1", Port = 9000 });
+            Assert.Equal(new Settings.ServiceStartTarget("20", "127.0.0.1", 9000), App.Settings.StartServiceTarget);
+        }
+        finally { window.Close(); File.Delete(Settings.UiSettings.FilePath); }
+    });
+
+    [Fact]
+    public void Every_next_step_has_its_own_text_and_a_full_journal_says_a_read_may_be_missing() => wpf.RunWithLanguage(AppLanguage.English, () =>
+    {
+        foreach (var language in new[] { AppLanguage.English, AppLanguage.Chinese })
+        {
+            Loc.Current.Language = language;
+            var now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+            var model = new ServiceConnectionsViewModel { Now = () => now };
+            var texts = new List<string>();
+            var read = Read(now);
+            void Show(bool answers, bool incomplete, params ServiceConnection[] connections)
+            { model.Show(answers, "", connections, incomplete); texts.Add(model.NextStep); }
+            model.Start(); texts.Add(model.NextStep);
+            now += TimeSpan.FromMinutes(1);
+            Show(false, false); Show(true, true);
+            Assert.False(model.ReadMayBeMissing);
+            Show(true, true, new ServiceConnection("a", "", now, null, null, null));
+            Assert.True(model.ReadMayBeMissing);
+            Show(true, false, new ServiceConnection("a", "", now, now, null, null));
+            Assert.False(model.ReadMayBeMissing);
+            Show(true, false, new ServiceConnection("a", "", now, now, null, read));
+            Assert.Equal(6, texts.Where(text => text.Length > 0).Distinct().Count());
+            model.Show(true, "", [new ServiceConnection("a", "", now, now, read, null)], incomplete: true);
+            Assert.Equal((true, false, ""), (model.Complete, model.ReadMayBeMissing, model.NextStep));
+        }
+    });
+
+    // The reader keeps the newest calls only; a read before them may be gone.
+    [Fact]
+    public void A_journal_with_more_calls_than_the_reader_keeps_is_reported_as_incomplete()
+    {
+        string journal = Directory.CreateDirectory(Path.Combine(scratch, "full")).FullName;
+        var now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+        JsonObject session = new() { ["sessionKey"] = "a", ["owner"] = "mcp",
+            ["participants"] = new JsonObject { ["mcpClient"] = "client", ["mcpSessionHash"] = ActorScope.SessionHash("a") } };
+        File.WriteAllText(Path.Combine(journal, "calls-1.jsonl"), SetupWizardTests.Call(1, "GetProjectInfo", "a", now) + "\n");
+        using (var few = new ServiceConnectionReader { JournalDirectory = journal, Sessions = _ => [session] })
+        { Assert.NotNull(Assert.Single(few.Read((1, 1))).FirstRead); Assert.False(few.Incomplete); }
+        File.AppendAllLines(Path.Combine(journal, "calls-1.jsonl"), Enumerable.Range(2, CallJournalReader.MaximumCalls)
+            .Select(i => SetupWizardTests.Call(i, "ExportPlcBlocks", "other", now.AddSeconds(i))));
+        using var reader = new ServiceConnectionReader { JournalDirectory = journal, Sessions = _ => [session] };
+        Assert.Null(Assert.Single(reader.Read((1, 1))).FirstRead);
+        Assert.True(reader.Incomplete);
+    }
+
+    // The repair texts name buttons and modes that exist.
+    [Fact]
+    public void The_url_and_firewall_texts_name_the_real_controls()
+    {
+        foreach (var strings in new[] { Strings.English, Strings.Chinese })
+        {
+            Assert.Contains(strings["Config.Firewall"], strings["Env.FixUrl"]);
+            Assert.Contains(strings["Config.RemoteTile"], strings["Env.FixUrl"]);
+            Assert.Contains(strings["Config.Firewall"], strings["Env.FixFirewall"]);
+        }
+        Assert.Contains("in Chinese", Strings.English["Config.ConnectGuide"]);
+    }
+
     // The whole path with real host processes: start, a real client's session, tool list and READ, a stdio host beside it, restart from the
     // host list, and closing the window.
     [Fact]
@@ -446,6 +626,9 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
                 Assert.Equal((endpoint.ToString(), endpoint.ToString()), (page.LinkEndpoint.Text, page.ServiceEndpoint));
                 Assert.True(page.CopyEndpoint.IsEnabled);
                 Assert.Equal(Loc.Current["Config.LocalExposure"], page.Exposure.Text);
+                string copied = ""; page.CopyText = text => copied = text;
+                Click(page.CopyEndpoint);
+                Assert.Equal((endpoint.ToString(), Visibility.Visible), (copied, page.AddressCopied.Visibility));
                 page.LocalNav.IsChecked = true;
                 // The stdio host on this computer has a session; it is not a connection to this service.
                 Assert.Empty(page.Model.Connections.Rows);
@@ -465,6 +648,11 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             // Searching the tools answers without TIA Portal.
             await Task.Delay(500); await wpf.Run(() => page.RefreshConnectionsAsync());
             wpf.Run(() => Assert.Equal(new[] { true, true, true, false }, Confirmed(page)));
+            // The lite profile reaches most tools through CallTool. The host records the tool that ran, not CallTool; without TIA Portal it fails.
+            await Post(http, endpoint, session, new() { ["jsonrpc"] = "2.0", ["id"] = 6, ["method"] = "tools/call", ["params"] = new JsonObject {
+                ["name"] = "CallTool", ["arguments"] = new JsonObject { ["name"] = "GetProjectInfo", ["arguments"] = new JsonObject() } } });
+            await Until(() => page.Model.Connections.Stages[3].Tone == FeatureTone.Warning);
+            wpf.Run(() => Assert.Contains("GetProjectInfo", page.Model.Connections.Stages[3].Evidence));
             // No TIA Portal here: the row the host would write for a read that TIA Portal answered.
             WriteRead(Directory.CreateDirectory(DataLocations.Current.DiagnosticsDirectory).FullName, DateTimeOffset.UtcNow, ActorScope.SessionHash(session));
             await Until(() => page.Model.Connections.Complete);
@@ -476,7 +664,6 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
                 Assert.Contains(Loc.Current["Config.UnverifiedName"], row.AccessibleName);
                 Assert.Equal("", page.Model.Connections.NextStep);
             });
-            // Existing AI client files stay as they are: the Workbench wrote only its own settings and the host's own files.
 
             // Restart from the host list, with its existing confirmation: the new process is this window's service again.
             int first = 0;
@@ -589,6 +776,13 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             page.Model.Connections.Show(true, "ready",
                 [new("a", "claude-code", now, now.AddSeconds(2), Read(now.AddMinutes(1)), null), new("b", "", now.AddMinutes(3), null, null, null)]);
             Capture("5-connected");
+            page.CopyText = _ => { }; Click(page.CopyEndpoint); Dismiss();
+            Assert.Equal(Visibility.Visible, page.AddressCopied.Visibility);
+            Capture("5-copied");
+            window.Approvals.Enabled = false; WpfContext.Drain(); Dismiss();
+            Assert.Equal(Loc.Current["Config.LocalExposureOpen"], page.Exposure.Text);
+            Capture("5-approval-off");
+            window.Approvals.Enabled = true; WpfContext.Drain(); Dismiss();
             Assert.True(page.Model.Connections.Complete);
             page.Model.Connections.Show(false, Loc.Current.T("Config.LocalNotAnswering", "127.0.0.1", 8765), []);
             Capture("6-silent");

@@ -113,15 +113,23 @@
               Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Primer.MonoInput}" Margin="0,4,0,0" Width="120"
               HorizontalAlignment="Left"/>
           <Border x:Name="ExposureNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,10,0,0">
-            <TextBlock Text="{l:Tr Config.NetworkExposure}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding NetworkExposure}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"/>
           </Border>
         </StackPanel>
         <!-- Virtual machine: what to take to the host. -->
         <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowServiceUrl, Converter={StaticResource BoolToVisibility}}">
           <TextBlock x:Name="ServiceUrlLabel" Text="{l:Tr Env.WizardEndpoint}" Style="{StaticResource Primer.Text}"/>
-          <TextBox x:Name="ServiceUrlText" AutomationProperties.LabeledBy="{Binding ElementName=ServiceUrlLabel}"
-              AutomationProperties.Name="{l:Tr Env.WizardEndpoint}" Text="{Binding ServiceUrl, Mode=OneWay}" IsReadOnly="True"
-              Style="{StaticResource Primer.MonoInput}" Margin="0,4,0,0"/>
+          <DockPanel Margin="0,4,0,0">
+            <TextBlock x:Name="ServiceUrlCopied" DockPanel.Dock="Right" Text="{l:Tr Config.AddressCopied}" Style="{StaticResource Primer.Text}"
+                Foreground="{DynamicResource Primer.ok}" VerticalAlignment="Center" Margin="8,0,0,0"
+                Visibility="{Binding AddressCopied, Converter={StaticResource BoolToVisibility}}"/>
+            <Button x:Name="CopyServiceUrl" DockPanel.Dock="Right" Content="{l:Tr Config.CopyAddress}" AutomationProperties.Name="{l:Tr Config.CopyAddress}"
+                Style="{StaticResource Primer.Button.Primary.Small}" IsEnabled="{Binding CanCopyAddress}" VerticalAlignment="Center"
+                Margin="8,0,0,0" Click="OnCopyAddress"/>
+            <TextBox x:Name="ServiceUrlText" AutomationProperties.LabeledBy="{Binding ElementName=ServiceUrlLabel}"
+                AutomationProperties.Name="{l:Tr Env.WizardEndpoint}" Text="{Binding ServiceUrl, Mode=OneWay}" IsReadOnly="True"
+                Style="{StaticResource Primer.MonoInput}"/>
+          </DockPanel>
           <TextBlock Text="{l:Tr Env.WizardKeepOpen}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"/>
           <TextBlock Text="{l:Tr Env.WizardPathRules}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
         </StackPanel>
@@ -143,15 +151,23 @@
                 AutomationProperties.Name="{Binding AutoStartQuestion}" Style="{StaticResource Primer.Switch}" Margin="0,0,10,0"/>
             <TextBlock Text="{Binding AutoStartQuestion}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </DockPanel>
-          <TextBlock Text="{l:Tr Config.LocalExposure}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+          <TextBlock Text="{Binding LocalExposure}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,10,0,0"/>
         </StackPanel>
         <!-- The address for the AI client. -->
         <StackPanel Margin="0,10,0,0" Visibility="{Binding IsConnect, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Visibility="{Binding HasConnectUrl, Converter={StaticResource BoolToVisibility}}">
             <TextBlock x:Name="ConnectUrlLabel" Text="{l:Tr Env.WizardEndpoint}" Style="{StaticResource Primer.Text}"/>
-            <TextBox x:Name="ConnectUrlText" AutomationProperties.LabeledBy="{Binding ElementName=ConnectUrlLabel}"
-                AutomationProperties.Name="{l:Tr Env.WizardEndpoint}" Text="{Binding ConnectUrl, Mode=OneWay}" IsReadOnly="True"
-                Style="{StaticResource Primer.MonoInput}" Margin="0,4,0,0"/>
+            <DockPanel Margin="0,4,0,0">
+              <TextBlock x:Name="ConnectUrlCopied" DockPanel.Dock="Right" Text="{l:Tr Config.AddressCopied}" Style="{StaticResource Primer.Text}"
+                  Foreground="{DynamicResource Primer.ok}" VerticalAlignment="Center" Margin="8,0,0,0"
+                  Visibility="{Binding AddressCopied, Converter={StaticResource BoolToVisibility}}"/>
+              <Button x:Name="CopyConnectUrl" DockPanel.Dock="Right" Content="{l:Tr Config.CopyAddress}" AutomationProperties.Name="{l:Tr Config.CopyAddress}"
+                  Style="{StaticResource Primer.Button.Primary.Small}" IsEnabled="{Binding CanCopyAddress}" VerticalAlignment="Center"
+                  Margin="8,0,0,0" Click="OnCopyAddress"/>
+              <TextBox x:Name="ConnectUrlText" AutomationProperties.LabeledBy="{Binding ElementName=ConnectUrlLabel}"
+                  AutomationProperties.Name="{l:Tr Env.WizardEndpoint}" Text="{Binding ConnectUrl, Mode=OneWay}" IsReadOnly="True"
+                  Style="{StaticResource Primer.MonoInput}"/>
+            </DockPanel>
           </StackPanel>
           <TextBlock Text="{l:Tr Config.ConnectHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"/>
           <Border x:Name="OldEntryNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,8,0,0">

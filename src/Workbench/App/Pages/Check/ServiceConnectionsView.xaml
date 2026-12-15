@@ -34,5 +34,7 @@
     <TextBlock x:Name="ConnectionNextStep" Text="{Binding NextStep}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
         TextTrimming="None" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"
         Visibility="{Binding HasNextStep, Converter={StaticResource BoolToVisibility}}"/>
+    <TextBlock x:Name="CallsIncomplete" Text="{l:Tr Config.CallsIncomplete}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+        TextTrimming="None" Margin="0,4,0,0" Visibility="{Binding ReadMayBeMissing, Converter={StaticResource BoolToVisibility}}"/>
   </StackPanel>
 </UserControl>

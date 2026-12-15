@@ -281,6 +281,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
         try
         {
+            foreach (string file in Directory.GetFiles(ConfigCore.StateDirectory, "http-v*.json*")) File.Delete(file);
             var page = Configuration(window);
             var log = new List<string>();
             string? running = scenario is "restart" or "still-running" ? "http://10.0.0.5:8765/" : null;
@@ -325,13 +326,23 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             };
             Assert.Equal((expected, message), (string.Join(",", log), wizard.Status));
             Assert.Equal(key == "ready" ? FeatureTone.Success : FeatureTone.Warning, wizard.Tone);
+            // The address is kept before the port is tested, so a failed start does not lose it and the checks look at it. A refusal keeps nothing.
+            string saved = Path.Combine(ConfigCore.StateDirectory, "http-v" + page.SelectedReleaseKey + ".json");
+            Assert.Equal(scenario is not ("cancelled" or "still-running"), File.Exists(saved));
+            if (File.Exists(saved))
+            {
+                var context = new EnvironmentCheckContext { ConfigDirectory = ConfigCore.StateDirectory };
+                EnvironmentServiceContext.LoadEndpoint(context);
+                Assert.Equal(("http://192.168.56.10:8765/", saved), (context.HttpPrefix, context.HttpConfigurationPath));
+                Assert.Equal(page.SelectedReleaseKey, ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(saved))!.EffectiveReleaseKey);
+            }
             if (scenario == "port") Assert.Contains("PID=4321", wizard.StatusDetail);
             page.ProbeService = (_, _) => scenario == "silent" ? throw new WebException("timeout") : "ready";
             wizard.Next(); WpfContext.Complete(wizard.ServiceCheck);
             Assert.Equal(key == "ready", wizard.ShowServiceUrl);
             if (key == "ready") Assert.Equal("http://192.168.56.10:8765/mcp", wizard.ServiceUrl);
         }
-        finally { window.Close(); }
+        finally { window.Close(); foreach (string file in Directory.GetFiles(ConfigCore.StateDirectory, "http-v*.json*")) File.Delete(file); }
     });
 
     // A service set up before: its address and port are proposed, a change is spelled out, and a cancelled change leaves no trace.
@@ -342,11 +353,10 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
     public void A_saved_service_is_proposed_and_a_change_of_it_is_confirmed(string scenario) => wpf.Run(() =>
     {
         var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
-        string? file = null;
         try
         {
             var page = Configuration(window);
-            file = Path.Combine(ConfigCore.StateDirectory, "http-v" + page.SelectedReleaseKey + ".json");
+            string file = Path.Combine(ConfigCore.StateDirectory, "http-v" + page.SelectedReleaseKey + ".json");
             ConfigCore.AtomicJson(file, new ServerSettings { Address = "192.168.56.11", Port = 9100, ReleaseKey = page.SelectedReleaseKey });
             page.Model.IsRemote = false; page.Model.Address = "10.1.1.1"; page.Model.Port = "7000";
             page.ReadAddresses = () => AdapterAddress.Scan([new Card("Ethernet0", "Intel(R) 82574L", "192.168.56.10"),
@@ -371,10 +381,17 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
                 "same" => (true, "192.168.56.11", "9100"), "changed" => (true, "192.168.56.10", "9200"), _ => (false, "10.1.1.1", "7000"),
             },
                 (page.Model.IsRemote, page.Model.Address, page.Model.Port));
+            // A refused change leaves the saved choice as it was; an accepted one is saved at the latest with the permission.
+            var kept = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(file))!;
+            Assert.Equal(scenario == "changed" ? ("192.168.56.10", 9200) : ("192.168.56.11", 9100), (kept.Address, kept.Port));
             // What the user typed in the guide stays there.
             Assert.Equal(scenario == "same" ? "9100" : "9200", wizard.Port);
         }
-        finally { window.Close(); if (file != null) File.Delete(file); }
+        finally
+        {
+            window.Close();
+            foreach (string old in Directory.GetFiles(ConfigCore.StateDirectory, "http-v*.json*")) File.Delete(old);
+        }
     });
 
     [Fact]
@@ -597,6 +614,18 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             shell.Evidence = new("a", "claude-code", SetupWizardTests.Now, SetupWizardTests.Now.AddSeconds(2), null, null);
             wizard.GoTo(SetupWizardStep.Connect);
             Capture("1-same-Connect-tools-listed");
+            Assert.Equal(Loc.Current["Config.CopyAddress"], view.CopyConnectUrl.Content);
+            Assert.True(view.CopyConnectUrl.IsEnabled && view.CopyConnectUrl.Focusable && view.CopyConnectUrl.IsTabStop);
+            Assert.Equal(Visibility.Collapsed, view.ConnectUrlCopied.Visibility);
+            view.CopyConnectUrl.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); WpfContext.Drain();
+            Assert.Equal((wizard.ConnectUrl, Visibility.Visible), (shell.Copied, view.ConnectUrlCopied.Visibility));
+            Assert.True(view.ConnectUrlText.ExtentWidth <= view.ConnectUrlText.ViewportWidth + 1, "The address is cut off.");
+            Capture("1-same-Connect-copied");
+            shell.ApprovalEnabled = false;
+            wizard.GoTo(SetupWizardStep.Service);
+            Assert.Equal(Loc.Current["Config.LocalExposureOpen"], wizard.LocalExposure);
+            Capture("1-same-Service-approval-off");
+            shell.ApprovalEnabled = true;
             Assert.NotEmpty(view.ConnectionEvidence.ConnectionNextStep.Text);
             shell.ServiceEndpoint = "";
 

@@ -361,6 +361,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     private void EnterStep()
     {
         if (!Active) return;
+        _copiedAddress = "";
         if (_step == SetupWizardStep.Deployment) ScanAddresses();
         if (_step == SetupWizardStep.Service) LoadLocalPort();
         if (_step is SetupWizardStep.Deployment or SetupWizardStep.Finish or SetupWizardStep.Service or SetupWizardStep.Connect) CheckService();

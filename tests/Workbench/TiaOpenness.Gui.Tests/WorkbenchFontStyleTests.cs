@@ -413,6 +413,52 @@ public sealed class WorkbenchFontStyleTests(WpfContext wpf)
         return probe;
     }
 
+    // The version stands in the status bar, whole and on one line, in both languages and themes.
+    [Theory]
+    [InlineData(1200, 780)]
+    [InlineData(1920, 1080)]
+    public void Brand_title_and_version_stay_on_one_line_and_the_version_inside_the_status_bar(int width, int height)
+    {
+        foreach (var language in new[] { AppLanguage.Chinese, AppLanguage.English })
+            wpf.RunWithLanguage(language, () =>
+            {
+                var previous = ThemeManager.Current.Theme;
+                ThemeManager.Current.Theme = AppTheme.Light;
+                var preview = new ConfigurationPreview("21", @"C:\fixture\Portal V21", "127.0.0.1", false, false, true, "", "");
+                var window = new MainWindow(ProjectPageTestSupport.Model(), false, FeaturePageFixtures.Approvals(),
+                    new FeaturePageFixtures.Diagnostics(), preview);
+                try
+                {
+                    window.Navigate("Mcp");
+                    var host = WorkbenchRenderTests.CreateHost(window, width, height);
+                    foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
+                    {
+                        ThemeManager.Current.Theme = theme;
+                        WorkbenchRenderTests.ApplyCurrentPalette(host);
+                        Layout(host, width, height);
+                        Assert.Same(Application.Current.FindResource("Primer.bg"), ((Grid)window.FindName("Root")).Background);
+                        string context = $"{width}x{height} {language} {theme}";
+                        var title = (TextBlock)window.FindName("BrandTitle");
+                        Assert.Equal(Loc.Current["Shell.Brand"], title.Text);
+                        AssertSingleLine(title, context);
+                        var version = (TextBlock)window.FindName("BrandVersion");
+                        Assert.Equal(Visibility.Visible, version.Visibility);
+                        string versionText = new TextRange(version.ContentStart, version.ContentEnd).Text;
+                        Assert.Equal(((Run)window.FindName("RailVersion")).Text, versionText);
+                        AssertSingleLine(version, context, versionText);
+                        var statusBar = (Border)window.FindName("IdeStatusBar");
+                        Assert.Equal(26, statusBar.MinHeight);
+                        var shell = (Grid)statusBar.Parent;
+                        Assert.Equal(shell.ActualHeight, statusBar.TranslatePoint(new Point(0, statusBar.ActualHeight), shell).Y);
+                        Assert.True(statusBar.IsAncestorOf(version), context);
+                        var versionBounds = version.TransformToAncestor(statusBar).TransformBounds(new Rect(version.RenderSize));
+                        Assert.True(new Rect(statusBar.RenderSize).Contains(versionBounds), context);
+                    }
+                }
+                finally { window.Close(); ThemeManager.Current.Theme = previous; }
+            });
+    }
+
     private static void AssertSingleLine(TextBlock text, string context, string? inlineText = null)
     {
         Assert.Equal(Visibility.Visible, text.Visibility);

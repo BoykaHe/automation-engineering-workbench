@@ -69,33 +69,6 @@
       </StackPanel>
     </Border>
   </DataTemplate>
-  <Style x:Key="Primer.PageClientRow" TargetType="ListBoxItem" BasedOn="{StaticResource Primer.ClientRow}">
-    <Setter Property="Margin" Value="0,0,0,4"/>
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="Tile" Style="{StaticResource Primer.ListRow}" Padding="12,2">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-              <ContentPresenter VerticalAlignment="Center"/>
-              <ToggleButton Grid.Column="1" AutomationProperties.Name="{Binding DisplayName}" IsChecked="{Binding IsSelected,RelativeSource={RelativeSource TemplatedParent},Mode=OneWay}" Style="{StaticResource Primer.Switch}"/>
-            </Grid>
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource Primer.cardSel}"/></Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-  <DataTemplate x:Key="Primer.PageClientContent">
-    <Grid ToolTip="{Binding Tooltip}">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TextBlock x:Name="ClientName" Text="{Binding DisplayName}" TextWrapping="Wrap" TextTrimming="None" LineHeight="18" LineStackingStrategy="BlockLineHeight" FontSize="{DynamicResource Ui.FontSize.Control}"/>
-      <TextBlock Grid.Row="1" Style="{StaticResource Primer.DetectionText}" FontSize="{DynamicResource Ui.FontSize.Caption}"/>
-    </Grid>
-  </DataTemplate>
   <Style x:Key="Primer.FeatureCell" TargetType="Border" BasedOn="{StaticResource Primer.Plain}">
     <Setter Property="BorderBrush" Value="{DynamicResource Primer.divider}"/>
     <Setter Property="BorderThickness" Value="0,0,1,0"/>
@@ -498,38 +471,6 @@
     <Setter Property="CornerRadius" Value="0"/>
     <Setter Property="BorderThickness" Value="1,0,0,0"/>
     <Setter Property="Padding" Value="16"/>
-  </Style>
-  <Style x:Key="Primer.ClientTile" TargetType="ToggleButton" BasedOn="{StaticResource Primer.Tile}">
-    <Style.Triggers>
-      <Trigger Property="IsChecked" Value="True">
-        <Setter Property="Background" Value="{DynamicResource Primer.accentSoft}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Primer.accent}"/>
-      </Trigger>
-      <MultiDataTrigger>
-        <MultiDataTrigger.Conditions>
-          <Condition Binding="{Binding Detected}" Value="False"/>
-          <Condition Binding="{Binding IsChecked,RelativeSource={RelativeSource Self}}" Value="False"/>
-        </MultiDataTrigger.Conditions>
-        <Setter Property="ux:Ux.Variant" Value="Dashed"/>
-      </MultiDataTrigger>
-    </Style.Triggers>
-  </Style>
-  <Style x:Key="Primer.ClientCheck" TargetType="Border" BasedOn="{StaticResource Primer.Container}">
-    <Setter Property="Width" Value="18"/><Setter Property="Height" Value="18"/>
-    <Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="0"/>
-  </Style>
-  <Style x:Key="Primer.PreviewFile" TargetType="Border" BasedOn="{StaticResource Primer.Container}">
-    <Setter Property="Padding" Value="8,5"/><Setter Property="Margin" Value="0,2"/>
-    <Style.Triggers>
-      <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-        <Setter Property="BorderBrush" Value="{DynamicResource Primer.accent}"/>
-        <Setter Property="Background" Value="{DynamicResource Primer.accentSoft}"/>
-      </DataTrigger>
-    </Style.Triggers>
-  </Style>
-  <Style x:Key="Primer.ClientFormat" TargetType="Border" BasedOn="{StaticResource Primer.Tag}">
-    <Setter Property="Padding" Value="4,1"/>
-    <Setter Property="TextElement.FontSize" Value="{DynamicResource Ui.FontSize.10}"/>
   </Style>
   <Style x:Key="Primer.NetworkPanel" TargetType="Border" BasedOn="{StaticResource Primer.Container}">
     <Setter Property="Background" Value="{DynamicResource Primer.sidebar}"/>

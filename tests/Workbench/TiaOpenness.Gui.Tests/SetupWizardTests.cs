@@ -276,8 +276,10 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         Assert.Equal("192.168.56.10", wizard.SelectedAddress.Address);
         wizard.Next(); WpfContext.Complete(wizard.ServiceCheck);
         Assert.Equal((SetupWizardStep.Finish, true), (wizard.Step, wizard.ShowServiceUrl));
-        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.True(wizard.CanCopyAddress);
+        WpfContext.Complete(wizard.Execute(SetupWizardAction.CopyEndpoint));
         Assert.Equal("http://192.168.56.10:9000/mcp", shell.Copied);
+        Assert.True(wizard.AddressCopied);
     });
 
     [Theory]
@@ -307,8 +309,9 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         Assert.Equal(FeatureTone.Success, wizard.Tone);
         wizard.Next();
         Assert.Equal((SetupWizardStep.Connect, "http://192.168.56.10:8765/mcp", true), (wizard.Step, wizard.ConnectUrl, wizard.Configured));
-        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-        Assert.Equal("http://192.168.56.10:8765/mcp", shell.Copied);
+        Assert.Equal((true, false), (wizard.CanCopyAddress, wizard.AddressCopied));
+        WpfContext.Complete(wizard.Execute(SetupWizardAction.CopyEndpoint));
+        Assert.Equal(("http://192.168.56.10:8765/mcp", true), (shell.Copied, wizard.AddressCopied));
         // What the client does with TIA Portal is visible in the virtual machine only.
         Assert.Equal((true, false, false), (wizard.HostEvidence, wizard.ShowConnections, wizard.EvidenceVisible));
         Assert.Equal(["probe 192.168.56.10:8765"], shell.Log);
@@ -316,7 +319,8 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         // An edited address must be tested again; a failed test does not count.
         shell.Copied = "";
         wizard.EndpointText = "http://192.168.56.10:9000/mcp";
-        Assert.Equal((false, false, Loc.Current["Env.WizardConnectNeedsTest"]), (wizard.CanPrimary, wizard.HasConnectUrl, wizard.Status));
+        Assert.Equal((false, false, false, Loc.Current["Env.WizardConnectNeedsTest"]),
+            (wizard.CanCopyAddress, wizard.AddressCopied, wizard.HasConnectUrl, wizard.Status));
         shell.Probe = new(false, "refused");
         wizard.GoTo(SetupWizardStep.Endpoint);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
@@ -327,8 +331,10 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         wizard.GoTo(SetupWizardStep.Endpoint);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         wizard.GoTo(SetupWizardStep.Connect);
-        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.True(wizard.CanCopyAddress);
+        WpfContext.Complete(wizard.Execute(SetupWizardAction.CopyEndpoint));
         Assert.Equal("http://192.168.56.10:9000/mcp", shell.Copied);
+        Assert.True(wizard.AddressCopied);
     });
 
     // TIA Portal and the AI client on one computer: start on 127.0.0.1, ask about autostart, copy the address, then wait for real evidence.
@@ -365,9 +371,9 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
 
         wizard.Next(); WpfContext.Complete(wizard.ServiceCheck); WpfContext.Complete(wizard.EvidenceRefresh);
         Assert.Equal((SetupWizardStep.Connect, "http://127.0.0.1:9200/mcp", true), (wizard.Step, wizard.ConnectUrl, wizard.ShowConnections));
-        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        WpfContext.Complete(wizard.Execute(SetupWizardAction.CopyEndpoint));
         Assert.Equal("http://127.0.0.1:9200/mcp", shell.Copied);
-        WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         Assert.Equal(wizard.Prompt, shell.Copied);
         // A session and a tool list are not enough.
         shell.Evidence = (new("a", "claude-code", Now, Now, null, null));
@@ -710,6 +716,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         internal ServiceConnection? Evidence;
         internal int EvidenceReads;
         private (string, int)? autoStart;
+        public bool ApprovalEnabled { get; set; } = true;
         public bool SampleMode { get; init; }
         public string ServiceEndpoint { get; set; } = "";
         internal GuidedSetupResult Answer = new(true, "answered");

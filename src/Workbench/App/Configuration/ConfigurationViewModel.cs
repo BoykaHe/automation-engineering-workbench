@@ -22,7 +22,7 @@ public sealed class ConfigurationViewModel : ObservableObject
     private UpdateInfo? latestUpdate;
     private string serviceProblem = "";
     private string autoStartNote = "";
-    private bool portInUse, startWithWorkbench, canSwitchAutoStart = true;
+    private bool portInUse, startWithWorkbench, canSwitchAutoStart = true, addressCopied;
 
     /// <summary>Catalogue key of the selected release (the version picker's <c>SelectedValue</c>).</summary>
     public string? ReleaseKey
@@ -64,6 +64,8 @@ public sealed class ConfigurationViewModel : ObservableObject
     /// <summary>What the switch starts, or why it starts nothing.</summary>
     public string AutoStartNote { get => autoStartNote; internal set => Set(ref autoStartNote, value); }
     public bool CanSwitchAutoStart { get => canSwitchAutoStart; internal set => Set(ref canSwitchAutoStart, value); }
+    /// <summary>The address shown now is the one that was copied last.</summary>
+    public bool AddressCopied { get => addressCopied; internal set => Set(ref addressCopied, value); }
     public ServiceConnectionsViewModel Connections { get; } = new();
 
     /// <summary>Last successful update check.</summary>

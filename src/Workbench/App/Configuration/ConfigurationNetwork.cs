@@ -82,6 +82,16 @@ public sealed partial class ConfigurationView
         menu.IsOpen = true;
     }
 
+    private string copiedAddress = "";
+
+    private void CopyAddress()
+    {
+        string address = ServiceEndpoint;
+        CopyConnection(address);
+        copiedAddress = address;
+        UpdateConnectionHelp();
+    }
+
     private void CopyConnection(string value)
     {
         CopyText(value);

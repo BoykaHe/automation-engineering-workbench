@@ -97,7 +97,13 @@ public partial class MainWindow
             or nameof(Services.ApprovalService.ChannelAvailable))) return;
         if (_shellQueued) return;
         _shellQueued = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { _shellQueued = false; UpdateShell(); }));
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { _shellQueued = false; UpdateShell(); UpdateExposure(); }));
+    }
+    // The address is described with the approval setting as it is now.
+    private void UpdateExposure()
+    {
+        Configuration?.UpdateExposure();
+        if (!_featuresDisposed) Features.CheckPage.Wizard.RefreshExposure();
     }
     private void OnInspectionRulesRequested(object? sender, EventArgs e) => OperationsContent.ShowControlInspectionRules();
     private void OnTransferOptionsRequested(object? sender, EventArgs e) => OperationsContent.ShowTransferOptions();

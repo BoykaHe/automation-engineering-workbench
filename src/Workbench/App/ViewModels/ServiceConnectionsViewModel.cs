@@ -33,7 +33,7 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     // How long a new process may stay silent before that is worth a warning. A cold start of the host takes a few seconds.
     internal static readonly TimeSpan StartGrace = TimeSpan.FromSeconds(20);
     private DateTimeOffset _started;
-    private bool _answered;
+    private bool _answered, _incomplete;
     internal Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
 
     /// <summary>This window runs a service; without one there is nothing to show.</summary>
@@ -44,6 +44,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     public IReadOnlyList<ServiceConnectionRow> Rows { get; private set; } = [];
     public string NextStep { get; private set; } = "";
     public bool HasNextStep => NextStep.Length > 0;
+    /// <summary>No read was found, and not every call could be looked at.</summary>
+    public bool ReadMayBeMissing { get; private set; }
     /// <summary>All four stages are confirmed.</summary>
     public bool Complete => Stages.Count > 0 && Stages.All(stage => stage.Tone == FeatureTone.Success);
 
@@ -54,8 +56,9 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
         Refresh();
     }
     internal void Stop() { if (!Running) return; Running = false; _answers = null; _answer = ""; _connections = []; Refresh(); }
-    internal void Show(bool answers, string answer, IReadOnlyList<ServiceConnection> connections)
+    internal void Show(bool answers, string answer, IReadOnlyList<ServiceConnection> connections, bool incomplete = false)
     {
+        _incomplete = incomplete;
         Running = true; _answer = answer; _connections = connections; _answered |= answers;
         // Still starting: silence says nothing yet.
         _answers = answers ? true : !_answered && Now() - _started < StartGrace ? null : false;
@@ -66,6 +69,7 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     internal void Refresh()
     {
         bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
+        ReadMayBeMissing = Running && connected && !read && _incomplete;
         bool failed = !read && _connections.Any(c => c.FailedRead != null);
         ServiceStageCell[] stages = !Running ? [] : [
             _answers == null ? new(Loc.Current["Config.StageService"], Loc.Current["Config.StageStarting"], FeatureTone.Accent, "")

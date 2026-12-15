@@ -100,6 +100,8 @@ public partial class MainWindow
 
         public void SetAutoStart(bool start, int port) => Page().SetAutoStart(start, port);
 
+        public bool ApprovalEnabled => window.Approvals.Enabled;
+
         public ServiceConnectionsViewModel? Connections => window.Configuration?.Model.Connections;
 
         public Task RefreshConnectionsAsync() => window.Configuration?.RefreshConnectionsAsync(shownElsewhere: true) ?? Task.CompletedTask;

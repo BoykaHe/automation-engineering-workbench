@@ -42,7 +42,6 @@ internal static partial class Strings
         ("Env.WizardAddress", "Address of this virtual machine", "此虚拟机的地址"),
         ("Env.WizardRunRemote", "Set up network and start service", "配置网络并启动服务"),
         ("Env.WizardEndpoint", "Service URL", "服务地址"),
-        ("Env.WizardCopyEndpoint", "Copy service URL", "复制服务地址"),
 
 
         ("Env.WizardPromptHint", "Send this to the AI client: ", "在 AI 客户端中发送："),

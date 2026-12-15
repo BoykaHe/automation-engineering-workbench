@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -181,10 +182,31 @@ public sealed partial class ConfigurationView
     private void UpdateConnectionHelp()
     {
         CopyEndpoint.IsEnabled = Model.Connections.Answers || lastTestResult != null;
-        Exposure.Text = Loc.Current[ConfigCore.IsLoopback(RunningPrefix() is { } serving ? new Uri(serving).Host.Trim('[', ']') : AddressText)
-            ? "Config.LocalExposure" : "Config.RemoteExposure"];
+        CopyExample.IsEnabled = RunningPrefix() != null || HasEndpoint;
+        Model.AddressCopied = CopyEndpoint.IsEnabled && copiedAddress == ServiceEndpoint;
+        UpdateExposure();
         ConnectionExample.Text = "{\n  \"mcpServers\": {\n    \"tia-portal\": {\n      \"type\": \"http\",\n      \"url\": \""
             + ServiceEndpoint + "\"\n    }\n  }\n}";
+    }
+
+    private bool HasEndpoint
+    {
+        get
+        {
+            try { return AddressText.Length > 0 && ConfigCore.EndpointPrefix(AddressText, int.Parse(PortText, CultureInfo.InvariantCulture)).Length > 0; }
+            catch (Exception error) when (error is FormatException or OverflowException or ArgumentException)
+            { /* swallow(probe-optional): an address that is still being typed; it is reported where it is used */ return false; }
+        }
+    }
+
+    /// <summary>Says who reaches the address and whether changes are asked for, with the approval setting as it is now.</summary>
+    internal void UpdateExposure()
+    {
+        bool approval = (Window as MainWindow)?.Approvals.Enabled != false;
+        bool local = ConfigCore.IsLoopback(RunningPrefix() is { } serving ? new Uri(serving).Host.Trim('[', ']') : AddressText);
+        Exposure.Text = local ? Loc.Current[approval ? "Config.LocalExposure" : "Config.LocalExposureOpen"]
+            : Loc.Current[approval ? "Config.RemoteExposure" : "Config.RemoteExposureOpen"];
+        Exposure.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, approval ? "Primer.text" : "Primer.warn");
     }
 
     // The address a test by hand reached last, when this computer runs no service itself.
@@ -202,7 +224,14 @@ public sealed partial class ConfigurationView
     {
         if (ConfigCore.IsLoopback(address)) return;
         string path = Path.Combine(serverStateDirectory ?? ConfigCore.StateDirectory, "client.json");
-        ConfigCore.AtomicText(path, ConfigCore.Json().Serialize(new ServerSettings { Address = address, Port = port }), null);
+        try { ConfigCore.AtomicText(path, ConfigCore.Json().Serialize(new ServerSettings { Address = address, Port = port }), null); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The address answered all the same; only the next start has to ask for it again.
+            var text = LocalizedText.Key("Config.AddressNotSaved", error.Message);
+            Append(text.Resolve());
+            Notify(ToastKind.Warning, text, "connection-saved");
+        }
     }
 
     private async Task OnTestConnection()
@@ -282,7 +311,7 @@ public sealed partial class ConfigurationView
             var (answer, connections) = await Task.Run(() => (Ask(uri.Host.Trim('[', ']'), uri.Port), reader.Read(host)));
             // The service can stop or restart while it is asked.
             if (closing || RunningService() != host) return;
-            Model.Connections.Show(answer.Ready, answer.Message, connections);
+            Model.Connections.Show(answer.Ready, answer.Message, connections, reader.Incomplete);
             UpdateConnectionHelp();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
