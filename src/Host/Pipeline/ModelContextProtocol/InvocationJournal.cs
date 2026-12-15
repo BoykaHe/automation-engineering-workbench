@@ -39,8 +39,16 @@ namespace TiaMcpServer.ModelContextProtocol
             return envelope;
         }
 
+        // Typed refusals caused by the TIA installation, its access control or the worker itself. Session state (no Portal, busy,
+        // closed project) and anything the caller supplies stay out.
+        private static readonly string[] EnvironmentConditions =
+        {
+            TiaMcp.Adapters.Contracts.OpennessRefusals.AccessDenied, TiaMcp.Adapters.Contracts.OpennessRefusals.MissingProducts,
+            TiaMcp.Adapters.Contracts.OpennessRefusals.LicenseNotFound, "worker-faulted", "tia-not-responding"
+        };
+
         // One host log line for a call the environment or the host itself stopped before dispatch (a reasonCategory, a readiness
-        // cause or a start stage) or that failed internally, so a diagnostic bundle shows why. A caller's input, plan or approval
+        // cause, a start stage or one of the conditions above) or that failed internally, so a diagnostic bundle shows why. A caller's input, plan or approval
         // refusal explains itself in the reply and writes nothing, so a refused preview leaves no file. The line has
         // tool, requestId, code, the value-free condition/reasonCategory, the authored readiness cause and the failure facts.
         // Never the error message or exception text; the cause is redacted again.
@@ -53,7 +61,8 @@ namespace TiaMcpServer.ModelContextProtocol
             var details = envelope?["error"]?["details"];
             string? cause = TiaMcp.Core.Protocol.V4.NativeFailureDiagnostics.Text((string?)envelope?["data"]?["environment"]?["cause"]);
             if (code != "INTERNAL_ERROR" && cause == null && Key(details?["reasonCategory"]) == null
-                && failure?.Contains(" startStage=") != true) return null;
+                && failure?.Contains(" startStage=") != true
+                && !EnvironmentConditions.Contains(Key(details?["condition"]), StringComparer.Ordinal)) return null;
             string? diagnosticId = details?["diagnosticId"] is JsonValue diagnostic && diagnostic.TryGetValue<string>(out var value) ? value : null;
             return "call-refused tool=" + JsonSerializer.Serialize(tool) + Field("requestId", (string?)meta?["requestId"] ?? id)
                 + Field("outcome", outcome) + Field("code", code) + Field("condition", Key(details?["condition"]))

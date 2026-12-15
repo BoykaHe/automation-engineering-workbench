@@ -170,6 +170,31 @@ public sealed class BeforeOperationFailureTests
         Assert.Null(TiaMcpServer.ModelContextProtocol.InvocationJournal.RefusalLogLine("X", "id-5", callerRefusal, " exceptionType=\"X\""));
     }
 
+    [Theory, InlineData("openness-access-denied"), InlineData("missing-products"), InlineData("license-not-found"), InlineData("worker-faulted"),
+        InlineData("tia-not-responding")]
+    public void Typed_environment_refusal_writes_a_log_line(string condition)
+    {
+        string? line = TypedRefusalLine(condition);
+        Assert.NotNull(line);
+        Assert.StartsWith("call-refused tool=\"OpenProject\" requestId=\"fixture\"", line);
+        Assert.Contains("condition=\"" + condition + "\"", line);
+        Assert.DoesNotContain("SECRET", line);
+        Assert.DoesNotContain("someone", line);
+    }
+
+    [Theory, InlineData("umac-credentials-required"), InlineData("not-found"), InlineData("target-changed"), InlineData("export-plan"),
+        InlineData("project-closed"), InlineData("worker-call-running")]
+    public void Typed_caller_plan_or_session_refusal_writes_no_log_line(string condition) => Assert.Null(TypedRefusalLine(condition));
+
+    private static string? TypedRefusalLine(string condition)
+    {
+        var refusal = AdapterPreconditionException.Failed(Secret, condition, null);
+        var body = FoundationV4Result.Failure("21", "OpenProject", "fixture", false, true, null, refusal).Structured();
+        Assert.Equal("rejected-before-operation", (string?)body?["meta"]?["outcome"]);
+        return TiaMcpServer.ModelContextProtocol.InvocationJournal.RefusalLogLine("OpenProject", "fixture", body,
+            TiaMcpServer.ModelContextProtocol.InvocationJournal.FailureFacts(refusal));
+    }
+
     [Fact]
     public async Task Offline_native_refusal_is_an_environment_failure()
     {
