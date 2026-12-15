@@ -17,6 +17,9 @@ namespace TiaOpenness.Core.Environment
         public EnvironmentFindingStatus Status { get; }
         public string Result { get; }
         public string Evidence { get; }
+        // Per installed release key, where a check inspects releases: "installed" for installations; "match", "missing", "path", "date"
+        // or "hash" for the Openness AllowList. Empty for other checks.
+        public IReadOnlyDictionary<string, string> ReleaseStates { get; set; } = new Dictionary<string, string>();
         public EnvironmentFinding(string id, EnvironmentFindingStatus status, string result, string? evidence = "")
         { Id = id; Status = status; Result = result; Evidence = evidence ?? ""; }
     }
@@ -213,8 +216,13 @@ namespace TiaOpenness.Core.Environment
                 {
                     if (doctor == null) return Finding(EnvironmentFindingStatus.Unknown, "Unknown", doctorError);
                     if (id == "installations")
-                        return Known(doctor.Installations.Count > 0, string
+                    {
+                        var installations = Known(doctor.Installations.Count > 0, string
                                 .Join(", ", doctor.Installations.Select(i => "V" + i.Version + " — " + i.EngineeringDllPath)));
+                        installations.ReleaseStates = doctor.Installations.Select(i => TiaVersionCatalog.FromApiVersion(i.Version ?? string.Empty).Key)
+                            .Distinct().ToDictionary(key => key, _ => "installed");
+                        return installations;
+                    }
                     var check = doctor.Checks.Single(c => c.Id == (id == "framework" ? "ENV-NETFX" : "TIA-GROUP"));
                     if (check.Status == CheckStatus.Warn) return Finding(EnvironmentFindingStatus.Unknown, "Unknown", check.Detail);
                     if (id == "framework" || check.Status == CheckStatus.Pass) return Known(check.Status == CheckStatus.Pass, check.Detail);
@@ -318,23 +326,28 @@ namespace TiaOpenness.Core.Environment
             if (sources.AllowListEntry == null || sources.FileIdentity == null)
                 return Unknown("The Openness AllowList cannot be read on this platform.");
             var workers = TiaVersionCatalog.Runnable.Where(v => installed.Contains(v.Key))
-                .Select(v => Path.GetFullPath(TiaMcp.Core.Protocol.Locations.BundleLayout.WorkerPath(context.BundleRoot, v.Key))).Where(sources.FileExists)
-                    .ToArray();
+                .Select(v => new KeyValuePair<string, string>(v.Key,
+                    Path.GetFullPath(TiaMcp.Core.Protocol.Locations.BundleLayout.WorkerPath(context.BundleRoot, v.Key))))
+                .Where(worker => sources.FileExists(worker.Value)).ToArray();
+            var states = new Dictionary<string, string>();
             if (workers.Length == 0) return Unknown("No bundled worker executable is present for the installed releases.");
             var lines = new List<string>();
             var missing = new List<KeyValuePair<string, AllowListEntry>>();
-            foreach (var worker in workers)
+            foreach (var (release, worker) in workers.Select(pair => (pair.Key, pair.Value)))
             {
                 var identity = sources.FileIdentity(worker);
                 var expected = OpennessAllowList.Expected(worker, identity.Key, identity.Value);
                 string name = Path.GetFileName(worker);
                 string state = WorkerAllowListState(name, expected, sources.AllowListEntry(name), out string line);
                 lines.Add(name + ": " + line);
+                states[release] = state;
                 if (state != "match") missing.Add(new KeyValuePair<string, AllowListEntry>(name, expected));
             }
             string evidence = string.Join("\n", lines) + skippedLine;
-            if (missing.Count == 0) return finding(EnvironmentFindingStatus.Pass, "Pass", evidence);
-            return finding(EnvironmentFindingStatus.Fail, "Fail", evidence + "\n" + OpennessAllowList.AdministratorSteps(missing));
+            var result = missing.Count == 0 ? finding(EnvironmentFindingStatus.Pass, "Pass", evidence)
+                : finding(EnvironmentFindingStatus.Fail, "Fail", evidence + "\n" + OpennessAllowList.AdministratorSteps(missing));
+            result.ReleaseStates = states;
+            return result;
         }
 
         // The evidence names the roots that were read and the root of the entry that decided a difference.

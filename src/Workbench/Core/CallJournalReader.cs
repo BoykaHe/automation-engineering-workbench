@@ -53,6 +53,8 @@ namespace TiaOpenness.Core
         private bool disposed;
         public IReadOnlyList<JournalCall> Calls => Volatile.Read(ref calls);
         public event EventHandler? Changed;
+        // True while a journal file holds bytes the last poll did not reach (each poll reads a bounded part of every file).
+        public bool Behind { get; private set; }
 
         public CallJournalReader(string? directory = null, bool live = true, bool initialRead = true)
         {
@@ -75,7 +77,7 @@ namespace TiaOpenness.Core
                 try { entries = new DirectoryInfo(directory).GetFiles("calls-*.jsonl*"); }
                 catch (IOException) /* swallow(probe-optional): absent or rotating directories are retried at the next bounded poll */ { entries = Array.Empty<FileInfo>(); }
                 catch (UnauthorizedAccessException) /* swallow(probe-optional): inaccessible journals cannot be consumed */ { entries = Array.Empty<FileInfo>(); }
-                bool changed = false;
+                bool changed = false, behind = false;
                 foreach (string missing in files.Keys.Except(entries.Select(entry => entry.FullName), StringComparer.OrdinalIgnoreCase).ToArray())
                 {
                     files.Remove(missing);
@@ -96,10 +98,12 @@ namespace TiaOpenness.Core
                         if (info.Length > position) changed |= Read(path, cursor);
                         changed |= cursor.Position != position;
                         cursor.Modified = info.LastWriteTimeUtc;
+                        behind |= cursor.Position < info.Length;
                     }
                     catch (IOException) /* swallow(probe-optional): deletion, replacement and sharing conflicts are retried on the next poll */ { changed |= files.Remove(path); }
                     catch (UnauthorizedAccessException) /* swallow(probe-optional): a file can become inaccessible during enumeration */ { changed |= files.Remove(path); }
                 }
+                Behind = behind;
                 if (!changed) return;
                 var next = files.Values.SelectMany(f => f.Rows.Values).GroupBy(c => c.Identity, StringComparer.Ordinal)
                     .Select(g => g.OrderByDescending(c => c.Updated).ThenBy(c => c.DisplayOutcome == "executing" ? 1 : 0).First())

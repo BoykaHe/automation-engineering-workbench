@@ -217,8 +217,8 @@ public partial class MainWindow
             or nameof(EngineeringViewModel.IsSample))) return;
         if (!HasProject && _page == "VersionControl") Navigate("Engineering", userNavigation: false);
         // A changed session snapshot is first-connect evidence for the setup wizard's last step.
-        if (sender == _model.Panel && _page == "Environment" && Features.CheckPage.Wizard is { Visible: true, IsFirstConnection: true } wizard)
-            wizard.RefreshFirstConnection();
+        if (sender == _model.Panel) Features.CheckPage.Wizard.RefreshFirstConnection();
+        if (sender == _model.Engineering && e.PropertyName == nameof(EngineeringViewModel.IsSample)) Features.CheckPage.Wizard.RefreshAll();
         UpdateShell();
         CommandManager.InvalidateRequerySuggested();
     }

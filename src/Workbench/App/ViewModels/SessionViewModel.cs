@@ -38,6 +38,12 @@ public sealed class ProjectProcessRow(ProjectProcessObservation observation) : O
     internal void RefreshLanguage() { Raise(nameof(ProjectPath)); Raise(nameof(Details)); Raise(nameof(AccessibleName)); }
 }
 
+/// <summary>How a first connection from the setup guide ended.</summary>
+internal enum FirstAttachOutcome { Connected, Busy, NoSession, NoProcess, Cancelled, AccessDenied, ProcessInUse, Failed }
+
+/// <param name="Detail">A localized reason for <see cref="FirstAttachOutcome.Failed"/>; otherwise empty.</param>
+internal sealed record FirstAttachResult(FirstAttachOutcome Outcome, string Detail = "");
+
 /// <summary>Owns the selected release and the shared session's project presentation.</summary>
 public sealed class SessionViewModel : ObservableObject, IDisposable
 {
@@ -311,6 +317,44 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
         if (pid.HasValue && key != null && key == client.Session.SessionKey)
             await ConnectCoreAsync(adoptOpenProject: true, pid);
     });
+
+    /// <summary>
+    /// The setup guide's first connection: joins or creates the session, lists the TIA processes, lets the user pick one and attaches.
+    /// The calls are those of the session popover's "Create own session" and the Project page's process picker, in that order.
+    /// </summary>
+    internal async Task<FirstAttachResult> AttachFirstAsync(Func<Task<bool>> ensureSession)
+    {
+        if (IsConnected) return new(FirstAttachOutcome.Connected);
+        if (_activity.Busy || _client is not McpProjectClient) return new(FirstAttachOutcome.Busy);
+        if (!await ensureSession()) return new(FirstAttachOutcome.NoSession);
+        // The session joined may already be bound to a TIA process.
+        if (IsConnected) return new(FirstAttachOutcome.Connected);
+        var result = new FirstAttachResult(FirstAttachOutcome.Failed);
+        await _activity.Guarded("Status.Connecting", async () =>
+        {
+            try
+            {
+                var observed = await _client.ListProcessesAsync();
+                if (observed.Count == 0) { result = new(FirstAttachOutcome.NoProcess); return; }
+                int? pid = _dialogs.PickPortalProcess(observed.Select(row => row.Process).ToArray(), ScanProcessesAsync);
+                if (!pid.HasValue) { result = new(FirstAttachOutcome.Cancelled); return; }
+                // Another session already works with this TIA process; a second attach would be refused.
+                if (observed.FirstOrDefault(row => row.Process.ProcessId == pid)?.Lease == ProjectLeaseState.Held)
+                { result = new(FirstAttachOutcome.ProcessInUse); return; }
+                result = new(await ConnectCoreAsync(adoptOpenProject: true, pid) ? FirstAttachOutcome.Connected : FirstAttachOutcome.Cancelled);
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                // The guide shows the reason in its step; the activity log keeps the service's own words.
+                _activity.AppendLocalized("Log.Error", error.Message);
+                string code = error.Data["McpErrorCode"] as string ?? "", condition = error.Data["McpErrorCondition"] as string ?? "";
+                result = condition == "openness-access-denied" ? new(FirstAttachOutcome.AccessDenied)
+                    : new(FirstAttachOutcome.Failed, code.Length > 0 ? ToolResultText.Error(code) : "");
+                _activity.SetStatus("Status.NotConnected", kind: null);
+            }
+        });
+        return result;
+    }
 
     private async Task<IReadOnlyList<PortalProcessInfo>> ScanProcessesAsync(CancellationToken token = default)
     {

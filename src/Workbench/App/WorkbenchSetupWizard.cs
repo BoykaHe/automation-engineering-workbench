@@ -24,12 +24,20 @@ public partial class MainWindow
         _wizardFirstLaunch = wizard.Load();
     }
 
+    // Tests answer the confirmation here; the product shows the dialog.
+    internal Func<string, string, bool>? ConfirmSetup { get; set; }
+    internal string WizardConfigDirectory { get; set; } = TiaMcp.Core.Protocol.Locations.DataLocations.Current.ConfigDirectory;
+    internal Func<IReadOnlyList<ClientProfile>> WizardClients { get; set; } = ClientProfiles.Catalogue;
+
     // First launch only: one sticky notice that opens the wizard. Saving the state marks the first launch as seen.
     internal void ShowSetupWizardNotice()
     {
         if (!_wizardFirstLaunch) return;
         _wizardFirstLaunch = false;
-        Features.CheckPage.Wizard.MarkSeen();
+        bool configured = SetupWizardStore.HasExistingSetup(WizardConfigDirectory, WizardClients());
+        // A setup made before the guide existed keeps working: put the guide away without a notice. When the state cannot be stored,
+        // the notice would come back on every start, so it is not shown either.
+        if (!Features.CheckPage.Wizard.MarkSeen(putAway: configured) || configured) return;
         ShowToast(ToastKind.Info, LocalizedText.Key("Env.WizardNotice"), "setup-wizard", OpenSetupWizard,
             LocalizedText.Key("Env.WizardTitle"), sticky: true, actionLabel: LocalizedText.Key("Env.WizardOpen"));
     }
@@ -44,7 +52,7 @@ public partial class MainWindow
 
     private sealed class SetupWizardShell(MainWindow window) : ISetupWizardShell
     {
-        public bool Confirm(string message, string title) =>
+        public bool Confirm(string message, string title) => window.ConfirmSetup?.Invoke(message, title) ??
             WorkbenchMessageBox.Show(window, message, title, MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
 
         public async Task OpenSampleAsync()
@@ -58,15 +66,19 @@ public partial class MainWindow
             if (page == "Mcp") window.ShowConfiguration(); else window.NavigateGuarded(page);
         }
 
-        public async Task AttachProcessAsync()
-        {
-            window.Navigate("Engineering");
-            await window._model.Session.ChooseProcessAsync(attach: true, showEmpty: true);
-        }
+        public bool SampleMode => window._model.SampleMode;
 
-        public async Task<string?> RunRemoteSetupAsync(string address) => await Page().RunGuidedRemoteSetup(address);
+        public Task<FirstAttachResult> AttachProcessAsync() => window._model.Panel is { } panel
+            ? window._model.Session.AttachFirstAsync(panel.EnsureSessionAsync) : Task.FromResult(new FirstAttachResult(FirstAttachOutcome.NoSession));
 
-        public string RemoteEndpoint => window.Configuration?.ServiceEndpoint ?? "";
+        public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port) => Page().RunGuidedRemoteSetup(address, port);
+
+        public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port) => Page().ProbeRemoteEndpoint(address, port);
+
+        public string ServiceEndpoint => window.Configuration?.RunningPrefix() is { } prefix ? prefix + "mcp" : "";
+
+        public (string Address, string Port) SavedEndpoint => window.Configuration?.Model is { IsRemote: true } model
+            ? (model.Address.Trim(), model.Port.Trim()) : ("", "");
 
         public IReadOnlyList<ClientProfile> ClientCards =>
             window.Configuration?.Clients.ClientChoices.ItemsSource as IReadOnlyList<ClientProfile> ?? ClientProfiles.Catalogue();

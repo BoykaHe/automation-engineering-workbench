@@ -21,7 +21,7 @@ namespace TiaOpenness.Gui.Tests;
 [Collection(WpfCollection.Name)]
 public sealed class SampleProjectTests(WpfContext wpf)
 {
-    private static string SampleManifest => Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory),
+    internal static string SampleManifest => Path.Combine(TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory),
         "content", "reference", "samples", "aew-sample-v21", "sample.json");
 
     /// <summary>Records every session operation; none of them may run in sample mode.</summary>

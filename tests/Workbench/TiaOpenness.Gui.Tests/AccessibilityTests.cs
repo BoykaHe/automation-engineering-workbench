@@ -70,11 +70,12 @@ public sealed class AccessibilityTests(WpfContext wpf)
                     if (page == "Environment")
                     {
                         window.UpdateLayout();
-                        // WIZ-3 replaced the first-connection expander with the setup guide; its access step shows the same help.
+                        // WIZ-3 replaced the first-connection expander with the setup guide; its access step explains the dialog.
+                        window.Features.CheckPage.Wizard.ChooseRole(Gui.Configuration.SetupWizardRole.SameComputer);
                         window.Features.CheckPage.Wizard.GoTo(Gui.Configuration.SetupWizardStep.AllowList);
                         window.UpdateLayout();
                         Assert.Contains(DesktopCapture.Descendants<TextBlock>(window.EnvironmentContent.SetupWizard),
-                            text => text.IsVisible && text.Text == Loc.Current["Env.FirstConnectionHelp"]);
+                            text => text.IsVisible && text.Text == Loc.Current["Env.WizardAllowListHelp"]);
                     }
                     if (page == "Settings")
                     {

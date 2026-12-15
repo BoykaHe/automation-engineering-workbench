@@ -139,6 +139,13 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
         if (args.PropertyName != nameof(WorkbenchActivity.Busy)) return;
         Refresh.RaiseCanExecuteChanged(); Attach.RaiseCanExecuteChanged(); Create.RaiseCanExecuteChanged();
     }
+    // Joins a session for a person's first connection: the one already attached, or a session of the Workbench's own ("Create own
+    // session"), which needs no AI client. False when no session could be created; Failure then holds the reason.
+    internal async Task<bool> EnsureSessionAsync()
+    {
+        if (!Attached) await Join(async () => { await client.CreateAsync(release(), lifetime.Token); await apply(client.State); });
+        return Attached;
+    }
     public void Dispose()
     {
         disposed = true; lifetime.Cancel(); client.StateChanged -= Changed; client.Detached -= Detached; activity.PropertyChanged -= ActivityChanged; Loc

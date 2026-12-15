@@ -430,6 +430,14 @@ public sealed class FeaturePageTests(WpfContext wpf)
                 Layout(host);
                 var expander = Descendants<Expander>(envView).First(); expander.IsExpanded = true;
                 diagnostics.Export(); Layout(host); Assert.True(expander.IsExpanded); Assert.Contains(expander, Descendants<Expander>(envView));
+                // The repair button shares the setup guide's confirmation: a refusal changes nothing.
+                string? shown = null;
+                window.ConfirmSetup = (message, _) => { shown = message; return false; };
+                UnifiedDesktopTests.ClickControl(Descendants<Button>(envView)
+                    .Single(b => b.DataContext is EnvironmentRow { Check.Id: "membership" }));
+                Assert.Contains("net localgroup", shown);
+                Assert.Null(environment.FixedId);
+                window.ConfirmSetup = (_, _) => true;
                 UnifiedDesktopTests.ClickControl(Descendants<Button>(envView).Single(b => b.DataContext is EnvironmentRow row && row.Check.Id == "membership"));
                 Assert.Equal("membership", environment.FixedId);
             }

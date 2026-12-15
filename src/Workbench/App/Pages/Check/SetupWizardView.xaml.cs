@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -13,6 +14,8 @@ public partial class SetupWizardView : UserControl
 {
     private SetupWizardViewModel? _model;
     private bool _recheckPending;
+    // The first-connection evidence comes from files of other processes, so it is read again while that step is on screen.
+    private readonly DispatcherTimer _evidence = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
 
     public SetupWizardView()
     {
@@ -21,8 +24,19 @@ public partial class SetupWizardView : UserControl
         {
             if (_model != null) { _model.StepPresented -= OnStepPresented; _model.PropertyChanged -= OnModelChanged; }
             _model = e.NewValue as SetupWizardViewModel;
-            if (_model != null) { _model.StepPresented += OnStepPresented; _model.PropertyChanged += OnModelChanged; }
+            if (_model != null)
+            {
+                _model.PageVisible = IsVisible;
+                _model.StepPresented += OnStepPresented; _model.PropertyChanged += OnModelChanged;
+            }
+            UpdateEvidenceTimer();
         };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (_model != null) _model.PageVisible = IsVisible;
+            UpdateEvidenceTimer();
+        };
+        _evidence.Tick += (_, _) => _model?.RefreshFirstConnection();
     }
 
     /// <summary>Runs the page's recheck; the view moves focus to the step once the results are in.</summary>
@@ -30,8 +44,29 @@ public partial class SetupWizardView : UserControl
 
     private SetupWizardViewModel Model => _model ?? throw new InvalidOperationException("The setup wizard has no model.");
 
-    private async void OnPrimary(object sender, RoutedEventArgs e) { e.Handled = true; await Model.Execute(Model.PrimaryAction); }
-    private async void OnSecondary(object sender, RoutedEventArgs e) { e.Handled = true; await Model.Execute(Model.SecondaryAction); }
+    internal bool EvidenceTimerRuns => _evidence.IsEnabled;
+    private void UpdateEvidenceTimer() => _evidence.IsEnabled = _model is { EvidenceVisible: true };
+
+    private void OnRole(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is SetupWizardRoleRow row) Model.ChooseRole(row.Role);
+    }
+    private async void OnPrimary(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, Model.PrimaryAction); }
+    private async void OnSecondary(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, Model.SecondaryAction); }
+
+    // The button is disabled while its action runs, which drops keyboard focus. Give it back, and announce what happened.
+    private async Task Run(Button button, SetupWizardAction action)
+    {
+        var step = Model.Step;
+        bool focused = button.IsKeyboardFocusWithin || button.IsFocused;
+        await Model.Execute(action);
+        if (!IsVisible || Model.Step != step || Model.Collapsed) return;
+        if (focused && !IsKeyboardFocusWithin)
+        {
+            if (button.IsVisible && button.IsEnabled) button.Focus(); else StepTitle.Focus();
+        }
+        AccessibleStatus.Announce(Model.HasActionResult ? ActionResult : StepStatus);
+    }
     private void OnBack(object sender, RoutedEventArgs e) => Model.Back();
     private void OnNext(object sender, RoutedEventArgs e) => Model.Next();
     private void OnDismiss(object sender, RoutedEventArgs e) { Model.Dismiss(); ReopenButton.Focus(); }
@@ -45,6 +80,7 @@ public partial class SetupWizardView : UserControl
     // A recheck that finished, or a step change made with the buttons, moves focus to the step title, whose help text is the result.
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        UpdateEvidenceTimer();
         if (!_recheckPending || Model.Checking) return;
         _recheckPending = false;
         PresentStep();

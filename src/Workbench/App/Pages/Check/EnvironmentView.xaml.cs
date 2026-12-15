@@ -48,6 +48,7 @@ public partial class EnvironmentView : UserControl
             await shell.ReviewEnvironmentIssue(issue);
             return;
         }
-        Model.Run(() => Model.Environment.Fix(row.Check.Id), kind: ToastKind.Info);
+        // The same confirmation as the setup guide: the group change is shown before Windows asks for permission.
+        Model.Run(() => row.Check.Id == "membership" ? Model.Wizard.JoinGroup() : Model.Environment.Fix(row.Check.Id), kind: ToastKind.Info);
     }
 }

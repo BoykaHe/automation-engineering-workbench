@@ -74,6 +74,7 @@ namespace TiaOpenness.Gui.Configuration
         public Func<bool>? CanUpdate { get; set; }
         private Process? server;
         private int listeningPort;
+        private string? listeningPrefix;
         private int logEntries;
         private readonly ConcurrentQueue<string> pendingLog = new();
         private int logQueued;
@@ -109,6 +110,7 @@ namespace TiaOpenness.Gui.Configuration
         internal ConfigurationView(Window owner, string bundleRoot, bool loadExisting, ConfigurationPreview? preview, string? serverStateDirectory = null)
         {
             this.preview = preview;
+            RunningPrefix = () => HasRunningServer ? listeningPrefix : null;
             this.serverStateDirectory = serverStateDirectory;
             Window = owner;
             root = preview == null ? TiaMcp.Core.Protocol.Locations.BundleLayout.RequireWorkbenchRoot(AppContext.BaseDirectory, bundleRoot) : bundleRoot;

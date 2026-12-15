@@ -106,8 +106,7 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
                 nameof(EnvironmentPendingCount), nameof(LogTail));
             Wizard.OnChecksChanged();
         }
-        else if (Host.Changed(Host.Journal, nameof(ICallJournalService.Calls)) && Wizard.Step == Configuration.SetupWizardStep.FirstConnection)
-            Wizard.RefreshFirstConnection();
+        else if (Host.Changed(Host.Journal, nameof(ICallJournalService.Calls))) Wizard.RefreshFirstConnection();
         if (Host.Changed(Diagnostics, nameof(IDiagnosticBundleService.Progress)))
         {
             var result = Diagnostics.Progress;
@@ -129,5 +128,6 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
         Wizard.OnLanguageChanged();
     }
 
-    internal override void OnReleaseChanged() => Raise(nameof(EnvironmentSnapshot));
+    internal override void OnReleaseChanged() { Raise(nameof(EnvironmentSnapshot)); Wizard.RefreshAll(); }
+    internal override void OnDisposed() => Wizard.Dispose();
 }

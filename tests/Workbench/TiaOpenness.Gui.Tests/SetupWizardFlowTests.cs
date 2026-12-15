@@ -1,0 +1,423 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using TiaMcp.Versioning;
+using TiaOpenness.Core.Environment;
+using TiaOpenness.Gui.Configuration;
+using TiaOpenness.Gui.Localization;
+using TiaOpenness.Gui.Services;
+using TiaOpenness.Gui.Themes;
+using TiaOpenness.Gui.ViewModels;
+using Xunit;
+using static TiaOpenness.Gui.Tests.WorkbenchRenderFeaturePagesTests;
+
+namespace TiaOpenness.Gui.Tests;
+
+// WIZ-3: the setup guide in the real window with the real session client, process picker path, adapter selection and network flow.
+// Only the operating system and the processes are replaced: the host process and its pipe (McpOperatorFixture), network cards, port
+// owners, the elevated helper and the service process.
+[Collection(WpfCollection.Name)]
+public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
+{
+    private readonly string scratch = Path.Combine(Path.GetTempPath(), "setup flow 中文 " + Guid.NewGuid().ToString("N"));
+
+    [Theory]
+    [InlineData("connected", "Env.WizardAttachConnected", "create")]
+    [InlineData("no-host", "Env.WizardAttachNoSession", "create")]
+    [InlineData("not-running", "Env.WizardAttachNotRunning", "create")]
+    [InlineData("invisible", "Env.WizardAttachInvisible", "create")]
+    [InlineData("cancelled", "Env.WizardAttachCancelled", "create")]
+    [InlineData("denied", "Env.WizardAttachDenied", "create")]
+    [InlineData("refused", "Env.WizardAttachFailed", "create")]
+    [InlineData("in-use", "Env.WizardAttachInUse", "create")]
+    public async Task The_first_connection_creates_the_session_and_explains_each_outcome(string scenario, string key, string action)
+    {
+        await using var fixture = new McpOperatorFixture("21");
+        fixture.NoProcesses = scenario is "not-running" or "invisible";
+        if (scenario == "no-host") fixture.HandshakeError = "fixture refusal";
+        if (scenario is "denied" or "refused") fixture.Refused.Add("ConnectPortal");
+        if (scenario == "denied") fixture.RefusalCondition = "openness-access-denied";
+        // The worker of another session holds its lease file open without sharing.
+        string leases = TiaMcp.Core.Protocol.Locations.DataLocations.Current.LeasesDirectory;
+        Directory.CreateDirectory(leases);
+        long started = new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero).UtcTicks;
+        using var held = scenario != "in-use" ? null
+            : new FileStream(Path.Combine(leases, FormattableString.Invariant($"123-{started}.lease")), FileMode.Create, FileAccess.ReadWrite, FileShare.None,
+                1, FileOptions.DeleteOnClose);
+        var dialogs = new FakeDialogService { SelectedProcessId = scenario == "cancelled" ? null : 123 };
+        McpSessionClient? client = null; MainViewModel? model = null; MainWindow? window = null; SetupWizardViewModel? wizard = null;
+        Task run = Task.CompletedTask;
+        wpf.Run(() =>
+        {
+            model = new MainViewModel(new McpProjectClient(client = fixture.Client()), dialogs);
+            window = Window(model, new FeaturePageFixtures.Environment());
+            model.SelectedReleaseKey = "21";
+            wizard = window.Features.CheckPage.Wizard;
+            wizard.PortalRunning = () => scenario == "invisible";
+            // A first setup: no session exists and no AI client runs.
+            Assert.False(model.Panel!.Attached);
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            run = wizard.Execute(wizard.PrimaryAction);
+        });
+        try
+        {
+            await run.WaitAsync(TimeSpan.FromSeconds(60));
+            wpf.Run(() =>
+            {
+                string name = TiaVersionCatalog.Get("21").DisplayName;
+                string expected = scenario is "not-running" or "invisible" ? Loc.Current.T(key, name) : Loc.Current[key];
+                Assert.StartsWith(expected, wizard!.ActionResult);
+                // The guide stays open; nothing lands on another page without a word.
+                Assert.Equal(("Environment", SetupWizardStep.AllowList), (window!.CurrentPage, wizard.Step));
+                Assert.Equal(scenario == "connected", model!.Session.IsConnected);
+                Assert.Equal(scenario is "connected" or "cancelled" or "denied" or "refused" or "in-use" ? 1 : 0, dialogs.ProcessRequests.Count);
+            });
+            Assert.Contains(action, fixture.Actions);
+            string[] calls; lock (fixture.Calls) calls = fixture.Calls.Select(call => call.Name).ToArray();
+            Assert.Equal(scenario is "connected" or "denied" or "refused", calls.Contains("ConnectPortal"));
+        }
+        finally { wpf.Run(() => window!.Close()); await client!.DisposeAsync(); }
+    }
+
+    [Fact]
+    public void An_open_sample_blocks_the_connection() => wpf.Run(() =>
+    {
+        var model = FakeProjectClient.Model(new FakeDialogService());
+        var window = Window(model, new FeaturePageFixtures.Environment());
+        try
+        {
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            Assert.True(wizard.CanPrimary);
+            model.SampleSource = () => new SampleProjectClient(SampleProjectTests.SampleManifest);
+            WpfContext.Complete(model.OpenSampleAsync());
+            Assert.True(model.SampleMode);
+            Assert.False(wizard.CanPrimary);
+            Assert.Equal(Loc.Current["Env.WizardSampleBlocked"], wizard.BlockedNote);
+            model.Engineering.CloseSample(); WpfContext.Drain();
+            Assert.True(wizard.CanPrimary);
+        }
+        finally { window.Close(); }
+    });
+
+    // The cards Windows shows inside a VMware guest. A name never recommends an address there.
+    [Fact]
+    public void Guest_network_cards_are_offered_and_a_single_one_is_selected() => wpf.Run(() =>
+    {
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
+        try
+        {
+            var page = Configuration(window);
+            var wizard = window.Features.CheckPage.Wizard;
+            void Cards(params NetworkInterface[] cards) => page.ReadAddresses = () => AdapterAddress.Scan(cards, card => ((Card)card).Addresses);
+            var guest = new Card("Ethernet0", "Intel(R) 82574L Gigabit Network Connection", "192.168.56.10", "fe80::1");
+            var loopback = new Card("Loopback Pseudo-Interface 1", "Software Loopback Interface 1", NetworkInterfaceType.Loopback, "127.0.0.1");
+            Cards(guest, loopback);
+            wizard.ChooseRole(SetupWizardRole.VirtualMachine);
+            wizard.GoTo(SetupWizardStep.Deployment);
+            Assert.Equal("192.168.56.10", Assert.Single(wizard.Addresses).Address);
+            Assert.Equal("192.168.56.10", wizard.SelectedAddress!.Address);
+            Assert.Equal((Loc.Current["Env.WizardOneAddress"], false), (wizard.AddressNote, wizard.LooksLikeHost));
+            // A Hyper-V guest is no host either.
+            Cards(new Card("Ethernet", "Microsoft Hyper-V Network Adapter", "172.20.0.5"));
+            wizard.GoTo(SetupWizardStep.Path); wizard.GoTo(SetupWizardStep.Deployment);
+            Assert.Equal(("172.20.0.5", false), (wizard.SelectedAddress!.Address, wizard.LooksLikeHost));
+            // The adapters of the host computer.
+            Cards(new Card("VMware Network Adapter VMnet1", "VMware Virtual Ethernet Adapter for VMnet1", "192.168.56.1"),
+                new Card("Ethernet", "Realtek PCIe GbE Family Controller", "192.168.1.20"));
+            wizard.GoTo(SetupWizardStep.Path); wizard.GoTo(SetupWizardStep.Deployment);
+            Assert.True(wizard.LooksLikeHost);
+            Assert.Null(wizard.SelectedAddress);
+            Assert.Equal(2, wizard.Addresses.Count);
+            Cards(loopback);
+            wizard.GoTo(SetupWizardStep.Path); wizard.GoTo(SetupWizardStep.Deployment);
+            Assert.Equal((Loc.Current["Env.WizardNoAddress"], false), (wizard.AddressNote, wizard.CanPrimary));
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData("ready", "preview,elevate,start,probe", "ready")]
+    [InlineData("port", "", "Config.GuidedPortUsed")]
+    [InlineData("cancelled", "preview", "Config.GuidedCancelled")]
+    [InlineData("declined", "preview,elevate", "Config.ElevationDeclined")]
+    [InlineData("helper-failed", "preview,elevate", "Config.NetworkIncomplete")]
+    [InlineData("restart", "stop,preview,elevate,start,probe", "ready")]
+    [InlineData("still-running", "stop", "Config.GuidedStillRunning")]
+    [InlineData("silent", "preview,elevate,start,probe", "Config.GuidedProbeFailed")]
+    public void The_guided_vm_setup_checks_first_then_previews_elevates_starts_and_probes(string scenario, string expected, string key) => wpf.Run(() =>
+    {
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
+        try
+        {
+            var page = Configuration(window);
+            var log = new List<string>();
+            string? running = scenario is "restart" or "still-running" ? "http://10.0.0.5:8765/" : null;
+            page.RunningPrefix = () => running;
+            page.ReadPortOwners = port => scenario == "port" ? [new PortOwner("0.0.0.0:" + port, 4321, "nginx", null)] : [];
+            page.ConfirmNetwork = message =>
+            {
+                foreach (string part in new[] { "http://192.168.56.10:8765/", "TIA-MCP-192.168.56.10-8765", Loc.Current["Config.NetworkExposure"],
+                    Loc.Current["Config.AskAdministrator"] }) Assert.Contains(part, message);
+                log.Add("preview"); return scenario != "cancelled";
+            };
+            page.RunElevated = info =>
+            {
+                Assert.Equal("runas", info.Verb); log.Add("elevate");
+                return scenario == "declined" ? throw new Win32Exception(1223) : Task.FromResult(scenario == "helper-failed" ? 1 : 0);
+            };
+            page.StopServiceOverride = () => { log.Add("stop"); if (scenario == "restart") running = null; return Task.CompletedTask; };
+            page.StartServiceOverride = () => { log.Add("start"); running = "http://192.168.56.10:8765/"; };
+            page.ProbeAttempts = 1; page.ProbeDelay = TimeSpan.Zero;
+            page.ProbeService = (address, port) =>
+            {
+                Assert.Equal(("192.168.56.10", 8765), (address, port)); log.Add("probe");
+                return scenario == "silent" ? throw new WebException("timeout") : "ready";
+            };
+            page.ReadAddresses = () => AdapterAddress.Scan([new Card("Ethernet0", "Intel(R) 82574L Gigabit Network Connection", "192.168.56.10")],
+                card => ((Card)card).Addresses);
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.VirtualMachine);
+            wizard.GoTo(SetupWizardStep.Deployment);
+            Assert.True(wizard.CanPrimary);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            string message = key switch
+            {
+                "ready" => "ready",
+                "Config.GuidedPortUsed" => Loc.Current.T(key, 8765, "0.0.0.0:8765 PID=4321 nginx"),
+                "Config.GuidedStillRunning" => Loc.Current.T(key, "http://10.0.0.5:8765/"),
+                "Config.GuidedProbeFailed" => Loc.Current.T(key, "timeout"),
+                _ => Loc.Current[key],
+            };
+            Assert.Equal((expected, message), (string.Join(",", log), wizard.Status));
+            Assert.Equal(key == "ready" ? FeatureTone.Success : FeatureTone.Warning, wizard.Tone);
+            wizard.Next();
+            Assert.Equal(key == "ready", wizard.ShowServiceUrl);
+            if (key == "ready") Assert.Equal("http://192.168.56.10:8765/mcp", wizard.ServiceUrl);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public void The_host_probe_fills_the_connection_and_touches_no_service_or_network() => wpf.Run(() =>
+    {
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
+        try
+        {
+            var page = Configuration(window);
+            page.ConfirmNetwork = _ => throw new InvalidOperationException("The host role never asks for the network permission.");
+            page.RunElevated = _ => throw new InvalidOperationException("The host role never elevates.");
+            page.StartServiceOverride = () => throw new InvalidOperationException("The host role never starts the service.");
+            bool answers = false;
+            page.ProbeService = (_, _) => answers ? "ready" : throw new WebException("no route");
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.Host);
+            wizard.GoTo(SetupWizardStep.Endpoint);
+            wizard.EndpointText = "http://192.168.56.10:9000/mcp";
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Assert.Equal((Loc.Current.T("Config.GuidedUnreachable", "192.168.56.10", "9000"), FeatureTone.Warning), (wizard.Status, wizard.Tone));
+            answers = true;
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Assert.Equal(("ready", FeatureTone.Success), (wizard.Status, wizard.Tone));
+            Assert.Equal((true, "192.168.56.10", "9000"), (page.Model.IsRemote, page.Model.Address, page.Model.Port));
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData("first", true)]
+    [InlineData("second", false)]
+    [InlineData("configured", false)]
+    [InlineData("unsaved", false)]
+    public void The_notice_appears_once_and_not_for_an_existing_setup_or_an_unsaved_state(string scenario, bool shown) => wpf.Run(() =>
+    {
+        string config = Path.Combine(scratch, "config");
+        Directory.CreateDirectory(config);
+        var store = new SetupWizardStore(Path.Combine(config, "setup-wizard.json"));
+        if (scenario == "second") store.Save(new(SetupWizardRole.None, SetupWizardStep.Path, false, false));
+        if (scenario == "configured") File.WriteAllText(Path.Combine(config, "http-v21.json"), "{}");
+        // A file in place of the directory makes every save fail.
+        if (scenario == "unsaved")
+        {
+            File.WriteAllText(Path.Combine(scratch, "blocked"), "");
+            store = new(Path.Combine(scratch, "blocked", "setup-wizard.json"));
+        }
+        var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
+        try
+        {
+            window.WizardStore = store; window.WizardConfigDirectory = config; window.WizardClients = () => [];
+            window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
+            window.ShowSetupWizardNotice(); WpfContext.Drain();
+            var card = window.FindToastCard("setup-wizard");
+            Assert.Equal(shown, card != null);
+            Assert.Equal(scenario == "configured", window.Features.CheckPage.Wizard.Collapsed);
+            if (card == null) return;
+            UnifiedDesktopTests.ClickControl(card.Action); WpfContext.Drain();
+            Assert.Equal(("Environment", true), (window.CurrentPage, window.Features.CheckPage.Wizard.Visible));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public void Settings_reopens_a_hidden_guide() => wpf.Run(() =>
+    {
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
+        try
+        {
+            window.Features.CheckPage.Wizard.Dismiss();
+            window.OpenSettings();
+            var settings = (Views.SettingsView)window.FindName("SettingsContent");
+            UnifiedDesktopTests.ClickControl(settings.ReopenSetupGuide); WpfContext.Drain();
+            Assert.Equal((false, "Environment", true), (window.SettingsOpen, window.CurrentPage, window.Features.CheckPage.Wizard.Visible));
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData(AppLanguage.English, "Light", 1200, 780)]
+    [InlineData(AppLanguage.Chinese, "Light", 1200, 780)]
+    [InlineData(AppLanguage.Chinese, "Light", 1024, 640)]
+    [InlineData(AppLanguage.Chinese, "HighContrast", 1200, 780)]
+    public void The_guide_renders_every_role_and_its_failure_states(AppLanguage language, string theme, int width, int height)
+        => wpf.RunWithLanguage(language, () =>
+    {
+        var themes = ThemeManager.Current;
+        var previous = (themes.Theme, themes.HighContrastOverride);
+        themes.HighContrastOverride = theme == "HighContrast"; themes.Theme = AppTheme.Light;
+        using var trace = new BindingPathTests.BindingTrace();
+        var environment = new FeaturePageFixtures.Environment();
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), environment);
+        try
+        {
+            var wizard = window.Features.CheckPage.Wizard;
+            var shell = new SetupWizardTests.Shell { Cards = ClientProfiles.Catalogue(), Found = [
+                new("Ethernet0", "Intel(R) 82574L Gigabit Network Connection", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
+                    IPAddress.Parse("192.168.56.10"))] };
+            wizard.Shell = shell;
+            var host = WorkbenchRenderTests.CreateHost(window, width, height);
+            var view = window.EnvironmentContent.SetupWizard;
+            void Capture(string name)
+            {
+                // A detached render host is never "visible"; the guide is on screen here.
+                wizard.PageVisible = true; wizard.RefreshAll();
+                WpfContext.Complete(wizard.FirstConnectionRefresh);
+                host.UpdateLayout(); WpfContext.Drain(); host.UpdateLayout();
+                Assert.Equal(wizard.Title, view.StepTitle.Text);
+                Assert.True(view.ActualWidth > 0 && view.WizardPanel.ActualWidth <= view.ActualWidth);
+                Assert.All(Descendants<Button>(view).Where(b => b.Visibility == Visibility.Visible), b => Assert.NotEmpty(AutomationProperties.GetName(b)));
+                // No text or input is cut off at the right edge.
+                foreach (var element in Descendants<FrameworkElement>(view.WizardPanel)
+                    .Where(e => e is TextBlock or TextBox or ComboBox or Button && e.ActualWidth > 0))
+                    Assert.True(element.TranslatePoint(new Point(element.ActualWidth, 0), view.WizardPanel).X <= view.WizardPanel.ActualWidth + 1, name);
+                if (System.Environment.GetEnvironmentVariable("TIA_WORKBENCH_RENDER_DIR") is not { Length: > 0 } output) return;
+                Directory.CreateDirectory(output);
+                WorkbenchRenderTests.SaveRender(host, Path.Combine(output, $"guide-{name}-{language}-{theme}-{width}.png"), width, height);
+            }
+            wizard.PageVisible = true;
+            SetupWizardTests.ConfiguredClients(scratch, wizard);
+            wizard.Sessions = () => [SetupWizardTests.Snapshot("a", "claude-code")];
+            window.Navigate("Environment");
+            Capture("0-question");
+
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            var states = new Dictionary<string, string> { ["20"] = "installed" };
+            environment.Findings = [
+                new("installations", EnvironmentFindingStatus.Pass, "Pass") { ReleaseStates = states },
+                new("membership", EnvironmentFindingStatus.Fail, "FixFailed", Loc.Current["Env.FixDeclined"]),
+                new("openness-allowlist", EnvironmentFindingStatus.Fail, "Fail", "Windows Registry Editor Version 5.00")
+                    { ReleaseStates = new Dictionary<string, string> { ["21"] = "missing" } }];
+            environment.Replace(environment.Groups.ToArray()); WpfContext.Drain();
+            window.Features.CollaborationPage.Release = "21";
+            foreach (var step in wizard.Steps.Select(row => row.Step).Skip(1).ToArray()) { wizard.GoTo(step); Capture("1-same-" + step); }
+            wizard.GoTo(SetupWizardStep.AllowList);
+            shell.Attach = new(FirstAttachOutcome.AccessDenied);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("1-same-AllowList-denied");
+            wizard.Sessions = () => [SetupWizardTests.Snapshot("a", "claude-code", SetupWizardTests.Now.AddHours(-1))];
+            wizard.GoTo(SetupWizardStep.FirstConnection);
+            Capture("1-same-FirstConnection-old-session");
+
+            wizard.ChooseRole(SetupWizardRole.VirtualMachine);
+            wizard.GoTo(SetupWizardStep.Deployment);
+            Capture("2-vm-Deployment");
+            shell.Setup = new(false, Loc.Current.T("Config.GuidedPortUsed", 8765, "0.0.0.0:8765 PID=4321 nginx"));
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("2-vm-Deployment-port-used");
+            shell.Found = [new("VMware Network Adapter VMnet1", "VMware Virtual Ethernet Adapter for VMnet1", NetworkInterfaceType.Ethernet,
+                OperationalStatus.Up, IPAddress.Parse("192.168.56.1")), new("Ethernet", "Realtek PCIe GbE Family Controller",
+                NetworkInterfaceType.Ethernet, OperationalStatus.Up,
+                IPAddress.Parse("192.168.1.20"))];
+            wizard.GoTo(SetupWizardStep.Path); wizard.GoTo(SetupWizardStep.Deployment);
+            Capture("2-vm-Deployment-looks-like-host");
+            shell.ServiceEndpoint = "http://192.168.56.10:8765/mcp";
+            wizard.GoTo(SetupWizardStep.Finish);
+            Capture("2-vm-Finish");
+
+            wizard.ChooseRole(SetupWizardRole.Host);
+            wizard.GoTo(SetupWizardStep.Endpoint);
+            wizard.EndpointText = "http://192.168.56.10:8765/mcp";
+            shell.Probe = new(false, Loc.Current.T("Config.GuidedUnreachable", "192.168.56.10", "8765"));
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("3-host-Endpoint-unreachable");
+            shell.Probe = new(true, Loc.Current.T("Config.RemoteReady", "4.6.0"));
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("3-host-Endpoint");
+            wizard.GoTo(SetupWizardStep.Client);
+            Capture("3-host-Client");
+            wizard.GoTo(SetupWizardStep.FirstConnection);
+            Capture("3-host-FirstConnection");
+
+            wizard.ChooseRole(SetupWizardRole.Sample);
+            Capture("4-sample");
+            Assert.True(string.IsNullOrWhiteSpace(trace.Text), trace.Text);
+        }
+        finally { window.Close(); (themes.Theme, themes.HighContrastOverride) = previous; }
+    });
+
+    private static MainWindow Window(MainViewModel model, IEnvironmentCheckService environment)
+    {
+        var window = new MainWindow(model, false, FeaturePageFixtures.Approvals(false));
+        window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), environment);
+        window.Navigate("Environment");
+        window.Features.CheckPage.Wizard.PageVisible = true;
+        return window;
+    }
+
+    // The real MCP page over a fixture bundle and TIA installation, so its own validation runs.
+    private ConfigurationView Configuration(MainWindow window)
+    {
+        SetupWizardTests.Bundle(scratch);
+        File.WriteAllText(Path.Combine(scratch, "manifest", "delivery.json"), "{\"release\":\"4.5.0\"}");
+        window.EnsureConfiguration(false, scratch);
+        var page = window.Configuration!;
+        string release = page.SelectedReleaseKey, api = Path.Combine(scratch, "TIA", TiaVersionCatalog.Get(release).ApiAssembly);
+        Directory.CreateDirectory(Path.GetDirectoryName(api)!);
+        File.WriteAllText(api, "fixture");
+        page.Model.TiaPath = Path.Combine(scratch, "TIA");
+        page.ReadPortOwners = _ => [];
+        page.RunElevated = _ => throw new InvalidOperationException("This test must not elevate.");
+        return page;
+    }
+
+    public void Dispose() { if (Directory.Exists(scratch)) Directory.Delete(scratch, true); }
+
+    private sealed class Card(string name, string description, NetworkInterfaceType type, params string[] addresses) : NetworkInterface
+    {
+        internal Card(string name, string description, params string[] addresses) : this(name, description, NetworkInterfaceType.Ethernet, addresses) { }
+        internal IEnumerable<IPAddress> Addresses => addresses.Select(IPAddress.Parse);
+        public override string Name => name;
+        public override string Description => description;
+        public override NetworkInterfaceType NetworkInterfaceType => type;
+        public override OperationalStatus OperationalStatus => OperationalStatus.Up;
+    }
+}

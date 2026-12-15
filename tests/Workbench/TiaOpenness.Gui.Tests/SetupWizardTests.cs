@@ -7,7 +7,6 @@ using System.Net.NetworkInformation;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TiaMcp.Core.Protocol.Locations;
@@ -21,63 +20,108 @@ using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
 using TiaOpenness.Gui.ViewModels;
 using Xunit;
-using static TiaOpenness.Gui.Tests.WorkbenchRenderFeaturePagesTests;
+using DoctorReport = TiaOpenness.Contracts.Models.DoctorReport;
 
 namespace TiaOpenness.Gui.Tests;
 
-// WIZ-3: the setup guide on the Environment page. No test elevates: confirmations, repairs and the network helper are injected.
+// WIZ-3: the setup guide's own logic with a fake window. SetupWizardFlowTests runs the real window, session and network flows.
 [Collection(WpfCollection.Name)]
 public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
 {
-    private static readonly DateTimeOffset Now = new(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
+    internal static readonly DateTimeOffset Now = new(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
     private readonly string scratch = Path.Combine(Path.GetTempPath(), "setup wizard 中文 " + Guid.NewGuid().ToString("N"));
     private string StatePath => Path.Combine(scratch, "data", "config", "setup-wizard.json");
 
-    [Fact]
-    public void Steps_navigate_and_the_place_survives_a_restart() => wpf.Run(() =>
+    [Theory]
+    [InlineData(SetupWizardRole.SameComputer, "Path,Release,Framework,Membership,TiaUser,AllowList,Client,FirstConnection")]
+    [InlineData(SetupWizardRole.VirtualMachine, "Path,Release,Framework,Membership,TiaUser,AllowList,Deployment,Finish")]
+    [InlineData(SetupWizardRole.Host, "Path,Endpoint,Client,FirstConnection")]
+    [InlineData(SetupWizardRole.Sample, "Path")]
+    public void A_role_shows_only_its_own_steps_and_survives_a_restart(SetupWizardRole role, string steps) => wpf.Run(() =>
     {
-        var environment = new FeaturePageFixtures.Environment();
-        using (var pages = Pages(environment))
+        using (var pages = Pages(new()))
         {
             var wizard = Wizard(pages, new Shell());
             Assert.True(wizard.Load());
-            Assert.Equal(SetupWizardStep.Path, wizard.Step);
-            wizard.Back();
-            Assert.Equal(SetupWizardStep.Path, wizard.Step);
+            // Nothing is selected or ticked before the user answers.
+            Assert.Equal(SetupWizardRole.None, wizard.Role);
+            Assert.DoesNotContain(wizard.Roles, row => row.Selected);
+            Assert.Equal((SetupWizardStep.Path, FeatureTone.Unchecked), (Assert.Single(wizard.Steps).Step, wizard.Tone));
+            Assert.False(wizard.CanPrimary);
+            wizard.ChooseRole(role);
+            Assert.Equal(steps, string.Join(",", wizard.Steps.Select(row => row.Step)));
+            Assert.True(wizard.CanPrimary);
             for (int i = 0; i < 20; i++) wizard.Next();
-            Assert.Equal(SetupWizardStep.FirstConnection, wizard.Step);
-            wizard.GoTo(SetupWizardStep.Framework);
-            Assert.Equal(SetupWizardStep.Framework, wizard.SelectedStep!.Step);
-            Assert.Equal("4.8.09032", wizard.Status);
+            Assert.Equal(wizard.Steps[^1].Step, wizard.Step);
             wizard.Dismiss();
         }
-        using var reopened = Pages(environment);
+        using var reopened = Pages(new());
         var next = Wizard(reopened, new Shell());
         Assert.False(next.Load());
-        Assert.Equal((SetupWizardStep.Framework, true), (next.Step, next.Collapsed));
-        next.Reopen();
-        Assert.True(next.Visible);
-        File.WriteAllText(StatePath, "{ damaged");
-        Assert.Null(new SetupWizardStore(StatePath).Load());
+        Assert.Equal((role, true), (next.Role, next.Collapsed));
+        Assert.Equal(next.Steps[^1].Step, next.Step);
     });
 
     [Fact]
-    public void Without_tia_the_first_step_opens_the_sample_and_with_tia_it_does_not() => wpf.Run(() =>
+    public void An_older_damaged_or_contradictory_state_file_asks_the_role_again() => wpf.Run(() =>
     {
-        var environment = new FeaturePageFixtures.Environment();
-        environment.Replace(Groups("installations", CheckStatus.Fail));
-        using var pages = Pages(environment);
+        Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!);
+        var store = new SetupWizardStore(StatePath);
+        File.WriteAllText(StatePath, """{"version":1,"step":"Deployment","dismissed":true,"awaitingLogon":true,"deployment":"vm"}""");
+        Assert.Equal(new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, true, false), store.Load());
+        File.WriteAllText(StatePath, """{"version":2,"role":"Host","step":"Deployment","dismissed":false}""");
+        Assert.Equal(new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, false, false), store.Load());
+        File.WriteAllText(StatePath, "{ damaged");
+        Assert.Null(store.Load());
+    });
+
+    [Fact]
+    public void The_sample_role_opens_the_sample_and_the_other_roles_continue() => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
         var shell = new Shell();
         var wizard = Wizard(pages, shell);
-        wizard.Load();
-        Assert.Equal(SetupWizardAction.OpenSample, wizard.PrimaryAction);
+        wizard.ChooseRole(SetupWizardRole.Sample);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         Assert.Equal(["sample"], shell.Log);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal(SetupWizardStep.Release, wizard.Step);
+    });
 
-        environment.Replace(Groups("installations", CheckStatus.Pass)); WpfContext.Drain();
-        Assert.False(wizard.CanPrimary);
-        WpfContext.Complete(wizard.Execute(SetupWizardAction.OpenSample));
-        Assert.Equal(["sample"], shell.Log);
+    [Fact]
+    public void The_release_and_access_steps_are_judged_by_the_selected_release_only() => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment { Findings = [
+            new("installations", EnvironmentFindingStatus.Pass, "Pass", "V20 and V21") { ReleaseStates = States(("20", "installed"), ("21", "installed")) },
+            new("openness-allowlist", EnvironmentFindingStatus.Fail, "Fail", "") { ReleaseStates = States(("20", "missing"), ("21", "match")) }] };
+        using var pages = Pages(environment);
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        foreach (var (release, access, installed) in new[] { ("21", FeatureTone.Success, true), ("20", FeatureTone.Warning, true),
+            ("19", FeatureTone.Unchecked, false) })
+        {
+            pages.CollaborationPage.Release = release;
+            string name = TiaVersionCatalog.Get(release).DisplayName;
+            wizard.GoTo(SetupWizardStep.Release);
+            Assert.Contains(name, wizard.Status);
+            Assert.Equal(installed ? FeatureTone.Success : FeatureTone.Warning, wizard.Tone);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            Assert.Contains(name, wizard.Status);
+            Assert.Equal(access, wizard.Tone);
+        }
+    });
+
+    [Fact]
+    public void A_stopped_TIA_does_not_complete_the_account_step() => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment { Findings = [new("tia-process-user", EnvironmentFindingStatus.Info, "NotRunning")] };
+        environment.Replace(Groups("tia-process-user", CheckStatus.Pass));
+        using var pages = Pages(environment);
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        wizard.GoTo(SetupWizardStep.TiaUser);
+        Assert.Equal((FeatureTone.Unchecked, Loc.Current["Env.WizardStepOpen"]), (wizard.Tone, wizard.ToneText));
     });
 
     [Theory]
@@ -89,60 +133,99 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         using var pages = Pages(environment);
         var shell = new Shell { Accept = accepted };
         var wizard = Wizard(pages, shell);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
         wizard.CurrentUser = () => @"PLANT\engineer";
         shell.OnConfirm = () => Assert.Null(environment.FixedId);
         wizard.GoTo(SetupWizardStep.Membership);
         Assert.True(wizard.CanPrimary);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         Assert.Contains(@"net localgroup ""Siemens TIA Openness"" ""PLANT\engineer"" /add", shell.Message);
+        Assert.Contains(Loc.Current["Config.AskAdministrator"], shell.Message);
         Assert.Equal(accepted ? "membership" : null, environment.FixedId);
+        if (!accepted) Assert.Equal(Loc.Current["Env.WizardCancelled"], wizard.ActionResult);
+    });
+
+    // The real environment service with a scripted doctor: a declined UAC prompt ends with its reason and no "running" message.
+    [Fact]
+    public void A_declined_group_fix_shows_the_reason_and_can_be_repeated() => wpf.Run(() =>
+    {
+        Bundle();
+        var sources = new EnvironmentProbeSources { Doctor = () => GroupMissing(), ListedGroupMember = () => false };
+        var service = new EnvironmentCheckService(() => new EnvironmentCheckContext { BundleRoot = scratch, ReleaseKey = "21", DataRoot = scratch },
+            () => sources, (_, _) => new DoctorRun(1, """{"ready":false,"group":{"ok":false,"outcome":"ElevationDeclined"},"report":[]}""", ""), true);
+        WpfContext.Complete(Recheck(service));
+        using var pages = new FeaturePagesViewModel(FeaturePageFixtures.Approvals(), new FeaturePageFixtures.Journal(),
+            new FeaturePageFixtures.Audit(), service, new FeaturePageFixtures.Diagnostics(), () => Now);
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        wizard.GoTo(SetupWizardStep.Membership);
+        Assert.Equal(SetupWizardAction.JoinGroup, wizard.PrimaryAction);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        WpfContext.Complete(service.Completion); WpfContext.Drain();
+        Assert.Contains(Loc.Current["Env.FixDeclined"], wizard.Guidance);
+        Assert.False(wizard.HasActionResult);
+        Assert.True(wizard.CanPrimary);
     });
 
     [Fact]
-    public void A_new_logon_is_kept_and_the_wizard_resumes_at_the_group_step() => wpf.Run(() =>
+    public void A_new_logon_is_kept_and_a_membership_still_missing_after_it_offers_the_join_again() => wpf.Run(() =>
     {
         var environment = new FeaturePageFixtures.Environment();
         using (var pages = Pages(environment))
         {
             var wizard = Wizard(pages, new Shell());
-            wizard.Load();
-            environment.Findings = [new("membership", EnvironmentFindingStatus.Fail, "NewLogon", "")];
+            wizard.ChooseRole(SetupWizardRole.VirtualMachine);
+            environment.Findings = [new("membership", EnvironmentFindingStatus.Fail, "NewLogon")];
             environment.Replace(Groups("membership", CheckStatus.Fail)); WpfContext.Drain();
             Assert.Equal(SetupWizardStep.Membership, wizard.Step);
             Assert.Equal(Loc.Current["Env.WizardSignOut"], wizard.Status);
             Assert.False(wizard.HasPrimary);
         }
-        // After sign-out and sign-in the membership passes.
-        var signedIn = new FeaturePageFixtures.Environment();
-        using var next = Pages(signedIn);
-        var resumed = Wizard(next, new Shell());
-        Assert.False(resumed.Load());
-        Assert.Equal(SetupWizardStep.Membership, resumed.Step);
-        signedIn.Replace(Groups("membership", CheckStatus.Pass)); WpfContext.Drain();
-        Assert.Equal(FeatureTone.Success, resumed.Tone);
-        Assert.False(new SetupWizardStore(StatePath).Load()!.AwaitingLogon);
-    });
-
-    [Fact]
-    public void The_offline_demo_disables_every_step_that_changes_something() => wpf.Run(() =>
-    {
-        var environment = new FeaturePageFixtures.Environment { CanFix = false };
-        using var pages = Pages(environment);
-        var shell = new Shell();
-        var wizard = Wizard(pages, shell);
-        wizard.VirtualMachine = true;
-        foreach (var step in Enum.GetValues<SetupWizardStep>().Where(step => step != SetupWizardStep.FirstConnection))
+        foreach (bool joined in new[] { false, true })
         {
-            wizard.GoTo(step);
-            Assert.False(wizard.CanPrimary, step.ToString());
-            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            new SetupWizardStore(StatePath).Save(new(SetupWizardRole.VirtualMachine, SetupWizardStep.Membership, false, true));
+            var signedIn = new FeaturePageFixtures.Environment();
+            using var next = Pages(signedIn);
+            var resumed = Wizard(next, new Shell());
+            Assert.False(resumed.Load());
+            Assert.Equal(SetupWizardStep.Membership, resumed.Step);
+            signedIn.Findings = [new("membership", joined ? EnvironmentFindingStatus.Pass : EnvironmentFindingStatus.Fail, joined ? "Pass" : "Fail")];
+            signedIn.Replace(Groups("membership", joined ? CheckStatus.Pass : CheckStatus.Fail)); WpfContext.Drain();
+            Assert.False(new SetupWizardStore(StatePath).Load()!.AwaitingLogon);
+            Assert.Equal(joined ? FeatureTone.Success : FeatureTone.Warning, resumed.Tone);
+            Assert.Equal(!joined, resumed.HasPrimary);
         }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_offline_demo_and_the_sample_disable_every_step_that_connects_or_changes_something(bool sample) => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment { CanFix = sample };
+        using var pages = Pages(environment);
+        var shell = new Shell { SampleMode = sample, Found = [Adapter("Ethernet0", "192.168.56.10")], Cards = ClientProfiles.Catalogue() };
+        var wizard = Wizard(pages, shell);
+        foreach (var role in new[] { SetupWizardRole.SameComputer, SetupWizardRole.VirtualMachine, SetupWizardRole.Host })
+        {
+            wizard.ChooseRole(role);
+            wizard.EndpointText = "192.168.56.10";
+            foreach (var step in wizard.Steps.Select(row => row.Step)
+                .Where(step => step is not (SetupWizardStep.Path or SetupWizardStep.FirstConnection)).ToArray())
+            {
+                wizard.GoTo(step);
+                Assert.False(wizard.CanPrimary, step.ToString());
+                WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            }
+        }
+        wizard.JoinGroup();
         Assert.Empty(shell.Log);
-        Assert.Null(environment.FixedId);
+        Assert.Equal(Loc.Current[sample ? "Env.WizardSampleBlocked" : "Session.OfflineDemo"], wizard.BlockedNote);
+        if (sample) Assert.Null(environment.FixedId);
     });
 
     [Fact]
-    public void The_access_step_attaches_first_and_copies_the_unredacted_registry_text() => wpf.Run(() =>
+    public void The_access_step_copies_the_unredacted_registry_text() => wpf.Run(() =>
     {
         const string reg = "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\X]\r\n\"Path\"=\"C:\\\\Users\\\\me\\\\w.exe\"";
         var environment = new FeaturePageFixtures.Environment {
@@ -150,52 +233,75 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         using var pages = Pages(environment);
         var shell = new Shell();
         var wizard = Wizard(pages, shell);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
         wizard.GoTo(SetupWizardStep.AllowList);
-        Assert.Equal((SetupWizardAction.AttachTia, SetupWizardAction.CopyReg), (wizard.PrimaryAction, wizard.SecondaryAction));
-        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal(SetupWizardAction.CopyReg, wizard.SecondaryAction);
         WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
-        Assert.Equal(["attach", "copy"], shell.Log);
         Assert.Equal(reg, shell.Copied);
     });
 
     [Fact]
-    public void The_vm_step_selects_the_only_host_only_address_and_shows_the_probe_and_url() => wpf.Run(() =>
+    public void A_setup_result_belongs_to_its_address_and_port_and_failures_stay_in_the_step() => wpf.Run(() =>
     {
-        var lan = Adapter("Ethernet", "192.168.1.20");
-        var host = Adapter("VMnet1", "192.168.56.10");
-        var shell = new Shell { Found = [lan, host, Adapter("Work VPN", "10.0.0.2")] };
         var environment = new FeaturePageFixtures.Environment();
         using var pages = Pages(environment);
+        var shell = new Shell { Found = [Adapter("Ethernet0", "192.168.56.10"), Adapter("Ethernet1", "10.0.0.5")] };
         var wizard = Wizard(pages, shell);
+        wizard.ChooseRole(SetupWizardRole.VirtualMachine);
         wizard.GoTo(SetupWizardStep.Deployment);
-        Assert.Equal(FeatureTone.Success, wizard.Tone);
-        Assert.False(wizard.HasPrimary);
-        wizard.VirtualMachine = true;
-        Assert.Equal(["192.168.56.10", "192.168.1.20"], wizard.Addresses.Select(a => a.Address));
-        Assert.Equal("192.168.56.10", wizard.SelectedAddress!.Address);
-        Assert.Contains("VMnet1", wizard.AddressNote);
-        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-        Assert.Equal(["remote 192.168.56.10"], shell.Log);
-        Assert.Equal("service ready", wizard.Status);
-        Assert.Equal("http://192.168.56.10:8765/mcp", wizard.Endpoint);
-
-        // Another address was not probed; its result does not carry over.
-        wizard.SelectedAddress = wizard.Addresses[1];
-        Assert.False(wizard.HasEndpoint);
-        // A recheck reads the adapters again and keeps the user's choice.
-        environment.Complete(environment.Groups); WpfContext.Drain();
-        Assert.Equal("192.168.1.20", wizard.SelectedAddress.Address);
-
-        // Two recommended networks: the user chooses. None: the note explains how to add one.
-        shell.Found = [host, Adapter("Host-Only 2", "192.168.57.10")];
-        wizard.SameMachine = true; wizard.VirtualMachine = true;
-        Assert.Equal(2, wizard.Addresses.Count);
-        Assert.Equal(Loc.Current["Env.WizardChooseAddress"], wizard.AddressNote);
-        shell.Found = [];
-        wizard.SameMachine = true; wizard.VirtualMachine = true;
+        // Two addresses: the user compares them with the host's.
         Assert.Null(wizard.SelectedAddress);
-        Assert.Equal(Loc.Current["Env.WizardNoHostOnly"], wizard.AddressNote);
         Assert.False(wizard.CanPrimary);
+        Assert.Equal(Loc.Current["Env.WizardChooseAddress"], wizard.AddressNote);
+        wizard.SelectedAddress = wizard.Addresses[0];
+        shell.Setup = new(false, "port in use");
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal(("port in use", FeatureTone.Warning), (wizard.Status, wizard.Tone));
+        wizard.Port = "9000";
+        Assert.Equal((Loc.Current["Env.WizardVmPending"], FeatureTone.Unchecked), (wizard.Status, wizard.Tone));
+        shell.Setup = new(true, "ready"); shell.ServiceEndpoint = "http://192.168.56.10:9000/mcp";
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal(["remote 192.168.56.10:8765", "remote 192.168.56.10:9000"], shell.Log);
+        Assert.Equal(FeatureTone.Success, wizard.Tone);
+        environment.Complete(environment.Groups); WpfContext.Drain();
+        Assert.Equal("192.168.56.10", wizard.SelectedAddress.Address);
+        wizard.Next();
+        Assert.Equal((SetupWizardStep.Finish, true), (wizard.Step, wizard.ShowServiceUrl));
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal("http://192.168.56.10:9000/mcp", shell.Copied);
+    });
+
+    [Theory]
+    [InlineData("http://192.168.56.10:8765/mcp", "192.168.56.10", "8765")]
+    [InlineData(" 192.168.56.10:9000 ", "192.168.56.10", "9000")]
+    [InlineData("192.168.56.10", "192.168.56.10", "8765")]
+    [InlineData("https://192.168.56.10/mcp", null, null)]
+    [InlineData("http://example.com:8765/mcp", null, null)]
+    [InlineData("192.168.56.10:99999", null, null)]
+    [InlineData("999.1.1.1", null, null)]
+    public void The_host_accepts_the_service_url_or_its_address(string text, string? address, string? port)
+        => Assert.Equal(address == null ? null : (address, port!), SetupWizardViewModel.ParseEndpoint(text));
+
+    [Fact]
+    public void The_host_tests_the_address_before_the_client_and_never_configures_this_computer() => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
+        var shell = new Shell { Cards = ClientProfiles.Catalogue() };
+        var wizard = Wizard(pages, shell);
+        wizard.ChooseRole(SetupWizardRole.Host);
+        wizard.GoTo(SetupWizardStep.Endpoint);
+        wizard.EndpointText = "https://nonsense";
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal((Loc.Current["Env.WizardEndpointInvalid"], FeatureTone.Warning), (wizard.Status, wizard.Tone));
+        wizard.EndpointText = "http://192.168.56.10:8765/mcp";
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal(FeatureTone.Success, wizard.Tone);
+        bool? remote = null;
+        shell.Write = (_, value) => { remote = value; return null; };
+        wizard.GoTo(SetupWizardStep.Client);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.True(remote);
+        Assert.Equal(["probe 192.168.56.10:8765"], shell.Log);
     });
 
     [Fact]
@@ -210,7 +316,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         {
             Directory.CreateDirectory(state);
             if (before != null) File.WriteAllText(connection, before);
-            var writer = ClientConfigurationWriter.Prepare([profile], true, "192.168.56.10", 8765, scratch, "21", "", state);
+            var writer = Writer(profile);
             Assert.False(writer.CanUndo);
             var result = writer.Apply(_ => { });
             Assert.Empty(result.Errors);
@@ -233,10 +339,10 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
     [Fact]
     public void Undo_keeps_a_changed_connection_file_and_a_directory_that_is_in_use() => wpf.Run(() =>
     {
-        string state = Path.Combine(scratch, "state"), connection = Path.Combine(state, "client.json");
+        string connection = Path.Combine(scratch, "state", "client.json");
         var profile = new ClientProfile("claude-code", "Claude Code", Path.Combine(scratch, "home", "mcp.json"), "");
         Bundle();
-        var writer = ClientConfigurationWriter.Prepare([profile], true, "192.168.56.10", 8765, scratch, "21", "", state);
+        var writer = Writer(profile);
         writer.Apply(_ => { });
         File.AppendAllText(connection, " ");
         File.WriteAllText(Path.Combine(scratch, "home", "other.txt"), "keep");
@@ -247,67 +353,187 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
     });
 
     [Fact]
-    public void The_client_step_writes_the_chosen_client_and_offers_undo() => wpf.Run(() =>
+    public void Two_writes_are_undone_one_by_one_and_the_first_record_comes_back() => wpf.Run(() =>
     {
         Bundle();
         var profile = new ClientProfile("claude-code", "Claude Code", Path.Combine(scratch, "mcp.json"), "");
-        var store = new FirstConnectStore(Path.Combine(scratch, "first-connect.json"));
+        using var pages = Pages(new());
         var shell = new Shell { Cards = [profile] };
-        shell.Write = (profiles, remote) =>
-        {
-            var writer = ClientConfigurationWriter.Prepare(profiles, remote, "192.168.56.10", 8765, scratch, "21", "", Path.Combine(scratch, "state"));
-            writer.Apply(_ => { }); writer.Record(store, Now);
-            return writer;
-        };
-        shell.Undo = writer => { Assert.Empty(writer.Undo()); writer.Record(store, Now); };
-        using var pages = Pages(new FeaturePageFixtures.Environment());
         var wizard = Wizard(pages, shell);
-        wizard.FirstConnect = store;
-        wizard.VirtualMachine = true;
+        string port = "8765";
+        shell.Write = (profiles, _) => { var writer = Writer(profile, port); writer.Apply(_ => { }); writer.Record(wizard.FirstConnect, Now); return writer; };
+        shell.Undo = writer => { Assert.Empty(writer.Undo()); writer.Record(wizard.FirstConnect, Now.AddMinutes(5)); };
+        wizard.ChooseRole(SetupWizardRole.Host);
         wizard.GoTo(SetupWizardStep.Client);
-        Assert.Same(profile, wizard.SelectedClient);
         Assert.Equal(FeatureTone.Unchecked, wizard.Tone);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-        Assert.Equal(FeatureTone.Success, wizard.Tone);
-        Assert.Equal(SetupWizardAction.UndoClient, wizard.SecondaryAction);
+        var first = wizard.FirstConnect.Load()[FirstConnectStore.Key(profile)];
+        port = "9000";
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Contains(Loc.Current["Env.WizardUndoNote"], wizard.ActionResult);
+        Assert.NotEqual(first.WrittenSha256, wizard.FirstConnect.Load()[FirstConnectStore.Key(profile)].WrittenSha256);
+        WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
+        var restored = wizard.FirstConnect.Load()[FirstConnectStore.Key(profile)];
+        Assert.Equal((first.WrittenSha256, first.WrittenUtc), (restored.WrittenSha256, restored.WrittenUtc));
+        Assert.Contains("8765", File.ReadAllText(profile.Path));
+        Assert.Equal((FeatureTone.Success, SetupWizardAction.UndoClient), (wizard.Tone, wizard.SecondaryAction));
         WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
         Assert.False(File.Exists(profile.Path));
-        Assert.Equal(FeatureTone.Unchecked, wizard.Tone);
-        Assert.False(wizard.HasSecondary);
-        // Cancelling the confirmation writes nothing.
+        Assert.Equal((FeatureTone.Unchecked, false), (wizard.Tone, wizard.HasSecondary));
         shell.Write = (_, _) => null;
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-        Assert.Equal((false, false), (wizard.HasActionResult, wizard.HasSecondary));
+        Assert.Equal((Loc.Current["Env.WizardCancelled"], false), (wizard.ActionResult, wizard.HasSecondary));
     });
 
     [Fact]
-    public void First_connection_rows_show_confirmed_unconfirmed_and_failed_stages() => wpf.Run(() =>
+    public void A_connection_file_that_cannot_be_saved_is_reported_and_the_client_file_can_still_be_undone() => wpf.Run(() =>
+    {
+        Bundle();
+        // A directory in place of client.json refuses the write.
+        Directory.CreateDirectory(Path.Combine(scratch, "state", "client.json"));
+        var profile = new ClientProfile("claude-code", "Claude Code", Path.Combine(scratch, "mcp.json"), "");
+        using var pages = Pages(new());
+        var shell = new Shell { Cards = [profile] };
+        var wizard = Wizard(pages, shell);
+        shell.Write = (_, _) => { var writer = Writer(profile); writer.Apply(_ => { }); writer.Record(wizard.FirstConnect, Now); return writer; };
+        shell.Undo = writer => Assert.Empty(writer.Undo());
+        wizard.ChooseRole(SetupWizardRole.Host);
+        wizard.GoTo(SetupWizardStep.Client);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.True(File.Exists(profile.Path));
+        Assert.Contains(Path.Combine(scratch, "state", "client.json"), wizard.ActionResult);
+        Assert.Equal(SetupWizardAction.UndoClient, wizard.SecondaryAction);
+        WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
+        Assert.False(File.Exists(profile.Path));
+    });
+
+    [Fact]
+    public void First_connection_rows_show_confirmed_unconfirmed_failed_and_outdated_stages() => wpf.Run(() =>
     {
         var environment = new FeaturePageFixtures.Environment();
         using var pages = Pages(environment);
         var wizard = Wizard(pages, new Shell());
-        var cards = ConfiguredClients(wizard);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        var cards = ConfiguredClients(scratch, wizard);
         wizard.Sessions = () => [Snapshot("a", "claude-code")];
         File.AppendAllText(cards[1].Path, " ");
         wizard.GoTo(SetupWizardStep.FirstConnection);
         WpfContext.Complete(wizard.FirstConnectionRefresh);
-        var claude = wizard.ClientRows.Single(row => row.Client == "Claude Code");
+        var claude = Client(wizard, "Claude Code");
         Assert.Equal([FeatureTone.Success, FeatureTone.Success, FeatureTone.Success, FeatureTone.Success, FeatureTone.Unchecked],
             claude.Stages.Select(stage => stage.Tone));
         Assert.Equal((Loc.Current["Env.WizardConfirmed"], Loc.Current["Env.WizardUnconfirmed"]), (claude.Stages[0].Status, claude.Stages[4].Status));
         Assert.True(claude.Unverified);
         Assert.Equal(Loc.Current["Env.WizardNextRunReadOnlyQuery"], claude.NextStep);
-        var codex = wizard.ClientRows.Single(row => row.Client == "Codex CLI");
+        var codex = Client(wizard, "Codex CLI");
         Assert.Equal((Loc.Current["Env.WizardFailed"], FeatureTone.Warning), (codex.Stages[0].Status, codex.Stages[0].Tone));
         Assert.False(codex.Unverified);
         Assert.Equal(Loc.Current["Env.WizardNextRewriteConfig"], codex.NextStep);
 
-        // A recheck evaluates again.
+        // A session from before the write proves nothing about the new configuration.
+        wizard.Sessions = () => [Snapshot("a", "claude-code", Now.AddHours(-1))];
+        wizard.RefreshFirstConnection(); WpfContext.Complete(wizard.FirstConnectionRefresh);
+        claude = Client(wizard, "Claude Code");
+        Assert.Equal(Enumerable.Repeat((Loc.Current["Env.WizardBeforeWrite"], FeatureTone.Warning), 3),
+            claude.Stages.Skip(1).Take(3).Select(s => (s.Status, s.Tone)));
+        Assert.Equal(Loc.Current["Env.WizardNextRestartClient"], claude.NextStep);
+
         wizard.Sessions = () => [];
         environment.Complete(environment.Groups); WpfContext.Drain();
         WpfContext.Complete(wizard.FirstConnectionRefresh);
         Assert.All(wizard.ClientRows, row => Assert.Equal(Loc.Current["Env.WizardUnconfirmed"], row.Stages[2].Status));
     });
+
+    [Fact]
+    public void On_the_host_only_the_write_and_the_probe_are_confirmed() => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.Host);
+        ConfiguredClients(scratch, wizard);
+        // A session on this computer belongs to another setup and is not evidence for the virtual machine.
+        wizard.Sessions = () => throw new InvalidOperationException("The host role reads no local sessions.");
+        wizard.GoTo(SetupWizardStep.FirstConnection);
+        WpfContext.Complete(wizard.FirstConnectionRefresh);
+        var row = Client(wizard, "Claude Code");
+        Assert.Equal([FeatureTone.Success, FeatureTone.Unchecked, FeatureTone.Unchecked, FeatureTone.Unchecked, FeatureTone.Unchecked],
+            row.Stages.Select(s => s.Tone));
+        Assert.All(row.Stages.Skip(2), stage => Assert.Equal(Loc.Current["Env.WizardEvidenceInVm"], stage.Evidence));
+        Assert.Equal(Loc.Current["Env.WizardNextHost"], row.NextStep);
+        Assert.True(wizard.HostEvidence);
+        wizard.GoTo(SetupWizardStep.Endpoint);
+        wizard.EndpointText = "192.168.56.10";
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        wizard.GoTo(SetupWizardStep.FirstConnection);
+        WpfContext.Complete(wizard.FirstConnectionRefresh);
+        Assert.Equal([FeatureTone.Success, FeatureTone.Success, FeatureTone.Unchecked], Client(wizard, "Claude Code").Stages.Take(3).Select(s => s.Tone));
+    });
+
+    [Fact]
+    public void Evidence_is_read_only_while_the_step_is_on_screen() => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment();
+        using var pages = Pages(environment);
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        ConfiguredClients(scratch, wizard);
+        wizard.GoTo(SetupWizardStep.FirstConnection);
+        WpfContext.Complete(wizard.FirstConnectionRefresh);
+        int reads = wizard.EvidenceReads;
+        Assert.True(reads > 0);
+        wizard.PageVisible = false;
+        wizard.RefreshFirstConnection(); environment.Complete(environment.Groups); WpfContext.Drain();
+        wizard.PageVisible = true; WpfContext.Complete(wizard.FirstConnectionRefresh);
+        Assert.Equal(reads + 1, wizard.EvidenceReads);
+        wizard.Dismiss();
+        wizard.RefreshFirstConnection(); environment.Complete(environment.Groups); WpfContext.Drain();
+        Assert.Equal(reads + 1, wizard.EvidenceReads);
+    });
+
+    // The journal reader takes a bounded part of a file per poll, oldest first; the newest call must still be found.
+    [Fact]
+    public void A_journal_larger_than_one_poll_still_shows_the_newest_query_and_a_full_one_says_so() => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        ConfiguredClients(scratch, wizard);
+        wizard.Sessions = () => [Snapshot("a", "claude-code")];
+        string journal = Path.Combine(wizard.JournalDirectory!, "calls-wizard.jsonl");
+        string padding = new('x', 4000);
+        var lines = Enumerable.Range(0, 1500).Select(i => Call(i, "ExportPlcBlocks", "other", Now.AddMinutes(-9), padding))
+            .Append(Call(1500, "GetOpennessWorkerStatus", "a", Now.AddMinutes(3)));
+        File.WriteAllLines(journal, lines);
+        Assert.True(new FileInfo(journal).Length > 4 * 1024 * 1024);
+        wizard.GoTo(SetupWizardStep.FirstConnection);
+        WpfContext.Complete(wizard.FirstConnectionRefresh);
+        Assert.Equal(FeatureTone.Success, Client(wizard, "Claude Code").Stages[4].Tone);
+
+        // More calls than the reader keeps: the query may have been dropped, and the step says so instead of "never happened".
+        File.AppendAllLines(journal, Enumerable.Range(2000, CallJournalReader.MaximumCalls)
+            .Select(i => Call(i, "ExportPlcBlocks", "other", Now.AddMinutes(5))));
+        wizard.RefreshFirstConnection(); WpfContext.Complete(wizard.FirstConnectionRefresh);
+        Assert.Equal(FeatureTone.Unchecked, Client(wizard, "Claude Code").Stages[4].Tone);
+        Assert.True(wizard.JournalIncomplete);
+    });
+
+    // Host registrations as the host writes them: only a running process with the registered identity counts.
+    [Fact]
+    public void Session_snapshots_of_an_ended_or_replaced_process_are_ignored()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        string hosts = Path.Combine(scratch, "run", "hosts");
+        Directory.CreateDirectory(hosts);
+        void Register(string name, int pid, long ticks) => File.WriteAllText(Path.Combine(hosts, name + ".json"), new JsonObject {
+            ["version"] = 1, ["userSid"] = LocalPipeSecurity.CurrentSid, ["pid"] = pid, ["startTicks"] = ticks, ["imagePath"] = current.MainModule!.FileName,
+            ["sessions"] = new JsonArray(new JsonObject { ["sessionKey"] = name }) }.ToJsonString());
+        long started = current.StartTime.ToUniversalTime().Ticks;
+        Register("running", Environment.ProcessId, started);
+        Register("replaced", Environment.ProcessId, started - 1);
+        Register("ended", int.MaxValue - 7, started);
+        File.WriteAllText(Path.Combine(hosts, "broken.json"), "{");
+        Assert.Equal("running", (string?)Assert.Single(new HostLifecycleService(scratch, "1.0").SessionSnapshots())["sessionKey"]);
+    }
 
     [Fact]
     public void Every_next_step_has_its_own_text_and_the_suggested_prompt_ends_with_a_read_only_query() => wpf.Run(() =>
@@ -324,128 +550,54 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         }
     });
 
+    // WindowsFirewallRuleTests pins the rule itself: every network profile, local subnet only.
     [Fact]
-    public void The_notice_appears_on_the_first_launch_only_and_opens_the_guide() => wpf.Run(() =>
+    public void The_exposure_text_names_what_the_firewall_rule_and_the_service_allow()
     {
-        for (int launch = 0; launch < 2; launch++)
-        {
-            var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
-            try
-            {
-                window.WizardStore = new SetupWizardStore(StatePath);
-                window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
-                window.ShowSetupWizardNotice(); WpfContext.Drain();
-                var card = window.FindToastCard("setup-wizard");
-                if (launch == 1) { Assert.Null(card); continue; }
-                Assert.NotNull(card);
-                UnifiedDesktopTests.ClickControl(card.Action); WpfContext.Drain();
-                Assert.Equal("Environment", window.CurrentPage);
-                Assert.True(window.Features.CheckPage.Wizard.Visible);
-            }
-            finally { window.Close(); }
-        }
-    });
+        foreach (string word in new[] { "password", "not encrypted", "other virtual", "domain, private and public", "local subnet" })
+            Assert.Contains(word, Strings.English["Config.NetworkExposure"]);
+        foreach (string word in new[] { "没有密码", "不加密", "其他虚拟机", "域、专用和公用", "本地子网" })
+            Assert.Contains(word, Strings.Chinese["Config.NetworkExposure"]);
+    }
 
-    [Fact]
-    public void Settings_reopens_a_hidden_guide() => wpf.Run(() =>
-    {
-        var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
-        try
-        {
-            window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
-            window.Features.CheckPage.Wizard.Dismiss();
-            window.OpenSettings();
-            var settings = (Views.SettingsView)window.FindName("SettingsContent");
-            UnifiedDesktopTests.ClickControl(settings.ReopenSetupGuide); WpfContext.Drain();
-            Assert.Equal((false, "Environment", true), (window.SettingsOpen, window.CurrentPage, window.Features.CheckPage.Wizard.Visible));
-        }
-        finally { window.Close(); }
-    });
-
-    // The guided sequence on the MCP page: preview, elevated helper, service start, probe. A refused preview or a failed helper stops it.
-    [Theory]
-    [InlineData(false, 0, "preview")]
-    [InlineData(true, 1, "preview,elevate")]
-    [InlineData(true, 0, "preview,elevate,start,probe 192.168.56.10:8765")]
-    public void The_guided_vm_setup_previews_the_change_then_elevates_starts_and_probes(bool accepted, int exitCode, string expected) => wpf.Run(() =>
-    {
-        var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
-        try
-        {
-            window.ShowConfiguration(false);
-            var page = window.Configuration!;
-            var log = new List<string>();
-            page.ConfirmNetwork = message =>
-            {
-                Assert.Contains("http://192.168.56.10:8765/", message);
-                Assert.Contains("TIA-MCP-192.168.56.10-8765", message);
-                log.Add("preview"); return accepted;
-            };
-            page.RunElevated = info => { Assert.Equal("runas", info.Verb); log.Add("elevate"); return Task.FromResult(exitCode); };
-            page.StartServiceOverride = () => log.Add("start");
-            page.ProbeService = (address, port) => { log.Add("probe " + address + ":" + port); return "ready"; };
-            var run = page.RunGuidedRemoteSetup("192.168.56.10");
-            WpfContext.Complete(run);
-            Assert.Equal(expected, string.Join(",", log));
-            Assert.Equal(expected.Contains("probe", StringComparison.Ordinal) ? "ready" : null, run.Result);
-        }
-        finally { window.Close(); }
-    });
-
-    [Theory]
-    [InlineData(AppLanguage.English)]
-    [InlineData(AppLanguage.Chinese)]
-    public void The_guide_renders_every_step(AppLanguage language) => wpf.Run(() =>
-    {
-        var previous = Loc.Current.Language;
-        Loc.Current.Language = language;
-        var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
-        try
-        {
-            window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
-            var wizard = window.Features.CheckPage.Wizard;
-            wizard.Shell = new Shell { Found = [Adapter("VMnet1", "192.168.56.10")], Cards = ClientProfiles.Catalogue() };
-            ConfiguredClients(wizard);
-            wizard.Sessions = () => [Snapshot("a", "claude-code")];
-            wizard.VirtualMachine = true;
-            window.Navigate("Environment");
-            var host = Detach(window); Layout(host);
-            var view = window.EnvironmentContent.SetupWizard;
-            foreach (var step in Enum.GetValues<SetupWizardStep>())
-            {
-                wizard.GoTo(step);
-                WpfContext.Complete(wizard.FirstConnectionRefresh);
-                if (step == SetupWizardStep.Deployment) WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-                Layout(host);
-                Assert.Equal(wizard.Title, view.StepTitle.Text);
-                Assert.Equal(wizard.HasPrimary ? Visibility.Visible : Visibility.Collapsed, view.PrimaryButton.Visibility);
-                Assert.Equal((int)step - 1, view.StepList.SelectedIndex);
-                Assert.True(view.ActualWidth > 0 && view.WizardPanel.ActualWidth <= view.ActualWidth);
-                Assert.All(Descendants<Button>(view).Where(b => b.Visibility == Visibility.Visible), b => Assert.NotEmpty(AutomationProperties.GetName(b)));
-                if (System.Environment.GetEnvironmentVariable("TIA_WORKBENCH_RENDER_DIR") is { Length: > 0 } output)
-                {
-                    Directory.CreateDirectory(output);
-                    WorkbenchRenderTests.SaveRender(host, Path.Combine(output, "setup-wizard-" + (int)step + "-" + language + ".png"));
-                }
-            }
-            Assert.Equal(2, view.ClientRows.Items.Count);
-        }
-        finally { window.Close(); Loc.Current.Language = previous; }
-    });
+    internal static SetupWizardClientRow Client(SetupWizardViewModel wizard, string name) => wizard.ClientRows.Single(row => row.Client == name);
 
     // Two written client files under the scratch folder: Claude Code and Codex.
-    private ClientProfile[] ConfiguredClients(SetupWizardViewModel wizard)
+    internal static ClientProfile[] ConfiguredClients(string scratch, SetupWizardViewModel wizard)
     {
-        Bundle();
+        Bundle(scratch);
         var cards = new[] { new ClientProfile("claude-code", "Claude Code", Path.Combine(scratch, "claude.json"), ""),
             new ClientProfile("codex", "Codex", Path.Combine(scratch, "codex.toml"), "") };
         var store = new FirstConnectStore(Path.Combine(scratch, "first-connect.json"));
         var writer = ClientConfigurationWriter.Prepare(cards, true, "192.168.56.10", 8765, scratch, "21", "", Path.Combine(scratch, "state"));
         Assert.Empty(writer.Apply(_ => { }).Errors);
         writer.Record(store, Now);
-        wizard.FirstConnect = store; wizard.Cards = () => cards; wizard.Calls = () => []; wizard.Now = () => Now;
+        string journal = Path.Combine(scratch, "diagnostics");
+        Directory.CreateDirectory(journal);
+        wizard.FirstConnect = store; wizard.Cards = () => cards; wizard.JournalDirectory = journal; wizard.Now = () => Now;
         return cards;
     }
+
+    private ClientConfigurationWriter Writer(ClientProfile profile, string port = "8765") => ClientConfigurationWriter.Prepare([profile], true, "192.168.56.10",
+        int.Parse(port, System.Globalization.CultureInfo.InvariantCulture), scratch, "21", "", Path.Combine(scratch, "state"));
+
+    private static string Call(int id, string tool, string session, DateTimeOffset time, string result = "{}") => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        callProjection = 1, phase = "AFTER", id = "call-" + id, requestId = "request-" + id, tool, mcpProcessId = 1, host = "foundation",
+        releaseKey = "21", utc = time.ToString("O"), startedUtc = time.ToString("O"), ok = true, isWrite = false, outcome = "succeeded",
+        execution = "read-only", completeness = "complete", arguments = "{}", result, actor = "mcp", mcpSession = ActorScope.SessionHash(session)
+    });
+
+    private static Task Recheck(EnvironmentCheckService service) { service.Recheck(); return service.Completion; }
+
+    private static DoctorReport GroupMissing()
+    {
+        var report = new DoctorReport();
+        report.Checks.Add(new() { Id = "TIA-GROUP", Title = "group", Status = TiaOpenness.Contracts.Models.CheckStatus.Fail, Detail = "not a member" });
+        return report;
+    }
+
+    private static Dictionary<string, string> States(params (string Release, string State)[] states) => states.ToDictionary(s => s.Release, s => s.State);
 
     private static FeaturePagesViewModel Pages(FeaturePageFixtures.Environment environment) => new(FeaturePageFixtures.Approvals(),
         new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), environment, new FeaturePageFixtures.Diagnostics(), () => Now);
@@ -455,7 +607,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         var wizard = pages.CheckPage.Wizard;
         wizard.Shell = shell; wizard.Store = new SetupWizardStore(StatePath);
         wizard.FirstConnect = new FirstConnectStore(Path.Combine(scratch, "first-connect.json"));
-        wizard.Cards = () => []; wizard.Sessions = () => []; wizard.Calls = () => [];
+        wizard.Cards = () => []; wizard.Sessions = () => []; wizard.JournalDirectory = Path.Combine(scratch, "diagnostics");
         return wizard;
     }
 
@@ -464,29 +616,30 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
             LocalizedText.Empty) { CanRepair = true }])];
 
     private static AdapterAddress Adapter(string name, string address) =>
-        new(name, name, NetworkInterfaceType.Ethernet, OperationalStatus.Up, IPAddress.Parse(address));
+        new(name, "Intel(R) 82574L Gigabit Network Connection", NetworkInterfaceType.Ethernet, OperationalStatus.Up, IPAddress.Parse(address));
 
-    private static JsonObject Snapshot(string session, string client) => new() {
-        ["sessionKey"] = Guid.NewGuid().ToString("N"), ["createdUtc"] = Now.AddMinutes(1).ToString("O"), ["owner"] = "mcp", ["endReason"] = null,
+    internal static JsonObject Snapshot(string session, string client, DateTimeOffset? created = null) => new() {
+        ["sessionKey"] = Guid.NewGuid().ToString("N"), ["createdUtc"] = (created ?? Now.AddMinutes(1)).ToString("O"), ["owner"] = "mcp", ["endReason"] = null,
         ["participants"] = new JsonObject { ["mcpClient"] = client, ["mcpClientVerified"] = false,
-            ["mcpSessionHash"] = ActorScope.SessionHash(session), ["toolsListedUtc"] = Now.AddMinutes(2).ToString("O") } };
+            ["mcpSessionHash"] = ActorScope.SessionHash(session), ["toolsListedUtc"] = (created ?? Now.AddMinutes(1)).AddMinutes(1).ToString("O") } };
 
-    private void Bundle()
+    private void Bundle() => Bundle(scratch);
+
+    internal static void Bundle(string scratch)
     {
+        void Put(string relative)
+        {
+            string path = Path.Combine(scratch, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "{}");
+        }
         Put("manifest/package-manifest.json");
         foreach (var release in TiaVersionCatalog.Runnable) Put("runtime/v" + release.Key + "/" + BundleLayout.GetProduct(release.Key).Executable);
     }
 
-    private void Put(string relative)
-    {
-        string path = Path.Combine(scratch, relative.Replace('/', Path.DirectorySeparatorChar));
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, "{}");
-    }
-
     public void Dispose() { if (Directory.Exists(scratch)) Directory.Delete(scratch, true); }
 
-    private sealed class Shell : ISetupWizardShell
+    internal sealed class Shell : ISetupWizardShell
     {
         internal List<string> Log { get; } = [];
         internal bool Accept = true;
@@ -494,20 +647,26 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         internal string Message = "", Copied = "";
         internal IReadOnlyList<AdapterAddress> Found = [];
         internal IReadOnlyList<ClientProfile> Cards = [];
+        internal FirstAttachResult Attach = new(FirstAttachOutcome.Connected);
+        internal GuidedSetupResult Setup = new(true, "ready"), Probe = new(true, "answered");
         internal Func<IReadOnlyList<ClientProfile>, bool, ClientConfigurationWriter?> Write = (_, _) => null;
         internal Action<ClientConfigurationWriter> Undo = _ => { };
-        public string RemoteEndpoint { get; private set; } = "";
+        public bool SampleMode { get; init; }
+        public string ServiceEndpoint { get; set; } = "";
+        public (string Address, string Port) SavedEndpoint => ("", "");
         public bool Confirm(string message, string title) { OnConfirm?.Invoke(); Message = message; return Accept; }
         public Task OpenSampleAsync() { Log.Add("sample"); return Task.CompletedTask; }
         public void Navigate(string page) => Log.Add("page " + page);
-        public Task AttachProcessAsync() { Log.Add("attach"); return Task.CompletedTask; }
-        public Task<string?> RunRemoteSetupAsync(string address)
-        { Log.Add("remote " + address); RemoteEndpoint = "http://" + address + ":8765/mcp"; return Task.FromResult<string?>("service ready"); }
+        public Task<FirstAttachResult> AttachProcessAsync() { Log.Add("attach"); return Task.FromResult(Attach); }
+        public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port)
+        { Log.Add("remote " + address + ":" + port); return Task.FromResult(Setup); }
+        public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port)
+        { Log.Add("probe " + address + ":" + port); return Task.FromResult(Probe); }
         public IReadOnlyList<ClientProfile> ClientCards => Cards;
         public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, bool remote) => Write(profiles, remote);
         public void UndoClients(ClientConfigurationWriter writer) => Undo(writer);
         public IReadOnlyList<AdapterAddress> Addresses() => Found;
-        public void Copy(string text) { Log.Add("copy"); Copied = text; }
+        public void Copy(string text) => Copied = text;
     }
 }
 
@@ -523,10 +682,11 @@ public sealed class SetupWizardFocusTests(WpfContext wpf)
         try
         {
             window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), environment);
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
             window.Navigate("Environment");
             WpfContext.ShowWindow(window); WpfContext.Drain();
             var view = window.EnvironmentContent.SetupWizard;
-            var wizard = window.Features.CheckPage.Wizard;
             var first = (ListBoxItem)view.StepList.ItemContainerGenerator.ContainerFromIndex(0);
             first.Focus();
             var source = PresentationSource.FromVisual(first)!;
@@ -553,5 +713,41 @@ public sealed class SetupWizardFocusTests(WpfContext wpf)
             Assert.Same(view.StepTitle, FocusManager.GetFocusedElement(window));
         }
         finally { window.Close(); }
+    });
+
+    [Fact]
+    public void An_action_returns_focus_to_its_button_announces_the_result_and_the_evidence_timer_follows_the_step() => wpf.Run(() =>
+    {
+        var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
+        var announced = new List<string>();
+        void Announced(FrameworkElement element) => announced.Add(element.Name);
+        try
+        {
+            window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.Shell = new SetupWizardTests.Shell { Attach = new(FirstAttachOutcome.AccessDenied) };
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            window.Navigate("Environment");
+            WpfContext.ShowWindow(window); WpfContext.Drain();
+            var view = window.EnvironmentContent.SetupWizard;
+            Controls.AccessibleStatus.Announced += Announced;
+            view.PrimaryButton.Focus();
+            UnifiedDesktopTests.ClickControl(view.PrimaryButton); WpfContext.Drain();
+            Assert.Equal(Loc.Current["Env.WizardAttachDenied"], wizard.ActionResult);
+            Assert.Contains(nameof(view.ActionResult), announced);
+            Assert.Same(view.PrimaryButton, FocusManager.GetFocusedElement(window));
+
+            Assert.False(view.EvidenceTimerRuns);
+            wizard.GoTo(SetupWizardStep.FirstConnection); WpfContext.Drain();
+            Assert.True(view.EvidenceTimerRuns);
+            window.Navigate("Log"); WpfContext.Drain();
+            Assert.False(view.EvidenceTimerRuns);
+            window.Navigate("Environment"); WpfContext.Drain();
+            Assert.True(view.EvidenceTimerRuns);
+            wizard.Dismiss(); WpfContext.Drain();
+            Assert.False(view.EvidenceTimerRuns);
+        }
+        finally { Controls.AccessibleStatus.Announced -= Announced; window.Close(); }
     });
 }

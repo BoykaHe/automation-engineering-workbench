@@ -361,9 +361,9 @@ internal static partial class Strings
                 "Use the cause and repair steps in the evidence. The MCP service can start for diagnostics while TIA calls remain unavailable.",
                 "按本地证据中的原因和修复步骤处理。MCP 服务仍可启动以提供诊断，但 TIA 调用暂不可用。"),
         ("Env.FixMembership",
-                "Select Fix to run the existing doctor --fix, which may request UAC to add the current user to Siemens TIA Openness. Alternatively use " +
-                "lusrmgr.msc as administrator. Sign out and back in after adding the user.",
-                "选择修复运行现有 doctor --fix，可能弹出 UAC，将当前用户加入 Siemens TIA Openness。也可由管理员使用 lusrmgr.msc 手动添加，然后注销并重新登录。"),
+                "Select the repair button to add the current user to the group Siemens TIA Openness; Windows may ask for administrator permission. " +
+                "An administrator can also add the user with lusrmgr.msc. Sign out and back in after adding the user.",
+                "点击修复按钮，将当前用户加入 Siemens TIA Openness 用户组，Windows 可能请求管理员权限。也可由管理员使用 lusrmgr.msc 手动添加，然后注销并重新登录。"),
         ("Env.FixLogon",
                 "The user is already listed in Siemens TIA Openness but the current token lacks membership. Sign out of Windows and sign back in, then " +
                 "reopen the Workbench; restarting only the app is insufficient.",
@@ -411,8 +411,8 @@ internal static partial class Strings
                 "使用MCP 与客户端中的网络配置按钮创建/启用 TIA-MCP 入站 TCP 规则。检查覆盖地址、端口、方向及允许操作，不证明远程连通性，也不覆盖其他防火墙策略。"),
         ("Env.NoDoctorHost", "No bundled host is available for this release. Add the user manually with lusrmgr.msc, then sign out and in.",
                 "此版本没有可用的随包宿主。使用 lusrmgr.msc 手动添加用户，再注销重登。"),
-        ("Env.FixStarted", "The doctor fix is running; answer its Windows UAC prompt if shown, then check whether a new logon is needed.",
-                "doctor 修复正在运行；如弹出 Windows UAC 请确认，然后核对是否需要重新登录。"),
+        ("Env.FixStarted", "Adding the user to the group. Confirm the Windows permission prompt if it appears.",
+                "正在将用户加入用户组。如果出现 Windows 权限提示，请确认。"),
         ("Env.DoctorStartFailed", "Could not start the environment repair.", "无法启动环境修复。"),
         ("Env.FixFailed", "The repair did not complete. Use the manual steps below.", "修复未完成。请按下方步骤手动处理。"),
         ("Env.FixDeclined",

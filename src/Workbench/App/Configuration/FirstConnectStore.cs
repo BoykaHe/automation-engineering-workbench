@@ -64,6 +64,19 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
 
+        // Puts back the record as it was before a write that was undone, so an earlier write of the same file keeps its evidence.
+        // Without an earlier record the hash is cleared.
+        internal void Restore(ClientProfile profile, ClientConfigurationChange change, Record? previous, DateTimeOffset now)
+        {
+            if (previous?.WrittenSha256 == null) { RecordWrite(profile, change, now); return; }
+            lock (Sync)
+            {
+                var records = Read();
+                records[previous.Key] = previous;
+                Save(records);
+            }
+        }
+
         // Evaluates the client and file of this card from the recorded write, the configuration file as it is now and the given host and
         // journal evidence, then records the result. Stage 5 counts only tools whose ToolTaxonomy category is READ.
         public FirstConnectResult Evaluate(ClientProfile profile, EnvironmentFinding? port, IEnumerable<JsonObject> sessionSnapshots,
@@ -135,7 +148,7 @@ namespace TiaOpenness.Gui.Configuration
             var stages = (result["stages"] as JsonArray ?? throw new FormatException("A first-connect result has stages.")).Select(node => {
                 var stage = node as JsonObject ?? throw new FormatException("A first-connect stage is an object.");
                 return new FirstConnectStageResult(Name<FirstConnectStage>(stage["stage"]), Name<FirstConnectStatus>(stage["status"]),
-                    (string?)stage["evidence"] ?? "", Name<FirstConnectNextStep>(stage["nextStep"]));
+                    (string?)stage["evidence"] ?? "", Name<FirstConnectNextStep>(stage["nextStep"]), (bool?)stage["beforeWrite"] == true);
             }).ToArray();
             if (!stages.Select(s => (int)s.Stage).SequenceEqual(Enumerable.Range(1, 5))) throw new FormatException("A first-connect result has five stages.");
             return new FirstConnectResult(key, stages, (bool?)result["attributionVerified"] ?? throw new FormatException("attributionVerified"),
@@ -167,7 +180,8 @@ namespace TiaOpenness.Gui.Configuration
                         ["attributionVerified"] = result.AttributionVerified, ["nextStep"] = result.NextStep.ToString(),
                         ["stages"] = new JsonArray(result.Stages.Select(stage => (JsonNode)new JsonObject {
                             ["stage"] = stage.Stage.ToString(), ["status"] = stage.Status.ToString(), ["evidence"] = stage.Evidence,
-                            ["nextStep"] = stage.NextStep.ToString() }).ToArray()) } };
+                            ["nextStep"] = stage.NextStep.ToString(),
+                            ["beforeWrite"] = stage.BeforeWrite }).ToArray()) } };
             }
             var root = new JsonObject { ["version"] = FormatVersion, ["clients"] = clients };
             ConfigCore.AtomicBytes(FilePath, ConfigCore.TextBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })), null);

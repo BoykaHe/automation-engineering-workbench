@@ -162,8 +162,16 @@ public sealed class FirstConnectEvaluatorTests : IDisposable
         var early = Session("a", "claude-code", listed: Now.AddMinutes(-1), created: Now.AddMinutes(-10));
         var result = Evaluate(Input(sessions: [early], calls: Calls(("a", false, false, "succeeded", Read)), writtenUtc: Now.AddMinutes(-5)));
         foreach (var stage in new[] { FirstConnectStage.SessionEstablished, FirstConnectStage.ToolsListed, FirstConnectStage.FirstReadSucceeded })
+        {
             Assert.Contains("started before the recorded write", Stage(result, stage).Evidence);
+            Assert.True(Stage(result, stage).BeforeWrite);
+        }
+        Assert.True(Stage(result, FirstConnectStage.ServiceReachable).BeforeWrite);
+        Assert.False(Stage(result, FirstConnectStage.ConfigWritten).BeforeWrite);
         var late = Session("a", "claude-code", listed: Now.AddMinutes(-1), created: Now.AddMinutes(-2));
+        // A session from after the write decides alone; the older one no longer colours the result.
+        result = Evaluate(Input(sessions: [early, late], writtenUtc: Now.AddMinutes(-5)));
+        Assert.All(result.Stages, stage => Assert.False(stage.BeforeWrite));
         result = Evaluate(Input(sessions: [late], writtenUtc: Now.AddMinutes(-5)));
         Assert.All(result.Stages, stage => Assert.DoesNotContain("started before the recorded write", stage.Evidence));
     }

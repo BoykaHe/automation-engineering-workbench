@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using TiaOpenness.Gui.Common;
+using TiaOpenness.Gui.Configuration;
+using TiaOpenness.Gui.Localization;
+
+namespace TiaOpenness.Gui.ViewModels;
+
+/// <summary>What the setup guide asks of the window: confirmations, navigation and the existing connection, MCP and Clients page flows.</summary>
+internal interface ISetupWizardShell
+{
+    public bool Confirm(string message, string title);
+    public Task OpenSampleAsync();
+    public void Navigate(string page);
+    /// <summary>The read-only sample project is open: nothing may connect to TIA or change this computer.</summary>
+    public bool SampleMode { get; }
+    /// <summary>Joins or creates the Workbench's own session, lets the user pick a TIA process and attaches.</summary>
+    public Task<FirstAttachResult> AttachProcessAsync();
+    /// <summary>Virtual machine: port check, network permission (preview, UAC), service start and local probe.</summary>
+    public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port);
+    /// <summary>Host: uses the virtual machine's address for the client configuration and probes it. Changes nothing on this computer.</summary>
+    public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port);
+    /// <summary>The URL of the service this window runs; empty while it runs none.</summary>
+    public string ServiceEndpoint { get; }
+    /// <summary>The address and port the MCP page holds.</summary>
+    public (string Address, string Port) SavedEndpoint { get; }
+    public IReadOnlyList<ClientProfile> ClientCards { get; }
+    /// <summary>The Clients page write with its confirmation; null when the user cancelled.</summary>
+    public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, bool remote);
+    public void UndoClients(ClientConfigurationWriter writer);
+    public IReadOnlyList<AdapterAddress> Addresses();
+    public void Copy(string text);
+}
+
+public enum SetupWizardAction
+{
+    None, Continue, OpenSample, Later, OpenMcp, JoinGroup, AttachTia, CopyReg, RunRemoteSetup, CopyEndpoint, ProbeEndpoint, WriteClient, UndoClient,
+    CopyPrompt
+}
+
+/// <summary>One answer to "what is this computer?".</summary>
+public sealed class SetupWizardRoleRow(SetupWizardRole role) : ObservableObject
+{
+    public SetupWizardRole Role { get; } = role;
+    public bool Selected { get; private set; }
+    public string Title => Loc.Current[Role switch
+    {
+        SetupWizardRole.SameComputer => "Env.WizardRoleSame",
+        SetupWizardRole.VirtualMachine => "Env.WizardRoleVm",
+        SetupWizardRole.Host => "Env.WizardRoleHost",
+        _ => "Env.WizardRoleSample",
+    }];
+    public string Help => Loc.Current[Role switch
+    {
+        SetupWizardRole.SameComputer => "Env.WizardRoleSameHelp",
+        SetupWizardRole.VirtualMachine => "Env.WizardRoleVmHelp",
+        SetupWizardRole.Host => "Env.WizardRoleHostHelp",
+        _ => "Env.WizardRoleSampleHelp",
+    }];
+    internal void Update(bool selected) { Selected = selected; Raise(string.Empty); }
+}
+
+/// <summary>One entry of the stepper. The instances stay while the role stays, so keyboard focus survives a refresh.</summary>
+public sealed class SetupWizardStepRow(SetupWizardStep step, int number) : ObservableObject
+{
+    public SetupWizardStep Step { get; } = step;
+    public int Number { get; } = number;
+    public string Title { get; private set; } = "";
+    public FeatureTone Tone { get; private set; } = FeatureTone.Unchecked;
+    public bool Current { get; private set; }
+    public string Glyph => Tone == FeatureTone.Success ? "✓" : Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string IconState => Current ? "Current" : Tone == FeatureTone.Success ? "Done" : "Wait";
+    public string AccessibleName => Number + ". " + Title + " · " + Loc.Current[SetupWizardViewModel.ToneKey(Tone)];
+
+    internal void Update(string title, FeatureTone tone, bool current)
+    {
+        Title = title; Tone = tone; Current = current;
+        Raise(string.Empty);
+    }
+}
+
+public sealed record SetupWizardAddress(string Address, string Adapter, string Description)
+{
+    public string Label => Address + " · " + Adapter + (Description.Length > 0 && Description != Adapter ? " · " + Description : "");
+}
+
+public sealed record SetupWizardStageCell(string Name, string Status, FeatureTone Tone, string Evidence)
+{
+    public string AccessibleName => Name + " · " + Status;
+}
+
+public sealed record SetupWizardClientRow(string Client, IReadOnlyList<SetupWizardStageCell> Stages, string NextStep, bool Unverified)
+{
+    public bool HasNextStep => NextStep.Length > 0;
+}

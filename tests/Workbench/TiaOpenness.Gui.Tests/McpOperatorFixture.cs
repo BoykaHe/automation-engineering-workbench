@@ -44,6 +44,10 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal bool GenerationRunActive;
     internal bool MissingCreationPlanHash;
     internal readonly HashSet<string> Refused = [];
+    // details.condition of a refused call, for example openness-access-denied.
+    internal string RefusalCondition = "fixture";
+    // The host answers, but no TIA Portal process is visible to it.
+    internal bool NoProcesses;
     private readonly Dictionary<string, JsonObject> schemas = [];
     internal Action<ApprovalRequest>? ApprovalRequested;
     internal string? HandshakeError;
@@ -226,7 +230,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             apply = (bool?)arguments["dryRun"] == false || (string?)arguments["mode"] == "apply";
         if (apply && schema["properties"]?["expectedPlanHash"] != null && (string?)arguments["expectedPlanHash"] != new string('a', 64))
             throw new InvalidDataException("The apply request did not preserve the reviewed plan hash.");
-        if (Refused.Contains(name)) return Envelope(name, new(), "PRECONDITION_FAILED");
+        if (Refused.Contains(name)) return Envelope(name, new(), "PRECONDITION_FAILED", RefusalCondition);
         if (apply)
         {
             if (GenerationRunActive) return Envelope(name, new(), "PRECONDITION_FAILED", "generation-run-active");
@@ -250,6 +254,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 ["targetIdentity"] = state["binding"]?.DeepClone(),
                 ["scope"] = "Normalized arguments and target identity; native validation/readback occurs during execution.",
                 ["dryRun"] = true, ["mayHaveChanged"] = false },
+            "ListPortalProcessProjects" when NoProcesses => new() { ["processes"] = new JsonArray() },
             "ListPortalProcessProjects" => new() {
                 ["processes"] =
                     new JsonArray(new JsonObject {

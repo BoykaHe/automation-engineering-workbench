@@ -1,24 +1,30 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.Core.Protocol.Locations;
 
 namespace TiaOpenness.Gui.Configuration
 {
-    // The nine steps of the setup wizard on the Environment page, in order. The names are stored in setup-wizard.json.
-    public enum SetupWizardStep { Path = 1, Release, Framework, Membership, TiaUser, AllowList, Deployment, Client, FirstConnection }
+    // The steps of the setup guide on the Environment page. A role shows only its own steps; the names are stored in setup-wizard.json.
+    public enum SetupWizardStep { Path = 1, Release, Framework, Membership, TiaUser, AllowList, Deployment, Finish, Endpoint, Client, FirstConnection }
 
-    public sealed record SetupWizardState(SetupWizardStep Step, bool Dismissed, bool AwaitingLogon, bool VirtualMachine);
+    // What this computer does: it runs TIA Portal and the AI client, it is the virtual machine that runs TIA Portal, it is the host
+    // whose AI client uses that virtual machine, or it has no TIA Portal and shows the sample project.
+    public enum SetupWizardRole { None, SameComputer, VirtualMachine, Host, Sample }
 
-    // The setup wizard's place in data\config\setup-wizard.json under the data root, next to first-connect.json: the current step,
-    // whether the user put the wizard away, whether the group step waits for a new Windows logon, and the deployment choice.
-    // A missing file means the wizard never ran (first launch). A local status file, never part of the audit chain; a damaged
+    public sealed record SetupWizardState(SetupWizardRole Role, SetupWizardStep Step, bool Dismissed, bool AwaitingLogon);
+
+    // The setup guide's place in data\config\setup-wizard.json under the data root, next to first-connect.json: the computer's role,
+    // the current step, whether the user put the guide away and whether the group step waits for a new Windows logon.
+    // A missing file means the guide never ran (first launch). A local status file, never part of the audit chain; a damaged
     // file reads as a first launch and a failed save keeps the previous file.
     public sealed class SetupWizardStore
     {
-        private const int FormatVersion = 1;
+        private const int FormatVersion = 2;
         private SetupWizardState? memory;
         // Null keeps the state in memory only (a window that does not load saved configuration).
         public string? FilePath { get; }
@@ -26,36 +32,76 @@ namespace TiaOpenness.Gui.Configuration
         public SetupWizardStore(string? filePath) { FilePath = filePath; }
         public static SetupWizardStore Default() => new(Path.Combine(DataLocations.Current.ConfigDirectory, "setup-wizard.json"));
 
+        // The steps of a role, in order. Without a role only the question is shown.
+        public static IReadOnlyList<SetupWizardStep> StepsOf(SetupWizardRole role) => role switch
+        {
+            SetupWizardRole.SameComputer => [SetupWizardStep.Path, SetupWizardStep.Release, SetupWizardStep.Framework, SetupWizardStep.Membership,
+                SetupWizardStep.TiaUser, SetupWizardStep.AllowList, SetupWizardStep.Client, SetupWizardStep.FirstConnection],
+            SetupWizardRole.VirtualMachine => [SetupWizardStep.Path, SetupWizardStep.Release, SetupWizardStep.Framework, SetupWizardStep.Membership,
+                SetupWizardStep.TiaUser, SetupWizardStep.AllowList, SetupWizardStep.Deployment, SetupWizardStep.Finish],
+            SetupWizardRole.Host => [SetupWizardStep.Path, SetupWizardStep.Endpoint, SetupWizardStep.Client, SetupWizardStep.FirstConnection],
+            _ => [SetupWizardStep.Path],
+        };
+
         public SetupWizardState? Load()
         {
             if (FilePath == null) return memory;
             try
             {
                 if (!File.Exists(FilePath)) return null;
-                if (JsonNode.Parse(File.ReadAllText(FilePath)) is not JsonObject root || (int?)root["version"] != FormatVersion) return null;
-                if (!Enum.TryParse<SetupWizardStep>((string?)root["step"], out var step) || !Enum.IsDefined(step)) return null;
-                return new SetupWizardState(step, (bool?)root["dismissed"] == true, (bool?)root["awaitingLogon"] == true,
-                    (string?)root["deployment"] == "vm");
+                if (JsonNode.Parse(File.ReadAllText(FilePath)) is not JsonObject root) return null;
+                bool dismissed = (bool?)root["dismissed"] == true;
+                // Format 1 did not ask what this computer is: ask again, and keep only whether the guide was put away.
+                if ((int?)root["version"] == 1) return new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, dismissed, false);
+                if ((int?)root["version"] != FormatVersion) return null;
+                if (!Enum.TryParse<SetupWizardRole>((string?)root["role"], out var role) || !Enum.IsDefined(role)
+                    || !Enum.TryParse<SetupWizardStep>((string?)root["step"], out var step) || !StepsOf(role).Contains(step))
+                    return new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, dismissed, false);
+                return new SetupWizardState(role, step, dismissed, (bool?)root["awaitingLogon"] == true);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
                 or FormatException)
             {
-                /* swallow(probe-optional): the wizard state is advisory; a damaged file starts the wizard again and is replaced on save */
+                /* swallow(probe-optional): the guide's state is advisory; a damaged file starts the guide again and is replaced on save */
                 return null;
             }
         }
 
-        public void Save(SetupWizardState state)
+        // False when the file could not be written.
+        public bool Save(SetupWizardState state)
         {
-            if (FilePath == null) { memory = state; return; }
+            memory = state;
+            if (FilePath == null) return true;
             var root = new JsonObject {
-                ["version"] = FormatVersion, ["step"] = state.Step.ToString(), ["dismissed"] = state.Dismissed,
-                ["awaitingLogon"] = state.AwaitingLogon, ["deployment"] = state.VirtualMachine ? "vm" : "local" };
-            try { ConfigCore.AtomicBytes(FilePath, ConfigCore.TextBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })), null); }
+                ["version"] = FormatVersion, ["role"] = state.Role.ToString(), ["step"] = state.Step.ToString(), ["dismissed"] = state.Dismissed,
+                ["awaitingLogon"] = state.AwaitingLogon };
+            try
+            {
+                ConfigCore.AtomicBytes(FilePath, ConfigCore.TextBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })), null);
+                return true;
+            }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                /* swallow(probe-optional): the previous file stays whole; the wizard keeps its place in memory for this session */
-                Trace.TraceWarning("Setup wizard state was not saved to " + FilePath + ": " + error.Message);
+                /* swallow(probe-optional): the previous file stays whole; the guide keeps its place in memory for this session */
+                Trace.TraceWarning("Setup guide state was not saved to " + FilePath + ": " + error.Message);
+                return false;
+            }
+        }
+
+        // A setup made before the guide existed: a saved service or connection, or a client file that already names this server.
+        public static bool HasExistingSetup(string configDirectory, IEnumerable<ClientProfile> clients)
+        {
+            try
+            {
+                if (File.Exists(Path.Combine(configDirectory, "client.json"))
+                    || Directory.Exists(configDirectory) && Directory.EnumerateFiles(configDirectory, "http-v*.json").Any()) return true;
+                return clients.Select(client => client.Path).Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Any(path => File.Exists(path) && File.ReadAllText(path).Contains("tia-portal", StringComparison.Ordinal));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                /* swallow(probe-optional): an unreadable client file only decides whether the first-launch notice appears */
+                return false;
             }
         }
     }

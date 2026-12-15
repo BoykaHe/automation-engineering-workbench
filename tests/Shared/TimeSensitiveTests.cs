@@ -357,6 +357,7 @@ namespace TiaMcp.Tests.Shared
             },
             ["TiaOpenness.Gui.Tests.SetupWizardFocusTests"] = new[] {
                 "Arrow_keys_keep_focus_in_the_stepper_and_a_recheck_moves_it_to_the_step_title",
+                "An_action_returns_focus_to_its_button_announces_the_result_and_the_evidence_timer_follows_the_step",
             },
             ["TiaOpenness.Gui.Tests.ApprovalServiceTests"] = new[] {
                 "Workbench_v2_write_stays_pending_until_the_same_approval_card_is_decided",

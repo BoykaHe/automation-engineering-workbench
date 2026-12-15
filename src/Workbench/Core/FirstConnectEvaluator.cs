@@ -25,9 +25,14 @@ namespace TiaOpenness.Core
         public FirstConnectStatus Status { get; }
         public string Evidence { get; }
         public FirstConnectNextStep NextStep { get; }
-        public FirstConnectStageResult(FirstConnectStage stage, FirstConnectStatus status, string evidence, FirstConnectNextStep nextStep)
+        // The evidence comes only from sessions that started before the recorded write, so it does not prove that the configuration
+        // written last works. A display must not show such a stage as plainly confirmed.
+        public bool BeforeWrite { get; }
+        public FirstConnectStageResult(FirstConnectStage stage, FirstConnectStatus status, string evidence, FirstConnectNextStep nextStep,
+            bool beforeWrite = false)
         {
             Stage = stage; Status = status; Evidence = evidence ?? ""; NextStep = status == FirstConnectStatus.Confirmed ? FirstConnectNextStep.None : nextStep;
+            BeforeWrite = beforeWrite && status == FirstConnectStatus.Confirmed;
         }
     }
 
@@ -108,10 +113,16 @@ namespace TiaOpenness.Core
         public static FirstConnectResult Evaluate(FirstConnectInput input, DateTimeOffset now)
         {
             var sessions = input.Sessions.Where(s => s.Owner == "mcp" && NameMatches(input.ClientNames, s.McpClient)).ToArray();
+            // Sessions started after the recorded write decide; older ones are evidence only while there is no newer one.
+            var current = sessions.Where(s => !Older(input, s)).ToArray();
+            bool beforeWrite = current.Length == 0 && sessions.Length > 0;
+            if (current.Length > 0) sessions = current;
             var config = ConfigWritten(input);
             var service = ServiceReachable(input, sessions);
             var session = SessionEstablished(input, sessions, service);
             var stages = new[] { config, service, session, ToolsListed(input, sessions), FirstRead(input, sessions) };
+            if (beforeWrite) stages = stages.Select(s => s.Stage == FirstConnectStage.ConfigWritten ? s
+                : new FirstConnectStageResult(s.Stage, s.Status, s.Evidence, s.NextStep, beforeWrite: true)).ToArray();
             return new FirstConnectResult(input.ClientId, stages, sessions.Length > 0 && sessions.All(s => s.McpClientVerified), now);
         }
 
@@ -207,8 +218,11 @@ namespace TiaOpenness.Core
         }
 
         // A session that started before the recorded write may still run with the configuration the write replaced.
+        private static bool Older(FirstConnectInput input, FirstConnectSession session)
+            => input.WrittenUtc is { } written && session.CreatedUtc is { } created && created < written;
+
         private static string BeforeWrite(FirstConnectInput input, FirstConnectSession session)
-            => input.WrittenUtc is { } written && session.CreatedUtc is { } created && created < written
+            => input.WrittenUtc is { } written && Older(input, session)
                 ? " The session started before the recorded write (" + written.ToString("O", CultureInfo.InvariantCulture) + ")." : "";
 
         private static string Short(FirstConnectSession session)

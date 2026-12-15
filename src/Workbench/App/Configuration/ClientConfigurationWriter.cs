@@ -41,9 +41,13 @@ namespace TiaOpenness.Gui.Configuration
         private byte[]? clientStateBefore;
         private byte[]? clientStateWritten;
         private Result? lastResult;
+        // First-connect records as they were before the last Apply, by record key.
+        private readonly Dictionary<string, FirstConnectStore.Record?> previousRecords = new(StringComparer.OrdinalIgnoreCase);
         public IReadOnlyList<ClientProfile> Selected { get; }
         public IReadOnlyList<Target> Targets { get; }
         public bool Remote => remote;
+        // What the last Apply could not write, one message per file; the files it did write can still be undone.
+        public IReadOnlyList<string> Errors => lastResult?.Errors ?? Array.Empty<string>();
         // True while the last Apply has a change that Undo can still put back.
         public bool CanUndo => lastResult != null && (lastResult.Applied.Any(change => change.WrittenSha256 != null) || clientStateWritten != null);
 
@@ -103,23 +107,37 @@ namespace TiaOpenness.Gui.Configuration
             lastResult = new Result(applied.Count, errors, applied);
             if (remote && applied.Count > 0)
             {
-                byte[]? before = File.Exists(clientStatePath) ? File.ReadAllBytes(clientStatePath) : null;
-                ConfigCore.AtomicJson(clientStatePath, new ServerSettings { Address = address, Port = port });
-                clientStateBefore = before;
-                clientStateWritten = Sha256(File.ReadAllBytes(clientStatePath));
+                try
+                {
+                    byte[]? before = File.Exists(clientStatePath) ? File.ReadAllBytes(clientStatePath) : null;
+                    ConfigCore.AtomicJson(clientStatePath, new ServerSettings { Address = address, Port = port });
+                    clientStateBefore = before;
+                    clientStateWritten = Sha256(File.ReadAllBytes(clientStatePath));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { errors.Add(Loc.Current.T("Config.ClientConnectionSaveError", clientStatePath, ex.Message)); }
             }
             log(Loc.Current.T("Config.RestartClients", remote ? "tia-portal-vm" : "tia-portal"));
             return lastResult;
         }
 
         // Records the first-connect evidence (ADR 0053) of every card whose file the last Apply wrote, after Apply and again after
-        // Undo. Cards over the same client and file share one record.
+        // Undo, which puts back the record of an earlier write. Cards over the same client and file share one record.
         public void Record(FirstConnectStore store, DateTimeOffset now)
         {
             if (lastResult == null) return;
             foreach (var target in Targets.Where(target => lastResult.Applied.Contains(target.Change)))
                 foreach (var profile in target.Profiles.DistinctBy(FirstConnectStore.Key, StringComparer.OrdinalIgnoreCase))
-                    store.RecordWrite(profile, target.Change, now);
+                {
+                    string key = FirstConnectStore.Key(profile);
+                    if (target.Change.WrittenSha256 == null && previousRecords.Remove(key, out var previous))
+                        store.Restore(profile, target.Change, previous, now);
+                    else if (target.Change.WrittenSha256 != null && !previousRecords.ContainsKey(key))
+                    {
+                        previousRecords[key] = store.Load().GetValueOrDefault(key);
+                        store.RecordWrite(profile, target.Change, now);
+                    }
+                }
         }
 
         // Puts back every file the last Apply wrote and the remote connection file, each on its own and only while it still holds

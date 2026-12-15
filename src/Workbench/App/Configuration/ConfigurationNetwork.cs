@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -21,6 +22,11 @@ internal sealed record AdapterAddress(string Name, string Description, NetworkIn
 
     internal bool Recommended => Matches("Host-Only") || Matches("host only") || Name.EndsWith("VMnet1", StringComparison.OrdinalIgnoreCase)
         || Description.EndsWith("VMnet1", StringComparison.OrdinalIgnoreCase);
+    // An adapter a hypervisor creates on the computer that hosts the virtual machines (VMware VMnet, VirtualBox host-only, a Hyper-V
+    // virtual switch). A guest shows ordinary network cards instead, for example "Intel(R) 82574L" or "Microsoft Hyper-V Network Adapter".
+    internal bool HypervisorHost => Matches("VMware Virtual Ethernet Adapter") || Matches("VirtualBox Host-Only") || Matches("Hyper-V Virtual Ethernet")
+        || Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase)
+        || Regex.IsMatch(Name, @"\bVMnet\d+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     internal bool Eligible => Status == OperationalStatus.Up && Address.AddressFamily == AddressFamily.InterNetwork
         && Type is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel or NetworkInterfaceType.Ppp)
         && !Matches("VPN") && !Matches("TAP-Windows") && !Matches("WireGuard") && !Matches("Wintun")
