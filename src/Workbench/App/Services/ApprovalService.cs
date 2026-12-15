@@ -82,6 +82,26 @@ public sealed class ApprovalService : ObservableObject, IApprovalService, IDispo
         }
         Raise(enabled.HasValue ? nameof(Enabled) : seconds.HasValue ? nameof(TimeoutSeconds) : nameof(OnlinePlanLifetimeSeconds));
     }
+    /// <summary>Takes over what another Workbench window saved. Reads one small file off the UI thread.</summary>
+    internal async Task ReloadSettingsAsync()
+    {
+        bool changed = await Task.Run(() =>
+        {
+            lock (saveSync)
+            {
+                var saved = ApprovalSettings.Load(settingsPath);
+                lock (sync)
+                {
+                    if (disposed || saved.Enabled == settings.Enabled && saved.TimeoutSeconds == settings.TimeoutSeconds
+                        && saved.OnlinePlanLifetimeSeconds == settings.OnlinePlanLifetimeSeconds) return false;
+                    settings = saved;
+                    return true;
+                }
+            }
+        });
+        if (!changed) return;
+        Raise(nameof(Enabled)); Raise(nameof(TimeoutSeconds)); Raise(nameof(OnlinePlanLifetimeSeconds));
+    }
     public int PendingCount { get { lock (sync) return pendingCount; } }
     public IReadOnlyList<ApprovalRequest> Requests { get { lock (sync) return published; } }
     public event EventHandler<ApprovalRequest>? NewRequest;

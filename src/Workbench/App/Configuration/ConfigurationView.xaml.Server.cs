@@ -95,7 +95,8 @@ namespace TiaOpenness.Gui.Configuration
             if (!(ConfirmNetwork ?? (message => WorkbenchMessageBox.Show(Window, message, Loc.Current["Config.Network"], MessageBoxButton.OKCancel,
                 MessageBoxImage.Information) == MessageBoxResult.OK))(preview)) return false;
             // The address is the user's choice from here on. A failed start or closing early does not lose it, and the checks can look at it.
-            SaveServiceSettings(EndpointSettings(port));
+            // While a service of this window runs on another address, its own settings stay saved: a restart needs them.
+            if (RunningPrefix() is not { } serving || serving == ConfigCore.Prefix(ip, port)) SaveServiceSettings(EndpointSettings(port));
             var args = new[] { "--network", ip, port.ToString(), WindowsIdentity.GetCurrent().User?.Value ?? string.Empty };
             var info = new ProcessStartInfo(Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty,
                 string.Join(" ", args.Select(ConfigCore.Quote))) {
@@ -189,6 +190,9 @@ namespace TiaOpenness.Gui.Configuration
 
         private async Task<GuidedSetupResult> RunGuidedSetup()
         {
+            string path = StatePath;
+            (byte[] Text, DateTime Time)? before = null;
+            bool changed = false, refused = false;
             try
             {
                 var saved = SavedService();
@@ -196,8 +200,9 @@ namespace TiaOpenness.Gui.Configuration
                 string prefix = ReadEndpoint(out int number, bind: true);
                 string? running = RunningPrefix();
                 bool local = ConfigCore.IsLoopback(AddressText);
-                // Kept before the port is tested; the user's own refusal below puts the previous choice back.
-                byte[]? before = File.Exists(StatePath) ? File.ReadAllBytes(StatePath) : null;
+                // A network address is kept before the port is tested. Until the new service runs, the previous choice comes back.
+                if (File.Exists(path)) before = (File.ReadAllBytes(path), File.GetLastWriteTimeUtc(path));
+                changed = running != prefix;
                 if (!local) SaveServiceSettings(settings);
                 // A loopback port is tested by the start itself, which knows which listeners are in the way.
                 if (!local && (running == null || new Uri(running).Port != number) && ReadPortOwners(number) is { Length: > 0 } owners)
@@ -210,21 +215,19 @@ namespace TiaOpenness.Gui.Configuration
                     Append(Loc.Current.T("Config.GuidedRestart", running, prefix));
                     Notify(ToastKind.Info, LocalizedText.Key("Config.GuidedRestart", running, prefix), "guided-setup");
                     await (StopServiceOverride ?? OnStopServer)();
-                    if (RunningPrefix() != null)
-                    {
-                        if (!local) RestoreServiceSettings(before);
-                        return new(false, Loc.Current.T("Config.GuidedStillRunning", running));
-                    }
+                    refused = RunningPrefix() != null;
+                    if (refused) return new(false, Loc.Current.T("Config.GuidedStillRunning", running));
                 }
                 string now = AddressText + ":" + PortText;
                 string change = saved is { } old && old.Address + ":" + old.Port != now
                     ? Loc.Current.T("Config.GuidedAddressChange", old.Address + ":" + old.Port, now) + "\n\n" : "";
                 if (!local && !await ConfigureNetworkPermission(change))
                 {
-                    RestoreServiceSettings(before);
+                    refused = true;
                     return new(false, Loc.Current["Config.GuidedCancelled"]);
                 }
                 if (RunningPrefix() == null) (StartServiceOverride ?? OnStartServer)();
+                changed = false;
                 return new(true, await ProbeUntilReady(AddressText, number));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -232,6 +235,7 @@ namespace TiaOpenness.Gui.Configuration
                 Append(ex.GetBaseException().Message);
                 return new(false, ex.Message, ex.InnerException?.GetBaseException().Message ?? "");
             }
+            finally { if (changed) Guard(() => RestoreServiceSettings(path, before, refused)); }
         }
 
         // Whether the service this window runs answers now.
@@ -336,9 +340,16 @@ namespace TiaOpenness.Gui.Configuration
             else ConfigCore.AtomicJson(StatePath, settings);
         }
 
-        private void RestoreServiceSettings(byte[]? before)
+        // The service that still runs can only be restarted with the settings it was started with. Where nothing was saved before, the new
+        // address stays for the next attempt, unless the user refused it.
+        private static void RestoreServiceSettings(string path, (byte[] Text, DateTime Time)? before, bool refused)
         {
-            if (before == null) File.Delete(StatePath); else ConfigCore.AtomicBytes(StatePath, before, null);
+            if (before is { } previous)
+            {
+                ConfigCore.AtomicBytes(path, previous.Text, null);
+                File.SetLastWriteTimeUtc(path, previous.Time);
+            }
+            else if (refused) File.Delete(path);
         }
 
         private ProcessStartInfo ServiceStart(ServerSettings settings, string release, bool owned)

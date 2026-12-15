@@ -59,8 +59,10 @@ namespace TiaOpenness.Gui.Configuration
             key is "Config.Testing" or "Config.ConfiguringNetwork" ? ToastKind.Info : ToastKind.Success, LocalizedText.Key(key, args));
         private void Notify(ToastKind kind, LocalizedText text, string source = "configuration", LocalizedText title = default)
             => (Window as MainWindow)?.ShowToast(kind, text, source, title: title);
-        private void ServiceStatus(bool active)
+        internal void ServiceStatus(bool active)
         {
+            // The service that answered the last test by hand is gone.
+            if (!active) { lastTestResult = null; lastTestFailed = false; ProbeMetrics.Text = ""; }
             UpdateLink();
             if (ServiceStateChanged != null) ServiceStateChanged(this, EventArgs.Empty);
         }

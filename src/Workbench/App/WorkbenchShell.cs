@@ -62,6 +62,7 @@ public partial class MainWindow
         EngineeringSideContent.InspectionRulesRequested += OnInspectionRulesRequested;
         BlocksContent.TransferOptionsRequested += OnTransferOptionsRequested;
         Approvals.PropertyChanged += OnApprovalChanged;
+        Activated += OnActivatedReloadApproval;
         _model.Session.PropertyChanged += OnShellSessionChanged;
         _model.Engineering.PropertyChanged += OnShellSessionChanged;
         Loc.Current.LanguageChanged += OnShellLanguageChanged;
@@ -84,6 +85,7 @@ public partial class MainWindow
         BlocksContent.TransferOptionsRequested -= OnTransferOptionsRequested;
         Root.SizeChanged -= OnShellSizeChanged;
         Approvals.PropertyChanged -= OnApprovalChanged;
+        Activated -= OnActivatedReloadApproval;
         _model.Session.PropertyChanged -= OnShellSessionChanged;
         _model.Engineering.PropertyChanged -= OnShellSessionChanged;
         Loc.Current.LanguageChanged -= OnShellLanguageChanged;
@@ -99,6 +101,9 @@ public partial class MainWindow
         _shellQueued = true;
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { _shellQueued = false; UpdateShell(); UpdateExposure(); }));
     }
+    // Another Workbench window can have changed the setting meanwhile.
+    private void OnActivatedReloadApproval(object? sender, EventArgs e)
+    { if (Approvals is Services.ApprovalService service) _ = service.ReloadSettingsAsync(); }
     // The address is described with the approval setting as it is now.
     private void UpdateExposure()
     {

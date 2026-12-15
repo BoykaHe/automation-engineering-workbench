@@ -516,6 +516,146 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
         finally { window.Close(); foreach (string file in Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*")) File.Delete(file); }
     });
 
+    // Every way out of the guided setup. Until the new service runs, the settings of the service that may still run come back unchanged.
+    [Theory]
+    [InlineData("port")]
+    [InlineData("stop-refused")]
+    [InlineData("stop-busy")]
+    [InlineData("cancelled")]
+    [InlineData("declined")]
+    [InlineData("helper-failed")]
+    [InlineData("helper-missing")]
+    [InlineData("start-failed")]
+    [InlineData("silent")]
+    [InlineData("ready")]
+    [InlineData("local-start-failed")]
+    public void A_guided_setup_that_starts_nothing_keeps_the_previous_service_settings(string exit) => wpf.Run(() =>
+    {
+        foreach (bool saved in new[] { true, false })
+        {
+            var window = Window();
+            try
+            {
+                var page = Page(window);
+                foreach (string old in Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*")) File.Delete(old);
+                string file = Path.Combine(ConfigCore.StateDirectory, "http-v21.json");
+                var time = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+                // Formatted by hand, so a rewritten file is noticed.
+                string previous = ConfigCore.Json().Serialize(new ServerSettings { ReleaseKey = "21", Version = 21, Address = "192.168.56.11", Port = 9100,
+                    TiaPath = page.Model.TiaPath }) + "\n";
+                if (saved) { File.WriteAllText(file, previous); File.SetLastWriteTimeUtc(file, time); }
+                string? running = exit.StartsWith("stop-") ? "http://192.168.56.11:9100/" : null;
+                page.RunningPrefix = () => running;
+                page.ReadPortOwners = port => exit == "port" ? [new PortOwner("0.0.0.0:" + port, 4321, "nginx", null)] : [];
+                page.StopServiceOverride = () => exit == "stop-busy" ? throw new InvalidOperationException(Loc.Current["Hosts.Busy"]) : Task.CompletedTask;
+                page.ConfirmNetwork = _ => exit != "cancelled";
+                page.RunElevated = _ => exit switch
+                {
+                    "declined" => throw new System.ComponentModel.Win32Exception(1223),
+                    "helper-missing" => throw new System.ComponentModel.Win32Exception(2),
+                    _ => Task.FromResult(exit == "helper-failed" ? 1 : 0),
+                };
+                string address = exit == "local-start-failed" ? "127.0.0.1" : "192.168.56.10";
+                page.StartServiceOverride = () =>
+                {
+                    if (exit.EndsWith("start-failed")) throw new InvalidOperationException("fixture refusal");
+                    running = "http://" + address + ":9200/";
+                };
+                page.ProbeAttempts = 1; page.ProbeDelay = TimeSpan.Zero;
+                page.ProbeService = (_, _) => exit == "silent" ? throw new WebException("timeout") : "ready";
+                var result = page.RunGuidedRemoteSetup(address, "9200");
+                WpfContext.Complete(result);
+                Assert.Equal(exit == "ready", result.Result.Ready);
+                (string, int)? now = File.Exists(file) && ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(file)) is { } kept
+                    ? (kept.Address, kept.Port) : null;
+                if (exit is "silent" or "ready") Assert.Equal((address, 9200), now);
+                else if (saved) Assert.Equal((previous, time), (File.ReadAllText(file), File.GetLastWriteTimeUtc(file)));
+                // Without a previous service the address stays for the next attempt, unless the user refused it or it is the local one.
+                else Assert.Equal(exit is "cancelled" or "stop-refused" or "local-start-failed" ? null : (address, 9200), now);
+            }
+            finally { window.Close(); foreach (string old in Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*")) File.Delete(old); }
+        }
+    });
+
+    // The permission by hand while this window still serves another address: a restart of that service needs its own settings.
+    [Fact]
+    public void The_network_permission_leaves_the_settings_of_a_running_service_alone() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            string file = Path.Combine(ConfigCore.StateDirectory, "http-v21.json"), before = File.ReadAllText(file);
+            page.RunningPrefix = () => "http://127.0.0.1:8765/";
+            page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10";
+            bool elevated = false;
+            page.ConfirmNetwork = _ => true;
+            page.RunElevated = _ => { elevated = true; return Task.FromResult(0); };
+            Click(page.Network); WpfContext.Drain();
+            Assert.Equal((true, before), (elevated, File.ReadAllText(file)));
+        }
+        finally { window.Close(); foreach (string file in Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*")) File.Delete(file); }
+    });
+
+    [Fact]
+    public void Stopping_the_service_clears_the_last_test_and_disables_the_copy_button() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            WpfContext.Complete(page.InstallationScanTask);
+            page.CopyText = _ => { };
+            page.ProbeService = (_, _) => "answered";
+            WpfContext.Complete(page.ProbeRemoteEndpoint("192.168.56.10", "9000"));
+            Click(page.CopyEndpoint);
+            Assert.Equal((true, Visibility.Visible), (page.CopyEndpoint.IsEnabled, page.AddressCopied.Visibility));
+            page.ServiceStatus(false);
+            Assert.Equal((false, Visibility.Collapsed, Loc.Current["Config.NoProbe"]),
+                (page.CopyEndpoint.IsEnabled, page.AddressCopied.Visibility, page.HealthResult.Text));
+        }
+        finally { window.Close(); File.Delete(Path.Combine(ConfigCore.StateDirectory, "client.json")); }
+    });
+
+    // Two Workbench windows share the approval setting. The other one notices a change when the user comes back to it.
+    [Fact]
+    public async Task An_approval_change_in_another_window_is_taken_over_once()
+    {
+        string path = Path.Combine(Directory.CreateDirectory(scratch).FullName, "approval.settings");
+        using var here = new ApprovalService(path, "tia-gui-here-" + Guid.NewGuid().ToString("N"));
+        using var there = new ApprovalService(path, "tia-gui-there-" + Guid.NewGuid().ToString("N"));
+        var raised = new List<string?>();
+        here.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        await here.ReloadSettingsAsync();
+        Assert.Empty(raised);
+        there.Enabled = false; there.TimeoutSeconds = 300;
+        Assert.True(here.Enabled);
+        await here.ReloadSettingsAsync();
+        Assert.Equal((false, 300), (here.Enabled, here.TimeoutSeconds));
+        Assert.Single(raised, nameof(here.Enabled));
+        // A later save here no longer writes the old values back.
+        here.TimeoutSeconds = 200; await there.ReloadSettingsAsync();
+        Assert.Equal((false, 200), (there.Enabled, there.TimeoutSeconds));
+        wpf.Run(() =>
+        {
+            var window = new MainWindow(ProjectPageTestSupport.Model(connected: false, release: "21"), false, here);
+            try
+            {
+                WpfContext.ShowWindow(window);
+                var page = Page(window);
+                Assert.Equal(Loc.Current["Config.LocalExposureOpen"], page.Exposure.Text);
+                there.Enabled = true;
+                typeof(Window).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .Invoke(window, [EventArgs.Empty]);
+                var waited = Stopwatch.StartNew();
+                while (!here.Enabled && waited.Elapsed < TestDeadlines.Hang) WpfContext.Drain();
+                WpfContext.Drain();
+                Assert.Equal(Loc.Current["Config.LocalExposure"], page.Exposure.Text);
+            }
+            finally { window.Close(); }
+        });
+    }
+
     [Fact]
     public void A_network_service_started_by_hand_leaves_the_local_start_with_the_Workbench_alone() => wpf.Run(() =>
     {
