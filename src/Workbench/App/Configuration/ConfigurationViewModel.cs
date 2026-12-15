@@ -21,7 +21,8 @@ public sealed class ConfigurationViewModel : ObservableObject
     private string tiaPath = "";
     private UpdateInfo? latestUpdate;
     private string serviceProblem = "";
-    private bool portInUse, startWithWorkbench;
+    private string autoStartNote = "";
+    private bool portInUse, startWithWorkbench, canSwitchAutoStart = true;
 
     /// <summary>Catalogue key of the selected release (the version picker's <c>SelectedValue</c>).</summary>
     public string? ReleaseKey
@@ -60,6 +61,9 @@ public sealed class ConfigurationViewModel : ObservableObject
     public bool PortInUse { get => portInUse; internal set => Set(ref portInUse, value); }
     /// <summary>Start the service on this computer's own address together with the Workbench.</summary>
     public bool StartWithWorkbench { get => startWithWorkbench; set => Set(ref startWithWorkbench, value); }
+    /// <summary>What the switch starts, or why it starts nothing.</summary>
+    public string AutoStartNote { get => autoStartNote; internal set => Set(ref autoStartNote, value); }
+    public bool CanSwitchAutoStart { get => canSwitchAutoStart; internal set => Set(ref canSwitchAutoStart, value); }
     public ServiceConnectionsViewModel Connections { get; } = new();
 
     /// <summary>Last successful update check.</summary>

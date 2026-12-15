@@ -49,7 +49,7 @@ namespace TiaOpenness.Gui.Configuration
         private string clientInstructions = "";
         private string activityLog = "";
         internal string ActivityLogText => activityLog;
-        private bool DisplayRunning => preview?.Running ?? HasRunningServer;
+        private bool DisplayRunning => preview?.Running ?? RunningPrefix() != null;
         public bool HasRunningServer { get { return server != null && !server.HasExited; } }
         public bool LocksRelease { get { return busy || HasRunningServer; } }
         public string ServiceStateKey { get { return DisplayRunning ? "Config.Running" : "Config.Idle"; } }
@@ -146,7 +146,6 @@ namespace TiaOpenness.Gui.Configuration
                 OpenReleases = Command(OpenReleasePage),
                 OpenProjectPage = Command(() => OpenPage("https://github.com/" + UpdateCheck.Repository)),
             };
-            Model.StartWithWorkbench = App.Settings.StartServiceWithWorkbench;
             stopServiceThenClose = Command(StopServiceThenClose);
             // Set before the XAML loads, so its bindings attach to the model while the page is built.
             DataContext = Model;
@@ -234,7 +233,7 @@ namespace TiaOpenness.Gui.Configuration
                     UpdateAssemblyStatus(); UpdateJsonPreview();
                     break;
                 case nameof(ConfigurationViewModel.ReleaseKey):
-                    Guard(delegate { LoadServer(loadExistingServer); });
+                    Guard(delegate { LoadServer(loadExistingServer, keepMode: true); });
                     UpdateReleaseSelection();
                     UpdateLink();
                     ReleaseChanged?.Invoke(this, EventArgs.Empty);
@@ -263,7 +262,7 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateLanguage()
         {
             Mode(Remote); UpdateInstructions(); UpdateDetectionLabel(); UpdateReleaseCounts(); UpdateLastTest(); UpdateLogCount();
-            Model.ServiceProblem = serviceProblem.Resolve(); Model.Connections.Refresh();
+            SyncAutoStart(); Model.ServiceProblem = serviceProblem.Resolve(); Model.Connections.Refresh();
             foreach (var update in localizedText.Values) update();
         }
 

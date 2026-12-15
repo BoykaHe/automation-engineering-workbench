@@ -37,9 +37,17 @@ internal sealed class ServiceConnectionReader : IDisposable
             if (_host != host) { _host = host; _known = []; }
             var sessions = Sessions(host).Select(FirstConnectSession.FromSnapshot).ToArray();
             return _known = ServiceConnections.Evaluate(sessions, sessions.Length == 0 ? [] : ReadCalls(),
-                tool => ToolTaxonomy.OperationOf(tool, null).Operation == "READ", _known);
+                ReadsTia, _known);
         }
     }
+
+    /// <summary>
+    /// A READ tool whose success shows that the AI client reached TIA Portal, from the metadata the host uses: the READ operation, a call
+    /// that may use Openness, above the session and guide layer, and run by the TIA worker or its adapters instead of the host alone.
+    /// A tool the execution table does not list proves nothing.
+    /// </summary>
+    internal static bool ReadsTia(string tool) => ToolMetadata.Find(tool) is { Operation: "READ", Layer: not "L0" }
+        && ToolTaxonomy.MayCallOpenness(tool) && ToolExecution.Table.TryGetValue(tool, out var runsIn) && runsIn != "host";
 
     // One reader for the whole run: each poll continues where the last one stopped, so a refresh reads only new lines.
     private IReadOnlyList<JournalCall> ReadCalls()

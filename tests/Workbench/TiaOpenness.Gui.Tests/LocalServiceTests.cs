@@ -36,6 +36,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
 {
     private readonly string scratch = Path.Combine(Path.GetTempPath(), "local service 中文 " + Guid.NewGuid().ToString("N"));
     private readonly List<Process> started = [];
+    private readonly (bool, Settings.ServiceStartTarget?) autoStart = (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget);
 
     [Fact]
     public void The_port_check_binds_as_the_host_does_and_leaves_the_port_free()
@@ -61,12 +62,13 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             var page = Page(window);
             page.ConfirmNetwork = _ => throw new InvalidOperationException("No network permission is asked for a loopback address.");
             page.RemoteNav.IsChecked = true;
-            Assert.Equal((Visibility.Visible, Visibility.Visible, Visibility.Collapsed),
-                (page.AddressField.Visibility, page.Network.Visibility, page.StartWithWorkbenchRow.Visibility));
+            Assert.Equal((Visibility.Visible, Visibility.Visible), (page.AddressField.Visibility, page.Network.Visibility));
+            // Never hidden without a word; a network address cannot be started by the switch, so it cannot be turned on here.
+            Assert.Equal((Visibility.Visible, false), (page.StartWithWorkbenchRow.Visibility, page.StartWithWorkbenchSwitch.IsEnabled));
             page.LocalNav.IsChecked = true;
             Assert.Equal((Visibility.Visible, Visibility.Visible), (page.ServerPane.Visibility, page.StartServer.Visibility));
-            Assert.Equal((Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible),
-                (page.AddressField.Visibility, page.Network.Visibility, page.StartWithWorkbenchRow.Visibility));
+            Assert.Equal((Visibility.Collapsed, Visibility.Collapsed, true),
+                (page.AddressField.Visibility, page.Network.Visibility, page.StartWithWorkbenchSwitch.IsEnabled));
             Assert.Equal("http://127.0.0.1:8765/mcp", page.ServiceEndpoint);
             Assert.Equal((Loc.Current["Config.HttpStopped"], "Config.Idle"), (page.TransportStatus.Text, page.ServiceStateKey));
             // The network mode with a typed loopback address asks for nothing either.
@@ -91,6 +93,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             WpfContext.ShowWindow(window);
             var page = Page(window);
             page.Model.Port = port;
+            if (withWorkbench) App.Settings.StartServiceTarget = new("21", "127.0.0.1", int.Parse(port));
             using var self = Process.GetCurrentProcess();
             string expected = Loc.Current.T("Config.PortBusy", port, self.ProcessName + " (PID " + self.Id + ")");
             if (withWorkbench)
@@ -104,7 +107,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             Assert.Equal((expected, Loc.Current["Config.ChangePort"]), (window.ToastMessage.Text, window.ToastSecondAction.Content));
             Assert.Equal(port, page.ServerPort.Text);
             // Nothing was saved for a service that did not start.
-            Assert.Null(page.SavedService());
+            Assert.Equal(("127.0.0.1", "8765"), page.SavedService());
             window.Navigate("Environment");
             Click(window.ToastSecondAction); WpfContext.Drain();
             Assert.Equal("Mcp", window.CurrentPage);
@@ -141,17 +144,16 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     [InlineData("stdio-only", true)]
     public void The_service_starts_with_the_Workbench_only_when_asked_and_only_once(string scenario, bool starts) => wpf.Run(() =>
     {
-        bool previous = App.Settings.StartServiceWithWorkbench;
         var window = Window();
         try
         {
+            App.Settings.StartServiceTarget = new("21", scenario == "network" ? "192.168.56.10" : "127.0.0.1", 8765);
             App.Settings.StartServiceWithWorkbench = scenario != "off";
             var page = Page(window);
             int count = 0;
             string? running = scenario == "runs" ? "http://127.0.0.1:8765/" : null;
             page.RunningPrefix = () => running;
             page.StartServiceOverride = () => { count++; running = "http://127.0.0.1:8765/"; };
-            page.Model.IsRemote = scenario == "network";
             page.DiscoverHosts = () => scenario switch
             {
                 "other-service" => [new(4242, 1, "20", "host.exe", scratch, "http", "http://127.0.0.1:9000/", "4.6", true, false)],
@@ -161,56 +163,187 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             WpfContext.Complete(window.StartServiceWithWorkbench());
             WpfContext.Complete(window.StartServiceWithWorkbench());
             Assert.Equal(starts ? 1 : 0, count);
-            string reason = scenario == "other-service" ? Loc.Current.T("Config.AutoStartAlreadyRuns", "http://127.0.0.1:9000/", 4242) : "";
+            string reason = scenario switch
+            {
+                "other-service" => Loc.Current.T("Config.AutoStartAlreadyRuns", "http://127.0.0.1:9000/", 4242),
+                "network" => Loc.Current.T("Config.AutoStartNetwork", "V21 · 192.168.56.10:8765"),
+                _ => "",
+            };
+            // Whatever is not started says why, on the page and in a notice.
             Assert.Equal(reason, page.ServiceProblem.Text);
             if (reason.Length > 0) Assert.Equal(reason, window.ToastMessage.Text);
         }
-        finally { App.Settings.StartServiceWithWorkbench = previous; window.Close(); }
+        finally { window.Close(); }
+    });
+
+    // Two releases are installed and the Workbench opens on the newest one. The release the user switched on starts, also when that
+    // release was last used on a network address, and without a start by hand.
+    [Theory]
+    [InlineData("installed")]
+    [InlineData("gone")]
+    [InlineData("no-service-files")]
+    public void The_chosen_release_starts_and_no_other_one_takes_its_place(string scenario) => wpf.Run(() =>
+    {
+        var first = Window();
+        try
+        {
+            App.Settings.StartServiceWithWorkbench = false; App.Settings.StartServiceTarget = null;
+            var page = Page(first);
+            string state = Directory.CreateDirectory(ConfigCore.StateDirectory).FullName;
+            string twenty = Install("20");
+            ConfigCore
+                .AtomicJson(Path.Combine(state, "http-v20.json"), new ServerSettings {
+                    ReleaseKey = "20", Address = "192.168.56.10", Port = 8765, TiaPath = twenty });
+            page.SelectedReleaseKey = "20"; page.Model.IsRemote = false; page.Model.Port = "9020";
+            page.StartWithWorkbenchSwitch.IsChecked = true; Click(page.StartWithWorkbenchSwitch);
+            Assert.Equal(Loc.Current.T("Config.AutoStartTarget", "V20 · 127.0.0.1:9020"), page.AutoStartNote.Text);
+        }
+        finally { first.Close(); }
+        Assert.Equal(new Settings.ServiceStartTarget("20", "127.0.0.1", 9020), Settings.UiSettings.Load().StartServiceTarget);
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            Assert.Equal("21", page.SelectedReleaseKey);
+            if (scenario == "gone") Directory.Delete(Path.Combine(scratch, "TIA 20"), true);
+            if (scenario == "no-service-files") File.Delete(ConfigCore.Engine(scratch, "20"));
+            page.DiscoverHosts = () => [];
+            string? started = null;
+            page.StartServiceOverride = () => started = page.SelectedReleaseKey + " " + page.ServiceEndpoint + " " + page.Model.TiaPath;
+            WpfContext.Complete(window.StartServiceWithWorkbench());
+            if (scenario == "installed")
+            {
+                Assert.Equal("20 http://127.0.0.1:9020/mcp " + Path.Combine(scratch, "TIA 20"), started);
+                return;
+            }
+            Assert.Null(started);
+            Assert.Equal("21", page.SelectedReleaseKey);
+            Assert.Equal(Loc.Current.T("Config.AutoStartNotInstalled", "V20"), page.ServiceProblem.Text);
+            Assert.Equal(page.ServiceProblem.Text, window.ToastMessage.Text);
+        }
+        finally { window.Close(); File.Delete(Settings.UiSettings.FilePath); File.Delete(Path.Combine(ConfigCore.StateDirectory, "http-v20.json")); }
+    });
+
+    [Fact]
+    public void In_the_network_mode_the_switch_says_why_it_starts_nothing_and_can_be_turned_off() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            App.Settings.StartServiceTarget = new("21", "192.168.56.10", 8765);
+            App.Settings.StartServiceWithWorkbench = true;
+            var page = Page(window);
+            page.RemoteNav.IsChecked = true;
+            Assert.Equal((true, true), (page.StartWithWorkbenchSwitch.IsChecked, page.StartWithWorkbenchSwitch.IsEnabled));
+            Assert.Equal(Loc.Current.T("Config.AutoStartNetwork", "V21 · 192.168.56.10:8765"), page.AutoStartNote.Text);
+            page.StartWithWorkbenchSwitch.IsChecked = false; Click(page.StartWithWorkbenchSwitch);
+            Assert.Equal((false, false), (Settings.UiSettings.Load().StartServiceWithWorkbench, page.StartWithWorkbenchSwitch.IsEnabled));
+            page.LocalNav.IsChecked = true;
+            Assert.True(page.StartWithWorkbenchSwitch.IsEnabled);
+            // An unusable port is refused and the switch stays off.
+            page.Model.Port = "none"; page.StartWithWorkbenchSwitch.IsChecked = true; Click(page.StartWithWorkbenchSwitch);
+            Assert.Equal((false, false), (page.StartWithWorkbenchSwitch.IsChecked, App.Settings.StartServiceWithWorkbench));
+        }
+        finally { window.Close(); File.Delete(Settings.UiSettings.FilePath); }
+    });
+
+    [Fact]
+    public void A_missing_service_file_stops_a_start_by_hand_with_its_reason() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            string engine = ConfigCore.Engine(scratch, "21");
+            File.Delete(engine);
+            Click(page.StartServer);
+            Assert.False(page.HasRunningServer);
+            Assert.Contains(engine, page.ServiceProblem.Text);
+            Assert.Equal((page.ServiceProblem.Text, Visibility.Collapsed), (window.ToastMessage.Text, page.ChangePort.Visibility));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public void A_busy_loopback_port_in_the_environment_banner_opens_the_local_mode() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var environment = new FeaturePageFixtures.Environment();
+            window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), environment);
+            WpfContext.ShowWindow(window);
+            var page = Page(window);
+            page.RemoteNav.IsChecked = true;
+            environment.Replace([new(LocalizedText.Key("Shell.Environment"), [EnvironmentCheckCatalogue.Row(new("port", EnvironmentFindingStatus.Fail,
+                "PortUsed", "http://127.0.0.1:8765/\nhttp-v21.json\n127.0.0.1:8765 PID=17 nginx"))])]);
+            WpfContext.Drain();
+            Assert.Contains("8765", window.ToastTitle.Text);
+            Click(window.ToastAction); WpfContext.Drain();
+            Assert.Equal(("Mcp", true, true), (window.CurrentPage, page.LocalNav.IsChecked, page.ServerPort.IsFocused));
+        }
+        finally { window.Close(); }
     });
 
     [Fact]
     public void A_failed_start_with_the_Workbench_gives_one_notice_and_keeps_its_reason_in_both_languages() => wpf.RunWithLanguage(AppLanguage.English, () =>
     {
-        bool previous = App.Settings.StartServiceWithWorkbench;
         var window = Window();
         try
         {
+            App.Settings.StartServiceTarget = new("21", "127.0.0.1", 8765);
             App.Settings.StartServiceWithWorkbench = true;
             var page = Page(window);
-            // No TIA Portal in the folder: the page's own validation refuses.
-            page.Model.TiaPath = Path.Combine(scratch, "nothing here");
+            page.DiscoverHosts = () => [];
+            page.StartServiceOverride = () => throw new IOException("fixture refusal");
             WpfContext.Complete(window.StartServiceWithWorkbench());
-            Assert.StartsWith("The service did not start with the Workbench: ", page.ServiceProblem.Text);
+            Assert.Equal("The service did not start with the Workbench: fixture refusal", page.ServiceProblem.Text);
             Assert.Equal(page.ServiceProblem.Text, window.ToastMessage.Text);
             Assert.Equal((false, Visibility.Collapsed), (page.HasRunningServer, page.ChangePort.Visibility));
             Assert.Single(window.ToastStack.Children.Cast<UIElement>(), card => card.Visibility == Visibility.Visible);
             Loc.Current.Language = AppLanguage.Chinese;
-            Assert.StartsWith("服务未能随工作台启动：", page.ServiceProblem.Text);
+            Assert.Equal("服务未能随工作台启动：fixture refusal", page.ServiceProblem.Text);
         }
-        finally { App.Settings.StartServiceWithWorkbench = previous; window.Close(); }
+        finally { window.Close(); }
     });
 
     [Fact]
-    public void The_switch_is_saved_with_the_other_settings() => wpf.Run(() =>
+    public void A_new_process_gets_time_to_answer_and_a_silent_one_names_the_button_that_helps() => wpf.RunWithLanguage(AppLanguage.English, () =>
     {
-        bool previous = App.Settings.StartServiceWithWorkbench;
-        var window = Window();
-        try
-        {
-            App.Settings.StartServiceWithWorkbench = false;
-            var page = Page(window);
-            Assert.False(page.StartWithWorkbenchSwitch.IsChecked);
-            page.StartWithWorkbenchSwitch.IsChecked = true;
-            Click(page.StartWithWorkbenchSwitch);
-            Assert.True(Settings.UiSettings.Load().StartServiceWithWorkbench);
-        }
-        finally
-        {
-            App.Settings.StartServiceWithWorkbench = previous;
-            File.Delete(Settings.UiSettings.FilePath);
-            window.Close();
-        }
+        var now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+        var model = new ServiceConnectionsViewModel { Now = () => now };
+        model.Start();
+        now += ServiceConnectionsViewModel.StartGrace - TimeSpan.FromSeconds(1);
+        model.Show(false, "refused", []);
+        Assert.Equal((FeatureTone.Accent, Loc.Current["Config.ServiceStarting"]), (model.Stages[0].Tone, model.NextStep));
+        now += TimeSpan.FromSeconds(2);
+        model.Show(false, "refused", []);
+        Assert.Equal((FeatureTone.Warning, "refused"), (model.Stages[0].Tone, model.Stages[0].Evidence));
+        Assert.Contains("“" + Loc.Current["Config.StopHttp"] + "”", model.NextStep);
+        Assert.Contains("“停止 HTTP 服务”", Strings.Chinese["Config.ServiceSilent"]);
+        // One that answered before has finished starting.
+        model.Start(); model.Show(true, "", []); model.Show(false, "refused", []);
+        Assert.Equal(FeatureTone.Warning, model.Stages[0].Tone);
     });
+
+    // The metadata the host uses, not a list of names: only a READ answered by TIA Portal shows that the AI reached it.
+    [Theory]
+    [InlineData("GetProjectInfo", true)]
+    [InlineData("ListPlcBlocks", true)]
+    [InlineData("ListDevices", true)]
+    [InlineData("FindTools", false)]
+    [InlineData("GetToolUsage", false)]
+    [InlineData("GetOpennessGuidance", false)]
+    [InlineData("SearchOfflineHelp", false)]
+    [InlineData("GetV21EcosystemCatalog", false)]
+    [InlineData("ListStandardPackages", false)]
+    [InlineData("GetGenerationRun", false)]
+    [InlineData("GetPortalConnectionReadiness", false)]
+    [InlineData("GetEnvironmentDiagnostics", false)]
+    [InlineData("ImportPlcBlock", false)]
+    [InlineData("NoSuchTool", false)]
+    public void Only_a_read_from_TIA_Portal_confirms_the_last_stage(string tool, bool confirms)
+        => Assert.Equal(confirms, ServiceConnectionReader.ReadsTia(tool));
 
     [Fact]
     public void A_saved_local_service_opens_in_the_local_mode_and_an_environment_notice_stays_there() => wpf.Run(() =>
@@ -230,7 +363,12 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             Assert.Equal((false, "http://127.0.0.1:9876/mcp"), (view.Model.IsRemote, view.ServiceEndpoint));
             Assert.True(view.LocalNav.IsChecked);
             view.SelectedReleaseKey = "20";
-            Assert.Equal((true, "http://192.168.56.10:9876/mcp"), (view.Model.IsRemote, view.ServiceEndpoint));
+            // Another release keeps the mode the user is in; its own address waits in the other mode.
+            Assert.Equal((false, "http://127.0.0.1:9876/mcp"), (view.Model.IsRemote, view.ServiceEndpoint));
+            view.RemoteNav.IsChecked = true;
+            Assert.Equal("http://192.168.56.10:9876/mcp", view.ServiceEndpoint);
+            view.SelectedReleaseKey = "21"; view.SelectedReleaseKey = "20";
+            Assert.True(view.Model.IsRemote);
             WpfContext.Complete(view.ReviewNetworkIssue(false, new Uri("http://127.0.0.1:9876/")));
             Assert.False(view.Model.IsRemote);
             WpfContext.Complete(view.ReviewNetworkIssue(false, new Uri("http://192.168.56.10:9876/")));
@@ -266,6 +404,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     {
         await using var stdio = await StartStdioHost();
         MainWindow window = null!; ConfigurationView page = null!;
+        int backups = 0;
         string port = FreePort().ToString();
         var endpoint = new Uri("http://127.0.0.1:" + port + "/mcp");
         using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TestDeadlines.Hang };
@@ -277,6 +416,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             page.ConfirmNetwork = _ => throw new InvalidOperationException("A local service asks for no network permission.");
             UseRealHost();
             page.Model.Port = port;
+            backups = Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*").Length;
             Click(page.StartServer);
             Track(page);
         });
@@ -305,12 +445,17 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             await Until(() => Confirmed(page)[2]);
             wpf.Run(() => Assert.False(page.Model.Connections.Complete));
             await Post(http, endpoint, session, Call(4, new() { ["query"] = "project" }));
+            // Searching the tools answers without TIA Portal.
+            await Task.Delay(500); await wpf.Run(page.RefreshConnectionsAsync);
+            wpf.Run(() => Assert.Equal(new[] { true, true, true, false }, Confirmed(page)));
+            // No TIA Portal here: the row the host would write for a read that TIA Portal answered.
+            WriteRead(Directory.CreateDirectory(DataLocations.Current.DiagnosticsDirectory).FullName, DateTimeOffset.UtcNow, ActorScope.SessionHash(session));
             await Until(() => page.Model.Connections.Complete);
             wpf.Run(() =>
             {
                 var row = Assert.Single(page.Model.Connections.Rows);
                 Assert.Equal("fixture client", row.Client);
-                Assert.Contains("FindTools", row.Times);
+                Assert.Contains("GetProjectInfo", row.Times);
                 Assert.Contains(Loc.Current["Env.WizardUnverified"], row.AccessibleName);
                 Assert.Equal("", page.Model.Connections.NextStep);
             });
@@ -352,11 +497,12 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             await Until(() => !window.IsVisible, refresh: false);
             Assert.DoesNotContain(new HostLifecycleService(DataLocations.Current.WorkbenchDataDirectory, "4.6.0").Discover(), host => host.Pid == pid);
             // The service settings were saved once, with no backup copy from the second start.
-            Assert.Single(Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*"));
+            Assert.InRange(Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*").Length, 1, backups + 1);
         }
         finally
         {
             foreach (string file in Directory.GetFiles(ConfigCore.StateDirectory, "http-v21.json*")) File.Delete(file);
+            File.Delete(Path.Combine(DataLocations.Current.DiagnosticsDirectory, "calls-fixture.jsonl"));
         }
 
         async Task Until(Func<bool> ready, bool refresh = true)
@@ -397,34 +543,41 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
                 WorkbenchRenderTests.SaveRender(host, Path.Combine(Directory.CreateDirectory(output).FullName, $"local-{name}-{language}-{width}.png"), width,
                     height);
             }
+            void Dismiss() { while (window.Toast.Visibility == Visibility.Visible) { Click(window.ToastClose); WpfContext.Drain(); } }
+            page.DiscoverHosts = () => [];
             Capture("0-stopped");
             page.ReadPortOwners = port => [new PortOwner("127.0.0.1:" + port, 4321, "nginx", null)];
-            page.DiscoverHosts = () => [];
             using (var busy = new TcpListener(IPAddress.Loopback, 0))
             {
                 busy.Start();
                 page.Model.Port = ((IPEndPoint)busy.LocalEndpoint).Port.ToString();
                 Click(page.StartServer);
             }
-            page.Model.Port = "8765";
             Assert.Equal(Visibility.Visible, page.ChangePort.Visibility);
             Capture("1-port-used");
-            page.Model.ServiceProblem = ""; page.Model.PortInUse = false;
-            page.Model.Connections.Start();
+            // From here the page shows a running service, as after a start.
+            page.Model.ServiceProblem = ""; page.Model.PortInUse = false; page.Model.Port = "8765";
+            string? running = "http://127.0.0.1:8765/";
+            page.RunningPrefix = () => running;
+            App.Settings.StartServiceTarget = new("21", "127.0.0.1", 8765); App.Settings.StartServiceWithWorkbench = true;
+            page.Model.Connections.Start(); page.ShowServiceState(); page.StopServer.IsEnabled = true; Dismiss();
+            Assert.Equal(Loc.Current.T("Config.HttpRunning", 8765), page.TransportStatus.Text);
             Capture("2-starting");
-            var now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+            var now = DateTimeOffset.UtcNow;
             page.Model.Connections.Show(true, "ready", []);
             Capture("3-no-client");
-            var read = Read(now.AddMinutes(1));
-            page.Model.Connections
-                .Show(true, "ready", [new("a", "claude-code", now, now.AddSeconds(2), read, null), new("b", "", now.AddMinutes(3), null, null, null)]);
-            Capture("4-connected");
+            page.Model.Connections.Show(true, "ready", [new("a", "claude-code", now, now.AddSeconds(2), null, null)]);
+            Capture("4-tools-listed");
+            page.Model.Connections.Show(true, "ready",
+                [new("a", "claude-code", now, now.AddSeconds(2), Read(now.AddMinutes(1)), null), new("b", "", now.AddMinutes(3), null, null, null)]);
+            Capture("5-connected");
             Assert.True(page.Model.Connections.Complete);
             page.Model.Connections.Show(false, Loc.Current.T("Config.LocalNotAnswering", "127.0.0.1", 8765), []);
-            Capture("5-silent");
-            page.RemoteNav.IsChecked = true;
-            page.Model.Connections.Stop();
-            Capture("6-network");
+            Capture("6-silent");
+            running = null; page.Model.Connections.Stop(); page.ShowServiceState();
+            App.Settings.StartServiceTarget = new("21", "192.168.56.10", 8765);
+            page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10";
+            Capture("7-network");
             Assert.True(string.IsNullOrWhiteSpace(trace.Text), trace.Text);
         }
         finally { window.Close(); themes.Theme = previous; }
@@ -434,12 +587,21 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     private JournalCall Read(DateTimeOffset time)
     {
         string directory = Directory.CreateDirectory(Path.Combine(scratch, "journal")).FullName;
-        File.WriteAllText(Path.Combine(directory, "calls-1.jsonl"), System.Text.Json.JsonSerializer.Serialize(new { callProjection = 1, phase = "AFTER",
-            id = "1", requestId = "1", tool = "GetProjectInfo", mcpProcessId = 1, host = "foundation", releaseKey = "21", isWrite = false, ok = true,
-            outcome = "succeeded", execution = "read-only", completeness = "complete", startedUtc = time, utc = time, actor = "mcp", mcpSession = "a" })
-                + "\n");
+        WriteRead(directory, time, "a");
         using var reader = new CallJournalReader(directory, live: false);
         return Assert.Single(reader.Calls);
+    }
+    private static void WriteRead(string directory, DateTimeOffset time, string session) => File.WriteAllText(Path.Combine(directory, "calls-fixture.jsonl"),
+        System.Text.Json.JsonSerializer.Serialize(new { callProjection = 1, phase = "AFTER", id = "fixture", requestId = "fixture", tool = "GetProjectInfo",
+            mcpProcessId = 1, host = "foundation", releaseKey = "21", isWrite = false, ok = true, outcome = "succeeded", execution = "read-only",
+            completeness = "complete", startedUtc = time, utc = time, actor = "mcp", mcpSession = session }) + "\n");
+
+    private string Install(string release)
+    {
+        string tia = Path.Combine(scratch, "TIA " + release), api = Path.Combine(tia, TiaVersionCatalog.Get(release).ApiAssembly);
+        Directory.CreateDirectory(Path.GetDirectoryName(api)!);
+        File.WriteAllText(api, "fixture");
+        return tia;
     }
 
     private static MainWindow Window()
@@ -458,9 +620,10 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
         window.EnsureConfiguration(false, scratch);
         window.Navigate("Mcp");
         var page = window.Configuration!;
-        string tia = Path.Combine(scratch, "TIA"), api = Path.Combine(tia, TiaVersionCatalog.Get("21").ApiAssembly);
-        Directory.CreateDirectory(Path.GetDirectoryName(api)!);
-        File.WriteAllText(api, "fixture");
+        // The scan of this computer finds no TIA Portal; the saved folder of the release is the installation.
+        string tia = Install("21");
+        ConfigCore.AtomicJson(Path.Combine(ConfigCore.StateDirectory, "http-v21.json"), new ServerSettings { ReleaseKey = "21", Address = "127.0.0.1",
+            Port = 8765, TiaPath = tia });
         page.Model.TiaPath = tia;
         page.Model.IsRemote = false;
         page.RunElevated = _ => throw new InvalidOperationException("This test must not elevate.");
@@ -565,6 +728,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
 
     public void Dispose()
     {
+        (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget) = autoStart;
         foreach (var process in started)
         {
             // Only processes this test started, by handle.

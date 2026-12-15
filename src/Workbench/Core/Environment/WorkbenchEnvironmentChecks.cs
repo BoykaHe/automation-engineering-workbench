@@ -106,7 +106,7 @@ namespace TiaOpenness.Core.Environment
         // address of this computer uses the same port number without a conflict.
         public bool Covers(System.Net.IPAddress address) => Address is not { } listener || listener.Equals(address)
             || listener.Equals(System.Net.IPAddress.Any) || listener.Equals(System.Net.IPAddress.IPv6Any);
-        internal bool OnLoopback => Address is { } listener && System.Net.IPAddress.IsLoopback(listener);
+        internal bool ListensAt(System.Net.IPAddress address) => Address is { } listener && listener.Equals(address);
         // "127.0.0.1:8765" or "[::1]:8765"; null for anything else.
         private System.Net.IPAddress? Address => endpoint.LastIndexOf(':') is > 0 and var port
             && System.Net.IPAddress.TryParse(endpoint.Substring(0, port).Trim('[', ']'), out var listener) ? listener : null;
@@ -272,8 +272,7 @@ namespace TiaOpenness.Core.Environment
                     if (prefix.IsLoopback && System.Net.IPAddress.TryParse(prefix.Host.Trim('[', ']'), out var loopback))
                     {
                         // Windows gives a connection to the listener of the exact address, so a wildcard listener beside it does not matter.
-                        // Both loopback addresses count, because a client can reach either one as "localhost".
-                        var local = owners.Where(owner => owner.OnLoopback).ToArray();
+                        var local = owners.Where(owner => owner.ListensAt(loopback)).ToArray();
                         owners = local.Length > 0 ? local : owners.Where(owner => owner.Covers(loopback)).ToArray();
                     }
                     string evidence = context.HttpPrefix + "\n" + context.HttpConfigurationPath;

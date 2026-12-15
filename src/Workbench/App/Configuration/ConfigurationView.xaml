@@ -162,13 +162,13 @@
                   <TextBlock x:Name="ServiceProblem" Text="{Binding ServiceProblem}" Foreground="{DynamicResource Ant.colorError}" TextWrapping="Wrap"
                       VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
-                <DockPanel x:Name="StartWithWorkbenchRow" Margin="12,8" Visibility="{Binding IsRemote,Converter={StaticResource NotBoolToVisibility}}">
+                <DockPanel x:Name="StartWithWorkbenchRow" Margin="12,8">
                   <ToggleButton x:Name="StartWithWorkbenchSwitch" DockPanel.Dock="Right" IsChecked="{Binding StartWithWorkbench,Mode=TwoWay}"
-                      AutomationProperties.Name="{l:Tr Config.StartWithWorkbench}" ToolTip="{l:Tr Config.StartWithWorkbenchHelp}"
-                      AutomationProperties.HelpText="{l:Tr Config.StartWithWorkbenchHelp}" Style="{StaticResource Primer.Switch}" Margin="12,0,0,0"/>
+                      AutomationProperties.Name="{l:Tr Config.StartWithWorkbench}" ToolTip="{Binding AutoStartNote}"
+                      AutomationProperties.HelpText="{Binding AutoStartNote}" IsEnabled="{Binding CanSwitchAutoStart}" Style="{StaticResource Primer.Switch}" Margin="12,0,0,0"/>
                   <StackPanel>
                     <TextBlock Text="{l:Tr Config.StartWithWorkbench}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{l:Tr Config.StartWithWorkbenchHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+                    <TextBlock x:Name="AutoStartNote" Text="{Binding AutoStartNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
                         Margin="0,3,0,0"/>
                   </StackPanel>
                 </DockPanel>

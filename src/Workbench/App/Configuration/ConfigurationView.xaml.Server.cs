@@ -33,7 +33,8 @@ namespace TiaOpenness.Gui.Configuration
 
     public sealed partial class ConfigurationView
     {
-        private void LoadServer(bool loadExisting)
+        // keepMode: another release was chosen; whether this is a local or a network service stays the user's choice.
+        private void LoadServer(bool loadExisting, bool keepMode = false)
         {
             pendingTiaPathRelease = null;
             Model.TiaPath = Path
@@ -44,15 +45,15 @@ namespace TiaOpenness.Gui.Configuration
             var settings = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(StatePath)) ?? new ServerSettings();
             ConfigCore.EndpointPrefix(settings.Address, settings.Port);
             if (settings.EffectiveReleaseKey != SelectedVersion) throw new InvalidDataException(Loc.Current["Config.SavedReleaseMismatch"]);
-            Model.TiaPath = settings.TiaPath ?? ""; ApplyEndpoint(settings);
+            Model.TiaPath = settings.TiaPath ?? ""; ApplyEndpoint(settings, keepMode);
             Append(Loc.Current.T("Config.ServerLoaded", SelectedVersion));
         }
         // A saved service on this computer's own address belongs to the local mode, which has no address to type.
-        private void ApplyEndpoint(ServerSettings settings)
+        private void ApplyEndpoint(ServerSettings settings, bool keepMode = false)
         {
             bool local = settings.Address == ConfigCore.LoopbackAddress;
             Model.Address = local ? "" : settings.Address; Model.Port = settings.Port.ToString();
-            Model.IsRemote = !local;
+            if (!keepMode) Model.IsRemote = !local;
         }
         private ServerSettings Settings()
         {
@@ -342,6 +343,8 @@ namespace TiaOpenness.Gui.Configuration
             catch (InvalidOperationException) /* swallow(probe-optional): the service already ended; its end is reported by Exited */ { serverIdentity = null; }
             ShowServiceProblem(LocalizedText.Empty);
             Model.Connections.Start();
+            // The switch follows what the user starts by hand.
+            if (App.Settings.StartServiceWithWorkbench) SaveAutoStart(new(settings.EffectiveReleaseKey, settings.Address, settings.Port));
             StartServer.IsEnabled = false; StopServer.IsEnabled = true; Model.ReleaseEnabled = false;
             process.BeginOutputReadLine(); process.BeginErrorReadLine(); SetStatus("Config.ServiceRunning");
             ServiceStatus(true);

@@ -217,10 +217,12 @@ namespace TiaOpenness.Gui.Configuration
             EndpointPath.Text = http ? "/mcp" : "";
             LinkState.Text = Loc.Current[running ? "Config.Running" : "Config.Idle"];
             ServiceStateChip.Tag = running ? FeatureTone.Success : FeatureTone.Muted;
+            SyncAutoStart(); UpdateLastTest();
             StartServer.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
             StopServer.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             var release = TiaVersionCatalog.Get(SelectedVersion);
-            TransportStatus.Text = running ? Loc.Current.T("Config.HttpRunning", listeningPort) : Loc.Current["Config.HttpStopped"];
+            TransportStatus.Text = running ? Loc.Current.T("Config.HttpRunning", serving != null ? new Uri(serving).Port : listeningPort) : Loc
+                .Current["Config.HttpStopped"];
             TransportStatus.ToolTip = LinkState.Text;
             string statusBrush = remote && !running ? "Primer.textFaint" : "Primer.ok";
             Clients.TargetDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, statusBrush);

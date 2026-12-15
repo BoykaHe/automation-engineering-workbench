@@ -37,6 +37,8 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateLastTest()
         {
             HealthResult.Text = Loc.Current[lastTestFailed ? "Config.TestFailed" : lastTestResult == null ? "Config.NoProbe" : "Config.ProbeOk"];
+            // Beside a running service the connection stages below say whether it answers; here only a test by hand counts then.
+            HealthResult.Visibility = lastTestResult == null && !lastTestFailed && DisplayRunning ? Visibility.Collapsed : Visibility.Visible;
             HealthResult.SetResourceReference(TextBlock.ForegroundProperty, lastTestFailed ? "Primer.destructiveText" :
                 lastTestResult == null ? "Primer.textFaint" : "Primer.ok");
             TestClient.ToolTip = Loc.Current.T("Config.LastTest", lastTestResult ?? Loc.Current[lastTestFailed ? "Config.TestFailed" : "Config.TestNotRun"]);

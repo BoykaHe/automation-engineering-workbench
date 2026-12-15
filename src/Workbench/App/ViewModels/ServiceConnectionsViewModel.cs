@@ -16,13 +16,19 @@ public sealed record ServiceConnectionRow(string Client, string Times)
 
 /// <summary>
 /// Whether AI clients reach the service this window runs: the service answers, a session exists, the tools were listed and a first read
-/// succeeded. Live values from that service only; nothing is stored.
+/// from TIA
+/// Portal succeeded. Live values from that service only; nothing is stored.
 /// </summary>
 public sealed class ServiceConnectionsViewModel : ObservableObject
 {
     private bool? _answers;
     private string _answer = "";
     private IReadOnlyList<ServiceConnection> _connections = [];
+    // How long a new process may stay silent before that is worth a warning. A cold start of the host takes a few seconds.
+    internal static readonly TimeSpan StartGrace = TimeSpan.FromSeconds(20);
+    private DateTimeOffset _started;
+    private bool _answered;
+    internal Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
 
     /// <summary>This window runs a service; without one there is nothing to show.</summary>
     public bool Running { get; private set; }
@@ -36,11 +42,17 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     public bool Complete => Stages.Count > 0 && Stages.All(stage => stage.Tone == FeatureTone.Success);
 
     /// <summary>A service process started; nothing is known about it yet.</summary>
-    internal void Start() { Running = true; _answers = null; _answer = ""; _connections = []; Refresh(); }
+    internal void Start()
+    {
+        Running = true; _answers = null; _answer = ""; _connections = []; _started = Now(); _answered = false;
+        Refresh();
+    }
     internal void Stop() { if (!Running) return; Running = false; _answers = null; _answer = ""; _connections = []; Refresh(); }
     internal void Show(bool answers, string answer, IReadOnlyList<ServiceConnection> connections)
     {
-        Running = true; _answers = answers; _answer = answer; _connections = connections;
+        Running = true; _answer = answer; _connections = connections; _answered |= answers;
+        // Still starting: silence says nothing yet.
+        _answers = answers ? true : !_answered && Now() - _started < StartGrace ? null : false;
         Refresh();
     }
 
@@ -50,14 +62,16 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
         bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
         bool failed = !read && _connections.Any(c => c.FailedRead != null);
         SetupWizardStageCell[] stages = !Running ? [] : [
-            Cell(Loc.Current["Env.WizardStageService"], _answers == true, _answers == false, _answer),
+            _answers == null ? new(Loc.Current["Env.WizardStageService"], Loc.Current["Config.StageStarting"], FeatureTone.Accent, "")
+                : Cell(Loc.Current["Env.WizardStageService"], _answers == true, _answers == false, _answer),
             Cell(Loc.Current["Env.WizardStageSession"], connected, false, ""), Cell(Loc.Current["Env.WizardStageTools"], listed, false, ""),
-            Cell(Loc.Current["Env.WizardStageRead"], read, failed, ReadEvidence(read))];
+            Cell(Loc.Current["Config.StageReadTia"], read, failed, ReadEvidence(read))];
         var rows = _connections.Select(Row).ToArray();
         // The same list instances stop the page from being rebuilt and read out again every few seconds.
         if (!stages.SequenceEqual(Stages)) Stages = stages;
         if (!rows.SequenceEqual(Rows)) Rows = rows;
-        NextStep = !Running ? "" : _answers == null ? Loc.Current["Config.ServiceStarting"] : _answers == false ? _answer : read ? ""
+        NextStep = !Running ? "" : _answers == null ? Loc.Current["Config.ServiceStarting"] : _answers == false ? Loc.Current["Config.ServiceSilent"] : read
+            ? ""
             : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Env.WizardNextListTools"]
             : Loc.Current[failed ? "Env.WizardNextCheckFailedRead" : "Config.ReadSomething"];
         Raise(string.Empty);

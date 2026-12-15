@@ -85,6 +85,7 @@ public sealed partial class ConfigurationView
             start = ServiceStart(settings, host.ReleaseKey, owned: restarted != null);
         }
         string prompt = Loc.Current.T("Hosts.Confirm", host.Display);
+        if (server?.Id != host.Pid) prompt += "\n\n" + Loc.Current["Hosts.OtherWindow"];
         if (start != null) prompt += "\n\n" + Loc.Current.T("Hosts.RestartTarget", restartEndpoint, start.FileName);
         if (WorkbenchMessageBox.Show(Window, prompt,
             Loc.Current[restart ? "Hosts.Restart" : "Hosts.Stop"], MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;

@@ -121,23 +121,28 @@ public sealed class UiSettingsTests : IDisposable
         Assert.False(UiSettings.Load(_path).WorkbenchControlEnabled);
     }
 
-    // Nothing starts by itself unless an undamaged file says so.
+    // Nothing starts by itself unless an undamaged file says what to start.
     [Theory]
     [InlineData(null, false)]
     [InlineData("workbenchControlEnabled=True", false)]
-    [InlineData("startServiceWithWorkbench=True\nworkbenchControlEnabled=True", true)]
-    [InlineData("startServiceWithWorkbench=True\nworkbenchControlEnabled=False", true)]
-    [InlineData("startServiceWithWorkbench=False\nworkbenchControlEnabled=True", false)]
-    [InlineData("startServiceWithWorkbench=yes\nworkbenchControlEnabled=True", false)]
-    [InlineData("startServiceWithWorkbench=True\nstartServiceWithWorkbench=True\nworkbenchControlEnabled=True", false)]
-    [InlineData("broken\nstartServiceWithWorkbench=True\nworkbenchControlEnabled=True", false)]
-    [InlineData("startServiceWithWorkbench=True", false)]
+    [InlineData("startServiceWithWorkbench=True\nstartServiceTarget=20;127.0.0.1;9000\nworkbenchControlEnabled=True", true)]
+    [InlineData("startServiceWithWorkbench=True\nstartServiceTarget=20;127.0.0.1;9000\nworkbenchControlEnabled=False", true)]
+    [InlineData("startServiceWithWorkbench=False\nstartServiceTarget=20;127.0.0.1;9000\nworkbenchControlEnabled=True", false)]
+    [InlineData("startServiceWithWorkbench=yes\nstartServiceTarget=20;127.0.0.1;9000\nworkbenchControlEnabled=True", false)]
+    [InlineData("startServiceWithWorkbench=True\nworkbenchControlEnabled=True", false)]
+    [InlineData("startServiceWithWorkbench=True\nstartServiceTarget=20;127.0.0.1;0\nworkbenchControlEnabled=True", false)]
+    [InlineData("startServiceWithWorkbench=True\nstartServiceTarget=20;127.0\nworkbenchControlEnabled=True", false)]
+    [InlineData("startServiceWithWorkbench=True\nstartServiceWithWorkbench=True\nstartServiceTarget=20;127.0.0.1;9000\nworkbenchControlEnabled=True", false)]
+    [InlineData("broken\nstartServiceWithWorkbench=True\nstartServiceTarget=20;127.0.0.1;9000\nworkbenchControlEnabled=True", false)]
+    [InlineData("startServiceWithWorkbench=True\nstartServiceTarget=20;127.0.0.1;9000", false)]
     public void Starting_the_service_with_the_Workbench_needs_an_undamaged_yes(string? content, bool starts)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         if (content != null) File.WriteAllText(_path, content);
-        Assert.Equal(starts, UiSettings.Load(_path).StartServiceWithWorkbench);
-        Assert.Null(new UiSettings { StartServiceWithWorkbench = starts }.Save(_path));
+        var loaded = UiSettings.Load(_path);
+        Assert.Equal(starts, loaded.StartServiceWithWorkbench);
+        if (starts) Assert.Equal(new ServiceStartTarget("20", "127.0.0.1", 9000), loaded.StartServiceTarget);
+        Assert.Null(loaded.Save(_path));
         Assert.Equal(starts, UiSettings.Load(_path).StartServiceWithWorkbench);
     }
 

@@ -85,29 +85,39 @@ public sealed partial class ConfigurationView
     }
 
     /// <summary>
-    /// Starts the service once after the Workbench opened, when the user switched that on. Only on this computer's own address, so nothing
-    /// elevates; it neither waits for the user nor starts beside a service that already runs. The reason of a failure stays on the page.
+    /// Starts the service once after the Workbench opened, when the user switched that on: the release and port saved for it, on this
+    /// computer's own address, so nothing elevates. It neither waits for the user nor starts beside a service that already runs. When it
+    /// starts nothing, the reason stays on the page.
     /// </summary>
     internal async Task StartWithWorkbench()
     {
+        if (App.Settings.StartServiceTarget is not { } target) return;
         try
         {
-            // The TIA path can still come from the installation scan.
+            // The scan tells which releases are installed and where.
             await InstallationScanTask;
             if (closing || RunningPrefix() != null) return;
-            if (Remote) { Append(Loc.Current["Config.AutoStartLocalOnly"]); return; }
+            if (!target.IsLocal) { ReportNotStarted(LocalizedText.Key("Config.AutoStartNetwork", Describe(target))); return; }
             if (busy) throw new InvalidOperationException(Loc.Current["Config.WaitForOperation"]);
             var running = (await Task.Run(DiscoverHosts)).FirstOrDefault(host => host.Transport == "http");
             // The user can act while the hosts are read.
-            if (closing || Remote || RunningPrefix() != null) return;
+            if (closing || RunningPrefix() != null) return;
             if (running != null)
             {
-                var text = LocalizedText.Key("Config.AutoStartAlreadyRuns", running.HttpPrefix ?? "HTTP", running.Pid);
-                ShowServiceProblem(text);
-                Append(text.Resolve());
-                Notify(ToastKind.Warning, text, "service-start");
+                ReportNotStarted(LocalizedText.Key("Config.AutoStartAlreadyRuns", running.HttpPrefix ?? "HTTP", running.Pid));
                 return;
             }
+            string? install = InstallPath(target.Release);
+            if (install == null) { ReportNotStarted(LocalizedText.Key("Config.AutoStartNotInstalled", ReleaseName(target.Release))); return; }
+            if (SelectedVersion != target.Release)
+            {
+                if (CanUpdate?.Invoke() == false)
+                { ReportNotStarted(LocalizedText.Key("Config.AutoStartReleaseLocked", ReleaseName(target.Release))); return; }
+                Model.ReleaseKey = target.Release;
+            }
+            Model.IsRemote = false;
+            Model.Port = target.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Model.TiaPath = install;
             (StartServiceOverride ?? OnStartServer)();
         }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -120,14 +130,63 @@ public sealed partial class ConfigurationView
         }
     }
 
+    private void ReportNotStarted(LocalizedText text)
+    {
+        ShowServiceProblem(text);
+        Append(text.Resolve());
+        Notify(ToastKind.Warning, text, "service-start");
+    }
+
+    // The TIA Portal folder of a release whose service can start: the saved one while it is still there, otherwise the one the scan found.
+    // Null when the release is gone from this computer or from this package.
+    private string? InstallPath(string key)
+    {
+        var release = TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(entry => entry.Key == key);
+        if (release == null || !File.Exists(TiaMcp.Core.Protocol.Locations.BundleLayout.WorkbenchHostPath(root, key, AppContext.BaseDirectory))) return null;
+        string? saved = null;
+        string file = Path.Combine(serverStateDirectory ?? ConfigCore.StateDirectory, "http-v" + key + ".json");
+        try { if (File.Exists(file)) saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(file))?.TiaPath; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or FormatException)
+        { /* swallow(probe-optional): a damaged file is reported when it is loaded; the scan still knows the folder */ }
+        return new[] { saved, DetectedReleasePath(key) }.FirstOrDefault(path => path is { Length: > 0 } && release.FindApiDirectory(path) != null);
+    }
+
+    private static string ReleaseName(string key)
+        => TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(release => release.Key == key)?.DisplayName ?? "V" + key;
+    private static string Describe(Settings.ServiceStartTarget target) => ReleaseName(target.Release) + " · " + target.Address + ":" + target.Port;
+
+    /// <summary>Shows whether the service of this window runs and where.</summary>
+    internal void ShowServiceState() => UpdateLink();
+
+    // Shows the saved choice beside the switch. A network service never starts by itself, so there the switch can only be turned off.
+    private void SyncAutoStart()
+    {
+        var target = App.Settings.StartServiceWithWorkbench ? App.Settings.StartServiceTarget : null;
+        Model.StartWithWorkbench = target != null;
+        Model.CanSwitchAutoStart = target != null || !Remote;
+        Model.AutoStartNote = target == null ? Loc.Current["Config.StartWithWorkbenchHelp"]
+            : Loc.Current.T(target.IsLocal ? "Config.AutoStartTarget" : "Config.AutoStartNetwork", Describe(target));
+    }
+
     private void SaveStartWithWorkbench()
     {
-        bool previous = App.Settings.StartServiceWithWorkbench;
-        App.Settings.StartServiceWithWorkbench = Model.StartWithWorkbench;
-        if (App.Settings.Save() is not { } error) return;
-        App.Settings.StartServiceWithWorkbench = previous;
-        Model.StartWithWorkbench = previous;
-        Notify(ToastKind.Error, LocalizedText.Literal(error), "service-start");
+        if (!Model.StartWithWorkbench) { SaveAutoStart(null); return; }
+        try { ReadEndpoint(out int port, bind: true); SaveAutoStart(new(SelectedVersion, AddressText, port)); }
+        catch { SyncAutoStart(); throw; }
+    }
+
+    // Null turns it off. A choice that cannot be saved is not shown as made.
+    private void SaveAutoStart(Settings.ServiceStartTarget? target)
+    {
+        var previous = (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget);
+        if (previous == (target != null, target)) return;
+        (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget) = (target != null, target);
+        if (App.Settings.Save() is { } error)
+        {
+            (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget) = previous;
+            Notify(ToastKind.Error, LocalizedText.Literal(error), "service-start");
+        }
+        SyncAutoStart();
     }
 
     /// <summary>Asks the service of this window and reads its sessions, off the UI thread, while the page is on screen.</summary>

@@ -599,7 +599,8 @@ public sealed class WorkbenchEnvironmentChecksTests
     [InlineData("127.0.0.1:8765", null, "PortUsed")]
     [InlineData("192.168.1.20:8765", "127.0.0.1:8765", "OwnService")]
     [InlineData("0.0.0.0:8765", "127.0.0.1:8765", "OwnService")]
-    [InlineData("[::1]:8765", "127.0.0.1:8765", "PortUsed")]
+    [InlineData("[::1]:8765", "127.0.0.1:8765", "OwnService")]
+    [InlineData("[::1]:8765", null, "Pass")]
     public void A_loopback_port_is_judged_by_the_listeners_a_local_client_can_meet(string foreign, string own, string expected)
     {
         var fixture = new ProbeFixture();

@@ -6,6 +6,18 @@ using TiaOpenness.Gui.Themes;
 
 namespace TiaOpenness.Gui.Settings;
 
+/// <summary>The service that starts together with the Workbench: the release and endpoint the user chose for it.</summary>
+public sealed record ServiceStartTarget(string Release, string Address, int Port)
+{
+    public bool IsLocal => Address == Configuration.ConfigCore.LoopbackAddress;
+
+    internal static ServiceStartTarget? Parse(string text) => text.Split(';') is [{ Length: > 0 } release, var address, var number]
+        && System.Net.IPAddress.TryParse(address, out _)
+        && int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int port)
+        && port is > 0 and <= 65535 ? new(release, address, port) : null;
+    public override string ToString() => FormattableString.Invariant($"{Release};{Address};{Port}");
+}
+
 /// <summary>
 /// Preferences remembered between runs: language, theme, brand accent and rendering effects.
 /// The editable key=value file preserves appearance preferences. Invalid files disable AI control.
@@ -19,7 +31,7 @@ public sealed class UiSettings
     private const string ThemeKey = "theme";
     private const string AccentKey = "accent";
     private const string AutoCheckUpdatesKey = "autoCheckUpdates";
-    private const string StartServiceKey = "startServiceWithWorkbench";
+    private const string StartServiceKey = "startServiceWithWorkbench", StartTargetKey = "startServiceTarget";
 
     public AppLanguage Language { get; set; } = Loc.FromSystem();
 
@@ -32,6 +44,8 @@ public sealed class UiSettings
     public bool AutoCheckUpdates { get; set; } = true;
     /// <summary>Start the MCP service on this computer's own address when the Workbench starts. Off unless an undamaged file says on.</summary>
     public bool StartServiceWithWorkbench { get; set; }
+    /// <summary>What that switch starts. A network address never starts by itself.</summary>
+    public ServiceStartTarget? StartServiceTarget { get; set; }
 
     public static string FilePath { get; } = TiaMcp.Core.Protocol.Locations.DataLocations.Current.UiFilePath;
 
@@ -77,6 +91,11 @@ public sealed class UiSettings
                     if (startService.HasValue || !bool.TryParse(value, out var start)) valid = false;
                     else startService = start;
                 }
+                else if (key == StartTargetKey)
+                {
+                    if (settings.StartServiceTarget != null || ServiceStartTarget.Parse(value) is not { } target) valid = false;
+                    else settings.StartServiceTarget = target;
+                }
                 else if (key == "leftPaneOpen" && bool.TryParse(value, out var leftPaneOpen))
                 {
                     settings.LeftPaneOpen = leftPaneOpen;
@@ -96,7 +115,7 @@ public sealed class UiSettings
             // Save writes the switch last, so a file without it may be one that lost its end: a person's "off" must not turn into "on".
             settings.WorkbenchControlEnabled = valid && control == true;
             // The same rule: only a whole file starts something by itself.
-            settings.StartServiceWithWorkbench = valid && control.HasValue && startService == true;
+            settings.StartServiceWithWorkbench = valid && control.HasValue && startService == true && settings.StartServiceTarget != null;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         { return settings; }
@@ -128,6 +147,7 @@ public sealed class UiSettings
                 writer.WriteLine($"lowEffects={LowEffects}");
                 writer.WriteLine($"{AutoCheckUpdatesKey}={AutoCheckUpdates}");
                 writer.WriteLine($"{StartServiceKey}={StartServiceWithWorkbench}");
+                if (StartServiceTarget != null) writer.WriteLine($"{StartTargetKey}={StartServiceTarget}");
                 writer.WriteLine($"workbenchControlEnabled={WorkbenchControlEnabled}");
                 writer.Flush();
                 file.Flush(true);
