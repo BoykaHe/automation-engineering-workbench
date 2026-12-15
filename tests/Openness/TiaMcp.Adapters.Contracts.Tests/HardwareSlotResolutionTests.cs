@@ -124,7 +124,38 @@ public sealed class HardwareSlotResolutionTests
 
         controller.RegisteredAddresses.Clear();
         controller.RegisteredAddresses.Add(new Address { Length = 8, AttributeReader = AddressAttributes() });
-        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, "owner-or-slot-not-read");
+        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, "owner-or-slot-not-read", "owner-path-not-resolved");
+    }
+
+    // The walk reads 16 levels: the controller or address itself, its items and the device.
+    [Theory]
+    [InlineData("device", 14, "")]
+    [InlineData("device", 15, "owner-path-not-resolved")]
+    [InlineData("project", 1, "")]
+    [InlineData("nothing", 1, "owner-path-not-resolved")]
+    public void An_owner_path_that_does_not_reach_its_device_is_not_complete(string end, int levels, string reasons)
+    {
+        HardwareObject root = end == "device" ? station : new DeviceItem { Name = "Root", Parent = end == "project" ? project : null };
+        for (int level = 2; level <= levels; level++) root = Item(root, "Level " + level, 1, "ORDER-" + level);
+        var owner = Item(root, "Owner", 1, "ORDER-1");
+        controller.RegisteredAddresses.Add(new Address { Parent = owner, Length = 8, AttributeReader = AddressAttributes() });
+        var expected = reasons.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        var meta = engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta;
+        AssertCompleteness(meta, expected);
+        var path = Assert.IsType<string[]>(Assert.Single(Assert.IsType<Dictionary<string, object?>[]>(meta["registeredAddresses"]))["ownerPath"]);
+        Assert.Equal("Owner", path[^1]);
+        Assert.Equal(end == "device" && reasons.Length == 0, path[0] == "Station");
+
+        // The same rule for the controllers of an address and of a hardware identifier.
+        controller.RegisteredAddresses.Clear();
+        cpu.Addresses.Add(new Address { Parent = cpu, Length = 8, AttributeReader = AddressAttributes(), AddressControllers = [owner] });
+        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, ControllerReasons());
+        cpu.Addresses.Clear();
+        cpu.HwIdentifiers.Add(new HwIdentifier { Identifier = 50, HwIdentifierControllers = [owner] });
+        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, ControllerReasons());
+
+        // Starting at the item itself leaves one more level than starting at its address.
+        string[] ControllerReasons() => end == "device" ? [] : expected;
     }
 
     [Fact]

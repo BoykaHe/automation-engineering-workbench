@@ -84,14 +84,14 @@ namespace TiaMcp.Adapters
             return RunHardwareAddressStep("GetDeviceAddressing", meta => {
                 HardwareAddressingPolicy.ValidatePage(offset, limit);
                 var owner = ExactHardware(devicePath, itemPath);
-                meta["ownerPath"] = HardwareOwnerPath(owner); meta["ownerType"] = owner.GetType().Name;
-                meta["hwIdentifiers"] = Items(owner.HwIdentifiers).Cast<HwIdentifier>().Select(HwIdentifierRow).ToArray();
+                var reads = new HardwareItemReads();
+                meta["ownerPath"] = reads.OwnerPath(owner); meta["ownerType"] = owner.GetType().Name;
+                meta["hwIdentifiers"] = Items(owner.HwIdentifiers).Cast<HwIdentifier>().Select(id => HwIdentifierRow(id, reads)).ToArray();
                 var rows = new List<Dictionary<string, object?>>();
                 var registered = Array.Empty<Dictionary<string, object?>>();
-                var reads = new HardwareItemReads();
                 if (owner is DeviceItem item)
                 {
-                    rows.AddRange(Items(item.Addresses).Cast<Address>().Select(AddressRow));
+                    rows.AddRange(Items(item.Addresses).Cast<Address>().Select(address => AddressRow(address, reads)));
                     var addressController = ((IEngineeringServiceProvider)item).GetService<AddressController>();
                     var hwController = ((IEngineeringServiceProvider)item).GetService<HwIdentifierController>();
                     meta["isAddressController"] = addressController != null; meta["isHwIdentifierController"] = hwController != null;
@@ -102,7 +102,7 @@ namespace TiaMcp.Adapters
                     }
                     if (hwController != null)
                         meta["registeredHwIdentifiers"] = Items(hwController.RegisteredHwIdentifiers).Cast<HwIdentifier>()
-                            .Select(h => { var r = HwIdentifierRow(h); r["ownerPath"] = HardwareOwnerPath(h); return r; }).ToArray();
+                            .Select(h => { var r = HwIdentifierRow(h, reads); r["ownerPath"] = reads.OwnerPath(h); return r; }).ToArray();
                 }
                 var page = rows.Skip(offset).Take(limit).ToArray();
                 meta["records"] = page; meta["expectedCount"] = rows.Count; meta["actualCount"] = page.Length;
@@ -116,6 +116,7 @@ namespace TiaMcp.Adapters
                 if (page.Concat(registered).Any(row => ReadFailed((Dictionary<string, object?>)row["attributes"]!)))
                     incomplete.Add("address-attributes-not-read");
                 if (reads.Failed) incomplete.Add("owner-or-slot-not-read");
+                if (reads.OwnerPathUnresolved) incomplete.Add("owner-path-not-resolved");
                 if (reads.SlotSearchLimited) incomplete.Add("slot-search-limit");
                 if (incomplete.Count != 0) meta["incompleteReasons"] = incomplete.ToArray();
                 meta["apiCallSuccess"] = true; meta["dataComplete"] = incomplete.Count == 0;

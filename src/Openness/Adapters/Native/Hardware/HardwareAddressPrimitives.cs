@@ -36,12 +36,17 @@ namespace TiaMcp.Adapters.Hardware
             return matches.SingleOrDefault();
         }
 
-        public static string[] HardwareOwnerPath(object? start)
+        public static string[] HardwareOwnerPath(object? start) => HardwareOwnerPath(start, out _);
+
+        /// <param name="resolved">False when the walk ended at a missing parent or its level limit instead of the device or project.</param>
+        private static string[] HardwareOwnerPath(object? start, out bool resolved)
         {
+            resolved = false;
             var names = new List<string>(); object? current = start;
             for (int hop = 0; hop < 16 && current != null; hop++)
             {
-                if (current is Device device) { names.Insert(0, device.Name); break; }
+                if (current is Device device) { names.Insert(0, device.Name); resolved = true; break; }
+                if (current is EngineeringProject) resolved = true;
                 if (current is DeviceItem item) { names.Insert(0, item.Name); current = item.Parent; continue; }
                 var ownedBy = current.GetType().GetProperty("OwnedBy")?.GetValue(current);
                 current = ownedBy ?? (current as IEngineeringInstance)?.Parent;
@@ -105,10 +110,12 @@ namespace TiaMcp.Adapters.Hardware
             { return false; }
         }
 
-        public static Dictionary<string, object?> AddressRow(Address address) => new HardwareAddressRow
+        public static Dictionary<string, object?> AddressRow(Address address) => AddressRow(address, new HardwareItemReads());
+
+        internal static Dictionary<string, object?> AddressRow(Address address, HardwareItemReads reads) => new HardwareAddressRow
         {
             StartAddress = address.StartAddress, Length = address.Length, IoType = address.IoType.ToString(),
-            Controllers = Items(address.AddressControllers).Select(HardwareOwnerPath).ToArray(),
+            Controllers = Items(address.AddressControllers).Select(reads.OwnerPath).ToArray(),
             Attributes = DynamicAttributes(address, HardwareAddressingPolicy.AddressAttributes.ToArray(), new HashSet<string>(StringComparer.Ordinal))
         }.ToEvidence();
 
@@ -128,6 +135,8 @@ namespace TiaMcp.Adapters.Hardware
             /// <summary>An owner or one of the items its slot search examined could not be read.</summary>
             internal bool Failed => MissingOwner || attributes.Values.Any(read => ReadFailed(read.Evidence));
             internal bool MissingOwner { get; set; }
+            /// <summary>An owner path of the reply does not reach its device.</summary>
+            internal bool OwnerPathUnresolved { get; private set; }
             /// <summary>A slot search used all its levels without an answer.</summary>
             internal bool SlotSearchLimited { get; set; }
 
@@ -144,15 +153,22 @@ namespace TiaMcp.Adapters.Hardware
             internal string[] Path(object item)
             {
                 if (!paths.TryGetValue(item, out var result))
-                    paths[item] = result = HardwareOwnerPath(item);
+                    paths[item] = result = OwnerPath(item);
+                return result;
+            }
+
+            internal string[] OwnerPath(object start)
+            {
+                var result = HardwareOwnerPath(start, out bool resolved);
+                OwnerPathUnresolved |= !resolved;
                 return result;
             }
         }
 
         internal static Dictionary<string, object?> RegisteredAddressRow(Address address, HardwareItemReads reads)
         {
-            var row = AddressRow(address);
-            row["ownerPath"] = HardwareOwnerPath(address);
+            var row = AddressRow(address, reads);
+            row["ownerPath"] = reads.OwnerPath(address);
             var owner = (address as IEngineeringInstance)?.Parent as IEngineeringObject;
             var attributes = owner == null ? null : reads.Attributes(owner).Evidence;
             AddItemValues(row, "owner", attributes?["values"] as Dictionary<string, object?>);
@@ -222,10 +238,12 @@ namespace TiaMcp.Adapters.Hardware
             ((object[])attributes["failures"]!).Cast<Dictionary<string, object?>>()
                 .Where(f => !unsupportedOnly || f.ContainsKey("unsupported")).Select(f => (string)f["attribute"]!).ToArray();
 
-        public static Dictionary<string, object?> HwIdentifierRow(HwIdentifier id) => new Dictionary<string, object?>
+        public static Dictionary<string, object?> HwIdentifierRow(HwIdentifier id) => HwIdentifierRow(id, new HardwareItemReads());
+
+        internal static Dictionary<string, object?> HwIdentifierRow(HwIdentifier id, HardwareItemReads reads) => new Dictionary<string, object?>
         {
             ["identifier"] = id.Identifier,
-            ["controllers"] = Items(id.HwIdentifierControllers).Select(HardwareOwnerPath).ToArray()
+            ["controllers"] = Items(id.HwIdentifierControllers).Select(reads.OwnerPath).ToArray()
         };
 
         public static void ApplyScalarsAndAttributes(object target, Dictionary<string, HardwareScalar> properties,
