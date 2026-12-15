@@ -210,8 +210,8 @@ internal static class SuiteCosts
             Math.Max(pair.Value.Seconds, costs.Where(cost => ClassName(cost.Key) == pair.Key).Sum(cost => cost.Value)), pair.Value.Seconds, pair.Value.Cases, DateTime.UtcNow), StringComparer.Ordinal);
         Directory.CreateDirectory(Path.GetDirectoryName(classesPath)!);
         WriteAtomic(classesPath, JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }) + "\n");
-        WithHistoryLock(classesPath, () => File.AppendAllText(Path.ChangeExtension(classesPath, ".history.jsonl"),
-            JsonSerializer.Serialize(new { atUtc = DateTime.UtcNow, classes = records }) + "\n"));
+        WithHistoryLock(classesPath, () => DurableFile.AppendLines(Path.ChangeExtension(classesPath, ".history.jsonl"),
+            [JsonSerializer.Serialize(new { atUtc = DateTime.UtcNow, classes = records })]));
     }
 
     internal static (Dictionary<string, int>, double[]) Balance(IReadOnlyDictionary<string, double> costs, int count)
@@ -229,7 +229,7 @@ internal static class SuiteCosts
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, content);
+            DurableFile.WriteNew(temporary, content);
             WithHistoryLock(path, () => File.Move(temporary, path, overwrite: true));
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }

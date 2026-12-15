@@ -74,7 +74,7 @@ internal static partial class MergeCheck
                 TryIO("trend history write", () =>
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(history)!);
-                    File.AppendAllLines(history, samples.Select(row => row.ToJsonString()), new UTF8Encoding(false));
+                    DurableFile.AppendLines(history, samples.Select(row => row.ToJsonString()));
                 });
             }
             finally { append.ReleaseMutex(); }

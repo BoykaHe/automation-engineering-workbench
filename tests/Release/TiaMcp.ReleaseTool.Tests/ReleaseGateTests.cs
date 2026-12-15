@@ -140,6 +140,68 @@ public sealed class ReleaseGateTests
         Assert.Equal(2, File.ReadAllLines(path).Length);
     }
 
+    [Fact]
+    public void AppendsReachTheDiskAsOneWriteAndAFailedWriteIsTakenBack()
+    {
+        using var checkout = new StaticTree();
+        var path = checkout.Write("runs.jsonl", "{\"first\":1}\n{\"torn");
+        using (var stream = new ProbeStream(path))
+        {
+            DurableFile.AppendLines(stream, ["{\"second\":2}", "{\"third\":3}"]);
+            Assert.Equal(1, stream.Writes);
+            Assert.True(stream.FlushedToDisk);
+        }
+        Assert.Equal(new[] { "{\"first\":1}", "{\"torn", "{\"second\":2}", "{\"third\":3}" }, File.ReadAllLines(path));
+
+        var before = File.ReadAllBytes(path);
+        using (var stream = new ProbeStream(path) { FailHalfway = true })
+            Assert.Throws<IOException>(() => DurableFile.AppendLines(stream, ["{\"fourth\":4}"]));
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Throws<IOException>(() => DurableFile.WriteNew(path, "replaced"));
+        Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    // The damage found on the host after a reset: the length was on disk, the bytes were NUL.
+    [Fact]
+    public void ANulFilledTailIsSkippedByReadersAndReplacedAsEvidenceByTheNextRun()
+    {
+        using var checkout = new StaticTree();
+        var path = Path.Combine(checkout.Root, MergeCheckRuns.RelativePath);
+        var run = new MergeCheckRun(DateTime.UnixEpoch, Commit, "master", true, true, false, 2.5,
+            0, [], new() { ["suite-stage"] = 2 }, checkout.Root, Tree);
+        MergeCheckRuns.Append(path, run);
+        File.AppendAllText(path, new string('\0', 530));
+        Assert.Equal(run.Utc, Assert.Single(MergeCheckRuns.Read(path)).Utc);
+        var options = Options.Parse([], Program.BooleanOptions);
+        Assert.Contains("Unreadable merge-check record",
+            Assert.Throws<ReleaseException>(() => MergeCheckRuns.RequirePassing(checkout.Root, options, args => Git(checkout.Root, args))).Message);
+
+        var rerun = run with { Utc = run.Utc.AddMinutes(1) };
+        MergeCheckRuns.Append(path, rerun);
+        Assert.Equal(new[] { run.Utc, rerun.Utc }, MergeCheckRuns.Read(path).Select(row => row.Utc));
+        Assert.Equal(rerun.Utc, MergeCheckRuns.RequirePassing(checkout.Root, options, args => Git(checkout.Root, args))!.Utc);
+    }
+
+    private sealed class ProbeStream(string path) : FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None, bufferSize: 0)
+    {
+        internal int Writes { get; private set; }
+        internal bool FlushedToDisk { get; private set; }
+        internal bool FailHalfway { get; init; }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Writes++;
+            base.Write(FailHalfway ? buffer[..(buffer.Length / 2)] : buffer);
+            if (FailHalfway) throw new IOException("disk full");
+        }
+
+        public override void Flush(bool flushToDisk)
+        {
+            FlushedToDisk |= flushToDisk;
+            base.Flush(flushToDisk);
+        }
+    }
+
     private static CommandResult Git(string root, string[] args, bool dirty = false, string commit = Commit) => new(0, args switch
     {
         ["status", "--porcelain=v1", "--untracked-files=all"] => dirty ? " M file" : "",

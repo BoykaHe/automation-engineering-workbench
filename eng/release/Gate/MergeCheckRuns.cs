@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 namespace TiaMcp.ReleaseTool;
@@ -53,6 +52,7 @@ internal static class MergeCheckRuns
         throw new ReleaseException($"No passing full gate for {head?.Commit ?? "the current checkout"} in {path}. {remedy}");
     }
 
+    // Trend readers skip a torn or NUL-filled line. RequirePassing does not: such a line may be a newer failed run.
     internal static List<MergeCheckRun> Read(string path) => ParseLines(ReadLines(path)).OfType<MergeCheckRun>().ToList();
 
     private static string[] ReadLines(string path)
@@ -103,14 +103,9 @@ internal static class MergeCheckRuns
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var line = JsonSerializer.Serialize(record, RecordJson) + "\n";
+            var line = JsonSerializer.Serialize(record, RecordJson);
             using var stream = OpenWithRetry(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, waitForLock);
-            if (stream.Length > 0)
-            {
-                stream.Seek(-1, SeekOrigin.End);
-                if (stream.ReadByte() != '\n') line = "\n" + line;
-            }
-            stream.Write(Encoding.UTF8.GetBytes(line));
+            DurableFile.AppendLines(stream, [line]);
         }
         catch (Exception ex) { Console.WriteLine("scorecard: could not append merge-check timing: " + ex.Message); }
     }

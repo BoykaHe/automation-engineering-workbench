@@ -48,6 +48,24 @@ public sealed class TrendNoticeTests
         Assert.All(history, row => Assert.Equal(200, (double)JsonNode.Parse(row)!["value"]!));
     }
 
+    // A reset left the shared history with a NUL-filled row and no newline; the next run must not be glued to it.
+    [Fact]
+    public void ANulFilledHistoryTailCostsNoLaterSample()
+    {
+        using var tree = new StaticTree();
+        string output = Path.Combine(tree.Root, "bin-build/merge-check");
+        Directory.CreateDirectory(output);
+        CommandResult Git(string[] args) => new(0, args.Contains("HEAD") ? "revision" : Path.Combine(tree.Root, ".git"), "");
+        Assert.Equal(0, MergeCheck.MergeTrends(tree.Root, output, Git, [new("build", 200, new(0, "", ""))]).ExitCode);
+        string history = Path.Combine(tree.Root, "bin-build/trend.jsonl");
+        File.AppendAllText(history, new string('\0', 1162));
+        var result = MergeCheck.MergeTrends(tree.Root, output, Git, [new("build", 210, new(0, "", ""))]);
+        Assert.Contains("Skipped malformed", result.StandardOutput);
+        var rows = File.ReadAllLines(history);
+        Assert.Equal(3, rows.Length);
+        Assert.Equal(new[] { 200d, 210d }, new[] { rows[0], rows[2] }.Select(row => (double)JsonNode.Parse(row)!["value"]!));
+    }
+
     [Fact]
     public void NoticeRecordsRevisionAndUtcTime()
     {
