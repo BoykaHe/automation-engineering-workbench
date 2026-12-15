@@ -117,6 +117,8 @@ dotnet run --no-build --project eng/release -- publish-prepared -Version 4.0.0
 
 从上一正式版标签切出补丁分支，移植经过审查的修复。分支名必须与 `-Version` 完全一致，例如 `release/4.5.1` 对应 `4.5.1`。从 `HEAD^` 可达的上一正式版标签须与候选同主次版本、补丁号更低。次版本、beta 和 rc 仍在 `master` 准备。
 
+分支使用自己检出的发布工具。4.5.x 分支（从 `v4.5.0` 或更晚的 4.5 标签切出）必须先移植发布说明状态行检查，再运行 `merge-check` 和 `prepare`：依次 cherry-pick `master` 上标题为 `Refuse release text that still calls the version an unpublished candidate`、`Judge unpublished wording by its subject and ignore emphasis` 和 `Require a dated release status line instead of judging release wording` 的提交（`CHANGELOG.md` 有冲突时保留分支自己的条目）；已含这些提交的分支不必重复。
+
 以下以采用 `eng/release` 布局的版本为例。请用实际标签、分支和版本号替换示例值。
 
 ```powershell
