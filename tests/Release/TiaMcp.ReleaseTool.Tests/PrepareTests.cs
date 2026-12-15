@@ -549,6 +549,43 @@ public sealed class PrepareTests
         Assert.Contains(message, Assert.Throws<ReleaseException>(() => Prepare.CreateContext(tree.Root, options, SuccessfulProbe)).Message);
     }
 
+    // The wording v4.5.0 was published with, in each text that ships with the candidate.
+    [Theory]
+    [InlineData("notes", "**本地候选版，2026-12-13，尚未发布。** 最新公开版本为 v4.4.5。")]
+    [InlineData("notes", "版本日期为准备日，尚未发布。")]
+    [InlineData("notes", "**Local candidate dated 2026-12-13.** The latest public release is v4.4.5.")]
+    [InlineData("notes", "Version 4.5.0 is not yet\nreleased.")]
+    [InlineData("changelog", "[Local candidate notes](docs/releases/v4.0.0-beta.6.md#english)")]
+    [InlineData("index", "（本地候选版，尚未发布）")]
+    public void RefusesReleaseTextThatStillCallsTheVersionUnpublished(string place, string wording)
+    {
+        using var tree = ContextTree();
+        string path = place switch { "notes" => PrereleaseNotes.NotesPath("4.0.0-beta.6"), "changelog" => "CHANGELOG.md", _ => "docs/README.md" };
+        var original = File.ReadAllText(Path.Combine(tree.Root, path));
+        Prepare.RequireReleasedWording(tree.Root, "4.0.0-beta.6");
+        tree.Write(path, place switch
+        {
+            "notes" => original.Replace("## English", wording + "\n\n## English", StringComparison.Ordinal),
+            "changelog" => original.Replace("2026-11-02\n", "2026-11-02\n\n" + wording + "\n", StringComparison.Ordinal),
+            _ => original.TrimEnd() + wording + "\n"
+        });
+        SealRepository(tree);
+        var options = ContextOptions(tree.Root, "python.exe");
+        var error = Assert.Throws<ReleaseException>(() => Prepare.CreateContext(tree.Root, options, SuccessfulProbe));
+        Assert.StartsWith(path, error.Message, StringComparison.Ordinal);
+        Assert.Contains("still says", error.Message, StringComparison.Ordinal);
+        var local = Options.Parse([.. options.Arguments(), "-BuildOnly"], Program.BooleanOptions);
+        Assert.Equal("4.0.0-beta.6", Prepare.CreateContext(tree.Root, local, SuccessfulProbe).Version);
+    }
+
+    [Fact]
+    public void OlderChangelogEntriesMayKeepTheirCandidateWording()
+    {
+        using var tree = ContextTree();
+        tree.Write("CHANGELOG.md", "## [Unreleased]\n\n尚未发布\n\n## [4.0.0-beta.6] - 2026-11-02\n\n正式说明\n\n## [4.0.0-beta.5] - 2026-11-01\n\nLocal candidate\n");
+        Prepare.RequireReleasedWording(tree.Root, "4.0.0-beta.6");
+    }
+
     [Fact]
     public void PatchContextRequiresAReachableFinalTagBeforeTheCandidate()
     {

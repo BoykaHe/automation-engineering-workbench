@@ -277,6 +277,7 @@ internal static class Prepare
         GitWorkingBytes.RequireNormalizedWorkingBytes(root, "git");
         var date = RequireVersion(root, version);
         RequireNotes(root, version);
+        if (!options.Has("BuildOnly")) RequireReleasedWording(root, version);
         var api = Path.GetFullPath(options.Get("PublicApiRoot") ?? Path.Combine(root, "sdk"));
         RequirePublicApi(root, api);
         var nuget = options.Get("NuGetConfig") ?? Environment.GetEnvironmentVariable("TIA_MCP_OFFLINE_NUGET_CONFIG")
@@ -358,6 +359,18 @@ internal static class Prepare
             throw new ReleaseException("docs/README.md current release link is stale");
         if (!Regex.IsMatch(File.ReadAllText(Path.Combine(root, "docs/plan/plan.md")), "(?m)^# .*" + Regex.Escape(version)))
             throw new ReleaseException("Roadmap title is stale");
+    }
+
+    // The release notes, the CHANGELOG entry and the documentation index all ship with the candidate. A -BuildOnly package is never published.
+    internal static void RequireReleasedWording(string root, string version)
+    {
+        string notes = PrereleaseNotes.NotesPath(version);
+        PrereleaseNotes.RequireReleasedWording(notes, File.ReadAllText(Path.Combine(root, notes)));
+        var entry = Regex.Match(File.ReadAllText(Path.Combine(root, "CHANGELOG.md")), @"(?ms)^## \[" + Regex.Escape(version) + @"\].*?(?=^## \[|\z)");
+        PrereleaseNotes.RequireReleasedWording("CHANGELOG.md " + version, entry.Value);
+        string link = $"(releases/v{version}.md)";
+        foreach (var line in File.ReadLines(Path.Combine(root, "docs/README.md")).Where(line => line.Contains(link, StringComparison.Ordinal)))
+            PrereleaseNotes.RequireReleasedWording("docs/README.md", line);
     }
 
     internal static void RequirePublicApi(string root, string apiRoot)

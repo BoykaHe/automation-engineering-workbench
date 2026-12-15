@@ -102,6 +102,7 @@ internal static class ReleasePublisher
 
     private static void RequireNotes(ProductReleaseVersion version, string notes)
     {
+        PrereleaseNotes.RequireReleasedWording(version.Tag + " release notes", notes);
         if (!version.IsPrerelease) PrereleaseNotes.RequireLanguages(notes);
         else if (!PrereleaseNotes.HasBilingualSections(notes))
             throw new ReleaseException(version.Tag + " needs the generated Not verified on a real TIA Portal section in Chinese and English"

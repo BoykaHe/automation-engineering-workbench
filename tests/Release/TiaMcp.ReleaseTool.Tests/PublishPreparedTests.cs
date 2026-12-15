@@ -406,6 +406,32 @@ public sealed class PublishPreparedTests
         Assert.Equal(0, f.Requests);
     }
 
+    [Theory]
+    [InlineData("**本地候选版，2026-12-13，尚未发布。**", "Final release.")]
+    [InlineData("正式版。", "**Local candidate dated 2026-12-13, not yet released.**")]
+    public async Task BothCommandsRefuseFinalNotesThatStillSayUnpublished(string chinese, string english)
+    {
+        using var f = new Fixture("4.5.0", "TIA_MCP_v4.5.0_20261214");
+        File.WriteAllText(f.Notes, "# v4.5.0\n## 中文\n" + chinese + "\n## English\n" + english + "\n");
+        Assert.Contains("still says", (await Assert.ThrowsAsync<ReleaseException>(f.Upload)).Message, StringComparison.Ordinal);
+        Assert.Contains("still says", (await Assert.ThrowsAsync<ReleaseException>(f.Publish)).Message, StringComparison.Ordinal);
+        Assert.Empty(f.GitCommands);
+        Assert.Equal(0, f.Requests);
+    }
+
+    // The draft body is what becomes public: corrected local notes do not excuse a draft uploaded before the correction.
+    [Fact]
+    public async Task PublishRefusesADraftBodyThatStillSaysUnpublished()
+    {
+        using var f = new Fixture("4.5.0", "TIA_MCP_v4.5.0_20261214");
+        await f.Upload();
+        f.DraftBody!["body"] = f.DraftBody["body"]!.GetValue<string>().Replace("正式版。", "**本地候选版，尚未发布。**", StringComparison.Ordinal);
+        var error = await Assert.ThrowsAsync<ReleaseException>(f.Publish);
+        Assert.Contains("still says", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(f.GitCommands, command => command.StartsWith("push", StringComparison.Ordinal));
+        Assert.False(f.Public);
+    }
+
     [Fact]
     public async Task FinalPublishesAsLatestFromThePreparedDraft()
     {

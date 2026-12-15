@@ -14,7 +14,7 @@
 
 ## 双语发布说明
 
-在 `docs/releases/v<版本>.md` 中先写 `## 中文`，再写 `## English`。两节使用同一份改动、兼容性和验收事实。预发布的每节在清单位置各保留一对 `<!-- generated:not-verified:begin -->` 与 `<!-- generated:not-verified:end -->` 标记。运行 `generate-prerelease-notes -Version <版本>` 会按相同编号更新两节的验收事项。合并门在台账、API 清单或译文变更时运行 `generate-prerelease-notes -Check -TranslationsOnly`，直接从当前来源核对两种语言的覆盖。台账或 API 清单的条目改变时，同步维护[清单译文](../../eng/release/prerelease-translations.json)。上传草稿时，发布工具在每节末尾添加同一交付包、提交和摘要。若已有草稿仍为单语，先用 `upload-draft` 刷新；`publish-prepared` 在推送及创建标签前检查草稿的双语章节。已有发布记录或标签的说明保持冻结。
+在 `docs/releases/v<版本>.md` 中先写 `## 中文`，再写 `## English`。两节使用同一份改动、兼容性和验收事实。预发布的每节在清单位置各保留一对 `<!-- generated:not-verified:begin -->` 与 `<!-- generated:not-verified:end -->` 标记。运行 `generate-prerelease-notes -Version <版本>` 会按相同编号更新两节的验收事项。合并门在台账、API 清单或译文变更时运行 `generate-prerelease-notes -Check -TranslationsOnly`，直接从当前来源核对两种语言的覆盖。台账或 API 清单的条目改变时，同步维护[清单译文](../../eng/release/prerelease-translations.json)。上传草稿时，发布工具在每节末尾添加同一交付包、提交和摘要。若已有草稿仍为单语，先用 `upload-draft` 刷新；`publish-prepared` 在推送及创建标签前检查草稿的双语章节。已有发布记录或标签的说明保持冻结。发布说明须按公开后的状态书写：说明中仍有“本地候选版”“尚未发布”、`local candidate` 或 `not yet released` 时，`prepare`、`upload-draft` 和 `publish-prepared` 都会拒绝；`prepare` 还核对该版本的 CHANGELOG 小节和文档索引中的当前版本一行，`-BuildOnly` 不做这项检查。
 
 ## 准备环境
 
