@@ -233,11 +233,11 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 
 文件不存在时，任何格式正确的显式 IPv4 地址均可通过；创建空文件会拒绝全部地址。已配置文件无法读取或格式无效时拒绝在线目标，避免失去限制；未列出的地址在审批和 worker 调用前拒绝，预览也一样。只支持四段十进制 IPv4，八位组除单个 `0` 外不允许前导零（例如 `192.168.001.010` 会拒绝）；地址参数也不接受前后空白。CIDR 前缀为 0–32，不支持主机名、IPv6 或缩写地址。缺失文件的读取不创建目录或锁文件。
 
-MCP 工具不能修改此文件，包含短文件名和硬链接等别名。在 **设置 > 安全与 AI 控制 > 在线目标** 添加 IPv4 地址或 CIDR 子网，选择条目后可移除，再选择 **保存在线目标** 使整个列表生效。保存空列表会拒绝全部在线目标；未配置、无效和空列表会分别提示。**重新加载列表** 放弃未保存的编辑并读取磁盘。列表同时覆盖 Openness 和运行时 S7、Web API、OPC UA 通道；配置列表时 companion 的 `mode=run` 被拒绝，`catalog`/`help` 保留。人工保存使用原子替换并记录不含地址的审计事件。文件无效或不可读时显示具体文件状态，地址编辑区保持只读，须选择 **替换文件** 并人工确认后才能编辑。保存前按加载时的文件时间及摘要检查并发修改；文件有变化时拒绝保存并提示重新加载。文件格式及实现边界见[SEC-14](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/security.md#sec-14-在线目标只用显式地址)。
+MCP 工具不能修改此文件，包含短文件名和硬链接等别名。在 **设置** > **安全与审批** > **在线目标 IPv4 白名单** 添加 IPv4 地址或 CIDR 子网，选择条目后可移除，再选择 **保存在线目标** 使整个列表生效。保存空列表会拒绝全部在线目标；未配置、无效和空列表会分别提示。**重新加载列表** 放弃未保存的编辑并读取磁盘。列表同时覆盖 Openness 和运行时 S7、Web API、OPC UA 通道；配置列表时 companion 的 `mode=run` 被拒绝，`catalog`/`help` 保留。人工保存使用原子替换并记录不含地址的审计事件。文件无效或不可读时显示具体文件状态，地址编辑区保持只读，须选择 **替换文件** 并人工确认后才能编辑。保存前按加载时的文件时间及摘要检查并发修改；文件有变化时拒绝保存并提示重新加载。文件格式及实现边界见[SEC-14](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/security.md#sec-14-在线目标只用显式地址)。
 
 ## 下载安全与审批状态
 
-在 **设置 > 安全与 AI 控制 > 下载安全** 设置在线写入计划有效期（1–86400 秒，默认 900 秒），选择 **保存计划有效期** 生效。过期的在线写入返回 `PLAN_STALE`，须重新预览。下载前先编译并显式保存项目；真实目标还需 `confirmPhysicalTarget=true`。关闭普通审批后，执行 `CloseProject` 且 `discardChanges=true` 或向真实设备在线写入，仍须工作台人工确认。`ManagePlcDataBlockSnapshot` 的 `read`、`exportSnapshot` 及 `InvokeUnifiedOpenPipe` 的读取、浏览消息可直接执行。`createSnapshot`、已验证的 PLCSIM 下载和三个 PLCSIM 专用工具沿用普通审批开关。
+在 **设置** > **安全与审批** > **下载安全** 设置在线写入计划有效期（1–86400 秒，默认 900 秒），选择 **保存计划有效期** 生效。过期的在线写入返回 `PLAN_STALE`，须重新预览。下载前先编译并显式保存项目；真实目标还需 `confirmPhysicalTarget=true`。关闭普通审批后，执行 `CloseProject` 且 `discardChanges=true` 或向真实设备在线写入，仍须工作台人工确认。`ManagePlcDataBlockSnapshot` 的 `read`、`exportSnapshot` 及 `InvokeUnifiedOpenPipe` 的读取、浏览消息可直接执行。`createSnapshot`、已验证的 PLCSIM 下载和三个 PLCSIM 专用工具沿用普通审批开关。
 
 八版的 `GetApprovalStatus` 无参数，无需连接 TIA，也不会等待 Openness 执行通道。它返回普通审批开关、等待秒数、在线计划有效期、始终确认规则与工具列表、本会话的 `pending[]` 和最近 16 个 `recent[]`，以及白名单的 `configured` / `valid` / `entries[]`。审批记录只含请求 ID、工具、风险、时间与决定，不含参数或项目路径。关闭普通审批后直接执行的写入不进入最近审批记录，不会挤出人工决定。最近记录是审批决定，不代表工具已执行完成；执行结果使用 `GetCallResult`。其他会话看不到这些审批记录。该工具不能批准、拒绝或修改设置，审批只由工作台中的人决定。
 

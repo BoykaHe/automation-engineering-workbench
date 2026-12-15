@@ -57,7 +57,7 @@
 2. **在工作台直接操作工程**：打开 **项目** 页，连接前在顶部选择匹配的 TIA 版本，绑定已打开的工程与目标 PLC，即可在同一受控会话中浏览对象、导入导出、编译和保存。常用提示词模板见[中文任务指南](docs/guides/task-guide.zh-CN.md)。
 3. **无 TIA 环境离线体验**：在解压根目录执行 `TiaOpenness.exe --mock --lang zh`，体验调用记录、环境检查、审计与日志界面，结果为模拟数据；项目、MCP、客户端和设置在演示模式下不可用。
 
-首次上手建议阅读[新手使用指南](docs/getting-started/beginners.zh-CN.md)完成用户组配置、虚拟机路径核对与首个 SCL 导入练习；参与真机测试反馈请参照[预发布真机验证清单](docs/guides/beta-tester-checklist.md)。虚拟机通过本地 stdio 中继连接宿主机上免密钥的 HTTP 端点，任何能访问该端点的设备都能调用工具，请仅在可信局域网或仅主机（Host-Only）虚拟网络中启用。
+首次上手建议阅读[新手使用指南](docs/getting-started/beginners.zh-CN.md)完成用户组配置、虚拟机路径核对与首个 SCL 导入练习；参与真机测试反馈请参照[预发布真机验证清单](docs/guides/beta-tester-checklist.md)。虚拟机通过本地 stdio 中继连接宿主机上免密钥的 HTTP 端点，任何能访问该端点的设备都能调用工具，请仅在可信局域网或仅主机（Host-Only）虚拟网络中启用。[网络与隐私](docs/guides/network-and-privacy.zh-CN.md)列出本产品的全部网络连接（本产品没有遥测），并说明完全离线运行和只读试用的做法。
 
 ## 支持版本与工具目录
 
