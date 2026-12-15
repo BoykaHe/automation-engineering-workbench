@@ -46,6 +46,8 @@ namespace TiaMcp.Core.Security
                 throw new ArgumentException("An operator call id must be a 32-character GUID.", nameof(operatorCallId));
             return new ActorScope(Workbench, HashSession(mcpSessionId), operatorCallId);
         }
+        // The mcpSession value the call journal records for calls of the MCP session with this id.
+        public static string SessionHash(string mcpSessionId) => HashSession(mcpSessionId);
         private static string HashSession(string id)
         {
             using (var sha = SHA256.Create())

@@ -90,7 +90,7 @@ internal static class SharedReleaseHost
             builder.Logging.AddProvider(logger);
             builder.Logging.SetMinimumLevel(LogLevel.Warning);
             var mcp = builder.Services.AddMcpServer(o => o.ServerInstructions = pipeline.Instructions).WithStdioServerTransport().WithTools(hostSession.Tools)
-                .WithToolErrors();
+                .WithToolErrors().WithRequestFilters(filters => filters.AddListToolsFilter(hostSession.ListToolsFilter));
             mcp.WithCallToolHandler(new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession));
             // Preserve the SDK's cancellable stdin and EOF lifetime while owning complete stdout frames here.
             builder.Services.Replace(ServiceDescriptor.Singleton<ITransport>(services => new StdioFrameTransport(
@@ -318,6 +318,7 @@ internal static class SharedReleaseHost
                         if (requests.HttpContext is { } post) request.Items[HostSession.PostAbortKey] = post.RequestAborted;
                         return next(request, cancellation);
                     });
+                    server.Filters.Request.ListToolsFilters.Add(hostSession.ListToolsFilter);
                     server.Handlers.CallToolHandler = new NativeDiagnosticProbeTool(session.Worker, options.ReleaseKey).Handler(hostSession);
                     var http = new HttpSession(session, hostSession, operatorEndpoint, token);
                     server.Filters.Message.IncomingFilters.Add(http.Receive);

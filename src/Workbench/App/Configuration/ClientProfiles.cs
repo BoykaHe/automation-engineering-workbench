@@ -231,6 +231,25 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
 
+        // Parts of the clientInfo name each client declares in initialize. The host does not verify it, so a match is attribution only.
+        public static string[] ClientInfoNames(string client)
+        {
+            switch (client)
+            {
+                case "claude-code": return new[] { "claude" };
+                case "codex": return new[] { "codex" };
+                case "gemini": return new[] { "gemini" };
+                case "qwen": return new[] { "qwen-code", "qwen code", "qwen-cli" };
+                case "kimi": return new[] { "kimi" };
+                case "codebuddy": return new[] { "codebuddy" };
+                case "opencode": return new[] { "opencode" };
+                case "cursor": return new[] { "cursor" };
+                case "vscode": return new[] { "visual studio code", "vscode" };
+                case "qwen-agent": return new[] { "qwen-agent", "qwen agent", "qwenagent" };
+                default: return new string[0];
+            }
+        }
+
         private static string[] InstallFolders(string client)
         {
             string local = DataLocations.Current.LocalApplicationDataDirectory;

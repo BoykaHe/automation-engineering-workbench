@@ -45,7 +45,7 @@ internal static class WireGolden
     }
 
     internal static readonly string[] VolatileKeys =
-        ["requestId", "timestamp", "sessionKey", "createdUtc", "utc", "sinceUtc", "ms", "elapsedMs", "diagnosticId"];
+        ["requestId", "timestamp", "sessionKey", "createdUtc", "utc", "sinceUtc", "ms", "elapsedMs", "diagnosticId", "mcpSessionHash", "toolsListedUtc"];
     // The version the SDK reports for the hosting assembly (this test exe). Any other value stays visible in the transcript.
     private static readonly string ExpectedVersion = typeof(WireGolden).Assembly.GetName().Version!.ToString();
     private const string ServerInfo = "\"serverInfo\":{\"name\":\"TiaMcp.FoundationHost.Tests\",\"version\":";

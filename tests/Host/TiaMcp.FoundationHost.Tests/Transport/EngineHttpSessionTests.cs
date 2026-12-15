@@ -455,6 +455,46 @@ public sealed partial class EngineHttpSessionTestsPlc
         await valid.End();
     }
 
+    // WIZ-2: the published session names the journal's session hash and stamps tools/list for the session that read it, once.
+    [Fact]
+    public async Task Tools_list_stamps_only_the_session_that_read_it()
+    {
+        using var host = await Fixture.Start("21");
+        using var a = new Session(host);
+        using var b = new Session(host);
+        await a.Initialize(); await b.Initialize();
+        string hashA = TiaMcp.Core.Security.ActorScope.SessionHash(a.Id!), hashB = TiaMcp.Core.Security.ActorScope.SessionHash(b.Id!);
+        JsonNode? Participants(string hash) => host.RegisteredSessions()
+            .Single(s => (string?)s!["participants"]!["mcpSessionHash"] == hash)!["participants"];
+        Assert.Null(Participants(hashA)!["toolsListedUtc"]); Assert.Null(Participants(hashB)!["toolsListedUtc"]);
+
+        Assert.NotEmpty((await a.Call("tools/list", new JsonObject()))["tools"]!.AsArray());
+        string? listedA = (string?)Participants(hashA)!["toolsListedUtc"];
+        Assert.True(DateTimeOffset.TryParse(listedA, out _), listedA);
+        Assert.Null(Participants(hashB)!["toolsListedUtc"]);
+        Assert.Equal("engine-session-fixture", (string?)Participants(hashA)!["mcpClient"]);
+
+        await b.Call("tools/list", new JsonObject());
+        await a.Call("tools/list", new JsonObject());
+        Assert.NotNull((string?)Participants(hashB)!["toolsListedUtc"]);
+        Assert.Equal(listedA, (string?)Participants(hashA)!["toolsListedUtc"]);
+
+        // The journal attributes a's call to the hash its snapshot publishes.
+        await a.Tool(SessionFixtureTool.Name);
+        string diagnostics = Path.Combine(host.DataDirectory, "diagnostics");
+        using var deadline = new CancellationTokenSource(TestDeadlines.Hang);
+        static string[] Lines(string path)
+        {
+            using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        }
+        bool Journaled() => Directory.Exists(diagnostics) && Directory.GetFiles(diagnostics, "calls-*.jsonl*").SelectMany(Lines)
+            .Any(line => line.StartsWith('{') && JsonNode.Parse(line) is JsonObject row && (string?)row["tool"] == SessionFixtureTool.Name
+                && (string?)row["mcpSession"] == hashA && (string?)row["actor"] == "mcp");
+        while (!Journaled()) await Task.Delay(20, deadline.Token);
+        await a.End(); await b.End();
+    }
+
     private sealed class Session(Fixture host) : IDisposable
     {
         private readonly HttpClient client = host.CreateClient();

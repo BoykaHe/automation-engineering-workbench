@@ -36,6 +36,7 @@ internal sealed class HostSession : IHostSession
     private readonly DateTimeOffset created;
     private readonly TimeProvider clock;
     private DateTimeOffset lastRequestUtc;
+    private DateTimeOffset? toolsListedUtc;
     private bool givingWay;
     private readonly CancellationTokenSource closed = new();
     private readonly Queue<JsonObject> calls = new();
@@ -101,6 +102,20 @@ internal sealed class HostSession : IHostSession
             aiNotifications ??= new SessionNotifications(this, server, OperatorEndpoint.Report);
         }
     }
+    // Stamps the first tools/list the SDK answered for this session's AI client; first-connect evidence for the setup wizard.
+    internal McpRequestHandler<ListToolsRequestParams, ListToolsResult> ListToolsFilter(McpRequestHandler<ListToolsRequestParams, ListToolsResult> next)
+        => async (request, cancellationToken) =>
+        {
+            var result = await next(request, cancellationToken).ConfigureAwait(false);
+            lock (sync)
+            {
+                if (toolsListedUtc != null || OperatorOwned) return result;
+                toolsListedUtc = clock.GetUtcNow();
+                clientName ??= request.Server.ClientInfo?.Name is { } name ? name.Substring(0, Math.Min(128, name.Length)) : null;
+            }
+            Changed();
+            return result;
+        };
     public IDisposable AttachOperator()
     {
         lock (sync)
@@ -137,7 +152,10 @@ internal sealed class HostSession : IHostSession
             return new JsonObject {
                 ["sessionKey"] = SessionKey, ["releaseKey"] = release, ["createdUtc"] = created.ToString("O"), ["revision"] = revision,
                 ["owner"] = OperatorOwned ? "workbench" : "mcp", ["endedBy"] = endedBy, ["endReason"] = endReason,
-                ["participants"] = new JsonObject { ["mcpClient"] = clientName, ["mcpClientVerified"] = false, ["workbench"] = operators },
+                ["participants"] = new JsonObject { ["mcpClient"] = clientName, ["mcpClientVerified"] = false, ["workbench"] = operators,
+                    // The journal's mcpSession value for this session's calls, and when this session's AI client first read tools/list.
+                    ["mcpSessionHash"] = mcpSessionId == null ? null : ActorScope.SessionHash(mcpSessionId),
+                    ["toolsListedUtc"] = toolsListedUtc?.ToString("O") },
                 ["worker"] = new JsonObject { ["pid"] = worker["pid"]?.DeepClone(), ["generation"] = worker["generation"]?.DeepClone(),
                     ["state"] = hostStopping || (bool?)worker["stopping"] == true ? "stopping" : disconnected ? "disconnected"
                         : activeCalls > 0 || lane != null || givingWay ? "busy" : "idle" },

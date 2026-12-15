@@ -86,9 +86,9 @@ are unchanged. Review the actual transcript and the migration record together.
 1. Each `Mcp-Session-Id` the host issued, in headers and bodies, becomes `<session-id-N>` in the order issued (random per session).
 2. `serverInfo.version` becomes `<version>` only when it is the test assembly's own version (today `1.0.0.0`, the version the SDK
    reports for the hosting exe). Any other value stays in the transcript, so a change of the reported version fails the test.
-3. The values of `requestId`, `timestamp`, `sessionKey`, `createdUtc`, `utc`, `sinceUtc`, `ms`, `elapsedMs` and `diagnosticId`
-   become `<key>`, in raw JSON and in the JSON text mirror inside `content[].text` (each quote escaped as backslash-u0022). The host
-   generates them per call or session from `Guid.NewGuid()` or the clock.
+3. The values of `requestId`, `timestamp`, `sessionKey`, `createdUtc`, `utc`, `sinceUtc`, `ms`, `elapsedMs`, `diagnosticId`,
+   `mcpSessionHash` and `toolsListedUtc` become `<key>`, in raw JSON and in the JSON text mirror inside `content[].text` (each quote
+   escaped as backslash-u0022). The host generates them per call or session from `Guid.NewGuid()` or the clock; `null` stays as it is.
 4. On stdio, `notifications/tiamcp/sessionState` pushes (recognised by parsing each line's `method`) are taken out of the request
    transcripts. `SessionNotifications` sends them from its own loop through a one-slot channel that drops older states, so their
    number and their position relative to replies depend on timing; **the ordering of pushes relative to replies is not pinned**.
