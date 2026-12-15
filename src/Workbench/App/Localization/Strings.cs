@@ -186,7 +186,7 @@ internal static partial class Strings
         ("Settings.CheckUpdate", "Check updates", "检查更新"),
         ("Settings.AutoCheckUpdates", "Check for updates automatically", "自动检查更新"),
         ("Settings.AutoCheckUpdatesHelp",
-            "When on, the Workbench contacts GitHub once at startup to look for a newer release. When off, nothing is sent until you press Check updates.",
+            "When on, the Workbench contacts GitHub once at startup to look for a newer release. When off, nothing is sent until you select Check updates.",
             "开启时，工作台启动后会联网访问 GitHub 检查一次新版本；关闭后，只有点击“检查更新”才会联网。"),
         ("Settings.Releases", "GitHub Releases", "GitHub Releases"),
         ("Settings.ConfigDirectory", "Config folder", "配置目录"),

@@ -64,7 +64,12 @@ New to the workbench? Follow the [beginner guide (Chinese)](docs/getting-started
 - **No telemetry:** the product has no analytics or crash reporting and does not call any AI service.
 - **Automatic update check:** the first time the MCP page is shown or Settings is opened (normal startup does this) the Workbench asks `api.github.com`
   (falling back to the `github.com` release page) for the latest release. It sends only a request whose user agent contains the version.
-  Turn it off with **Settings** > **About** > **Check for updates automatically**; **Check updates** then runs only when you select it.
+  Turn it off with **Settings** > **About & updates** > **Check for updates automatically**; **Check updates** then runs only when you select it.
+  The default is on, so a fresh install sends one check before you can reach the switch. To avoid it, add the line `autoCheckUpdates=False` to `data\ui\ui.settings`
+  (`%LOCALAPPDATA%\TiaOpennessStudio\ui.settings` when the bundle is read-only) before the first start, or block outbound access or stay offline for that start.
+  If you create that file, also write `workbenchControlEnabled=true`, otherwise AI control of the Workbench UI is treated as off.
+- **Proxies:** the update check, `CheckProductUpdate` and the S7 Web API use the system proxy, and in .NET 10 processes also `HTTP_PROXY`/`HTTPS_PROXY`;
+  the updater (.NET Framework) uses only the Windows system proxy.
 - **Everything else only on request:** S7, OPC UA, S7 Web API and TIA Portal online calls go to the addresses in the tool call;
   a stdio relay goes to the URL in its client configuration; `tia install-plc-tools` uses pip; the updater and `CheckProductUpdate` contact GitHub.
   An online target IPv4 allowlist in **Settings** limits the calls that carry a target address (an empty list refuses them all); it does not limit `ScanAccessibleDevices` or tools that use an existing TIA Portal online connection.

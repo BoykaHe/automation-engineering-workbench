@@ -5,7 +5,7 @@
 ## 要点
 
 - 本产品没有遥测、使用统计或崩溃上报，也不调用任何 AI 服务。
-- 唯一不需要你或 AI 客户端发起的连接是工作台的自动更新检查，它从 GitHub 读取发布信息；可在 **设置** > **关于** 中关闭 **自动检查更新**。
+- 唯一不需要你或 AI 客户端发起的连接是工作台的自动更新检查，它从 GitHub 读取发布信息；可在 **设置** > **关于与更新** 中关闭 **自动检查更新**。
 - 其他出站连接都只在命令或工具调用要求时发生，目标是你或 AI 客户端提供的地址。
 - MCP 的 HTTP 端点没有认证，也不加密。HTTP 默认关闭，默认传输是 stdio。
 
@@ -15,7 +15,7 @@
 
 | 连接 | 目标 | 发生时机 | 发起方 | 怎样避免 |
 |---|---|---|---|---|
-| 工作台更新检查 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 第一次显示 MCP 页或第一次打开 **设置** 时（正常启动即触发），以及在 **设置** > **关于** 中选择 **检查更新** 时 | 自动，或你 | 在 **设置** > **关于** 中关闭 **自动检查更新**：自动触发都不再联网，只有选择 **检查更新** 才会联网。也可用防火墙阻止工作台的出站 HTTPS，工作台会显示“无法检查”并继续运行。 |
+| 工作台更新检查 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 第一次显示 MCP 页或第一次打开 **设置** 时（正常启动即触发），以及在 **设置** > **关于与更新** 中选择 **检查更新** 时 | 自动，或你 | 在 **设置** > **关于与更新** 中关闭 **自动检查更新**：自动触发都不再联网，只有选择 **检查更新** 才会联网。也可用防火墙阻止工作台的出站 HTTPS，工作台会显示“无法检查”并继续运行。 |
 | `CheckProductUpdate` 工具 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 只在 AI 客户端调用该工具时 | AI 客户端 | 不调用该工具；它不能从工具目录中移除。 |
 | 更新器（`runtime/tools/TiaMcp.Updater.exe`） | `api.github.com`、`github.com` 和 GitHub 发布附件下载 | 你运行它，或在 **设置** 中选择 **更新服务…** 时 | 你 | 不运行更新器，改为自行下载并解压发布包。 |
 | S7 协议 | 工具参数中的 PLC 地址，TCP 端口 102 | AI 客户端调用 `ProbeS7CpuIdentity`、`GetPlcRunStateS7`、`GetPlcLiveValuesS7`、`SamplePlcLiveValuesS7`、`MonitorPlcWatchTableS7`（`15.1` 至 `21`）或 `TraceTagCauseLive`（默认的 s7 通道）时 | AI 客户端 | 使用在线目标白名单。 |
@@ -30,7 +30,7 @@
 
 更新检查发送的内容：一个 HTTPS `GET` 请求，User-Agent 中含产品版本。GitHub 能看到你的 IP 地址。不发送工程数据、路径或用户名。以 `--mock` 模式运行、从源码检出目录运行或不在已解压的交付包中运行时，工作台不做更新检查（`--mock` 下 **环境检查** 页的端点检查仍会运行）。
 
-代理：S7 Web 服务器 API、更新检查、更新器和 `CheckProductUpdate` 遵循系统代理或 `HTTP_PROXY`/`HTTPS_PROXY` 设置。stdio 中继对私有地址直连，不走代理。**环境检查** 页先直接探测每个已保存的端点，设置了代理时再经代理探测一次，因此代理能看到端点 URL。
+代理：更新检查、`CheckProductUpdate` 和 S7 Web 服务器 API 使用系统代理；在 .NET 10 进程中还遵循 `HTTP_PROXY`/`HTTPS_PROXY`。更新器（.NET Framework）只使用 Windows 系统代理。stdio 中继对私有地址直连，不走代理。**环境检查** 页先直接探测每个已保存的端点，设置了代理时再经代理探测一次，因此代理能看到端点 URL。
 
 更新器在改动任何文件之前，先用同一发布中的 `.sha256` 文件核对下载的 ZIP。两个文件来自同一个 GitHub 发布，因此这项核对能发现下载损坏，不能发现被篡改的发布。
 
@@ -72,9 +72,9 @@ HTTP 默认关闭。默认传输是 stdio：AI 客户端在同一台电脑上启
 ## 完全离线运行
 
 1. 使用本机 stdio 客户端配置，不启用 HTTP，也不使用 `--relay`。
-2. 在 **设置** > **关于** 中关闭 **自动检查更新**，并用 Windows 防火墙阻止交付包中程序的出站互联网访问，或使用不联网的电脑。
+2. 在 **设置** > **关于与更新** 中关闭 **自动检查更新**，并用 Windows 防火墙阻止交付包中程序的出站互联网访问，或使用不联网的电脑。默认开启，全新安装第一次启动会在你打开开关之前发出一次检查。要避免它，第一次启动前在界面偏好文件（`data\ui\ui.settings`；交付目录不可写时为 `%LOCALAPPDATA%\TiaOpennessStudio\ui.settings`）中加入一行 `autoCheckUpdates=False`（键名区分大小写，值 `False` 或 `false` 均可）。文件不存在时新建它，并同时写入 `workbenchControlEnabled=true`，否则 AI 控制工作台界面会被视为关闭；或者第一次启动时用防火墙阻止出站访问或保持断网。
 3. 不调用 `CheckProductUpdate`，不运行更新器，也不运行 `tia install-plc-tools`。
-4. 要让服务不连接任何设备，打开 **设置** > **安全与审批** > **在线目标 IPv4 白名单**，保持列表为空并选择 **保存在线目标**。此后带目标地址的在线调用都会被拒绝，包括 S7、OPC UA、Web API，以及 `ConnectOnlinePlc`、`DownloadPlc` 等 TIA Portal 在线功能。白名单不限制 `ScanAccessibleDevices`（扫描所选 PG/PC 接口），也不拦截使用 TIA Portal 已有在线连接的工具（例如 `CompareSoftwareToOnline`、`GetOnlineDriveParameters`、`SetPlcWatchTableModifyValue`），它们在 TIA Portal 在线时仍会运行；要完全不接触设备，请保持 TIA Portal 离线。
+4. 要让服务不连接任何设备，打开 **设置** > **安全与审批** > **在线目标 IPv4 白名单**，保持列表为空并选择 **保存在线目标**。此后带目标地址的在线调用都会被拒绝，包括 S7、OPC UA、Web API，以及 `ConnectOnlinePlc`、`DownloadPlc` 等 TIA Portal 在线功能。白名单不限制 `ScanAccessibleDevices`（扫描所选 PG/PC 接口），也不拦截使用 TIA Portal 已有在线连接的工具（例如 `CompareSoftwareToOnline`、`GetOnlineDriveParameters`、`ManageOnlineDriveFunctions`），它们在 TIA Portal 在线时仍会运行；要完全不接触设备，请保持 TIA Portal 离线。
 
 离线时仍可使用：全部离线工程工具（读取和编辑块、变量、硬件和 HMI 对象，导入导出，编译）；交叉引用（`GetPlcCrossReferences` 适用于 `18`–`21`，`AnalyzePlcCrossReferences` 适用于全部八个版本）；`SearchOfflineHelp`，它检索本机安装的 TIA Portal 帮助和你放在 `data/manuals` 中的文本手册。没有 TIA Portal 时，可在交付包根目录运行 `TiaOpenness.exe --mock` 查看工作台；该模式显示模拟数据，不做更新检查（**环境检查** 页的端点检查仍会运行）。
 
