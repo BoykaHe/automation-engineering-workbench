@@ -35,7 +35,6 @@ namespace TiaOpenness.Gui.Configuration
     public sealed partial class ConfigurationView : UserControl, IDisposable
     {
         public Window Window { get; private set; }
-        internal ClientsView Clients { get; } = new();
         private readonly string root;
         private readonly string? serverStateDirectory;
         public event EventHandler? ServiceStateChanged;
@@ -46,7 +45,6 @@ namespace TiaOpenness.Gui.Configuration
         private string? pendingTiaPathRelease;
         internal Task InstallationScanTask { get; private set; } = Task.CompletedTask;
         private int assemblyStatusRequest;
-        private string clientInstructions = "";
         private string activityLog = "";
         internal string ActivityLogText => activityLog;
         private bool DisplayRunning => preview?.Running ?? RunningPrefix() != null;
@@ -84,7 +82,6 @@ namespace TiaOpenness.Gui.Configuration
         private string? lastTestResult;
         private bool lastTestFailed;
         private bool busy, closing;
-        private bool updatingClientSwitch;
         internal ConfigurationViewModel Model { get; }
         // The update and package lines live on the owner's settings page.
         private readonly SettingsView settingsPage;
@@ -124,14 +121,11 @@ namespace TiaOpenness.Gui.Configuration
             {
                 ReleaseKey = preview?.ReleaseKey ?? (owner.DataContext as MainViewModel)?.SelectedReleaseKey
                     ?? TiaOpenness.Core.Environment.WorkbenchReleaseSelection.DefaultKey(root, Array.Empty<string>()),
-                TestConnection = Command(OnTestClient),
+                TestConnection = Command(OnTestConnection),
                 CopyEndpoint = Command(() => CopyConnection(ServiceEndpoint)),
-                CopyClientJson = Command(() => {
-                    CopyClientText(Clients.JsonText.Text);
-                    Notify(ToastKind.Success, LocalizedText.Key("Config.FormatCopied", PreviewFormatName), "copy");
-                }),
-                WriteClients = Command(() => SaveClients(Remote)),
-                SaveConnection = Command(OnSaveBoth),
+                CopyExample = Command(() => CopyConnection(ConnectionExample.Text)),
+                OpenConnectionGuide = Command(() => OpenPage("https://github.com/" + UpdateCheck.Repository
+                    + "/blob/master/docs/getting-started/configuration.md")),
                 StartService = Command(OnStartServer),
                 StopService = Command(OnStopServer),
                 EditPort = Command(EditPort),
@@ -155,7 +149,6 @@ namespace TiaOpenness.Gui.Configuration
             ((INotifyCollectionChanged)HostList.Items).CollectionChanged += (_, _) => UpdateHostsCard();
             InitializeHosts(loadExistingServer);
             InitializeReleaseTiles();
-            InitializeClients();
             Model.PropertyChanged += OnModelChanged;
             Run(BrowseTia, Model.BrowseInstallation);
             Run(DetectTia, Model.DetectInstallation);
@@ -163,7 +156,8 @@ namespace TiaOpenness.Gui.Configuration
             Run(StartWithWorkbenchSwitch, Model.SaveStartWithWorkbench);
             Run(ChangePort, Model.EditPort);
             IsVisibleChanged += (_, _) => _ = RefreshConnectionsAsync();
-            Run(SaveBoth, Model.SaveConnection);
+            Run(CopyExample, Model.CopyExample);
+            Run(ConnectionGuide, Model.OpenConnectionGuide);
             Run(StartServer, Model.StartService);
             Run(StopServer, Model.StopService);
             Run(Network, Model.ConfigureNetwork);
@@ -180,7 +174,7 @@ namespace TiaOpenness.Gui.Configuration
                 Window.Width = MainWindow.ClampStartupDimension(Window.Width, Window.MinWidth, workArea.Width);
                 Window.Height = MainWindow.ClampStartupDimension(Window.Height, Window.MinHeight, workArea.Height);
                 Guard(delegate { LoadServer(true); });
-                if (AddressText.Length == 0) Guard(LoadClient);
+                if (AddressText.Length == 0) Guard(LoadConnection);
                 // Nothing saved anywhere: most users have TIA Portal and the AI client on one computer.
                 if (AddressText.Length == 0) Model.IsRemote = false;
                 var ignored = StartupUpdateCheck(App.Settings.AutoCheckUpdates);   // background; the band reports the outcome, nothing blocks
@@ -230,7 +224,7 @@ namespace TiaOpenness.Gui.Configuration
                     break;
                 case nameof(ConfigurationViewModel.TiaPath):
                     pendingTiaPathRelease = null;
-                    UpdateAssemblyStatus(); UpdateJsonPreview();
+                    UpdateAssemblyStatus();
                     break;
                 case nameof(ConfigurationViewModel.ReleaseKey):
                     Guard(delegate { LoadServer(loadExistingServer, keepMode: true); });
@@ -261,7 +255,7 @@ namespace TiaOpenness.Gui.Configuration
         private void OnLanguageChanged(object? sender, EventArgs e) { UpdateLanguage(); }
         private void UpdateLanguage()
         {
-            Mode(Remote); UpdateInstructions(); UpdateDetectionLabel(); UpdateReleaseCounts(); UpdateLastTest(); UpdateLogCount();
+            Mode(Remote); UpdateDetectionLabel(); UpdateReleaseCounts(); UpdateLastTest(); UpdateLogCount();
             SyncAutoStart(); Model.ServiceProblem = serviceProblem.Resolve(); Model.Connections.Refresh();
             foreach (var update in localizedText.Values) update();
         }
@@ -303,7 +297,6 @@ namespace TiaOpenness.Gui.Configuration
 
 
 
-        internal Func<ClientProfile, bool>? ConfirmClientSelection { get; set; }
         private void OnEndpointChanged()
         {
             ProbeMetrics.Text = "";

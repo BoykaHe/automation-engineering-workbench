@@ -62,8 +62,6 @@
     Figures="M12 22 S20 18 20 12 V5 L12 2 4 5 V12 C4 18 12 22 12 22 Z M9 12 L11 14 15 10"/>
   <PathGeometry x:Key="Icon.WorkbenchMcp"
     Figures="M4 3 H20 Q22 3 22 5 V8 Q22 10 20 10 H4 Q2 10 2 8 V5 Q2 3 4 3 Z M4 14 H20 Q22 14 22 16 V19 Q22 21 20 21 H4 Q2 21 2 19 V16 Q2 14 4 14 Z M5 6.5 H7 M5 17.5 H7"/>
-  <PathGeometry x:Key="Icon.WorkbenchClients"
-    Figures="M5 4 H19 Q21 4 21 6 V14 Q21 16 19 16 H5 Q3 16 3 14 V6 Q3 4 5 4 Z M8 20 H16 M12 16 V20"/>
   <PathGeometry x:Key="Icon.WorkbenchDoctor"
     Figures="M22 12 H18 L15 21 9 3 6 12 H2"/>
   <PathGeometry x:Key="Icon.WorkbenchAudit"

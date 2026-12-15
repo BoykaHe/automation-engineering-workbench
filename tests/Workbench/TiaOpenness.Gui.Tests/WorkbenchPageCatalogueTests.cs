@@ -24,7 +24,7 @@ public sealed class WorkbenchPageCatalogueTests
     public void Catalogue_holds_at_most_eight_flat_pages_in_rail_order()
     {
         var pages = WorkbenchPages.All;
-        // ui.md NAV-01: top-level pages are flat and at most eight; Settings is the fixed bottom entry outside the count (ADR 0057).
+        // ui.md NAV-01: top-level pages are flat and at most eight; Settings is the fixed bottom entry outside the count (ADR 0057, ADR 0061).
         Assert.InRange(pages.Count(page => page.Id != "Settings"), 1, 8);
         Assert.Equal("Settings", pages[^1].Id);
         Assert.Equal(Key.OemComma, pages[^1].Shortcut);
@@ -34,7 +34,7 @@ public sealed class WorkbenchPageCatalogueTests
         Assert.Equal(pages.Count, pages.Select(page => page.Shortcut).Distinct().Count());
         var views = pages.SelectMany(page => page.Views.Select(view => view.Id)).Concat(pages.SelectMany(page => page.Aliases)).ToArray();
         Assert.Equal(views.Length, views.Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(["Engineering", "Agent", "Mcp", "Clients", "Environment", "Audit", "Log", "Libraries", "Settings"],
+        Assert.Equal(["Engineering", "Agent", "Mcp", "Environment", "Audit", "Log", "Libraries", "Settings"],
             pages.Select(page => page.Id));
     }
 
@@ -72,6 +72,9 @@ public sealed class WorkbenchPageCatalogueTests
             Assert.Equal("Control", Attr(binding, "Modifiers"));
         }
         Assert.Equal("Ctrl+1", WorkbenchPages.All[0].AcceleratorKey);
+        // ADR 0061: without the AI clients page the pages after MCP moved up by one.
+        Assert.Equal(["Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+7"], new[] { "Environment", "Audit", "Log", "Libraries" }
+            .Select(id => WorkbenchPages.All.Single(page => page.Id == id).AcceleratorKey));
         Assert.Equal("Ctrl+,", WorkbenchPages.All.Single(page => page.Id == "Settings").AcceleratorKey);
     }
 
@@ -79,7 +82,7 @@ public sealed class WorkbenchPageCatalogueTests
     public void Modals_suppress_every_catalogue_shortcut_and_the_same_keys_as_before()
     {
         foreach (var page in WorkbenchPages.All) Assert.True(MainWindow.SuppressedInModal(page.Shortcut), page.Id);
-        Key[] expected = [Key.O, Key.S, Key.B, Key.K, Key.OemComma, Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8];
+        Key[] expected = [Key.O, Key.S, Key.B, Key.K, Key.OemComma, Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7];
         var suppressed = Enum.GetValues<Key>().Where(MainWindow.SuppressedInModal).Distinct().ToArray();
         Assert.Equal(expected.Order(), suppressed.Order());
     }
@@ -91,10 +94,10 @@ public sealed class WorkbenchPageCatalogueTests
         Assert.Equal("RailAgent", WorkbenchPages.ForView("Calls")!.RailName);
         Assert.Equal("RailAgent", WorkbenchPages.ForView("Approvals")!.RailName);
         Assert.Equal("SettingsButton", WorkbenchPages.ForView("Settings")!.RailName);
-        foreach (var view in new[] { "Engineering", "Mcp", "Clients", "Environment", "Audit", "Log", "Libraries" })
+        foreach (var view in new[] { "Engineering", "Mcp", "Environment", "Audit", "Log", "Libraries" })
             Assert.Equal("Rail" + view, WorkbenchPages.ForView(view)!.RailName);
         var all = WorkbenchPages.All.SelectMany(page => page.Views).Select(view => view.Id).ToArray();
-        Assert.Equal(11, all.Length);
+        Assert.Equal(10, all.Length);
         Assert.Null(WorkbenchPages.ForView("Agent"));
         Assert.Null(WorkbenchPages.ForView("Blocks"));
         Assert.Null(WorkbenchPages.ForView("Unknown"));
@@ -129,7 +132,7 @@ public sealed class WorkbenchPageCatalogueTests
         Assert.Equal(offline.Order(StringComparer.Ordinal),
             views.Where(view => view.AvailableOffline).Select(view => view.Id).Order(StringComparer.Ordinal));
         foreach (var (view, title) in new[] { ("Engineering", "Shell.Engineering"), ("VersionControl", "Shell.Engineering"),
-            ("Approvals", "Shell.Approvals"), ("Calls", "Shell.Approvals"), ("Mcp", "Desktop.Configuration"), ("Clients", "Shell.Clients"),
+            ("Approvals", "Shell.Approvals"), ("Calls", "Shell.Approvals"), ("Mcp", "Desktop.Configuration"),
             ("Environment", "Shell.Environment"), ("Audit", "Shell.Audit"), ("Log", "Shell.Logs"), ("Libraries", "Shell.Libraries") })
             Assert.Equal(title, WorkbenchPages.ForView(view)!.TitleKey);
         foreach (var page in WorkbenchPages.All)

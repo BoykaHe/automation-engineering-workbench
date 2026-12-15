@@ -1,9 +1,44 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text.Json.Nodes;
 
 namespace TiaOpenness.Core
 {
+    // One MCP host session as the host snapshot (HostSession.Snapshot) publishes it.
+    public sealed class ServiceSession
+    {
+        public string SessionKey { get; }
+        public string Owner { get; }
+        public string? McpClient { get; }
+        public bool McpClientVerified { get; }
+        public string? McpSessionHash { get; }
+        public DateTimeOffset? CreatedUtc { get; }
+        public DateTimeOffset? ToolsListedUtc { get; }
+        // The AI session itself ended. A worker that lost TIA ("disconnected") leaves the session open.
+        public bool Ended { get; }
+        public ServiceSession(string sessionKey, string owner, string? mcpClient, bool mcpClientVerified, string? mcpSessionHash,
+            DateTimeOffset? createdUtc, DateTimeOffset? toolsListedUtc, bool ended)
+        {
+            SessionKey = sessionKey; Owner = owner; McpClient = mcpClient; McpClientVerified = mcpClientVerified; McpSessionHash = mcpSessionHash;
+            CreatedUtc = createdUtc; ToolsListedUtc = toolsListedUtc; Ended = ended;
+        }
+
+        public static ServiceSession FromSnapshot(JsonObject snapshot)
+        {
+            var participants = snapshot["participants"] as JsonObject;
+            string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+            DateTimeOffset? Time(JsonNode? node) => DateTimeOffset.TryParse(Text(node), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind,
+                out var utc) ? utc : (DateTimeOffset?)null;
+            bool verified = participants?["mcpClientVerified"] is JsonValue flag && flag.TryGetValue(out bool value) && value;
+            // HostSession.Dispose records "session-ended"; "disconnect" and "worker-restart" describe the TIA worker, not the AI session.
+            bool ended = Text(snapshot["endReason"]) == "session-ended";
+            return new ServiceSession(Text(snapshot["sessionKey"]) ?? "", Text(snapshot["owner"]) ?? "", Text(participants?["mcpClient"]), verified,
+                Text(participants?["mcpSessionHash"]), Time(snapshot["createdUtc"]), Time(participants?["toolsListedUtc"]), ended);
+        }
+    }
+
     // One AI client session of the service this Workbench runs, with the time of each thing it did. The name is what the client says
     // about itself; nothing verifies it.
     public sealed class ServiceConnection
@@ -28,7 +63,7 @@ namespace TiaOpenness.Core
     public static class ServiceConnections
     {
         // known: the sessions as they were before. A read that was seen stays known while its session lives, even after the journal rotated.
-        public static IReadOnlyList<ServiceConnection> Evaluate(IEnumerable<FirstConnectSession> sessions, IReadOnlyList<JournalCall> calls,
+        public static IReadOnlyList<ServiceConnection> Evaluate(IEnumerable<ServiceSession> sessions, IReadOnlyList<JournalCall> calls,
             Func<string, bool> readsTia, IEnumerable<ServiceConnection>? known = null)
         {
             var before = (known ?? Array.Empty<ServiceConnection>()).ToDictionary(c => c.SessionKey, StringComparer.Ordinal);

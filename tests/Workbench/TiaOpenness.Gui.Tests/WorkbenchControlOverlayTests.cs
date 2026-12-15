@@ -190,7 +190,7 @@ public sealed partial class WorkbenchControlOverlayTests(WpfContext wpf)
             var accent = ThemeManager.Current.Accent;
             try
             {
-                string[] pages = ["Project · Line.ap21", "Agent & Approvals", "MCP Server", "AI Clients", "Environment Check",
+                string[] pages = ["Project · Line.ap21", "Agent & Approvals", "MCP Server", "Environment Check",
                     "Audit Chain", "Runtime Logs", "Component libraries", "Settings & Safety", "Approvals", "AI calls", "Version control"];
                 string[] appearance = ["Settings.Light", "Settings.Dark", "Settings.AccentCobalt", "Settings.AccentPetrol",
                     "Settings.English", "Settings.Chinese"];
@@ -201,13 +201,13 @@ public sealed partial class WorkbenchControlOverlayTests(WpfContext wpf)
                 bool approvalEnabled = approvals.Enabled, controlEnabled = App.Settings.WorkbenchControlEnabled;
                 model.Engineering.Blocks[0].Selected = blockChecked;
                 model.Engineering.BlockFilter = "unmatched";
-                string[] destinations = ["Engineering", "Approvals", "Mcp", "Clients", "Environment", "Audit", "Log", "Libraries",
+                string[] destinations = ["Engineering", "Approvals", "Mcp", "Environment", "Audit", "Log", "Libraries",
                     "Settings", "Approvals", "Calls", "VersionControl"];
                 for (int i = 0; i < titles.Length; i++)
                 {
                     var palette = OpenPalette(window);
                     Assert.Equal(titles.Order(), palette.ResultList.Items.Cast<CommandPaletteItem>().Select(item => item.Title).Order());
-                    Assert.Equal(pages.Take(9), palette.ResultList.Items.Cast<CommandPaletteItem>().Take(9).Select(item => item.Title));
+                    Assert.Equal(pages.Take(8), palette.ResultList.Items.Cast<CommandPaletteItem>().Take(8).Select(item => item.Title));
                     palette.SearchBox.Text = titles[i];
                     palette.ResultList.SelectedItem = palette.ResultList.Items.Cast<CommandPaletteItem>().Single(item => item.Title == titles[i]);
                     Assert.True(KeyDown(palette.SearchBox, Key.Enter));

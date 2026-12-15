@@ -374,7 +374,7 @@
   },
   "configuration-page": {
     "project": "tests/Workbench/TiaOpenness.Configuration.Tests/TiaOpenness.Configuration.Tests.csproj",
-    "minimumPassed": 517,
+    "minimumPassed": 252,
     "maximumSkipped": 0,
     "arguments": []
   }

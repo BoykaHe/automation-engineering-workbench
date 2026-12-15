@@ -60,7 +60,7 @@ internal static class ProxyConnectionInspector
             if (endpoint.IsLoopback) stopped |= silent; else failed |= silent;
             evidence.Add(Loc.Current.T("Env.ProxyEvidence", endpoint.AbsoluteUri,
                 proxied ? SafeProxy(proxy.AbsoluteUri) : Loc.Current["Env.ProxyDirect"],
-                direct, viaProxy, policy.IsBypassed(endpoint) ? Loc.Current["Env.ProxyDirect"] : Loc.Current["Env.ProxySystem"]));
+                direct, viaProxy));
         }
         evidence.Add(Loc.Current["Env.FixProxyRemote"]);
         return new EnvironmentFinding("proxy-remote", failed ? EnvironmentFindingStatus.Fail : captured || endpoints.Length == 0 ? EnvironmentFindingStatus

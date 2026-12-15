@@ -48,7 +48,7 @@ public sealed record CallRecord(string RequestId, DateTimeOffset Time, string Ho
     public bool ResultTruncated { get; init; }
 }
 
-public sealed record ConnectionInfo(string Address, string Transport, string ConfigurationJson);
+public sealed record ConnectionInfo(string Address, string Transport);
 
 /// <summary>Snapshots and change notifications for the workbench journal; no native session is owned here.</summary>
 public interface ICallJournalService : INotifyPropertyChanged

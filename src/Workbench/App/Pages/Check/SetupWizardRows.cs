@@ -6,7 +6,7 @@ using TiaOpenness.Gui.Localization;
 
 namespace TiaOpenness.Gui.ViewModels;
 
-/// <summary>What the setup guide asks of the window: confirmations, navigation and the existing connection, MCP and Clients page flows.</summary>
+/// <summary>What the setup guide asks of the window: confirmations, navigation and the existing connection and MCP page flows.</summary>
 internal interface ISetupWizardShell
 {
     public bool Confirm(string message, string title);
@@ -27,7 +27,7 @@ internal interface ISetupWizardShell
     public Task<GuidedSetupResult> ProbeServiceAsync();
     /// <summary>Virtual machine: port check, network permission (preview, UAC), service start and local probe.</summary>
     public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port);
-    /// <summary>Host: uses the virtual machine's address for the client configuration and probes it. Changes nothing on this computer.</summary>
+    /// <summary>Host: probes the virtual machine's address and keeps one that answered. Changes nothing on this computer's network.</summary>
     public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port);
     /// <summary>The URL of the service this window runs; empty while it runs none.</summary>
     public string ServiceEndpoint { get; }
@@ -35,18 +35,22 @@ internal interface ISetupWizardShell
     public (string Address, string Port)? SavedService { get; }
     /// <summary>The address and port the MCP page holds.</summary>
     public (string Address, string Port) SavedEndpoint { get; }
-    public IReadOnlyList<ClientProfile> ClientCards { get; }
-    /// <summary>The Clients page write with its confirmation, for this computer or for the tested address; null when the user cancelled.</summary>
-    public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, (string Address, int Port)? remote);
-    public void UndoClients(ClientConfigurationWriter writer);
+    /// <summary>Same computer: starts the service on 127.0.0.1 and probes it. Nothing elevates; a busy port names its owner.</summary>
+    public Task<GuidedSetupResult> StartLocalServiceAsync(string port);
+    /// <summary>Whether exactly this release and port start together with the Workbench.</summary>
+    public bool AutoStarts(string release, int port);
+    public void SetAutoStart(bool start, int port);
+    /// <summary>Who uses the service of this window; null while the window has no MCP page yet.</summary>
+    public ServiceConnectionsViewModel? Connections { get; }
+    public Task RefreshConnectionsAsync();
     public IReadOnlyList<AdapterAddress> Addresses();
     public void Copy(string text);
 }
 
 public enum SetupWizardAction
 {
-    None, Continue, OpenSample, Later, OpenMcp, JoinGroup, AttachTia, CopyReg, RunRemoteSetup, CopyEndpoint, ProbeEndpoint, WriteClient, UndoClient,
-    CopyPrompt, DisconnectTia, DetachSession
+    None, Continue, OpenSample, Later, OpenMcp, JoinGroup, AttachTia, CopyReg, RunRemoteSetup, StartLocal, CopyEndpoint,
+    ProbeEndpoint, CopyPrompt, DisconnectTia, DetachSession
 }
 
 /// <summary>One answer to "what is this computer?".</summary>
@@ -93,14 +97,4 @@ public sealed class SetupWizardStepRow(SetupWizardStep step, int number) : Obser
 public sealed record SetupWizardAddress(string Address, string Adapter, string Description)
 {
     public string Label => Address + " · " + Adapter + (Description.Length > 0 && Description != Adapter ? " · " + Description : "");
-}
-
-public sealed record SetupWizardStageCell(string Name, string Status, FeatureTone Tone, string Evidence)
-{
-    public string AccessibleName => Name + " · " + Status;
-}
-
-public sealed record SetupWizardClientRow(string Client, IReadOnlyList<SetupWizardStageCell> Stages, string NextStep, bool Unverified)
-{
-    public bool HasNextStep => NextStep.Length > 0;
 }

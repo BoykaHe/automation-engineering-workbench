@@ -132,53 +132,40 @@
               AutomationProperties.Name="{l:Tr Env.WizardEndpointInput}" Text="{Binding EndpointText, UpdateSourceTrigger=PropertyChanged}"
               Style="{StaticResource Primer.MonoInput}" Margin="0,4,0,0"/>
         </StackPanel>
-        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsClient, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock x:Name="ClientLabel" Text="{l:Tr Env.WizardChooseClient}" Style="{StaticResource Primer.Text}"/>
-          <ComboBox x:Name="ClientChoice" AutomationProperties.LabeledBy="{Binding ElementName=ClientLabel}" ItemsSource="{Binding ClientCards}"
-              SelectedItem="{Binding SelectedClient, Mode=TwoWay}" DisplayMemberPath="DisplayName" AutomationProperties.Name="{l:Tr Env.WizardChooseClient}"
-              Style="{StaticResource Primer.Select}" Margin="0,4,0,0" HorizontalAlignment="Left" MinWidth="260"/>
+        <!-- Same computer: the port of the local service, and whether it starts with the Workbench. -->
+        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsService, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="LocalPortLabel" Text="{l:Tr Env.WizardPort}" Style="{StaticResource Primer.Text}"/>
+          <TextBox x:Name="LocalPort" AutomationProperties.LabeledBy="{Binding ElementName=LocalPortLabel}" AutomationProperties.Name="{l:Tr Env.WizardPort}"
+              Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Primer.MonoInput}" Margin="0,4,0,0" Width="120"
+              HorizontalAlignment="Left"/>
+          <DockPanel Margin="0,10,0,0">
+            <ToggleButton x:Name="AutoStartSwitch" DockPanel.Dock="Left" IsChecked="{Binding AutoStart, Mode=TwoWay}" IsEnabled="{Binding CanAutoStart}"
+                AutomationProperties.Name="{Binding AutoStartQuestion}" Style="{StaticResource Primer.Switch}" Margin="0,0,10,0"/>
+            <TextBlock Text="{Binding AutoStartQuestion}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock Text="{l:Tr Config.LocalExposure}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,10,0,0"/>
         </StackPanel>
-        <!-- The five first-connect stages per configured client. -->
-        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsFirstConnection, Converter={StaticResource BoolToVisibility}}">
-          <ItemsControl x:Name="ClientRows" ItemsSource="{Binding ClientRows}" AutomationProperties.Name="{l:Tr Env.WizardFirstConnection}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:SetupWizardClientRow}">
-                <Border Style="{StaticResource Primer.Container}" Padding="12,10" Margin="0,0,0,8">
-                  <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Client}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold"/>
-                      <TextBlock Text="{l:Tr Env.WizardUnverified}" Style="{StaticResource Primer.Muted}" Margin="8,0,0,0"
-                          Visibility="{Binding Unverified, Converter={StaticResource BoolToVisibility}}"/>
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Stages}" Margin="0,6,0,0">
-                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:SetupWizardStageCell}">
-                          <Border Style="{StaticResource Primer.DoctorStatusChip}" Tag="{Binding Tone}" Margin="0,0,6,4" ToolTip="{Binding Evidence}"
-                              AutomationProperties.Name="{Binding AccessibleName}">
-                            <TextBlock Style="{StaticResource Primer.ToneText}" Tag="{Binding Tone}" VerticalAlignment="Center">
-                              <Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Status, Mode=OneWay}"/>
-                            </TextBlock>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="{Binding NextStep}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
-                        Visibility="{Binding HasNextStep, Converter={StaticResource BoolToVisibility}}"/>
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock x:Name="HostEvidenceNote" Text="{l:Tr Env.WizardEvidenceInVm}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
-              Margin="0,4,0,0" Visibility="{Binding HostEvidence, Converter={StaticResource BoolToVisibility}}"/>
-          <TextBlock Text="{l:Tr Env.WizardJournalIncomplete}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,4,0,0"
-              Visibility="{Binding JournalIncomplete, Converter={StaticResource BoolToVisibility}}"/>
-          <TextBlock Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0">
+        <!-- The address for the AI client. -->
+        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsConnect, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel Visibility="{Binding HasConnectUrl, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock x:Name="ConnectUrlLabel" Text="{l:Tr Env.WizardEndpoint}" Style="{StaticResource Primer.Text}"/>
+            <TextBox x:Name="ConnectUrlText" AutomationProperties.LabeledBy="{Binding ElementName=ConnectUrlLabel}"
+                AutomationProperties.Name="{l:Tr Env.WizardEndpoint}" Text="{Binding ConnectUrl, Mode=OneWay}" IsReadOnly="True"
+                Style="{StaticResource Primer.MonoInput}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <TextBlock Text="{l:Tr Config.ConnectHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+          <Border x:Name="OldEntryNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,8,0,0">
+            <TextBlock Text="{l:Tr Env.WizardOldEntry}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"/>
+          </Border>
+          <TextBlock Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,8,0,0">
             <Run Text="{l:Tr Env.WizardPromptHint}"/><Run Text="{Binding Prompt, Mode=OneWay}" FontFamily="{DynamicResource Ui.FontMono}"/>
           </TextBlock>
-          <TextBlock Text="{l:Tr Env.WizardPromptExplain}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <TextBlock x:Name="HostEvidenceNote" Text="{l:Tr Env.WizardEvidenceInVm}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+              Margin="0,8,0,0" Visibility="{Binding HostEvidence, Converter={StaticResource BoolToVisibility}}"/>
         </StackPanel>
+        <Border Margin="0,10,0,0" Visibility="{Binding ShowConnections, Converter={StaticResource BoolToVisibility}}">
+          <views:ServiceConnectionsView x:Name="ConnectionEvidence" DataContext="{Binding Connections}"/>
+        </Border>
         <TextBlock x:Name="ActionResult" Text="{Binding ActionResult}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"
             Visibility="{Binding HasActionResult, Converter={StaticResource BoolToVisibility}}"/>
         <TextBlock Text="{Binding BlockedNote}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"

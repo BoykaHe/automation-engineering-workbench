@@ -124,7 +124,7 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
             NotifyEnvironment();
             Wizard.OnChecksChanged();
         }
-        else if (Host.Changed(Host.Journal, nameof(ICallJournalService.Calls))) Wizard.RefreshFirstConnection();
+        else if (Host.Changed(Host.Journal, nameof(ICallJournalService.Calls))) Wizard.RefreshEvidence();
         if (Host.Changed(Diagnostics, nameof(IDiagnosticBundleService.Progress)))
         {
             var result = Diagnostics.Progress;

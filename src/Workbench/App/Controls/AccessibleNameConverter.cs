@@ -26,7 +26,6 @@ public sealed class AccessibleNameConverter : IMultiValueConverter
             DeviceNode node => node.Label,
             BlockNode node => node.Name + " · " + node.Detail,
             ResultPresentation.LogRow row => Loc.Current.T("Access.Log", row.Time, Level(row.Level), row.Message),
-            ClientProfile client => client.Name,
             TiaMcp.Versioning.TiaVersionDescriptor release => release.DisplayName,
             OperatorSession session => session.DisplayName,
             McpProjectClient.Receipt receipt => receipt.Label,

@@ -110,7 +110,7 @@ public sealed class CallJournalPanelTests(WpfContext wpf)
     }
 
     [Fact]
-    public void Real_service_uses_saved_endpoint_and_ClientProfiles_without_decrypting_keys()
+    public void Real_service_uses_saved_endpoint_without_decrypting_keys()
     {
         wpf.Run(() =>
         {
@@ -123,8 +123,7 @@ public sealed class CallJournalPanelTests(WpfContext wpf)
                 using var service = new CallJournalService("21", root, root, false);
                 Assert.Equal("http://127.0.0.1:8765/mcp", service.Connection.Address);
                 Assert.Equal("HTTP", service.Connection.Transport);
-                Assert.Equal(TiaOpenness.Gui.Configuration.ClientProfiles.ConnectionSnippet("127.0.0.1", 8765), service.Connection.ConfigurationJson);
-                Assert.Contains("--relay", service.Connection.ConfigurationJson); Assert.DoesNotContain("Authorization", service.Connection.ConfigurationJson); Assert.DoesNotContain("private-", service.Connection.ConfigurationJson);
+                Assert.DoesNotContain("private-", service.Connection.ToString());
                 File.WriteAllText(Path.Combine(root, "http-v20.json"), "{broken private-key");
                 service.SetRelease("20"); service.Refresh(); Assert.Empty(service.Connection.Address);
             }

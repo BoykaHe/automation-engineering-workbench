@@ -152,7 +152,6 @@ public sealed class AppIconTests(WpfContext wpf)
         {
             using var picker = new ViewModels.PortalProcessPickerViewModel([]);
             Window[] dialogs = [new Controls.PortalProcessPicker(picker), new Views.FeatureConfirmation("Review", "Approval requested", "OK"),
-                new TiaOpenness.Gui.Configuration.ClientsWriteConfirmation(1, "Client", "config.json", "", false),
                 new Controls.WorkbenchMessageBox("Approval requested", "Review", MessageBoxButton.OK, MessageBoxImage.Warning)];
             try
             {

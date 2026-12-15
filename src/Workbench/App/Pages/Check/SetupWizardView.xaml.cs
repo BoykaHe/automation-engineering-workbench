@@ -14,7 +14,7 @@ public partial class SetupWizardView : UserControl
 {
     private SetupWizardViewModel? _model;
     private bool _recheckPending;
-    // The first-connection evidence comes from files of other processes, so it is read again while that step is on screen.
+    // The connection evidence comes from the service process, so it is read again while a step shows it.
     private readonly DispatcherTimer _evidence = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
 
     public SetupWizardView()
@@ -36,7 +36,7 @@ public partial class SetupWizardView : UserControl
             if (_model != null) _model.PageVisible = IsVisible;
             UpdateEvidenceTimer();
         };
-        _evidence.Tick += (_, _) => _model?.RefreshFirstConnection();
+        _evidence.Tick += (_, _) => _model?.RefreshEvidence();
     }
 
     /// <summary>Runs the page's recheck; the view moves focus to the step once the results are in.</summary>

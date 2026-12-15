@@ -128,17 +128,17 @@ public sealed partial class WorkbenchControlTests(WpfContext wpf)
     }
 
     [Fact]
-    public void Clients_is_a_human_navigation_target_outside_the_control_protocol()
+    public void Mcp_is_a_human_navigation_target_outside_the_control_protocol()
     {
         wpf.Run(() =>
         {
             var (window, _, _) = Window();
             try
             {
-                window.Navigate("Clients");
-                Assert.True(((RadioButton)window.FindName("RailClients")).IsChecked);
-                Assert.Equal(Visibility.Visible, ((ContentControl)window.FindName("ClientsHost")).Visibility);
-                Assert.DoesNotContain("Clients", Enum.GetNames<WorkbenchPage>());
+                window.Navigate("Mcp");
+                Assert.True(((RadioButton)window.FindName("RailMcp")).IsChecked);
+                Assert.Equal(Visibility.Visible, ((ContentControl)window.FindName("ConfigurationHost")).Visibility);
+                Assert.DoesNotContain("Mcp", Enum.GetNames<WorkbenchPage>());
                 WpfContext.Drain();
                 Assert.Null(window.ControlSurface.Snapshot.Read(new WorkbenchReadStateArguments()).Page);
             }
@@ -158,8 +158,8 @@ public sealed partial class WorkbenchControlTests(WpfContext wpf)
                     window.ApplyControl(Request(arguments: new WorkbenchDisplayPageArguments { Page = WorkbenchPage.Log })).Status);
                 WpfContext.Drain();
                 Assert.Equal(WorkbenchPage.Log, window.ControlSurface.Snapshot.Read(new WorkbenchReadStateArguments()).Page);
-                // Ctrl+8 runs the window's key binding; NAV-07 puts keyboard focus on the page title.
-                var shortcut = window.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.D8);
+                // Ctrl+7 runs the window's key binding; NAV-07 puts keyboard focus on the page title.
+                var shortcut = window.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.D7);
                 Assert.Equal(ModifierKeys.Control, shortcut.Modifiers);
                 ((RoutedCommand)shortcut.Command).Execute(shortcut.CommandParameter, window);
                 WpfContext.Drain();

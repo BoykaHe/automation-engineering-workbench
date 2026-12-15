@@ -40,13 +40,12 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                 using var trace = new BindingPathTests.BindingTrace();
                 var previous = ThemeManager.Current.Theme;
                 ThemeManager.Current.Theme = state.Theme;
-                var clients = Clients();
-                var scannedClients = clients.Select(client => client.DisplayName + (client.Detected ? " ✓" : " –"));
-                var scan = string.Join(Loc.Current["Config.ClientListSeparator"], scannedClients);
                 var preview = new ConfigurationPreview("14sp1", @"C:\Program Files\Siemens\Automation\Portal V14",
                     "192.168.86.131", state.Local, state.Running, state.Running, state.Running ? "render-fixture-secret" : "",
-                    "20:50:27   " + Loc.Current.T("Config.ClientDetection", scan) + "\n20:50:27   Ready · configure both sides on this page\n"
-                    + "20:50:27   Loaded V14sp1 service config\n20:50:27   Update check · 3.3.0 is latest (api)\n", clients);
+                    "20:50:27   版本检测：V14 SP1 ✓，V15.1 –，V16 –，V17 –，V18 –，V19 –，V20 –，V21 –（✓ = 本机已安装；–  = 未检测到，"
+                    + "仍可在此页选择安装路径后启动对应版本的服务，选择器不转换工程版本，服务只使用所选的版本）\n"
+                    + "20:50:27   Ready · start the service on this page\n"
+                    + "20:50:27   Loaded V14sp1 service config\n20:50:27   Update check · 3.3.0 is latest (api)\n");
                 var approvals = FeaturePageFixtures.Approvals(state.Pending);
                 approvals.Enabled = !state.Pending;
                 var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false, approvals: approvals, preview: preview);
@@ -87,7 +86,7 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                         Assert.Equal(12, label.FontSize);
                         Assert.Equal(FontWeights.Normal, label.FontWeight);
                     }
-                    foreach (string name in new[] { "LinkClient", "LinkServer", "LinkEndpoint", "Transport" })
+                    foreach (string name in new[] { "LinkServer", "LinkEndpoint", "Transport" })
                     {
                         var value = (TextBlock)window.Configuration.FindName(name);
                         Assert.Equal(FontWeights.Normal, value.FontWeight);
@@ -101,14 +100,6 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                     Assert.Equal(window.Features.CollaborationPage.CallStatTotal.ToString(), Assert.IsType<TextBlock>(callsCount.Child).Text);
                     Assert.Equal(window.Features.CollaborationPage.CallStatTotal, callsCount.Tag);
                     window.Navigate("Mcp"); host.UpdateLayout();
-                    var clientPane = (FrameworkElement)window.Configuration.Clients.FindName("ClientPane");
-                    if (state.Page == "Mcp")
-                    {
-                        window.Navigate("Clients"); WpfContext.Drain(); host.UpdateLayout();
-                        Assert.Equal(mcp.Clients.ClientsColumn.ActualWidth, clientPane.ActualWidth);
-                        RemoteConfigurationTests.CheckPageColumns(mcp.Clients.ClientsScroll, mcp.Clients.ClientActionsBand, host, host.ActualWidth, 392);
-                        window.Navigate("Mcp"); WpfContext.Drain(); host.UpdateLayout();
-                    }
                     string serviceStatus = Loc.Current[state.Running ? "Config.Running" : "Config.Idle"];
                     Assert.Equal(Loc.Current.T("Shell.McpStatus", serviceStatus), System.Windows.Automation.AutomationProperties.GetHelpText(window.RailMcp));
                     var release = TiaMcp.Versioning.TiaVersionCatalog.Get(((MainViewModel)window.DataContext).SelectedReleaseKey);
@@ -119,7 +110,6 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                     if (state.Name == "mcp-zh-light")
                     {
                         var metrics = new List<string>();
-                        metrics.Add($"ClientPane: {clientPane.ActualWidth}");
                         foreach (string name in new[] { "RailMcp", "RailEngineering", "RailAgent", "RailAudit", "RailEnvironment", "RailLog" })
                         {
                             var element = (FrameworkElement)window.FindName(name);
@@ -176,7 +166,7 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                         var summary = Assert.IsType<Expander>(mcp.SummaryCard.Parent);
                         summary.IsExpanded = true;
                         host.UpdateLayout();
-                        foreach (string name in new[] { "LinkClient", "LinkServer", "LinkEndpoint", "Transport" })
+                        foreach (string name in new[] { "LinkServer", "LinkEndpoint", "Transport" })
                         {
                             var row = (FrameworkElement)window.Configuration.FindName(name);
                             var point = row.TransformToAncestor(host).Transform(new Point(0, row.ActualHeight / 2));
@@ -224,7 +214,7 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                         var toggle = (Button)window.FindName("LeftPaneToggle");
                         Assert.Equal(Loc.Current["Shell.LeftPane"], System.Windows.Automation.AutomationProperties.GetName(toggle));
                         foreach (string name in new[]
-                            { "RailEngineering", "RailAgent", "RailClients", "RailAudit", "RailEnvironment", "RailLog", "RailLibraries", "RailMcp",
+                            { "RailEngineering", "RailAgent", "RailAudit", "RailEnvironment", "RailLog", "RailLibraries", "RailMcp",
                                 "SettingsButton" })
                         {
                             var item = (RadioButton)window.FindName(name);
@@ -385,7 +375,7 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                     var sider = (Border)window.FindName("Sider");
                     Assert.Equal(60, sider.ActualWidth);
                     foreach (string name in new[]
-                            { "RailEngineering", "RailAgent", "RailMcp", "RailClients", "RailEnvironment", "RailAudit", "RailLog", "RailLibraries",
+                            { "RailEngineering", "RailAgent", "RailMcp", "RailEnvironment", "RailAudit", "RailLog", "RailLibraries",
                                 "SettingsButton" })
                     {
                         var item = (RadioButton)window.FindName(name);
@@ -527,11 +517,4 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
 
     private sealed record RenderState(string Name, AppLanguage Language, AppTheme Theme,
         bool Local = false, bool Running = false, bool Pending = false, string Page = "Mcp");
-
-    private static List<ClientProfile> Clients()
-    {
-        string[] names = ["Claude Code", "Codex", "Gemini CLI", "Qwen", "Kimi", "Yuanbao", "DeepSeek", "GLM", "Grok", "Qwen Agent", "Cursor", "VS Code · Copilot"];
-        return names.Select((name, i) => new ClientProfile("fixture-" + i, name,
-            i == 0 ? @"~\.claude.json" : @"C:\fixture\" + i + ".json", "render fixture") { Detected = i == 0 }).ToList();
-    }
 }

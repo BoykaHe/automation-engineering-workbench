@@ -40,7 +40,6 @@ namespace TiaOpenness.Gui.Configuration
     public static class ConfigCore
     {
         public static readonly string StateDirectory = TiaMcp.Core.Protocol.Locations.DataLocations.Current.ConfigDirectory;
-        public static string ClaudePath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json"); } }
         public static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024, RecursionLimit = 256 }; }
 
         public static string Prefix(string address, int port) => EndpointPrefix(address, port, TiaMcp.Core.Security.RemoteProxyPolicy.BindAddressAllowed);
@@ -83,19 +82,6 @@ namespace TiaOpenness.Gui.Configuration
             var path = TiaMcp.Core.Protocol.Locations.BundleLayout.WorkbenchHostPath(root, versionKey, baseDirectory);
             if (!File.Exists(path)) throw new FileNotFoundException(Loc.Current.T("Config.EngineNotFound", version.DisplayName) + " " + path, path);
             return path;
-        }
-
-        public static string[] LocalArguments(string engine, string versionKey, string tia)
-        {
-            var product = TiaMcp.Core.Protocol.Locations.BundleLayout.GetProduct(versionKey);
-            var directory = Path.GetDirectoryName(Path.GetFullPath(engine)) ?? string.Empty;
-            var root = TiaMcp.Core.Protocol.Locations.BundleLayout.ResolveWorkbenchRoot(directory, null, null)
-                ?? throw new TiaMcp.Core.Protocol.Locations.BundleResourceUnavailableException(Path.Combine(directory, "manifest", "package-manifest.json"));
-            var expected = Engine(root, versionKey, directory);
-            if (!string.Equals(Path.GetFullPath(engine), Path.GetFullPath(expected), StringComparison.OrdinalIgnoreCase))
-                throw new FileNotFoundException(Loc.Current.T("Config.EngineNotFound", TiaVersionCatalog.Get(versionKey).DisplayName) + " " + expected,
-                        expected);
-            return new[] { "--bundle-root", root, product.VersionOption, product.ReleaseKey, "--tia-portal-location", tia };
         }
 
         /// <summary>
@@ -158,36 +144,6 @@ namespace TiaOpenness.Gui.Configuration
                 else File.Move(temporary, path);
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
-        }
-
-        public static void MergeServer(string path, string name, Dictionary<string, object> entry)
-        {
-            var root = File.Exists(path) ? Json().DeserializeObject(File.ReadAllText(path)) as Dictionary<string, object> : new Dictionary<string, object>();
-            if (root == null) throw new InvalidDataException(Loc.Current["Config.InvalidClaudeJson"]);
-            object? raw;
-            Dictionary<string, object>? servers;
-            if (!root.TryGetValue("mcpServers", out raw)) servers = new Dictionary<string, object>();
-            else
-            {
-                servers = raw as Dictionary<string, object>;
-                if (servers == null) throw new InvalidDataException(Loc.Current.T("Config.InvalidServerMap", "mcpServers"));
-            }
-            servers[name] = entry;
-            root["mcpServers"] = servers;
-            AtomicJson(path, root);
-        }
-
-        public static Dictionary<string, object> RemoteEntry(string address, int port, string? engine = null, string version = "21")
-        {
-            var profile = new ClientProfile("claude-code", "Claude Code", "", "");
-            return ClientProfiles.Entry(profile, true, address, port, engine ?? Engine(null, version), version, "");
-        }
-
-        public static string[] RelayArguments(string engine, string versionKey, string address, int port)
-        {
-            // Reuse the bundle resolution and executable identity checks of the local launcher.
-            var local = LocalArguments(engine, versionKey, "");
-            return new[] { local[0], local[1], "--relay", RelayPrefix(address, port) + "mcp" };
         }
 
         public static string VersionArgument(string releaseKey)

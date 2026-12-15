@@ -9,9 +9,7 @@ namespace TiaOpenness.Gui.Services.Stubs;
 public sealed class CallJournalServiceStub : ObservableObject, ICallJournalService
 {
     public IReadOnlyList<CallRecord> Calls => Array.Empty<CallRecord>();
-    public ConnectionInfo Connection { get; } =
-        new("", "",
-            "{\"mcpServers\":{\"tia-portal-vm\":{\"type\":\"stdio\",\"command\":\"<bundled FoundationHost>\",\"args\":[\"--relay\",\"<MCP address>\"]}}}");
+    public ConnectionInfo Connection { get; } = new("", "");
 }
 
 // Stub until P6-46: retention is memory-only; no files or integrity results are fabricated.

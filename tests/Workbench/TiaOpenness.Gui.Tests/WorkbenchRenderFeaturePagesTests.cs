@@ -76,7 +76,7 @@ public sealed partial class WorkbenchRenderFeaturePagesTests(WpfContext wpf)
                 Assert.DoesNotContain(Descendants<Button>(doctor.PassedList), button => button.IsVisible);
                 var buttons = Descendants<Button>(doctor.CheckList).Where(button => button.IsVisible).ToArray();
                 Assert.Equal(
-                    new[] { "membership", "proxy-remote", "firewall", "port" },
+                    new[] { "membership", "firewall", "port" },
                     buttons.Select(button => ((EnvironmentRow)button.DataContext).Check.Id));
                 Assert.All(buttons, button => Assert.DoesNotContain("_", Assert.IsType<string>(button.Content)));
                 var firewall = buttons.Single(button => ((EnvironmentRow)button.DataContext).Check.Id == "firewall");
@@ -259,7 +259,7 @@ public sealed partial class WorkbenchRenderFeaturePagesTests(WpfContext wpf)
                 if (state.StartsWith("calls-empty", StringComparison.Ordinal)) journal.Replace([]);
                 if (state == "approvals-empty-zh-light") journal.Replace(journal.Calls.Where(c => c.Result != Services.CallResult.Pending).ToArray());
                 var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("14sp1", @"C:\Program Files\Siemens\Automation\Portal V14",
-                    "192.168.86.131", false, false, false, "", "", []);
+                    "192.168.86.131", false, false, false, "", "");
                 var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false, approvals, diagnostics, preview);
                 try
                 {
@@ -857,7 +857,7 @@ public sealed partial class WorkbenchRenderFeaturePagesTests(WpfContext wpf)
                 window.Navigate("Calls"); Capture("agent-calls-empty");
                 Assert.True(window.CallsContent.EmptyCalls.IsVisible);
                 UnifiedDesktopTests.ClickControl(Descendants<Button>(window.CallsContent.EmptyCalls).Single());
-                Assert.Equal("Clients", window.CurrentPage);
+                Assert.Equal("Mcp", window.CurrentPage);
                 CaptureAuditVerification(window, journal, environment, Capture);
                 window.Navigate("Settings"); settingsView.ShowSection("Service");
                 UnifiedDesktopTests.ClickControl(settingsView.SettingsGenerateButton); WpfContext.Drain();

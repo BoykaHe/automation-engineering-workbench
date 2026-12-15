@@ -24,8 +24,6 @@ internal static partial class Strings
         ("Env.WizardMembership", "Openness user group", "Openness 用户组"),
         ("Env.WizardTiaUser", "TIA Windows user", "TIA 运行用户"),
         ("Env.WizardAllowList", "Openness access", "Openness 访问许可"),
-        ("Env.WizardClient", "AI client", "AI 客户端"),
-        ("Env.WizardFirstConnection", "First connection", "首次连接验证"),
 
         ("Env.WizardFrameworkHelp", "The service that talks to TIA Portal needs .NET Framework 4.8. Windows 10 1903 and later include it.",
             "与 TIA Portal 通信的服务需要 .NET Framework 4.8。Windows 10 1903 及更高版本已自带。"),
@@ -46,47 +44,18 @@ internal static partial class Strings
         ("Env.WizardEndpoint", "Service URL", "服务地址"),
         ("Env.WizardCopyEndpoint", "Copy service URL", "复制服务地址"),
 
-        ("Env.WizardChooseClient", "AI client to configure", "要配置的 AI 客户端"),
-        ("Env.WizardClientPending", "No client configuration has been written by the Workbench yet.", "工作台尚未写入任何客户端配置。"),
-        ("Env.WizardWriteClient", "Write configuration…", "写入配置…"),
-        ("Env.WizardUndoClient", "Undo last write", "撤销上次写入"),
 
-        ("Env.WizardNoClients", "No configured client yet. Go back to the AI client step.", "还没有已配置的客户端，请返回“AI 客户端”步骤。"),
-        ("Env.WizardClientCount", "Configured clients: {0}", "已配置的客户端：{0}"),
-        ("Env.WizardUnverified", "Self-declared name, not verified", "自报名称，未核实"),
         ("Env.WizardPromptHint", "Send this to the AI client: ", "在 AI 客户端中发送："),
-        // The fifth stage is the first successful READ call; GetProjectInfo is the read that goes through TIA Portal.
+        // GetProjectInfo is the read that goes through TIA Portal and confirms the last stage.
         ("Env.WizardPrompt", "Call GetEnvironmentDiagnostics, connect to the running TIA Portal, then call GetProjectInfo and summarize the results.",
             "调用 GetEnvironmentDiagnostics，连接正在运行的 TIA Portal，再调用 GetProjectInfo，并总结结果。"),
-        ("Env.WizardPromptExplain",
-            "Open a project in TIA Portal first. “First query” is confirmed by the first read-only call of any kind; only the answer of GetProjectInfo at " +
-            "the end shows that the AI client really reaches TIA Portal. Without an open project the list is empty, which still proves the connection.",
-            "请先在 TIA Portal 中打开一个工程。任意一次只读查询成功后，“首次查询”就会显示已确认；提示词最后的 GetProjectInfo 有返回，才说明 AI 客户端真正连到了 TIA Portal。没有打开工程时返回空列表，同样说明已经连接。"),
         ("Env.WizardCopyPrompt", "Copy prompt", "复制提示词"),
-        ("Env.WizardStageConfig", "Configuration", "配置写入"),
-        ("Env.WizardStageService", "Service", "服务可用"),
-        ("Env.WizardStageSession", "Session", "会话建立"),
-        ("Env.WizardStageTools", "Tool list", "工具目录"),
-        ("Env.WizardStageRead", "First query", "首次查询"),
-        ("Env.WizardConfirmed", "confirmed", "已确认"),
-        ("Env.WizardUnconfirmed", "not confirmed", "未确认"),
-        ("Env.WizardFailed", "failed", "失败"),
-        ("Env.WizardNextWriteConfig", "Next: write the client configuration.", "下一步：写入客户端配置。"),
-        ("Env.WizardNextRewriteConfig", "Next: the file was changed or is missing; write the client configuration again.",
-            "下一步：配置文件已被修改或缺失，请重新写入客户端配置。"),
-        ("Env.WizardNextFreePort", "Next: another program uses the port; free it or choose another port on the MCP page.",
-            "下一步：端口被其他程序占用，请释放端口或在 MCP 页更换端口。"),
-        ("Env.WizardNextRestartClient", "Next: quit the client completely and start it again.", "下一步：完全退出客户端后重新启动。"),
-        ("Env.WizardNextReconnectClient", "Next: the session ended early; reconnect MCP in the client.", "下一步：会话提前结束，请在客户端中重新连接 MCP。"),
-        ("Env.WizardNextListTools", "Next: open the MCP tool list in the client.", "下一步：在客户端中打开 MCP 工具列表。"),
-        ("Env.WizardNextRunReadOnlyQuery", "Next: send the prompt below to run a read-only query.", "下一步：发送下面的提示词，执行一次只读查询。"),
-        ("Env.WizardNextCheckFailedRead", "Next: the read-only query failed; open AI calls to see why.", "下一步：只读查询失败，请在 AI 调用记录中查看原因。"),
 
-        ("Config.ClientsUndone", "The last client configuration write was undone.", "已撤销上次写入的客户端配置。"),
         ("Config.NetworkDetail", "Address: {0}\nFirewall rule: {1} (TCP {2}, local subnet only)", "地址：{0}\n防火墙规则：{1}（TCP {2}，仅限本地子网）"),
         ("Config.GuidedProbeFailed", "The service started but did not answer: {0}", "服务已启动，但没有响应：{0}"),
 
-        ("Env.WizardNotice", "The setup guide configures TIA Portal access and your AI client step by step.", "配置向导会逐步配置 TIA Portal 访问权限和 AI 客户端。"),
+        ("Env.WizardNotice", "The setup guide sets up TIA Portal access and the service for your AI client step by step.",
+            "配置向导会逐步配置 TIA Portal 访问权限，并启动供 AI 客户端连接的服务。"),
         ("Env.WizardPath", "What is this computer?", "这台电脑的用途"),
         ("Env.WizardPathHelp", "Choose what applies to the computer you are sitting at. The guide then shows only the steps it needs.",
             "请选择您现在操作的这台电脑的情况，向导只显示它需要的步骤。"),
@@ -212,7 +181,7 @@ internal static partial class Strings
             "请先完成未完成的步骤，再用这里显示的服务地址到宿主机继续。"),
         ("Env.WizardConfiguredVm", "This virtual machine is set up, and its service answers.", "这台虚拟机已配置好，服务有响应。"),
         ("Env.WizardConfiguredHost", "This computer is set up, and the service in the virtual machine answered.", "这台电脑已配置好，虚拟机中的服务有响应。"),
-        ("Env.WizardConfigured", "Everything is set up: the AI client connected and its first query succeeded.", "已配置好：AI 客户端已连接，首次查询成功。"),
+        ("Env.WizardConfigured", "Everything is set up: the AI client connected and read from TIA Portal.", "已配置好：AI 客户端已连接，并成功读取 TIA Portal。"),
         ("Env.WizardOpenSteps", "Not finished yet:", "还有未完成的步骤："),
         ("Env.WizardKeepOpen", "Keep the Workbench open in this virtual machine. Closing it stops the service; after a restart, start the service again.",
             "请保持虚拟机中的工作台打开。关闭工作台会停止服务，重新启动后需要再次启动服务。"),
@@ -228,18 +197,27 @@ internal static partial class Strings
         ("Env.WizardEndpointInvalid", "This is not a service URL. Example: http://192.168.56.10:8765/mcp", "服务地址格式不正确。示例：http://192.168.56.10:8765/mcp"),
         ("Env.WizardProbe", "Test the address", "测试地址"),
 
-        ("Env.WizardClientHelp",
-            "Choose the AI client you use. You see the files before anything is written, and an existing file is backed up. Quit the client " +
-            "completely first and start it again afterwards.",
-            "选择您使用的 AI 客户端。写入前会显示目标文件，已有文件会先备份。请先完全退出客户端，写入后再启动。"),
-        ("Env.WizardClientHostHelp",
-            "Choose the AI client on this computer. Its configuration will use the address of the virtual machine from the previous step. You see the " +
-            "files before anything is written, and an existing file is backed up.",
-            "选择这台电脑上的 AI 客户端，配置中会使用上一步的虚拟机地址。写入前会显示目标文件，已有文件会先备份。"),
-        ("Env.WizardClientWritten", "A client configuration was written. Restart the client and start a new session.", "已写入客户端配置。请重启客户端并新建会话。"),
-        ("Env.WizardUndoNote", "Written. You can undo this until you close the Workbench; the backup files stay.", "已写入。关闭工作台前可以撤销，备份文件会保留。"),
-        ("Env.WizardUndoOlder", "This write was left as it is. Click undo again to go back to the write before it.", "这次写入保持不变。再次点击撤销，可撤销更早的一次写入。"),
-        ("Env.WizardClientNeedsTest", "Test the address of the virtual machine in the previous step first.", "请先在上一步测试虚拟机的地址。"),
+        ("Env.WizardService", "Start the service", "启动服务"),
+        ("Env.WizardServiceHelp",
+            "The AI client reaches TIA Portal through a service in this Workbench, on this computer’s own address. Windows asks for nothing. " +
+            "Keep the Workbench open while you use it.",
+            "AI 客户端通过工作台中的服务使用 TIA Portal，服务只在本机地址上运行，Windows 不会请求任何权限。使用期间请保持工作台打开。"),
+        ("Env.WizardStartLocal", "Start the service", "启动服务"),
+        ("Env.WizardAutoStart", "Start {0} together with the Workbench", "随工作台启动 {0}"),
+        ("Env.WizardServiceOnNetwork", "The service runs on a network address. Starting it here moves it to this computer’s own address.",
+            "服务正在网络地址上运行。在这里启动会改为使用本机地址。"),
+        ("Env.WizardConnect", "Connect the AI client", "连接 AI 客户端"),
+        ("Env.WizardConnectHelp",
+            "Enter this address in the settings of your AI client and connect it. The Workbench does not change the client’s files. Then send the " +
+            "prompt below.",
+            "请在 AI 客户端的设置中填写此地址并连接，工作台不会改动客户端的文件。连接后发送下面的提示词。"),
+        ("Env.WizardConnectNeedsTest", "Test the address of the virtual machine in the previous step first.", "请先在上一步测试虚拟机的地址。"),
+        ("Env.WizardOldEntry",
+            "Remove an older entry for this product from the client first. You recognise it by a command instead of an address: " +
+            "TiaMcp.FoundationHost.exe, or the argument --relay. It starts a service of its own, and the two then compete for TIA Portal. " +
+            "While such a service runs, the MCP page lists a STDIO host.",
+            "请先在客户端中删除本产品的旧条目。旧条目填写的是启动命令而不是地址：命令中有 TiaMcp.FoundationHost.exe 或参数 --relay。" +
+            "它会另外启动一个服务，与这里的服务争用 TIA Portal。这种服务运行时，MCP 页的宿主列表中会有一行 STDIO。"),
         ("Env.WizardEndpointTested", "The service at this address answered.", "此地址的服务有响应。"),
         ("Env.WizardReleaseInstall",
             "Select the installed release on the MCP page, or install this release with the TIA Portal setup program and include Openness.",
@@ -247,26 +225,11 @@ internal static partial class Strings
         ("Env.NotNeeded", "Not needed on this computer", "这台电脑不需要"),
         ("Env.NotNeededCount", "Not needed on this computer ({0})", "这台电脑不需要 ({0})"),
 
-        ("Env.WizardFirstConnectionHelp",
-            "Each configured client goes through five stages. A stage is confirmed only when the Workbench has evidence for it. This list updates by itself.",
-            "每个已配置的客户端依次经过五个阶段。只有取得实际证据的阶段才显示已确认，列表会自动更新。"),
-        ("Env.WizardFirstConnectionHostHelp",
-            "This computer can confirm only the configuration and the test of the address. What the AI client did with TIA Portal is recorded in the " +
-            "virtual machine.",
-            "这台电脑只能确认配置写入和地址测试。AI 客户端对 TIA Portal 的操作记录在虚拟机中。"),
         ("Env.WizardEvidenceInVm",
-            "Sessions and calls are recorded in the virtual machine, so they are not confirmed here. To see them, open Agent › AI calls in the " +
-            "Workbench of the virtual machine.",
-            "会话和调用记录在虚拟机中，所以这里显示未确认。请在虚拟机的工作台中打开“协作 › AI 调用”查看。"),
-        ("Env.WizardNextHost", "Next: restart the client, send the prompt below, then look for the call in the virtual machine’s Workbench.",
-            "下一步：重启客户端并发送下面的提示词，然后在虚拟机的工作台中查看调用记录。"),
-        ("Env.WizardBeforeWrite", "session older than this write", "会话早于本次写入"),
-        ("Env.WizardJournalIncomplete",
-            "The call records are longer than the Workbench reads here, so an earlier query may be missing from this list. " +
-            "Send the prompt again to confirm it.",
-            "调用记录超出了此处的读取范围，较早的查询可能没有列出。请再次发送提示词确认。"),
+            "Whether the AI client connected and reached TIA Portal is visible only in the virtual machine: on the MCP page and under Agent › AI " +
+            "calls in its Workbench.",
+            "AI 客户端是否已连接并读到 TIA Portal，只能在虚拟机中看到：请查看虚拟机工作台的 MCP 页和“协作 › AI 调用”。"),
 
-        ("Config.ClientConnectionSaveError", "The connection address was not saved to {0}: {1}", "连接地址未能保存到 {0}：{1}"),
         ("Config.WaitForOperation", "Another operation on the MCP page is running. Wait for it to finish.", "MCP 页的另一项操作正在进行，请等它完成。"),
         ("Config.ElevationDeclined", "Administrator permission was declined. The network was not changed.", "未获得管理员权限，网络设置没有更改。"),
         ("Config.GuidedPortUsed", "Port {0} is already used by {1}. Enter another port and try again. Nothing was changed.",

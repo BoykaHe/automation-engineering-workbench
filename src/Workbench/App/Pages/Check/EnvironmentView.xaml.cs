@@ -38,12 +38,6 @@ public partial class EnvironmentView : UserControl
         e.Handled = true;
         var button = (Button)sender;
         var row = (EnvironmentRow)button.DataContext;
-        if (row.Check.Id == "proxy-remote" && Window.GetWindow(this) is MainWindow window)
-        {
-            WorkbenchCommands.Navigate.Execute(button.CommandParameter, button);
-            if (window.CurrentPage == "Mcp") window.Configuration?.RepairRemoteClients();
-            return;
-        }
         if (row.Check.Issue is { Endpoint: not null } issue && Window.GetWindow(this) is MainWindow shell)
         {
             await shell.ReviewEnvironmentIssue(issue);

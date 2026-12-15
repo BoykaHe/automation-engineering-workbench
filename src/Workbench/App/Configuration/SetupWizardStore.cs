@@ -10,7 +10,7 @@ using TiaMcp.Core.Protocol.Locations;
 namespace TiaOpenness.Gui.Configuration
 {
     // The steps of the setup guide on the Environment page. A role shows only its own steps; the names are stored in setup-wizard.json.
-    public enum SetupWizardStep { Path = 1, Release, Framework, Membership, TiaUser, AllowList, Deployment, Finish, Endpoint, Client, FirstConnection }
+    public enum SetupWizardStep { Path = 1, Release, Framework, Membership, TiaUser, AllowList, Deployment, Finish, Endpoint, Service, Connect }
 
     // What this computer does: it runs TIA Portal and the AI client, it is the virtual machine that runs TIA Portal, it is the host
     // whose AI client uses that virtual machine, or it has no TIA Portal and shows the sample project.
@@ -18,7 +18,7 @@ namespace TiaOpenness.Gui.Configuration
 
     public sealed record SetupWizardState(SetupWizardRole Role, SetupWizardStep Step, bool Dismissed, bool AwaitingLogon);
 
-    // The setup guide's place in data\config\setup-wizard.json under the data root, next to first-connect.json: the computer's role,
+    // The setup guide's place in data\config\setup-wizard.json under the data root: the computer's role,
     // the current step, whether the user put the guide away and whether the group step waits for a new Windows logon.
     // A missing file means the guide never ran (first launch). A local status file, never part of the audit chain; a damaged
     // file reads as a first launch and a failed save keeps the previous file.
@@ -36,10 +36,10 @@ namespace TiaOpenness.Gui.Configuration
         public static IReadOnlyList<SetupWizardStep> StepsOf(SetupWizardRole role) => role switch
         {
             SetupWizardRole.SameComputer => [SetupWizardStep.Path, SetupWizardStep.Release, SetupWizardStep.Framework, SetupWizardStep.Membership,
-                SetupWizardStep.TiaUser, SetupWizardStep.AllowList, SetupWizardStep.Client, SetupWizardStep.FirstConnection],
+                SetupWizardStep.TiaUser, SetupWizardStep.AllowList, SetupWizardStep.Service, SetupWizardStep.Connect],
             SetupWizardRole.VirtualMachine => [SetupWizardStep.Path, SetupWizardStep.Release, SetupWizardStep.Framework, SetupWizardStep.Membership,
                 SetupWizardStep.TiaUser, SetupWizardStep.AllowList, SetupWizardStep.Deployment, SetupWizardStep.Finish],
-            SetupWizardRole.Host => [SetupWizardStep.Path, SetupWizardStep.Endpoint, SetupWizardStep.Client, SetupWizardStep.FirstConnection],
+            SetupWizardRole.Host => [SetupWizardStep.Path, SetupWizardStep.Endpoint, SetupWizardStep.Connect],
             _ => [SetupWizardStep.Path],
         };
 
@@ -54,8 +54,12 @@ namespace TiaOpenness.Gui.Configuration
                 // Format 1 did not ask what this computer is: ask again, and keep only whether the guide was put away.
                 if ((int?)root["version"] == 1) return new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, dismissed, false);
                 if ((int?)root["version"] != FormatVersion) return null;
-                if (!Enum.TryParse<SetupWizardRole>((string?)root["role"], out var role) || !Enum.IsDefined(role)
-                    || !Enum.TryParse<SetupWizardStep>((string?)root["step"], out var step) || !StepsOf(role).Contains(step))
+                string? name = (string?)root["step"];
+                if (!Enum.TryParse<SetupWizardRole>((string?)root["role"], out var role) || !Enum.IsDefined(role)) role = SetupWizardRole.None;
+                // Steps of the guide that wrote client configurations. It continues at the step that now comes first in their place.
+                if (name is "Client" or "FirstConnection")
+                    name = (role == SetupWizardRole.Host ? SetupWizardStep.Endpoint : SetupWizardStep.Service).ToString();
+                if (!Enum.TryParse<SetupWizardStep>(name, out var step) || !StepsOf(role).Contains(step))
                     return new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, dismissed, false);
                 return new SetupWizardState(role, step, dismissed, (bool?)root["awaitingLogon"] == true);
             }
@@ -88,19 +92,17 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
 
-        // A setup made before the guide existed: a saved service or connection, or a client file that already names this server.
-        public static bool HasExistingSetup(string configDirectory, IEnumerable<ClientProfile> clients)
+        // A setup made before the guide existed: a saved service or connection of the Workbench. AI client files are not read.
+        public static bool HasExistingSetup(string configDirectory)
         {
             try
             {
-                if (File.Exists(Path.Combine(configDirectory, "client.json"))
-                    || Directory.Exists(configDirectory) && Directory.EnumerateFiles(configDirectory, "http-v*.json").Any()) return true;
-                return clients.Select(client => client.Path).Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Any(path => File.Exists(path) && File.ReadAllText(path).Contains("tia-portal", StringComparison.Ordinal));
+                return File.Exists(Path.Combine(configDirectory, "client.json"))
+                    || Directory.Exists(configDirectory) && Directory.EnumerateFiles(configDirectory, "http-v*.json").Any();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                /* swallow(probe-optional): an unreadable client file only decides whether the first-launch notice appears */
+                /* swallow(probe-optional): an unreadable folder only decides whether the first-launch notice appears */
                 return false;
             }
         }

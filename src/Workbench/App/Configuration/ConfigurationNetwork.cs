@@ -84,7 +84,7 @@ public sealed partial class ConfigurationView
 
     private void CopyConnection(string value)
     {
-        CopyClientText(value);
+        CopyText(value);
         Notify(ToastKind.Success, LocalizedText.Key("Config.ConnectionCopied"), "copy");
     }
 }

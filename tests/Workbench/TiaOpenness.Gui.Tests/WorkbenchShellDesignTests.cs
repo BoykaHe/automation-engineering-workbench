@@ -280,7 +280,7 @@ public sealed partial class WorkbenchShellDesignTests(WpfContext wpf)
         wpf.Run(() =>
         {
             var environment = new FeaturePageFixtures.Environment();
-            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", true, false, false, "", "", []);
+            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", true, false, false, "", "");
             var window = new MainWindow(ProjectPageTestSupport.Model(), false, FeaturePageFixtures.Approvals(), new FeaturePageFixtures.Diagnostics(), preview);
             try
             {
@@ -389,8 +389,7 @@ public sealed partial class WorkbenchShellDesignTests(WpfContext wpf)
             service.Receive(FeaturePageFixtures.Request("shell-second"));
             var journal = new FeaturePageFixtures.Journal();
             var audit = new FeaturePageFixtures.Audit();
-            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture\Portal V21", "127.0.0.1", true, false, false, "", "",
-                [new("fixture", "Codex", @"C:\fixture\config.toml", "Offline fixture") { Detected = true }]);
+            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture\Portal V21", "127.0.0.1", true, false, false, "", "");
             var environment = new FeaturePageFixtures.Environment();
             var observedIssues = environment.Groups;
             environment.Replace([new(LocalizedText.Key("Env.Network"),
@@ -514,7 +513,7 @@ public sealed partial class WorkbenchShellDesignTests(WpfContext wpf)
                 Assert.Equal(width == 1024 ? 214 : 268, window.ApprovalsContent.RequestListPane.ActualWidth);
                 window.Navigate("Calls"); Capture("agent-calls");
                 Assert.False(window.LeftPaneToggle.IsEnabled); Assert.Equal(0.3, window.LeftPaneToggle.Opacity);
-                foreach (var (page, name) in new[] { ("Mcp", "mcp"), ("Clients", "clients"), ("Environment", "doctor"),
+                foreach (var (page, name) in new[] { ("Mcp", "mcp"), ("Environment", "doctor"),
                     ("Audit", "audit"), ("Log", "logs"), ("Settings", "settings") })
                 {
                     window.Navigate(page); Capture(name);

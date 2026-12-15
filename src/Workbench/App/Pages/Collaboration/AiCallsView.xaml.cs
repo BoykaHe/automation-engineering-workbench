@@ -12,12 +12,12 @@ namespace TiaOpenness.Gui.Views;
 
 public partial class AiCallsView : UserControl
 {
-    private readonly System.Windows.Input.RoutedCommand _configureClients = new();
+    private readonly System.Windows.Input.RoutedCommand _showAddress = new();
     private bool _atTop = true, _followQueued;
     public AiCallsView()
     {
         InitializeComponent(); DataContext = null; DataContextChanged += OnModelChanged;
-        CommandBindings.Add(new System.Windows.Input.CommandBinding(_configureClients, (_, _) => WorkbenchCommands.Navigate.Execute("Clients", this)));
+        CommandBindings.Add(new System.Windows.Input.CommandBinding(_showAddress, (_, _) => WorkbenchCommands.Navigate.Execute("Mcp", this)));
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
     }
     private CollaborationViewModel Model => (CollaborationViewModel)DataContext;
@@ -28,7 +28,7 @@ public partial class AiCallsView : UserControl
     }
     private void OnModelChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        EmptyCalls.ActionCommand = e.NewValue is CollaborationViewModel { JournalEmpty: true } ? _configureClients : null;
+        EmptyCalls.ActionCommand = e.NewValue is CollaborationViewModel { JournalEmpty: true } ? _showAddress : null;
         if (e.OldValue is CollaborationViewModel old) {
             old.PropertyChanged -= OnChanged; ((INotifyCollectionChanged)old.Calls).CollectionChanged -= OnRowsChanged; }
         if (e.NewValue is CollaborationViewModel model) {
@@ -36,7 +36,7 @@ public partial class AiCallsView : UserControl
     }
     private void OnChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(Model.JournalEmpty)) EmptyCalls.ActionCommand = Model.JournalEmpty ? _configureClients : null;
+        if (e.PropertyName == nameof(Model.JournalEmpty)) EmptyCalls.ActionCommand = Model.JournalEmpty ? _showAddress : null;
         if (e.PropertyName == nameof(Model.FollowLatest) && Model.FollowLatest && Model.Calls.Count > 0)
             CallList.ScrollIntoView(Model.Calls[0]);
     }

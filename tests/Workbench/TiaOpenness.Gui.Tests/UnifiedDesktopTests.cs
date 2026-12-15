@@ -138,17 +138,6 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
             {
                 window.ShowConfiguration(false);
                 var page = window.Configuration!;
-                window.Navigate("Clients");
-                var clients = page.Clients;
-                var choices = (ListBox)clients.FindName("ClientChoices");
-                choices.SelectedItems.Clear();
-                var fixtures = new[]
-                {
-                    new ClientProfile("first", "First", @"C:\fixture\first.json", "first hint") { Detected = true, Evidence = "first evidence" },
-                    new ClientProfile("second", "Second", @"C:\fixture\second.json", "second hint") { Evidence = "second evidence" },
-                };
-                choices.ItemsSource = fixtures;
-                foreach (var fixture in fixtures) choices.SelectedItems.Add(fixture);
                 var address = (TextBox)page.FindName("ServerAddress");
                 address.Text = "192.0.2.77";
                 var log = (TiaOpenness.Gui.Controls.WorkbenchLogView)page.FindName("ActivityLog"); WpfContext.Drain();
@@ -167,25 +156,15 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 ThemeManager.Current.Theme = initialTheme;
                 AssertAppearance(initialLanguage);
 
-                window.Navigate("Clients");
-                choices.SelectedItems.Clear();
-                window.Navigate("Mcp");
                 ((RadioButton)page.FindName("LocalNav")).IsChecked = true;
                 Loc.Current.Language = nextLanguage;
                 FlushBindings();
-                Assert.Equal(Loc.Current["Config.ChooseClients"], Text("ClientInstructions"));
                 Assert.Equal(Loc.Current.IsChinese ? "MCP 服务" : "MCP Server", ((TextBlock)window.FindName("CurrentPageTitle")).Text);
                 Assert.Equal(Loc.Current["Config.LocalTitle"], ((RadioButton)page.FindName("LocalNav")).ToolTip);
-                Assert.Equal(Loc.Current["Config.NoSelection"], Text("LinkClient"));
                 Assert.Equal(Loc.Current["Config.Idle"], Text("LinkState"));
 
                 void FlushBindings() => window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
-                string Text(string name) => name switch
-                {
-                    "ClientInstructions" => (string)((TextBlock)clients.FindName("ClientSelection")).ToolTip,
-                    "ClientSelection" => TextContent((TextBlock)clients.FindName(name)),
-                    _ => TextContent((TextBlock)page.FindName(name)),
-                };
+                string Text(string name) => TextContent((TextBlock)page.FindName(name));
                 void AssertAppearance(AppLanguage language)
                 {
                     window.Navigate("Mcp");
@@ -196,21 +175,11 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                     Assert.Same(Application.Current.FindResource("Ui.Font"), page.FontFamily);
                     Assert.Equal(Loc.Current.IsChinese ? "MCP 服务" : "MCP Server", ((TextBlock)window.FindName("CurrentPageTitle")).Text);
                     Assert.Equal(Loc.Current["Config.RemoteTitle"], ((RadioButton)page.FindName("RemoteNav")).ToolTip);
-                    window.Navigate("Clients");
-                    Assert.Equal(language == AppLanguage.Chinese ? "AI 客户端配置" : "AI Clients", ((TextBlock)window.FindName("CurrentPageTitle")).Text);
-                    Assert.Equal(Loc.Current["Config.Write"], ((Button)clients.FindName("SaveClient")).Content);
-                    Assert.Equal(Loc.Current.T("Mcp.ClientCounts", 2, 1), Text("ClientSelection"));
-                    Assert.Equal(Loc.Current.T("Config.Selected", 2), Text("LinkClient"));
-                    Assert.Equal("First" + Loc.Current["Config.ListSeparator"] + "Second",
-                        ((TextBlock)page.FindName("LinkClient")).ToolTip);
-                    Assert.Equal(Loc.Current.T("Config.Entries", entries), Text("LogCount"));
+                    Assert.Equal(Loc.Current.T(entries == 1 ? "Config.Entry" : "Config.Entries", entries), Text("LogCount"));
                     Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Mcp.TestNotRun"]),
                         System.Windows.Automation.AutomationProperties.GetHelpText(page.TestClient));
                     Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Config.TestNotRun"]), page.TestClient.ToolTip);
                     Assert.Equal(Loc.Current[detected ? "Config.Detected" : "Config.NotDetected"], Text("DetectionSource"));
-                    Assert.Equal(Loc.Current.T("Config.ClientInstructionsDetected", "First", "first hint", "first evidence") + "\n" +
-                        Loc.Current.T("Config.ClientInstructionsNotDetected", "Second", "second hint", "second evidence"), Text("ClientInstructions"));
-                    Assert.Equal(Text("ClientInstructions"), ((TextBlock)clients.FindName("ClientSelection")).ToolTip);
                     Assert.Equal("192.0.2.77", address.Text);
                     Assert.Equal(history, log.LogText);
                 }
@@ -220,10 +189,10 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
     }
 
     [Theory]
-    [InlineData(AppLanguage.Chinese, "客户端检测：", "就绪。可在此页配置服务和客户端。", "已配置 3 个客户端")]
-    [InlineData(AppLanguage.English, "Client detection: ", "Ready. Configure the service and clients on this page.", "3 clients configured")]
+    [InlineData(AppLanguage.Chinese, "就绪。可在此页启动服务。", "已复制到剪贴板")]
+    [InlineData(AppLanguage.English, "Ready. Start the service on this page.", "Copied to clipboard")]
     public void Configuration_localizes_new_messages_and_refreshes_current_status_without_rewriting_logs(
-        AppLanguage language, string detection, string ready, string status)
+        AppLanguage language, string ready, string status)
     {
         wpf.RunWithLanguage(language, () =>
         {
@@ -234,11 +203,10 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 window.ShowConfiguration(false);
                 var page = window.Configuration!;
                 var log = (TiaOpenness.Gui.Controls.WorkbenchLogView)page.FindName("ActivityLog"); WpfContext.Drain();
-                Assert.Contains(detection, log.LogText);
                 Assert.Contains(ready, log.LogText);
                 string history = log.LogText;
                 const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                typeof(ConfigurationView).GetMethod("SetStatus", flags)!.Invoke(page, new object[] { "Config.ClientsConfigured", new object[] { 3 } });
+                typeof(ConfigurationView).GetMethod("SetStatus", flags)!.Invoke(page, new object[] { "Config.ConnectionCopied", Array.Empty<object>() });
                 typeof(ConfigurationView).GetField("lastTestFailed", flags)!.SetValue(page, true);
                 typeof(ConfigurationView).GetField("tiaDetected", flags)!.SetValue(page, true);
                 Assert.Null(page.FindName("Status"));
@@ -256,7 +224,7 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 elapsed = TimeSpan.FromSeconds(3);
                 window.TickToast();
                 Assert.Equal(Visibility.Visible, window.Toast.Visibility);
-                Assert.Equal(Loc.Current.T("Config.ClientsConfigured", 3), window.ToastMessage.Text);
+                Assert.Equal(Loc.Current["Config.ConnectionCopied"], window.ToastMessage.Text);
                 Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Config.TestFailed"]),
                     System.Windows.Automation.AutomationProperties.GetHelpText(page.TestClient));
                 Assert.Equal(Loc.Current["Config.Detected"], ((TextBlock)page.FindName("DetectionSource")).Text);
@@ -282,15 +250,14 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
     }
 
     [Theory]
-    [InlineData(AppLanguage.English, ", ", "Client: failure", "(15.4 MB)", "; ")]
-    [InlineData(AppLanguage.Chinese, "、", "Client：failure", "（15.4 MB）", "；")]
+    [InlineData(AppLanguage.English, ", ", "(15.4 MB)", "; ")]
+    [InlineData(AppLanguage.Chinese, "、", "（15.4 MB）", "；")]
     public void Configuration_punctuation_comes_from_the_active_catalogue(
-        AppLanguage language, string list, string error, string size, string reasons)
+        AppLanguage language, string list, string size, string reasons)
     {
         wpf.RunWithLanguage(language, () =>
         {
             Assert.Equal(list, Loc.Current["Config.ListSeparator"]);
-            Assert.Equal(error, Loc.Current.T("Config.ClientSaveError", "Client", "failure"));
             Assert.Equal(size, Loc.Current.T("Config.UpdateSize", "15.4 MB"));
             Assert.Equal(reasons, Loc.Current["Config.ReasonSeparator"]);
         });

@@ -17,7 +17,7 @@ internal static partial class Strings
         ("Approval.HistoryNote", "Note", "说明"),
         ("Approval.SourceChangeSummary", "{0} / {1} lines changed", "{0} / {1} 行变更"),
         ("Approval.NoDiff", "No source comparison is available for this request.", "此请求未提供源码差异。"),
-        ("Calls.ConfigureClients", "Configure AI clients →", "前往配置 AI 客户端 →"),
+        ("Calls.ShowAddress", "Show the address for AI clients →", "查看 AI 客户端的连接地址 →"),
         ("Calls.FilterHelp", "Change the filters or search terms to see other calls.", "调整筛选条件或搜索词以查看其他调用。"),
         ("Env.PassedCount", "Passed ({0})", "已通过 ({0})"),
         ("Env.AttentionCount", "Needs attention ({0})", "需要处理 ({0})"),
@@ -96,18 +96,15 @@ internal static partial class Strings
         ("Log.StorageLink", "Retention (_R)", "保留设置（_R）"),
         ("Env.Checks", "Checks", "检查项"),
         ("Env.ProxyRemote", "Proxy and remote connection", "代理与远程连接"),
-        ("Env.ProxyFixButton", "Use relay…", "使用中继…"),
         ("Env.ProxyCaptured", "A proxy captures remote HTTP traffic", "代理会接管远程 HTTP 流量"),
         ("Env.ProxyDirect", "direct", "直连"),
-        ("Env.ProxySystem", "system proxy", "系统代理"),
         ("Env.ProxyEvidence",
-                "{0}\nClient HTTP route: {1}; direct HTTP {2}; proxy HTTP {3}; relay: {4}. Expected /mcp/health status is 200. 0 means unreachable.",
-                "{0}\n客户端 HTTP 路由：{1}；直连 HTTP {2}；代理 HTTP {3}；中继：{4}。/mcp/health 应返回 200；0 表示不可达。"),
+                "{0}\nClient HTTP route: {1}; direct HTTP {2}; proxy HTTP {3}. Expected /mcp/health status is 200. 0 means unreachable.",
+                "{0}\n客户端 HTTP 路由：{1}；直连 HTTP {2}；代理 HTTP {3}。/mcp/health 应返回 200；0 表示不可达。"),
         ("Env.FixProxyRemote",
-                "Use relay mode to bypass proxies for private addresses. Review and confirm the client migration before writing. " +
-                "For a manually managed HTTP client, add the remote host to NO_PROXY in the client's actual environment; some desktop clients replace " +
-                "NO_PROXY when starting sessions.",
-                "使用中继模式可让私网地址绕过代理。写入前请审查并确认客户端迁移。手动管理 HTTP 客户端时，在客户端实际运行环境的 NO_PROXY 中加入远程主机；部分桌面客户端启动会话时会替换 NO_PROXY。"),
+                "Add the IP address of the service to the environment variable NO_PROXY of the AI client, for example 127.0.0.1 or the address of the " +
+                "virtual machine, and restart the client. Some desktop clients set their own NO_PROXY when they start a session; change it there.",
+                "请在 AI 客户端的环境变量 NO_PROXY 中加入服务的 IP 地址，例如 127.0.0.1 或虚拟机的地址，然后重启客户端。部分桌面客户端启动会话时会使用自己的 NO_PROXY，需要在客户端中修改。"),
         ("Agent.ApprovalsCount", "Approvals ({0})", "审批（{0}）"),
         ("Agent.CallsCount", "AI calls ({0})", "AI 调用（{0}）"),
         ("Pages.LogLevel", "Level", "级别"),
@@ -139,8 +136,8 @@ internal static partial class Strings
         ("Calls.Search", "Search tool or target…", "搜索工具或目标…"),
         ("Calls.EmptyTitle", "No AI calls yet", "还没有 AI 调用"),
         ("Calls.NoMatches", "No matching calls", "没有匹配的调用"),
-        ("Calls.EmptyHelp", "Load the tia-portal server in an AI client and make a request. Configure it on MCP & clients.",
-                "在 AI 客户端中加载 tia-portal 服务并发起请求。连接配置位于 MCP 与客户端页。"),
+        ("Calls.EmptyHelp", "Load the tia-portal server in an AI client and make a request. Its address is on the MCP page.",
+                "在 AI 客户端中加载 tia-portal 服务并发起请求。连接地址在 MCP 页。"),
         ("Calls.Time", "Time", "时间"),
         ("Calls.Host", "Host / version", "宿主 / 版本"),
         ("Calls.WorkerDispatched", "Service worker", "服务 worker"),
@@ -178,7 +175,6 @@ internal static partial class Strings
         ("Calls.Summary", "Result summary", "结果摘要"),
         ("Calls.Error", "Error code and message", "错误码与信息"),
         ("Calls.ApprovalRecord", "Approval record", "审批记录"),
-        ("Calls.SecretPlaceholder", "Secret shown as ••••", "密钥以占位符 •••• 显示"),
         ("Calls.ApprovalOn", "On · {0}s", "开启 · {0}s"),
         ("Calls.PendingSummary", "{0} requests {1} write operations. Auto-reject in {2}s.", "{0} 请求 {1} 项写操作，{2}s 后自动拒绝。"),
         ("Approval.Pending", "Waiting", "等待批准"),
@@ -389,13 +385,13 @@ internal static partial class Strings
                 "directory or set TIA_MCP_DATA_DIRECTORY to a writable absolute path and restart. Reports are saved in its reports subdirectory.",
                 "证据列出实际 data、配置和日志目录。只读安装使用用户存储。请授予该用户目录写权限，或将 TIA_MCP_DATA_DIRECTORY 设置为可写绝对路径后重启；诊断包保存到其 reports 子目录。"),
         ("Env.FixPort",
-                "Inspect the listed PID/process. If it is the expected MCP host, keep it running; otherwise choose another port in MCP & clients or stop the " +
+                "Inspect the listed PID/process. If it is the expected MCP host, keep it running; otherwise choose another port on the MCP page or stop the " +
                 "owning application yourself.",
-                "核对列出的 PID/进程；若为预期 MCP 宿主可继续使用，否则在MCP 与客户端中选择其他端口，或自行停止占用程序。"),
+                "核对列出的 PID/进程；若为预期 MCP 宿主可继续使用，否则在 MCP 页选择其他端口，或自行停止占用程序。"),
         ("Env.FixUrl",
-                "Save a local HTTP endpoint in MCP & clients, then use its network configuration button to reserve the exact URL for your Windows user. " +
+                "Save a local HTTP endpoint on the MCP page, then use its network configuration button to reserve the exact URL for your Windows user. " +
                 "Review UAC there. This page only inspects the reservation and current-user execute permission.",
-                "在MCP 与客户端中保存本机 HTTP 地址，再使用网络配置按钮为当前 Windows 用户保留对应 URL，在那里确认 UAC。本页仅检查 URL 保留及当前用户执行权限。"),
+                "在 MCP 页保存本机 HTTP 地址，再使用网络配置按钮为当前 Windows 用户保留对应 URL，在那里确认 UAC。本页仅检查 URL 保留及当前用户执行权限。"),
         ("Env.FixTiaProcessUser",
                 "Close that TIA Portal and start it again from the Start menu with the account you use for the Workbench. " +
                 "Do not use “Run as administrator” or “Run as different user”, and do not start it in another remote desktop session.",
@@ -410,9 +406,9 @@ internal static partial class Strings
                 "同一条记录的路径、修改时间和 SHA-256 哈希均须匹配当前 worker。" +
                 "如需长期授权，请在 TIA Portal 的 Openness 对话框核对 worker 路径后选择“全部是”。工作台只读取这些条目，从不写注册表。"),
         ("Env.FixFirewall",
-                "Use the network configuration button in MCP & clients to create/enable the named TIA-MCP inbound TCP rule. The check covers its address, " +
+                "Use the network configuration button on the MCP page to create/enable the named TIA-MCP inbound TCP rule. The check covers its address, " +
                 "port, direction and allow action; it does not prove remote connectivity or override other firewall policies.",
-                "使用MCP 与客户端中的网络配置按钮创建/启用 TIA-MCP 入站 TCP 规则。检查覆盖地址、端口、方向及允许操作，不证明远程连通性，也不覆盖其他防火墙策略。"),
+                "使用 MCP 页的网络配置按钮创建/启用 TIA-MCP 入站 TCP 规则。检查覆盖地址、端口、方向及允许操作，不证明远程连通性，也不覆盖其他防火墙策略。"),
         ("Env.NoDoctorHost",
                 "No bundled host is available for this release. Add the user manually in Computer Management › Local Users and Groups, then sign out and in.",
                 "此版本没有可用的随包宿主。在“计算机管理 › 本地用户和组”中手动添加用户，再注销重登。"),

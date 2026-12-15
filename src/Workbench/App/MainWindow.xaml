@@ -19,11 +19,10 @@
     <KeyBinding Key="D1" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Engineering"/>
     <KeyBinding Key="D2" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Agent"/>
     <KeyBinding Key="D3" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Mcp"/>
-    <KeyBinding Key="D4" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Clients"/>
-    <KeyBinding Key="D5" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Environment"/>
-    <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Audit"/>
-    <KeyBinding Key="D7" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Log"/>
-    <KeyBinding Key="D8" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Libraries"/>
+    <KeyBinding Key="D4" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Environment"/>
+    <KeyBinding Key="D5" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Audit"/>
+    <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Log"/>
+    <KeyBinding Key="D7" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Libraries"/>
     <KeyBinding Key="J" Modifiers="Control+Shift" Command="{x:Static ux:WorkbenchCommands.ToastAction}"/>
     <KeyBinding Key="K" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.CommandPalette}"/>
     <KeyBinding Key="OemComma" Modifiers="Control" Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Settings"/>
@@ -97,17 +96,17 @@
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
               <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <RadioButton x:Name="RailEngineering" Grid.Row="0" GroupName="Pages" Tag="Engineering"
               AutomationProperties.AcceleratorKey="Ctrl+1" AutomationProperties.Name="{l:Tr Rail.Project}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="1" Content="{l:Tr Rail.Project}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="1" Content="{l:Tr Rail.Project}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchProject}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Engineering"/>
             <Grid Grid.Row="1">
               <RadioButton x:Name="RailAgent" GroupName="Pages" Tag="Agent"
                 AutomationProperties.AcceleratorKey="Ctrl+2" AutomationProperties.Name="{l:Tr Rail.Agent}"
-                AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="2" Content="{l:Tr Rail.Agent}"
+                AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="2" Content="{l:Tr Rail.Agent}"
                 ux:Ux.Icon="{DynamicResource Icon.WorkbenchAgent}" Style="{StaticResource Primer.Workbench.NavItem}"
                 Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Agent"/>
               <Button x:Name="PendingBadge" Focusable="False" Visibility="Collapsed"
@@ -118,43 +117,38 @@
             <RadioButton Margin="6,13,6,4" x:Name="RailMcp" Grid.Row="2" GroupName="Pages" Tag="Mcp" AutomationProperties.HelpText="{l:Tr Desktop.Configuration}"
               AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Path=(AutomationProperties.HelpText),RelativeSource={RelativeSource Self}}"
               AutomationProperties.AcceleratorKey="Ctrl+3" AutomationProperties.Name="{x:Static l:Strings.McpRailLabel}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="3" Content="{x:Static l:Strings.McpRailLabel}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="3" Content="{x:Static l:Strings.McpRailLabel}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchMcp}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Mcp"/>
-            <RadioButton x:Name="RailClients" Grid.Row="3" GroupName="Pages" Tag="Clients"
-              AutomationProperties.AcceleratorKey="Ctrl+4" AutomationProperties.Name="{l:Tr Rail.Clients}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="4" Content="{l:Tr Rail.Clients}"
-              ux:Ux.Icon="{DynamicResource Icon.WorkbenchClients}" Style="{StaticResource Primer.Workbench.NavItem}"
-              Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Clients"/>
-            <Rectangle Grid.Row="4" Width="24" Height="1" Margin="0,4,0,0" VerticalAlignment="Top" Fill="{DynamicResource Primer.inputBorder}"/>
-            <RadioButton Margin="6,13,6,4" x:Name="RailEnvironment" Grid.Row="4" GroupName="Pages" Tag="Environment"
-              AutomationProperties.AcceleratorKey="Ctrl+5" AutomationProperties.Name="{l:Tr Rail.Doctor}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="5" Content="{l:Tr Rail.Doctor}"
+            <Rectangle Grid.Row="3" Width="24" Height="1" Margin="0,4,0,0" VerticalAlignment="Top" Fill="{DynamicResource Primer.inputBorder}"/>
+            <RadioButton Margin="6,13,6,4" x:Name="RailEnvironment" Grid.Row="3" GroupName="Pages" Tag="Environment"
+              AutomationProperties.AcceleratorKey="Ctrl+4" AutomationProperties.Name="{l:Tr Rail.Doctor}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="4" Content="{l:Tr Rail.Doctor}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchDoctor}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Environment"/>
-            <RadioButton x:Name="RailAudit" Grid.Row="5" GroupName="Pages" Tag="Audit"
-              AutomationProperties.AcceleratorKey="Ctrl+6" AutomationProperties.Name="{l:Tr Rail.Audit}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="6" Content="{l:Tr Rail.Audit}"
+            <RadioButton x:Name="RailAudit" Grid.Row="4" GroupName="Pages" Tag="Audit"
+              AutomationProperties.AcceleratorKey="Ctrl+5" AutomationProperties.Name="{l:Tr Rail.Audit}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="5" Content="{l:Tr Rail.Audit}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchAudit}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Audit"/>
-            <RadioButton x:Name="RailLog" Grid.Row="6" GroupName="Pages" Tag="Log"
-              AutomationProperties.AcceleratorKey="Ctrl+7" AutomationProperties.Name="{l:Tr Rail.Logs}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="7" Content="{l:Tr Rail.Logs}"
+            <RadioButton x:Name="RailLog" Grid.Row="5" GroupName="Pages" Tag="Log"
+              AutomationProperties.AcceleratorKey="Ctrl+6" AutomationProperties.Name="{l:Tr Rail.Logs}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="6" Content="{l:Tr Rail.Logs}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchLogs}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Log"/>
-            <Rectangle Grid.Row="7" Width="24" Height="1" Margin="0,4,0,0" VerticalAlignment="Top" Fill="{DynamicResource Primer.inputBorder}"/>
-            <RadioButton Margin="6,13,6,4" x:Name="RailLibraries" Grid.Row="7" GroupName="Pages" Tag="Libraries"
-              AutomationProperties.AcceleratorKey="Ctrl+8" AutomationProperties.Name="{l:Tr Rail.Libraries}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="8" Content="{l:Tr Rail.Libraries}"
+            <Rectangle Grid.Row="6" Width="24" Height="1" Margin="0,4,0,0" VerticalAlignment="Top" Fill="{DynamicResource Primer.inputBorder}"/>
+            <RadioButton Margin="6,13,6,4" x:Name="RailLibraries" Grid.Row="6" GroupName="Pages" Tag="Libraries"
+              AutomationProperties.AcceleratorKey="Ctrl+7" AutomationProperties.Name="{l:Tr Rail.Libraries}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="7" Content="{l:Tr Rail.Libraries}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchLibraries}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Libraries"/>
-            <Rectangle Grid.Row="9" Height="1" VerticalAlignment="Top" Fill="{DynamicResource Primer.divider}"/>
-            <RadioButton x:Name="SettingsButton" Grid.Row="9" Margin="6,8,6,0" GroupName="Pages" Tag="Settings"
+            <Rectangle Grid.Row="8" Height="1" VerticalAlignment="Top" Fill="{DynamicResource Primer.divider}"/>
+            <RadioButton x:Name="SettingsButton" Grid.Row="8" Margin="6,8,6,0" GroupName="Pages" Tag="Settings"
               AutomationProperties.AcceleratorKey="Ctrl+," AutomationProperties.Name="{l:Tr Rail.Settings}"
-              AutomationProperties.SizeOfSet="9" AutomationProperties.PositionInSet="9" Content="{l:Tr Rail.Settings}"
+              AutomationProperties.SizeOfSet="8" AutomationProperties.PositionInSet="8" Content="{l:Tr Rail.Settings}"
               ux:Ux.Icon="{DynamicResource Icon.WorkbenchSettings}" Style="{StaticResource Primer.Workbench.NavItem}"
               Command="{x:Static ux:WorkbenchCommands.Navigate}" CommandParameter="Settings"/>
-            <Border x:Name="EnvironmentCountBadge" Grid.Row="4" Margin="0,17,10,0" Style="{StaticResource Primer.Workbench.AttentionBadge}"
+            <Border x:Name="EnvironmentCountBadge" Grid.Row="3" Margin="0,17,10,0" Style="{StaticResource Primer.Workbench.AttentionBadge}"
               Tag="{Binding DataContext.EnvironmentAttentionCount,ElementName=EnvironmentContent}"
               AutomationProperties.Name="{Binding Path=(AutomationProperties.Name),ElementName=RailEnvironment}"
               ToolTip="{Binding Path=(AutomationProperties.Name),ElementName=RailEnvironment}">
@@ -166,7 +160,6 @@
           <Grid Margin="16,12">
             <views:ApprovalsDrawer x:Name="ApprovalsContent" Margin="-16,-12" Visibility="Collapsed"/>
             <ContentControl x:Name="ConfigurationHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
-            <ContentControl x:Name="ClientsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
             <Grid x:Name="CallsPage" Margin="-16,-12,0,-12" Visibility="Collapsed">
               <Grid Grid.IsSharedSizeScope="True" Margin="0,0,-16,0">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" SharedSizeGroup="AgentToolbar"/><RowDefinition/></Grid.RowDefinitions>

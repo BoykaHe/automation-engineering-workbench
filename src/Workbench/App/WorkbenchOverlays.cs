@@ -46,7 +46,6 @@ public partial class MainWindow
         RailPage(RailEngineering, HasProject ? Loc.Current["Shell.Engineering"] + " · " + ProjectFileName : Loc.Current["Shell.Engineering"]);
         RailPage(RailAgent, Loc.Current["Shell.Approvals"]);
         RailPage(RailMcp, Loc.Current["Desktop.Configuration"]);
-        RailPage(RailClients, Loc.Current["Shell.Clients"]);
         RailPage(RailEnvironment, Loc.Current["Shell.Environment"]);
         RailPage(RailAudit, Loc.Current["Shell.Audit"]);
         RailPage(RailLog, Loc.Current["Shell.Logs"]);

@@ -186,7 +186,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             Assert.Equal(FirstAttachOutcome.SessionJoined, result.Result.Outcome);
             Assert.True(model.Panel!.Attached);
             // Only a TIA Portal in the Workbench's own session is the Workbench's to disconnect.
-            wizard.GoTo(SetupWizardStep.FirstConnection);
+            wizard.GoTo(SetupWizardStep.Connect);
             Assert.Equal(own, wizard.HoldsTia);
         });
         lock (fixture.Calls) Assert.Empty(fixture.Calls);
@@ -398,6 +398,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             // A failed test leaves the MCP page as it was.
             Assert.Equal((false, "10.1.1.1", "7000"), (page.Model.IsRemote, page.Model.Address, page.Model.Port));
+            Assert.False(File.Exists(Path.Combine(ConfigCore.StateDirectory, "client.json")));
             Assert.Equal((Loc.Current.T("Config.GuidedUnreachable", "192.168.56.10", "9000"), FeatureTone.Warning), (wizard.Status, wizard.Tone));
             // A refused connection is another problem than no answer: the computer is there, the service is not.
             refused = true;
@@ -407,8 +408,72 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Assert.Equal(("ready", FeatureTone.Success), (wizard.Status, wizard.Tone));
             Assert.Equal((true, "192.168.56.10", "9000"), (page.Model.IsRemote, page.Model.Address, page.Model.Port));
+            // Only the address that answered is kept for the next start.
+            var saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(Path.Combine(ConfigCore.StateDirectory, "client.json")))!;
+            Assert.Equal(("192.168.56.10", 9000), (saved.Address, saved.Port));
         }
-        finally { window.Close(); }
+        finally { window.Close(); File.Delete(Path.Combine(ConfigCore.StateDirectory, "client.json")); }
+    });
+
+    // Same computer, with the real MCP page: no preview, no elevation; the port is tested by a real listener.
+    [Theory]
+    [InlineData("started")]
+    [InlineData("busy")]
+    [InlineData("moved")]
+    [InlineData("kept")]
+    public void The_guided_local_start_uses_loopback_and_asks_windows_for_nothing(string scenario) => wpf.Run(() =>
+    {
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        if (scenario != "busy") listener.Stop();
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
+        var autoStart = (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget);
+        try
+        {
+            var page = Configuration(window);
+            page.ConfirmNetwork = _ => throw new InvalidOperationException("A local service asks for no network permission.");
+            page.DiscoverHosts = () => [];
+            var owners = WindowsEnvironmentSources.Create();
+            page.ReadPortOwners = owners.PortOwners;
+            var log = new List<string>();
+            string? running = scenario == "moved" ? "http://192.168.56.10:8765/" : scenario == "kept" ? "http://127.0.0.1:" + port + "/" : null;
+            page.RunningPrefix = () => running;
+            page.StopServiceOverride = () => { log.Add("stop"); running = null; return Task.CompletedTask; };
+            if (scenario != "busy") page.StartServiceOverride = () =>
+            {
+                log.Add("start");
+                running = page.Model.IsRemote ? "network" : "http://127.0.0.1:" + page.Model.Port + "/";
+            };
+            page.ProbeAttempts = 1; page.ProbeDelay = TimeSpan.Zero; page.ProbeService = (address, _) => address;
+            page.Model.IsRemote = true; page.Model.Address = "10.1.1.1"; page.Model.Port = "7000";
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.Service); WpfContext.Complete(wizard.ServiceCheck);
+            wizard.Port = port.ToString(CultureInfo.InvariantCulture);
+            wizard.AutoStart = true;
+            Assert.Equal(new Settings.ServiceStartTarget(page.SelectedReleaseKey, "127.0.0.1", port), App.Settings.StartServiceTarget);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Assert.Equal(scenario switch { "started" => "start", "moved" => "stop,start", _ => "" }, string.Join(",", log));
+            if (scenario == "busy")
+            {
+                using var self = System.Diagnostics.Process.GetCurrentProcess();
+                Assert.Equal((Loc.Current.T("Config.PortBusy", port, self.ProcessName + " (PID " + self.Id + ")"), FeatureTone.Warning),
+                    (wizard.Status, wizard.Tone));
+                // The MCP page is as it was.
+                Assert.Equal((true, "10.1.1.1", "7000"), (page.Model.IsRemote, page.Model.Address, page.Model.Port));
+                return;
+            }
+            Assert.Equal((FeatureTone.Success, false, "10.1.1.1"), (wizard.Tone, page.Model.IsRemote, page.Model.Address));
+            wizard.Next();
+            Assert.Equal("http://127.0.0.1:" + port + "/mcp", wizard.ConnectUrl);
+            WpfContext.Complete(wizard.ServiceCheck); WpfContext.Complete(wizard.EvidenceRefresh);
+        }
+        finally
+        {
+            window.Close(); File.Delete(Settings.UiSettings.FilePath);
+            (App.Settings.StartServiceWithWorkbench, App.Settings.StartServiceTarget) = autoStart;
+        }
     });
 
     [Theory]
@@ -432,7 +497,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
         try
         {
-            window.WizardStore = store; window.WizardConfigDirectory = config; window.WizardClients = () => [];
+            window.WizardStore = store; window.WizardConfigDirectory = config;
             window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
             window.ShowSetupWizardNotice(); WpfContext.Drain();
             var card = window.FindToastCard("setup-wizard");
@@ -477,7 +542,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         try
         {
             var wizard = window.Features.CheckPage.Wizard;
-            var shell = new SetupWizardTests.Shell { Cards = ClientProfiles.Catalogue(), Found = [
+            var shell = new SetupWizardTests.Shell { Found = [
                 new("Ethernet0", "Intel(R) 82574L Gigabit Network Connection", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
                     IPAddress.Parse("192.168.56.10"))] };
             wizard.Shell = shell;
@@ -487,7 +552,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             {
                 // A detached render host is never "visible"; the guide is on screen here.
                 wizard.PageVisible = true; wizard.RefreshAll();
-                WpfContext.Complete(wizard.FirstConnectionRefresh); WpfContext.Complete(wizard.ServiceCheck);
+                WpfContext.Complete(wizard.EvidenceRefresh); WpfContext.Complete(wizard.ServiceCheck);
                 host.UpdateLayout(); WpfContext.Drain(); host.UpdateLayout();
                 Assert.Equal(wizard.Title, view.StepTitle.Text);
                 Assert.True(view.ActualWidth > 0 && view.WizardPanel.ActualWidth <= view.ActualWidth);
@@ -501,8 +566,6 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
                 WorkbenchRenderTests.SaveRender(host, Path.Combine(output, $"guide-{name}-{language}-{theme}-{width}.png"), width, height);
             }
             wizard.PageVisible = true;
-            SetupWizardTests.ConfiguredClients(scratch, wizard);
-            wizard.Sessions = () => [SetupWizardTests.Snapshot("a", "claude-code")];
             window.Navigate("Environment");
             Capture("0-question");
 
@@ -523,9 +586,19 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             shell.Attach = new(FirstAttachOutcome.AccessDenied);
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Capture("1-same-AllowList-denied");
-            wizard.Sessions = () => [SetupWizardTests.Snapshot("a", "claude-code", SetupWizardTests.Now.AddHours(-1))];
-            wizard.GoTo(SetupWizardStep.FirstConnection);
-            Capture("1-same-FirstConnection-old-session");
+            shell.Local = new(false, Loc.Current.T("Config.PortBusy", 8765, "nginx (PID 4321)"));
+            wizard.GoTo(SetupWizardStep.Service);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("1-same-Service-port-used");
+            shell.Local = new(true, Loc.Current.T("Config.RemoteReady", "4.6.0")); shell.ServiceEndpoint = "http://127.0.0.1:8765/mcp";
+            wizard.AutoStart = true;
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("1-same-Service-running");
+            shell.Evidence = new("a", "claude-code", SetupWizardTests.Now, SetupWizardTests.Now.AddSeconds(2), null, null);
+            wizard.GoTo(SetupWizardStep.Connect);
+            Capture("1-same-Connect-tools-listed");
+            Assert.NotEmpty(view.ConnectionEvidence.ConnectionNextStep.Text);
+            shell.ServiceEndpoint = "";
 
             wizard.ChooseRole(SetupWizardRole.VirtualMachine);
             wizard.GoTo(SetupWizardStep.Deployment);
@@ -572,10 +645,8 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             shell.Probe = new(true, Loc.Current.T("Config.RemoteReady", "4.6.0"));
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Capture("3-host-Endpoint");
-            wizard.GoTo(SetupWizardStep.Client);
-            Capture("3-host-Client");
-            wizard.GoTo(SetupWizardStep.FirstConnection);
-            Capture("3-host-FirstConnection");
+            wizard.GoTo(SetupWizardStep.Connect);
+            Capture("3-host-Connect");
 
             wizard.ChooseRole(SetupWizardRole.Sample);
             Capture("4-sample");

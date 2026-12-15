@@ -332,7 +332,6 @@ public static class EnvironmentCheckCatalogue
         LocalizedText? action = finding switch
         {
             { Id: "membership", Status: EnvironmentFindingStatus.Fail, Result: not "NewLogon" } => LocalizedText.Key("Env.FixButton"),
-            { Id: "proxy-remote", Result: "ProxyCaptured" or "Fail" } => LocalizedText.Key("Env.ProxyFixButton"),
             _ when issue?.Endpoint != null => issue.Action,
             _ => null,
         };

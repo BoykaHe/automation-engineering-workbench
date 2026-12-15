@@ -4,7 +4,7 @@ using TiaOpenness.Gui.Configuration;
 
 namespace TiaOpenness.Gui.Tests;
 
-// The Clients flow saves only address and port; client.json keeps writing null for the release key and TIA path.
+// A tested address saves only address and port; client.json keeps writing null for the release key and TIA path.
 public sealed class ServerSettingsFileTests
 {
     [Fact]

@@ -34,15 +34,15 @@ public class StringsTests(WpfContext wpf)
     {
         Assert.Equal("Service worker", Strings.English["Calls.WorkerDispatched"]);
         Assert.Equal("服务 worker", Strings.Chinese["Calls.WorkerDispatched"]);
-        foreach (string key in new[] { "Config.EngineOutsideBundle", "Config.EngineNotFound", "Config.TargetEngineUnavailable", "Env.OpennessReadiness", "Env.Engines", "Env.ReleaseFiles", "Env.NotReady", "Env.FixOpennessReadiness", "Pages.EnvironmentDescription" })
+        foreach (string key in new[] { "Config.EngineOutsideBundle", "Config.EngineNotFound", "Env.OpennessReadiness", "Env.Engines", "Env.ReleaseFiles", "Env.NotReady", "Env.FixOpennessReadiness", "Pages.EnvironmentDescription" })
         {
             Assert.Contains("service", Strings.English[key], StringComparison.OrdinalIgnoreCase);
             Assert.Contains("服务", Strings.Chinese[key]);
         }
         foreach (string key in new[] { "Env.FixPort", "Env.FixUrl", "Env.FixFirewall" })
         {
-            Assert.Contains("MCP & clients", Strings.English[key]);
-            Assert.Contains("MCP 与客户端", Strings.Chinese[key]);
+            Assert.Contains("MCP page", Strings.English[key]);
+            Assert.Contains("MCP 页", Strings.Chinese[key]);
         }
     }
 
@@ -203,58 +203,10 @@ public class StringsTests(WpfContext wpf)
     [Theory]
     [InlineData(AppLanguage.English)]
     [InlineData(AppLanguage.Chinese)]
-    public void Client_guidance_and_detection_switch_on_existing_profiles_and_bindings(AppLanguage initial)
-    {
-        wpf.RunWithLanguage(initial, () =>
-        {
-            var profiles = ClientProfiles.All();
-            var codex = profiles.Single(p => p.Id == "codex");
-            var text = new TextBlock();
-            text.SetBinding(TextBlock.TextProperty, new Binding(nameof(ClientProfile.Tooltip)) { Source = codex });
-            var unknown = new ClientProfile("fixture", "Fixture", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "config.json"), "fixture hint");
-            ClientProfiles.Detect(unknown);
-            Assert.False(unknown.Detected);
-            foreach (var language in new[] { initial, initial == AppLanguage.English ? AppLanguage.Chinese : AppLanguage.English, initial })
-            {
-                Loc.Current.Language = language;
-                text.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.DataBind);
-                Assert.Equal(codex.Tooltip, text.Text);
-                Assert.Equal(language == AppLanguage.English
-                    ? "After saving, restart the Codex desktop app / CLI and reopen your task to load MCP."
-                    : "保存后重启 Codex 桌面应用 / CLI，重新打开任务以加载 MCP。", codex.Hint);
-                Assert.Equal(language == AppLanguage.English ? "CLI · Not detected" : "CLI · 未检测到", unknown.Category);
-                Assert.Equal(Loc.Current["Config.ClientNotFound"], unknown.Evidence);
-                Assert.Contains(language == AppLanguage.English ? "\nWrite to: " : "\n写入：", codex.Tooltip);
-                Assert.Contains(language == AppLanguage.English ? "Zhipu GLM" : "智谱 GLM", profiles.Single(p => p.Id == "zhipu").Hint);
-                foreach (var profile in profiles)
-                    Assert.Equal(language == AppLanguage.Chinese, Regex.IsMatch(profile.Hint, @"[\u4e00-\u9fff]"));
-            }
-
-            string file = Path.Combine(Path.GetTempPath(), "studio-detection-" + Guid.NewGuid().ToString("N") + ".json");
-            try
-            {
-                File.WriteAllText(file, "{}");
-                unknown.Path = file;
-                ClientProfiles.Detect(unknown);
-                Assert.True(unknown.Detected);
-                foreach (var language in new[] { AppLanguage.English, AppLanguage.Chinese })
-                {
-                    Loc.Current.Language = language;
-                    Assert.Equal((language == AppLanguage.English ? "Configuration file " : "配置文件 ") + file, unknown.Evidence);
-                }
-            }
-            finally { File.Delete(file); }
-        });
-    }
-
-    [Theory]
-    [InlineData(AppLanguage.English)]
-    [InlineData(AppLanguage.Chinese)]
-    public void Configuration_exceptions_keep_types_localize_messages_and_preserve_files(AppLanguage language)
+    public void Configuration_exceptions_keep_types_and_localize_messages(AppLanguage language)
     {
         wpf.RunWithLanguage(language, () =>
         {
-            string path = Path.Combine(Path.GetTempPath(), "studio-invalid-" + Guid.NewGuid().ToString("N") + ".json");
             string missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             void Check<T>(Action action, string key, params object[] args) where T : Exception
                 => Assert.Equal(Loc.Current.T(key, args), Assert.Throws<T>(action).Message);
@@ -271,39 +223,8 @@ public class StringsTests(WpfContext wpf)
             }
             finally { Directory.Delete(bundle, true); }
             Check<DirectoryNotFoundException>(() => ConfigCore.ValidateTia(missing, "21"), "Config.TiaApiNotFound", "V21", "Siemens.Engineering.Base.dll");
-            Check<InvalidDataException>(() => ClientProfiles.StripJsonComments("{/*"), "Config.UnclosedJsonComment");
-            foreach (var (input, key) in new[]
-            {
-                ("mcp_servers = {}", "Config.UnsupportedTomlTable"),
-                ("value = \"\"\"unclosed", "Config.UnclosedTomlMultiline"),
-                ("value = \"unclosed", "Config.UnclosedTomlString"),
-            })
-                Check<InvalidDataException>(() => ClientProfiles.MergeToml(input, "tia-portal-vm", true, "192.0.2.10", 8765, "engine", "21", "tia"), key);
             Check<InvalidOperationException>(() => UpdateCheck.ParseRelease("null", "1.0.0", "fixture"), "Config.InvalidReleaseJson");
             Check<InvalidOperationException>(() => UpdateCheck.ParseRelease("{\"tag_name\":\"invalid\"}", "1.0.0", "fixture"), "Config.InvalidReleaseTag", "invalid");
-            try
-            {
-                foreach (string original in new[] { "null", "{\"mcpServers\":null}" })
-                {
-                    File.WriteAllText(path, original);
-                    Check<InvalidDataException>(() => ConfigCore.MergeServer(path, "test", new()),
-                        original == "null" ? "Config.InvalidClaudeJson" : "Config.InvalidServerMap", "mcpServers");
-                    Assert.Equal(original, File.ReadAllText(path));
-                }
-                foreach (var profile in ClientProfiles.All().Where(p => p.Client != "codex"))
-                {
-                    profile.Path = path;
-                    foreach (string original in new[] { "null", "{\"" + ClientProfiles.RootKey(profile) + "\":null}" })
-                    {
-                        File.WriteAllText(path, original);
-                        byte[] before = File.ReadAllBytes(path);
-                        Check<InvalidDataException>(() => ClientProfiles.Save(profile, true, "192.0.2.10", 8765, "engine", "21", "tia"),
-                            original == "null" ? "Config.InvalidClientJson" : "Config.InvalidServerMap", ClientProfiles.RootKey(profile));
-                        Assert.Equal(before, File.ReadAllBytes(path));
-                    }
-                }
-            }
-            finally { File.Delete(path); }
         });
     }
 
@@ -336,43 +257,6 @@ public class StringsTests(WpfContext wpf)
                 Assert.Equal(language == AppLanguage.English ? "Export source (_E)" : "导出源文件（_E）", converter.Convert(true, typeof(string), "export", CultureInfo.InvariantCulture));
                 Assert.Equal(language == AppLanguage.English ? "Differs" : "有差异", converter.Convert(VcCompareState.Unequal, typeof(string), "compare", CultureInfo.InvariantCulture));
             }
-        });
-    }
-
-    [Theory]
-    [InlineData(AppLanguage.English)]
-    [InlineData(AppLanguage.Chinese)]
-    public void Client_guidance_dialog_renders_in_the_selected_language(AppLanguage language)
-    {
-        wpf.RunWithLanguage(language, () =>
-        {
-            var previous = ThemeManager.Current.Theme;
-            ThemeManager.Current.Theme = AppTheme.Light;
-            var window = new MainWindow(FakeProjectClient.Model(new FakeDialogService()), false);
-            try
-            {
-                window.ShowConfiguration(false);
-                var page = window.Configuration!;
-                var choices = (ListBox)page.FindName("ClientChoices");
-                choices.SelectedItems.Clear();
-                var profile = choices.Items.Cast<ClientProfile>().Single(p => p.Id == "qwen-agent");
-                profile.Detected = false;
-                profile.Evidence = Loc.Current["Config.ClientNotFound"];
-                choices.SelectedItems.Add(profile);
-                string instructions = (string)((TextBlock)page.FindName("ClientSelection")).ToolTip;
-                if (language == AppLanguage.English) Assert.DoesNotMatch(@"[\u4e00-\u9fff]", instructions);
-                var dialog = new WorkbenchMessageBox(instructions, Loc.Current["Config.ClientInstructionsCaption"], MessageBoxButton.OK, MessageBoxImage.Information);
-                try
-                {
-                    var card = (Border)dialog.Content;
-                    card.Measure(new Size(720, double.PositiveInfinity));
-                    card.Arrange(new Rect(new Point(), card.DesiredSize));
-                    card.UpdateLayout();
-                    DesktopCapture.Save(card, "client-guidance-" + language + "-Light");
-                }
-                finally { dialog.Close(); }
-            }
-            finally { window.Close(); ThemeManager.Current.Theme = previous; }
         });
     }
 

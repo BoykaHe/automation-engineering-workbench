@@ -231,71 +231,6 @@ public sealed class WorkbenchFontStyleTests(WpfContext wpf)
     }
 
     [Theory]
-    [InlineData(1200, 780)]
-    [InlineData(1920, 1080)]
-    public void Catalog_client_names_wrap_only_between_words_without_truncation_and_sider_title_fits(int width, int height)
-    {
-        foreach (var language in new[] { AppLanguage.Chinese, AppLanguage.English })
-        foreach (bool detected in new[] { false, true })
-            wpf.RunWithLanguage(language, () =>
-            {
-                var previous = ThemeManager.Current.Theme;
-                ThemeManager.Current.Theme = AppTheme.Light;
-                // Take the names from the real catalog, but keep all configuration paths synthetic.
-                var clients = ClientProfiles.All().Select((client, i) => new ClientProfile(client.Id, client.Name,
-                    @"C:\fixture\" + i + ".json", "layout fixture") { Detected = detected }).ToList();
-                var preview = new ConfigurationPreview("21", @"C:\fixture\Portal V21", "127.0.0.1", false,
-                    false, true, "", "", clients);
-                var window = new MainWindow(ProjectPageTestSupport.Model(), false, FeaturePageFixtures.Approvals(),
-                    new FeaturePageFixtures.Diagnostics(), preview);
-                try
-                {
-                    window.Navigate("Clients");
-                    var host = WorkbenchRenderTests.CreateHost(window, width, height);
-                    var list = (ListBox)window.Configuration!.Clients.FindName("ClientChoices");
-                    foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
-                    {
-                        ThemeManager.Current.Theme = theme;
-                        WorkbenchRenderTests.ApplyCurrentPalette(host);
-                        foreach (bool selected in new[] { false, true })
-                        {
-                            if (selected) list.SelectAll(); else list.UnselectAll();
-                            Layout(host, width, height);
-                            Assert.Same(Application.Current.FindResource("Primer.bg"), ((Grid)window.FindName("Root")).Background);
-                            string context = $"{width}x{height} {language} {theme} detected={detected} selected={selected}";
-                            var title = (TextBlock)window.FindName("BrandTitle");
-                            Assert.Equal(Loc.Current["Shell.Brand"], title.Text);
-                            AssertSingleLine(title, context);
-                            var version = (TextBlock)window.FindName("BrandVersion");
-                            Assert.Equal(Visibility.Visible, version.Visibility);
-                            string versionText = new TextRange(version.ContentStart, version.ContentEnd).Text;
-                            Assert.Equal(((Run)window.FindName("RailVersion")).Text, versionText);
-                            AssertSingleLine(version, context, versionText);
-                            var statusBar = (Border)window.FindName("IdeStatusBar");
-                            Assert.Equal(26, statusBar.MinHeight);
-                            var shell = (Grid)statusBar.Parent;
-                            Assert.Equal(shell.ActualHeight, statusBar.TranslatePoint(new Point(0, statusBar.ActualHeight), shell).Y);
-                            Assert.True(statusBar.IsAncestorOf(version), context);
-                            var versionBounds = version.TransformToAncestor(statusBar).TransformBounds(new Rect(version.RenderSize));
-                            Assert.True(new Rect(statusBar.RenderSize).Contains(versionBounds), context);
-                            for (int i = 0; i < clients.Count; i++)
-                            {
-                                var row = Assert.IsType<ListBoxItem>(list.ItemContainerGenerator.ContainerFromItem(clients[i]));
-                                var name = Descendants<TextBlock>(row).Single(text => text.Name == "ClientName");
-                                Assert.Equal(clients[i].DisplayName, name.Text);
-                                var content = Assert.IsType<Grid>(VisualTreeHelper.GetParent(name));
-                                Assert.Equal(clients[i].Tooltip, content.ToolTip);
-                                AssertClientName(name, context);
-                                Assert.Equal(selected, row.IsSelected);
-                            }
-                        }
-                    }
-                }
-                finally { window.Close(); ThemeManager.Current.Theme = previous; }
-            });
-    }
-
-    [Theory]
     [InlineData(1024, 640)]
     [InlineData(1044, 780)]
     [InlineData(1200, 780)]
@@ -324,7 +259,7 @@ public sealed class WorkbenchFontStyleTests(WpfContext wpf)
                         ThemeManager.Current.Theme = theme;
                         WorkbenchRenderTests.ApplyCurrentPalette(host);
                         string suffix = $"{width}x{height}-{language}-{theme}";
-                        foreach (string page in new[] { "Mcp", "Clients", "Engineering", "VersionControl", "Calls", "Audit", "Environment", "Log",
+                        foreach (string page in new[] { "Mcp", "Engineering", "VersionControl", "Calls", "Audit", "Environment", "Log",
                             "Libraries" })
                         {
                             if (page == "Engineering") ((MainViewModel)window.DataContext).Engineering.Document = ProjectDocument.Render;
@@ -339,11 +274,10 @@ public sealed class WorkbenchFontStyleTests(WpfContext wpf)
                             Assert.Equal(Loc.Current["Rail.Doctor"], System.Windows.Automation.AutomationProperties.GetName(environmentItem));
                             AssertSingleLine(brand, context);
                             AssertWholeWords(environmentLabel, context);
-                            if (page == "Mcp") AssertWholeWords((TextBlock)window.Configuration!.FindName("PageSubtitle"), context);
-                            if (page is "Mcp" or "Clients")
+                            if (page == "Mcp")
                             {
-                                FrameworkElement configuration = page == "Mcp" ? window.Configuration! : window.Configuration!.Clients;
-                                var headings = page == "Mcp" ? new[] { "Config.Installation", "Config.HostsTitle" } : new[] { "Config.Write", "Mcp.Clients" };
+                                FrameworkElement configuration = window.Configuration!;
+                                var headings = new[] { "Config.Installation", "Config.HostsTitle" };
                                 foreach (string key in headings)
                                     AssertWholeWords(Descendants<TextBlock>(configuration).Single(text => text.Text == Loc.Current[key]
                                         && ReferenceEquals(text.Style, Application.Current.FindResource("Primer.ContainerTitle"))), context);

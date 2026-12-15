@@ -30,7 +30,6 @@ public sealed class CollaborationViewModel : FeaturePageViewModel
     private int _snapshotCount;
     private (int Pending, int Failed, long? AverageMs) _callStats;
     private bool _allCalls = true;
-    private string _connectionJson = "{}", _connectionSource = "";
 
     internal CollaborationViewModel(FeaturePageHost host) : base(host)
     {
@@ -150,7 +149,6 @@ public sealed class CollaborationViewModel : FeaturePageViewModel
     public string CallStatAverage => _callStats.AverageMs is { } ms ? ms.ToString("N0") : "—";
     public CallRow? SelectedCall => _selectedCall != null && _callCache.TryGetValue(_selectedCall, out var row) ? row : null;
     public string Transport => string.IsNullOrEmpty(Journal.Connection.Transport) ? "—" : Journal.Connection.Transport;
-    public string ConnectionJson => _connectionJson;
     public FeatureTone ApprovalPolicyTone => Approvals.Enabled ? FeatureTone.Success : FeatureTone.Warning;
     public string ApprovalPolicy => Approvals.Enabled ? Loc.Current["Agent.Manual"] : Loc.Current["Agent.Automatic"];
     public string ApprovalSetting => Approvals.Enabled ? Loc.Current.T("Calls.ApprovalOn", Approvals.TimeoutSeconds) : Loc.Current["Shell.ApprovalOff"];
@@ -419,12 +417,7 @@ public sealed class CollaborationViewModel : FeaturePageViewModel
             nameof(WaitingLabel), nameof(PendingTab), nameof(PendingPageSelected), nameof(HistoryPageSelected), nameof(QueueLabel),
             nameof(HistoryLabel), nameof(ShowPendingFeed), nameof(ShowApprovalDetail), nameof(ShowHistoryTable), nameof(ShowRequestEmpty), nameof(QueueRows));
     }
-    internal void RefreshConnection()
-    {
-        if (_connectionSource != Journal.Connection.ConfigurationJson)
-        { _connectionSource = Journal.Connection.ConfigurationJson; _connectionJson = FeatureJson.Redact(_connectionSource); }
-        Notify(nameof(Transport), nameof(ConnectionJson));
-    }
+    internal void RefreshConnection() => Raise(nameof(Transport));
     internal void UpdateTimer()
     {
         if (Approvals.PendingCount > 0 && (Host.CallsVisible || Host.DrawerVisible)) _timer.Start(); else _timer.Stop();

@@ -54,7 +54,6 @@ public partial class MainWindow
             page.ServiceStateChanged += OnServiceStateChanged;
             page.ReleaseChanged += OnConfigurationReleaseChanged;
             ConfigurationHost.Content = page;
-            ClientsHost.Content = page.Clients;
             _model.PropertyChanged += OnDesktopModelChanged;
             UpdateMcpStatus();
         }
@@ -98,7 +97,7 @@ public partial class MainWindow
         UpdateMcpStatus();
     }
     private void OnMcpLanguageChanged(object? sender, EventArgs e) => UpdateMcpStatus();
-    /// <summary>The shell shows service and project state; connection details belong to MCP &amp; clients.</summary>
+    /// <summary>The shell shows service and project state; connection details belong to the MCP page.</summary>
     private string ProjectFileName => Path.GetFileName(_model.Session.OpenProjectFile) is { Length: > 0 } name ? name : _model.Session.ProjectName;
 
     private void UpdateMcpStatus()

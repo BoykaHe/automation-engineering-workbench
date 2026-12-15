@@ -137,8 +137,6 @@ public sealed class ProjectStateRenderTests(WpfContext wpf)
                 window.Navigate("Mcp"); host.UpdateLayout();
                 var config = window.Configuration!;
                 RemoteConfigurationTests.CheckPageColumns(config.Panes, config.ActivityCard, host, width, 348);
-                window.Navigate("Clients"); host.UpdateLayout();
-                RemoteConfigurationTests.CheckPageColumns(config.Clients.ClientsScroll, config.Clients.ClientActionsBand, host, width, 392);
                 window.Navigate("Engineering");
                 var attachedProject = client.AttachedProject;
                 client.AttachedProject = null;

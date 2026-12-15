@@ -52,8 +52,6 @@ Core/Logic/V4/Construction/FoundationConstructionValidation.Ladder.cs|string out
 Host/FoundationHost/HostCliOptions.cs|File.ReadAllText(marker).Trim() : "21"
 Host/FoundationHost/PlcCrossReferenceAnalysis.cs|string release = "21"
 Host/FoundationHost/FamilyToolContract.cs|string release = "21"
-Workbench/App/Configuration/ClientProfiles.cs|string releaseKey = "21"
-Workbench/App/Configuration/ConfigCore.cs|string version = "21"
 Host/Pipeline/ToolHostPipeline.cs|static string ReleaseKey = "21";
 
 # These 80 numeric version comparisons predate LOW-E. Migrate them to the capability table in 4.1.

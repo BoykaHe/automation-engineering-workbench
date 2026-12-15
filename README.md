@@ -53,7 +53,7 @@ Each TIA release has its own host, `runtime/v<key>/TiaMcp.FoundationHost.exe --r
 1. Install the matching Siemens TIA Portal release, Openness and licenses, and add your Windows account to the `Siemens TIA Openness` group.
 2. Download the delivery ZIP and its `.sha256` file from [Releases](https://github.com/asckye/automation-engineering-workbench/releases), and extract the whole archive to a short, permanent folder.
 3. Run `TiaOpenness.exe` and check readiness on the **Doctor** page.
-4. On **MCP**, select your TIA Portal release and topology (**Same machine** or **VM ↔ Host**); on **Clients**, write the configuration for your AI client, then restart the client and start a new conversation.
+4. On **MCP**, select your TIA Portal release and topology (**Same machine** or **VM ↔ Host**), start the service and copy its address. Add the address to your AI client as an HTTP (Streamable HTTP) MCP server, without a key. The Workbench must stay open. [How to enter it (Chinese)](docs/getting-started/configuration.md#在-ai-客户端中填写地址).
 5. Ask your AI client to work on the open project, or switch to **Project**, bind the project and PLC, and browse, export, import, compile and save yourself. Ready-to-copy prompts are in the [task guide (Chinese)](docs/guides/task-guide.zh-CN.md).
 
 > [!IMPORTANT]
@@ -63,11 +63,11 @@ More help: the [beginner guide (Chinese)](docs/getting-started/beginners.zh-CN.m
 
 ### Try it without TIA Portal
 
-- Run `TiaOpenness.exe --mock --lang en` from the extracted folder to explore the AI call journal, **Doctor**, **Audit** and **Logs** with synthetic results; **Project**, **MCP**, **Clients** and **Prefs** are unavailable in mock mode.
+- Run `TiaOpenness.exe --mock --lang en` from the extracted folder to explore the AI call journal, **Doctor**, **Audit** and **Logs** with synthetic results; **Project**, **MCP** and **Prefs** are unavailable in mock mode.
 
 ## The desktop Workbench
 
-One bilingual (English / Chinese) window, `TiaOpenness.exe`, with the pages **Project** (blocks and version control), **Agent** (pending approvals and the AI call journal), **MCP**, **Clients**, **Doctor**, **Audit**, **Logs** and **Libraries**, plus **Prefs** (settings and safety). Attach to an active AI session to review its work, or work on a project without any AI client.
+One bilingual (English / Chinese) window, `TiaOpenness.exe`, with the pages **Project** (blocks and version control), **Agent** (pending approvals and the AI call journal), **MCP**, **Doctor**, **Audit**, **Logs** and **Libraries**, plus **Prefs** (settings and safety). Attach to an active AI session to review its work, or work on a project without any AI client.
 
 ## Safety model
 
@@ -93,8 +93,8 @@ Details and the current exceptions are in [write protection (Chinese)](docs/refe
 - **Everything else only on request:** S7, OPC UA, S7 Web API and TIA Portal online calls go to the addresses in the tool call;
   a stdio relay goes to the URL in its client configuration; `tia install-plc-tools` uses pip; the updater and `CheckProductUpdate` contact GitHub.
   An online target IPv4 allowlist in **Settings** limits the calls that carry a target address (an empty list refuses them all); it does not limit `ScanAccessibleDevices` or tools that use an existing TIA Portal online connection.
-- **MCP HTTP:** off by default (stdio is the default). When on, it has no key and no encryption, listens on `127.0.0.1` unless you choose another address,
-  and accepts only loopback, private, link-local or CGNAT addresses. VM setups reach it through a local stdio relay, and any device that can reach it can call tools,
+- **MCP HTTP:** runs only when you start the service in the Workbench or the host with `--transport http`. It has no key and no encryption, listens on `127.0.0.1` unless you choose another address,
+  and accepts only loopback, private, link-local or CGNAT addresses. On `127.0.0.1` every program and user on the computer can reach it; on another address every device that can reach it can call tools,
   so expose it only on a trusted LAN or a host-only VM network.
 - **Your AI client:** tool results, such as block source, tags and live values, go to the MCP client you connect and are subject to its privacy terms.
 

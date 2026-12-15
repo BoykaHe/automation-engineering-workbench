@@ -71,11 +71,8 @@ public sealed class ConfigurationViewModel : ObservableObject
 
     public required AsyncCommand TestConnection { get; init; }
     public required AsyncCommand CopyEndpoint { get; init; }
-    public required AsyncCommand CopyClientJson { get; init; }
-    /// <summary>Writes the selected client configuration files.</summary>
-    public required AsyncCommand WriteClients { get; init; }
-    /// <summary>Saves the connection on this machine and the service settings.</summary>
-    public required AsyncCommand SaveConnection { get; init; }
+    public required AsyncCommand CopyExample { get; init; }
+    public required AsyncCommand OpenConnectionGuide { get; init; }
     public required AsyncCommand StartService { get; init; }
     public required AsyncCommand StopService { get; init; }
     public required AsyncCommand EditPort { get; init; }

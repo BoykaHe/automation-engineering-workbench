@@ -216,8 +216,7 @@ public partial class MainWindow
         if (sender == _model.Engineering && e.PropertyName is not (null or "" or nameof(EngineeringViewModel.LastCompile)
             or nameof(EngineeringViewModel.IsSample))) return;
         if (!HasProject && _page == "VersionControl") Navigate("Engineering", userNavigation: false);
-        // A changed session snapshot is first-connect evidence for the setup wizard's last step.
-        if (sender == _model.Panel) { Features.CheckPage.Wizard.RefreshFirstConnection(); Features.CheckPage.Wizard.RefreshSession(); }
+        if (sender == _model.Panel) Features.CheckPage.Wizard.RefreshSession();
         if (sender == _model.Engineering && e.PropertyName == nameof(EngineeringViewModel.IsSample)
             || sender == _model.Session && e.PropertyName == nameof(SessionViewModel.IsConnected)) Features.CheckPage.Wizard.RefreshAll();
         UpdateShell();
@@ -359,7 +358,7 @@ public partial class MainWindow
         }
         if (page == "Settings") { ShowSettings(); return; }
         if (userNavigation && SettingsOpen) CloseSettings();
-        if (page is "Mcp" or "Clients") EnsureConfiguration();
+        if (page == "Mcp") EnsureConfiguration();
         if (_drawer != null || DetailDocked) CloseDrawer();
         HidePageOptions();
         _leftPaneFlyoutOpen = false;
@@ -375,7 +374,6 @@ public partial class MainWindow
         LibrariesContent.Visibility = page == "Libraries" ? Visibility.Visible : Visibility.Collapsed;
         _model.IsConfigurationPage = page == "Mcp";
         ConfigurationHost.Visibility = page == "Mcp" ? Visibility.Visible : Visibility.Collapsed;
-        ClientsHost.Visibility = page == "Clients" ? Visibility.Visible : Visibility.Collapsed;
         ProjectOverview.Visibility = page == "Engineering" ? Visibility.Visible : Visibility.Collapsed;
         EngineeringPage.Visibility = page is "Engineering" or "VersionControl" ? Visibility.Visible : Visibility.Collapsed;
         CallsPage.Visibility = CallsContent.Visibility = page == "Calls" ? Visibility.Visible : Visibility.Collapsed;

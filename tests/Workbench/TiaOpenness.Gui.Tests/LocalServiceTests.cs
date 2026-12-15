@@ -397,6 +397,20 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
         Assert.Empty(reader.Read((self.Id + 1, ticks)));
     }
 
+    // The journal reader takes a bounded part of a file per poll, oldest first; the newest call must still be found.
+    [Fact]
+    public void The_newest_read_is_found_in_a_journal_larger_than_one_poll()
+    {
+        string journal = Directory.CreateDirectory(Path.Combine(scratch, "large")).FullName, padding = new('x', 4000);
+        var now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+        File.WriteAllLines(Path.Combine(journal, "calls-1.jsonl"), Enumerable.Range(0, 1500)
+            .Select(i => SetupWizardTests.Call(i, "ExportPlcBlocks", "other", now, padding)).Append(SetupWizardTests.Call(1500, "GetProjectInfo", "a", now)));
+        Assert.True(new FileInfo(Path.Combine(journal, "calls-1.jsonl")).Length > 4 * 1024 * 1024);
+        using var reader = new ServiceConnectionReader { JournalDirectory = journal, Sessions = _ => [new JsonObject { ["sessionKey"] = "a", ["owner"] = "mcp",
+            ["participants"] = new JsonObject { ["mcpClient"] = "client", ["mcpSessionHash"] = ActorScope.SessionHash("a") } }] };
+        Assert.Equal("GetProjectInfo", Assert.Single(reader.Read((1, 1))).FirstRead!.Tool);
+    }
+
     // The whole path with real host processes: start, a real client's session, tool list and READ, a stdio host beside it, restart from the
     // host list, and closing the window.
     [Fact]
@@ -425,10 +439,13 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             await Until(() => page.Model.Connections.Answers);
             wpf.Run(() =>
             {
-                Assert.Equal((true, "", Loc.Current["Config.ConnectClient"]), (page.HasRunningServer, page.ServiceProblem.Text, page.ConnectionNextStep.Text));
+                Assert.Equal((true, "", Loc.Current["Config.ConnectClient"]),
+                    (page.HasRunningServer, page.ServiceProblem.Text, page.ConnectionsPanel.ConnectionNextStep.Text));
                 // The address shown and copied is the one that answers, whatever is entered for the next start.
                 page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10";
                 Assert.Equal((endpoint.ToString(), endpoint.ToString()), (page.LinkEndpoint.Text, page.ServiceEndpoint));
+                Assert.True(page.CopyEndpoint.IsEnabled);
+                Assert.Equal(Loc.Current["Config.LocalExposure"], page.Exposure.Text);
                 page.LocalNav.IsChecked = true;
                 // The stdio host on this computer has a session; it is not a connection to this service.
                 Assert.Empty(page.Model.Connections.Rows);
@@ -446,7 +463,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             wpf.Run(() => Assert.False(page.Model.Connections.Complete));
             await Post(http, endpoint, session, Call(4, new() { ["query"] = "project" }));
             // Searching the tools answers without TIA Portal.
-            await Task.Delay(500); await wpf.Run(page.RefreshConnectionsAsync);
+            await Task.Delay(500); await wpf.Run(() => page.RefreshConnectionsAsync());
             wpf.Run(() => Assert.Equal(new[] { true, true, true, false }, Confirmed(page)));
             // No TIA Portal here: the row the host would write for a read that TIA Portal answered.
             WriteRead(Directory.CreateDirectory(DataLocations.Current.DiagnosticsDirectory).FullName, DateTimeOffset.UtcNow, ActorScope.SessionHash(session));
@@ -456,9 +473,10 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
                 var row = Assert.Single(page.Model.Connections.Rows);
                 Assert.Equal("fixture client", row.Client);
                 Assert.Contains("GetProjectInfo", row.Times);
-                Assert.Contains(Loc.Current["Env.WizardUnverified"], row.AccessibleName);
+                Assert.Contains(Loc.Current["Config.UnverifiedName"], row.AccessibleName);
                 Assert.Equal("", page.Model.Connections.NextStep);
             });
+            // Existing AI client files stay as they are: the Workbench wrote only its own settings and the host's own files.
 
             // Restart from the host list, with its existing confirmation: the new process is this window's service again.
             int first = 0;
@@ -513,7 +531,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
                 string state = wpf.Run(() => page.ServiceProblem.Text + "\n" + string.Join(" | ", page.Model.Connections.Stages) + "\n" + page.ActivityLogText);
                 Assert.True(waited.Elapsed < TestDeadlines.Hang, state);
                 await Task.Delay(100);
-                if (refresh) await wpf.Run(page.RefreshConnectionsAsync);
+                if (refresh) await wpf.Run(() => page.RefreshConnectionsAsync());
             }
         }
     }

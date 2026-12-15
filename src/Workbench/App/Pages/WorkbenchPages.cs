@@ -26,8 +26,8 @@ internal sealed record WorkbenchPageInfo(string Id, int RailOrder, string RailNa
 }
 
 /// <summary>
-/// The workbench page catalogue: the eight top-level pages and Settings, in rail order. Settings is the fixed bottom entry outside
-/// the NAV-01 count; Libraries has no control-pipe page (ADR 0057).
+/// The workbench page catalogue: the seven top-level pages and Settings, in rail order. Settings is the fixed bottom entry outside
+/// the NAV-01 count; Libraries has no control-pipe page (ADR 0057, ADR 0061).
 /// </summary>
 internal static class WorkbenchPages
 {
@@ -40,12 +40,11 @@ internal static class WorkbenchPages
             [new("Engineering"), new("VersionControl")], ["Blocks"]),
         new(Agent, 2, "RailAgent", Key.D2, "Shell.Approvals", [new("Approvals"), new("Calls", AvailableOffline: true)], []),
         new("Mcp", 3, "RailMcp", Key.D3, "Desktop.Configuration", [new("Mcp")], []),
-        new("Clients", 4, "RailClients", Key.D4, "Shell.Clients", [new("Clients")], []),
-        new("Environment", 5, "RailEnvironment", Key.D5, "Shell.Environment", [new("Environment", AvailableOffline: true)], []),
-        new("Audit", 6, "RailAudit", Key.D6, "Shell.Audit", [new("Audit", AvailableOffline: true)], []),
-        new("Log", 7, "RailLog", Key.D7, "Shell.Logs", [new("Log", AvailableOffline: true)], []),
-        new("Libraries", 8, "RailLibraries", Key.D8, "Shell.Libraries", [new("Libraries", AvailableOffline: true)], []),
-        new("Settings", 9, "SettingsButton", Key.OemComma, "Shell.Settings", [new("Settings")], []),
+        new("Environment", 4, "RailEnvironment", Key.D4, "Shell.Environment", [new("Environment", AvailableOffline: true)], []),
+        new("Audit", 5, "RailAudit", Key.D5, "Shell.Audit", [new("Audit", AvailableOffline: true)], []),
+        new("Log", 6, "RailLog", Key.D6, "Shell.Logs", [new("Log", AvailableOffline: true)], []),
+        new("Libraries", 7, "RailLibraries", Key.D7, "Shell.Libraries", [new("Libraries", AvailableOffline: true)], []),
+        new("Settings", 8, "SettingsButton", Key.OemComma, "Shell.Settings", [new("Settings")], []),
     ];
 
     // The control pipe's closed WorkbenchPage enum (wire format) against shell ids. Blocks is the protocol alias of Engineering.

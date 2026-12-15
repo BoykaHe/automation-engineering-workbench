@@ -78,7 +78,7 @@ public sealed partial class UnifiedDesktopTests
                 Assert.Null(window.FindName("SidebarCard"));
                 Assert.Null(window.FindName("RailCard"));
                 Assert.Equal(42, ((RadioButton)window.FindName("RailEngineering")).Height);
-                var pages = new[] { "Engineering", "Agent", "Mcp", "Clients", "Environment", "Audit", "Log", "Libraries" };
+                var pages = new[] { "Engineering", "Agent", "Mcp", "Environment", "Audit", "Log", "Libraries" };
                 for (int i = 0; i < pages.Length; i++)
                 {
                     var shortcut = window.InputBindings.OfType<KeyBinding>().Single(x => x.Key == Key.D1 + i);
@@ -90,13 +90,13 @@ public sealed partial class UnifiedDesktopTests
                     Assert.Equal("Ctrl+" + (i + 1), accelerator);
                     Assert.Contains(accelerator, (string)rail.ToolTip);
                     Assert.Equal(i + 1, System.Windows.Automation.AutomationProperties.GetPositionInSet(rail));
-                    Assert.Equal(9, System.Windows.Automation.AutomationProperties.GetSizeOfSet(rail));
+                    Assert.Equal(8, System.Windows.Automation.AutomationProperties.GetSizeOfSet(rail));
                     WorkbenchCommands.Navigate.Execute(pages[i], window);
                     Assert.True(rail.IsChecked);
                     Assert.True(WorkbenchCommands.Open.CanExecute(null, window));
                 }
-                Assert.Equal("Libraries", window.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.D8).CommandParameter);
-                Assert.DoesNotContain(window.InputBindings.OfType<KeyBinding>(), binding => binding.Key == Key.D9);
+                Assert.Equal("Libraries", window.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.D7).CommandParameter);
+                Assert.DoesNotContain(window.InputBindings.OfType<KeyBinding>(), binding => binding.Key is Key.D8 or Key.D9);
                 Assert.True(WorkbenchCommands.Navigate.CanExecute("VersionControl", window));
                 WorkbenchCommands.Navigate.Execute("VersionControl", window);
                 Assert.Equal(Visibility.Visible, ((FrameworkElement)window.FindName("Toast")).Visibility);
@@ -165,8 +165,8 @@ public sealed partial class UnifiedDesktopTests
                 Assert.Equal(controlEnabled, App.Settings.WorkbenchControlEnabled);
                 var settingsRail = (RadioButton)window.FindName("SettingsButton");
                 Assert.False(settingsRail.IsChecked);
-                Assert.Equal(9, System.Windows.Automation.AutomationProperties.GetPositionInSet(settingsRail));
-                Assert.Equal(9, System.Windows.Automation.AutomationProperties.GetSizeOfSet(settingsRail));
+                Assert.Equal(8, System.Windows.Automation.AutomationProperties.GetPositionInSet(settingsRail));
+                Assert.Equal(8, System.Windows.Automation.AutomationProperties.GetSizeOfSet(settingsRail));
                 Assert.Equal("Ctrl+,", System.Windows.Automation.AutomationProperties.GetAcceleratorKey(settingsRail));
                 Assert.Contains("Ctrl+,", (string)settingsRail.ToolTip);
                 Assert.False(((FrameworkElement)settings.FindName("AiPanel")).IsVisible);
@@ -205,11 +205,11 @@ public sealed partial class UnifiedDesktopTests
                         overlay.RaiseEvent(preview);
                         return preview.Handled;
                     }
-                    foreach (var key in new[] { Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.O, Key.S, Key.B, Key.OemComma,
+                    foreach (var key in new[] { Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.O, Key.S, Key.B, Key.OemComma,
                         Key.K })
                         Assert.True(Handled(key), key.ToString());
                     foreach (var page in WorkbenchPages.All) Assert.True(Handled(page.Shortcut), page.Id);
-                    Assert.False(Handled(Key.D9));
+                    Assert.False(Handled(Key.D8)); Assert.False(Handled(Key.D9));
                     overlay.Visibility = Visibility.Collapsed;
                     Assert.False(Handled(Key.D1));
                 });
@@ -594,7 +594,7 @@ public sealed partial class UnifiedDesktopTests
             {
                 window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
                 WpfContext.ShowWindow(window); WpfContext.Drain();
-                var items = new[] { "RailEngineering", "RailAgent", "RailMcp", "RailClients", "RailEnvironment", "RailAudit", "RailLog", "RailLibraries",
+                var items = new[] { "RailEngineering", "RailAgent", "RailMcp", "RailEnvironment", "RailAudit", "RailLog", "RailLibraries",
                     "SettingsButton" }
                     .Select(name => (RadioButton)window.FindName(name)).ToArray();
                 Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation((Grid)window.FindName("SiderMenu")));

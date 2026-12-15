@@ -26,9 +26,9 @@ namespace TiaOpenness.Gui.Tests;
 public sealed class WorkbenchNarrowLayoutTests(WpfContext wpf)
 {
     private static readonly string[] Pages =
-        ["Approvals", "Mcp", "Clients", "Engineering", "VersionControl", "Calls", "Audit", "Environment", "Log", "Libraries", "Settings"];
-    // The screenshot set the maintainer reviews: MCP, Clients, Project, Environment and AI calls.
-    private static readonly string[] CapturedPages = ["Mcp", "Clients", "Engineering", "Environment", "Calls"];
+        ["Approvals", "Mcp", "Engineering", "VersionControl", "Calls", "Audit", "Environment", "Log", "Libraries", "Settings"];
+    // The screenshot set the maintainer reviews: MCP, Project, Environment and AI calls.
+    private static readonly string[] CapturedPages = ["Mcp", "Engineering", "Environment", "Calls"];
 
     [Fact]
     public void Rail_selects_only_the_current_group_after_leaving_version_control()
@@ -56,7 +56,7 @@ public sealed class WorkbenchNarrowLayoutTests(WpfContext wpf)
                         }, selected.Name);
                         Assert.Same(selected, Assert.Single(Descendants<RadioButton>(sider), item => item.IsTabStop));
                     }
-                    foreach (string page in new[] { "Agent", "Mcp", "Engineering", "Clients", "Audit", "Environment", "Log", "Libraries", "Settings" })
+                    foreach (string page in new[] { "Agent", "Mcp", "Engineering", "Audit", "Environment", "Log", "Libraries", "Settings" })
                     {
                         window.Navigate("VersionControl"); Selected("VersionControl");
                         window.Navigate(page); Selected(page);
@@ -193,67 +193,6 @@ public sealed class WorkbenchNarrowLayoutTests(WpfContext wpf)
             });
     }
 
-    [Fact]
-    public void English_client_switch_names_wrap_without_truncation_and_keep_equal_row_heights()
-    {
-        foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
-            wpf.RunWithLanguage(AppLanguage.English, () =>
-            {
-                var previous = ThemeManager.Current.Theme;
-                ThemeManager.Current.Theme = theme;
-                string[] names = ["Claude Code", "Codex", "Gemini CLI", "Qwen", "Kimi", "Yuanbao", "DeepSeek", "GLM", "Grok",
-                    "Qwen Agent", "Cursor", "VS Code · Copilot", "A deliberately long client name that needs more than two lines"];
-                var clients = names.Select((name, i) => new ClientProfile("layout-" + i, name,
-                    @"C:\fixture\" + i + ".json", "layout fixture") { Detected = true }).ToList();
-                var preview = new ConfigurationPreview("21", @"C:\fixture\Portal V21", "127.0.0.1", false,
-                    false, true, "", "", clients);
-                var window = new MainWindow(ProjectPageTestSupport.Model(), false, FeaturePageFixtures.Approvals(),
-                    new FeaturePageFixtures.Diagnostics(), preview);
-                try
-                {
-                    window.ShowConfiguration(false);
-                    window.Navigate("Clients");
-                    var host = WorkbenchRenderTests.CreateHost(window);
-                    var list = (ListBox)window.Configuration!.Clients.FindName("ClientChoices");
-                    Settle(host, 1200, 780);
-                    var rows = clients.Select(client =>
-                        Assert.IsType<ListBoxItem>(list.ItemContainerGenerator.ContainerFromItem(client))).ToArray();
-                    int wrapped = 0;
-                    foreach (var row in rows)
-                    {
-                        var name = Descendants<TextBlock>(row).Single(text => text.Name == "ClientName");
-                        Assert.Equal(((ClientProfile)row.DataContext).DisplayName, name.Text);
-                        Assert.Equal(TextWrapping.Wrap, name.TextWrapping);
-                        Assert.Equal(TextTrimming.None, name.TextTrimming);
-                        Assert.Equal(double.PositiveInfinity, name.MaxHeight);
-                        // Compare the visible name with an unbounded wrapping probe, so every line must fit.
-                        Assert.InRange(name.ActualHeight, name.LineHeight, name.LineHeight * 4);
-                        var fullName = new TextBlock { Text = name.Text, FontFamily = name.FontFamily, FontSize = name.FontSize,
-                            TextWrapping = TextWrapping.Wrap, LineHeight = name.LineHeight, LineStackingStrategy = name.LineStackingStrategy };
-                        fullName.Measure(new Size(name.ActualWidth, double.PositiveInfinity));
-                        Assert.InRange(Math.Abs(name.ActualHeight - fullName.DesiredSize.Height), 0, 1);
-                        int lines = (int)Math.Round(name.ActualHeight / name.LineHeight);
-                        Assert.InRange(lines, 1, 4);
-                        if (name.Text == "VS Code · Copilot") Assert.Equal(1, lines);
-                        if (lines > 1) wrapped++;
-                        var content = Assert.IsType<Grid>(VisualTreeHelper.GetParent(name));
-                        // Three em leaves a usable word-sized name column beside the English detection badge.
-                        Assert.InRange(name.ActualWidth, name.FontSize * 3, row.ActualWidth);
-                        Assert.InRange(content.ColumnDefinitions[0].ActualWidth,
-                            name.FontSize * 3 + name.Margin.Left + name.Margin.Right, content.ActualWidth);
-                        Assert.Equal(((ClientProfile)row.DataContext).Tooltip, content.ToolTip);
-                        var toggle = Descendants<ToggleButton>(row).Single();
-                        var tile = Assert.IsType<Border>(toggle.Template.FindName("Surface", toggle));
-                        Assert.True(tile.ActualHeight >= name.ActualHeight + tile.BorderThickness.Top + tile.BorderThickness.Bottom);
-                    }
-                    Assert.True(wrapped > 0, "The long-name fixture must actually wrap without truncation.");
-                    foreach (var group in rows.GroupBy(row => Math.Round(row.TranslatePoint(new Point(), list).Y)))
-                        Assert.InRange(group.Max(row => row.ActualHeight) - group.Min(row => row.ActualHeight), 0, 0.5);
-                }
-                finally { window.Close(); ThemeManager.Current.Theme = previous; }
-            });
-    }
-
     [Theory]
     [InlineData(1024, 640)]
     [InlineData(1044, 780)]
@@ -291,7 +230,7 @@ public sealed class WorkbenchNarrowLayoutTests(WpfContext wpf)
                         AssertContextColumn(root, host, width, context);
                         AssertHeadsKeepTheirTitle(root, host, context);
                         AssertNothingClipped(root, host, context);
-                        if (page is "Mcp" or "Clients") AssertConfigurationCards(window, height, context);
+                        if (page == "Mcp") AssertConfigurationCards(window, height, context);
                         if (page == "Settings")
                         {
                             var settings = (Views.SettingsView)window.FindName("SettingsContent");
@@ -337,7 +276,6 @@ public sealed class WorkbenchNarrowLayoutTests(WpfContext wpf)
     private static FrameworkElement PageRoot(MainWindow window, string page) => page switch
     {
         "Mcp" => window.Configuration!,
-        "Clients" => window.Configuration!.Clients,
         "Settings" => (FrameworkElement)window.FindName("SettingsContent"),
         "Approvals" => (FrameworkElement)window.FindName("ApprovalsContent"),
         "Engineering" => (FrameworkElement)window.FindName("EngineeringPage"),
@@ -426,18 +364,12 @@ public sealed class WorkbenchNarrowLayoutTests(WpfContext wpf)
     private static void AssertConfigurationCards(MainWindow window, int height, string context)
     {
         var form = window.Configuration!;
-        if (window.ClientsHost.Visibility == Visibility.Visible)
-        {
-            double client = ((FrameworkElement)form.Clients.FindName("ClientPane")).ActualHeight;
-            if (height >= 780) Assert.True(client > 300, $"{context}: the client card is {client} px high");
-            return;
-        }
         foreach (string name in new[] { "InstallationCard", "ServerPane" })
         {
             double actual = ((FrameworkElement)form.FindName(name)).ActualHeight;
             Assert.Equal(double.NaN, ((FrameworkElement)form.FindName(name)).Height);
             var card = (FrameworkElement)form.FindName(name);
-            var last = name == "ServerPane" ? (FrameworkElement)form.SaveBoth : form.InstallDetails;
+            var last = name == "ServerPane" ? (FrameworkElement)form.ConnectionGuide : form.InstallDetails;
             var bounds = last.TranslatePoint(new Point(0, last.ActualHeight), card);
             Assert.True(last.ActualHeight > 0 && bounds.Y <= actual + 1, $"{context}: {name} clips its last action");
         }

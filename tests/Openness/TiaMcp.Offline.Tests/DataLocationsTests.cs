@@ -336,7 +336,6 @@ namespace TiaMcp.Core.Protocol.Tests
             var pattern = new Regex(@"\bPath\s*\.\s*GetTempPath\s*\(\s*\)|\bSpecialFolder\s*\.\s*(?:LocalApplicationData|ApplicationData)\b");
             var allowed = new System.Collections.Generic.Dictionary<string, int>
             {
-                ["src/Workbench/App/Configuration/ClientProfiles.cs"] = 2,
                 ["src/Host/FoundationHost/Cli/McpConfigInstaller.cs"] = 1,
                 ["src/Tooling/Updater/Program.cs"] = 1,
                 ["src/Tooling/Updater/Updater.cs"] = 1

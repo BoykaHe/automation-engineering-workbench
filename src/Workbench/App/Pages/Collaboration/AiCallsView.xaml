@@ -155,8 +155,8 @@
             </ListBox.ItemTemplate>
           </ListBox>
           <ux:WorkbenchState x:Name="EmptyCalls" Grid.Row="0" Grid.RowSpan="2" Background="{DynamicResource Primer.card}"
-            Style="{StaticResource Primer.Workbench.EmptyState}" ux:Ux.Icon="{DynamicResource Icon.WorkbenchClients}" Title="{Binding CallEmptyTitle}"
-            Description="{Binding CallEmptyDescription}" ActionLabel="{l:Tr Calls.ConfigureClients}"
+            Style="{StaticResource Primer.Workbench.EmptyState}" ux:Ux.Icon="{DynamicResource Icon.WorkbenchMcp}" Title="{Binding CallEmptyTitle}"
+            Description="{Binding CallEmptyDescription}" ActionLabel="{l:Tr Calls.ShowAddress}"
             Visibility="{Binding CallsEmpty, Converter={StaticResource BoolToVisibility}}"/>
         </Grid>
       </Border>

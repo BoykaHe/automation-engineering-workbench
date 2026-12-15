@@ -27,14 +27,13 @@ public partial class MainWindow
     // Tests answer the confirmation here; the product shows the dialog.
     internal Func<string, string, bool>? ConfirmSetup { get; set; }
     internal string WizardConfigDirectory { get; set; } = TiaMcp.Core.Protocol.Locations.DataLocations.Current.ConfigDirectory;
-    internal Func<IReadOnlyList<ClientProfile>> WizardClients { get; set; } = ClientProfiles.Catalogue;
 
     // First launch only: one sticky notice that opens the wizard. Saving the state marks the first launch as seen.
     internal void ShowSetupWizardNotice()
     {
         if (!_wizardFirstLaunch) return;
         _wizardFirstLaunch = false;
-        bool configured = SetupWizardStore.HasExistingSetup(WizardConfigDirectory, WizardClients());
+        bool configured = SetupWizardStore.HasExistingSetup(WizardConfigDirectory);
         // A setup made before the guide existed keeps working: put the guide away without a notice. When the state cannot be stored,
         // the notice would come back on every start, so it is not shown either.
         if (!Features.CheckPage.Wizard.MarkSeen(putAway: configured) || configured) return;
@@ -93,13 +92,17 @@ public partial class MainWindow
         public (string Address, string Port) SavedEndpoint => window.Configuration?.Model is { IsRemote: true } model
             ? (model.Address.Trim(), model.Port.Trim()) : ("", "");
 
-        public IReadOnlyList<ClientProfile> ClientCards =>
-            window.Configuration?.Clients.ClientChoices.ItemsSource as IReadOnlyList<ClientProfile> ?? ClientProfiles.Catalogue();
+        public Task<GuidedSetupResult> StartLocalServiceAsync(string port) => Page().RunGuidedLocalStart(port);
 
-        public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, (string Address, int Port)? remote) =>
-            Page().WriteClients(profiles, remote != null, remote?.Address ?? "", remote?.Port ?? 0);
+        // The choice for this release and port; another one is not what the guide asks about.
+        public bool AutoStarts(string release, int port) => App.Settings.StartServiceWithWorkbench
+            && App.Settings.StartServiceTarget == new Settings.ServiceStartTarget(release, ConfigCore.LoopbackAddress, port);
 
-        public void UndoClients(ClientConfigurationWriter writer) => Page().UndoClients(writer);
+        public void SetAutoStart(bool start, int port) => Page().SetAutoStart(start, port);
+
+        public ServiceConnectionsViewModel? Connections => window.Configuration?.Model.Connections;
+
+        public Task RefreshConnectionsAsync() => window.Configuration?.RefreshConnectionsAsync(shownElsewhere: true) ?? Task.CompletedTask;
 
         public IReadOnlyList<AdapterAddress> Addresses() => (window.Configuration?.ReadAddresses ?? AdapterAddress.Scan)().ToArray();
 

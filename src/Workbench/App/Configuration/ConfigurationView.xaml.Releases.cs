@@ -102,12 +102,9 @@ namespace TiaOpenness.Gui.Configuration
             preview is { InstallationScan: null, Detected: true } && preview.ReleaseKey == key
                 ? preview.InstallPath : releaseDetections?.GetValueOrDefault(key).Key;
 
-        internal static Task<Dictionary<string, KeyValuePair<string?, string>>> ScanInstallations(List<ClientProfile>? cards,
-            Action<ClientProfile, CancellationToken> detectClient, Func<string, KeyValuePair<string?, string>> detectRelease,
-            CancellationToken token) => Task.Run(() =>
+        internal static Task<Dictionary<string, KeyValuePair<string?, string>>> ScanInstallations(
+            Func<string, KeyValuePair<string?, string>> detectRelease, CancellationToken token) => Task.Run(() =>
         {
-            if (cards != null)
-                foreach (var card in cards) { token.ThrowIfCancellationRequested(); detectClient(card, token); }
             var found = new Dictionary<string, KeyValuePair<string?, string>>();
             foreach (var release in TiaVersionCatalog.Runnable)
             {
@@ -135,20 +132,16 @@ namespace TiaOpenness.Gui.Configuration
             using var stop = new CancellationTokenSource();
             scanCancellation = stop;
             DetectTia.IsEnabled = false;
-            UpdateSelectDetectedButton();
             UpdateDetectionChip();
             try
             {
-                var cards = explicitRequest ? null : UndetectedClients();
-                var scan = ScanInstallations(cards, preview?.InstallationScan?.DetectClient ?? ((card, _) => ClientProfiles.Detect(card)),
-                    preview?.InstallationScan?.DetectRelease ?? ConfigCore.DetectTia, stop.Token);
-                // Hosts opening without saved settings can consume or replace the client list as soon as construction returns.
+                var scan = ScanInstallations(preview?.InstallationScan?.DetectRelease ?? ConfigCore.DetectTia, stop.Token);
+                // Hosts opening without saved settings use the result as soon as construction returns.
                 // Only wait for the worker in that mode. Asynchronous completion needs the WPF dispatcher context.
                 if (!waitForResults) await Dispatcher.Yield(DispatcherPriority.Normal);
                 var found = waitForResults ? scan.GetAwaiter().GetResult() : await scan;
                 if (stop.IsCancellationRequested || closing) return;
                 releaseDetections = found;
-                if (cards != null) ApplyClientDetection(cards);
                 RefreshReleaseDetections();
                 UpdateReleaseSelection();
                 if (explicitRequest || pendingTiaPathRelease == SelectedVersion)
@@ -167,7 +160,6 @@ namespace TiaOpenness.Gui.Configuration
                     if (!closing)
                     {
                         DetectTia.IsEnabled = !busy;
-                        UpdateSelectDetectedButton();
                         UpdateDetectionChip();
                     }
                 }

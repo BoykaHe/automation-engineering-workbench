@@ -44,8 +44,7 @@ internal static class FeaturePageFixtures
             new("req-f379", Now.AddSeconds(-2), "V14 SP1 engine", "14sp1", "batch · 2", true, CallResult.Pending, null,
                 "FC_Legacy_Speed…", Request().ParametersJson, Text("Waiting for approval.", "等待批准。"), "", LocalizedText.Empty, Text("20:41:24 · Awaiting user decision", "20:41:24 · 等待人工审批")),
         ];
-        public ConnectionInfo Connection { get; } = new("192.168.86.131:8765", "HTTP",
-            "{\"mcpServers\":{\"tia-portal-vm\":{\"type\":\"http\",\"url\":\"http://192.168.86.131:8765/mcp\",\"headers\":{\"Authorization\":\"Bearer fixture-private-key\"}}}}");
+        public ConnectionInfo Connection { get; } = new("192.168.86.131:8765", "HTTP");
         internal void Replace(IReadOnlyList<CallRecord> calls) { Calls = calls; Raise(nameof(Calls)); }
     }
 

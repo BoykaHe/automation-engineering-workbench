@@ -67,10 +67,7 @@ namespace TiaOpenness.Gui.Configuration
         // Mode changes only presentation; existing configuration values stay in place.
         private void Mode(bool remote)
         {
-            Clients.RelayNote.Visibility = remote ? Visibility.Visible : Visibility.Collapsed;
-            Clients.RelayNote.ToolTip = remote ? Loc.Current["Config.RelayMode"] : null;
             UpdateHostsCard();
-            SaveBoth.IsEnabled = remote && !busy;
             UpdateLink();
         }
         private void UpdateHostsCard()
@@ -150,9 +147,8 @@ namespace TiaOpenness.Gui.Configuration
         private void SetBusy(bool value)
         {
             busy = value;
-            Panes.IsEnabled = Clients.IsEnabled = !value;
+            Panes.IsEnabled = !value;
             DetectTia.IsEnabled = !value && scanCancellation == null;
-            SaveBoth.IsEnabled = !value && Remote;
             SetReleaseEnabled(CanUpdate?.Invoke() ?? true);
             if (ServiceStateChanged != null) ServiceStateChanged(this, EventArgs.Empty);
         }

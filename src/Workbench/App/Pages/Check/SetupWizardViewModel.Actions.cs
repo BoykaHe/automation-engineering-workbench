@@ -19,18 +19,12 @@ public sealed partial class SetupWizardViewModel
     private string _port = DefaultPort, _endpointText = "";
     // What the last action of a step said. It is shown only on that step and dropped with the role.
     private readonly Dictionary<SetupWizardStep, string> _results = [];
-    private bool _portEdited, _fixRunning, _hasWrite, _hypervisorHost;
+    private bool _portEdited, _fixRunning, _hypervisorHost;
     private GuidedSetupResult? _setup, _probe, _answer;
     // The address behind a successful test of the text as it is now.
     private (string Address, int Port)? _tested;
     private SetupWizardAddress? _address;
     private IReadOnlyList<SetupWizardAddress> _addresses = [];
-    private ClientProfile? _client;
-    private IReadOnlyList<ClientProfile> _cards = [];
-    // The writes of this run, newest last; each can be undone until the Workbench closes. A write that could not be undone steps
-    // aside, so it does not block older writes to other files.
-    private readonly List<ClientConfigurationWriter> _writes = [];
-    private readonly HashSet<ClientConfigurationWriter> _stuck = [];
 
     /// <summary>Whether a TIA Portal process runs at all, to tell "not running" from "running but not reachable".</summary>
     internal Func<bool> PortalRunning { get; set; } = () => WindowsEnvironmentSources.Create().PortalOwners().Processes.Count > 0;
@@ -47,15 +41,15 @@ public sealed partial class SetupWizardViewModel
         SetupWizardStep.Deployment => SetupWizardAction.RunRemoteSetup,
         SetupWizardStep.Finish => SetupWizardAction.CopyEndpoint,
         SetupWizardStep.Endpoint => SetupWizardAction.ProbeEndpoint,
-        SetupWizardStep.Client => SetupWizardAction.WriteClient,
-        SetupWizardStep.FirstConnection => SetupWizardAction.CopyPrompt,
+        SetupWizardStep.Service => SetupWizardAction.StartLocal,
+        SetupWizardStep.Connect => SetupWizardAction.CopyEndpoint,
         _ => SetupWizardAction.None,
     };
     public SetupWizardAction SecondaryAction => _step switch
     {
         SetupWizardStep.Release when Tone == FeatureTone.Warning => SetupWizardAction.Later,
         SetupWizardStep.AllowList when RegText.Length > 0 => SetupWizardAction.CopyReg,
-        SetupWizardStep.Client when _writes.Count > 0 => SetupWizardAction.UndoClient,
+        SetupWizardStep.Connect => SetupWizardAction.CopyPrompt,
         _ => SetupWizardAction.None,
     };
     public string PrimaryLabel => ActionLabel(PrimaryAction);
@@ -77,8 +71,7 @@ public sealed partial class SetupWizardViewModel
         SetupWizardAction.RunRemoteSetup => "Env.WizardRunRemote",
         SetupWizardAction.CopyEndpoint => "Env.WizardCopyEndpoint",
         SetupWizardAction.ProbeEndpoint => "Env.WizardProbe",
-        SetupWizardAction.WriteClient => "Env.WizardWriteClient",
-        SetupWizardAction.UndoClient => "Env.WizardUndoClient",
+        SetupWizardAction.StartLocal => "Env.WizardStartLocal",
         SetupWizardAction.DisconnectTia => "Env.WizardDisconnect",
         _ => "Env.WizardCopyPrompt",
     }];
@@ -89,14 +82,14 @@ public sealed partial class SetupWizardViewModel
         SetupWizardAction.Continue => _role is not (SetupWizardRole.None or SetupWizardRole.Sample),
         SetupWizardAction.Later or SetupWizardAction.CopyReg or SetupWizardAction.CopyPrompt => true,
         SetupWizardAction.DetachSession => ShowJoinedSession,
-        SetupWizardAction.CopyEndpoint => ServiceReady,
+        SetupWizardAction.CopyEndpoint => IsConnect && _role == SetupWizardRole.Host ? _tested != null : ServiceReady,
         _ => FixesAvailable && Shell != null && action switch
         {
             SetupWizardAction.JoinGroup => Row("membership")?.Check.CanRepair == true && !_fixRunning,
             SetupWizardAction.AttachTia => !ShowJoinedSession,
             SetupWizardAction.RunRemoteSetup => _address != null && _port.Trim().Length > 0,
             SetupWizardAction.ProbeEndpoint => _endpointText.Trim().Length > 0,
-            SetupWizardAction.WriteClient => _client != null && !NeedsTest,
+            SetupWizardAction.StartLocal => _port.Trim().Length > 0,
             SetupWizardAction.DisconnectTia => HoldsTia,
             _ => true,
         },
@@ -121,6 +114,22 @@ public sealed partial class SetupWizardViewModel
         get => _port;
         set { if (_port == value) return; _port = value; _portEdited = true; _setup = null; RefreshAll(); }
     }
+    // Same computer: the port of the service on 127.0.0.1 and whether it starts together with the Workbench.
+    public bool IsService => _step == SetupWizardStep.Service;
+    private int? PortNumber => int.TryParse(_port.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port) && port is > 0 and <= 65535
+        ? port : null;
+    public bool CanAutoStart => FixesAvailable && Shell != null && PortNumber != null;
+    /// <summary>The question names exactly what would start, so a later change of the release or port is visible.</summary>
+    public string AutoStartQuestion => Loc.Current.T("Env.WizardAutoStart", ReleaseName + " · " + ConfigCore.LoopbackAddress + ":" + _port.Trim());
+    public bool AutoStart
+    {
+        get => IsService && PortNumber is { } port && Shell?.AutoStarts(_page.Host.Release, port) == true;
+        set
+        {
+            if (CanAutoStart && PortNumber is { } port && value != AutoStart) Shell!.SetAutoStart(value, port);
+            RefreshAll();
+        }
+    }
     public string AddressNote => _addresses.Count switch
     {
         0 => Loc.Current["Env.WizardNoAddress"],
@@ -131,7 +140,14 @@ public sealed partial class SetupWizardViewModel
     public bool LooksLikeHost => IsDeployment && _hypervisorHost;
     public string ServiceUrl => Shell?.ServiceEndpoint ?? "";
     // A service that does not answer, or still runs on the old address, is nothing to take to the host.
-    private bool ServiceReady => ServiceUrl.Length > 0 && _answer is { Ready: true } && _setup?.Ready != false;
+    private bool ServiceReady => RoleUrl.Length > 0 && _answer is { Ready: true } && _setup?.Ready != false;
+
+    /// <summary>
+    /// The running service when it is the one this role sets up. A virtual machine's service must be reachable from the host, and the
+    /// service for an AI client on this computer stays on 127.0.0.1; the other kind is no progress of this guide.
+    /// </summary>
+    private string RoleUrl => Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var url) && url.IsLoopback == (_role == SetupWizardRole.SameComputer)
+        ? ServiceUrl : "";
 
     /// <summary>Completes when the running check of the service is done.</summary>
     internal Task ServiceCheck { get; private set; } = Task.CompletedTask;
@@ -156,12 +172,6 @@ public sealed partial class SetupWizardViewModel
         get => _endpointText;
         set { if (_endpointText == value) return; _endpointText = value; _probe = null; _tested = null; RefreshAll(); }
     }
-
-    public bool IsClient => _step == SetupWizardStep.Client;
-    // On the host, the client gets exactly the address that answered.
-    private bool NeedsTest => _role == SetupWizardRole.Host && _tested == null;
-    public IReadOnlyList<ClientProfile> ClientCards => _cards;
-    public ClientProfile? SelectedClient { get => _client; set { if (value != null && Set(ref _client, value)) RefreshAll(); } }
 
     /// <summary>The administrator's AllowList import text from the unredacted finding; empty when none is offered.</summary>
     internal string RegText
@@ -229,8 +239,16 @@ public sealed partial class SetupWizardViewModel
                 _setup = setup;
                 _answer = setup.Ready ? setup : null;
                 return "";
+            case SetupWizardAction.StartLocal:
+                string local = _port;
+                _setup = null;
+                var service = await shell.StartLocalServiceAsync(local.Trim());
+                if (role != _role || local != _port) return "";
+                _setup = service;
+                _answer = service.Ready ? service : null;
+                return "";
             case SetupWizardAction.CopyEndpoint:
-                return Copy(ServiceUrl);
+                return Copy(IsConnect ? ConnectUrl : ServiceUrl);
             case SetupWizardAction.ProbeEndpoint:
                 string text = _endpointText;
                 var endpoint = ParseEndpoint(text);
@@ -241,13 +259,6 @@ public sealed partial class SetupWizardViewModel
                 _probe = probe;
                 _tested = probe.Ready ? (endpoint!.Value.Address, int.Parse(endpoint.Value.Port, CultureInfo.InvariantCulture)) : null;
                 return "";
-            case SetupWizardAction.WriteClient:
-                var writer = shell.WriteClients([_client!], _role == SetupWizardRole.Host ? _tested : null);
-                if (writer?.CanUndo == true) _writes.Add(writer);
-                return writer == null ? Loc.Current["Env.WizardCancelled"]
-                    : string.Join("\n", writer.Errors.Append(writer.CanUndo ? Loc.Current["Env.WizardUndoNote"] : "").Where(line => line.Length > 0));
-            case SetupWizardAction.UndoClient:
-                return UndoNewest(shell);
             case SetupWizardAction.CopyPrompt:
                 return Copy(Prompt);
             case SetupWizardAction.DisconnectTia:
@@ -272,20 +283,6 @@ public sealed partial class SetupWizardViewModel
         if (!shell.Confirm(message, Loc.Current["Env.WizardJoinGroup"])) return LocalizedText.Key("Env.WizardCancelled");
         _fixRunning = true;
         return _page.Environment.Fix("membership");
-    }
-
-    private string UndoNewest(ISetupWizardShell shell)
-    {
-        // Once every remaining write has refused, start again from the newest.
-        if (_writes.All(_stuck.Contains)) _stuck.Clear();
-        var writer = _writes.Last(write => !_stuck.Contains(write));
-        string error = "";
-        try { shell.UndoClients(writer); }
-        catch (Exception refused) when (refused is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
-        { error = refused.Message; }
-        if (!writer.CanUndo) _writes.Remove(writer); else _stuck.Add(writer);
-        return error.Length == 0 ? Loc.Current["Config.ClientsUndone"]
-            : _writes.Any(write => !_stuck.Contains(write)) ? error + "\n" + Loc.Current["Env.WizardUndoOlder"] : error;
     }
 
     private async Task<string> AttachMessage(FirstAttachResult result)
@@ -326,16 +323,18 @@ public sealed partial class SetupWizardViewModel
         return Loc.Current["Toast.Copied"];
     }
 
-    private void LoadCards()
-    {
-        _cards = Shell?.ClientCards ?? [];
-        _client = _cards.FirstOrDefault(card => card.Id == _client?.Id) ?? _cards.FirstOrDefault(card => card.Detected) ?? _cards.FirstOrDefault();
-    }
-
     private void LoadEndpoint()
     {
         if (_endpointText.Length == 0 && Shell?.SavedEndpoint is { Address.Length: > 0 } saved)
             _endpointText = "http://" + saved.Address + ":" + saved.Port + "/mcp";
+    }
+
+    // A service that was set up on this computer before keeps its port, so AI clients that have the address keep working.
+    private void LoadLocalPort()
+    {
+        if (_portEdited) return;
+        _port = RoleUrl.Length > 0 ? new Uri(RoleUrl).Port.ToString(CultureInfo.InvariantCulture)
+            : Shell?.SavedService is { Address: ConfigCore.LoopbackAddress } saved ? saved.Port : DefaultPort;
     }
 
     // Inside a virtual machine the network cards have ordinary names, so a name cannot recommend one: a single address is selected,

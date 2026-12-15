@@ -204,7 +204,6 @@ public sealed class FeaturePageTests(WpfContext wpf)
         wpf.Run(() =>
         {
             using var model = Model(); string? copied = null; model.CheckPage.CopyText = text => copied = text;
-            model.CheckPage.Copy(model.CollaborationPage.ConnectionJson); Assert.DoesNotContain("fixture-private-key", copied!);
             model.CollaborationPage.OpenCall(model.CollaborationPage.Calls.Single(c => c.Tool == "ExportBlock"));
             model.CheckPage.Copy(model.CollaborationPage.SelectedCall!.Parameters); Assert.Contains("••••", copied!);
             Assert.DoesNotContain("fixture-private-key", copied!);

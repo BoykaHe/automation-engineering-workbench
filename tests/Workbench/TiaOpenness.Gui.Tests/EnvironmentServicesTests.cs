@@ -252,8 +252,7 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
                         foreach (var language in new[] { AppLanguage.Chinese, AppLanguage.English })
                         {
                             Loc.Current.Language = language;
-                            var expectedAction = id == "membership" && result != "NewLogon" ? Loc.Current["Env.FixButton"]
-                                : id == "proxy-remote" && result == "Fail" ? Loc.Current["Env.ProxyFixButton"] : string.Empty;
+                            var expectedAction = id == "membership" && result != "NewLogon" ? Loc.Current["Env.FixButton"] : string.Empty;
                             Assert.Equal(expectedAction, row.FixAction.Resolve());
                             Assert.DoesNotContain("[Env.", row.FixAction.Resolve());
                             foreach (var text in new[] { row.Name, row.Result, row.Detail, EnvironmentCheckCatalogue.Fix(id) })

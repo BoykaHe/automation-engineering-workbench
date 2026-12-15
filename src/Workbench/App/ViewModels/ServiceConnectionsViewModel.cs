@@ -8,10 +8,16 @@ using TiaOpenness.Gui.Localization;
 
 namespace TiaOpenness.Gui.ViewModels;
 
+/// <summary>One stage of a connection with what confirmed or refuted it.</summary>
+public sealed record ServiceStageCell(string Name, string Status, FeatureTone Tone, string Evidence)
+{
+    public string AccessibleName => Name + " · " + Status;
+}
+
 /// <summary>One AI client session. The name is the client's own; Times says what it did and when, in local time.</summary>
 public sealed record ServiceConnectionRow(string Client, string Times)
 {
-    public string AccessibleName => Client + " · " + Loc.Current["Env.WizardUnverified"] + " · " + Times;
+    public string AccessibleName => Client + " · " + Loc.Current["Config.UnverifiedName"] + " · " + Times;
 }
 
 /// <summary>
@@ -34,7 +40,7 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     public bool Running { get; private set; }
     /// <summary>The running service answered the last time it was asked.</summary>
     public bool Answers => Running && _answers == true;
-    public IReadOnlyList<SetupWizardStageCell> Stages { get; private set; } = [];
+    public IReadOnlyList<ServiceStageCell> Stages { get; private set; } = [];
     public IReadOnlyList<ServiceConnectionRow> Rows { get; private set; } = [];
     public string NextStep { get; private set; } = "";
     public bool HasNextStep => NextStep.Length > 0;
@@ -61,10 +67,10 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     {
         bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
         bool failed = !read && _connections.Any(c => c.FailedRead != null);
-        SetupWizardStageCell[] stages = !Running ? [] : [
-            _answers == null ? new(Loc.Current["Env.WizardStageService"], Loc.Current["Config.StageStarting"], FeatureTone.Accent, "")
-                : Cell(Loc.Current["Env.WizardStageService"], _answers == true, _answers == false, _answer),
-            Cell(Loc.Current["Env.WizardStageSession"], connected, false, ""), Cell(Loc.Current["Env.WizardStageTools"], listed, false, ""),
+        ServiceStageCell[] stages = !Running ? [] : [
+            _answers == null ? new(Loc.Current["Config.StageService"], Loc.Current["Config.StageStarting"], FeatureTone.Accent, "")
+                : Cell(Loc.Current["Config.StageService"], _answers == true, _answers == false, _answer),
+            Cell(Loc.Current["Config.StageSession"], connected, false, ""), Cell(Loc.Current["Config.StageTools"], listed, false, ""),
             Cell(Loc.Current["Config.StageReadTia"], read, failed, ReadEvidence(read))];
         var rows = _connections.Select(Row).ToArray();
         // The same list instances stop the page from being rebuilt and read out again every few seconds.
@@ -72,8 +78,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
         if (!rows.SequenceEqual(Rows)) Rows = rows;
         NextStep = !Running ? "" : _answers == null ? Loc.Current["Config.ServiceStarting"] : _answers == false ? Loc.Current["Config.ServiceSilent"] : read
             ? ""
-            : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Env.WizardNextListTools"]
-            : Loc.Current[failed ? "Env.WizardNextCheckFailedRead" : "Config.ReadSomething"];
+            : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Config.ListTools"]
+            : Loc.Current[failed ? "Config.CheckFailedRead" : "Config.ReadSomething"];
         Raise(string.Empty);
     }
 
@@ -84,8 +90,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
         return call == null ? "" : Read(call);
     }
 
-    private static SetupWizardStageCell Cell(string name, bool confirmed, bool failed, string evidence) => new(name,
-        Loc.Current[confirmed ? "Env.WizardConfirmed" : failed ? "Env.WizardFailed" : "Env.WizardUnconfirmed"],
+    private static ServiceStageCell Cell(string name, bool confirmed, bool failed, string evidence) => new(name,
+        Loc.Current[confirmed ? "Config.StageConfirmed" : failed ? "Config.StageFailed" : "Config.StageUnconfirmed"],
         confirmed ? FeatureTone.Success : failed ? FeatureTone.Warning : FeatureTone.Unchecked, evidence);
 
     private static ServiceConnectionRow Row(ServiceConnection connection) => new(

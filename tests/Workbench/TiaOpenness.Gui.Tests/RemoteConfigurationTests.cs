@@ -45,16 +45,10 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
     }
     private const string Secret = "synthetic-http-access-key";
 
-    private MainWindow ConfigurationWindow(List<ClientProfile>? catalogue = null, bool running = false, string? install = null, string log = "",
-        InstallationScan? scan = null)
+    private MainWindow ConfigurationWindow(bool running = false, string? install = null, string log = "", InstallationScan? scan = null)
     {
-        var clients = catalogue ?? new List<ClientProfile> {
-            new("vscode", "VS Code", Path.Combine(root, "editor", "mcp.json"), "Editor settings", kind: "IDE") { Detected = true },
-            new("opencode", "OpenCode", Path.Combine(root, "opencode.json"), "CLI settings") { Detected = true },
-            new("codex", "Codex", Path.Combine(root, "config.toml"), "CLI settings")
-        };
         _ = Engine;
-        var preview = new ConfigurationPreview("21", install ?? @"C:\fixture\Portal V21", "127.0.0.1", false, running, true, Secret, log, clients, scan);
+        var preview = new ConfigurationPreview("21", install ?? @"C:\fixture\Portal V21", "127.0.0.1", false, running, true, Secret, log, scan);
         var window = new MainWindow(ProjectPageTestSupport.Model(connected: false, release: "21"), false, preview: preview);
         window.ShowConfiguration(false, root);
         return window;
@@ -69,49 +63,34 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
         {
             using var stop = new System.Threading.CancellationTokenSource();
             var dispatcher = Dispatcher.CurrentDispatcher;
-            var cards = ClientProfiles.Catalogue();
-            int clients = 0, releases = 0;
-            var task = ConfigurationView.ScanInstallations(cards, (_, _) =>
-            {
-                Assert.False(dispatcher.CheckAccess()); clients++;
-                if (cancel) stop.Cancel();
-            }, key =>
+            int releases = 0;
+            var task = ConfigurationView.ScanInstallations(key =>
             {
                 Assert.False(dispatcher.CheckAccess()); releases++;
+                if (cancel) stop.Cancel();
                 return new(key, "fixture");
             }, stop.Token);
             if (cancel)
             {
                 Assert.ThrowsAny<OperationCanceledException>(() => WpfContext.Complete(task));
-                Assert.Equal(1, clients); Assert.Equal(0, releases);
+                Assert.Equal(1, releases);
             }
             else
             {
                 WpfContext.Complete(task);
-                Assert.Equal(cards.Count, clients);
                 Assert.Equal(8, releases);
                 Assert.Equal("21", task.Result["21"].Key);
             }
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Configuration_page_opens_without_probing_on_the_dispatcher(bool changeSelection) => wpf.Run(() =>
+    [Fact]
+    public void Configuration_page_opens_without_probing_on_the_dispatcher() => wpf.Run(() =>
     {
         using var gate = new ManualResetEventSlim();
         var dispatcher = Dispatcher.CurrentDispatcher;
-        ClientProfile[] bound = [];
         var releaseCalls = new List<string>();
-        var window = ConfigurationWindow(scan: new((card, _) =>
-        {
-            Assert.False(dispatcher.CheckAccess());
-            Assert.True(gate.Wait(TestDeadlines.Hang));
-            Assert.DoesNotContain(bound, item => ReferenceEquals(item, card));
-            card.Detected = card.Id == "opencode";
-            card.SetDetectionEvidence([LocalizedText.Key("Config.ClientExecutable", card.Id)]);
-        }, key =>
+        var window = ConfigurationWindow(scan: new(key =>
         {
             Assert.False(dispatcher.CheckAccess());
             Assert.True(gate.Wait(TestDeadlines.Hang));
@@ -122,70 +101,20 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
         try
         {
             WpfContext.Drain();
-            var choices = view.Clients.ClientChoices;
-            bound = choices.ItemsSource.Cast<ClientProfile>().ToArray();
-            foreach (var card in bound) card.PropertyChanged += (_, _) => Assert.True(dispatcher.CheckAccess());
             var tiles = view.ReleaseTiles.Children.Cast<RadioButton>().ToArray();
-            Assert.All(bound, card => Assert.False(card.Detected));
             Assert.All(tiles, tile => Assert.Equal(false, tile.Tag));
             Assert.Equal(Loc.Current["Config.AssembliesMissing"], view.AssemblyStatus.Text);
             Assert.Equal(@"C:\fixture\Portal V21", view.TiaPath.Text);
-            if (changeSelection)
-            {
-                choices.UnselectAll();
-                choices.SelectedItem = bound[0];
-            }
             view.Version.SelectedValue = "20";
             gate.Set();
             WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
-            var detected = Assert.Single(bound, card => card.Detected);
-            Assert.Equal("opencode", detected.Id);
-            Assert.Equal(Loc.Current.T("Config.ClientExecutable", detected.Id), detected.Evidence);
-            Assert.Same(detected, Assert.Single(((System.Windows.Data.CollectionViewGroup)choices.Items.Groups![0]).Items));
-            Assert.Same(changeSelection ? bound[0] : detected, Assert.Single(choices.SelectedItems.Cast<ClientProfile>()));
             Assert.All(tiles, tile => Assert.Equal(((TiaVersionDescriptor)tile.Content).Key is "20" or "21", tile.Tag));
             Assert.Equal(Loc.Current["Config.Detected"], view.DetectionSource.Text);
             Assert.Equal(Loc.Current["Config.AssembliesReady"], view.AssemblyStatus.Text);
             Assert.Equal(Path.Combine(root, "20"), view.TiaPath.Text);
-            var summary = string.Join(Loc.Current["Config.ClientListSeparator"], bound.Select(card => card.DisplayName + (card.Detected ? " ✓" : " –")));
-            Assert.Contains(Loc.Current.T("Config.ClientDetection", summary), view.ActivityLogText);
             view.Version.SelectedValue = "21";
             Assert.Equal(Path.Combine(root, "21"), view.TiaPath.Text);
             Assert.Equal(TiaVersionCatalog.Runnable.Select(release => release.Key), releaseCalls);
-        }
-        finally { gate.Set(); window.Close(); }
-    });
-
-    [Fact]
-    public void Select_detected_preserves_selection_until_the_scan_finishes() => wpf.Run(() =>
-    {
-        using var gate = new ManualResetEventSlim();
-        var window = ConfigurationWindow(scan: new((card, _) => card.Detected = card.Id == "opencode", key =>
-        {
-            Assert.True(gate.Wait(TestDeadlines.Hang));
-            return new(Path.Combine(root, key), "fixture");
-        }));
-        var view = window.Configuration!;
-        var clients = view.Clients;
-        try
-        {
-            var selected = Assert.Single(clients.ClientChoices.SelectedItems.Cast<ClientProfile>());
-            Assert.False(clients.SelectDetected.IsEnabled);
-            Click(clients.SelectDetected);
-            Assert.Same(selected, Assert.Single(clients.ClientChoices.SelectedItems.Cast<ClientProfile>()));
-            gate.Set();
-            WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
-            Assert.True(clients.SelectDetected.IsEnabled);
-
-            gate.Reset();
-            Click(view.DetectTia);
-            Assert.False(clients.SelectDetected.IsEnabled);
-            clients.ClientChoices.UnselectAll();
-            clients.ClientChoices.SelectedItem = selected;
-            Assert.False(clients.SelectDetected.IsEnabled);
-            gate.Set();
-            WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
-            Assert.True(clients.SelectDetected.IsEnabled);
         }
         finally { gate.Set(); window.Close(); }
     });
@@ -264,9 +193,9 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
     {
         using var gate = new ManualResetEventSlim(true);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        int clients = 0, releases = 0;
+        int releases = 0;
         bool failProbe = false;
-        var window = ConfigurationWindow(scan: new((_, _) => clients++, key =>
+        var window = ConfigurationWindow(scan: new(key =>
         {
             Assert.False(dispatcher.CheckAccess());
             Assert.True(gate.Wait(TestDeadlines.Hang));
@@ -287,7 +216,6 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             gate.Set();
             WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
             Assert.True(view.DetectTia.IsEnabled);
-            Assert.Equal(view.Clients.ClientChoices.Items.Count, clients);
             Assert.Equal(2 * TiaVersionCatalog.Runnable.Count(), releases);
             Assert.Equal(Loc.Current.T("Config.TiaDetected", "21", "fixture", Path.Combine(root, "21")), window.ToastMessage.Text);
             failProbe = true;
@@ -306,8 +234,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
     {
         using var gate = new ManualResetEventSlim();
         using var lastProbe = new ManualResetEventSlim();
-        CancellationToken token = default;
-        var window = ConfigurationWindow(scan: new((card, stop) => { card.Detected = true; token = stop; }, key =>
+        var window = ConfigurationWindow(scan: new(key =>
         {
             if (key == TiaVersionCatalog.Runnable.Last().Key)
             {
@@ -322,10 +249,8 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.False(view.InstallationScanTask.IsCompleted);
             Assert.True(lastProbe.Wait(TestDeadlines.Hang));
             window.Close();
-            Assert.True(token.IsCancellationRequested);
             gate.Set();
             WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
-            Assert.All(view.Clients.ClientChoices.Items.Cast<ClientProfile>(), card => Assert.False(card.Detected));
             Assert.All(view.ReleaseTiles.Children.Cast<RadioButton>(), tile => Assert.Equal(false, tile.Tag));
             Assert.Equal(@"C:\fixture\Portal V21", view.TiaPath.Text);
         }
@@ -343,12 +268,10 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
         command.Execute(item.CommandParameter, item);
         WpfContext.Drain();
         Assert.Equal(item.Tag, window.CurrentPage);
-        Assert.Null(window.Configuration!.FindName("GoClients"));
-        Assert.Null(window.Configuration.Clients.FindName("EditTarget"));
     }
 
     [Fact]
-    public void Mcp_and_clients_share_the_release_lock_transport_and_current_preview() => wpf.Run(() =>
+    public void Mcp_page_shares_the_release_lock_and_the_transport() => wpf.Run(() =>
     {
         var window = ConfigurationWindow();
         try
@@ -367,7 +290,6 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             var tiles = mcp.ReleaseTiles.Children.Cast<RadioButton>().ToArray();
             CheckCounts();
             Assert.Equal(Loc.Current["Config.HttpStopped"], mcp.TransportStatus.Text);
-            Assert.Same(mcp.FindResource("Primer.textFaint"), mcp.Clients.TargetDot.Fill);
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
             Assert.Equal(8, tiles.Length);
             Assert.True((bool)Assert.Single(tiles, tile => tile.IsChecked == true).Tag);
@@ -386,36 +308,21 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             mcp.ServerAddress.Text = "127.0.0.1";
             mcp.ServerPort.Text = "8766";
             Assert.Equal("http://127.0.0.1:8766/mcp", mcp.LinkEndpoint.Text);
-            Navigate(window, window.RailClients);
-            var clients = mcp.Clients;
-            Assert.Same(clients, window.ClientsHost.Content);
-            Assert.Equal(Visibility.Collapsed, window.ConfigurationHost.Visibility);
-            Assert.Equal(Visibility.Visible, window.ClientsHost.Visibility);
-            Assert.DoesNotContain("Clients", Enum.GetNames<WorkbenchPage>());
-            Assert.Null(window.ControlSurface.Snapshot.Read(new WorkbenchReadStateArguments()).Page);
-            Assert.Equal("http://127.0.0.1:8766/mcp", clients.TargetEndpoint.Text);
-            Assert.True(clients.ClientActionsBand.IsAncestorOf(clients.JsonText));
-            Assert.True(clients.CopyJson.IsEnabled);
-            var entry = JsonNode.Parse(clients.JsonText.Text)!["servers"]!["tia-portal-vm"]!;
-            Assert.Equal("http://127.0.0.1:8766/mcp", (string?)entry["args"]![3]);
-            Assert.DoesNotContain(Secret, clients.JsonText.Text);
+            Assert.DoesNotContain("8767", mcp.ConnectionExample.Text);
+            Assert.Contains("\"url\": \"http://127.0.0.1:8766/mcp\"", mcp.ConnectionExample.Text);
+            Assert.DoesNotContain(Secret, mcp.ConnectionExample.Text);
             string? copied = null;
-            mcp.CopyClientText = value => copied = value;
-            Click(clients.CopyJson);
-            Assert.Equal(clients.JsonText.Text, copied);
+            mcp.CopyText = value => copied = value;
+            Click(mcp.CopyExample);
+            Assert.Equal(mcp.ConnectionExample.Text, copied);
             Assert.Equal(Visibility.Visible, window.Toast.Visibility);
             Assert.Same(window.FindResource("Primer.ok"), window.ToastDot.Fill);
-            Assert.Equal(Loc.Current.T("Config.FormatCopied", "JSON"), window.ToastMessage.Text);
-            Assert.Null(clients.FindName("ClientStatus"));
-            Navigate(window, window.RailMcp);
+            Assert.Equal(Loc.Current["Config.ConnectionCopied"], window.ToastMessage.Text);
             mcp.ServerPort.Text = "bad";
-            Assert.False(clients.CopyJson.IsEnabled);
-            Assert.DoesNotContain("8766", clients.JsonText.Text);
             mcp.LocalNav.IsChecked = true;
             mcp.TiaPath.Text = @"C:\fixture\Local Portal";
             Assert.Equal(Loc.Current["Config.HttpStopped"], mcp.TransportStatus.Text);
             Assert.Equal("http://127.0.0.1:bad/mcp", mcp.LinkEndpoint.Text);
-            Assert.Same(mcp.FindResource("Primer.ok"), mcp.Clients.TargetDot.Fill);
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
             Assert.Equal((Visibility.Visible, Visibility.Collapsed), (mcp.ServerPane.Visibility, mcp.AddressField.Visibility));
             mcp.HostList.Items.Add(new VisibleHost(37, 1, "21", Engine, root, "stdio", null, "1.0", false, false));
@@ -423,15 +330,11 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             mcp.HostList.Items.Clear();
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
             Assert.Equal(Loc.Current["Config.AssembliesMissing"], mcp.AssemblyStatus.Text);
-            Navigate(window, window.RailClients);
-            var local = JsonNode.Parse(clients.JsonText.Text)!["servers"]!["tia-portal"]!;
-            Assert.Equal(mcp.TiaPath.Text, (string?)local["args"]!.AsArray().Last());
-            Assert.DoesNotContain("--relay", clients.JsonText.Text);
-            Assert.True(clients.CopyJson.IsEnabled);
             Assert.Same(mcp, window.Configuration);
             Assert.Same(mcp, window.ConfigurationHost.Content);
-            Assert.False(File.Exists(((ClientProfile)clients.PreviewTarget.SelectedItem).Path));
-            Assert.True(host.IsAncestorOf(clients));
+            Assert.True(host.IsAncestorOf(mcp));
+            Navigate(window, window.RailEnvironment); Navigate(window, window.RailMcp);
+            Assert.Same(mcp, window.ConfigurationHost.Content);
         }
         finally { window.Close(); }
     });
@@ -463,74 +366,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
     });
 
     [Fact]
-    public void Detected_selection_and_automation_toggles_review_each_new_target_before_changing_selection() => wpf.Run(() =>
-    {
-        var window = ConfigurationWindow();
-        try
-        {
-            window.Navigate("Clients");
-            var host = WorkbenchRenderTests.CreateHost(window);
-            var mcp = window.Configuration!;
-            var clients = mcp.Clients;
-            var profiles = clients.ClientChoices.Items.Cast<ClientProfile>().ToArray();
-            var reviews = new List<ClientProfile>();
-            mcp.ConfirmClientSelection = profile => { reviews.Add(profile); return profile != profiles[1]; };
-            clients.ClientChoices.SelectAll();
-            WpfContext.Drain();
-            Assert.Empty(reviews);
-            Assert.Equal(profiles.Length, clients.ClientChoices.SelectedItems.Count);
-            Click(clients.ClearClients);
-            Click(clients.SelectDetected);
-            Assert.Equal(profiles.Take(2), reviews);
-            Assert.Empty(clients.ClientChoices.SelectedItems);
-            Assert.False(clients.SaveClient.IsEnabled);
-            mcp.ConfirmClientSelection = _ => true;
-            Click(clients.SelectDetected);
-            Assert.Equal(profiles.Take(2), clients.ClientChoices.SelectedItems.Cast<ClientProfile>());
-            Assert.True(clients.SaveClient.IsEnabled);
-            Assert.True(clients.ClientActionsBand.IsAncestorOf(clients.JsonText));
-            clients.PreviewTarget.SelectedItem = profiles[1];
-            Assert.NotNull(JsonNode.Parse(clients.JsonText.Text)!["mcp"]!["tia-portal-vm"]!["command"]!.AsArray());
-            var row = (ListBoxItem)clients.ClientChoices.ItemContainerGenerator.ContainerFromItem(profiles[2]);
-            var tile = Assert.Single(WorkbenchRenderFeaturePagesTests.Descendants<ToggleButton>(row));
-            var provider = (IToggleProvider)new ToggleButtonAutomationPeer(tile).GetPattern(PatternInterface.Toggle)!;
-            reviews.Clear();
-            mcp.ConfirmClientSelection = profile => { reviews.Add(profile); return false; };
-            tile.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent });
-            Assert.Equal(ClickMode.Release, tile.ClickMode);
-            Assert.Empty(reviews);
-            provider.Toggle();
-            Assert.Same(profiles[2], Assert.Single(reviews));
-            Assert.False(tile.IsChecked);
-            Assert.DoesNotContain(profiles[2], clients.ClientChoices.SelectedItems.Cast<ClientProfile>());
-            mcp.ConfirmClientSelection = _ => true;
-            provider.Toggle();
-            clients.PreviewTarget.SelectedItem = profiles[2];
-            string toml = clients.JsonText.Text;
-            Assert.StartsWith("[mcp_servers.tia-portal-vm]" + Environment.NewLine, toml);
-            Assert.Contains("command = ", toml);
-            Assert.Contains("\"--relay\", \"http://127.0.0.1:8765/mcp\"", toml);
-            Assert.Contains("tool_timeout_sec = 300", toml);
-            Assert.Equal("TOML", clients.PreviewFormatLabel.Text);
-            Assert.Equal(Loc.Current["Config.CopySnippet"], clients.CopyJson.Content);
-            Assert.Equal(TextWrapping.Wrap, clients.JsonText.TextWrapping);
-            string? copied = null;
-            mcp.CopyClientText = value => copied = value;
-            Click(clients.CopyJson);
-            Assert.Equal(toml, copied);
-            Click(clients.SelectDetected);
-            Assert.DoesNotContain(profiles[2], clients.ClientChoices.SelectedItems.Cast<ClientProfile>());
-            Assert.All(profiles, profile => Assert.False(File.Exists(profile.Path)));
-            Click(clients.ClearClients);
-            Assert.False(clients.CopyJson.IsEnabled);
-            Assert.False(clients.SaveClient.IsEnabled);
-            Assert.True(host.IsAncestorOf(tile));
-        }
-        finally { window.Close(); }
-    });
-
-    [Fact]
-    public void Firewall_and_client_write_keep_their_prompts_and_cancel_preserves_the_target() => wpf.Run(() =>
+    public void Firewall_keeps_its_prompt_and_cancel_changes_nothing() => wpf.Run(() =>
     {
         var window = ConfigurationWindow();
         try
@@ -544,8 +380,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                 var messages = new List<string>();
                 window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => {
                     var prompt = window.OwnedWindows.Cast<Window>().Single();
-                    if (prompt is ClientsWriteConfirmation confirm) { confirm.Files.IsExpanded = true; confirm.UpdateLayout(); }
-                    else Assert.IsType<WorkbenchMessageBox>(prompt);
+                    Assert.IsType<WorkbenchMessageBox>(prompt);
                     title = prompt.Title;
                     messages.AddRange(WorkbenchRenderFeaturePagesTests.Descendants<TextBlock>(prompt).Select(text => text.Text));
                     prompt.Close();
@@ -558,17 +393,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             // Only a network address needs the permission.
             mcp.ServerAddress.Text = "192.168.56.10";
             CheckPrompt(() => Click(mcp.Network), Loc.Current["Config.Network"], Loc.Current["Config.NetworkPrompt"]);
-            Navigate(window, window.RailClients);
-            var target = (ClientProfile)mcp.Clients.ClientChoices.SelectedItems[0]!;
-            Directory.CreateDirectory(Path.GetDirectoryName(target.Path)!);
-            const string original = """{"servers":{"other":{"command":"keep.exe"},"tia-portal-vm":{"url":"http://192.168.56.10:8765/mcp"}}}""";
-            File.WriteAllText(target.Path, original);
-            CheckPrompt(() => Click(mcp.Clients.SaveClient), Loc.Current.T("Config.ConfirmWrite", 1), target.Path);
-            Navigate(window, window.RailMcp);
-            CheckPrompt(mcp.RepairRemoteClients, Loc.Current.T("Config.ConfirmWrite", 1), target.Path);
-            Assert.Equal(Visibility.Visible, window.ClientsHost.Visibility);
-            Assert.Equal(original, File.ReadAllText(target.Path));
-            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(target.Path)!, "*.bak_*"));
+            Assert.Equal(("192.168.56.10", false), (mcp.ServerAddress.Text, mcp.HasRunningServer));
         }
         finally { window.Close(); }
     });
@@ -580,10 +405,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
     {
         var appearance = ThemeManager.Current;
         var previous = (appearance.Theme, appearance.HighContrastOverride, Loc.Current.Language);
-        var catalogue = ClientProfiles.All().Select((client, index) =>
-            new ClientProfile(client.Id, client.Name, Path.Combine(@"C:\fixture", client.Client, Path.GetFileName(client.Path)), "", client.Client, client.Kind)
-            { Detected = index % 3 == 0 }).ToList();
-        var window = ConfigurationWindow(catalogue);
+        var window = ConfigurationWindow();
         try
         {
             var host = WorkbenchRenderTests.CreateHost(window, width, height);
@@ -595,85 +417,44 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                 appearance.Theme = mode == "Dark" ? AppTheme.Dark : AppTheme.Light;
                 appearance.HighContrastOverride = mode == "HighContrast";
                 WorkbenchRenderTests.ApplyCurrentPalette(host);
-                foreach (string page in new[] { "Mcp", "Clients" })
+                foreach (bool remote in new[] { true, false })
                 {
-                    mcp.RemoteNav.IsChecked = true;
-                    window.Navigate(page);
-                    host.UpdateLayout();
-                    WpfContext.Drain();
-                    host.UpdateLayout();
-                    var toolbar = page == "Mcp" ? mcp.ScanAddresses : mcp.Clients.ClearClients;
-                    var bounds = toolbar.TransformToAncestor(host).TransformBounds(new Rect(toolbar.RenderSize));
-                    Assert.True(toolbar.ActualHeight >= 24 && new Rect(host.RenderSize).Contains(bounds), $"{page} {language} {mode} {bounds}");
-                    if (page == "Clients" && mode == "HighContrast")
-                    {
-                        var selected = mcp.Clients.ClientChoices.SelectedItems[0];
-                        var row = (ListBoxItem)mcp.Clients.ClientChoices.ItemContainerGenerator.ContainerFromItem(selected);
-                        var tile = Assert.Single(WorkbenchRenderFeaturePagesTests.Descendants<ToggleButton>(row));
-                        var name = WorkbenchRenderFeaturePagesTests.Descendants<TextBlock>(tile).Single(text => text.Name == "ClientName");
-                        Assert.Equal(Colors.Black, Assert.IsType<SolidColorBrush>(tile.Background).Color);
-                        Assert.Equal(Colors.Yellow, Assert.IsType<SolidColorBrush>(tile.BorderBrush).Color);
-                        Assert.Equal(Colors.White, Assert.IsType<SolidColorBrush>(name.Foreground).Color);
-                    }
+                    (remote ? mcp.RemoteNav : mcp.LocalNav).IsChecked = true;
+                    host.UpdateLayout(); WpfContext.Drain(); host.UpdateLayout();
+                    var control = remote ? mcp.ScanAddresses : mcp.StartServer;
+                    var bounds = control.TransformToAncestor(host).TransformBounds(new Rect(control.RenderSize));
+                    Assert.True(control.ActualHeight >= 24 && new Rect(host.RenderSize).Contains(bounds), $"{remote} {language} {mode} {bounds}");
+                    Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
                     var output = Environment.GetEnvironmentVariable("TIA_WORKBENCH_RENDER_DIR");
                     if (!string.IsNullOrEmpty(output))
                     {
                         var folder = Directory.CreateDirectory(Path.Combine(output, "configuration"));
-                        WorkbenchRenderTests.SaveRender(host, Path.Combine(folder.FullName, $"{page}-{width}x{height}-{language}-{mode}.png"), width, height);
-                    }
-                    mcp.LocalNav.IsChecked = true;
-                    WpfContext.Drain();
-                    host.UpdateLayout();
-                    Assert.Equal("STDIO · TIA V21", mcp.Clients.TargetEndpoint.Text);
-                    Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
-                    if (page == "Mcp")
-                    {
-                        Assert.True(mcp.ModeHead.IsWrapped);
-                        var title = mcp.ModeTitle.TranslatePoint(new Point(), host);
-                        var tiles = mcp.LocalNav.TranslatePoint(new Point(), host);
-                        Assert.True(tiles.Y >= title.Y + mcp.ModeTitle.ActualHeight);
-                        Assert.Equal(8, mcp.ReleaseTiles.Columns);
-                        foreach (RadioButton tile in mcp.ReleaseTiles.Children)
-                        {
-                            bool installed = (bool)tile.Tag;
-                            Assert.Same(tile.FindResource(installed ? "Primer.Tile" : "Primer.Tile.Muted"), tile.Style);
-                            var dash = Assert.IsType<System.Windows.Shapes.Rectangle>(tile.Template.FindName("Dash", tile));
-                            Assert.Equal(installed ? Visibility.Collapsed : Visibility.Visible, dash.Visibility);
-                            var labels = WorkbenchRenderFeaturePagesTests.Descendants<TextBlock>(tile).ToArray();
-                            Assert.Equal(2, labels.Length);
-                            var mark = Assert.Single(labels, label => label.Name == "InstalledLabel");
-                            Assert.Equal(installed ? Loc.Current["Config.Found"] : "—", mark.Text);
-                            Assert.Same(tile.FindResource(installed ? "Primer.ok" : "Primer.textFaint"), mark.Foreground);
-                            var titleLabel = Assert.Single(labels, label => label.Name == "ReleaseName");
-                            Assert.Same(installed ? tile.Foreground : tile.FindResource("Primer.textFaint"), titleLabel.Foreground);
-                        }
-                        Assert.Equal(mcp.McpColumn.ActualWidth, mcp.InstallationCard.ActualWidth);
-                        Assert.Equal(28, mcp.DetectTia.ActualHeight);
-                        Assert.Equal("MTA", mcp.ThreadText.Text);
-                    }
-                    else
-                    {
-                        var choices = mcp.Clients.ClientChoices;
-                        var first = (ListBoxItem)choices.ItemContainerGenerator.ContainerFromItem(catalogue[0]);
-                        var badge = WorkbenchRenderFeaturePagesTests.Descendants<Border>(first).Single(border => border.Name == "Monogram");
-                        var letters = Assert.IsType<TextBlock>(badge.Child);
-                        Assert.Equal("CC", letters.Text);
-                        Assert.Equal(32, badge.ActualWidth);
-                        Assert.Equal(32, badge.ActualHeight);
-                        Assert.Same(badge.FindResource("Primer.clientClaudeBg"), badge.Background);
-                        Assert.Same(badge.FindResource("Primer.clientClaudeFg"), letters.Foreground);
-                        var row = (ListBoxItem)choices.ItemContainerGenerator.ContainerFromItem(catalogue.Single(profile => profile.Id == "deepseek"));
-                        var neutral = WorkbenchRenderFeaturePagesTests.Descendants<Border>(row).Single(border => border.Name == "Monogram");
-                        Assert.Same(neutral.FindResource("Primer.clientNeutralBg"), neutral.Background);
-                        Assert.Equal(2, Assert.IsType<UniformGrid>(VisualTreeHelper.GetParent(row)).Columns);
-                    }
-                    if (!string.IsNullOrEmpty(output))
-                    {
-                        var folder = Directory.CreateDirectory(Path.Combine(output, "configuration"));
-                        var file = $"{page}-local-{width}x{height}-{language}-{mode}.png";
+                        var file = $"Mcp-{(remote ? "network" : "local")}-{width}x{height}-{language}-{mode}.png";
                         WorkbenchRenderTests.SaveRender(host, Path.Combine(folder.FullName, file), width, height);
                     }
                 }
+                Assert.True(mcp.ModeHead.IsWrapped);
+                var title = mcp.ModeTitle.TranslatePoint(new Point(), host);
+                var modes = mcp.LocalNav.TranslatePoint(new Point(), host);
+                Assert.True(modes.Y >= title.Y + mcp.ModeTitle.ActualHeight);
+                Assert.Equal(8, mcp.ReleaseTiles.Columns);
+                foreach (RadioButton tile in mcp.ReleaseTiles.Children)
+                {
+                    bool installed = (bool)tile.Tag;
+                    Assert.Same(tile.FindResource(installed ? "Primer.Tile" : "Primer.Tile.Muted"), tile.Style);
+                    var dash = Assert.IsType<System.Windows.Shapes.Rectangle>(tile.Template.FindName("Dash", tile));
+                    Assert.Equal(installed ? Visibility.Collapsed : Visibility.Visible, dash.Visibility);
+                    var labels = WorkbenchRenderFeaturePagesTests.Descendants<TextBlock>(tile).ToArray();
+                    Assert.Equal(2, labels.Length);
+                    var mark = Assert.Single(labels, label => label.Name == "InstalledLabel");
+                    Assert.Equal(installed ? Loc.Current["Config.Found"] : "—", mark.Text);
+                    Assert.Same(tile.FindResource(installed ? "Primer.ok" : "Primer.textFaint"), mark.Foreground);
+                    var titleLabel = Assert.Single(labels, label => label.Name == "ReleaseName");
+                    Assert.Same(installed ? tile.Foreground : tile.FindResource("Primer.textFaint"), titleLabel.Foreground);
+                }
+                Assert.Equal(mcp.McpColumn.ActualWidth, mcp.InstallationCard.ActualWidth);
+                Assert.Equal(28, mcp.DetectTia.ActualHeight);
+                Assert.Equal("MTA", mcp.ThreadText.Text);
             }
         }
         finally
@@ -695,47 +476,14 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
     }
 
     [Fact]
-    public void Every_client_schema_uses_stdio_relay_without_credentials() => wpf.Run(() =>
+    public void The_service_is_started_without_a_key_and_needs_a_TIA_folder() => wpf.Run(() =>
     {
-        string engine = Engine;
-        foreach (var profile in ClientProfiles.All())
-        {
-            var entry = ClientProfiles.Entry(profile, true, "192.0.2.10", 8765, engine, "21", null!);
-            string serialized = ConfigCore.Json().Serialize(entry);
-            Assert.DoesNotContain("Authorization", serialized);
-            var arguments = profile.Client == "opencode" ? ((string[])entry["command"]).Skip(1).ToArray() : (string[])entry["args"];
-            Assert.Equal(new[] { "--bundle-root", root, "--relay", "http://192.0.2.10:8765/mcp" }, arguments);
-            if (profile.Client == "opencode") { Assert.Equal("local", entry["type"]); Assert.Equal(engine, ((string[])entry["command"])[0]); }
-            else Assert.Equal(engine, entry["command"]);
-        }
+        _ = Engine;
         string hostArguments = ConfigCore.Arguments(new ServerSettings { ReleaseKey = "21", Address = "127.0.0.1", Port = 8765, TiaPath = "TIA path" }, root);
         Assert.Equal("Invalid process argument.", Assert.Throws<ArgumentException>(
             () => ConfigCore.Arguments(new ServerSettings { ReleaseKey = "21", Address = "127.0.0.1", Port = 8765 }, root)).Message);
         Assert.DoesNotContain("--http-api-key", hostArguments);
         Assert.Contains("--http-prefix", hostArguments);
-    });
-
-    [Theory]
-    [InlineData("claude-code")][InlineData("vscode")][InlineData("gemini")][InlineData("opencode")][InlineData("codex")]
-    public void Existing_remote_entries_require_confirmation_and_exact_backup(string client) => wpf.Run(() =>
-    {
-        string engine = Engine, path = Path.Combine(root, client == "codex" ? "config.toml" : "config.json");
-        var profile = new ClientProfile(client, client, path, "");
-        string original = client == "codex"
-            ? "model = \"keep\"\r\n[mcp_servers.\"tia-portal-vm\"]\r\nurl = \"http://192.0.2.10:8765/mcp\"\r\nhttp_headers = { Authorization = \"Bearer " + Secret + "\" }\r\n[mcp_servers.other]\r\ncommand = \"keep.exe\"\r\n"
-            : "{\"theme\":\"keep\",\"" + ClientProfiles.RootKey(profile) + "\":{\"other\":{\"command\":\"keep.exe\"},\"tia-portal-vm\":{\"url\":\"http://192.0.2.10:8765/mcp\",\"headers\":{\"Authorization\":\"Bearer " + Secret + "\"}}}}";
-        File.WriteAllText(path, original, new UTF8Encoding(false));
-        Assert.True(ClientProfiles.HasRemoteEntry(profile, "http://192.0.2.10:8765/mcp"));
-        Assert.False(ClientProfiles.HasRemoteEntry(profile, "http://192.0.2.11:8765/mcp"));
-        var change = ClientProfiles.PrepareSave(profile, true, "192.0.2.10", 8765, engine, "21", null!);
-        Assert.True(change.RequiresMigration); Assert.Equal(original, File.ReadAllText(path));
-        Assert.Throws<InvalidOperationException>(() => change.Apply(false)); Assert.Null(change.BackupPath);
-        change.Apply(true);
-        Assert.Equal(original, File.ReadAllText(change.BackupPath!));
-        string saved = File.ReadAllText(path);
-        Assert.DoesNotContain(Secret, saved); Assert.DoesNotContain("Authorization", saved);
-        Assert.Contains("--relay", saved); Assert.Contains("keep.exe", saved); Assert.Contains("keep", saved);
-        Assert.Contains(".bak_", change.BackupPath);
     });
 
     [Theory]
@@ -756,6 +504,8 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.DoesNotContain("proxy-secret", finding.Evidence); Assert.DoesNotContain(Secret, finding.Evidence);
             Assert.Equal(Loc.Current["Env.ProxyRemote"], EnvironmentCheckCatalogue.Name("proxy-remote").Resolve());
             Assert.Contains("NO_PROXY", EnvironmentCheckCatalogue.Fix("proxy-remote").Resolve());
+            // Guidance only: the Workbench changes no client.
+            Assert.False(EnvironmentCheckCatalogue.Row(finding).CanRepair);
             var context = new EnvironmentCheckContext { RemoteEndpoints = ["http://192.168.1.10:8765/mcp"] };
             var sources = new EnvironmentProbeSources { ProxyConnection = _ => finding };
             Assert.Same(finding, new WorkbenchEnvironmentChecks(context, sources).Run().Single(f => f.Id == "proxy-remote"));
@@ -773,7 +523,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
         var policy = new RemoteProxyPolicy(_ => null, new WebProxy(), _ => [IPAddress.Parse("192.0.2.10")]);
         var finding = ProxyConnectionInspector.Inspect([endpoint], _ => null, policy, (_, _) => answer, "WinINET: fixture");
         Assert.Equal((result, status), (finding.Result, finding.Status));
-        Assert.Equal(status == EnvironmentFindingStatus.Fail, EnvironmentCheckCatalogue.Row(finding).CanRepair);
+        Assert.False(EnvironmentCheckCatalogue.Row(finding).CanRepair);
     }
 
     [Fact]
@@ -850,9 +600,10 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                     try
                     {
                         Click(mcp.TestClient);
-                        Assert.False(mcp.SaveBoth.IsEnabled);
+                        Assert.False(mcp.Panes.IsEnabled);
                         WpfContext.Complete(finished.Task.WaitAsync(TiaMcp.Tests.Shared.TestDeadlines.Hang));
-                        Assert.True(mcp.SaveBoth.IsEnabled);
+                        Assert.True(mcp.Panes.IsEnabled);
+                        Assert.Equal(expected == "Config.ProbeOk", mcp.CopyEndpoint.IsEnabled);
                         Assert.Equal(Loc.Current[expected], mcp.HealthResult.Text);
                         Assert.Matches("^" + expectedMetrics + @" · \d+ ms$", mcp.ProbeMetrics.Text);
                     }

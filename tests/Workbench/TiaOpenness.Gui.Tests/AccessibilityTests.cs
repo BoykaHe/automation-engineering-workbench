@@ -56,7 +56,7 @@ public sealed class AccessibilityTests(WpfContext wpf)
             try
             {
                 WpfContext.ShowWindow(window);
-                string[] pages = ["Engineering", "VersionControl", "Mcp", "Clients", "Calls", "Approvals", "Audit", "Environment", "Libraries", "Log",
+                string[] pages = ["Engineering", "VersionControl", "Mcp", "Calls", "Approvals", "Audit", "Environment", "Libraries", "Log",
                     "Settings"];
                 var names = new List<string>();
                 int total = 0;
@@ -95,7 +95,7 @@ public sealed class AccessibilityTests(WpfContext wpf)
                     {
                         "Engineering" => ["Pages.CompileSoftware", "Pages.Rules", "Pages.Inspect"],
                         "VersionControl" => ["Pages.PreviewSync", "Pages.RunSync"],
-                        "Mcp" => ["Pages.SaveBoth"],
+                        "Mcp" => ["Pages.TestConnection"],
                         "Audit" => ["Audit.Verify"],
                         "Environment" => ["Env.Recheck", "Env.ExportRedacted"],
                         "Log" => ["Log.StorageLink", "Pages.ClearLog", "Env.Generate"],
@@ -312,8 +312,6 @@ public sealed class AccessibilityTests(WpfContext wpf)
                 Check("textFaint", surface, 4.5);
             Check("accent", "accentSoft", 4.5); Check("accent", "rail", 4.5);
             foreach (string kind in new[] { "Ob", "Fb", "Fc", "Db", "Fs" }) Check("blk" + kind + "Fg", "blk" + kind + "Bg", 4.5);
-            foreach (string client in new[] { "Claude", "Codex", "Gemini", "Cursor", "VSCode", "OpenCode", "Qwen", "Kimi", "Yuanbao", "Neutral" })
-                Check("client" + client + "Fg", "client" + client + "Bg", 4.5);
             foreach (string syntax in new[] { "Keyword", "Comment", "String", "Number", "Variable" }) Check("syntax" + syntax, "codeBg", 4.5);
             Check("diffGreen", "diffAddBg", 4.5); Check("diffRed", "diffDelBg", 4.5);
             Check("ok", "okBg", 4.5); Check("warn", "warnBg", 4.5); Check("destructiveText", "Ant.colorErrorBg", 4.5);

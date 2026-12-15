@@ -931,9 +931,7 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
 
     // Exercise the configuration completion boundary without launching a server, updater or elevated firewall helper.
     [Theory]
-    [InlineData("Config.Saved", "ConfigurationView.xaml.Clients.cs", "Primer.ok")]
-    [InlineData("Config.ClientsConfigured", "ConfigurationView.xaml.Clients.cs", "Primer.ok")]
-    [InlineData("Config.Testing", "ConfigurationView.xaml.Clients.cs", "Primer.accent")]
+    [InlineData("Config.Testing", "ConfigurationView.xaml.Connections.cs", "Primer.accent")]
     [InlineData("Config.ConfiguringNetwork", "ConfigurationView.xaml.Server.cs", "Primer.accent")]
     [InlineData("Config.NetworkConfigured", "ConfigurationView.xaml.Server.cs", "Primer.ok")]
     [InlineData("Config.ServiceStopped", "ConfigurationView.xaml.Server.cs", "Primer.ok")]
@@ -945,7 +943,7 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
         wpf.Run(() =>
         {
             var window = new MainWindow(ProjectPageTestSupport.Model(connected: false), false,
-                preview: new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", "", []));
+                preview: new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", ""));
             try
             {
                 window.ShowConfiguration(false);
@@ -957,7 +955,6 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
                 Assert.Equal(Loc.Current.T(key, 3), window.ToastMessage.Text);
                 Assert.Same(window.FindResource(color), window.ToastDot.Fill);
                 Assert.Null(config.FindName("Status"));
-                Assert.Null(config.Clients.FindName("ClientStatus"));
             }
             finally { window.Close(); }
         });
@@ -973,7 +970,7 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
     {
         wpf.Run(() =>
         {
-            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", "", []);
+            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", "");
             var window = new MainWindow(ProjectPageTestSupport.Model(connected: false), false, preview: preview);
             try
             {
@@ -1041,7 +1038,7 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
     {
         wpf.Run(() =>
         {
-            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", null!, []);
+            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", null!);
             var window = new MainWindow(ProjectPageTestSupport.Model(connected: false), false, preview: preview);
             try
             {
@@ -1058,31 +1055,21 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
     }
 
     [Theory]
-    [InlineData("guidance", "Primer.accent")]
     [InlineData("config-log", "Primer.ok")]
     [InlineData("bad-port", "Ant.colorError")]
     [InlineData("config-busy", "Primer.warn")]
-    public void Client_guidance_failed_submission_and_busy_close_use_shell_feedback(string site, string color)
+    public void Failed_submission_and_busy_close_use_shell_feedback(string site, string color)
     {
         wpf.Run(() =>
         {
-            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", "",
-                [new("codex", "Codex", @"C:\fixture\codex.toml", "Fixture one"), new("vscode", "VS Code", @"C:\fixture\vscode.json", "Fixture two")]);
+            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("21", @"C:\fixture", "127.0.0.1", false, false, true, "", "");
             var window = new MainWindow(ProjectPageTestSupport.Model(connected: false), false, preview: preview);
             try
             {
                 window.ShowConfiguration(false);
                 WpfContext.ShowWindow(window);
                 var config = window.Configuration!;
-                if (site == "guidance")
-                {
-                    window.Navigate("Clients");
-                    config.Clients.ClientChoices.SelectAll();
-                    config.Clients.ClientSelection.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
-                        { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
-                    Assert.Equal(config.Clients.ClientSelection.ToolTip, window.Toast.ToolTip);
-                }
-                else if (site == "config-log")
+                if (site == "config-log")
                 {
                     UnifiedDesktopTests.ClickControl(config.ClearLog);
                     Assert.Equal(Loc.Current["Toast.Cleared"], window.ToastMessage.Text);
@@ -1115,15 +1102,6 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
                 Assert.Equal(Visibility.Visible, window.Toast.Visibility);
                 Assert.Same(window.FindResource(color), window.ToastDot.Fill);
                 Assert.Null(config.FindName("Status"));
-                Assert.Null(config.Clients.FindName("ClientStatus"));
-                if (site == "guidance")
-                {
-                    var full = Assert.IsType<string>(window.Toast.ToolTip);
-                    Assert.Contains("\n", full);
-                    Assert.Equal(Loc.Current["Toast.Details"], window.ToastAction.Content);
-                    UnifiedDesktopTests.ClickControl(window.ToastAction);
-                    Assert.Equal(full, window.LogContent.MessageText.Text);
-                }
             }
             finally { window.Close(); }
         });

@@ -150,7 +150,9 @@ namespace TiaOpenness.Gui.Configuration
             bool keep = false;
             try
             {
-                Model.IsRemote = true; Model.Address = address; Model.Port = port;
+                Model.Port = port;
+                if (address == ConfigCore.LoopbackAddress) Model.IsRemote = false;
+                else { Model.IsRemote = true; Model.Address = address; }
                 (var result, keep) = await step();
                 return result;
             }
@@ -172,6 +174,14 @@ namespace TiaOpenness.Gui.Configuration
             });
         }
 
+        // The setup guide on a computer with TIA Portal and the AI client: start the service on this computer's own address. No network
+        // permission, no elevation; a busy port names its owner.
+        internal Task<GuidedSetupResult> RunGuidedLocalStart(string port) => RunGuidedRemoteSetup(ConfigCore.LoopbackAddress, port);
+
+        // Ticking the guide's question is the same as turning the page's switch on for this port.
+        internal void SetAutoStart(bool start, int port)
+            => SaveAutoStart(start ? new(SelectedVersion, ConfigCore.LoopbackAddress, port) : null);
+
         private async Task<GuidedSetupResult> RunGuidedSetup()
         {
             try
@@ -180,7 +190,9 @@ namespace TiaOpenness.Gui.Configuration
                 Settings();
                 string prefix = ReadEndpoint(out int number, bind: true);
                 string? running = RunningPrefix();
-                if ((running == null || new Uri(running).Port != number) && ReadPortOwners(number) is { Length: > 0 } owners)
+                bool local = ConfigCore.IsLoopback(AddressText);
+                // A loopback port is tested by the start itself, which knows which listeners are in the way.
+                if (!local && (running == null || new Uri(running).Port != number) && ReadPortOwners(number) is { Length: > 0 } owners)
                     return new(false, Loc.Current.T("Config.GuidedPortUsed", number,
                         string.Join(", ", owners.Select(o => o.ProcessName).Distinct())),
                         string.Join("\n", owners.Select(o => o.ToString().Replace(PortOwner.EvidenceSeparator, ' ')).Distinct()));
@@ -195,7 +207,7 @@ namespace TiaOpenness.Gui.Configuration
                 string now = AddressText + ":" + PortText;
                 string change = saved is { } old && old.Address + ":" + old.Port != now
                     ? Loc.Current.T("Config.GuidedAddressChange", old.Address + ":" + old.Port, now) + "\n\n" : "";
-                if (!await ConfigureNetworkPermission(change)) return new(false, Loc.Current["Config.GuidedCancelled"]);
+                if (!local && !await ConfigureNetworkPermission(change)) return new(false, Loc.Current["Config.GuidedCancelled"]);
                 if (RunningPrefix() == null) (StartServiceOverride ?? OnStartServer)();
                 return new(true, await ProbeUntilReady(AddressText, number));
             }
@@ -262,12 +274,13 @@ namespace TiaOpenness.Gui.Configuration
             {
                 try
                 {
-                    // The client write has the same address rule, so a tested address can always be written.
                     ReadEndpoint(out int number, bind: true);
                     var result = await Probe(address, number);
+                    if (result.Ready) SaveConnection(address, number);
                     return (result, result.Ready);
                 }
-                catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException) { return (new(false, ex.Message), false); }
+                catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or IOException or UnauthorizedAccessException)
+                { return (new(false, ex.Message), false); }
             });
         }
         private void OnStartServer()

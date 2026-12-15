@@ -112,14 +112,14 @@
 
 ### SEC-05 HTTP 传输
 
-- HTTP 默认关闭，默认传输是 stdio；启用后默认前缀是 `http://127.0.0.1:8735/`。HTTP 传输要求前缀是明确的 IP 字面量。宿主在启动时拒绝通配地址（如 `0.0.0.0`）和公网地址，只接受回环、私网、链路本地和运营商级 NAT（CGNAT）地址；工作台配置器另外拒绝 `0.0.0.0` 和广播地址。
-- MCP 连接不设密码或访问密钥，回环与局域网相同（[ADR 0038](decisions/0038-keyless-http-transport.md)）。可达端点的设备都能调用工具，链路是明文；只在可信局域网或虚拟机仅主机网络中启用。
+- 宿主默认不启用 HTTP，默认传输是 stdio；工作台推荐使用它启动的本机 HTTP 服务，“随工作台启动服务”默认关闭，只用于 `127.0.0.1`（[ADR 0061](decisions/0061-workbench-address-only.md)）。HTTP 启用后默认前缀是 `http://127.0.0.1:8735/`。HTTP 传输要求前缀是明确的 IP 字面量。宿主在启动时拒绝通配地址（如 `0.0.0.0`）和公网地址，只接受回环、私网、链路本地和运营商级 NAT（CGNAT）地址；工作台配置器另外拒绝 `0.0.0.0` 和广播地址。
+- MCP 连接不设密码或访问密钥，回环与局域网相同（[ADR 0038](decisions/0038-keyless-http-transport.md)）。可达端点的设备都能调用工具，链路是明文；回环地址对本机所有程序和用户开放，写入须审批，读取不须审批，工作台和向导写明这一点；只在可信局域网或虚拟机仅主机网络中启用。
 - 所有请求（包括健康检查）校验 Host 和可选 Origin。允许配置端点、同端口回环源与 `--http-allowed-origins` 明确列出的源；其他值返回 403 并记录不含原始头值的审计事件，防止 DNS rebinding。
 - `/mcp/health` 返回版本、发布键和档位；`/mcp/ready` 返回宿主就绪状态。
 - 配置网络时，以提升权限添加只授予当前用户的 URL ACL，并添加只允许本地子网（`LocalSubnet`）的入站防火墙规则；规则对全部网络配置文件生效，含公用网络。
-- 远程客户端使用随包 stdio 中继连接远程 HTTP 端点，中继不添加 HTTP 访问密钥。工具调用可能包含 PLC 或工程凭据。私网、回环和链路本地地址绕过代理，其他地址遵守环境/系统代理及 NO_PROXY。不跟随重定向，不记录 HTTP 异常正文或凭据，不自动重放请求。
+- 工作台不读取、不写入 AI 客户端的配置文件。客户端直接填写服务地址；随包 stdio 中继保留给已有配置和只支持 stdio 的客户端，不添加 HTTP 访问密钥。工具调用可能包含 PLC 或工程凭据。私网、回环和链路本地地址绕过代理，其他地址遵守环境/系统代理及 NO_PROXY。不跟随重定向，不记录 HTTP 异常正文或凭据，不自动重放请求。
 - 实现：`src/Host/FoundationHost/HostOptions.cs`、`SharedReleaseHost.cs`、`HttpRequestBoundary.cs`、`StdioHttpRelay.cs`、`src/Core/Security/HttpEndpoint.cs`、`RemoteProxyPolicy.cs`、`src/Workbench/App/Configuration/ConfigCore.cs`、`src/Workbench/Core/Environment/WindowsFirewallRule.cs`。
-- 测试：`tests/Host/TiaMcp.FoundationHost.Tests/Transport/EngineHttpSessionTests.cs`、`HttpHostOptionsTests.cs`、`HttpRequestBoundaryTests.cs`、`HttpRelayTests.cs`、`tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs`、`tests/Workbench/TiaOpenness.Core.Tests/WindowsFirewallRuleTests.cs`。
+- 测试：`tests/Host/TiaMcp.FoundationHost.Tests/Transport/EngineHttpSessionTests.cs`、`HttpHostOptionsTests.cs`、`HttpRequestBoundaryTests.cs`、`HttpRelayTests.cs`、`tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs`、`LocalServiceTests.cs`、`tests/Repository/TiaMcp.SourceContracts.Tests/WorkbenchClientFileSources.cs`、`tests/Workbench/TiaOpenness.Core.Tests/WindowsFirewallRuleTests.cs`。
 
 ### SEC-06 敏感值与诊断信息不外泄
 

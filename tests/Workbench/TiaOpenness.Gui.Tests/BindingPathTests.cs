@@ -206,15 +206,6 @@ public sealed class BindingPathTests(WpfContext wpf, ITestOutputHelper output)
                     Layout(host);
                     Assert.Equal(1106, configuration.ActualWidth);
                     RealizePickers(configuration);
-                    window.Navigate("Clients");
-                    Layout(host);
-                    var clients = Find<ListBox>(configuration.Clients, "ClientChoices");
-                    RealizeItems(host, clients, clients.Items.Count);
-                    RealizePickers(configuration.Clients);
-                    clients.SelectedItems.Clear();
-                    clients.SelectedItems.Add(clients.Items[0]);
-                    clients.SelectedItems.Add(clients.Items[1]);
-                    Layout(host);
                 }
                 window.ShowEngineering();
                 UnifiedDesktopTests.AssertPage(window, false);

@@ -52,12 +52,12 @@ public sealed class ServiceConnectionsTests
         Assert.Null(Assert.Single(Evaluate([Session("b")], [], first)).FirstRead);
     }
 
-    private static IReadOnlyList<ServiceConnection> Evaluate(FirstConnectSession[] sessions, JournalCall[] calls, IEnumerable<ServiceConnection>? known = null)
+    private static IReadOnlyList<ServiceConnection> Evaluate(ServiceSession[] sessions, JournalCall[] calls, IEnumerable<ServiceConnection>? known = null)
         => ServiceConnections.Evaluate(sessions, calls, tool => tool.StartsWith("Get", StringComparison.Ordinal), known);
 
     // The fields of HostSession.Snapshot the evidence reads.
-    private static FirstConnectSession Session(string id, string owner = "mcp", DateTimeOffset? listed = null, DateTimeOffset? created = null,
-        string? endReason = null) => FirstConnectSession.FromSnapshot(new JsonObject {
+    private static ServiceSession Session(string id, string owner = "mcp", DateTimeOffset? listed = null, DateTimeOffset? created = null,
+        string? endReason = null) => ServiceSession.FromSnapshot(new JsonObject {
             ["sessionKey"] = "key-" + id, ["createdUtc"] = (created ?? Now).ToString("O"), ["owner"] = owner, ["endReason"] = endReason,
             ["participants"] = new JsonObject { ["mcpClient"] = "client " + id, ["mcpClientVerified"] = false, ["mcpSessionHash"] = "hash-" + id,
                 ["toolsListedUtc"] = listed?.ToString("O") } });

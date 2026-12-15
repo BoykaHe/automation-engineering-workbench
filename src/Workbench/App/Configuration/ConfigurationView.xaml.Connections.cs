@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using System.Windows;
 using TiaMcp.Core.Protocol.Locations;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
@@ -155,6 +156,78 @@ public sealed partial class ConfigurationView
         => TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(release => release.Key == key)?.DisplayName ?? "V" + key;
     private static string Describe(Settings.ServiceStartTarget target) => ReleaseName(target.Release) + " · " + target.Address + ":" + target.Port;
 
+    private void UpdateLink()
+    {
+        LinkServer.Text = Loc.Current.T("Common.McpPortal", TiaMcp.Versioning.TiaVersionCatalog.Get(SelectedVersion).DisplayName);
+        bool running = DisplayRunning;
+        string address = AddressText;
+        string? serving = RunningPrefix();
+        bool http = serving != null || address.Length > 0;
+        EndpointScheme.Text = http ? "http://" : "";
+        EndpointAddress.Text = serving != null ? new Uri(serving).Authority : http ? EndpointHost(address) + ":" + PortText : ServiceEndpoint;
+        EndpointPath.Text = http ? "/mcp" : "";
+        LinkState.Text = Loc.Current[running ? "Config.Running" : "Config.Idle"];
+        ServiceStateChip.Tag = running ? FeatureTone.Success : FeatureTone.Muted;
+        SyncAutoStart(); UpdateLastTest(); UpdateConnectionHelp();
+        StartServer.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
+        StopServer.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        TransportStatus.Text = running ? Loc.Current.T("Config.HttpRunning", serving != null ? new Uri(serving).Port : listeningPort)
+            : Loc.Current["Config.HttpStopped"];
+        TransportStatus.ToolTip = LinkState.Text;
+        ServiceStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // The address is worth copying while something answers there: this window's service, or the one a test reached.
+    private void UpdateConnectionHelp()
+    {
+        CopyEndpoint.IsEnabled = Model.Connections.Answers || lastTestResult != null;
+        Exposure.Text = Loc.Current[ConfigCore.IsLoopback(RunningPrefix() is { } serving ? new Uri(serving).Host.Trim('[', ']') : AddressText)
+            ? "Config.LocalExposure" : "Config.RemoteExposure"];
+        ConnectionExample.Text = "{\n  \"mcpServers\": {\n    \"tia-portal\": {\n      \"type\": \"http\",\n      \"url\": \""
+            + ServiceEndpoint + "\"\n    }\n  }\n}";
+    }
+
+    // The address a test by hand reached last, when this computer runs no service itself.
+    private void LoadConnection()
+    {
+        string path = Path.Combine(serverStateDirectory ?? ConfigCore.StateDirectory, "client.json");
+        if (!File.Exists(path)) return;
+        var settings = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(path)) ?? new ServerSettings();
+        ConfigCore.EndpointPrefix(settings.Address, settings.Port);
+        ApplyEndpoint(settings);
+    }
+
+    // The AI client's computer proposes the address again after a restart. Only addresses that answered are kept.
+    private void SaveConnection(string address, int port)
+    {
+        if (ConfigCore.IsLoopback(address)) return;
+        string path = Path.Combine(serverStateDirectory ?? ConfigCore.StateDirectory, "client.json");
+        ConfigCore.AtomicText(path, ConfigCore.Json().Serialize(new ServerSettings { Address = address, Port = port }), null);
+    }
+
+    private async Task OnTestConnection()
+    {
+        if (busy) return;
+        try
+        {
+            string ip = AddressText; ReadEndpoint(out int port);
+            SetBusy(true); SetStatus("Config.Testing");
+            string metrics = "";
+            string result;
+            try { result = await Task.Run(() => ConfigCore.TestRemote(ip, port, value => metrics = value)); }
+            finally { ProbeMetrics.Text = metrics; }
+            lastTestResult = result; lastTestFailed = false; UpdateLastTest();
+            Append(result);
+            SaveConnection(ip, port);
+            Notify(ToastKind.Success, LocalizedText.Literal(Loc.Current["Config.ConnectionOk"] + " · " + result));
+        }
+        catch (Exception ex) { lastTestResult = null; lastTestFailed = true; UpdateLastTest(); Report(ex); }
+        finally { SetBusy(false); UpdateConnectionHelp(); }
+    }
+
+    // The clipboard; tests read the copied text here.
+    internal Action<string> CopyText { get; set; } = Clipboard.SetText;
+
     /// <summary>Shows whether the service of this window runs and where.</summary>
     internal void ShowServiceState() => UpdateLink();
 
@@ -189,12 +262,18 @@ public sealed partial class ConfigurationView
         SyncAutoStart();
     }
 
-    /// <summary>Asks the service of this window and reads its sessions, off the UI thread, while the page is on screen.</summary>
-    internal async Task RefreshConnectionsAsync()
+    /// <summary>
+    /// Asks the service of this window and reads its sessions, off the UI thread, while the page or the setup guide shows them.
+    /// </summary>
+    internal async Task RefreshConnectionsAsync(bool shownElsewhere = false)
     {
         if (closing || refreshingConnections || preview != null) return;
-        if (RunningService() is not { } host || RunningPrefix() is not { } prefix) { Model.Connections.Stop(); return; }
-        if (!IsVisible) return;
+        if (RunningService() is not { } host || RunningPrefix() is not { } prefix)
+        {
+            Model.Connections.Stop(); UpdateConnectionHelp();
+            return;
+        }
+        if (!IsVisible && !shownElsewhere) return;
         refreshingConnections = true;
         try
         {
@@ -202,7 +281,9 @@ public sealed partial class ConfigurationView
             var reader = ConnectionReader;
             var (answer, connections) = await Task.Run(() => (Ask(uri.Host.Trim('[', ']'), uri.Port), reader.Read(host)));
             // The service can stop or restart while it is asked.
-            if (!closing && RunningService() == host) Model.Connections.Show(answer.Ready, answer.Message, connections);
+            if (closing || RunningService() != host) return;
+            Model.Connections.Show(answer.Ready, answer.Message, connections);
+            UpdateConnectionHelp();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

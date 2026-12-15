@@ -40,7 +40,7 @@ public sealed partial class WorkbenchControlOverlayTests
         wpf.Run(() =>
         {
             var model = new MainViewModel(new McpProjectClient(client), new FakeDialogService());
-            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("19", @"C:\fixture", "127.0.0.1", true, false, true, "", "", []);
+            var preview = new TiaOpenness.Gui.Configuration.ConfigurationPreview("19", @"C:\fixture", "127.0.0.1", true, false, true, "", "");
             var window = new MainWindow(model, false, new ApprovalServiceStub(), preview: preview);
             try
             {

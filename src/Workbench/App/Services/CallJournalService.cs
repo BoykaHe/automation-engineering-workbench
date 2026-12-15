@@ -25,7 +25,7 @@ public sealed class CallJournalService : ObservableObject, ICallJournalService, 
     private volatile string _release;
     private volatile bool _disposed;
     private IReadOnlyList<CallRecord> _calls = Array.Empty<CallRecord>();
-    private ConnectionInfo _connection = new("", "", "{}");
+    private ConnectionInfo _connection = new("", "");
     public IReadOnlyList<CallRecord> Calls => Volatile.Read(ref _calls);
     public ConnectionInfo Connection => Volatile.Read(ref _connection);
 
@@ -79,15 +79,15 @@ public sealed class CallJournalService : ObservableObject, ICallJournalService, 
             string stamp = path + ":" + (file.Exists ? file.Length + ":" + file.LastWriteTimeUtc.Ticks : "missing");
             if (stamp == _connectionStamp) return _connection;
             _connectionStamp = stamp;
-            if (!file.Exists) return new("", "", "{}");
+            if (!file.Exists) return new("", "");
             using var document = JsonDocument.Parse(File.ReadAllText(path));
             var settings = document.RootElement;
             string address = settings.GetProperty("Address").GetString()!;
             int port = settings.GetProperty("Port").GetInt32();
-            return new(ConfigCore.EndpointPrefix(address, port) + "mcp", "HTTP", ClientProfiles.ConnectionSnippet(address, port, _release));
+            return new(ConfigCore.EndpointPrefix(address, port) + "mcp", "HTTP");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException)
-        { return new("", "", "{}"); }
+        { return new("", ""); }
     }
 
     private void OnChanged(object? sender, EventArgs e)

@@ -35,7 +35,7 @@ internal sealed class ServiceConnectionReader : IDisposable
             if (_disposed) return [];
             // Another service process starts without connections.
             if (_host != host) { _host = host; _known = []; }
-            var sessions = Sessions(host).Select(FirstConnectSession.FromSnapshot).ToArray();
+            var sessions = Sessions(host).Select(ServiceSession.FromSnapshot).ToArray();
             return _known = ServiceConnections.Evaluate(sessions, sessions.Length == 0 ? [] : ReadCalls(),
                 ReadsTia, _known);
         }

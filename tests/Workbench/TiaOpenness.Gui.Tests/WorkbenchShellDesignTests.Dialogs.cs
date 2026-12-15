@@ -19,14 +19,13 @@ public sealed partial class WorkbenchShellDesignTests
         {
             ("confirm-save", "Engineering", loc["Dialog.Save.Text"], loc["Dialog.Save.Caption"], new(ConfirmationAction.SaveProject)),
             ("confirm-disconnect", "Engineering", loc.T("Session.DisconnectWarning", "MCP"), loc["Pages.Disconnect"], new(ConfirmationAction.EndSharedSession)),
-            ("confirm-clients", "Clients", loc["Config.WriteClientsPrompt"] + @"C:\fixture\config.toml", loc["Config.Write"], null),
             ("confirm-clear-log", "Log", loc["Pages.ClearLogPrompt"], loc["Pages.ClearLog"], null),
             ("confirm-safety", "Settings", loc.T("Settings.ConfirmReplaceTargets", @"C:\fixture\targets.json"), loc["Settings.HumanOnly"], null),
         })
         {
             window.Navigate(page);
             if (page == "Settings") window.SettingsContent.ShowSection("AI");
-            var icon = page == "Clients" ? MessageBoxImage.Information : MessageBoxImage.Warning;
+            var icon = MessageBoxImage.Warning;
             var dialog = new WorkbenchMessageBox(message, caption, MessageBoxButton.OKCancel, icon, labels);
             Capture(dialog, scene);
             Assert.Equal(MessageBoxResult.Cancel, dialog.Result);

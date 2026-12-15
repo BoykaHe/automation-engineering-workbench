@@ -89,26 +89,6 @@
   <SolidColorBrush x:Key="Primer.syntaxVariable" Color="#7C3AED"/>
   <SolidColorBrush x:Key="Primer.diffAddBg" Color="#1716A34A"/>
   <SolidColorBrush x:Key="Primer.diffDelBg" Color="#14DC2626"/>
-  <SolidColorBrush x:Key="Primer.clientClaudeBg" Color="#21D97757"/>
-  <SolidColorBrush x:Key="Primer.clientClaudeFg" Color="#D97757"/>
-  <SolidColorBrush x:Key="Primer.clientCodexBg" Color="#2110A37F"/>
-  <SolidColorBrush x:Key="Primer.clientCodexFg" Color="#10A37F"/>
-  <SolidColorBrush x:Key="Primer.clientGeminiBg" Color="#213B82F6"/>
-  <SolidColorBrush x:Key="Primer.clientGeminiFg" Color="#3B82F6"/>
-  <SolidColorBrush x:Key="Primer.clientCursorBg" Color="#217C3AED"/>
-  <SolidColorBrush x:Key="Primer.clientCursorFg" Color="#7C3AED"/>
-  <SolidColorBrush x:Key="Primer.clientVSCodeBg" Color="#210284C7"/>
-  <SolidColorBrush x:Key="Primer.clientVSCodeFg" Color="#0284C7"/>
-  <SolidColorBrush x:Key="Primer.clientOpenCodeBg" Color="#2164748B"/>
-  <SolidColorBrush x:Key="Primer.clientOpenCodeFg" Color="#64748B"/>
-  <SolidColorBrush x:Key="Primer.clientQwenBg" Color="#216366F1"/>
-  <SolidColorBrush x:Key="Primer.clientQwenFg" Color="#6366F1"/>
-  <SolidColorBrush x:Key="Primer.clientKimiBg" Color="#210D9488"/>
-  <SolidColorBrush x:Key="Primer.clientKimiFg" Color="#0D9488"/>
-  <SolidColorBrush x:Key="Primer.clientYuanbaoBg" Color="#212563EB"/>
-  <SolidColorBrush x:Key="Primer.clientYuanbaoFg" Color="#2563EB"/>
-  <SolidColorBrush x:Key="Primer.clientNeutralBg" Color="#2164748B"/>
-  <SolidColorBrush x:Key="Primer.clientNeutralFg" Color="#64748B"/>
   <LinearGradientBrush x:Key="Primer.brandGradient" StartPoint="0,0" EndPoint="1,1">
     <GradientStop Offset="0" Color="#0D9488"/><GradientStop Offset="1" Color="#0284C7"/>
   </LinearGradientBrush>

@@ -43,8 +43,8 @@ internal sealed class HostLifecycleService(string dataRoot, string currentVersio
         start.Environment["TIA_MCP_WORKBENCH_STARTED"] = "1";
     }
 
-    // Every session snapshot (HostSession.Snapshot) the current user's running hosts publish in their registrations, for
-    // first-connect evidence. Read only. A registration that cannot be read, belongs to another user or names a process that is
+    // Every session snapshot (HostSession.Snapshot) the current user's running hosts publish in their registrations, as
+    // evidence of connections. Read only. A registration that cannot be read, belongs to another user or names a process that is
     // gone or is another program now (the same identity check as Discover) is skipped. With a host, only the sessions of exactly that
     // process: the process id and the start time both match.
     internal IReadOnlyList<JsonObject> SessionSnapshots((int Pid, long StartTicks)? only = null)

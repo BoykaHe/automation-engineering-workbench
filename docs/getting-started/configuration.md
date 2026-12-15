@@ -1,10 +1,10 @@
 # MCP 图形配置指南
 
-第一次使用请先阅读[新手使用指南](beginners.zh-CN.md)，完成环境准备、连接和单个函数练习。本页用于查询连接选项、客户端文件、升级和故障处理。
+第一次使用请先阅读[新手使用指南](beginners.zh-CN.md)，完成环境准备、连接和单个函数练习。本页用于查询连接选项、各 AI 客户端的填写方法、升级和故障处理。
 
-从完整解压的交付包根目录打开 `TiaOpenness.exe`。在活动栏选择 **MCP**（Ctrl+3）配置服务、网络权限和连接，在 **客户端**（Ctrl+4）选择 AI 客户端，并可通过 **保存两端配置** 保存配置。选择 **项目**（Ctrl+1）返回项目页，项目和 PLC 操作通过已连接的 MCP 会话执行，并沿用该会话的审批和审计。标题栏显示当前页，底部状态栏显示 MCP 服务与会话状态。**设置** 可切换语言、主题和强调色，也可检查更新。工作台使用包内的 .NET 10 运行时（`runtime/dotnet`），请保留完整解压目录。
+从完整解压的交付包根目录打开 `TiaOpenness.exe`。在活动栏选择 **MCP**（Ctrl+3）启动服务并复制服务地址，再把地址填入 AI 客户端。工作台不读取也不修改 AI 客户端的配置文件。选择 **项目**（Ctrl+1）返回项目页，项目和 PLC 操作通过已连接的 MCP 会话执行，并沿用该会话的审批和审计。标题栏显示当前页，底部状态栏显示 MCP 服务与会话状态。**设置** 可切换语言、主题和强调色，也可检查更新。工作台使用包内的 .NET 10 运行时（`runtime/dotnet`），请保留完整解压目录。
 
-活动栏快捷键按页面顺序排列：Ctrl+1 项目、Ctrl+2 协作（审批与 AI 调用）、Ctrl+3 MCP、Ctrl+4 客户端、Ctrl+5 检查、Ctrl+6 审计、Ctrl+7 日志。Ctrl+,（逗号）打开设置，Ctrl+K 打开命令面板。Ctrl+O 打开项目选项，Ctrl+S 保存项目，Ctrl+B 编译 PLC 软件，Esc 关闭临时界面。保存和编译沿用原有确认与审批。
+活动栏快捷键按页面顺序排列：Ctrl+1 项目、Ctrl+2 协作（审批与 AI 调用）、Ctrl+3 MCP、Ctrl+4 检查、Ctrl+5 审计、Ctrl+6 日志、Ctrl+7 组件库。Ctrl+,（逗号）打开设置，Ctrl+K 打开命令面板。Ctrl+O 打开项目选项，Ctrl+S 保存项目，Ctrl+B 编译 PLC 软件，Esc 关闭临时界面。保存和编译沿用原有确认与审批。
 
 使用 Claude Code 插件时，请阅读[插件安装指南](plugin.md)，设置插件要使用的交付包和 TIA 发布版本。
 
@@ -13,13 +13,15 @@
 1. 选择 **同一台电脑**。
 2. 选择准确 TIA 版本：V14 SP1、V15.1、V16、V17、V18、V19、V20 或 V21。
 3. 选择 **自动检测**，或 **浏览** 选择安装根目录，例如 `C:\Program Files\Siemens\Automation\Portal V21`，不带 `Bin`。
-4. 选择实际使用的客户端卡片，完全退出该客户端，选择 **写入客户端配置** 并检查结果。
-5. 重启客户端、新建会话，使用服务 `tia-portal`。
+4. 选择 **启动服务**。服务只监听 `127.0.0.1`，不需要管理员权限、网络权限和防火墙规则。默认端口是 `8765`；端口被占用时，页面写明占用它的程序，请换一个端口。
+5. 选择 **复制服务地址**（例如 `http://127.0.0.1:8765/mcp`），按[在 AI 客户端中填写地址](#在-ai-客户端中填写地址)操作。
 
-本机使用 stdio，由客户端启动对应版本的宿主，不需要 IP、密钥或手动启动 HTTP 服务。所选版本应与实际 TIA 和工程匹配，选择器不转换工程版本。
+使用期间保持工作台打开，关闭工作台会停止服务。重新启动服务后，客户端需要重新连接；仍报会话失效时，重启客户端或新建会话。需要每次自动启动时，打开启动按钮旁的 **随工作台启动服务**：它记住当时的 TIA 版本、`127.0.0.1` 和端口，只用于本机地址，默认关闭。所选版本应与实际 TIA 和工程匹配，选择器不转换工程版本。
+
+这台电脑上的所有程序和用户都能访问该地址，并读取已打开的工程。写入仍须在工作台审批，读取不需要审批。多人共用的电脑请在用完后停止服务。
 
 4.0 的八版启动命令由统一产品表生成：`runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`。
-八个版本都自动发现 `worker/TiaMcp.PlcWorker.<发布键>.exe`；无需配置 worker 路径。参数包含 `--bundle-root <绝对包根>`、准确版本和 TIA 安装路径；缺少所选版本的宿主或 worker 时拒绝写入，不切换版本。工作台本身也接受 `--bundle-root <绝对包根>` 或 `TIA_MCP_BUNDLE_ROOT`：命令行优先，然后是环境变量，最后是正式安装/开发输出位置。根必须包含 `manifest/package-manifest.json`；显式根无效立即报错。
+八个版本都自动发现 `worker/TiaMcp.PlcWorker.<发布键>.exe`；无需配置 worker 路径。参数包含 `--bundle-root <绝对包根>`、准确版本和 TIA 安装路径；缺少所选版本的宿主或 worker 时拒绝启动，不切换版本。工作台本身也接受 `--bundle-root <绝对包根>` 或 `TIA_MCP_BUNDLE_ROOT`：命令行优先，然后是环境变量，最后是正式安装/开发输出位置。根必须包含 `manifest/package-manifest.json`；显式根无效立即报错。
 
 ## 虚拟机与宿主机，或两台电脑
 
@@ -27,9 +29,8 @@
 
 1. 用运行 TIA 的 Windows 用户打开工作台，选择 **虚拟机 ↔ 宿主机**。
 2. 选择 TIA 版本和安装根目录，填写该电脑的实际 IPv4 和端口，默认 `8765`。
-3. 选择 **AI 客户端** 卡片右上角的 **保存两端配置**。
-4. 选择 **网络权限**，完成管理员授权，再选择 **启动服务**。
-5. 查看活动日志的监听信息和连接摘要“运行中”，保持窗口打开。
+3. 选择 **网络权限**，完成管理员授权，再选择 **启动服务**。
+4. 查看活动日志的监听信息和连接摘要“运行中”，复制服务地址，保持窗口打开。
 
 用户应属于 `Siemens TIA Openness` 组，添加后注销重登，并处理首次 TIA 访问提示。“网络权限”配置所选 HTTP 地址和本地子网入站规则。
 
@@ -37,26 +38,19 @@ Openness 允许列表检查只读 64 位注册表，核对 `Openness\AllowList` 
 V16 还会核对 `Openness\16.0\Whitelist` 中同样的条目。
 同一条记录的路径、UTC 修改时间和 SHA-256 均匹配当前文件时，该 worker 即通过。旧版授权记录可以保留。
 
-### AI 所在电脑：写入连接
+### AI 所在电脑：连接服务
 
-1. 打开工作台，选择相同模式，填写 TIA 电脑的 IPv4 和端口。
-2. 选择实际使用的客户端，选择 **测试连接**。
-3. 完全退出客户端，选择 **写入客户端配置**，确认使用随包本地 stdio 中继及写入位置。已有 HTTP 直连条目须确认迁移，先生成时间戳备份。
-4. 重启客户端，新建会话，使用服务 `tia-portal-vm`。
+1. 可选：在该电脑上也打开工作台，选择相同模式，填写 TIA 电脑的 IPv4 和端口，选择 **测试连接**。测试成功的地址会保存，供下次使用。
+2. 在 AI 客户端中填写服务地址，例如 `http://192.168.56.10:8765/mcp`，建议名称 `tia-portal`。
+3. 重启客户端或新建会话。
 
-宿主机未安装 TIA 时，“保存两端配置”可能记录客户端信息并报告服务端环境不可用；实际服务端是前一台电脑。测试连接成功说明 MCP 可达，仍需让 AI 确认实际 TIA 工程和 PLC。
+AI 所在电脑不需要安装 TIA；客户端能填写地址时，也不需要交付包。测试连接成功说明 MCP 可达，仍需让 AI 确认实际 TIA 工程和 PLC。
 
-远程连接也使用本机包中的 `TiaMcp.FoundationHost.exe`，因此 AI 所在电脑同样需要完整解压交付包。客户端配置仅含以下形式的命令、参数和端点：
-
-```json
-{"mcpServers":{"tia-portal-vm":{"type":"stdio","command":"D:/AE/runtime/v21/TiaMcp.FoundationHost.exe","args":["--bundle-root","D:/AE","--relay","http://192.0.2.10:8765/mcp"]}}}
-```
-
-HTTP 免密钥且使用明文。能访问端点的设备可以调用工具，能监听链路的人可以读取工程数据和 PLC 凭据。只在可信局域网或虚拟机的仅主机网络中启用。旧启动命令中的 `--http-api-key` 会被拒绝，请移除该参数及其值或用工作台重新生成配置。
+HTTP 免密钥且使用明文。能访问端点的设备可以调用工具，能监听链路的人可以读取工程数据和 PLC 凭据。只在可信局域网或虚拟机的仅主机网络中启用。旧启动命令中的 `--http-api-key` 会被拒绝，请移除该参数及其值。
 
 中继对回环、RFC 1918、`169.254.0.0/16`、IPv6 ULA/link-local 地址始终直连；主机名解析到这些地址时也绕过代理。其他地址遵守 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 和 `NO_PROXY`，未设置环境代理时使用系统代理。中继保留 MCP 会话、通知、取消和分页结果，不自动重放失败请求。
 
-**环境体检 → 代理与远程连接** 显示环境与 WinINET 代理设置、各个已保存端点的路由，以及直连和经代理的探测状态。探测请求 `/mcp/health`，正常返回 HTTP 200，0 表示不可达。选择 **使用中继…** 可进入配置页，对当前端点的已有客户端条目进行确认迁移。手动管理直连客户端时，需要在客户端实际进程环境的 `NO_PROXY` 中加入地址；部分桌面客户端启动会话时会覆盖该变量。
+**环境体检 → 代理与远程连接** 显示环境与 WinINET 代理设置、各个已保存端点的路由，以及直连和经代理的探测状态。探测请求 `/mcp/health`，正常返回 HTTP 200，0 表示不可达。代理拦截了该地址时，在 AI 客户端实际进程环境的 `NO_PROXY` 中加入服务所在电脑的地址，然后重启客户端；部分桌面客户端启动会话时会覆盖该变量，请同时查看客户端自己的代理设置。`127.0.0.1` 也可能受代理变量影响，可在 `NO_PROXY` 中写入 `127.0.0.1,localhost`。
 
 HTTP 服务检查所有请求的 Host 和 Origin（包括健康检查）。允许配置端点、同端口回环地址及显式允许的源；其他值返回 403 并写入审计。确需反向代理或浏览器来源时，人工通过 `--http-allowed-origins https://trusted.example:8443` 添加准确的 scheme、host 和 port，不使用通配符。
 
@@ -68,30 +62,43 @@ HTTP 服务检查所有请求的 Host 和 Origin（包括健康检查）。允�
 
 这些是完成一次实际操作的步骤，不是另外增加三个功能。
 
-## 客户端卡片和配置文件
+## 在 AI 客户端中填写地址
 
-卡片支持多选，副标题显示本机检测结果；未检测到的客户端也可先写配置。模型名称卡片实际对应其支持 MCP 的 CLI 或宿主，按卡片说明选择软件。
+在客户端的 MCP 设置中新增一个服务：类型选 HTTP（也叫 Streamable HTTP，不是 SSE），地址填工作台显示的地址，名称建议 `tia-portal`，不填密钥。
 
-| 卡片 | 配置目标及默认位置 |
+下表是常见写法，供对照。客户端更新后写法可能变化，以客户端自己的文档为准；本项目没有逐一实测这些客户端。
+
+| 客户端 | 常见写法 |
 |---|---|
-| Claude Code | `%USERPROFILE%\.claude.json` |
-| Codex | `%CODEX_HOME%\config.toml`，未设置时为 `%USERPROFILE%\.codex\config.toml` |
-| Gemini CLI | `%USERPROFILE%\.gemini\settings.json` |
-| Qwen | Qwen Code：`%USERPROFILE%\.qwen\settings.json` |
-| Kimi | Kimi Code CLI：`%KIMI_CODE_HOME%\mcp.json`，未设置时为 `%USERPROFILE%\.kimi-code\mcp.json` |
-| Yuanbao | CodeBuddy Code：`%USERPROFILE%\.codebuddy\.mcp.json` |
-| DeepSeek / GLM / Grok | OpenCode：`%USERPROFILE%\.config\opencode\opencode.json` |
-| Qwen Agent | `%USERPROFILE%\.qwen-agent\mcp.json` |
-| Cursor | `%USERPROFILE%\.cursor\mcp.json` |
-| VS Code · Copilot | `%APPDATA%\Code\User\mcp.json`；仅检测到 Insiders 时选择对应目录 |
+| Claude Code | `claude mcp add --transport http tia-portal http://127.0.0.1:8765/mcp` |
+| Codex | 配置文件中 `[mcp_servers.tia-portal]` 一节，写 `url = "http://127.0.0.1:8765/mcp"` |
+| Gemini CLI、Qwen Code | `mcpServers` 中的条目用 `httpUrl` 字段 |
+| Cursor | `mcpServers` 中的条目用 `url` 字段 |
+| VS Code · Copilot | 根键是 `servers`，条目写 `"type": "http"` 和 `url` |
+| OpenCode | 根键是 `mcp`，条目写 `"type": "remote"`、`url` 和 `"enabled": true` |
+| 其他客户端 | 在其文档中查找“Streamable HTTP”或“远程 MCP 服务器” |
 
-三张 OpenCode 卡片共用一个文件；选择后还需在 OpenCode 中使用相应模型。写入配置不代表已完成真实客户端联调。自定义 profile、portable 安装等位置以写入确认中展示的路径为准。
+通用示例（字段名因客户端而异）：
 
-工作台保留已有其他服务和设置，并为旧文件生成 `.bak_...` 备份。无效输入会报告具体失败；多选客户端时分别查看各项结果。JSONC 重写后为标准 JSON，原文保留在备份中。已有同名 `tia-portal` / `tia-portal-vm` 定义时检查是否存在重复来源。
+```json
+{"mcpServers":{"tia-portal":{"type":"http","url":"http://127.0.0.1:8765/mcp"}}}
+```
 
-已有 3.x EXE 或旧目录的本地配置，在选择“写入客户端配置”后会显示迁移目标；确认后先在原文件旁保存 `.bak_yyyyMMddTHHmmssfffffffZ` 时间戳副本，再更新启动命令和参数。取消时不写文件；预览后文件发生变化会拒绝写入，写入失败会恢复原文件，备份保留。迁移保留服务名和其他服务器。远程中继的端点放在 `--relay` 参数中，移除目标条目的旧 HTTP 鉴权字段；旧备份可能仍含明文凭据，请妥善保管。复杂的 Codex TOML 启动字段会拒绝自动迁移，请先整理为单行 `command` 和 `args` 再确认。
+客户端不能填写地址时，可以改用 stdio 启动命令，例子见 [cursor.example.json](cursor.example.json)；此时由客户端自己启动宿主，工作台不必打开。
 
-本机连接记录默认位于可写交付包的 `data\config`；可用绝对路径环境变量 `TIA_MCP_DATA_DIRECTORY` 指定数据根。无法定位交付包或其 `data` 不可写时，沿用 `%LOCALAPPDATA%\TiaPortalMcp`。首次使用新目录只复制缺失的旧记录，保留旧文件且不覆盖已有文件；HTTP 服务配置按所选版本保存为 `http-v<版本>.json`，客户端记录为 `client.json`。远程客户端配置保存中继命令与端点，旧配置和备份可能包含旧凭据。
+### 先删除旧条目
+
+以前由工作台写入的条目可能仍在客户端中。工作台不读取、不修改也不删除它们。一个 TIA Portal 进程同时只由一个会话使用，旧条目会自己启动一个宿主并与本服务争用 TIA，出现“被占用”或找不到工程。
+
+旧条目的特征是类型为 stdio，命令中含 `TiaMcp.FoundationHost.exe` 或 `--relay`，名称多为 `tia-portal` 或 `tia-portal-vm`。先删除或停用它，再添加地址。保留两种方式时，一次只启用一个。
+
+确认是否连上：MCP 页的“此服务的连接情况”按实际会话显示四个阶段，即服务可用、会话建立、工具目录、读取 TIA Portal。最后一个阶段确认后，AI 才真正读到了 TIA。客户端名称由客户端自报，未经核实。
+
+### 旧版本留下的文件
+
+旧版工作台写入客户端配置时留下的 `.bak_...` 备份原样保留，可能含明文凭据，请妥善保管，确认不需要后自行删除。
+
+本机连接记录默认位于可写交付包的 `data\config`；可用绝对路径环境变量 `TIA_MCP_DATA_DIRECTORY` 指定数据根。无法定位交付包或其 `data` 不可写时，沿用 `%LOCALAPPDATA%\TiaPortalMcp`。首次使用新目录只复制缺失的旧记录，保留旧文件且不覆盖已有文件；HTTP 服务配置按所选版本保存为 `http-v<版本>.json`，测试成功的远程地址保存为 `client.json`，只含地址和端口。
 
 八个版本的 net48 PLC worker 均要求所选数据根的绝对路径最多为 **148 个 UTF-16 代码单元**，末尾的目录分隔符不计入长度。Windows 的 260 个代码单元中，结束符和根后的分隔符各占一个。最长的固定相对路径是 `logs\studio` 下的原生导出日志，含进程号、启动时间和 GUID，最多占 110 个代码单元。若使用 `%LOCALAPPDATA%\TiaMcp` 回退目录，临时文件和原生导出日志写到系统临时目录，回退目录下最长的是 `diagnostics` 中轮换后的调用日志（95 个代码单元），因此回退目录的上限为 **163 个代码单元**。
 
@@ -159,9 +166,9 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 
 ### 从 3.x 升级到 4.0
 
-3.x 到 4.0 必须全新安装。下载完整的 4.0 ZIP 并解压到一个新文件夹；不要覆盖 3.x 文件夹。3.3 的 PowerShell 更新器会在备份或替换前检查包是否包含它要求的旧布局文件。4.0 不再包含这些文件，因此 3.3 更新器会报告 `package is incomplete` 并退出，不会替换或删除现有安装的文件；此前下载的 ZIP 留在安装目录的 `.update\`，解压副本留在系统临时目录的 `tia-mcp-update-<进程号>`，可以手动删除。保留旧文件夹，直到 4.0 工作台连接及客户端配置确认完成。
+3.x 到 4.0 必须全新安装。下载完整的 4.0 ZIP 并解压到一个新文件夹；不要覆盖 3.x 文件夹。3.3 的 PowerShell 更新器会在备份或替换前检查包是否包含它要求的旧布局文件。4.0 不再包含这些文件，因此 3.3 更新器会报告 `package is incomplete` 并退出，不会替换或删除现有安装的文件；此前下载的 ZIP 留在安装目录的 `.update\`，解压副本留在系统临时目录的 `tia-mcp-update-<进程号>`，可以手动删除。保留旧文件夹，直到 4.0 工作台和 AI 客户端的连接确认完成。
 
-4.0 的 MCP 服务程序名和 MCP 工具名都已变化。用新目录里的工作台为每个 AI 客户端重新生成配置，并重启客户端、刷新工具缓存；不要沿用 3.x 客户端启动命令。
+4.0 的 MCP 服务程序名和 MCP 工具名都已变化。删除 AI 客户端中 3.x 的启动命令，改填新工作台给出的服务地址，并重启客户端、刷新工具缓存。
 
 | 3.3 中的数据 | 4.0 中的位置 | 搬迁方式 |
 |---|---|---|
@@ -179,7 +186,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 
 无界面时从交付根目录运行 `runtime/tools/TiaMcp.Updater.exe -InstallRoot . -Check` 检查版本，去掉 `-Check` 执行更新，或运行 `runtime/tools/TiaMcp.Updater.exe -InstallRoot . -Rollback` 恢复最近一次更新前的备份。可用 `-Version vX.Y.Z` 选择版本、`-Force` 重装、`-Repository owner/name` 指定发布仓库、`-TimeoutSeconds n` 设置网络超时、`-WaitForPid n` 等待一个进程退出，成功后用 `-RelaunchConfigurator` 重新打开工作台。更新器使用随 Windows 提供的 .NET Framework 4.8，因此替换 `runtime` 中的 .NET 运行时不会影响正在运行的更新器；它会先复制自身和配置到临时目录，再对安装目录进行更新。
 
-工作台的更新检查和更新启动入口会拒绝 Git checkout、worktree（包括 `.git` 文件）以及保留源码标记的源码包；放在这些目录中的暂存包同样拒绝更新。只读安装仍能读取产品和客户端连接信息，软件自身数据沿用上述用户目录回退；可把完整新包解压到可写的新目录，再显式迁移客户端命令。
+工作台的更新检查和更新启动入口会拒绝 Git checkout、worktree（包括 `.git` 文件）以及保留源码标记的源码包；放在这些目录中的暂存包同样拒绝更新。只读安装仍能读取产品和客户端连接信息，软件自身数据沿用上述用户目录回退；可把完整新包解压到可写的新目录，再启动新目录中的工作台。
 
 更新器在 TEMP 核对 ZIP 的 SHA-256，解压并验证必需文件和目标版本，然后把交付文件复制到安装目录的 `.staged\new` 并逐个核对哈希。更新器将待切换目录里的用户文件带入新版，写入 `.staged\switch.json`，再按顶层目录或文件重命名。旧版移入 `.previous`，新版移到原位，最后切换 `runtime` 和 `TiaOpenness.exe`。用户的 `data` 目录始终留在原位。
 
@@ -200,7 +207,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 | 现象 | 检查或操作 |
 |---|---|
 | HTTP 地址拒绝访问 | 在服务端选择“网络权限”，检查实际地址 |
-| 端口占用 | 停止旧服务或使用另一个明确端口，并重写客户端配置 |
+| 端口占用 | MCP 页写明占用端口的程序；停止它，或换一个端口并更新 AI 客户端中的地址 |
 | 找不到 API | 版本、安装根目录和对应 Openness 安装 |
 | 连接超时 | 服务端实际 IP、服务运行状态、网络和防火墙规则 |
 | HTTP 503 / 未就绪 | 查看服务端日志 |
@@ -214,7 +221,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 
 作为 Claude Code 插件使用时，还会运行随包的 `runtime/tools/TiaMcp.WriteGuard.exe`；它记录审计并按环境设置控制在线写入。普通 GUI/MCP 连接不等于加载了该插件。具体工具执行参数与结果解释仍以 `GetToolUsage` 为准。
 
-手动本机 V21 配置见 [cursor.example.json](cursor.example.json)，替换 `TiaMcp.FoundationHost.exe` 的绝对路径后使用。其他版本和远程模式优先由工作台生成，避免复制不匹配参数。
+不能填写地址的客户端可参考 [cursor.example.json](cursor.example.json)：替换 `TiaMcp.FoundationHost.exe` 的绝对路径，并让 `runtime\v<发布键>` 与 `--release-key` 使用同一个版本。
 
 从源码构建时，兼容启动器位于 `src/Workbench/Launcher/Launcher.cs`；构建入口与工作台资源位置见[仓库结构](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/development.md#3-仓库结构)。
 
