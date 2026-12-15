@@ -34,24 +34,104 @@ namespace TiaOpenness.Core.Environment
 
         public static string LegacyDisplayName(int port) => "TIA MCP TCP " + port.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+        /// <summary>True when the Workbench's rule lets computers of the local subnet in now; null when the rules cannot be read.</summary>
         public static bool? IsAllowed(string name, string address, int port)
+            => Read<bool?>((rules, active) => IsAllowed(rules, active, name, address, port), null);
+
+        internal static bool IsAllowed(object rules, int activeProfiles, string name, string address, int port)
         {
-            object? policy = null, rules = null, rule = null;
+            bool allowed = false;
+            foreach (object rule in (IEnumerable)rules)
+            {
+                try
+                {
+                    if (!allowed && IsSameRule(Text(rule, "Name"), Text(rule, "LocalAddresses"), name, LegacyDisplayName(port), address))
+                        allowed = Matches(Convert.ToBoolean(Get(rule, "Enabled")), Number(rule, "Direction"), Number(rule, "Action"),
+                            Number(rule, "Protocol"), Text(rule, "LocalPorts"), Text(rule, "LocalAddresses"),
+                            port.ToString(System.Globalization.CultureInfo.InvariantCulture), address)
+                            // The rule can have been narrowed since the Workbench made it.
+                            && (Number(rule, "Profiles") & activeProfiles) == activeProfiles
+                            && Text(rule, "ApplicationName").Length == 0 && Text(rule, "ServiceName").Length == 0
+                            && RemoteSubnet(Text(rule, "RemoteAddresses"));
+                }
+                finally { Release(rule); }
+            }
+            return allowed;
+        }
+
+        /// <summary>
+        /// The name of an enabled block rule that stops this service although the Workbench's own rule allows it: Windows prefers block rules.
+        /// Empty when there is none, null when the rules cannot be read.
+        /// </summary>
+        public static string? BlockedBy(string address, int port, string? program)
+            => Read<string?>((rules, active) => BlockedBy(rules, active, address, port, program), null);
+
+        internal static string BlockedBy(object rules, int activeProfiles, string address, int port, string? program)
+        {
+            string found = "";
+            foreach (object rule in (IEnumerable)rules)
+            {
+                try
+                {
+                    if (found.Length > 0 || !Convert.ToBoolean(Get(rule, "Enabled")) || Number(rule, "Action") != 0 || Number(rule, "Direction") != 1
+                        || (Number(rule, "Profiles") & activeProfiles) == 0 || Text(rule, "ServiceName").Length > 0) continue;
+                    int protocol = Number(rule, "Protocol");
+                    string application = System.Environment.ExpandEnvironmentVariables(Text(rule, "ApplicationName"));
+                    if (protocol is 6 or 256 && (application.Length == 0 || string.Equals(application, program, StringComparison.OrdinalIgnoreCase))
+                        && (protocol == 256 || CoversPort(Text(rule, "LocalPorts"), port)) && Covers(Text(rule, "LocalAddresses"), address)
+                        && (RemoteSubnet(Text(rule, "RemoteAddresses")) || Covers(Text(rule, "RemoteAddresses"), address)))
+                        found = Text(rule, "Name") is { Length: > 0 } name ? name : "?";
+                }
+                finally { Release(rule); }
+            }
+            return found;
+        }
+
+        private static T Read<T>(Func<object, int, T> read, T unreadable)
+        {
+            object? policy = null, rules = null;
             try
             {
                 policy = Create("HNetCfg.FwPolicy2");
                 rules = Get(policy, "Rules");
-                if (rules == null) return null;
-                rule = Find(rules, name, LegacyDisplayName(port), address);
-                if (rule == null) return false;
-                return Matches(Convert.ToBoolean(Get(rule, "Enabled")), Convert.ToInt32(Get(rule, "Direction")),
-                    Convert.ToInt32(Get(rule, "Action")), Convert.ToInt32(Get(rule, "Protocol")),
-                    Convert.ToString(Get(rule, "LocalPorts")) ?? "", Convert.ToString(Get(rule, "LocalAddresses")) ?? "",
-                    port.ToString(System.Globalization.CultureInfo.InvariantCulture), address);
+                return rules == null ? unreadable : read(rules, Number(policy, "CurrentProfileTypes"));
             }
-            catch (Exception) /* swallow(env-probe): a firewall COM/API failure leaves rule status unknown to diagnostics */ { return null; }
-            finally { Release(rule); Release(rules); Release(policy); }
+            catch (Exception) /* swallow(env-probe): a firewall COM/API failure leaves rule status unknown to diagnostics */ { return unreadable; }
+            finally { Release(rules); Release(policy); }
         }
+
+        private static string Text(object rule, string property) => Convert.ToString(Get(rule, property)) ?? "";
+        private static int Number(object rule, string property)
+            => Convert.ToInt32(Get(rule, property), System.Globalization.CultureInfo.InvariantCulture);
+
+        private static bool Any(string list) => list.Length == 0 || Entries(list).Contains("*");
+        private static bool RemoteSubnet(string remote) => Any(remote) || Entries(remote).Contains("LocalSubnet", StringComparer.OrdinalIgnoreCase);
+
+        private static bool CoversPort(string ports, int port) => Any(ports) || Entries(ports).Any(entry =>
+        {
+            var bounds = entry.Split('-');
+            return int.TryParse(bounds[0], out int low) && int.TryParse(bounds[bounds.Length - 1], out int high) && low <= port && port <= high;
+        });
+
+        // One address, a range, or a network with a prefix length or a mask. IPv6 entries never cover the IPv4 address of the service.
+        private static bool Covers(string addresses, string address)
+        {
+            uint? wanted = Value(address);
+            return Any(addresses) || wanted is { } ip && Entries(addresses).Any(entry =>
+            {
+                int slash = entry.IndexOf('/');
+                if (slash < 0)
+                {
+                    var bounds = entry.Split('-');
+                    return Value(bounds[0]) is { } low && Value(bounds[bounds.Length - 1]) is { } high && low <= ip && ip <= high;
+                }
+                string size = entry.Substring(slash + 1);
+                uint? mask = int.TryParse(size, out int bits) ? bits is < 0 or > 32 ? null : bits == 0 ? 0u : uint.MaxValue << (32 - bits) : Value(size);
+                return mask is { } kept && Value(entry.Substring(0, slash)) is { } network && (network & kept) == (ip & kept);
+            });
+        }
+        private static uint? Value(string address) => IPAddress.TryParse(address, out var ip) && ip.AddressFamily == AddressFamily.InterNetwork
+            && ip.GetAddressBytes() is var bytes ? (uint)bytes[0] << 24 | (uint)bytes[1] << 16 | (uint)bytes[2] << 8 | bytes[3] : null;
 
         public static void Configure(string name, string displayName, string address, int port)
         {

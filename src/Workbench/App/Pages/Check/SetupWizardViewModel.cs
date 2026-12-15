@@ -57,6 +57,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             // A guide in the middle of its steps goes on there. One that was put away or never answered starts with the button.
             _oneClick = state.OneClick || state.Dismissed || state.Role == SetupWizardRole.None;
             OneClick.Load(_oneClick && !_dismissed ? state.Waiting : null);
+            _recorded = OneClick.Waiting;
             BuildSteps();
             _page.OnRoleChanged();
         }
@@ -69,7 +70,22 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     internal bool MarkSeen(bool putAway = false) { _dismissed |= putAway; if (putAway) OneClick.Forget(); RefreshAll(); return Save(); }
 
     internal void SaveOneClick() => Save();
-    private bool Save() => Store.Save(new SetupWizardState(_role, _step, _dismissed, _awaitingLogon, _oneClick, OneClick.Waiting));
+    /// <summary>Uses up the click that waited for the sign-in. False when another window already did, or when that cannot be recorded: a click
+    /// counts once.</summary>
+    internal bool ClaimWaiting(OneClickWait click)
+    {
+        if (Store.Load()?.Waiting != click) return false;
+        OneClick.Forget();
+        return Save();
+    }
+    private OneClickWait? _recorded;
+    private bool Save()
+    {
+        // Another window used the click up since this one read it; writing it again would let it count twice.
+        if (OneClick.Waiting is { } click && click == _recorded && Store.Load()?.Waiting != click) OneClick.Forget();
+        _recorded = OneClick.Waiting;
+        return Store.Save(new SetupWizardState(_role, _step, _dismissed, _awaitingLogon, _oneClick, _recorded));
+    }
 
     /// <summary>The page shows this guide. While it is hidden or put away, nothing is read or evaluated.</summary>
     internal bool PageVisible
@@ -512,7 +528,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     private string _inHand = "";
     /// <summary>A check the one-button setup took over that still fails, with its own words; null when there is none.</summary>
     internal (string Id, string Text)? StillFailing => _page.Environment.Groups.SelectMany(g => g.Rows)
-        .FirstOrDefault(row => ChecksInHand.Contains(row.Id) && row.Status == CheckStatus.Fail) is { } failed
+        .FirstOrDefault(row => ChecksInHand.Contains(row.Id) && row.Status == CheckStatus.Fail
+            // This check fails for any installed release; only the one that was set up counts.
+            && (row.Id != "openness-allowlist" || StepTone(SetupWizardStep.AllowList) == FeatureTone.Warning)) is { } failed
         ? (failed.Id, string.Join("\n", new[] { failed.Result.Resolve(), failed.FixAction.Resolve() }.Where(text => text.Length > 0))) : null;
 
     internal void RefreshAll()

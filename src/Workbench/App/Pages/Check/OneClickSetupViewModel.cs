@@ -12,7 +12,7 @@ namespace TiaOpenness.Gui.ViewModels;
 
 public enum OneClickPhase { Start, Running, SignOut, StartTia, TiaDialog, Done }
 public enum OneClickPart { Runtime, Group, Service, Access }
-public enum OneClickState { Waiting, Working, Done, Attention, Failed }
+public enum OneClickState { Waiting, Working, Done, Attention, Failed, NotChecked }
 
 public sealed record SetupReleaseChoice(string Key, string Name);
 
@@ -37,9 +37,11 @@ public sealed class OneClickRow(OneClickPart part) : ObservableObject
         OneClickState.Working => "Env.OneClickStateWorking",
         OneClickState.Done => "Env.OneClickStateDone",
         OneClickState.Attention => "Env.OneClickStateAttention",
+        OneClickState.NotChecked => "Env.OneClickStateNotChecked",
         _ => "Env.OneClickStateFailed",
     }];
-    public string Glyph => State switch { OneClickState.Done => "✓", OneClickState.Failed => "!", OneClickState.Waiting => "", _ => "…" };
+    public string Glyph => State switch { OneClickState.Done => "✓", OneClickState.Failed => "!", OneClickState.Waiting => "",
+        OneClickState.NotChecked => "?", _ => "…" };
     public string AccessibleName => Title + " · " + Word + (HasReason ? " · " + Reason : "");
 
     internal void Update(OneClickState state, string reason = "") { State = state; Reason = reason; Raise(string.Empty); }
@@ -59,7 +61,9 @@ public sealed class OneClickSetupViewModel : ObservableObject
     private bool _stopping, _resuming, _detected, _detecting;
     // What the page listed when the button was clicked.
     private string _agreed = "";
-    private bool _notResumed;
+    // The list as the page shows it now; the computer can be ahead of it.
+    private string _shown = "";
+    private bool _notResumed, _changedSince;
     private NetworkPermission? _permission;
     private (string Address, string Port) _permissionOf;
     private OneClickPhase _phase;
@@ -72,6 +76,7 @@ public sealed class OneClickSetupViewModel : ObservableObject
 
     internal Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.UtcNow;
     internal Func<string> UserSid { get; set; } = () => System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? "";
+    internal Func<string> ComputerId { get; set; } = WindowsEnvironmentSources.ComputerId;
     internal static readonly TimeSpan WaitLimit = TimeSpan.FromHours(24);
     internal Func<bool> VirtualMachine { get; set; } = WindowsEnvironmentSources.IsVirtualMachine;
     internal TimeSpan PollDelay { get; set; } = TimeSpan.FromSeconds(2);
@@ -94,6 +99,10 @@ public sealed class OneClickSetupViewModel : ObservableObject
     public bool Stopping => _stopping;
     /// <summary>The last page has its own button.</summary>
     public bool CanClose => !Running && !IsDone;
+    /// <summary>After a cancelled question there is nothing left to press.</summary>
+    public bool ShowCancel => Running && !IsDialogCancelled;
+    /// <summary>The URL reservation or the firewall rule could not be read, so the last page does not claim that they are fine.</summary>
+    public bool NetworkNotChecked => Rows.Any(row => row.State == OneClickState.NotChecked);
     public bool CanCancel => Running && !_stopping;
     /// <summary>TIA Portal still asks although the user cancelled; only the answer there or its time limit closes the question.</summary>
     public bool IsDialogCancelled => IsTiaDialog && _stopping;
@@ -169,13 +178,16 @@ public sealed class OneClickSetupViewModel : ObservableObject
             _guide.RefreshAll();
         }
     }
-    private bool Reachable => Here || _permission is { Url: true, Firewall: true };
+    private bool Reachable => Here || _permission is { Url: true, Firewall: true, BlockedBy: "" };
+    private string NetworkObstacle => !Elsewhere || _permission is not { } found ? "" : found.BlockedBy.Length > 0
+        ? Loc.Current.T("Env.FirewallBlocked", found.BlockedBy) : found.UrlTaken ? Loc.Current["Env.UrlTaken"] : "";
     private bool PermissionKnown => !Elsewhere || _guide.SelectedAddress == null || _permission != null;
 
     // Every change the click would make, with a code that is compared after a sign-in. Taken from the checks; nothing is changed yet.
-    private (string Code, string Text)[] Planned()
+    // Null while that is not known, which is not the same as nothing.
+    private (string Code, string Text)[]? Planned()
     {
-        if (Checking || NoTia || !Here && !Elsewhere || !PermissionKnown) return [];
+        if (Checking || NoTia || !Here && !Elsewhere || !PermissionKnown) return null;
         var changes = new List<(string, string)>();
         void Add(string code, string text) => changes.Add((code, text));
         if (_guide.MembershipResult == "NewLogon") Add("sign-out", Loc.Current["Env.OneClickChangeSignOut"]);
@@ -192,8 +204,11 @@ public sealed class OneClickSetupViewModel : ObservableObject
         return [.. changes];
     }
     /// <summary>What a click on the button would change on this computer.</summary>
-    public IReadOnlyList<string> Changes => Planned().Select(change => change.Text).ToArray();
-    private string Codes => string.Join("\n", Planned().Select(change => change.Code));
+    public IReadOnlyList<string> Changes => Planned()?.Select(change => change.Text).ToArray() ?? [];
+    private string Codes => string.Join("\n", (Planned() ?? []).Select(change => change.Code));
+    // Nothing beyond what the page had listed. Joining the group always brings the sign-out with it.
+    private bool WithinList(string agreed) => agreed.Split('\n') is var listed && Planned()?.All(change => listed.Contains(change.Code)
+        || change.Code == "sign-out" && listed.Contains("group")) == true;
     private bool NeedsGroup => _guide.ToneOf(SetupWizardStep.Membership) != FeatureTone.Success && _guide.MembershipResult != "NewLogon";
     private bool ServiceRuns => _guide.RoleUrl.Length > 0 && AtChosenAddress;
     public string ChangeText => Checking || NoTia || !Here && !Elsewhere || !PermissionKnown ? "" : Changes.Count == 0 ? Loc.Current["Env.OneClickNoChange"]
@@ -209,8 +224,8 @@ public sealed class OneClickSetupViewModel : ObservableObject
         : Elsewhere && _guide.LostAddress.Length > 0 ? Loc.Current.T("Env.OneClickAddressGone", _guide.LostAddress)
         : ChooseAddress && _guide.SelectedAddress == null ? Loc.Current["Env.OneClickNeedAddress"] : "";
     /// <summary>Why a setup that waited for the sign-in did not go on.</summary>
-    public string Notice => _notResumed ? Loc.Current["Env.OneClickNotResumed"] : "";
-    public bool HasNotice => _notResumed;
+    public string Notice => _notResumed ? Loc.Current["Env.OneClickNotResumed"] : _changedSince ? Loc.Current["Env.OneClickChangedSince"] : "";
+    public bool HasNotice => _notResumed || _changedSince;
     public SetupWizardViewModel Guide => _guide;
 
     // ---- the last page
@@ -223,7 +238,8 @@ public sealed class OneClickSetupViewModel : ObservableObject
 
     /// <summary>Where the run is, in one line for a screen reader: the rows that changed are read, not the whole list.</summary>
     public string Progress => IsRunning && (RowIn(OneClickState.Failed) ?? RowIn(OneClickState.Working)
-        ?? RowIn(OneClickState.Attention) ?? Rows.LastOrDefault(row => row.State == OneClickState.Done)) is { } row ? row.AccessibleName : "";
+        ?? RowIn(OneClickState.Attention)
+        ?? Rows.LastOrDefault(row => row.State is OneClickState.Done or OneClickState.NotChecked)) is { } row ? row.AccessibleName : "";
     private OneClickRow? RowIn(OneClickState state) => Rows.FirstOrDefault(row => row.State == state);
 
     /// <summary>The click that waits for the next sign-in; null when none does. Saved with the guide's state.</summary>
@@ -231,13 +247,16 @@ public sealed class OneClickSetupViewModel : ObservableObject
     /// <summary>Takes over a click from before the sign-in: only of this user, and only for a day.</summary>
     internal void Load(OneClickWait? waiting)
     {
-        Waiting = waiting is { } click && click.User.Length > 0 && click.User == UserSid() && click.Until > Now() ? click : null;
+        Waiting = waiting is { } click && click.User.Length > 0 && click.User == UserSid()
+            && click.Computer.Length > 0 && click.Computer == ComputerId()
+            // Further ahead than a click can reach, so the clock was set back.
+            && click.Until > Now() && click.Until <= Now() + WaitLimit ? click : null;
         _phase = Waiting != null ? OneClickPhase.SignOut : OneClickPhase.Start;
     }
     /// <summary>The user left the button: what was clicked before no longer counts.</summary>
     internal void Forget()
     {
-        Waiting = null; _notResumed = false;
+        Waiting = null; _notResumed = _changedSince = false;
         if (_phase == OneClickPhase.SignOut) _phase = OneClickPhase.Start;
     }
 
@@ -301,12 +320,13 @@ public sealed class OneClickSetupViewModel : ObservableObject
             }
             same = Waiting == click && click.Until > Now() && _guide.SelectedRelease == click.Release && _guide.Role == click.Role
                 && (Here || _guide.SelectedAddress?.Address == click.Address)
-                && Planned().All(change => click.Changes.Split('\n').Contains(change.Code));
+                && WithinList(click.Changes);
         }
         finally { _resuming = false; }
-        if (same) { _agreed = click.Changes; await RunAsync(resumed: true); return; }
+        // The click is used up before anything happens, so neither a crash nor a second window repeats it.
+        if (same && _guide.ClaimWaiting(click)) { _agreed = click.Changes; await RunAsync(resumed: true); return; }
         // Put away or left for the steps meanwhile.
-        if (Waiting != click) return;
+        if (Waiting != click && !same) return;
         Forget();
         _notResumed = true;
         _guide.SaveOneClick();
@@ -316,7 +336,10 @@ public sealed class OneClickSetupViewModel : ObservableObject
     /// <summary>The last run.</summary>
     internal Task Run { get; private set; } = Task.CompletedTask;
     /// <summary>Starts, or starts again from the top after a failure; what is done already is only confirmed.</summary>
-    public void Start() { if (!CanStart) return; Release = Release; _agreed = Codes; Run = RunAsync(resumed: false); }
+    public void Start() { if (!CanStart) return; Release = Release;
+        // After a failure the page shows no list, so the one from before the first click still counts.
+        if (IsStart) _agreed = _shown;
+        Run = RunAsync(resumed: false); }
 
     /// <summary>Stops after the step that is under way. A wait for the user ends at once.</summary>
     public void Cancel()
@@ -357,7 +380,7 @@ public sealed class OneClickSetupViewModel : ObservableObject
         using var stop = new CancellationTokenSource();
         _stop = stop;
         _stopping = false;
-        Waiting = null; _notResumed = false; Resumed = resumed;
+        Waiting = null; _notResumed = _changedSince = false; Resumed = resumed;
         foreach (var row in Rows) row.Update(OneClickState.Waiting);
         var current = Row(OneClickPart.Runtime);
         current.Update(OneClickState.Working);
@@ -371,6 +394,9 @@ public sealed class OneClickSetupViewModel : ObservableObject
             if (Elsewhere && _guide.SelectedAddress == null) { Reset(stopped: true); return; }
             ReadPermission();
             await PermissionRead;
+            stop.Token.ThrowIfCancellationRequested();
+            // The checks are new. What would change beyond the list on the page needs another click.
+            if (!WithinList(_agreed)) { Reset(stopped: true); _changedSince = true; return; }
             // Everything that is fine already is ticked at once.
             foreach (var row in Rows) if (Confirmed(row.Part)) row.Update(OneClickState.Done);
             foreach (var row in Rows)
@@ -381,7 +407,7 @@ public sealed class OneClickSetupViewModel : ObservableObject
                 row.Update(OneClickState.Working);
                 _guide.RefreshAll();
                 if (!await Configure(row, stop.Token)) return;
-                row.Update(OneClickState.Done);
+                row.Update(row.Part == OneClickPart.Service && Elsewhere && !Reachable ? OneClickState.NotChecked : OneClickState.Done);
                 changed = true;
                 if (_phase != OneClickPhase.Running) Present(OneClickPhase.Running);
             }
@@ -440,11 +466,14 @@ public sealed class OneClickSetupViewModel : ObservableObject
             case OneClickPart.Service:
                 await _guide.EnterForOneClick(ServiceStep);
                 var action = Here ? SetupWizardAction.StartLocal : SetupWizardAction.RunRemoteSetup;
+                // Neither of the two is this setup's to change, and Windows would refuse or ignore what it makes beside them.
+                if (NetworkObstacle is { Length: > 0 } obstacle) return Fail(row, obstacle);
                 if (!_guide.CanRun(action)) return Fail(row, _guide.HasBlockedNote ? _guide.BlockedNote : _guide.Reason(ServiceStep));
                 await _guide.Execute(action);
                 if (_guide.Setup is not { Ready: true }) return Fail(row, _guide.Setup?.Message ?? _guide.ResultOf(ServiceStep));
                 ReadPermission();
                 await PermissionRead;
+                if (NetworkObstacle is { Length: > 0 } remaining) return Fail(row, remaining);
                 if (Elsewhere && _permission?.Url == false) return Fail(row, Loc.Current["Env.UrlMissing"]);
                 return !Elsewhere || _permission?.Firewall != false || Fail(row, Loc.Current.T("Env.FirewallPortMissing", _guide.Port.Trim()));
             default:
@@ -470,7 +499,7 @@ public sealed class OneClickSetupViewModel : ObservableObject
         // The membership counts from the next sign-in on; the setup goes on by itself then.
         row.Update(OneClickState.Attention);
         Waiting = new(UserSid(), _guide.Role, _guide.SelectedRelease, _guide.SelectedAddress?.Address ?? "", _guide.Port.Trim(), _agreed,
-            Now() + WaitLimit);
+            Now() + WaitLimit, ComputerId());
         _phase = OneClickPhase.SignOut;
         return false;
     }
@@ -553,6 +582,7 @@ public sealed class OneClickSetupViewModel : ObservableObject
         // The same list instance keeps the selection of the list on screen.
         if (!releases.SequenceEqual(Releases)) Releases = releases;
         foreach (var row in Rows) row.Refresh();
+        _shown = Codes;
         Raise(string.Empty);
     }
 }

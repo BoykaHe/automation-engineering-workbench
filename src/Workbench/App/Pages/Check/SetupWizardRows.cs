@@ -58,7 +58,8 @@ internal interface ISetupWizardShell
     public void Copy(string text);
 }
 
-public readonly record struct NetworkPermission(bool? Url, bool? Firewall);
+/// <summary>BlockedBy: the name of a firewall rule that blocks the service. UrlTaken: another Windows user holds the reservation.</summary>
+public readonly record struct NetworkPermission(bool? Url, bool? Firewall, string BlockedBy = "", bool UrlTaken = false);
 
 public enum SetupWizardAction
 {

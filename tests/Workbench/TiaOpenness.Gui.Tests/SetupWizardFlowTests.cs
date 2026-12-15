@@ -271,7 +271,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             page.ReadAddresses = () => [new("Ethernet0", "Intel(R) 82574L", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
                 IPAddress.Parse("192.168.56.10"))];
             page.RunningPrefix = () => "http://192.168.56.10:8765/";
-            page.ReadPermission = prefix => prefix == "http://192.168.56.10:8765/" ? new(true, rule) : throw new InvalidOperationException(prefix);
+            page.ReadPermission = (prefix, _) => prefix == "http://192.168.56.10:8765/" ? new(true, rule) : throw new InvalidOperationException(prefix);
             page.ProbeService = (_, _) => "answered";
             page.ConfirmNetwork = text => { preview = text; return helper != "refused"; };
             page.RunElevated = _ => { elevated++; rule = helper == "made"; return Task.FromResult(0); };

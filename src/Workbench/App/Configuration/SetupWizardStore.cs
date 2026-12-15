@@ -23,7 +23,8 @@ namespace TiaOpenness.Gui.Configuration
 
     // What the user agreed to with the click: who, for which answer, release and address, the changes the page had listed, and until when.
     // Changes is compared with the list of the new sign-in, so the setup never does more than was shown.
-    public sealed record OneClickWait(string User, SetupWizardRole Role, string Release, string Address, string Port, string Changes, DateTimeOffset Until);
+    public sealed record OneClickWait(string User, SetupWizardRole Role, string Release, string Address, string Port, string Changes, DateTimeOffset Until,
+        string Computer = "");
 
     // The setup guide's place in data\config\setup-wizard.json under the data root: the computer's role,
     // the current step, whether the user put the guide away and whether the group step waits for a new Windows logon.
@@ -84,7 +85,8 @@ namespace TiaOpenness.Gui.Configuration
             string Text(string name) => (string?)mark?[name] ?? "";
             return mark != null && DateTimeOffset.TryParse(Text("until"), System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.RoundtripKind, out var until)
-                ? new(Text("user"), role, Text("release"), Text("address"), Text("port"), Text("changes"), until) : null;
+                ? new(Text("user"), role, Text("release"), Text("address"), Text("port"), Text("changes"), until,
+                    Text("computer")) : null;
         }
 
         // False when the file could not be written.
@@ -97,7 +99,7 @@ namespace TiaOpenness.Gui.Configuration
                 ["awaitingLogon"] = state.AwaitingLogon, ["oneClick"] = state.OneClick };
             if (state.Waiting is { } waiting) root["waiting"] = new JsonObject {
                 ["user"] = waiting.User, ["release"] = waiting.Release, ["address"] = waiting.Address, ["port"] = waiting.Port,
-                ["changes"] = waiting.Changes, ["until"] = waiting.Until.ToString("O") };
+                ["changes"] = waiting.Changes, ["until"] = waiting.Until.ToString("O"), ["computer"] = waiting.Computer };
             try
             {
                 ConfigCore.AtomicBytes(FilePath, ConfigCore.TextBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })), null);

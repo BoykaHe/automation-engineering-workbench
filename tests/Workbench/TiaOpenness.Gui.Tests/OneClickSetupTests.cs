@@ -163,6 +163,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
     [InlineData("address gone", false)]
     [InlineData("another change", false)]
     [InlineData("other answer", false)]
+    [InlineData("clock set back", false)]
+    [InlineData("copied bundle", false)]
     public void Only_a_click_of_this_user_goes_on_after_the_sign_in_with_what_was_shown(string scenario, bool goesOn) => wpf.Run(() =>
     {
         var computer = new Computer(SetupWizardRole.VirtualMachine) { SignOutNeeded = true };
@@ -195,6 +197,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         computer.SignIn(member: true);
         if (scenario == "other user") computer.User = "S-1-5-21-2";
         if (scenario == "expired") computer.Now += OneClickSetupViewModel.WaitLimit;
+        if (scenario == "clock set back") computer.Now -= TimeSpan.FromMinutes(1);
+        if (scenario == "copied bundle") computer.Id = "computer 2";
         if (scenario == "address gone") computer.Cards[0] = "192.168.56.77";
         if (scenario == "another change") computer.Url = computer.Firewall = false;
         using var next = Pages(computer, rechecked: false);
@@ -211,6 +215,93 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         // Later checks do not start it either.
         computer.Recheck(); WpfContext.Drain();
         Assert.False(resumed.OneClick.Running);
+    });
+
+    // Two windows read the same click, or the first one ends in the middle: it counts once, and is used up before anything changes.
+    [Fact]
+    public void A_click_from_before_the_sign_in_counts_once() => wpf.Run(() =>
+    {
+        var computer = new Computer(SetupWizardRole.SameComputer) { SignOutNeeded = true };
+        computer.Break(OneClickPart.Group, "change"); computer.Break(OneClickPart.Service, "change");
+        using (var pages = Pages(computer))
+        {
+            var setup = Guide(pages, computer).OneClick;
+            setup.Choose(SetupWizardRole.SameComputer); setup.Start(); Complete(setup);
+        }
+        computer.SignIn(member: true);
+        using var first = Pages(computer, rechecked: false);
+        using var second = Pages(computer, rechecked: false);
+        SetupWizardViewModel one = Guide(first, computer, load: true), two = Guide(second, computer, load: true);
+        Assert.Equal((true, true), (one.OneClick.Waiting != null, two.OneClick.Waiting != null));
+        var marks = new List<bool>();
+        computer.Reached = _ => { if (one.OneClick.Running || two.OneClick.Running) marks.Add(new SetupWizardStore(StatePath).Load()!.Waiting != null); };
+        computer.Recheck(); WpfContext.Drain(); Complete(one.OneClick); Complete(two.OneClick);
+        Assert.NotEmpty(marks); Assert.DoesNotContain(true, marks);
+        Assert.Equal([OneClickPart.Group, OneClickPart.Service], computer.Changes);
+        Assert.Equal((OneClickPhase.Done, OneClickPhase.Start), (one.OneClick.Phase, two.OneClick.Phase));
+        Assert.Null(new SetupWizardStore(StatePath).Load()!.Waiting);
+    });
+
+    // The page showed "nothing to change", and meanwhile the membership was taken away or the service ended.
+    [Theory]
+    [InlineData(OneClickPart.Group)]
+    [InlineData(OneClickPart.Service)]
+    [InlineData(OneClickPart.Access)]
+    public void What_the_page_did_not_show_is_not_changed(OneClickPart part) => wpf.Run(() =>
+    {
+        var computer = new Computer(SetupWizardRole.SameComputer);
+        using var pages = Pages(computer);
+        var setup = Guide(pages, computer).OneClick;
+        setup.Choose(SetupWizardRole.SameComputer);
+        Assert.Equal(Loc.Current["Env.OneClickNoChange"], setup.ChangeText);
+        computer.Break(part, "change");
+        setup.Start(); Complete(setup);
+        Assert.Empty(computer.Changes);
+        Assert.Equal((OneClickPhase.Start, Loc.Current["Env.OneClickChangedSince"]), (setup.Phase, setup.Notice));
+        Assert.Equal([Loc.Current["Env.OneClickChange" + part]], setup.Changes);
+        setup.Start(); Complete(setup);
+        Assert.Equal((OneClickPhase.Done, false), (setup.Phase, setup.HasNotice));
+        Assert.Equal([part], computer.Changes);
+    });
+
+    // Windows prefers a block rule to the one this setup makes, and refuses a second reservation. Nothing is asked for in vain.
+    [Theory]
+    [InlineData("blocked")]
+    [InlineData("taken")]
+    public void An_obstacle_that_is_not_this_setups_names_itself(string obstacle) => wpf.Run(() =>
+    {
+        var computer = new Computer(SetupWizardRole.VirtualMachine);
+        if (obstacle == "blocked") computer.BlockedBy = "TiaMcp.FoundationHost"; else { computer.Url = false; computer.UrlTaken = true; }
+        using var pages = Pages(computer);
+        var setup = Guide(pages, computer).OneClick;
+        setup.Choose(SetupWizardRole.VirtualMachine); setup.Start(); Complete(setup);
+        Assert.Empty(computer.Shell.Log);
+        Assert.Equal((OneClickState.Failed,
+            obstacle == "blocked" ? Loc.Current.T("Env.FirewallBlocked", "TiaMcp.FoundationHost") : Loc.Current["Env.UrlTaken"]),
+            (setup.Rows[2].State, setup.Rows[2].Reason));
+    });
+
+    [Fact]
+    public void A_rule_that_cannot_be_read_is_not_called_fine() => wpf.Run(() =>
+    {
+        var computer = new Computer(SetupWizardRole.VirtualMachine) { Readable = false };
+        using var pages = Pages(computer);
+        var setup = Guide(pages, computer).OneClick;
+        setup.Choose(SetupWizardRole.VirtualMachine); setup.Start(); Complete(setup);
+        Assert.Equal((OneClickPhase.Done, OneClickState.NotChecked, true), (setup.Phase, setup.Rows[2].State, setup.NetworkNotChecked));
+        Assert.Equal(Loc.Current["Env.OneClickStateNotChecked"], setup.Rows[2].Word);
+    });
+
+    // The access check fails for any installed release. Another release's entry is no failure of this setup.
+    [Fact]
+    public void The_last_check_looks_at_the_release_of_this_setup() => wpf.Run(() =>
+    {
+        var computer = new Computer(SetupWizardRole.SameComputer) { Installed = ["20", "21"], OtherReleaseAllowed = false };
+        computer.Break(OneClickPart.Access, "change");
+        using var pages = Pages(computer);
+        var setup = Guide(pages, computer).OneClick;
+        setup.Choose(SetupWizardRole.SameComputer); setup.Start(); Complete(setup);
+        Assert.Equal(OneClickPhase.Done, setup.Phase);
     });
 
     // The MCP page started the service without the firewall rule: this computer reaches it, another one does not.
@@ -282,7 +373,10 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         Assert.Equal((OneClickPhase.Start, true, false, Loc.Current.T("Env.OneClickAddressGone", "192.168.56.10")),
             (setup.Phase, setup.ChooseAddress, setup.CanStart, setup.StartHint));
         Assert.Empty(computer.Shell.Log); Assert.Null(guide.SelectedAddress);
-        guide.SelectedAddress = guide.Addresses.Single();
+        // The card is back, so its address is no longer gone.
+        computer.Cards.Insert(0, "192.168.56.10"); guide.ScanAddresses();
+        Assert.Equal(("192.168.56.10", true, ""), (guide.SelectedAddress!.Address, setup.CanStart, setup.StartHint));
+        guide.SelectedAddress = guide.Addresses.Single(address => address.Address == "10.0.0.5");
         Assert.Equal((true, ""), (setup.CanStart, setup.StartHint));
     });
 
@@ -302,7 +396,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         {
             if (part != OneClickPart.Access) return;
             Assert.True(setup.IsQuestion);
-            setup.Cancel(); seen = (setup.Title, setup.IsQuestion, setup.IsDialogCancelled, setup.CanCancel);
+            setup.Cancel(); Assert.False(setup.ShowCancel);
+            seen = (setup.Title, setup.IsQuestion, setup.IsDialogCancelled, setup.CanCancel);
         };
         setup.Start(); Complete(setup);
         Assert.Equal((Loc.Current["Env.OneClickDialogCancelled"], false, true, false), seen);
@@ -419,6 +514,7 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
 
         // One that never becomes reachable ends with the step's own words.
         computer.Break(OneClickPart.Access, "change"); computer.WindowsOpenAfter = int.MaxValue; setup.WindowPolls = 2;
+        computer.Recheck(); WpfContext.Drain();
         guide.OpenOneClick(); setup.Start(); Complete(setup);
         Assert.Equal((OneClickPhase.Running, Loc.Current.T("Env.WizardAttachInvisible", "V21")), (setup.Phase, setup.Rows[3].Reason));
     });
@@ -440,6 +536,7 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
 
         // Cancelling while TIA Portal waits for an answer ends the wait at once.
         computer.Break(OneClickPart.Access, "change"); computer.Answers.Enqueue("yes");
+        computer.Recheck(); WpfContext.Drain();
         setup.Guide.OpenOneClick(); setup.Start();
         Until(() => setup.YesOnly);
         setup.Cancel(); Complete(setup);
@@ -449,6 +546,7 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
             ("held", "Env.WizardStillHeld") })
         {
             computer.Break(OneClickPart.Access, "change"); computer.Answers.Enqueue(answer);
+            computer.Recheck(); WpfContext.Drain();
             setup.Start(); Complete(setup);
             Assert.Equal(OneClickState.Failed, setup.Rows[3].State);
             Assert.Contains(Loc.Current[key], setup.Rows[3].Reason);
@@ -643,6 +741,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         guide.PortalUsable = () => computer.OwnTia;
         guide.OneClick.UserSid = () => computer.User;
         guide.OneClick.Now = () => computer.Now;
+        guide.OneClick.ComputerId = () => computer.Id;
+        computer.Shell.OneClickRuns = () => guide.OneClick.Running;
         guide.OneClick.PollDelay = TimeSpan.FromMilliseconds(5);
         guide.OneClick.VirtualMachine = () => false;
         guide.Shell = computer.Shell;
@@ -679,7 +779,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         internal bool SignOutNeeded, OtherUser, OwnTia, HoldsTia;
         // The URL reservation and the firewall rule of the network address, and whether the elevated helper really makes them.
         internal bool Url = true, Firewall = true, HelperWorks = true, TiaInFront = true, OtherReleaseAllowed = true;
-        internal string User = "S-1-5-21-1";
+        internal string User = "S-1-5-21-1", Id = "computer 1", BlockedBy = "";
+        internal bool UrlTaken, Readable = true;
         internal DateTimeOffset Now = SetupWizardTests.Now;
         internal volatile bool TiaRuns = true;
         internal int Attached, WindowsOpenAfter;
@@ -766,7 +867,13 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
             public (string Address, string Port)? SavedService { get; set; }
             public (string Address, string Port) SavedEndpoint => ("", "");
             public ServiceConnectionsViewModel? Connections => Live;
-            public bool Confirm(string message, string title) { Log.Add("confirm " + title); return true; }
+            public bool Confirm(string message, string title) 
+            {
+                // The button named every change, so a second question never stands between.
+                Assert.False(OneClickRuns(), title);
+                Log.Add("confirm " + title); return true;
+            }
+            internal Func<bool> OneClickRuns = () => false;
             public Task OpenSampleAsync() { Log.Add("sample"); return Task.CompletedTask; }
             public void Navigate(string page) => Log.Add("page " + page);
             public void DetachSession() => Log.Add("detach");
@@ -780,7 +887,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
             public void SelectRelease(string key) { Log.Add("release " + key); OnSelectRelease?.Invoke(key); }
             public bool ShowTiaWindow() { Log.Add("show tia"); return computer.TiaInFront; }
             public Task<NetworkPermission> ReadNetworkPermissionAsync(string address, string port)
-                => Task.FromResult<NetworkPermission>(address == "192.168.56.10" ? new(computer.Url, computer.Firewall) : new(false, false));
+                => Task.FromResult<NetworkPermission>(address != "192.168.56.10" ? new(false, false)
+                    : new(computer.Url, computer.Readable ? computer.Firewall : null, computer.BlockedBy, computer.UrlTaken));
             public void OpenConnectionGuide() => Log.Add("connection guide");
             public IReadOnlyList<AdapterAddress> Addresses() => [.. computer.Cards.Select((address, index) => new AdapterAddress("Ethernet" + index,
                 "Intel(R) 82574L", NetworkInterfaceType.Ethernet, OperationalStatus.Up, IPAddress.Parse(address)) { Gateway = address == computer.Gateway })];

@@ -183,7 +183,7 @@
       </StackPanel>
       <Button x:Name="CancelButton" Content="{l:Tr Env.OneClickCancel}" AutomationProperties.Name="{l:Tr Env.OneClickCancel}" IsEnabled="{Binding CanCancel}"
           Style="{StaticResource Primer.Button.Secondary.Medium}" HorizontalAlignment="Right" Margin="0,12,0,0" Click="OnCancel"
-          Visibility="{Binding Running, Converter={StaticResource BoolToVisibility}}"/>
+          Visibility="{Binding ShowCancel, Converter={StaticResource BoolToVisibility}}"/>
 
       <!-- 4. The address for the AI client. -->
       <StackPanel x:Name="DonePage" Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}">
@@ -199,6 +199,9 @@
               AutomationProperties.LabeledBy="{Binding ElementName=DoneLabel}" AutomationProperties.Name="{l:Tr Env.WizardEndpoint}"/>
         </DockPanel>
         <views:ServiceConnectionLine x:Name="Connection" Margin="0,14,0,0" DataContext="{Binding Guide.Connections}"/>
+        <TextBlock x:Name="NotCheckedLine" Text="{l:Tr Env.OneClickNetworkNotChecked}" Style="{StaticResource Primer.Text}"
+            Foreground="{DynamicResource Primer.warn}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0"
+            Visibility="{Binding NetworkNotChecked, Converter={StaticResource BoolToVisibility}}"/>
         <TextBlock x:Name="ApprovalOffLine" Text="{l:Tr Config.ApprovalOff}" Style="{StaticResource Primer.Text}" Foreground="{DynamicResource Primer.warn}"
             TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0" Visibility="{Binding ApprovalOff, Converter={StaticResource BoolToVisibility}}"/>
         <DockPanel Margin="0,16,0,0">

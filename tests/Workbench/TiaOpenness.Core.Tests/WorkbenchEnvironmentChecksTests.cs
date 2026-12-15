@@ -576,6 +576,22 @@ public sealed class WorkbenchEnvironmentChecksTests
         Assert.Equal(0, calls);
     }
 
+    [Theory]
+    [InlineData("firewall", "block", EnvironmentFindingStatus.Fail, "Blocked")]
+    [InlineData("firewall", "unreadable", EnvironmentFindingStatus.Unknown, "Unknown")]
+    [InlineData("firewall", "", EnvironmentFindingStatus.Pass, "Pass")]
+    [InlineData("url", "taken", EnvironmentFindingStatus.Fail, "Taken")]
+    [InlineData("url", "missing", EnvironmentFindingStatus.Fail, "Fail")]
+    public void An_obstacle_beside_the_own_permission_has_its_own_result(string id, string state, EnvironmentFindingStatus status, string result)
+    {
+        var fixture = new ProbeFixture();
+        if (id == "url") { fixture.Sources.UrlReserved = _ => false; fixture.Sources.UrlTaken = _ => state == "taken"; }
+        else fixture.Sources.FirewallBlocked = (_, _) => state == "unreadable" ? null : state == "block" ? "Some rule" : "";
+        var finding = fixture.Check(id);
+        Assert.Equal((status, result), (finding.Status, finding.Result));
+        if (state == "block") Assert.EndsWith("\nSome rule", finding.Evidence);
+    }
+
     // Only this computer reaches 127.0.0.1: no URL reservation, no firewall rule and no administrator are involved, so nothing is asked.
     [Theory]
     [InlineData("url", "http://127.0.0.1:8765/")]

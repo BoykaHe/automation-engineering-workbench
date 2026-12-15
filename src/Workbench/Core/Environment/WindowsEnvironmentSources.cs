@@ -28,6 +28,8 @@ namespace TiaOpenness.Core.Environment
             ResolveFinalPath = ResolveFinalPath,
             UrlReserved = UrlReserved,
             FirewallAllowed = FirewallAllowed,
+            FirewallBlocked = (prefix, program) => WindowsFirewallRule.BlockedBy(new Uri(prefix).Host, new Uri(prefix).Port, program),
+            UrlTaken = UrlTaken,
             AllowListEntry = name => ReadAllowListEntry(OpennessAllowList.RegistryKey + "\\" + name + @"\Entry"),
             RegisteredEntries = key => OpennessAllowList.ReadEntries(key, ReadSubKeyNames, ReadAllowListEntry),
             FileIdentity = ReadFileIdentity,
@@ -144,6 +146,22 @@ namespace TiaOpenness.Core.Environment
             finally { Marshal.FreeHGlobal(table); }
         }
 
+        // Tells this Windows installation from another one, for a bundle that was copied. A hash: the registry value itself identifies the
+        // computer to others.
+        public static string ComputerId()
+        {
+            try
+            {
+                using var root = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+                using var key = root.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography", false);
+                if (key?.GetValue("MachineGuid") is not string { Length: > 0 } id) return "";
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes("setup " + id)), 0, 16).Replace("-", "");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            { /* swallow(env-probe): without it a setup that waits for a sign-in does not go on by itself */ return ""; }
+        }
+
         // What the firmware says about itself. It only preselects an answer of the setup guide, so an unknown machine is not virtual.
         public static bool IsVirtualMachine()
         {
@@ -242,17 +260,27 @@ namespace TiaOpenness.Core.Environment
 
         private static bool? UrlReserved(string prefix)
         {
+            var acl = ReadUrlAcl(prefix);
+            if (string.IsNullOrEmpty(acl)) return acl == null ? null : false;
+            using (var identity = WindowsIdentity.GetCurrent())
+            {
+                var principal = new WindowsPrincipal(identity);
+                return UrlAclAllows(acl!, sid => sid.Equals((object?)identity.User) || principal.IsInRole(sid));
+            }
+        }
+
+        // Somebody else holds the reservation: Windows then refuses a second one for the same address.
+        private static bool UrlTaken(string prefix) => !string.IsNullOrEmpty(ReadUrlAcl(prefix)) && UrlReserved(prefix) == false;
+
+        // The access list of the reservation; empty without one, null when it cannot be read.
+        private static string? ReadUrlAcl(string prefix)
+        {
             // Exact URL, no listener is opened and no reservation is modified.
             var result = LocalProcess.Run(Path.Combine(System.Environment.SystemDirectory, "netsh.exe"),
                 new[] { "http", "show", "urlacl", "url=" + prefix }, System.Environment.SystemDirectory, null, 10).GetAwaiter().GetResult();
             if (!result.Success || !result.DataComplete) return null;
             var match = Regex.Match(result.Stdout, @"D:(?:\([^\r\n]*?\))+", RegexOptions.CultureInvariant);
-            if (!match.Success) return false;
-            using (var identity = WindowsIdentity.GetCurrent())
-            {
-                var principal = new WindowsPrincipal(identity);
-                return UrlAclAllows(match.Value, sid => sid.Equals((object?)identity.User) || principal.IsInRole(sid));
-            }
+            return match.Success ? match.Value : "";
         }
 
         internal static bool UrlAclAllows(string sddl, Func<SecurityIdentifier, bool> applies)

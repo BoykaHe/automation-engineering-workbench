@@ -117,6 +117,10 @@ public sealed class OneClickSetupViewTests(WpfContext wpf)
             guide.OpenOneClick(); setup.Start(); Complete(setup);
             Capture("5-failed", Loc.Current["Env.OneClickStopped"]);
             computer.Repair(); computer.Break(OneClickPart.Group, "change"); computer.SignOutNeeded = true;
+            // The retry needs more than the page had listed, so it asks again.
+            setup.Start(); Complete(setup);
+            Capture("1-start-changed", Loc.Current["Env.OneClickTitle"]);
+            Assert.Equal(Visibility.Visible, view.NoticeBox.Visibility);
             setup.Start(); Complete(setup);
             Capture("6-sign-out", Loc.Current["Env.OneClickSignOut"]);
             Assert.True(string.IsNullOrWhiteSpace(trace.Text), trace.Text);
@@ -175,7 +179,7 @@ public sealed class OneClickSetupViewTests(WpfContext wpf)
             window.WizardStore = new SetupWizardStore(state);
             window.WizardStore.Save(new(SetupWizardRole.SameComputer, SetupWizardStep.Membership, false, true, true, waiting
                 ? new(System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value, SetupWizardRole.SameComputer, "21", "", "8765", "access",
-                    DateTimeOffset.UtcNow.AddHours(1)) : null));
+                    DateTimeOffset.UtcNow.AddHours(1), TiaOpenness.Core.Environment.WindowsEnvironmentSources.ComputerId()) : null));
             string before = window.CurrentPage;
             window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
             window.ShowSetupWizardNotice(); WpfContext.Drain();

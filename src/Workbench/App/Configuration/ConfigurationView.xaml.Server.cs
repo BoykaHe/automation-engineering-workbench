@@ -129,15 +129,18 @@ namespace TiaOpenness.Gui.Configuration
 
         // The two permissions a network address needs, for exactly this address: the same readers as the environment check, which looks at the
         // address saved last.
-        internal Func<string, NetworkPermission> ReadPermission { get; set; } = prefix =>
+        internal Func<string, string, NetworkPermission> ReadPermission { get; set; } = (prefix, program) =>
         {
             var sources = WindowsEnvironmentSources.Create();
-            return new(sources.UrlReserved(prefix), sources.FirewallAllowed(prefix));
+            bool? url = sources.UrlReserved(prefix), firewall = sources.FirewallAllowed(prefix);
+            string? blocked = sources.FirewallBlocked(prefix, program);
+            return new(url, blocked == null ? null : firewall, blocked ?? "", url == false && sources.UrlTaken(prefix));
         };
         internal async Task<NetworkPermission> ReadNetworkPermission(string address, string port)
         {
+            string release = SelectedVersion;
             try { return await Task.Run(() => ReadPermission(ConfigCore.EndpointPrefix(address,
-                int.Parse(port, System.Globalization.CultureInfo.InvariantCulture)))); }
+                int.Parse(port, System.Globalization.CultureInfo.InvariantCulture)), ConfigCore.Engine(root, release))); }
             catch (Exception error) when (error is not OutOfMemoryException)
             { /* swallow(env-probe): what cannot be read counts as missing, and the setup then asks for it */ Append(error.Message); return default; }
         }

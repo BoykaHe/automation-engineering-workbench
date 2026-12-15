@@ -394,7 +394,8 @@ public sealed partial class SetupWizardViewModel
                 || a.Address.ToString() == Shell?.SavedService?.Address);
         if (_oneClick && _addresses.Count > 1)
             _addresses = _addresses.Select(a => a.Address == likely?.Address.ToString() ? a with { Suggested = true } : a).ToArray();
-        var kept = _addresses.FirstOrDefault(a => a.Address == _address?.Address);
+        var kept = _addresses.FirstOrDefault(a => a.Address == (_address?.Address ?? LostAddress));
+        if (kept != null) LostAddress = "";
         if (kept == null) _setup = null;
         // A service that was set up before keeps its address and port, so clients that use them keep working.
         var saved = Shell?.SavedService;

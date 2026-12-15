@@ -88,6 +88,82 @@ public sealed class WindowsFirewallRuleTests
         Assert.Equal(true, settings["Enabled"]);
     }
 
+    // Profiles: 1 domain, 2 private, 4 public. The computer is in a private and a public network.
+    [Theory]
+    [InlineData("as made", true)]
+    [InlineData("every address", true)]
+    [InlineData("disabled", false)]
+    [InlineData("blocks", false)]
+    [InlineData("private only", false)]
+    [InlineData("one program", false)]
+    [InlineData("one service", false)]
+    [InlineData("one remote computer", false)]
+    [InlineData("other port", false)]
+    [InlineData("none", false)]
+    [InlineData("narrow one beside a good one", true)]
+    public void A_rule_counts_only_when_it_lets_the_subnet_in_on_every_active_network(string state, bool allowed)
+    {
+        var rule = Made();
+        if (state == "every address") rule.RemoteAddresses = "*";
+        if (state == "disabled") rule.Enabled = false;
+        if (state == "blocks") rule.Action = 0;
+        if (state is "private only" or "narrow one beside a good one") rule.Profiles = 2;
+        if (state == "one program") rule.ApplicationName = @"C:\other.exe";
+        if (state == "one service") rule.ServiceName = "Other";
+        if (state == "one remote computer") rule.RemoteAddresses = "192.168.1.1/255.255.255.255";
+        if (state == "other port") rule.LocalPorts = "9000";
+        Rule[] rules = state == "none" ? [] : state.StartsWith("narrow", StringComparison.Ordinal) ? [rule, Made()] : [rule];
+        Assert.Equal(allowed, WindowsFirewallRule.IsAllowed(rules, 6, Name, Address, Port));
+    }
+
+    [Theory]
+    [InlineData("program", true)]
+    [InlineData("program, every protocol", true)]
+    [InlineData("port", true)]
+    [InlineData("port range", true)]
+    [InlineData("own subnet", true)]
+    [InlineData("other program", false)]
+    [InlineData("other port", false)]
+    [InlineData("other address", false)]
+    [InlineData("other network", false)]
+    [InlineData("udp", false)]
+    [InlineData("outbound", false)]
+    [InlineData("disabled", false)]
+    [InlineData("allows", false)]
+    [InlineData("one remote computer", false)]
+    public void A_block_rule_for_the_program_or_the_port_is_found(string state, bool blocks)
+    {
+        const string program = @"C:\Workbench\runtime\v21\TiaMcp.FoundationHost.exe";
+        var rule = Made();
+        (rule.Name, rule.Action, rule.LocalAddresses, rule.RemoteAddresses, rule.LocalPorts) = ("tiamcp.foundationhost", 0, "*", "*", "*");
+        if (state is not ("port" or "port range" or "other port")) rule.ApplicationName = program.ToUpperInvariant();
+        switch (state)
+        {
+            case "program, every protocol": (rule.Protocol, rule.LocalPorts) = (256, null); break;
+            case "port": rule.LocalPorts = "80,8765"; break;
+            case "port range": rule.LocalPorts = "8000-9000"; break;
+            case "own subnet": (rule.LocalAddresses, rule.RemoteAddresses) = ("192.168.1.0/24", "192.168.1.0/255.255.255.0"); break;
+            case "other program": rule.ApplicationName = @"C:\other.exe"; break;
+            case "other port": rule.LocalPorts = "80"; break;
+            case "other address": rule.LocalAddresses = "10.0.0.5"; break;
+            case "other network": rule.Profiles = 1; break;
+            case "udp": rule.Protocol = 17; break;
+            case "outbound": rule.Direction = 2; break;
+            case "disabled": rule.Enabled = false; break;
+            case "allows": rule.Action = 1; break;
+            case "one remote computer": rule.RemoteAddresses = "10.9.9.9"; break;
+        }
+        Assert.Equal(blocks ? "tiamcp.foundationhost" : "", WindowsFirewallRule.BlockedBy(new[] { Made(), rule }, 6, Address, Port, program));
+    }
+
+    private static Rule Made()
+    {
+        var rule = new Rule();
+        foreach (var (property, value) in WindowsFirewallRule.Settings(Name, DisplayName, Address, Port))
+            typeof(Rule).GetProperty(property)!.SetValue(rule, value);
+        return rule;
+    }
+
     [Theory]
     [InlineData(Name, @"C:\Workbench\app.exe", null, true)]
     [InlineData(DisplayName, null, "ExampleService", true)]
