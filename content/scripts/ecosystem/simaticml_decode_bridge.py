@@ -13,7 +13,7 @@ from simaticml_decoder import emit, fold, parse  # noqa: E402
 from simaticml_decoder.input_policy import read_xml  # noqa: E402
 
 
-def decode(path):
+def decode(path, versions=('V21',)):
     source = Path(path)
     if not source.is_absolute() or source.suffix.lower() != '.xml':
         raise ValueError('An absolute exported XML file is required.')
@@ -24,8 +24,8 @@ def decode(path):
     if tree.tag != 'Document' or len(blocks) != 1:
         raise ValueError('Exactly one PLC block in a Document is required.')
     doc = parse.parse_document(text)
-    if doc.engineering_version != 'V21':
-        raise ValueError('Only exports explicitly declaring Engineering version V21 are accepted.')
+    if doc.engineering_version not in versions:
+        raise ValueError('Only exports explicitly declaring Engineering version ' + ' or '.join(versions) + ' are accepted.')
     if doc.block.kind not in ('FC', 'FB'):
         raise ValueError('Decode scope is FC/FB only; use the project XML tools for other artifacts.')
     result = fold.fold_block(doc)
@@ -46,9 +46,13 @@ def main():
         if len(raw) > 32768:
             raise ValueError('Request too large.')
         request = json.loads(raw)
+        # The host names the accepted Engineering versions from its release table.
+        versions = request.pop('engineeringVersions', ['V21'])
         if set(request) != {'filePath'} or not isinstance(request['filePath'], str):
             raise ValueError('Exactly one string filePath is required.')
-        payload = json.dumps(decode(request['filePath']), ensure_ascii=True)
+        if not isinstance(versions, list) or not versions or not all(isinstance(v, str) for v in versions):
+            raise ValueError('engineeringVersions must be a list of version names.')
+        payload = json.dumps(decode(request['filePath'], versions), ensure_ascii=True)
         if len(payload) > 900000:
             raise ValueError('Decoded output exceeds response budget; split the export before analysis.')
         print(payload)

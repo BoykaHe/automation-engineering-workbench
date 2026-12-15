@@ -38,6 +38,21 @@ public sealed class EngineResultTextTests(WpfContext wpf)
         Assert.Contains(chinese, c => c >= '\u4e00' && c <= '\u9fff');
     }
 
+    // The readiness report has its cause only in English. In Chinese the refusal showed the fix alone.
+    [Theory]
+    [InlineData(null, true, "请安装 TIA Portal V21。", "未找到 TIA Portal 或其 Openness API 文件。请安装 TIA Portal V21。")]
+    [InlineData("C:/Portal V21", false, "请注销并重新登录。", "当前用户不在“Siemens TIA Openness”组中。请注销并重新登录。")]
+    [InlineData(null, true, "TIA Portal V21.1 使用自己的版本键：请选择 21.1（--release-key 21.1），不要选择 21。",
+        "TIA Portal V21.1 使用自己的版本键：请选择 21.1（--release-key 21.1），不要选择 21。")]
+    public void RefusalNamesTheCauseAndTheFixInBothLanguages(string? path, bool inGroup, string fixZh, string expected)
+    {
+        var envelope = new System.Text.Json.Nodes.JsonObject { ["data"] = new System.Text.Json.Nodes.JsonObject {
+            ["environment"] = new System.Text.Json.Nodes.JsonObject { ["tiaInstallPath"] = path, ["opennessGroupOk"] = inGroup,
+                ["cause"] = "The cause.", ["recommendedFix"] = "The fix.", ["recommendedFixZh"] = fixZh } } };
+        wpf.RunWithLanguage(AppLanguage.Chinese, () => Assert.Equal(expected, ToolResultText.Refusal(envelope)));
+        wpf.RunWithLanguage(AppLanguage.English, () => Assert.Equal("The cause. The fix.", ToolResultText.Refusal(envelope)));
+    }
+
     [Fact]
     public void CompileErrorsHasFriendlyTextInBothLanguages()
     {

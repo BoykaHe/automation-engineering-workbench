@@ -99,8 +99,8 @@ internal static class OfflineSymbolManifest
                     var extracted = Extract(document, file.Relative);
                     Require(symbols.Count + extracted.Symbols.Count <= MaxSymbols, "symbol-count-limit");
                     source["engineeringVersion"] = extracted.Version;
-                    source["engineeringVersionStatus"] = new[] { "V14", "V14 SP1", "V15", "V15.1", "V16", "V17", "V18", "V19", "V20", "V21" }
-                        .Contains(extracted.Version) ? "recognized-marker-only" : "unknown-or-missing-marker";
+                    source["engineeringVersionStatus"] = extracted.Version is "V14" or "V15" || TiaMcp.Adapters.Contracts.TiaRelease.All
+                        .Any(row => row.DisplayName == extracted.Version) ? "recognized-marker-only" : "unknown-or-missing-marker";
                     source["interfaceNamespace"] = extracted.InterfaceNamespace;
                     source["versionCompatibility"] = "not-evaluated; observed metadata only";
                     foreach (var symbol in extracted.Symbols) symbols.Add(symbol);

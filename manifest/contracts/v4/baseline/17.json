@@ -3370,7 +3370,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "bcf8fb92d81ef7e02fbed3cbf121786d6492e3e31c87d46177c2cd4b1990cdf2",
+      "descriptionSha256": "c7b7a893a2c003aa38cb49369024f8b60a70f9aa91d1afe87bd4295ce3e188c4",
       "inputSchema": {
         "$defs": {
           "recursive0": {

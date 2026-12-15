@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using ModelContextProtocol.Server;
+using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.ModelContextProtocol;
 
 namespace TiaMcp.ToolPipeline.ModelContextProtocol
@@ -93,17 +94,17 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 });
 
         [McpServerTool(Name = "DecodePlcSimaticMl"),
-                Description("[L2][Validation][OFFLINE] Decode one V21 FC/FB SimaticML export with pinned MIT Czarnak/simaticml-decoder into " +
+                Description("[L2][Validation][OFFLINE] Decode one V21 or V21.1 FC/FB SimaticML export with pinned MIT Czarnak/simaticml-decoder into " +
                 "readability-first SCL and metadata. Uses the bundled isolated CPython runtime; no Python installation or package download required. Does " +
                 "not execute project scripts, call TIA or write files. Output is analysis-only, NOT recompilable/reimportable; unknown instructions, " +
                 "warnings and native-format qualification gaps remain explicit. S7DCL/GRAPH/STL semantic translation is unsupported. V20 input is refused " +
                 "even when this tool runs in the V20 engine.")]
         public Task<CallToolResult> DecodePlcSimaticMlV4(
-            [Description("Absolute existing V21 FC/FB XML export; upstream boundary <=10 MiB.")] string filePath,
+            [Description("Absolute existing V21 or V21.1 FC/FB XML export; upstream boundary <=10 MiB.")] string filePath,
             [Description("Bundled decoder timeout 1..60 seconds.")] int timeoutSeconds = 30)
             => OfflineContracts.RunAsync("DecodePlcSimaticMl", () => DecodePlcSimaticMl(filePath, timeoutSeconds), writes: false, current: false);
 
-        public async Task<ResponseMessage> DecodePlcSimaticMl([Description("Absolute existing V21 FC/FB XML export; upstream boundary <=10 " +
+        public async Task<ResponseMessage> DecodePlcSimaticMl([Description("Absolute existing V21 or V21.1 FC/FB XML export; upstream boundary <=10 " +
             "MiB.")] string filePath,
                 [Description("Bundled decoder timeout 1..60 seconds.")] int timeoutSeconds = 30)
         {
@@ -115,7 +116,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var bridge = TiaMcp.Core.Protocol.Locations.BundleLayout.RequirePath(root, "scripts/ecosystem/simaticml_decode_bridge.py");
                 var python = TiaMcp.Logic.ModelContextProtocol.DecoderRuntime.Require(root);
                 var run = await EcosystemFiles
-                    .Run(python, new[] { "-I", "-S", "-B", "-X", "utf8", bridge }, root, new JsonObject { ["filePath"] = filePath }.ToJsonString(),
+                    .Run(python, new[] { "-I", "-S", "-B", "-X", "utf8", bridge }, root, DecoderRequest(filePath),
                         timeoutSeconds)
                     .ConfigureAwait(false);
                 meta["exitCode"] = run["exitCode"]!.DeepClone(); meta["timedOut"] = run["timedOut"]!.DeepClone();
@@ -133,6 +134,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             catch (TiaMcp.Core.Protocol.Locations.BundleResourceUnavailableException) { throw; }
             catch (TiaMcp.Core.Protocol.Locations.DataLocationIOException) { throw; }
             catch (Exception ex) { meta["error"] = ex.Message; return new ResponseMessage { Message = "Decode failed: " + ex.Message, Meta = meta }; }
+        }
+
+        // The decoder reads the V21 schema generation. Every release of that major version writes it (V21 and V21.1 ship the same XSD files).
+        internal static string DecoderRequest(string filePath)
+        {
+            int major = TiaRelease.Get(OpennessApi.SplitAssemblyRelease).MajorVersion;
+            return new JsonObject { ["filePath"] = filePath, ["engineeringVersions"] = new JsonArray(TiaRelease.All
+                .Where(row => row.MajorVersion == major).Select(row => (JsonNode?)JsonValue.Create(row.DisplayName)).ToArray()) }.ToJsonString();
         }
 
         internal static string DecoderFailureMessage(JsonObject data)

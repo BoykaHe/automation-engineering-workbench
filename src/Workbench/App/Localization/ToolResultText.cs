@@ -57,12 +57,17 @@ public static class ToolResultText
         var error = envelope["error"] as JsonObject;
         if ((envelope["data"] as JsonObject)?["environment"] is JsonObject environment && (string?)environment["recommendedFix"] is { Length: > 0 } fix)
             return Loc.Current.Language == AppLanguage.Chinese && (string?)environment["recommendedFixZh"] is { Length: > 0 } chinese
-                ? chinese : ((string?)environment["cause"] + " " + fix).Trim();
+                ? ChineseCause(environment, chinese) + chinese : ((string?)environment["cause"] + " " + fix).Trim();
         string? category = (string?)(error?["details"] as JsonObject)?["reasonCategory"];
         if (category == "worker-start") return Loc.Current["Engine.Reason.WorkerStart"];
         if (category == "process-discovery") return Loc.Current["Engine.Reason.ProcessDiscovery"];
         return (string?)error?["message"] is { Length: > 0 } message ? message : Error((string?)error?["code"] ?? "");
     }
+
+    // The report gives its cause only in English. Its facts name the same cause; the fix for another installed release already states it.
+    private static string ChineseCause(JsonObject environment, string fix) => fix.Contains("--release-key", System.StringComparison.Ordinal) ? ""
+        : environment["tiaInstallPath"] is null ? Loc.Current["Engine.Reason.TiaNotFound"]
+        : (bool?)environment["opennessGroupOk"] == false ? Loc.Current["Engine.Reason.NotInOpennessGroup"] : "";
 
     public static string Error(HostToolResult result) => result.ErrorCode is null ? string.Empty : Error(result.ErrorCode);
 }

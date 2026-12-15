@@ -58,6 +58,17 @@ public sealed class NativeFailureDiagnosticsTests
         Assert.Equal(expected, (string?)body["data"]?["evidence"]?["nativeMessages"]?[0]);
     }
 
+    // Openness writes the failed call on line one and TIA's reason below an empty line. Stack lines and secrets stay out.
+    [Theory]
+    [InlineData("Error when calling method 'ApplyConfiguration' of type 'Siemens.Engineering.Connection.ConnectionConfiguration'.\r\n\r\n"
+        + "The configuration provided is invalid.", "Error when calling method 'ApplyConfiguration' of type "
+        + "'Siemens.Engineering.Connection.ConnectionConfiguration'. The configuration provided is invalid.")]
+    [InlineData("Import failed: Error when calling method 'Import'.\n\nRefused: password=fixtureSecret\n   at Siemens.Engineering.SW.Import(String x)",
+        "Import failed: Error when calling method 'Import'. Refused: password=••••")]
+    [InlineData("TIA refused the write.\n   token=fixtureSecret", "TIA refused the write.")]
+    public void Openness_call_wrapper_keeps_the_reason_below_it(string message, string expected)
+        => Assert.Equal(expected, NativeFailureDiagnostics.Text(message));
+
     [Fact]
     public void Failed_V19_aml_export_surfaces_the_recorded_missing_attribute()
     {

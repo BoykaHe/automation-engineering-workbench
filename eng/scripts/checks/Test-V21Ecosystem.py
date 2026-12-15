@@ -40,8 +40,8 @@ def main():
         nonlocal checks
         resources.require(value, message); checks += 1
     bridge = ROOT/'content/scripts/ecosystem/simaticml_decode_bridge.py'
-    def decode(path):
-        run = subprocess.run([sys.executable,'-I','-B',str(bridge)], input=json.dumps({'filePath':str(path)}), text=True, encoding='utf-8', capture_output=True, timeout=30)
+    def decode(path, **request):
+        run = subprocess.run([sys.executable,'-I','-B',str(bridge)], input=json.dumps({'filePath':str(path), **request}), text=True, encoding='utf-8', capture_output=True, timeout=30)
         data = json.loads(run.stdout)
         return run.returncode, data
     code, data = decode(source)
@@ -50,6 +50,10 @@ def main():
     for label, bad in [('v20', XML.replace('version="V21"','version="V20"')), ('missing-version',XML.replace('<Engineering version="V21"/>','')),('xxe','<!DOCTYPE Document [<!ENTITY x SYSTEM "file:///not-read">]>'+XML),('multiple',XML.replace('</Document>','<SW.Blocks.FC/></Document>')),('ob',XML.replace('SW.Blocks.FC','SW.Blocks.OB'))]:
         target=folder/(label+'.xml'); target.write_text(bad, encoding='utf-8')
         check(decode(target)[0] != 0, 'Decoder accepted '+label)
+    newer=folder/'v21_1.xml'; newer.write_text(XML.replace('version="V21"','version="V21.1"'), encoding='utf-8')
+    check(decode(newer)[0] != 0, 'Decoder accepted a version the host did not name')
+    code, data = decode(newer, engineeringVersions=['V21', 'V21.1'])
+    check(code == 0 and data['success'], 'V21.1 export refused: '+str(data))
     unknown=folder/'unknown.xml'; unknown.write_text(XML.replace('Name="Contact"','Name="UnknownBox"'), encoding='utf-8')
     code,data=decode(unknown)
     check(code != 0 or data['hasWarnings'], 'Unknown logic silently accepted')

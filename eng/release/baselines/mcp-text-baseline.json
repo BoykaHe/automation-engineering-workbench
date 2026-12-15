@@ -97,7 +97,7 @@
       "kind": "other-literal",
       "fingerprint": "058233add0f5d873e9bcecc31e65ed3ec5a0fb8b5403a57334b5f036d2992b80",
       "path": "src/Host/FoundationHost/HostDoctorProbe.cs",
-      "line": 84,
+      "line": 87,
       "cjk": 17,
       "literal": "\"请修复所选版本的 worker 与 Openness 安装，然后重新运行 `tia doctor`。\"",
       "reason": "P8-04i: NameZh/DetailZh/FixZh/recommendedFixZh values in the bilingual doctor result, now covering host and worker directories for all eight releases (maintainer 2026-10-18).",
@@ -187,7 +187,7 @@
       "kind": "other-literal",
       "fingerprint": "0c5246627eb9749af68e0fdd8746fad34412eaef70477f18cde9971951b6707d",
       "path": "src/Host/FoundationHost/FoundationPassiveDiagnostics.cs",
-      "line": 57,
+      "line": 77,
       "cjk": 23,
       "literal": [
         "$",
@@ -793,7 +793,7 @@
       "kind": "description",
       "fingerprint": "2e7d80f72060668ed10e48cb138fe3f2d3e41149c03c43313d8f9d59458f0633",
       "path": "src/Host/Tools/Plc/PlcOrganisationTools.cs",
-      "line": 386,
+      "line": 391,
       "cjk": 8,
       "literal": "\"groupPath: '/'-separated group path under Program blocks, e.g. '01_手动控制/手动意图'\"",
       "reason": "Quoted PLC/project symbols, built-in TIA object names or report notation; data remains in its original language.",
@@ -2625,7 +2625,7 @@
       "kind": "description",
       "fingerprint": "bc70d3300fb780fba02f311fdde4276c732adc2b36cd85cc3ef4b80700588e0f",
       "path": "src/Host/Tools/Online/PlcWatchTools.cs",
-      "line": 572,
+      "line": 576,
       "cjk": 2,
       "literal": "\"softwarePath: PLC software path, e.g. '安全PLC'.\"",
       "reason": "Quoted PLC/project symbols, built-in TIA object names or report notation; data remains in its original language.",
@@ -2685,6 +2685,26 @@
         ]
       ],
       "reason": "Existing NameZh/DetailZh/FixZh values in the bilingual doctor result table.",
+      "dataCategory": "bilingual-table"
+    },
+    {
+      "kind": "other-literal",
+      "fingerprint": "c2d25aa6a4b1ce389177359cd6cac6eb71ec8c1465b936cd3a6e6adb2ff9f0b7",
+      "path": "src/Host/FoundationHost/FoundationPassiveDiagnostics.cs",
+      "line": 75,
+      "cjk": 28,
+      "literal": [
+        "$",
+        1,
+        [
+          "请将 ",
+          null,
+          " 改为 TIA Portal ",
+          null,
+          " 的目录，或删除该设置以自动查找安装目录；运行 `tia doctor` 查看详情。"
+        ]
+      ],
+      "reason": "V211-FIX-1: Chinese half of the bilingual fix for a wrong explicit TIA folder, carried only in recommendedFixZh and the worker refusal.",
       "dataCategory": "bilingual-table"
     },
     {
@@ -2831,7 +2851,7 @@
       "kind": "description",
       "fingerprint": "ccda1bac67b8f4ad9f423fb711bc5620e3f7d22cae92ec7ec2d38db182106f14",
       "path": "src/Host/Tools/Plc/PlcReadModifyTools.cs",
-      "line": 451,
+      "line": 460,
       "cjk": 1,
       "literal": "\"softwarePath: PLC software path, e.g. '5T车' or 'PLC_1' (from GetProjectTree)\"",
       "reason": "Quoted PLC/project symbols, built-in TIA object names or report notation; data remains in its original language.",
@@ -2996,6 +3016,16 @@
       "literal": "\"重新运行 offline release suite，确保 OK=true 后再进入交付判断。\"",
       "reason": "Existing generated readiness-gate report text and recognition keywords.",
       "dataCategory": "report-artifact"
+    },
+    {
+      "kind": "other-literal",
+      "fingerprint": "d8d8d1a137c256a8d885fc966d787ab24c737a0f73c9817e5f50ea5e68639835",
+      "path": "src/Openness/Adapters.Contracts/Session/OpennessSessionRules.cs",
+      "line": 26,
+      "cjk": 2,
+      "literal": "@\"licen[csz]|lizenz|许可\"",
+      "reason": "V211-FIX-1: word by which a TIA message in Chinese names a licence; matched against native text, never shown.",
+      "dataCategory": "search-alias"
     },
     {
       "kind": "other-literal",
@@ -3171,7 +3201,7 @@
       "kind": "other-literal",
       "fingerprint": "e56f01729bf896e7a607b8261a6cfb4e1f7c1676a9d2c69daaca64cc7e061f40",
       "path": "src/Host/FoundationHost/FoundationPassiveDiagnostics.cs",
-      "line": 58,
+      "line": 78,
       "cjk": 26,
       "literal": "\"请将当前 Windows 用户添加到本机“Siemens TIA Openness”组，注销并重新登录，然后重启 MCP 客户端。\"",
       "reason": "P6-56 Chinese readiness guidance carried only in recommendedFixZh/FixZh fields.",
@@ -3231,7 +3261,7 @@
       "kind": "message",
       "fingerprint": "e9db4f5755648e978e9843c3703cb9a0ed377f080161b81f77bd7a049d1894af",
       "path": "src/Host/Tools/Plc/PlcReadModifyTools.cs",
-      "line": 499,
+      "line": 508,
       "cjk": 2,
       "literal": [
         "$",

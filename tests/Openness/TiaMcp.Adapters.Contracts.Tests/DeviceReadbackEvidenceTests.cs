@@ -30,6 +30,30 @@ public sealed class DeviceReadbackEvidenceTests
         Assert.Equal(true, error.Data["mayHaveChanged"]);
     }
 
+    [Theory, InlineData(false), InlineData(true)]
+    public void PlugNew_refused_by_tia_is_a_known_failure_when_the_slots_read_back_unchanged(bool inserted)
+    {
+        var fixture = HardwareWriteFailureTests.NativeFixture();
+        var device = fixture.Project.Devices.Single();
+        device.Plugging = () => {
+            if (inserted) device.DeviceItems.Add(new DeviceItem { Name = "Module" });
+            const string text = "Error when calling method 'PlugNew' of type 'Siemens.Engineering.HW.DeviceItemImpl'.\r\n\r\nThe module cannot be added.";
+            var refusal = new global::Siemens.Engineering.EngineeringException(text, new InvalidOperationException("No valid license was found."));
+            refusal.MessageData.Text = text;
+            refusal.MessageData.DetailText = "";
+            throw refusal;
+        };
+        fixture.Engine.HardwareDevice.ResolveEngineeringDevice = _ => device;
+        var result = fixture.Engine.HardwareDevice.HardwarePlugModule("PLC", "OrderNumber:Module/V1", "", 1, "Module", false, plugOnDevice: true);
+        Assert.Equal("PlugFailed", result.Reason);
+        Assert.Equal(inserted, result.OutcomeUnknown);
+        Assert.Equal(inserted, result.MayHaveChanged);
+        Assert.Contains("The module cannot be added.", result.Message);
+        Assert.Equal(!inserted, result.Message.Contains("No module was inserted"));
+        Assert.Equal(!inserted, result.Message.Contains("TIA names a licence"));
+        Assert.Equal(1, device.PlugCalls.Count(call => call.StartsWith("PlugNew:")));
+    }
+
     [Theory, InlineData("deleteDevice"), InlineData("changeType"), InlineData("certificate"), InlineData("transferArea")]
     public void Readback_after_a_returned_hardware_write_preserves_prior_mutation(string action)
     {

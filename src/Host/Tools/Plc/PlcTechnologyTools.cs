@@ -62,7 +62,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var exportedCount = dryRun ? (result.Meta?["items"] as JsonArray)?.Count ?? 0 : result.Imported?.Count() ?? 0;
                 var failedCount = result.Failed?.Count() ?? 0;
                 result.Message = $"{(dryRun ? "Previewed" : "Exported")} {exportedCount} technology object(s) to '{exportDir}'. Failed={failedCount}"
-                    + (failedCount > 0 ? ": " + string.Join(" | ", result.Failed!.Take(5).Select(f => f.Path + " -> " + (f.Error ?? "").Split('\n')[0])) : "");
+                    + (failedCount > 0 ? ": " + string.Join(" | ", result.Failed!.Take(5)
+                        .Select(f => f.Path + " -> " + TiaMcp.Core.Protocol.V4.NativeFailureDiagnostics.Text(f.Error))) : "");
                 // envelope: legacy-existing-meta
                 result.Meta ??= new JsonObject { ["timestamp"] = DateTime.Now };
                 result.Meta["success"] = failedCount == 0;

@@ -119,7 +119,7 @@ namespace TiaMcp.Adapters
                     Name=createdName,Identity=DeviceAddIdentity(created),ParentIdentity=DeviceAddIdentity(parent!),ParentVerified=object.Equals(parent,project)
                         || object.Equals(parent,ungroupedRoot)
                 };
-            }, find);
+            }, find, TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.ChainDiagnostic);
             return result;
 #else
             throw new NotSupportedException("This build has no verified typed hardware catalog selection API.");

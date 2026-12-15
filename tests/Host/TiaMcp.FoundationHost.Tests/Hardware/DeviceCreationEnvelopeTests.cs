@@ -68,6 +68,40 @@ public sealed class DeviceCreationEnvelopeTests
         }
     }
 
+    // V21.1 machine, 2026-12-15: CreateHardwareDevice of a CPU without its licence. The first line is the recorded text; the machine's
+    // reason was cut off there, so the second line follows the recorded Openness format with a fixture reason.
+    internal const string RefusedCreate =
+        "Error when calling method 'CreateWithItem' of type 'Siemens.Engineering.HW.DeviceComposition'.\r\n\r\n";
+
+    [Theory]
+    [InlineData("21.1", "CreateHardwareDevice", false, "The device cannot be added.", false)]
+    [InlineData("21.1", "CreateDevice", true, "The device cannot be added.", false)]
+    [InlineData("21.1", "CreateHardwareCatalogDevice", true, "No valid license for STEP 7 was found.", true)]
+    [InlineData("18", "CreateHardwareDevice", true, "找不到所需的许可证。", true)]
+    public async Task A_create_refused_by_tia_returns_the_reason_as_a_failed_call(string release, string tool, bool viaBridge, string reason, bool named)
+    {
+        using var fixture = new Fixture(release);
+        fixture.Worker.Rows = [Row("6ES7 513-1AM03-0AB0", "V3.1")];
+        const string type = "OrderNumber:6ES7 513-1AM03-0AB0/V3.1";
+        string field = tool switch { "CreateDevice" => "orderNumber", "CreateHardwareDevice" => "preferredMlfb", _ => "keyword" };
+        var args = new JsonObject { [field] = type, ["deviceName"] = "PLC_1" };
+        if (tool != "CreateHardwareCatalogDevice") args[tool == "CreateDevice" ? "version" : "preferredVersion"] = "";
+        var plan = await fixture.Call(tool, args, viaBridge);
+        Confirm(args, plan);
+        fixture.Worker.NativeRefusal = new InvalidOperationException(RefusedCreate + reason);
+        var body = await fixture.Call(tool, args, viaBridge);
+        string message = (string)body["error"]!["message"]!;
+        Assert.StartsWith("TIA refused CreateWithItem('" + type + "', 'PLC_1'): " + RefusedCreate.TrimEnd() + " " + reason, message);
+        Assert.Contains("No device was created (device inventory unchanged)", message);
+        Assert.Equal(named, message.Contains("TIA names a licence"));
+        Assert.Equal(!named, message.Contains("A missing licence is one possible cause"));
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
+        Assert.Equal("failed", (string?)body["meta"]?["outcome"]);
+        Assert.Equal("completed", (string?)body["meta"]?["execution"]);
+        Assert.Equal(true, (bool?)body["data"]?["evidence"]?["verifiedAbsent"]);
+        Assert.Equal(false, (bool?)body["data"]?["evidence"]?["mayHaveChanged"]);
+    }
+
     [Theory, InlineData("CreateDevice"), InlineData("CreateHardwareCatalogDevice")]
     public async Task Catalog_alias_echoes_only_the_supplied_family(string tool)
     {
@@ -367,6 +401,7 @@ public sealed class DeviceCreationEnvelopeTests
     private sealed class CatalogWorker(string release) : IFoundationWorker
     {
         internal bool AllowCreate;
+        internal Exception? NativeRefusal;
         internal PlcHardwareCatalogCandidate[] Rows = [Row(Unified, "13.0.0.0")];
         internal JsonObject? AttributeEvidence;
         internal bool FailAttributeRead;
@@ -404,11 +439,11 @@ public sealed class DeviceCreationEnvelopeTests
                 request.Family = (string?)args["family"] ?? "S7-1500";
                 var items = new List<PlcDeviceAddItem>();
                 var result = PlcDeviceAddPolicy.Run(request, () => Rows, () => items, () => { }, (_, name) => {
-                    if (!AllowCreate) throw new InvalidOperationException("Unexpected native create.");
+                    if (!AllowCreate) throw NativeRefusal ?? new InvalidOperationException("Unexpected native create.");
                     var item = new PlcDeviceAddItem { Name = name, Identity = "new", ParentIdentity = "root", ParentVerified = true };
                     items.Add(item);
                     return item;
-                });
+                }, item => item);
                 return Task.FromResult(JsonSerializer.SerializeToNode(result));
             }
             catch (AdapterPreconditionException error)

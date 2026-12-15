@@ -187,8 +187,6 @@ namespace TiaMcp.Logic.Siemens
                 referenceInstanceHierarchy = caex.Elements().FirstOrDefault(e => e.Name.LocalName == "InstanceHierarchy");
                 foreach (var old in caex.Elements().Where(e => e.Name.LocalName == "InstanceHierarchy").ToList()) old.Remove();
                 caex.SetAttributeValue("FileName", fileName);
-                if (!caex.Elements().Any(e => e.Name.LocalName == "RoleClassLib" && (string?)e.Attribute("Name") == RoleLib))
-                    result.Warnings.Add("Reference AML has no " + RoleLib + " declaration; TIA export files normally carry it.");
                 result.LibraryOrigin = "reference: " + referenceAmlPath;
             }
             else
@@ -271,7 +269,8 @@ namespace TiaMcp.Logic.Siemens
                 result.Nodes++;
             }
             foreach (var child in item.Items) e.Add(BuildItem(ns, child, subnetInterfaceIds, links, result));
-            return WithRole(ns, e, item.Role);
+            // TIA exports a rack as a DeviceItem (V20 and V21 samples). V21.1 skips a child of a device whose role class is Rack.
+            return WithRole(ns, e, item.Role == "Rack" ? "DeviceItem" : item.Role);
         }
 
         private static XElement Element(XNamespace ns, string name)
@@ -298,6 +297,10 @@ namespace TiaMcp.Logic.Siemens
                 new XAttribute(xsi + "noNamespaceSchemaLocation", "CAEX_ClassModel_V2.15.xsd"),
                 new XAttribute(XNamespace.Xmlns + "xsi", xsi.NamespaceName),
                 new XElement("AdditionalInformation", new XAttribute("AutomationMLVersion", "2.0")),
+                // As TIA V20 and V21 export it. V21.1 refuses a file without the AR APC reference.
+                new XElement("AdditionalInformation", new XAttribute("DocumentVersions", "Recommendations"),
+                    new XElement("Document", new XAttribute("DocumentIdentifier", "AR APC"), new XAttribute("Version", "1.4.0")),
+                    new XElement("Document", new XAttribute("DocumentIdentifier", "ARE APC Drive"), new XAttribute("Version", "1.2.0"))),
                 new XElement("AdditionalInformation",
                     new XElement("WriterHeader",
                         new XElement("WriterName", "TiaMcpServer BuildDeviceAmlDocument"),

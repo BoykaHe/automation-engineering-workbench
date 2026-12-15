@@ -918,7 +918,7 @@ namespace TiaMcp.Generation.Tests
             Assert.False(index.ContainsKey("retryable"));
             Assert.Equal(result.Help.IndexBytes, (long?)index["indexBytes"]);
             Assert.True(result.Help.IndexBytes > 0);
-            Assert.Equal(256L * 1024 * 1024, (long?)index["indexBytesLimit"]);
+            Assert.Equal(1024L * 1024 * 1024, (long?)index["indexBytesLimit"]);
             Assert.Equal(300_000, (int?)index["pagesLimit"]);
         }
 

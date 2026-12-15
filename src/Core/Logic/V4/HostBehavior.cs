@@ -738,6 +738,27 @@ namespace TiaMcp.Logic.V4
 
         internal const string PartialExportHint = "Check data.filePath and remove any partial file before retrying.";
 
+        // TIA refused a create call and the readback proved that nothing was created: the operation ran and failed.
+        internal static JsonObject? CreationRefusal(Exception error)
+        {
+            if (HostFailurePolicy.PriorMutation(error) || HostFailurePolicy.WorkerOutcomeUnknown(error)) return null;
+            for (Exception? cause = error; cause != null; cause = cause.InnerException)
+            {
+                if (cause.Data["foundationKnownNoMutation"] is true && cause.Data["verifiedAbsent"] is true && cause.Data["phase"] as string == "create")
+                    return new JsonObject { ["phase"] = "create", ["verifiedAbsent"] = true, ["mayHaveChanged"] = false,
+                        ["nativeMessage"] = SafeDiagnostic(cause.Message) };
+                if (cause is not IWorkerFailureEvidence { EvidenceJson: string json }) continue;
+                JsonObject? reply;
+                try { reply = JsonNode.Parse(json) as JsonObject; }
+                catch (JsonException) /* swallow(parse-fallback): malformed optional evidence cannot replace the original failure */ { continue; }
+                if ((string?)reply?["phase"] != "create" || (bool?)reply["verifiedAbsent"] != true || (bool?)reply["mayHaveChanged"] != false) continue;
+                reply["nativeMessage"] = SafeDiagnostic(reply["nativeMessage"]?.ToString() ?? cause.Message);
+                SanitizeEvidence(reply);
+                return reply;
+            }
+            return null;
+        }
+
         internal static Error UnchangedNativeError(JsonObject evidence, string? fallback = null, bool fileExport = false)
         {
             string? message = SafeDiagnostic(evidence["nativeMessage"]?.ToString() ?? fallback);

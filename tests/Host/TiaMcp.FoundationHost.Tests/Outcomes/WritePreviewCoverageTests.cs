@@ -843,6 +843,33 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         Assert.Equal(0, worker.Calls);
     }
 
+    // V21.1 machine, 2026-12-15, call 188: HwdProvider.ImportFromDocuments returned State=Failure and the envelope said ok=true.
+    [Theory]
+    [InlineData("InvokeService", "Siemens.Engineering.HW.HwdDocumentImportResult", "Failure", true, "failed")]
+    [InlineData("InvokeObject", "Siemens.Engineering.Cax.TransferResult", "Error", true, "failed")]
+    [InlineData("InvokeService", "Siemens.Engineering.SW.DocumentResult", "PartialSuccess", true, "partial")]
+    [InlineData("InvokeService", "Siemens.Engineering.Compiler.CompilerResult", "Error", false, "read-failed")]
+    [InlineData("InvokeService", "Siemens.Engineering.HW.HwdDocumentImportResult", "Success", true, "succeeded")]
+    [InlineData("InvokeObject", "Siemens.Engineering.Online.OnlineProvider", "Error", true, "succeeded")]
+    public void Generic_call_outcome_follows_the_state_of_the_returned_result(string tool, string type, string state, bool write, string outcome)
+    {
+        const string reason = "HWD 导入仅适用于空 TIA 项目。";
+        static JsonObject Scalars(string type, JsonObject values) => new() { ["type"] = type, ["scope"] = "public scalar properties only",
+            ["values"] = values, ["excludedComplexProperties"] = new JsonArray("Messages", "Parent"), ["failures"] = new JsonArray(),
+            ["dataComplete"] = true, ["fullObjectComplete"] = false };
+        var value = Scalars(type, new JsonObject { ["State"] = state });
+        value["Messages"] = new JsonArray(Scalars("Siemens.Engineering.HW.HwdDocumentResultMessage", new JsonObject { ["Message"] = reason }));
+        var response = new TiaMcp.ToolPipeline.ModelContextProtocol.ResponseObjectValue { Message = "OK", ObjectKind = "Service",
+            ObjectPath = "Project:::HwdProvider", ValueType = type, Value = value,
+            Meta = new JsonObject { ["success"] = true, ["invocationAttempted"] = true } };
+        var body = TiaMcp.ToolPipeline.ModelContextProtocol.HmiInspectionContract.Map(tool, response, write, true).Structured()!;
+        Assert.Equal(outcome, (string?)body["meta"]?["outcome"]);
+        Assert.Equal(outcome == "succeeded", (bool?)body["ok"]);
+        Assert.Equal(state, (string?)body["data"]?["value"]?["values"]?["State"]);
+        if (outcome != "succeeded") Assert.Contains(state + ": " + reason, (string?)body["error"]?["message"]);
+        if (outcome == "failed") Assert.Equal(reason, (string?)body["error"]?["details"]?["nativeMessage"]);
+    }
+
     [Theory, MemberData(nameof(ReadOnlyInvocations))]
     public async Task Async_read_only_invoke_keeps_the_requested_dryRun(string release, string tool, bool dryRun)
     {

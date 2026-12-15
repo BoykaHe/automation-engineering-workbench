@@ -145,23 +145,34 @@ public sealed class WorkerStartFailureTests : IDisposable
     }
 
     [Theory]
-    [InlineData("worker-file", "FileNotFoundException")] [InlineData("api-directory", "FileNotFoundException")]
+    [InlineData("worker-file", "FileNotFoundException")]
     [InlineData("adapter-file", "FileNotFoundException")] [InlineData("hash", "IOException")] [InlineData("launch", "Win32Exception")]
     public async Task Each_start_stage_is_logged_without_text(string stage, string type)
     {
         FileStream? held = null;
-        string api = root;
         if (stage == "worker-file") File.Delete(Exe);
-        if (stage == "api-directory") api = Path.Combine(root, "absent-api");
         if (stage == "adapter-file") File.Delete(Adapter);
         if (stage == "hash") held = new FileStream(Adapter, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         if (stage == "launch") File.WriteAllText(Exe, "not an executable");
         using var lockedAdapter = held;
-        using var client = Client(api);
+        using var client = Client();
         var (body, line) = await Call(client, "GetSessionState", "ReadState");
         IsWorkerStart(body);
         Assert.Contains("startStage=\"" + stage + "\" exceptionType=\"" + type + "\"", line);
         if (stage == "launch") Assert.Matches(" win32=[0-9]+$", line);
+    }
+
+    // A configured folder that does not exist is the user's environment, not a worker that cannot start.
+    [Fact]
+    public async Task A_missing_api_directory_is_an_environment_problem_logged_without_text()
+    {
+        using var client = Client(Path.Combine(root, "absent-api"));
+        var (body, line) = await Call(client, "GetSessionState", "ReadState");
+        Assert.Equal("before-operation", (string?)body["error"]?["details"]?["condition"]);
+        Assert.Equal("environment", (string?)body["error"]?["details"]?["reasonCategory"]);
+        Assert.Contains("--tia-portal-location", (string?)body["error"]?["message"]);
+        Assert.Contains("startStage=\"api-directory\" exceptionType=\"AdapterPreconditionException\"", line);
+        Assert.DoesNotContain("absent-api", line);
     }
 
     [Fact]

@@ -114,6 +114,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             {
                 if (HostBehavior.DevicePathRefusal(ex, write) is { } deviceRefusal)
                     return Result(tool, null, deviceRefusal, Outcome.RejectedBeforeOperation, current);
+                if (write && HostBehavior.CreationRefusal(ex) is { } created)
+                    return Result(tool, new JsonObject { ["evidence"] = created }, HostBehavior.UnchangedNativeError(created), Outcome.Failed, current,
+                        write, Completeness.Complete);
                 if (TiaMcp.Shared.HostFailurePolicy.Precondition(ex) is { } refusal)
                     return Result(tool, null, refusal.IsArgument
                         ? new Error(refusal.Message, McpServer.ArgumentDetails(tool, refusal.ParamName))

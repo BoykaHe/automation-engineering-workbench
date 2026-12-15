@@ -59,11 +59,20 @@ internal static class FoundationPassiveDiagnostics
             ? $"TIA Portal {release.Label(false)} or its Openness API files were not found"
                 + (string.IsNullOrWhiteSpace(hostApiDirectory) ? "." : " in the folder this server was started with.")
             : groupOk ? "" : "Current user is not in the required Siemens TIA Openness group.";
+        // What names the wrong folder is corrected or removed; only without one is the installation itself missing.
+        string? wrong = installed || string.IsNullOrWhiteSpace(hostApiDirectory) ? null
+            : hostApiDirectorySource == "environment" ? "the TiaPortalLocation environment variable" : "the --tia-portal-location option (or --public-api)";
         string fix = other != null ? other.SelectInsteadOf(release, false)
+            : wrong != null
+            ? $"Correct {wrong} to the TIA Portal {release.Label(false)} folder, or remove it so that the installation is found automatically; "
+                + "run `tia doctor` for details."
             : !installed
             ? $"Install TIA Portal {release.Label(false)} with the Openness option, or set TiaPortalLocation to its installation folder; run `tia doctor` for details."
             : groupOk ? "" : "Add the current Windows user to the local 'Siemens TIA Openness' group, sign out and back in, then restart the MCP client.";
+        string wrongZh = hostApiDirectorySource == "environment" ? "TiaPortalLocation" : "--tia-portal-location / --public-api";
         string fixZh = other != null ? other.SelectInsteadOf(release, true)
+            : wrong != null
+            ? $"请将 {wrongZh} 改为 TIA Portal {release.Label(true)} 的目录，或删除该设置以自动查找安装目录；运行 `tia doctor` 查看详情。"
             : !installed
             ? $"请安装 TIA Portal {release.Label(true)} 并选择 Openness 选项，或将 TiaPortalLocation 设置为安装目录；运行 `tia doctor` 查看详情。"
             : groupOk ? "" : "请将当前 Windows 用户添加到本机“Siemens TIA Openness”组，注销并重新登录，然后重启 MCP 客户端。";
@@ -137,7 +146,7 @@ internal static class FoundationPassiveDiagnostics
         }
     }
 
-    private static string? ExactApiDirectory(TiaVersionDescriptor release, string? directory)
+    internal static string? ExactApiDirectory(TiaVersionDescriptor release, string? directory)
     {
         if (string.IsNullOrWhiteSpace(directory) || directory.StartsWith("\\\\", StringComparison.Ordinal)) return null;
         try

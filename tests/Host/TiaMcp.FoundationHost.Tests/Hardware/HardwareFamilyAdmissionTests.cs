@@ -256,7 +256,7 @@ public sealed class HardwareFamilyAdmissionTests
     [Theory]
     [InlineData("14sp1")]
     [InlineData("21")]
-    public void A_typed_creation_refusal_is_rejected_before_operation_with_its_candidates(string release)
+    public void A_typed_creation_refusal_is_a_failed_call_with_its_candidates(string release)
     {
         using var selected = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract.UseRelease(release);
         using var worker = new CreationPreviewWorker();
@@ -278,10 +278,27 @@ public sealed class HardwareFamilyAdmissionTests
             expectedPlanHash: (string)preview["data"]!["planHash"]!,
             expectedProjectFile: (string)preview["data"]!["targetIdentity"]!["identity"]!["projectPath"]!).Structured()!;
         Assert.Equal(1, calls);
-        Assert.Equal("PRECONDITION_FAILED", (string?)result["error"]?["code"]);
-        Assert.Equal("rejected-before-operation", (string?)result["meta"]?["outcome"]);
-        Assert.Equal("not-started", (string?)result["meta"]?["execution"]);
+        // TIA answered the native call, so this is not a refusal before the operation.
+        Assert.Equal("NATIVE_OPERATION_FAILED", (string?)result["error"]?["code"]);
+        Assert.Equal("failed", (string?)result["meta"]?["outcome"]);
+        Assert.Equal("completed", (string?)result["meta"]?["execution"]);
         Assert.Contains("OrderNumber:6ES7 513-1AM03-0AB0/V3.0", (string?)result["error"]?["message"], StringComparison.Ordinal);
+    }
+
+    // V21.1 machine, 2026-12-15: PlugDeviceItem of a CPU without its licence returned OUTCOME_UNKNOWN although TIA had refused PlugNew.
+    [Theory, InlineData(false), InlineData(true)]
+    public void A_plug_refused_by_tia_is_failed_only_when_the_slots_are_unchanged(bool mayHaveChanged)
+    {
+        using var selected = TiaMcp.ToolPipeline.ModelContextProtocol.HardwareContract.UseRelease("21.1");
+        const string message = "CanPlugNew accepted the operation, but PlugNew failed during execution: The module cannot be added.";
+        var service = new TiaMcp.ToolPipeline.Siemens.Services.HardwareModulesService((_, _) => JsonSerializer.SerializeToNode(
+            new HardwarePlugResult { Reason = "PlugFailed", Message = message, MayHaveChanged = mayHaveChanged }), () => true,
+            () => "C:/Fixture/Fixture.ap21_1");
+        var body = new TiaMcp.ToolPipeline.ModelContextProtocol.ModulesTools(service)
+            .PlugDeviceItemV4("PLC_1_Station/Rail_0", "6ES7 513-1AM03-0AB0", "V3.1", 1, "PLC_1", dryRun: false).Structured()!;
+        Assert.Equal(mayHaveChanged ? "unknown" : "failed", (string?)body["meta"]?["outcome"]);
+        Assert.Equal(mayHaveChanged ? "OUTCOME_UNKNOWN" : "NATIVE_OPERATION_FAILED", (string?)body["error"]?["code"]);
+        if (!mayHaveChanged) Assert.Equal(message, (string?)body["error"]?["message"]);
     }
 
     private sealed class CreationPreviewWorker : TiaMcp.FoundationHost.IHostWorker

@@ -5110,7 +5110,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "bcf8fb92d81ef7e02fbed3cbf121786d6492e3e31c87d46177c2cd4b1990cdf2",
+      "descriptionSha256": "c7b7a893a2c003aa38cb49369024f8b60a70f9aa91d1afe87bd4295ce3e188c4",
       "inputSchema": {
         "$defs": {
           "recursive0": {
@@ -12733,12 +12733,12 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "af8996ece45798d1955e81c57860f2b4632bec71c075396f6847ba6392ffd696",
+      "descriptionSha256": "f7e9ca65add5f9613ccedb0ef8f01900c2f81df9d71a213d1c4c427ec42fc04d",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "filePath": {
-            "description": "Absolute existing V21 FC/FB XML export; upstream boundary <=10 MiB.",
+            "description": "Absolute existing V21 or V21.1 FC/FB XML export; upstream boundary <=10 MiB.",
             "type": "string"
           },
           "timeoutSeconds": {

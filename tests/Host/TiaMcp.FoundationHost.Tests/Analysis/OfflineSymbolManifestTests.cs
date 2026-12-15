@@ -122,6 +122,12 @@ internal static class OfflineSymbolManifestTests
             Write("future.xml", tag.Replace("V17", "V99"));
             check(Build("future.xml")["files"]![0]!["engineeringVersionStatus"]!.GetValue<string>() == "unknown-or-missing-marker",
                     "manifest future marker reported without inferred support");
+            // V21.1 machine, 2026-12-15: its exports declare V21.1.
+            foreach (var known in new[] { "V14", "V14 SP1", "V21", "V21.1" })
+            {
+                Write("known.xml", tag.Replace("V17", known));
+                check((string?)Build("known.xml")["files"]![0]!["engineeringVersionStatus"] == "recognized-marker-only", "manifest marker " + known);
+            }
             Bad("namespace.xml", tag.Replace("<Document>", "<Document xmlns='urn:spoof'>"), "unsupported-document-root");
             foreach (var (version, schema) in new[] { ("V14 SP1", "v2"), ("V15.1", "v3"), ("V16", "v4"), ("V21", "v5") })
             {

@@ -181,7 +181,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     // 失败类别是给调用方判定用的结构化字段，别让它只出现在中文正文里。
                     ["reason"] = r.Reason,
                     ["success"] = r.Ok,
-                    ["mayHaveChanged"] = !dryRun && (r.Ok || r.Reason == "PlugFailed" || unverified),
+                    ["mayHaveChanged"] = !dryRun && (r.Ok || r.Reason == "PlugFailed" && r.MayHaveChanged || unverified),
                     ["verified"] = r.Ok && !unverified,
                     ["deviceItemPath"] = deviceItemPath,
                     ["orderNumber"] = orderNumber,
@@ -191,6 +191,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     ["resolvedPositionNumber"] = r.PositionNumber,
                     ["attempts"] = attempts
                 };
+
+                if (!dryRun && r.Reason == "PlugFailed" && !r.MayHaveChanged)
+                {
+                    // TIA refused PlugNew and the slots read back unchanged.
+                    meta["apiCallSuccess"] = false;
+                    meta["nativeMessage"] = r.Message;
+                }
 
                 if (r.FreeSlots != null)
                 {

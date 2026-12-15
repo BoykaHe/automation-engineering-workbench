@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace TiaMcp.Adapters.Contracts
 {
@@ -21,6 +22,21 @@ namespace TiaMcp.Adapters.Contracts
             + "or have an administrator add the worker executable to HKLM\\SOFTWARE\\Siemens\\Automation\\Openness\\AllowList "
             + "(the Workbench environment check 'Openness AllowList' shows the expected entries); the Windows user must also be a member of 'Siemens TIA " +
                 "Openness'.";
+
+        private static readonly Regex LicenceWords = new Regex(@"licen[csz]|lizenz|许可", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
+
+        // For a refused device or module. Only TIA's own exception type or text names a licence as the reason (V21.1, 2026-12-15:
+        // a missing STEP 7 licence refused every CPU while the interface modules of the same project were created).
+        public static string LicenceHint(Exception? cause, string reason)
+        {
+            for (var current = cause; current != null; current = current.InnerException)
+                if (current.GetType().Name == "LicenseNotFoundException" || LicenceWords.IsMatch(current.Message)) return LicenceNamed;
+            return LicenceWords.IsMatch(reason) ? LicenceNamed
+                : " A missing licence is one possible cause when TIA refuses a CPU: check TIA Portal for a licence message.";
+        }
+
+        private const string LicenceNamed = " TIA names a licence: install or activate it in the Automation License Manager, then call again.";
 
         public static string Message(string code, string operation, bool credentialsGiven, string? nativeMessage)
         {

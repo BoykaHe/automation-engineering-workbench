@@ -50,7 +50,12 @@ namespace TiaMcp.Offline.Tests
                 check(device.Elements("Attribute").Any(a => (string?)a.Attribute("Name") == "TypeIdentifier" && a.Element("Value")?.Value == "System:Device.S71500"), "device TypeIdentifier attribute");
                 var rack = device.Element("InternalElement")!;
                 check(rack.Elements("Attribute").Any(a => (string?)a.Attribute("Name") == "PositionNumber" && a.Element("Value")?.Value == "0" && (string?)a.Attribute("AttributeDataType") == "xs:int"), "rack PositionNumber xs:int 0");
-                check(rack.Elements().Last().Name.LocalName == "SupportedRoleClass" && ((string?)rack.Elements().Last().Attribute("RefRoleClassPath"))!.EndsWith("/Rack"), "rack role last");
+                check(rack.Elements().Last().Name.LocalName == "SupportedRoleClass" && ((string?)rack.Elements().Last()
+                    .Attribute("RefRoleClassPath"))!.EndsWith("/DeviceItem"), "rack role last, DeviceItem as TIA exports it");
+                // V21.1 machine, 2026-12-15: the built-in header was refused for the missing "AR APC" reference. V20/V21 exports carry both documents.
+                check(root.Elements("AdditionalInformation").Where(e => (string?)e.Attribute("DocumentVersions") == "Recommendations").Elements("Document")
+                    .Select(d => (string?)d.Attribute("DocumentIdentifier") + " " + (string?)d.Attribute("Version"))
+                    .SequenceEqual(new[] { "AR APC 1.4.0", "ARE APC Drive 1.2.0" }), "recommendation documents as in TIA exports");
                 var cpu = rack.Elements("InternalElement").First();
                 check(cpu.Elements("Attribute").Any(a => (string?)a.Attribute("Name") == "FirmwareVersion" && a.Element("Value")?.Value == "V2.9"), "firmware attribute");
                 var iface = cpu.Element("InternalElement")!;

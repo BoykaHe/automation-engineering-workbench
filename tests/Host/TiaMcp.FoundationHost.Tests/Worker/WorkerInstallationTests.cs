@@ -145,6 +145,48 @@ public sealed class WorkerInstallationTests : IDisposable
         Assert.NotEqual(install, TiaMcp.Logic.Siemens.Engineering.FindInstallPath(wrong, TiaVersionCatalog.Get("21"), machine));
     }
 
+    // The explicit folder gets its API only after the host has started: the worker start looks again, as readiness does.
+    [Theory, MemberData(nameof(Releases))]
+    public void An_explicit_location_is_checked_again_at_each_worker_start(string release)
+    {
+        string install = Path.Combine(scratch, "explicit", TiaVersionCatalog.Get(release).InstallFolder);
+        var options = Options(release, "none", "", "--tia-portal-location", install, "--worker-exe", FixtureWorker(release));
+        using var worker = SharedReleaseHost.CreateWorker(options);
+        Assert.Null(worker.ApiLocation().Path);
+        Assert.False((bool)Readiness(options)["ready"]!);
+        string api = Install(install, release);
+        Assert.True((bool)Readiness(options)["ready"]!);
+        Assert.Equal((api, "host-option"), (worker.ApiLocation().Path, worker.ApiLocation().Source));
+    }
+
+    // The fix names what selected the wrong folder. Setting TiaPortalLocation would change nothing while the option is present.
+    [Fact]
+    public async Task A_wrong_explicit_location_is_fixed_by_correcting_or_removing_the_option()
+    {
+        var options = Options("21", "none", "", "--tia-portal-location", Path.Combine(scratch, "missing"), "--worker-exe", FixtureWorker("21"));
+        var report = Readiness(options);
+        Assert.Contains("or remove it", (string?)report["recommendedFix"]);
+        Assert.Contains("--tia-portal-location", (string?)report["recommendedFix"]);
+        Assert.Contains("--tia-portal-location", (string?)report["recommendedFixZh"]);
+        Assert.DoesNotContain("set TiaPortalLocation", (string?)report["recommendedFix"]);
+        Assert.Contains((string)report["recommendedFix"]!, (await Refusal(options)).Message);
+    }
+
+    [Theory, InlineData("option"), InlineData("environment")]
+    public async Task A_configured_folder_deleted_while_the_host_runs_is_an_environment_problem(string configured)
+    {
+        string install = Path.Combine(scratch, configured, "Portal V21");
+        Install(install, "21");
+        if (configured == "environment") Environment.SetEnvironmentVariable("TiaPortalLocation", install);
+        var options = Options("21", "none", "", configured == "option" ? ["--tia-portal-location", install, "--worker-exe", FixtureWorker("21")]
+            : ["--worker-exe", FixtureWorker("21")]);
+        Assert.NotEqual("", options.ApiDirectory);
+        Directory.Delete(install, true);
+        var refusal = await Refusal(options);
+        Assert.Equal(("before-operation", "environment"), (refusal.Condition, refusal.Category));
+        Assert.Contains(configured == "option" ? "--tia-portal-location" : "the TiaPortalLocation environment variable", refusal.Message);
+    }
+
     [Fact]
     public async Task Without_an_installation_the_refusal_is_an_environment_problem_with_its_fix()
     {

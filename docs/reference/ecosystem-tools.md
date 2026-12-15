@@ -13,7 +13,7 @@
 | `Czarnak/tia-git-addin` | MIT Core 的 SimaticML 解析、结构差异和 LAD 布局；结合本项目 HTML/Git 适配器。未复制桌面 UI。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/TiaGitAddIn.Core/UPSTREAM.json) |
 | `core-engineering/siemens-plc-tools` | 固定版本的 Python 包和 CLI，通过独立伴随进程调用；安装环境另外准备。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/siemens-plc-tools/UPSTREAM.json) |
 | Siemens OPC UA Modelled Interface Add-In | 复用接口 XML 生成阶段，导入使用现有 MCP 工具；不是安装上游 Add-In。 | [改动记录](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/SiemensOpcUaModelled/UPSTREAM.json) |
-| `Czarnak/simaticml-decoder` | 随包隔离 CPython 进程只读分析 V21 FC/FB 导出；输出不可直接回编译或导入。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/simaticml-decoder/UPSTREAM.json) |
+| `Czarnak/simaticml-decoder` | 随包隔离 CPython 进程只读分析 V21、V21.1 FC/FB 导出；输出不可直接回编译或导入。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/simaticml-decoder/UPSTREAM.json) |
 
 随包许可、依赖与版权见[第三方清单](../licenses/THIRD-PARTY-NOTICES.md)。Siemens PublicAPI 和第三方测试工程不随交付包分发。
 
@@ -38,7 +38,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 调用默认先由 工作台 审批再派发；
 | `ExtractComponentLibrary` | 从导出目录找出可做成库块的 FB/FC（耦合、调用与数据类型闭包、缺失成员），并把选中的纯净块连同闭包打成组件库包；预览给出 `planHash`，批准后才写入用户包存储，包内只有原始导出字节和相对文件名、SHA-256。 |
 | `InstantiatePlcTemplates` / `BuildPlcAliasAlarmLad` | 模板展开和限定的 V21 布尔 LAD 网络生成；不自动导入、保存或下载。 |
 | `ValidatePlcDocumentSchemas` | 用本地匹配版本 XSD 检查识别出的 XML 片段。`fragmentSchemasPassed` 不等于整文档可导入。 |
-| `DecodePlcSimaticMl` | V21 FC/FB 的可读逻辑与元数据分析；V20、S7DCL 和未知语义有明确限制。 |
+| `DecodePlcSimaticMl` | V21、V21.1 FC/FB 的可读逻辑与元数据分析；V20、S7DCL 和未知语义有明确限制。 |
 | `ManageUnifiedCwcPackage` | 检查 CWC 文件夹并打包新 ZIP；不执行 JavaScript、不部署到 TIA、不认证运行行为。CWC 与面板库类型不同。 |
 | `AnalyzePlcReferences` | 离线索引 SimaticML 与 V20/V21 `.s7dcl` 导出；`unusedDefinitions`、`readOnlyUnwritten` 和 `stateMachines` 见下节。生态目录中的交叉引用导出和 SIMATIC SD 条目只部分对应。 |
 | `AnalyzePlcSclSource` | `language=stl` 分析 STL/AWL 的块、网络、标号、跳转和迁移风险；`language=unifiedJs` 只提示 Unified JavaScript 中遗留的 Classic VBScript 和浏览器代码。 |

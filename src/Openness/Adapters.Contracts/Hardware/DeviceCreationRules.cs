@@ -221,13 +221,21 @@ public static class DeviceCreationRules
             + typeIdentifier + "'.";
 
     // A TIA refusal is typed only when the device inventory read back unchanged; otherwise the outcome stays unknown.
+    // The native call ran, so the marks report a failed operation that created nothing, not a refusal before the operation.
     public static AdapterPreconditionException TiaRefusal(string typeIdentifier, string deviceName, string reason, string candidates, string parameter,
             Exception cause)
-        => new AdapterPreconditionException("TIA refused CreateWithItem('" + typeIdentifier + "', '" + deviceName + "'): " + reason
+    {
+        var refusal = new AdapterPreconditionException("TIA refused CreateWithItem('" + typeIdentifier + "', '" + deviceName + "'): " + reason
             + " No device was created (device inventory unchanged); no other type, version or name was tried."
-            + " This inventory cannot detect changes to attributes or configuration within existing devices." + candidates,
+            + " This inventory cannot detect changes to attributes or configuration within existing devices."
+            + OpennessRefusals.LicenceHint(cause, reason) + candidates,
             reason.IndexOf("name could not be set at device", StringComparison.OrdinalIgnoreCase) >= 0
             && reason.IndexOf("read-only attribute", StringComparison.OrdinalIgnoreCase) >= 0 ? "deviceName" : parameter, false, cause);
+        refusal.Data["foundationKnownNoMutation"] = true;
+        refusal.Data["phase"] = "create";
+        refusal.Data["verifiedAbsent"] = true;
+        return refusal;
+    }
 
     public static bool SameInventory<T>(IReadOnlyCollection<T> before, IReadOnlyCollection<T> after)
         => before.Count == after.Count && before.All(after.Contains);

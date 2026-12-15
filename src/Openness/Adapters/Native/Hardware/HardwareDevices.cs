@@ -96,10 +96,11 @@ namespace TiaMcp.Adapters
 
         private static string ShortExceptionMessage(Exception ex)
         {
+            // The first 100 characters of a Siemens message only name the failed method; the reason follows in later lines or inner messages.
             var inner = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
-            var text = (inner.Message ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            var text = TiaMcp.Adapters.Native.Engineering.EngineeringFailureDetail.ChainDiagnostic(inner);
             while (text.Contains("  ")) text = text.Replace("  ", " ");
-            return text.Length > 220 ? text.Substring(0, 220) + "..." : text;
+            return text.Length > 1000 ? text.Substring(0, 1000) + "..." : text;
         }
         // TIA V21 project (2026-09-20; docs/reference/real-machine-ledger.md, crash ⑧): Devices.CreateWithItem("OrderNumber:6AV2 128-3GB06-0AXx/20.0.0.0", ...) - a WinCC Unified
         // Comfort panel of the PREVIOUS device version - made TIA Portal V21 exit; the same panel with /21.0.0.0 was created normally.

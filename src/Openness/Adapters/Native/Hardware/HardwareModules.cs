@@ -4,6 +4,7 @@ using System.Linq;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Utilities;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Engineering;
 namespace TiaMcp.Adapters
 {
     public sealed partial class HardwareDeviceOperations
@@ -80,6 +81,10 @@ namespace TiaMcp.Adapters
 
             return list.OrderBy(x => x.PositionNumber).ToList();
         }
+
+        private static IEnumerable<string> SlotKeys(IEnumerable<HardwarePlugLocation> free, IEnumerable<HardwarePluggedItem> occupied)
+            => free.Select(slot => "free:" + slot.PositionNumber)
+                .Concat(occupied.Select(item => item.PositionNumber + ":" + item.Name + ":" + item.TypeIdentifier + ":" + item.IsPlugged));
 
         private static DeviceItem? FindDescendantByName(HardwareObject host, string name, int depth)
         {
@@ -300,9 +305,20 @@ namespace TiaMcp.Adapters
             }
             catch (Exception ex) /* swallow(probe-optional): Preserve the original optional catalog/module observation; the caller retains its existing fallback and readback. */
             {
+                var reason = EngineeringFailureDetail.ChainDiagnostic(ex);
                 result.Reason = "PlugFailed";
-                result.Message = $"CanPlugNew accepted the operation, but PlugNew failed during execution: {ex.Message} "
-                               + "(the project may be locked/read-only, or another operation may have occupied the slot at the moment of the write).";
+                result.Message = $"CanPlugNew accepted the operation, but PlugNew failed during execution: {reason}";
+                // TIA answered with a refusal and the slots read back as before: nothing was inserted.
+                if (NativeRefusalProbe.ProvesUnchanged(ex, () => {
+                    var current = ResolvePlugHost(deviceItemPath, plugOnDevice);
+                    return current != null && SlotKeys(ReadFreeSlots(current), ReadOccupiedSlots(current)).SequenceEqual(SlotKeys(free, occupied));
+                }))
+                {
+                    result.MayHaveChanged = false;
+                    result.OutcomeUnknown = false;
+                    result.Message += " No module was inserted (the slots read back unchanged)." + OpennessRefusals.LicenceHint(ex, reason);
+                }
+                else result.Message += " (the project may be locked/read-only, or another operation may have occupied the slot at the moment of the write).";
                 return result;
             }
 

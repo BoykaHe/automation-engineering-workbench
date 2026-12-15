@@ -164,6 +164,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var nativeFailure = NativeResultState.FindUnsuccessful(evidence, tool);
             if (nativeFailure != null && NativeResultState.TryUnsuccessful(nativeFailure, writes, out var nativeOutcome, out var nativeError, tool))
             { outcome = nativeOutcome; error = nativeError; completeness = outcome == Outcome.Unknown ? Completeness.Unknown : Completeness.Partial; }
+            if (outcome == Outcome.Succeeded && tool is "InvokeObject" or "InvokeService" && ReturnedFailure(data, writes) is { } returned)
+            { outcome = returned.Outcome; error = returned.Error; completeness = Completeness.Partial; }
             if (tool == "SetUnifiedGlobalScript" && writes && error?.Details is OutcomeUnknownDetails scriptUnknown)
             {
                 var retained = HostBehavior.ScriptImportEvidence(evidence);
@@ -184,6 +186,26 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     if (pair.Key != "timestamp" && pair.Key != "tool" && pair.Key != "success") data[pair.Key] = pair.Value?.DeepClone();
             if (outcome == Outcome.Succeeded) data["summary"] = summary;
             return Result(tool, data, error, outcome, completeness, writes, current, paging);
+        }
+
+        // A generic call returns the native result object as its value. Its State decides the outcome, as in the dedicated tools
+        // (V21.1, 2026-12-15: HwdDocumentImportResult State=Failure). Only result types are read: other objects have lifecycle states.
+        private static (Outcome Outcome, Error Error)? ReturnedFailure(JsonObject data, bool writes)
+        {
+            if (data["valueType"]?.ToString().EndsWith("Result", StringComparison.Ordinal) != true || data["value"] is not JsonObject value
+                || value["values"] is not JsonObject scalars || (scalars["State"] ?? scalars["ResultState"])?.ToString() is not string state) return null;
+            bool partial = state == "PartialSuccess";
+            if (!partial && state is not ("Error" or "Failure" or "Failed" or "ErrorRollback")) return null;
+            var messages = (value["Messages"] as JsonArray)?.OfType<JsonObject>().Select(row => row["values"] as JsonObject)
+                .Select(row => (row?["Message"] ?? row?["Description"] ?? row?["Text"])?.ToString()).Where(text => !string.IsNullOrWhiteSpace(text)).ToArray();
+            string reason = TiaMcp.Adapters.Contracts.NativeFailureText.BoundedMessage(string.Join("\n", messages ?? Array.Empty<string?>()),
+                HostBehavior.SafeDiagnostic);
+            string message = "The native call returned " + state + (reason.Length == 0 ? "." : ": " + reason)
+                + (writes ? " Inspect the target: the project may have changed before the failure." : "");
+            if (partial && writes) return (Outcome.Partial, new Error(message, new PartialFailureDetails(0, 0, 0)));
+            return (writes ? Outcome.Failed : Outcome.ReadFailed, new Error(message, new NativeOperationFailedDetails(state, reason.Length == 0 ? null : reason,
+                new Dictionary<string, JsonElement> { ["nativeState"] = JsonSerializer.SerializeToElement(state),
+                    ["mayHaveChanged"] = JsonSerializer.SerializeToElement(writes) })));
         }
 
         private static bool Incomplete(JsonNode? node)

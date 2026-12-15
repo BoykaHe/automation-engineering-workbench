@@ -192,7 +192,7 @@ class FoundationStdio:
                 self.lines.put(line)
         self.lines.put(None)
 
-    def rpc(self, method: str, params: dict | None = None, *, notification: bool = False) -> dict | None:
+    def rpc(self, method: str, params: dict | None = None, *, notification: bool = False, timeout: float = 30) -> dict | None:
         self.sequence += 1
         request_id = self.sequence
         request = {"jsonrpc": "2.0", "method": method, "params": params or {}}
@@ -204,7 +204,7 @@ class FoundationStdio:
         if notification:
             return None
         while True:
-            raw = self.lines.get(timeout=30)
+            raw = self.lines.get(timeout=timeout)
             require(raw is not None, "Foundation host exited before the MCP response")
             reply = json.loads(raw)
             if reply.get("id") == request_id:

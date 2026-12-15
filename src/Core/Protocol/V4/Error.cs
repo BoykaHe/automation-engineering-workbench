@@ -211,6 +211,16 @@ namespace TiaMcp.Core.Protocol.V4
             return true;
         }
 
+        private static readonly char[] LineBreaks = { '\r', '\n', '\u0085', '\u2028', '\u2029' };
+
+        // Openness puts only the failed call on the first line: "Error when calling method 'X' of type 'Y'.", an empty line, then TIA's reason.
+        private static readonly Regex EngineeringWrapper = new Regex(@"Error when calling method '[^']+'(?: of type '[^']+')?\.?\s*$",
+            RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        private static string WithReason(string text) => string.Join(" ", text.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries)
+            .TakeWhile(line => !TiaMcp.Adapters.Contracts.NativeFailureText.IsStackBoundary(line) && !line.Contains("-----BEGIN"))
+            .Select(line => line.Trim()).Where(line => line.Length > 0));
+
         public static string? Text(string? text) => Text(text, 0, Array.Empty<string>());
 
         private static string? Text(string? text, int depth, IEnumerable<string> collected, bool labelled = false)
@@ -262,8 +272,8 @@ namespace TiaMcp.Core.Protocol.V4
                     RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
                 if (!CollectQuotedCredentials(text, secrets)) return SensitiveNames.Bullet;
                 text = ReplaceSecrets(text, secrets);
-                int end = text.IndexOfAny(new[] { '\r', '\n', '\u0085', '\u2028', '\u2029' });
-                if (end >= 0) text = text.Substring(0, end);
+                int end = text.IndexOfAny(LineBreaks);
+                if (end >= 0) text = EngineeringWrapper.IsMatch(text.Substring(0, end)) ? WithReason(text) : text.Substring(0, end);
                 if (string.IsNullOrWhiteSpace(text)) return null;
                 int inner = text.IndexOf(" ---> ", StringComparison.Ordinal);
                 if (inner >= 0) text = text.Substring(0, inner);

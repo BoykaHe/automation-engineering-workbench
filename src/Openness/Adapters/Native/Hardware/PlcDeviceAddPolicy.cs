@@ -163,10 +163,10 @@ namespace TiaMcp.Adapters
         // search: the read-only catalog Find per filter, used only for the candidates of a "no catalog row" refusal.
         internal static PlcDeviceAddResult Run<T>(PlcDeviceAddRequest r, Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog,
             Func<IEnumerable<PlcDeviceAddItem>> inventory, Action check, Func<string, string, T> create, Func<T, PlcDeviceAddItem>? describe,
-            Func<string, IEnumerable<PlcHardwareCatalogCandidate>>? search)
+            Func<string, IEnumerable<PlcHardwareCatalogCandidate>>? search, Func<Exception, string>? reason = null)
             where T : class
         {
-            try { return RunChecked(r,catalog,inventory,check,create,describe,search); }
+            try { return RunChecked(r,catalog,inventory,check,create,describe,search,reason??NativeFailureText.BoundedDiagnostic); }
             catch(Exception error) when (error is ArgumentException argument && error is not AdapterPreconditionException)
             { throw new AdapterPreconditionException(argument.Message,argument.ParamName??"arguments",true,error); }
             catch(InvalidOperationException error) when (error is not AdapterPreconditionException)
@@ -177,7 +177,7 @@ namespace TiaMcp.Adapters
         }
         private static PlcDeviceAddResult RunChecked<T>(PlcDeviceAddRequest r,Func<IEnumerable<PlcHardwareCatalogCandidate>> catalog,
                 Func<IEnumerable<PlcDeviceAddItem>> inventory,Action check,Func<string,string,T> create, Func<T, PlcDeviceAddItem>? describe,
-                Func<string,IEnumerable<PlcHardwareCatalogCandidate>>? search) where T : class
+                Func<string,IEnumerable<PlcHardwareCatalogCandidate>>? search,Func<Exception,string> reason) where T : class
         {
             ValidateOptions(r); Text(r.RootIdentity,128,"Explicit project root identity required.");
             if(r.ProcessId<=0) throw new ArgumentException("Explicit attached process required.");
@@ -226,7 +226,7 @@ namespace TiaMcp.Adapters
                 return after.Length == freshInventory.Length && InventoryFields(freshInventory).SequenceEqual(InventoryFields(after));
             }))
             {
-                throw DeviceCreationRules.TiaRefusal(selected.TypeIdentifier!, r.Name, error.Message, "", "preferredMlfb", error);
+                throw DeviceCreationRules.TiaRefusal(selected.TypeIdentifier!, r.Name, reason(error), "", "preferredMlfb", error);
             }
             catch(Exception ex) {
                 result.Status="outcome-unknown";result.OutcomeUnknown=true;var error=ex.GetType().Name+": "+ex.Message;result.Error=error.Length<=2048

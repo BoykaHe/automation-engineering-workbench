@@ -16,7 +16,7 @@ beta.6 V21 M4 记录勘误：`ImportHmiTagTable` 的测试调用把 JSON 路径�
 
 OVERWRITE-RECHECK（未发布）：**NOT RUN**，需要真机确认。在 V14 SP1、V17、V21 工程副本上，对受专有技术保护、不一致及 V14 SP1 SCL 仅接口的块和不一致的 UDT，用 `ImportPlcBlock`、`ImportPlcType` 预览 `overwrite=true`，核实 `targetState` 返回 `ModifiedDate`、`InterfaceModifiedDate`、`CodeModifiedDate`（UDT 无代码日期）且 `fingerprint` 为 null；在 TIA 界面中修改对象后用原哈希执行，核实返回 `PLAN_STALE`（`target-changed`）且未导入；未修改时执行成功并保留备份警告。读取日期失败的对象记录 `PLAN_STALE`（`target-state-unreadable`）。另用 `BuildAndImportPlcArtifact`（UDT、变量表、全局 DB）以 `overwrite=true` 预览、修改目标、执行，核实同样的拒绝；新对象无需哈希。新增读取位于预览、执行准入和备份后复核，`compare-native-coverage` 列出了新的调用点。
 
-ISSUE-31（TIA Portal V21.1，GitHub #31）：**NOT RUN**。V21.1 使用自己的版本键 `21.1` 和原生 API `<Portal V21.1>\PublicAPI\V21.1\net48`；版本键 `21` 不再使用 V21.1 安装（ADR 0060）。在装有 V21.1 的机器上核对：`21` 的 `tia doctor` 与就绪结论都指向 `21.1`；`21.1` 的 `ListPortalProcessProjects` 列出正在运行的 V21.1 进程；按 pid `ConnectPortal`、`AttachOpenProject`、`GetProjectTree`、一次 PLC 读取、`CompilePlcSoftware` 和 `SaveProject`。其余项目见下文“V21.1”一节。通过前，文档和界面都标注 V21.1 未经真机验证，issue #31 保持打开。
+ISSUE-31（TIA Portal V21.1，GitHub #31）：**部分已测**（4.6.0，2026-12-15，结果和缺口见下文“V21.1”一节）；`21` 指向 `21.1` 的诊断和各版本并存仍为 NOT RUN。V21.1 使用自己的版本键 `21.1` 和原生 API `<Portal V21.1>\PublicAPI\V21.1\net48`；版本键 `21` 不再使用 V21.1 安装（ADR 0060）。在装有 V21.1 的机器上核对：`21` 的 `tia doctor` 与就绪结论都指向 `21.1`；`21.1` 的 `ListPortalProcessProjects` 列出正在运行的 V21.1 进程；按 pid `ConnectPortal`、`AttachOpenProject`、`GetProjectTree`、一次 PLC 读取、`CompilePlcSoftware` 和 `SaveProject`。其余项目见下文“V21.1”一节。通过前，文档和界面都标注 V21.1 未经真机验证，issue #31 保持打开。
 ARTIFACT-TARGET-CASE（未发布）：**NOT RUN**，需要真机确认。在 V14 SP1、V17、V21 工程副本上，以与已有块、UDT、变量表只差大小写的名称（如已有 `FB_Motor`、生成 `fb_motor`）调用 `BuildAndImportPlcArtifact` 预览 `overwrite=true`，核实 `targetState` 列出已有对象并以其原名记录；不带哈希执行返回 `INVALID_ARGUMENT`（`expectedPlanHash`）且未导入；带预览哈希执行成功；在 TIA 界面中修改对象后用原哈希执行返回 `PLAN_STALE`（`target-changed`）。被替换对象改为枚举目标组并逐项读取名称，预览和执行准入各读取一次，`compare-native-coverage` 列出了新的调用点。
 
 ISSUE-29（GitHub #29）：**NOT RUN**。在 V17 与 V21 上 ConnectPortal、AttachOpenProject 后，在 TIA 界面中关闭工程（TIA 保持运行），然后分别执行：一次读取（如 `GetProjectTree`）、一次确认的 PLC 写入、一次确认的硬件族写入，以及关闭发生时正在执行的写入。核对前三者返回 `PROJECT_NOT_BOUND`（`rejected-before-operation`），进行中的写入返回 `OUTCOME_UNKNOWN` 且证据含 `projectClosed: true`；核对 `GetSessionState` 随后显示已连接 TIA 但没有工程，worker 会话未中毒，在 TIA 中重新打开工程后 `AttachOpenProject` 能再次绑定，TIA 中被中断写入的目标状态另行记录。
@@ -90,14 +90,34 @@ VMFIX-2（已合并，2026-11-02 复验清单）：**NOT RUN**。在 V21 工程�
 
 ## V21.1（版本键 `21.1`）
 
-V21.1 没有任何真机验收记录；V21 的记录不适用于 V21.1。维护者 2026-12-15 在真机上读到：安装目录 `Portal V21.1`、工程文件 `.ap21_1`、全局库文件 `.al21_1` 和注册表子键 `TIAP21.1`。下列各项待验证：
+V21 的记录不适用于 V21.1。维护者 2026-12-15 在真机上读到：安装目录 `Portal V21.1`、工程文件 `.ap21_1`、全局库文件 `.al21_1` 和注册表子键 `TIAP21.1`。同日用 4.6.0 在一台装有 V21.1 的电脑上测试，工程是可丢弃的空工程。没有连接 PLC，没有下载和在线操作；工具不返回 TIA 更新号。`RealMachineVerified` 保持 `false`，由维护者决定。
+
+| 已测项目（4.6.0，2026-12-15） | 结果 |
+|---|---|
+| 列出运行中的 V21.1（#31），按 pid 连接、绑定、断开、重新连接 | 通过；断开后 TIA 和工程仍打开 |
+| 工程信息、工程树、设备列表、硬件目录、设备地址 | 通过；设备名没有逐项与 TIA 界面核对，设备地址只读到硬件标识符 |
+| Workbench 写入审批 | 批准后执行一次；之后的写入在审批关闭的情况下执行 |
+| 添加 ET 200SP 接口模块和 CPU 1513-1 PN | 通过（`created-verified`）。缺少 STEP 7 许可时 TIA 拒绝所有 CPU；4.6.0 的回复丢失了 TIA 的原因，`PlugDeviceItem` 返回 `OUTCOME_UNKNOWN` |
+| 导入 SCL 源、生成块、重新生成并修改注释、编译 PLC 软件 | 通过；编译 0 错误、0 警告 |
+| 列出块、读块信息和 SCL 逻辑、导出块 XML、PLC 交叉引用（3 条） | 通过；导出文件声明 `Engineering version="V21.1"` |
+| 保存工程 | 通过；扩展名不变，`IsModified=false` |
+| 归档工程 `.zap21_1` | 文件已生成，没有解开验证 |
+| 工程库模板副本；全局库新建、加模板副本、保存、归档、关闭、解开归档 | 通过；`.al21_1`、`.zal21_1` |
+| 用 `InvokeService` 调用 `HwdProvider` 导出 YML，再导入清空后的工程 | 通过，只测了 IO 站；导入非空工程被 TIA 拒绝，4.6.0 误报 `ok=true` |
+| 离线帮助检索 | 通过；默认索引上限只容纳 889 个帮助包中的 551 个 |
+| 编译 IO 站 | 能执行，返回 5 个错误（该站没有分配控制器） |
+| `DecodePlcSimaticMl` 读取 V21.1 导出文件 | **失败**：4.6.0 只接受 `V21` |
+| `BuildDeviceAmlDocument` 内置文件头，再用 `ImportDeviceAml` 导入 | **失败**：缺少 `AR APC` 引用；用参考文件时只建立了空站，机架被跳过 |
+| 添加 Unified 面板 MTP1000（21.1.0.0）和经典面板 KTP700 Basic（17.0.0.0） | **失败**：TIA 拒绝，原因未确认 |
+
+以上失败项的修复只有离线测试，真机复测 **NOT RUN**。仍待验证：
 
 | 项目 | 状态 |
 |---|---|
-| 连接、打开、保存和关闭 V21.1 工程，以及全部原生工具 | NOT RUN |
+| 从文件打开和关闭 V21.1 工程，以及上表未列出的原生工具 | NOT RUN |
+| HMI 设备、画面、变量及导入导出；库类型和版本；下载和在线功能 | NOT RUN |
 | `TIAP21.1\TIA_Opns` 和 `Global` 的 `Path` 值 | NOT RUN |
-| 归档后缀 `.zap21_1`、库归档后缀 `.zal21_1`（按工程后缀推断） | NOT RUN |
-| 导出 XML 的 `Engineering version`（按版本名推断为 `V21.1`） | NOT RUN |
+| 解开 `.zap21_1` 工程归档 | NOT RUN |
 | 打开 V21 工程后保存，返回 `project-version-required` 且文件不变；全局库同样检查 | NOT RUN |
 | 下载和上传遇到 V21.1 新增提示时停止 | NOT RUN |
 | 打开 V21 工程后保存被拒绝：确认 TIA 中修改仍在、磁盘文件未变，与返回的 “Nothing was saved” 一致；本地会话保存同样检查 | NOT RUN |

@@ -305,16 +305,17 @@ public sealed class SearchOfflineHelpToolTests : IDisposable
     }
 
     [Theory]
-    [InlineData(null, 256, false)]
-    [InlineData(" ", 256, false)]
+    [InlineData(null, 1024, false)]
+    [InlineData(" ", 1024, false)]
     [InlineData("64", 64, false)]
     [InlineData(" 1024 ", 1024, false)]
+    [InlineData(" 256 ", 256, false)]
     [InlineData("2048", 2048, false)]
-    [InlineData("63", 256, true)]
-    [InlineData("2049", 256, true)]
-    [InlineData("-1", 256, true)]
-    [InlineData("99999999999", 256, true)]
-    [InlineData("512MB", 256, true)]
+    [InlineData("63", 1024, true)]
+    [InlineData("2049", 1024, true)]
+    [InlineData("-1", 1024, true)]
+    [InlineData("99999999999", 1024, true)]
+    [InlineData("512MB", 1024, true)]
     public async Task The_index_size_comes_from_the_environment_and_a_bad_value_is_reported(string? value, int megabytes, bool warned)
     {
         UseInstall();

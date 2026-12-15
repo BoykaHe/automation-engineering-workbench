@@ -9,9 +9,10 @@ namespace TiaMcp.Logic.Documentation
     // 1.45 GB compressed, largest zip about 29 MiB; V20 has 2549 zips. Tests lower the numbers to exercise each cap.
     public sealed class OfflineDocumentationLimits
     {
-        // Index size cap in MiB for one release, culture and installation.
+        // Index size cap in MiB for one release, culture and installation. 256 held 551 of 889 zips of a V21.1 installation (40 % of the
+        // compressed help); all of it needs about 650 to 720. Only the disk holds the index: a build keeps one zip in memory.
         public const string IndexMegabytesVariable = "TIA_MCP_HELP_INDEX_MB";
-        public const int DefaultIndexMegabytes = 256;
+        public const int DefaultIndexMegabytes = 1024;
         public const int LowestIndexMegabytes = 64;
         public const int HighestIndexMegabytes = 2048;
 

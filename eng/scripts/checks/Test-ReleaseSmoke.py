@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import subprocess
 import time
+import uuid
 
 from release_tool_families import RELEASES
 
@@ -47,6 +48,19 @@ def host_without_location(exe, key, worker, env, stderr_path):
         host.close()
 
 
+# The call starts the worker for the first time: a cold start of the SDK assemblies can take longer than an answer of a running host.
+COLD_START_SECONDS = 120
+
+
+@contextmanager
+def short_root(parent):
+    """The .NET Framework worker accepts a data root of at most 148 characters, and the PublicAPI tree must stay below 260."""
+    root = parent / ("w" + uuid.uuid4().hex[:8])
+    root.mkdir(parents=True)
+    with gate.retained_on_failure(root):
+        yield root
+
+
 def check_worker_without_location(exe, key, worker, public_api, env, root):
     """HOTFIX-API-DIR: the Workbench, stdio clients and the plugin start the host without a location option.
 
@@ -54,11 +68,14 @@ def check_worker_without_location(exe, key, worker, public_api, env, root):
     worker start must look it up, as it does for a registry or default-folder installation.
     """
     suffix = {"14sp1": "14", "15.1": "15_1"}.get(key, key)
-    env = dict(env, TiaPortalLocation=str(root / "sdk-only-fixtures" / f"Portal V{suffix}"), TIA_MCP_PLC_WORKER_SDK_READY="1")
+    env = dict(env, TiaPortalLocation=str(root / "sdk-only-fixtures" / f"Portal V{suffix}"), TIA_MCP_PLC_WORKER_SDK_READY="1",
+               TIA_MCP_DATA_DIRECTORY=str(root / "data"), TIA_MCP_DIAGNOSTICS_DIRECTORY=str(root / "data" / "diagnostics"))
+    (root / "data").mkdir()
     with host_without_location(exe, key, worker, env, root / "stderr-worker.log") as host:
         installed = gate.resources.sdk_only_installation(public_api, key, root)
         gate.require(str(installed) == env["TiaPortalLocation"], f"V{key}: unexpected fixture installation {installed}")
-        gate.assert_engine_read(host.rpc("tools/call", {"name": "GetSessionState", "arguments": {}}), f"V{key} worker without a location")
+        gate.assert_engine_read(host.rpc("tools/call", {"name": "GetSessionState", "arguments": {}}, timeout=COLD_START_SECONDS),
+                                f"V{key} worker without a location")
 
 
 def run(args):
@@ -74,7 +91,8 @@ def run(args):
                 stopped = gate.assert_foundation_write_stopped(host.rpc("tools/call", {
                     "name": gate.FOUNDATION_WRITE[0], "arguments": gate.FOUNDATION_WRITE[1]}), f"V{key} smoke")
             worker, public_api = args.workers[key]
-            check_worker_without_location(exe, key, worker, public_api, env, root)
+            with short_root(args.temp_root) as install_root:
+                check_worker_without_location(exe, key, worker, public_api, env, install_root)
         results[key] = {"checksPassed": 5, "transport": "stdio", "stoppedBy": stopped, "tiaConnected": False}
     for name, exe, arguments, expected in (
         ("studio", args.runtime_root / "studio/TiaOpenness.exe", ["--network", "127.0.0.1", "not-a-port", "S-1-5-18"], 1),

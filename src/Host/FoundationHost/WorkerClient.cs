@@ -133,11 +133,12 @@ internal sealed partial class WorkerClient(string releaseKey, string workerExe, 
     internal Func<string, FoundationPassiveDiagnostics.InstallationLocation> InstallationProbe { get; init; }
         = FoundationPassiveDiagnostics.FindTiaInstallation;
     // The API directory a worker starts with: the configured one, or the installation that readiness reports. It is looked up at each
-    // start because TIA Portal can be installed later. An explicit location without the API is refused, never replaced.
+    // start because TIA Portal can be installed later, an explicit location included. Without the API it is refused, never replaced.
     internal FoundationPassiveDiagnostics.InstallationLocation ApiLocation()
     {
         if (!string.IsNullOrWhiteSpace(apiDirectory)) return new(apiDirectory, ApiDirectorySource ?? "host-option");
-        if (!string.IsNullOrWhiteSpace(TiaPortalLocation)) return new(null, "host-option");
+        if (!string.IsNullOrWhiteSpace(TiaPortalLocation))
+            return new(FoundationPassiveDiagnostics.ExactApiDirectory(TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey), TiaPortalLocation), "host-option");
         var found = InstallationProbe(releaseKey);
         return new(found.Path == null ? null : TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey).FindApiDirectory(found.Path), found.Source);
     }

@@ -96,9 +96,10 @@ internal sealed partial class WorkerClient
     }
 
     // Nothing was found, or the explicit folder holds no API: readiness' own cause and fix, as an environment problem.
-    private TiaMcp.Adapters.Contracts.AdapterPreconditionException NoApiDirectory()
+    private TiaMcp.Adapters.Contracts.AdapterPreconditionException NoApiDirectory(string? source)
     {
-        var report = FoundationPassiveDiagnostics.Readiness(releaseKey, TiaPortalLocation, null, InstallationProbe, () => true);
+        var report = FoundationPassiveDiagnostics.Readiness(releaseKey, string.IsNullOrWhiteSpace(apiDirectory) ? TiaPortalLocation : apiDirectory, source,
+            InstallationProbe, () => true);
         string message = (string?)report["recommendedReason"] + " " + (string?)report["recommendedFixZh"];
         if (FoundationPassiveDiagnostics.OtherReleaseInstalled(report))
             return TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(message,
@@ -124,8 +125,9 @@ internal sealed partial class WorkerClient
             throw TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(other.SelectInsteadOf(release, false) + " "
                 + other.SelectInsteadOf(release, true), TiaMcp.Adapters.Contracts.BeforeOperationFailure.ReleaseMismatchCondition, null);
         stage = !File.Exists(workerExe) ? "worker-file" : "api-directory";
-        if (File.Exists(workerExe) && api.Path == null) throw NoApiDirectory();
-        if (!File.Exists(workerExe) || !Directory.Exists(api.Path))
+        // The configured folder can also disappear while the host runs: an environment problem, not a worker that cannot start.
+        if (File.Exists(workerExe) && !Directory.Exists(api.Path)) throw NoApiDirectory(api.Source);
+        if (!File.Exists(workerExe))
             throw new FileNotFoundException("Select the compiled worker and authorized PublicAPI directory explicitly.");
         var adapterFile=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(workerExe))!,"TiaMcp.Adapter."+releaseKey+".dll");
         stage = File.Exists(adapterFile) ? "hash" : "adapter-file";

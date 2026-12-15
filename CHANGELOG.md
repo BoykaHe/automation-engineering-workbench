@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The offline help index may use up to 1024 MiB by default instead of 256, so that the help of a usual installation fits (estimated 400 to 720 MiB for one language of V21 or V21.1). The first searches take more calls until the index is complete. `TIA_MCP_HELP_INDEX_MB` still sets the limit.
+- 离线帮助索引的默认上限从 256 MiB 提高到 1024 MiB，可容纳常见安装的全部帮助（V21 或 V21.1 的一种语言估计需要 400–720 MiB）。首次建完索引需要更多次检索。上限仍可用 `TIA_MCP_HELP_INDEX_MB` 设置。
+- A device that TIA Portal refuses to create is now `NATIVE_OPERATION_FAILED` with outcome `failed` instead of `PRECONDITION_FAILED` `before-operation`: the call reached TIA, and the device list proves that nothing was created.
+- TIA Portal 拒绝创建设备时，现在返回 `NATIVE_OPERATION_FAILED`（结果 `failed`），不再是 `PRECONDITION_FAILED` `before-operation`：调用已到达 TIA，设备清单证明没有创建任何设备。
+
+### Fixed
+
+- When TIA Portal refuses to create a device or insert a module, the reply contains TIA's own reason. Other native errors of the form "Error when calling method …" also keep the reason below the first line. The reply names a missing licence if TIA does, and otherwise mentions it as a possible cause for a CPU.
+- TIA Portal 拒绝创建设备或插入模块时，回复包含 TIA 给出的原因；其他以 “Error when calling method …” 开头的原生错误也保留首行之后的原因。TIA 指明许可问题时回复会说明，否则提示缺少许可是 CPU 被拒绝的可能原因之一。
+- `PlugDeviceItem` reports a known failure instead of `OUTCOME_UNKNOWN` when TIA refused the module and the slots are unchanged.
+- TIA 拒绝模块且插槽没有变化时，`PlugDeviceItem` 返回明确的失败，不再是 `OUTCOME_UNKNOWN`。
+- `DecodePlcSimaticMl` reads exports from V21.1.
+- `DecodePlcSimaticMl` 可读取 V21.1 的导出文件。
+- `BuildDeviceAmlDocument` writes the document references and the rack role that TIA V20 and V21 export. V21.1 refused its built-in header and skipped the rack. The example uses the rack number and firmware form of TIA's own exports. The import into V21.1 has not been repeated yet.
+- `BuildDeviceAmlDocument` 写入与 TIA V20、V21 导出文件相同的文档引用和机架角色；此前 V21.1 拒绝内置文件头并跳过机架。示例改用 TIA 导出文件中的机架订货号和固件写法。尚未在 V21.1 上重新导入验证。
+- `InvokeService` and `InvokeObject` report a failure when the returned result says `Failure` or `Error`. Before, the reply said `ok=true`.
+- `InvokeService` 和 `InvokeObject` 在返回的结果为 `Failure` 或 `Error` 时报告失败；此前回复为 `ok=true`。
+- A folder given with `--tia-portal-location` is checked again at each worker start, so TIA Portal installed there later is found. For a wrong folder the fix says to correct or remove the option, and a configured folder that disappears while the server runs is reported as an environment problem. In Chinese the Workbench shows the cause together with the fix.
+- 每次启动工作进程时重新检查 `--tia-portal-location` 指定的目录，之后才装好的 TIA Portal 也能找到。目录有误时提示更正或删除该选项；服务运行期间配置的目录消失时按环境问题报告。工作台的中文界面同时显示原因和处理方法。
+
 ## [4.6.1] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.1.md) · [Release notes](docs/releases/v4.6.1.md#english).

@@ -113,6 +113,12 @@ public sealed class Round2BlockPageTests : IDisposable
         Assert.True(typeof(WorkerDataDirectoryCollection).GetCustomAttribute<CollectionDefinitionAttribute>()!.DisableParallelization);
     }
 
+    // V21.1 machine, 2026-12-15, call 241: the decoder refused the machine's own export because the bridge named only V21.
+    [Fact]
+    public void Decoder_request_names_every_release_of_the_V21_schema_generation()
+        => Assert.Equal("""{"filePath":"C:/x/FC_Add.xml","engineeringVersions":["V21","V21.1"]}""",
+            TiaMcp.ToolPipeline.ModelContextProtocol.V21EcosystemTools.DecoderRequest("C:/x/FC_Add.xml"));
+
     [Fact]
     public void Decoder_refusal_without_an_error_keeps_the_original_payload()
     {
