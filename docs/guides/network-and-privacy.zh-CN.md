@@ -96,6 +96,6 @@ HTTP 默认关闭。默认传输是 stdio：AI 客户端在同一台电脑上启
 
 - 每个发布包含一个 ZIP 文件和一个记录其 SHA-256 摘要的 `.sha256` 文件。下载后请核对摘要。
 - 从 4.6 起，发布还附同名的 `.cdx.json` 文件，即 CycloneDX 1.5 格式的软件物料清单（SBOM）。它列出随包的 NuGet 包、.NET 与 Python 运行时和第三方源码的名称、版本、来源和已知许可证，以及对应文件的 SHA-256。其中 `metadata.component.hashes` 是它所描述的 ZIP 的 SHA-256，应与 `.sha256` 文件一致。交付包不含西门子 TIA Portal 程序集，SBOM 也写明了这一点。
-- 准备发布时会针对 nuget.org 扫描依赖漏洞。未经维护者批准的 High 或 Critical 级问题会阻止发布。从 4.6 起，GitHub 发布说明列出扫描日期、来源、各级公告数和结果。
+- 准备发布时会针对 nuget.org 运行 NuGet 依赖扫描。它不覆盖随包的 .NET 与 Python 运行时和第三方源码。未经维护者批准的 High 或 Critical 级问题会阻止发布。从 4.6 起，GitHub 发布说明列出扫描日期、来源、各级公告数和结果。
 - 发布文件没有 Authenticode 签名，启动时 Windows SmartScreen 可能显示警告。
 - 4.6 之前的发布不含 SBOM。第三方组件及其许可证见[第三方声明](../licenses/THIRD-PARTY-NOTICES.md)。

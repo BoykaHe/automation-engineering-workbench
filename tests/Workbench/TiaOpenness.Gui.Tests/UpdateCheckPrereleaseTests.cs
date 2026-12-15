@@ -62,6 +62,20 @@ public sealed class UpdateCheckPrereleaseTests
     }
 
     [Fact]
+    public void TheSbomAssetIsNeitherTheZipNorTheSidecar()
+    {
+        const string package = "TIA_MCP_v4.6.0_20261214";
+        string Json(params string[] extensions) => "{\"tag_name\":\"v4.6.0\",\"prerelease\":false,\"draft\":false,\"assets\":["
+            + string.Join(",", Array.ConvertAll(extensions, extension => "{\"name\":\"" + package + extension + "\",\"size\":80}")) + "]}";
+        var info = UpdateCheck.ParseRelease(Json(".cdx.json", ".zip", ".sha256"), "4.5.0", "o/r");
+        Assert.Equal(package + ".zip", info.ZipName);
+        Assert.True(info.HasSha256);
+        info = UpdateCheck.ParseRelease(Json(".cdx.json"), "4.5.0", "o/r");
+        Assert.Null(info.ZipName);
+        Assert.False(info.HasSha256);
+    }
+
+    [Fact]
     public void OtherPrefixesProvideNeitherZipNorSidecar()
     {
         var info = UpdateCheck.ParseRelease(Release("v4.0.0", false, prefix: "TIA_MCP_Debug_"), "4.0.0-rc.1", "o/r");

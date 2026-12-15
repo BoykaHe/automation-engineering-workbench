@@ -169,7 +169,7 @@ dotnet run --project eng/release -- prepare -Version 4.5.0 -BuildOnly -PublicApi
 2. **Siemens PublicAPI:** the SDK assemblies are not distributed with this repository or its releases. Copy the `PublicAPI` folders from your own licensed TIA Portal installations
    to `sdk/`, or pass their parent folder with `-PublicApiRoot`. All eight releases are required; `eng/msbuild/TiaReleases.props` lists the folder names.
 3. **Check:** `dotnet run --project eng/release -- merge-check -All` builds and tests everything. `prepare` accepts only a passing record for the same commit and Git tree.
-4. **Package:** `dotnet run --project eng/release -- prepare -Version <version> -NoDraftUpload` scans the dependencies for known vulnerabilities, rebuilds from the clean commit, checks the extracted ZIP and
+4. **Package:** `dotnet run --project eng/release -- prepare -Version <version> -NoDraftUpload` scans the NuGet dependencies for known vulnerabilities (not the bundled runtimes or vendored sources), rebuilds from the clean commit, checks the extracted ZIP and
    writes the ZIP, its `.sha256` and the SBOM (`.cdx.json`) to `bin-build/prepared/<version>/`. It runs on `master` or the matching `release/<version>` branch. On any other clean branch use `-BuildOnly`, which needs no check record and skips the scan and the package checks.
 5. **Verify a download:** compare the ZIP with its `.sha256`, then with the SBOM. All three values must be equal:
 

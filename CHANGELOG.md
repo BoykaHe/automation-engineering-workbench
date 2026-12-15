@@ -6,8 +6,13 @@
 
 ### Added
 
-- Releases include a CycloneDX 1.5 SBOM (`.cdx.json`) next to the ZIP and `.sha256`. It lists the shipped NuGet packages, the .NET and Python runtimes and the vendored sources with versions, licenses and file hashes. The release notes on GitHub state the SBOM hash and the result of the dependency vulnerability scan, and the README describes the build from source to release package (#33).
-- 发布在 ZIP 和 `.sha256` 之外附 CycloneDX 1.5 格式的 SBOM（`.cdx.json`），列出随包的 NuGet 包、.NET 与 Python 运行时和第三方源码的版本、许可证和文件哈希。GitHub 发布说明写明 SBOM 的哈希和依赖漏洞扫描结果，README 说明从源码到发布包的构建步骤（#33）。
+- Releases include a CycloneDX 1.5 SBOM (`.cdx.json`) next to the ZIP and `.sha256`. It lists the shipped NuGet packages, the .NET and Python runtimes and the vendored sources with versions, licenses and file hashes. The release notes on GitHub state the SBOM hash and the result of the NuGet dependency scan, which does not cover the bundled .NET and Python runtimes or the vendored sources, and the README describes the build from source to release package (#33).
+- 发布在 ZIP 和 `.sha256` 之外附 CycloneDX 1.5 格式的 SBOM（`.cdx.json`），列出随包的 NuGet 包、.NET 与 Python 运行时和第三方源码的版本、许可证和文件哈希。GitHub 发布说明写明 SBOM 的哈希和 NuGet 依赖扫描结果（不覆盖随包的 .NET 与 Python 运行时和第三方源码），README 说明从源码到发布包的构建步骤（#33）。
+
+### Fixed
+
+- The third-party notices list exactly the components that ship, each with its version and license. The MCP SDK packages are Apache-2.0 with parts still under MIT, and the bundled .NET runtime binaries are under the Microsoft .NET Library license terms, not MIT. `prepare` now stops when the notices differ from the SBOM.
+- 第三方组件清单逐项列出实际随包的组件、版本和许可证。MCP SDK 的许可证为 Apache-2.0，部分贡献仍为 MIT；随包的 .NET 运行时二进制文件适用 Microsoft .NET Library 许可条款，不是 MIT。清单与 SBOM 不一致时，`prepare` 停止。
 
 ### Changed
 

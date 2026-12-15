@@ -26,6 +26,7 @@ public sealed class PublishPreparedTests
     [InlineData("local-sidecar", "sidecar")]
     [InlineData("local-sbom", "SBOM differs from candidate")]
     [InlineData("no-sbom", "SBOM differs from candidate")]
+    [InlineData("no-sbom-hash", "no SBOM hash; run prepare again")]
     [InlineData("no-draft", "no draft")]
     [InlineData("404", "no draft")]
     [InlineData("size", "asset size or digest differs")]
@@ -44,6 +45,12 @@ public sealed class PublishPreparedTests
         if (fault == "local-sidecar") File.WriteAllText(f.Sidecar, new string('0', 64) + "  " + f.ZipName + "\n");
         if (fault == "local-sbom") File.AppendAllText(f.SbomPath, " ");
         if (fault == "no-sbom") File.Delete(f.SbomPath);
+        if (fault == "no-sbom-hash")
+        {
+            var old = JsonNode.Parse(File.ReadAllText(f.CandidatePath))!.AsObject();
+            old.Remove("sbomSha256");
+            File.WriteAllText(f.CandidatePath, old.ToJsonString());
+        }
         if (fault == "no-draft") f.SaveCandidate(false);
         var error = await Assert.ThrowsAsync<ReleaseException>(f.Publish);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
@@ -303,8 +310,10 @@ public sealed class PublishPreparedTests
             Assert.Contains("Critical 0, High 1, Moderate 2, Low 0", section, StringComparison.Ordinal);
             Assert.Contains(criteria, section, StringComparison.Ordinal);
         }
-        Assert.Contains("依赖漏洞扫描", body[..split], StringComparison.Ordinal);
-        Assert.Contains("Dependency vulnerability scan", body[split..], StringComparison.Ordinal);
+        Assert.Contains("NuGet 依赖扫描", body[..split], StringComparison.Ordinal);
+        Assert.Contains("不覆盖随包的 .NET 和 Python 运行时及第三方源码", body[..split], StringComparison.Ordinal);
+        Assert.Contains("NuGet dependency scan", body[split..], StringComparison.Ordinal);
+        Assert.Contains("does not cover the bundled .NET and Python runtimes or the vendored sources", body[split..], StringComparison.Ordinal);
     }
 
     [Fact]

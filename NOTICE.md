@@ -47,4 +47,4 @@ The snippet source code is MIT under section 2 of the complete retained
 The files are reference data, not compiled dependencies; Siemens SDK binaries and
 sample engineering archives are excluded. See [scope and provenance](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/manuals/real-machine-testing.md).
 
-The MCP SDK is 2.4.0 and Microsoft.Extensions.AI.Abstractions is 10.11.0 (ADR 0058). System.Text.Json and the bundled .NET runtime use 10.0.16. License terms are unchanged. See [the third-party notices](docs/licenses/THIRD-PARTY-NOTICES.md).
+The MCP SDK is 2.4.0 and Microsoft.Extensions.AI.Abstractions is 10.11.0 (ADR 0058). System.Text.Json and the bundled .NET runtime use 10.0.16. The MCP SDK packages declare Apache-2.0: the upstream project is moving from MIT to Apache-2.0, and contributions without relicensing consent remain under MIT. The .NET source code is MIT, while the bundled Microsoft Windows binaries of the runtime are under the Microsoft .NET Library license terms in `runtime/dotnet/LICENSE.txt`. See [the third-party notices](docs/licenses/THIRD-PARTY-NOTICES.md).

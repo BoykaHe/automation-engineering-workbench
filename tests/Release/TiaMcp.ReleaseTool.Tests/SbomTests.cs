@@ -5,10 +5,14 @@ namespace TiaMcp.ReleaseTool.Tests;
 
 public sealed class SbomTests
 {
-    // Package hashes copied from the 4.5.0 host .deps.json and PlcWorker project.assets.json.
+    // Content hashes copied from the 4.5.0 host .deps.json and PlcWorker project.assets.json, package hashes from the .nupkg.sha512 files.
     private const string EsprimaSha = "yJrbImpXdJAwKoa0FOgK3JV4wuOPHhKI1vWmNepJD5U/t6ENwEr0FX6gl06rIxxKbVGrKCd8JMmm7rieT/4dIw==";
     private const string Sharp7Sha = "UgclK+VLmrUhyqAeEj7iQysB6K5q1T9fxYGPn3in+Ky+jya4rOHzNgr+9aOh7bSbAwWMgg+HfNBjNG+80RQ+BA==";
     private const string UnsafeSha = "2hBr6zdbIBTDE3EhK7NSVNdX58uTK6iHW/P/Axmm9sl1xoGSLqDvMtpecn226TNwHByFokYwJmt/aQQNlO5CRw==";
+    private const string EsprimaPackageSha = "dR8oKDP+tGZ5N+O4i2mQQEe5FKIP9VH3z33Lk2+IZGu5+JjwM9zzJtBmPqcrUTMpgnRztpfxObxKRbQvmL4d7g==";
+    private const string Notices = "docs/licenses/THIRD-PARTY-NOTICES.md";
+    private const string Sharp7PackageSha = "dFJmlBYx8AAbN/tFBadJD0UF9rYE7KqcsAR145pnK1aXIywip0PvdKWXTVEPuv3p6K2sa3IZLPbouo3qsmJ8FQ==";
+    private const string DotnetLicense = "Microsoft Software License Terms - Microsoft .NET Library";
     private const string Folder = "runtime/v21/";
 
     [Fact]
@@ -22,6 +26,7 @@ public sealed class SbomTests
         Assert.Equal("1.5", (string?)document["specVersion"]);
         Assert.Contains("\"timestamp\": \"2026-12-14T16:30:00Z\"", text);
         Assert.Equal(new string('a', 64), (string?)document["metadata"]!["component"]!["hashes"]![0]!["content"]);
+        Assert.Equal("urn:uuid:aaaaaaaa-aaaa-8aaa-8aaa-aaaaaaaaaaaa", (string?)document["serialNumber"]);
         Assert.DoesNotContain("\r", text);
         Assert.DoesNotContain(tree.Root, text);
         var purls = Components(document).Select(row => (string)row["purl"]!).ToArray();
@@ -37,7 +42,11 @@ public sealed class SbomTests
         // The host .deps.json and eight worker restores name the same package: one component, every shipped copy.
         var esprima = rows["pkg:nuget/Esprima@3.0.5"];
         Assert.Equal(new[] { Folder + "Esprima.dll", Folder + "worker/Esprima.dll" }, Files(esprima));
-        Assert.Equal(Convert.ToHexStringLower(Convert.FromBase64String(EsprimaSha)), (string?)esprima["hashes"]![0]!["content"]);
+        // The hash is that of the .nupkg file; NuGet's content hash is only a property.
+        Assert.Equal(Convert.ToHexStringLower(Convert.FromBase64String(EsprimaPackageSha)), (string?)esprima["hashes"]![0]!["content"]);
+        var content = Assert.Single(esprima["properties"]!.AsArray())!;
+        Assert.EndsWith(":nuget-content-hash-sha512", (string?)content["name"]);
+        Assert.Equal(EsprimaSha, (string?)content["value"]);
         Assert.Equal("BSD-3-Clause", (string?)esprima["licenses"]![0]!["license"]!["id"]);
         Assert.Equal(FileHash.Sha256(Path.Combine(Stage(tree), Folder + "Esprima.dll")),
             (string?)esprima["components"]![0]!["hashes"]![0]!["content"]);
@@ -46,7 +55,11 @@ public sealed class SbomTests
         // Restored but not shipped: the shared framework supplies it.
         Assert.DoesNotContain(rows.Keys, purl => purl.Contains("System.Runtime.CompilerServices.Unsafe", StringComparison.Ordinal));
         var dotnet = rows["pkg:generic/aspnetcore-runtime@10.0.16?arch=x64&os=windows"];
-        Assert.Equal(new[] { "runtime/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Private.CoreLib.dll" }, Files(dotnet));
+        Assert.Equal(new[] { "runtime/dotnet/LICENSE.txt", "runtime/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Private.CoreLib.dll" },
+            Files(dotnet));
+        // The shipped Windows binaries are not MIT, only the .NET source code is.
+        foreach (var name in new[] { "aspnetcore-runtime", "windowsdesktop-runtime" })
+            Assert.Equal(DotnetLicense, (string?)rows[$"pkg:generic/{name}@10.0.16?arch=x64&os=windows"]["licenses"]![0]!["license"]!["name"]);
         Assert.Equal(new[] { "runtime/dotnet/shared/Microsoft.WindowsDesktop.App/10.0.16/WindowsBase.dll" },
             Files(rows["pkg:generic/windowsdesktop-runtime@10.0.16?arch=x64&os=windows"]));
         Assert.Contains("runtime/decoder-python/python.exe", Files(rows["pkg:generic/python@3.12.10?arch=x64&os=windows"]));
@@ -67,9 +80,62 @@ public sealed class SbomTests
         var property = JsonNode.Parse(text)!["metadata"]!["properties"]!.AsArray()
             .Single(row => ((string)row!["name"]!).EndsWith("siemens-tia-portal-assemblies", StringComparison.Ordinal))!;
         Assert.StartsWith("Not shipped", (string?)property["value"]);
-        WriteStage(tree, Folder + "worker/Siemens.Engineering.Base.dll");
+        // Folders attributed as a whole to a runtime or a vendored source are checked too.
+        foreach (var path in new[] { Folder + "worker/Siemens.Engineering.Base.dll", Folder + "Siemens.Collaboration.Net.dll",
+            "third_party/simaticml-decoder/Siemens.Simatic.Simulation.Runtime.Api.x64.dll", "runtime/dotnet/siemens.tool.exe" })
+        {
+            WriteStage(tree, path);
+            WriteInventory(tree);
+            Assert.Contains("must not ship: " + path, Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message);
+            File.Delete(Path.Combine(Stage(tree), path));
+        }
+    }
+
+    [Fact]
+    public void RefusesAnotherDotnetLicenceText()
+    {
+        using var tree = Tree();
+        WriteStage(tree, "runtime/dotnet/LICENSE.txt", "The MIT License (MIT)\n");
         WriteInventory(tree);
-        Assert.Contains("must not ship", Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message);
+        Assert.Contains("not the Microsoft .NET Library licence", Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message);
+    }
+
+    [Theory]
+    [InlineData("| Sharp7 1.1.84 | MIT |", "", "No licence recorded for Sharp7 1.1.84")]
+    [InlineData("| Esprima 3.0.5 | BSD-3-Clause |", "", "Esprima 3.0.5: shipped under BSD-3-Clause, recorded as nothing")]
+    [InlineData("| Esprima 3.0.5 | BSD-3-Clause |", "| Esprima 3.0.5 | MIT |", "Esprima 3.0.5: shipped under BSD-3-Clause, recorded as MIT")]
+    [InlineData("| Esprima 3.0.5 | BSD-3-Clause |", "| Esprima 3.0.4 | BSD-3-Clause |", "Esprima 3.0.4: recorded but not shipped")]
+    [InlineData("| aspnetcore-runtime 10.0.16 | " + DotnetLicense + " |", "| aspnetcore-runtime 10.0.16 | MIT |", "aspnetcore-runtime 10.0.16: shipped under")]
+    public void NoticesMustNameEveryShippedComponentWithItsVersionAndLicence(string row, string replacement, string message)
+    {
+        using var tree = Tree();
+        var path = Path.Combine(tree.Root, Notices);
+        var lines = File.ReadAllLines(path);
+        var index = Assert.Single(Enumerable.Range(0, lines.Length), i => lines[i].Contains(row, StringComparison.Ordinal));
+        File.WriteAllLines(path, replacement.Length == 0 ? lines.Where((_, i) => i != index)
+            : lines.Select((line, i) => i == index ? line.Replace(row, replacement, StringComparison.Ordinal) : line));
+        Assert.Contains(message, Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message);
+    }
+
+    [Theory]
+    [InlineData("MIT", "{\"license\":{\"id\":\"MIT\"}}")]
+    [InlineData("MIT OR Apache-2.0", "{\"expression\":\"MIT OR Apache-2.0\"}")]
+    [InlineData("Proprietary", "{\"license\":{\"name\":\"Proprietary\"}}")]
+    [InlineData("MIT OR Proprietary", "{\"license\":{\"name\":\"MIT OR Proprietary\"}}")]
+    public void OnlySpdxIdentifiersBecomeLicenceIds(string text, string json) => Assert.Equal(json, Sbom.LicenseJson(text).ToJsonString());
+
+    // The file is the verbatim upstream LICENSE, which holds both licence texts.
+    [Fact]
+    public void McpSdkLicenceShipsWithBothTexts()
+    {
+        const string licence = "docs/licenses/ModelContextProtocol-2.4.0.txt";
+        Assert.Contains(licence, DeliveryRules.Strings(DeliveryRules.Load(StaticCheckVectorTests.Root).Data["include"]!["files"]));
+        var path = Path.Combine(StaticCheckVectorTests.Root, licence);
+        // LICENSE of modelcontextprotocol/csharp-sdk at tag v2.4.0, unchanged.
+        Assert.Equal("7c6a686d2b34b86ad8c726e0ac4d76903b525f251d73e617f8db3879fa8f11fc", FileHash.Sha256(path));
+        var text = File.ReadAllText(path);
+        Assert.Contains("Apache License", text);
+        Assert.Contains("MIT License", text);
     }
 
     [Fact]
@@ -121,12 +187,21 @@ public sealed class SbomTests
     private static StaticTree Tree()
     {
         var tree = new StaticTree();
-        foreach (var path in new[] { "eng/bundled-dotnet.json", "docs/licenses/THIRD-PARTY-NOTICES.md", "eng/msbuild/TiaReleases.props",
-            "third_party/eido-import-planner/UPSTREAM.json", "third_party/simaticml-decoder/UPSTREAM.json" })
-            tree.Write(path, File.ReadAllText(Path.Combine(StaticCheckVectorTests.Root, path)));
-        Directory.CreateDirectory(Path.Combine(tree.Root, "content/reference"));
-        Package(tree, "Esprima", "3.0.5", "<license type=\"expression\">BSD-3-Clause</license>");
-        Package(tree, "Sharp7", "1.1.84", "<licenseUrl>https://raw.githubusercontent.com/fbarresi/Sharp7/master/LICENSE</licenseUrl>");
+        var root = StaticCheckVectorTests.Root;
+        foreach (var path in new[] { "eng/bundled-dotnet.json", "eng/msbuild/TiaReleases.props" })
+            tree.Write(path, File.ReadAllText(Path.Combine(root, path)));
+        foreach (var source in new[] { "third_party", "content/reference" })
+            foreach (var path in Directory.EnumerateDirectories(Path.Combine(root, source))
+                         .Select(folder => Path.Combine(folder, "UPSTREAM.json")).Where(File.Exists))
+                tree.Write(Path.GetRelativePath(root, path), File.ReadAllText(path));
+        // The repository's own notices: the runtime and vendored rows stay, the NuGet rows are cut to the two packages below.
+        // The fixture's vcruntime140.dll has no version resource.
+        tree.Write(Notices, string.Join('\n', File.ReadAllLines(Path.Combine(root, Notices))
+            .Where(line => !line.StartsWith("| `", StringComparison.Ordinal) || !line.Contains(".dll` |", StringComparison.Ordinal)
+                || new[] { "| Esprima ", "| Sharp7 ", "| vcruntime140 " }.Any(line.Contains)))
+            .Replace("vcruntime140 14.42.34438.0", "vcruntime140 0.0.0.0", StringComparison.Ordinal));
+        Package(tree, "Esprima", "3.0.5", EsprimaPackageSha, "<license type=\"expression\">BSD-3-Clause</license>");
+        Package(tree, "Sharp7", "1.1.84", Sharp7PackageSha, "<licenseUrl>https://raw.githubusercontent.com/fbarresi/Sharp7/master/LICENSE</licenseUrl>");
         WriteStage(tree, Folder + "TiaMcp.FoundationHost.deps.json", Hashes("""
             {"runtimeTarget":{"name":".NETCoreApp,Version=v10.0"},"targets":{".NETCoreApp,Version=v10.0":{
               "TiaMcp.FoundationHost/4.6.0":{"runtime":{"TiaMcp.FoundationHost.dll":{}}},
@@ -151,6 +226,7 @@ public sealed class SbomTests
             "runtime/decoder-python/vcruntime140.dll", "third_party/simaticml-decoder/LICENSE" })
             WriteStage(tree, path);
         WriteStage(tree, "runtime/decoder-python/runtime.json", """{"tag":"python312","version":"3.12.10","architecture":"x64","files":{}}""");
+        WriteStage(tree, "runtime/dotnet/LICENSE.txt", "MICROSOFT SOFTWARE LICENSE TERMS\nMICROSOFT .NET LIBRARY \nThese license terms\n");
         WriteInventory(tree);
         return tree;
     }
@@ -158,7 +234,10 @@ public sealed class SbomTests
     private static string Hashes(string json) => json.Replace("<EsprimaSha>", EsprimaSha, StringComparison.Ordinal)
         .Replace("<Sharp7Sha>", Sharp7Sha, StringComparison.Ordinal).Replace("<UnsafeSha>", UnsafeSha, StringComparison.Ordinal);
 
-    private static void Package(StaticTree tree, string id, string version, string license) =>
+    private static void Package(StaticTree tree, string id, string version, string sha512, string license)
+    {
+        tree.Write($"packages/{id.ToLowerInvariant()}/{version}/{id.ToLowerInvariant()}.{version}.nupkg.sha512", sha512);
         tree.Write($"packages/{id.ToLowerInvariant()}/{version}/{id.ToLowerInvariant()}.nuspec",
             $"<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\"><metadata><id>{id}</id>{license}</metadata></package>");
+    }
 }

@@ -268,6 +268,26 @@ namespace TiaMcp.Updater.Tests
             Assert.Contains("both delivery ZIP and .sha256", Assert.Throws<InvalidOperationException>(() => f.Check("4.0.0")).Message);
         }
 
+        [Fact]
+        public void TheSbomAssetDoesNotReplaceTheZipOrTheSidecar()
+        {
+            const string package = "TIA_MCP_v4.6.0_20261214";
+            static object Asset(string extension) => new
+            {
+                name = package + extension, browser_download_url = "https://fixture.invalid/download/" + package + extension
+            };
+            static object WithAssets(params object[] assets) => new
+            {
+                tag_name = "v4.6.0", published_at = "2026-12-14T00:00:00Z", prerelease = false, draft = false, assets
+            };
+            using var f = new ChannelFixture("4.5.0") { Latest = WithAssets(Asset(".cdx.json"), Asset(".zip"), Asset(".sha256")) };
+            Assert.Contains(f.Check(), line => line.Contains(package + ".zip", StringComparison.Ordinal));
+            Assert.DoesNotContain(f.Check(), line => line.Contains(".cdx.json", StringComparison.Ordinal));
+            f.FailApi = true;
+            f.ExpandedAssets = $"<a href=\"/releases/download/v4.6.0/{package}.cdx.json\">SBOM</a><a href=\"/releases/download/v4.6.0/{package}.zip\">ZIP</a>";
+            Assert.Contains("both delivery ZIP and .sha256", Assert.Throws<InvalidOperationException>(() => f.Check("4.6.0")).Message);
+        }
+
         private static object Release(string tag, bool prerelease = false, bool draft = false, string prefix = "TIA_MCP_Delivery_v")
         {
             string version = tag.TrimStart('v');

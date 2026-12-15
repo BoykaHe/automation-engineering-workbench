@@ -217,6 +217,7 @@ internal sealed record PreparedCandidate(string CandidatePath, JsonObject Candid
         var expected = Digest + "  " + Path.GetFileName(Zip);
         if (!File.Exists(Sidecar) || !string.Equals((await File.ReadAllTextAsync(Sidecar, cancellationToken)).Trim(), expected, StringComparison.OrdinalIgnoreCase))
             throw new ReleaseException("ZIP hash differs from .sha256 sidecar");
+        if (SbomDigest.Length == 0) throw new ReleaseException("candidate.json has no SBOM hash; run prepare again");
         if (!File.Exists(Sbom) || FileHash.Sha256(Sbom) != SbomDigest) throw new ReleaseException("SBOM differs from candidate; run prepare again");
     }
 }

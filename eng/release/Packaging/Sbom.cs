@@ -24,6 +24,16 @@ internal static class Sbom
     private const string NoticesPath = "docs/licenses/THIRD-PARTY-NOTICES.md";
     private const string DotnetFolder = "runtime/dotnet/";
     private const string DecoderFolder = "runtime/decoder-python/";
+    private const string DotnetLicense = "Microsoft Software License Terms - Microsoft .NET Library";
+    private const string NoticesComponent = "组件与版本";
+    private const string NoticesLicense = "许可证";
+    // The only Siemens binary that may ship: the MIT-licensed NuGet package. Everything else belongs to a TIA Portal installation.
+    private static readonly string[] SiemensBinaries = ["Siemens.Simatic.S7.Webserver.API.dll"];
+    // Identifiers from https://spdx.org/licenses/ that permissive components use; add one here after checking that list.
+    private static readonly HashSet<string> SpdxIds = new(StringComparer.Ordinal)
+    {
+        "0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC", "MIT", "MIT-0", "MS-PL", "PSF-2.0", "Python-2.0", "Unlicense", "Zlib"
+    };
     private static readonly string[] OwnBinaries = ["TiaMcp.", "TiaOpenness."];
     private static readonly string[] BinaryExtensions = [".dll", ".exe", ".pyd"];
     private static readonly JsonSerializerOptions Format = new()
@@ -31,8 +41,8 @@ internal static class Sbom
         WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    private sealed record Component(string Type, string Name, string Version, string Purl, string? Group = null, JsonObject? License = null,
-        string? Sha512 = null, string? Description = null, JsonObject? Reference = null)
+    private sealed record Component(string Type, string Name, string Version, string Purl, string License, string? Group = null,
+        string? Sha512 = null, string? Description = null, JsonObject? Reference = null, string? ContentHash = null)
     {
         internal SortedSet<string> Files { get; } = new(StringComparer.Ordinal);
     }
@@ -73,8 +83,8 @@ internal static class Sbom
     {
         var files = ReadJson(Path.Combine(input.Stage, Prepare.InventoryPath))["files"]!.AsArray()
             .ToDictionary(row => (string)row!["path"]!, row => (string)row!["sha256"]!, StringComparer.Ordinal);
-        var siemens = files.Keys.Where(IsTiaPortalAssembly).Order(StringComparer.Ordinal).ToArray();
-        if (siemens.Length != 0) throw new ReleaseException("Siemens TIA Portal assemblies must not ship: " + string.Join(", ", siemens));
+        var siemens = files.Keys.Where(IsForbiddenSiemensBinary).Order(StringComparer.Ordinal).ToArray();
+        if (siemens.Length != 0) throw new ReleaseException("Siemens binaries outside the allow list must not ship: " + string.Join(", ", siemens));
 
         var components = new SortedDictionary<string, Component>(StringComparer.Ordinal);
         Component Add(Component component)
@@ -82,10 +92,12 @@ internal static class Sbom
             components.TryAdd(component.Purl, component);
             return components[component.Purl];
         }
-        AddNuGetPackages(input, files, Add);
+        var notices = NoticeLicenses(File.ReadAllText(Path.Combine(input.Root, NoticesPath)));
+        AddNuGetPackages(input, files, notices, Add);
         AddBundledDotnet(input, files, Add);
         AddDecoderPython(input, files, Add);
         AddVendoredSources(input, files, Add);
+        RequireMatchingNotices(components.Values, notices);
 
         var attributed = components.Values.SelectMany(component => component.Files).ToHashSet(StringComparer.Ordinal);
         var rest = files.Keys.Where(path => BinaryExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)
@@ -101,7 +113,8 @@ internal static class Sbom
         var document = new JsonObject
         {
             ["$schema"] = $"http://cyclonedx.org/schema/bom-{SpecVersion}.schema.json",
-            ["bomFormat"] = "CycloneDX", ["specVersion"] = SpecVersion, ["version"] = 1,
+            ["bomFormat"] = "CycloneDX", ["specVersion"] = SpecVersion,
+            ["serialNumber"] = SerialNumber(input.ZipSha256), ["version"] = 1,
             ["metadata"] = new JsonObject
             {
                 ["timestamp"] = input.CommitDate.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
@@ -116,7 +129,7 @@ internal static class Sbom
                 {
                     ["type"] = "application", ["bom-ref"] = productPurl, ["name"] = "Automation Engineering Workbench", ["version"] = input.Version,
                     ["description"] = input.ZipName + "; the hash is the SHA-256 of this ZIP.",
-                    ["hashes"] = Hashes("SHA-256", input.ZipSha256), ["licenses"] = new JsonArray(License("MIT")), ["purl"] = productPurl,
+                    ["hashes"] = Hashes("SHA-256", input.ZipSha256), ["licenses"] = new JsonArray(LicenseJson("MIT")), ["purl"] = productPurl,
                     ["components"] = FileComponents(rest)
                 },
                 ["properties"] = new JsonArray(
@@ -134,8 +147,13 @@ internal static class Sbom
         return document.ToJsonString(Format) + "\n";
     }
 
-    private static bool IsTiaPortalAssembly(string path) => Path.GetExtension(path).Equals(".dll", StringComparison.OrdinalIgnoreCase)
-        && Path.GetFileName(path).StartsWith("Siemens.Engineering", StringComparison.OrdinalIgnoreCase);
+    private static bool IsForbiddenSiemensBinary(string path) => BinaryExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)
+        && Path.GetFileName(path).StartsWith("Siemens.", StringComparison.OrdinalIgnoreCase)
+        && !SiemensBinaries.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase);
+
+    // An RFC 9562 version 8 UUID from the ZIP hash, so the same package always has the same serial number.
+    private static string SerialNumber(string sha256) =>
+        $"urn:uuid:{sha256[..8]}-{sha256[8..12]}-8{sha256[13..16]}-8{sha256[17..20]}-{sha256[20..32]}";
 
     private static JsonObject ComponentJson(Component component, JsonArray files)
     {
@@ -145,18 +163,21 @@ internal static class Sbom
         json["version"] = component.Version;
         if (component.Description != null) json["description"] = component.Description;
         if (component.Sha512 != null) json["hashes"] = Hashes("SHA-512", component.Sha512);
-        if (component.License != null) json["licenses"] = new JsonArray(component.License);
+        json["licenses"] = new JsonArray(LicenseJson(component.License));
         json["purl"] = component.Purl;
         if (component.Reference != null) json["externalReferences"] = new JsonArray(component.Reference);
+        var properties = new JsonArray();
+        if (component.ContentHash != null) properties.Add((JsonNode)Property("nuget-content-hash-sha512", component.ContentHash));
         if (files.Count != 0) json["components"] = files;
-        else json["properties"] = new JsonArray(Property("delivery", "Compiled or embedded into the product's own files; no separate file ships."));
+        else properties.Add((JsonNode)Property("delivery", "Compiled or embedded into the product's own files; no separate file ships."));
+        if (properties.Count != 0) json["properties"] = properties;
         return json;
     }
 
     // The .NET programs carry .deps.json. The net48 workers do not, so their packages come from the restore result of the same build.
-    private static void AddNuGetPackages(SbomInput input, Dictionary<string, string> files, Func<Component, Component> add)
+    private static void AddNuGetPackages(SbomInput input, Dictionary<string, string> files,
+        IReadOnlyDictionary<string, string> notices, Func<Component, Component> add)
     {
-        var notices = File.ReadAllText(Path.Combine(input.Root, NoticesPath));
         void AddLibraries(JsonNode graph, IEnumerable<JsonNode?> targets, string folder)
         {
             foreach (var (identity, assets) in targets.SelectMany(target => target!.AsObject()))
@@ -166,11 +187,11 @@ internal static class Sbom
                 var shipped = AssetPaths(assets!.AsObject(), folder).Where(files.ContainsKey).ToArray();
                 if (shipped.Length == 0) continue;
                 var split = identity.Split('/');
-                var sha512 = (string)library["sha512"]!;
+                // NuGet's content hash leaves out the package signature, so it is not the hash of the .nupkg file.
+                var content = (string)library["sha512"]!;
                 add(new("library", split[0], split[1], $"pkg:nuget/{split[0]}@{split[1]}",
-                    License: NuGetLicense(input.PackagesFolder, split[0], split[1], notices),
-                    Sha512: Convert.ToHexStringLower(Convert.FromBase64String(sha512.StartsWith("sha512-", StringComparison.Ordinal) ? sha512[7..] : sha512))))
-                    .Files.UnionWith(shipped);
+                    NuGetLicense(input.PackagesFolder, split[0], split[1], notices), Sha512: NuGetPackageHash(input.PackagesFolder, split[0], split[1]),
+                    ContentHash: content.StartsWith("sha512-", StringComparison.Ordinal) ? content[7..] : content)).Files.UnionWith(shipped);
             }
         }
         foreach (var path in files.Keys.Where(path => path.EndsWith(".deps.json", StringComparison.Ordinal)
@@ -199,29 +220,67 @@ internal static class Sbom
             yield return folder + (string?)row?["locale"] + "/" + Path.GetFileName(asset);
     }
 
-    // The package's own licence expression, else the row of the third-party notices.
-    private static JsonObject? NuGetLicense(string packages, string id, string version, string notices)
+    private static string NuGetFile(string packages, string id, string version, string name)
     {
-        var nuspec = Path.Combine(packages, id.ToLowerInvariant(), version.ToLowerInvariant(), id.ToLowerInvariant() + ".nuspec");
-        if (!File.Exists(nuspec)) throw new ReleaseException("Restored NuGet package is missing: " + nuspec);
-        var license = XDocument.Load(nuspec).Descendants()
+        var path = Path.Combine(packages, id.ToLowerInvariant(), version.ToLowerInvariant(), name.ToLowerInvariant());
+        return File.Exists(path) ? path : throw new ReleaseException("Restored NuGet package file is missing: " + path);
+    }
+
+    // NuGet writes the SHA-512 of the downloaded .nupkg next to it.
+    private static string NuGetPackageHash(string packages, string id, string version) => Convert.ToHexStringLower(Convert.FromBase64String(
+        File.ReadAllText(NuGetFile(packages, id, version, $"{id}.{version}.nupkg.sha512")).Trim()));
+
+    // The package's own licence expression, else the row of the third-party notices.
+    private static string NuGetLicense(string packages, string id, string version, IReadOnlyDictionary<string, string> notices)
+    {
+        var license = XDocument.Load(NuGetFile(packages, id, version, id + ".nuspec")).Descendants()
             .FirstOrDefault(node => node.Name.LocalName == "license" && (string?)node.Attribute("type") == "expression");
-        if (license != null) return License(license.Value.Trim());
-        var row = Regex.Match(notices, @"\| " + Regex.Escape(id + " " + version) + @"(?:（[^|]*)? \| (?<license>[^|（]+)");
-        if (row.Success) return License(row.Groups["license"].Value.Trim());
-        Console.WriteLine($"WARNING SBOM: no licence recorded for {id} {version}; add it to {NoticesPath}.");
-        return null;
+        return license?.Value.Trim() ?? notices.GetValueOrDefault(id + " " + version)
+            ?? throw new ReleaseException($"No licence recorded for {id} {version}; add it to {NoticesPath}.");
+    }
+
+    /// <summary>"name version" to licence, from every notices table with adjacent 组件与版本 and 许可证 columns. Text from "（" on is a remark.</summary>
+    internal static SortedDictionary<string, string> NoticeLicenses(string text)
+    {
+        static string Cell(string value) => value.Split('（')[0].Replace("`", "", StringComparison.Ordinal).Trim();
+        var rows = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        int column = -1;
+        foreach (var line in text.Split('\n').Select(line => line.Trim()))
+        {
+            if (!line.StartsWith('|')) { column = -1; continue; }
+            var cells = line.Trim('|').Split('|').Select(Cell).ToArray();
+            int header = Array.IndexOf(cells, NoticesComponent);
+            if (header >= 0 && cells.ElementAtOrDefault(header + 1) == NoticesLicense) column = header;
+            else if (column >= 0 && cells.Any(cell => cell.Trim('-', ':').Length != 0)
+                     && (cells.ElementAtOrDefault(column + 1) is not { Length: > 0 } license || !rows.TryAdd(cells[column], license)))
+                throw new ReleaseException($"Incomplete or duplicate component row in {NoticesPath}: {line}");
+        }
+        return rows;
+    }
+
+    private static void RequireMatchingNotices(IEnumerable<Component> components, SortedDictionary<string, string> notices)
+    {
+        var shipped = components.ToDictionary(component => component.Name + " " + component.Version, component => component.License, StringComparer.Ordinal);
+        var errors = shipped.Where(row => notices.GetValueOrDefault(row.Key) != row.Value)
+            .Select(row => $"{row.Key}: shipped under {row.Value}, recorded as {notices.GetValueOrDefault(row.Key) ?? "nothing"}")
+            .Concat(notices.Keys.Where(key => !shipped.ContainsKey(key)).Select(key => key + ": recorded but not shipped")).ToArray();
+        if (errors.Length != 0) throw new ReleaseException(NoticesPath + " differs from the shipped components:\n  " + string.Join("\n  ", errors));
     }
 
     private static void AddBundledDotnet(SbomInput input, Dictionary<string, string> files, Func<Component, Component> add)
     {
         const string desktop = "windowsdesktop-runtime";
+        // Only the source code is MIT; Microsoft's Windows binaries carry their own terms. A changed text needs a new licence name here.
+        var terms = Path.Combine(input.Stage, DotnetFolder + "LICENSE.txt");
+        if (!File.Exists(terms) || !File.ReadLines(terms).Take(2).Select(line => line.Trim())
+                .SequenceEqual(["MICROSOFT SOFTWARE LICENSE TERMS", "MICROSOFT .NET LIBRARY"]))
+            throw new ReleaseException(DotnetFolder + "LICENSE.txt is not the Microsoft .NET Library licence");
         var pin = ReadJson(Path.Combine(input.Root, "eng/bundled-dotnet.json"));
         string version = (string)pin["version"]!, suffix = $"-{version}-{(string)pin["rid"]!}.zip";
         foreach (var archive in pin["archives"]!.AsArray())
         {
             string name = ((string)archive!["name"]!).Replace(suffix, "", StringComparison.Ordinal), sha512 = (string)archive["sha512"]!;
-            add(new("framework", name, version, $"pkg:generic/{name}@{version}?arch=x64&os=windows", "Microsoft", License("MIT"), sha512,
+            add(new("framework", name, version, $"pkg:generic/{name}@{version}?arch=x64&os=windows", DotnetLicense, "Microsoft", sha512,
                     "Microsoft .NET runtime, unpacked unchanged from " + (string)archive["name"]! + "; the SHA-512 is that of the archive.",
                     Reference("distribution", (string)archive["url"]!)))
                 .Files.UnionWith(files.Keys.Where(path => path.StartsWith(DotnetFolder, StringComparison.Ordinal)
@@ -233,15 +292,16 @@ internal static class Sbom
     {
         const string vcRuntime = DecoderFolder + "vcruntime140.dll";
         var version = (string)ReadJson(Path.Combine(input.Stage, DecoderFolder + "runtime.json"))["version"]!;
-        add(new("platform", "cpython", version, $"pkg:generic/python@{version}?arch=x64&os=windows", "Python Software Foundation", License("PSF-2.0"),
+        add(new("platform", "cpython", version, $"pkg:generic/python@{version}?arch=x64&os=windows", "PSF-2.0",
+                "Python Software Foundation",
                 Description: "Reduced CPython runtime of the SimaticML decoder. Terms of the bundled Expat, zlib and other parts are in "
                     + DecoderFolder + "THIRD-PARTY-LICENSES.html.", Reference: Reference("website", "https://www.python.org/")))
             .Files.UnionWith(files.Keys.Where(path => path.StartsWith(DecoderFolder, StringComparison.Ordinal) && path != vcRuntime));
         if (!files.ContainsKey(vcRuntime)) return;
         var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(input.Stage, vcRuntime));
         var vcVersion = $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}.{info.FilePrivatePart}";
-        add(new("library", "vcruntime140", vcVersion, $"pkg:generic/vcruntime140@{vcVersion}?arch=x64&os=windows", "Microsoft",
-            License("Microsoft Distributable Code"), Description: "Microsoft Visual C++ runtime shipped with CPython.")).Files.Add(vcRuntime);
+        add(new("library", "vcruntime140", vcVersion, $"pkg:generic/vcruntime140@{vcVersion}?arch=x64&os=windows",
+            "Microsoft Distributable Code", "Microsoft", Description: "Microsoft Visual C++ runtime shipped with CPython.")).Files.Add(vcRuntime);
     }
 
     private static void AddVendoredSources(SbomInput input, Dictionary<string, string> files, Func<Component, Component> add)
@@ -254,8 +314,8 @@ internal static class Sbom
                 string folder = Path.GetFileName(Path.GetDirectoryName(path))!, commit = (string)upstream["commit"]!,
                     repository = (string)upstream["repository"]!;
                 var names = new Uri(repository).AbsolutePath.Trim('/').Split('/');
-                add(new("library", names[1], commit, $"pkg:github/{names[0].ToLowerInvariant()}/{names[1].ToLowerInvariant()}@{commit}", names[0],
-                        License((string)upstream["license"]!), Reference: Reference("vcs", repository)))
+                add(new("library", names[1], commit, $"pkg:github/{names[0].ToLowerInvariant()}/{names[1].ToLowerInvariant()}@{commit}",
+                        (string)upstream["license"]!, names[0], Reference: Reference("vcs", repository)))
                     .Files.UnionWith(files.Keys.Where(file => file.StartsWith($"{packaged}/{folder}/", StringComparison.Ordinal)
                         || Path.GetFileName(file) == folder + ".dll"));
             }
@@ -268,11 +328,14 @@ internal static class Sbom
     private static JsonObject Property(string name, string value) => new() { ["name"] = PropertyPrefix + name, ["value"] = value };
     private static JsonObject Reference(string type, string url) => new() { ["type"] = type, ["url"] = url };
 
-    // A single token is an SPDX identifier, one with operators an SPDX expression; anything else is a licence name.
-    private static JsonObject License(string text) =>
-        Regex.IsMatch(text, @"\A[A-Za-z0-9.+-]+\z") ? new() { ["license"] = new JsonObject { ["id"] = text } }
-        : Regex.IsMatch(text, @"\A[A-Za-z0-9.+() -]+ (?:OR|AND|WITH) [A-Za-z0-9.+() -]+\z") ? new() { ["expression"] = text }
-        : new() { ["license"] = new JsonObject { ["name"] = text } };
+    // A known SPDX identifier, or an expression made of them; any other text is a licence name.
+    internal static JsonObject LicenseJson(string text)
+    {
+        if (SpdxIds.Contains(text)) return new() { ["license"] = new JsonObject { ["id"] = text } };
+        var ids = Regex.Split(text, " (?:AND|OR) ").Select(part => part.Trim('(', ')')).ToArray();
+        return ids.Length > 1 && ids.All(SpdxIds.Contains) ? new() { ["expression"] = text }
+            : new() { ["license"] = new JsonObject { ["name"] = text } };
+    }
 }
 
 /// <summary>The machine-generated part of each language section of the release body: SBOM file and vulnerability-scan result.</summary>
@@ -310,11 +373,13 @@ internal static class ReleaseEvidence
         int split = PrereleaseNotes.RequireLanguages(notes);
         return notes[..split].TrimEnd() + Block(
                 $"SBOM（CycloneDX {Sbom.SpecVersion}）：`{name}`，SHA-256 `{package.SbomDigest}`。",
-                $"依赖漏洞扫描：{date}（UTC），来源 `{source}`，结果为通过。公告数：{counts}。"
-                    + (approved ? "其中 High/Critical 均经维护者逐项批准。" : "") + $"[阻断规则]({Criteria})。")
+                $"NuGet 依赖扫描：{date}（UTC），来源 `{source}`，结果为通过。公告数：{counts}。"
+                    + (approved ? "其中 High/Critical 均经维护者逐项批准。" : "")
+                    + $"扫描不覆盖随包的 .NET 和 Python 运行时及第三方源码。[阻断规则]({Criteria})。")
             + "\n" + notes[split..].TrimEnd() + Block(
                 $"SBOM (CycloneDX {Sbom.SpecVersion}): `{name}`, SHA-256 `{package.SbomDigest}`.",
-                $"Dependency vulnerability scan: {date} (UTC), source `{source}`, result: passed. Advisories: {counts}."
-                    + (approved ? " The maintainer approved each High/Critical advisory." : "") + $" [Blocking criteria (Chinese)]({Criteria}).");
+                $"NuGet dependency scan: {date} (UTC), source `{source}`, result: passed. Advisories: {counts}."
+                    + (approved ? " The maintainer approved each High/Critical advisory." : "")
+                    + $" The scan does not cover the bundled .NET and Python runtimes or the vendored sources. [Blocking criteria (Chinese)]({Criteria}).");
     }
 }

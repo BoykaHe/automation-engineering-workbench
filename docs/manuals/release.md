@@ -54,8 +54,8 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 成功产物位于 `bin-build/prepared/<版本>/`：
 
 - 4.0 起的正式版生成 `TIA_MCP_v<版本>_<YYYYMMDD>.zip`，预发布沿用 `TIA_MCP_Delivery_v<版本>_<YYYYMMDD>.zip`。两者均附同名 `.sha256` 文件，检查和上传使用同一份 ZIP。
-- 同名 `.cdx.json`：CycloneDX 1.5 格式的 SBOM，`-BuildOnly` 也生成。内容来自暂存包的文件清单、八版宿主和工具的 `.deps.json`、八版 worker 本次还原的 `project.assets.json`、`eng/bundled-dotnet.json`、解码器的 `runtime.json` 和各第三方目录的 `UPSTREAM.json`；许可证取自本机 NuGet 缓存中的包声明，缺少时取[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)。生成不联网，唯一的时间是提交日期，相同输入得到相同字节。出现西门子 TIA Portal 程序集，或无法归属到组件的二进制文件时，准备失败。
-- `candidate.json`：版本、提交、分支（`branch`）、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、SBOM 的 SHA-256、漏洞扫描结果、检查名称和完成时间；上传成功后还含草稿与资产 ID。
+- 同名 `.cdx.json`：CycloneDX 1.5 格式的 SBOM，`-BuildOnly` 也生成。内容来自暂存包的文件清单、八版宿主和工具的 `.deps.json`、八版 worker 本次还原的 `project.assets.json`、`eng/bundled-dotnet.json`、解码器的 `runtime.json` 和各第三方目录的 `UPSTREAM.json`；许可证取自本机 NuGet 缓存中的包声明，缺少时取[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)；NuGet 组件的哈希是缓存中 `.nupkg.sha512` 记录的包文件 SHA-512，`project.assets.json` 的 contentHash 另列为属性。每个组件的名称、版本和许可证须与第三方组件清单逐行一致。生成不联网，唯一的时间是提交日期，相同输入得到相同字节。出现允许列表（只有 `Siemens.Simatic.S7.Webserver.API.dll`）之外的 `Siemens.*` 二进制文件，或无法归属到组件的二进制文件时，准备失败。
+- `candidate.json`：版本、提交、分支（`branch`）、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、SBOM 的 SHA-256、漏洞扫描结果、检查名称和完成时间；缺少 SBOM 哈希的旧候选不能上传或公开，须重新运行 `prepare`；上传成功后还含草稿与资产 ID。
 - 暂存包及 `logs/`。候选记录和日志留在本机，不提交 Git。
 - `version-audit/` 保存八版宿主的离线工具目录和生产 PLC worker 适配器的原生调用清单。`audit-version-tools` 用这些文件与同一套 SDK XML 复核覆盖表，命令见 [Openness 覆盖审计](../reference/openness-coverage.md)。
 
@@ -71,7 +71,7 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 
 ## 核对 SBOM
 
-在候选提交上、清理 `artifacts/` 之前，可重新生成候选的 SBOM 并与已有文件逐字节比较：
+在候选提交上可重新生成候选的 SBOM，并与已有文件逐字节比较。命令读取 `artifacts/obj/TiaMcp.PlcWorker.<版本>/project.assets.json` 和 NuGet 缓存，因此要在 `prepare` 之后、再次还原、构建或清理 `artifacts/` 之前运行；之后的还原会改变这些输入，此时的不一致不说明候选有误。
 
 ```powershell
 dotnet run --no-build --project eng/release -- check-sbom -Version 4.6.0

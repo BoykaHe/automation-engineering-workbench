@@ -61,12 +61,14 @@ jobs:
           sbom_path = archive.with_suffix('.cdx.json')
           # Releases before 4.6 have no SBOM; a manual run can name one of them.
           old = re.match(r'v(\d+)\.(\d+)\.', os.environ['tag'])
+          sbom_result = 'This release has no SBOM.'
           if sbom_path.exists():
               sbom = json.loads(sbom_path.read_text(encoding='utf-8'))
               if sbom['metadata']['component']['hashes'] != [{'alg': 'SHA-256', 'content': digest}]:
                   raise SystemExit('Published SBOM describes another ZIP')
+              sbom_result = f'{sbom_path.name} describes this ZIP and lists {len(sbom["components"])} components.'
           elif old is None or (int(old[1]), int(old[2])) >= (4, 6):
               raise SystemExit('Release has no SBOM')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
-              summary.write(f'## {os.environ["tag"]} verified\n\n{archive.name} — SHA-256 `{digest}` matches its published sidecar.\n')
+              summary.write(f'## {os.environ["tag"]} verified\n\n{archive.name} — SHA-256 `{digest}` matches its published sidecar.\n\n{sbom_result}\n')
           PY
