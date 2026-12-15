@@ -20,6 +20,14 @@ public sealed class PrepareTests
         return notes;
     }
 
+    /// <summary>Opens both language sections of the notes with the status line a release needs.</summary>
+    private static void OpenWithStatus(StaticTree tree, string version, string date)
+    {
+        var path = Path.Combine(tree.Root, PrereleaseNotes.NotesPath(version));
+        File.WriteAllText(path, File.ReadAllText(path).Replace("## 中文\n", $"## 中文\n\n**{date} 发布。**\n\n", StringComparison.Ordinal)
+            .Replace("## English\n", $"## English\n\n**Released {date}.**\n\n", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void PrepareCommandIsRegistered()
     {
@@ -549,84 +557,76 @@ public sealed class PrepareTests
         Assert.Contains(message, Assert.Throws<ReleaseException>(() => Prepare.CreateContext(tree.Root, options, SuccessfulProbe)).Message);
     }
 
-    // The wording v4.5.0 was published with, in each text that ships with the candidate.
     [Theory]
-    [InlineData("notes", "**本地候选版，2026-12-13，尚未发布。** 最新公开版本为 v4.4.5。")]
-    [InlineData("notes", "版本日期为准备日，尚未发布。")]
-    [InlineData("notes", "**Local candidate dated 2026-12-13.** The latest public release is v4.4.5.")]
-    [InlineData("notes", "Version 4.5.0 is not yet\nreleased.")]
-    [InlineData("changelog", "[Local candidate notes](docs/releases/v4.0.0-beta.6.md#english)")]
-    [InlineData("index", "（本地候选版，尚未发布）")]
-    public void RefusesReleaseTextThatStillCallsTheVersionUnpublished(string place, string wording)
+    [InlineData("notes", "**2026-11-02 发布。**", "**本地候选版，2026-11-02，尚未发布。**", "still says")]
+    [InlineData("notes", "**2026-11-02 发布。**", "正式版。", "must open ## 中文")]
+    [InlineData("notes", "**Released 2026-11-02.**", "**Released 2026-11-03.**", "two release dates")]
+    [InlineData("changelog", "2026-11-02\n", "2026-11-03\n", "is dated 2026-11-03")]
+    [InlineData("changelog", "2026-11-02\n", "2026-11-02\n\n[Local candidate notes](docs/releases/v4.0.0-beta.6.md#english)\n", "still says")]
+    [InlineData("changelog", "2026-11-02\n", "2026-11-02\n\n[版本说明](docs/releases/v4.0.0-beta.6.md)（尚未发布）\n", "still says")]
+    [InlineData("index", ".md)", ".md)（本地候选版）", "still says")]
+    [InlineData("index", ".md)", ".md)（尚未发布）", "still says")]
+    public void PrepareRefusesShippedTextWithoutTheReleasedStatus(string place, string text, string replacement, string reason)
     {
         using var tree = ContextTree();
         string path = place switch { "notes" => PrereleaseNotes.NotesPath("4.0.0-beta.6"), "changelog" => "CHANGELOG.md", _ => "docs/README.md" };
         var original = File.ReadAllText(Path.Combine(tree.Root, path));
+        Assert.Contains(text, original, StringComparison.Ordinal);
         Prepare.RequireReleasedWording(tree.Root, "4.0.0-beta.6");
-        tree.Write(path, place switch
-        {
-            "notes" => original.Replace("## English", wording + "\n\n## English", StringComparison.Ordinal),
-            "changelog" => original.Replace("2026-11-02\n", "2026-11-02\n\n" + wording + "\n", StringComparison.Ordinal),
-            _ => original.TrimEnd() + wording + "\n"
-        });
+        tree.Write(path, original.Replace(text, replacement, StringComparison.Ordinal));
         SealRepository(tree);
         var options = ContextOptions(tree.Root, "python.exe");
         var error = Assert.Throws<ReleaseException>(() => Prepare.CreateContext(tree.Root, options, SuccessfulProbe));
         Assert.StartsWith(path, error.Message, StringComparison.Ordinal);
-        Assert.Contains("still says", error.Message, StringComparison.Ordinal);
+        Assert.Contains(reason, error.Message, StringComparison.Ordinal);
         var local = Options.Parse([.. options.Arguments(), "-BuildOnly"], Program.BooleanOptions);
-        Assert.Equal("4.0.0-beta.6", Prepare.CreateContext(tree.Root, local, SuccessfulProbe).Version);
+        if (reason != "is dated 2026-11-03") Assert.Equal("4.0.0-beta.6", Prepare.CreateContext(tree.Root, local, SuccessfulProbe).Version);
     }
 
-    [Theory]
-    [InlineData("**尚未**发布。")]
-    [InlineData("状态：__未发布__")]
-    [InlineData("4.6.0 尚未公开发布。")]
-    [InlineData("本版本尚未正式发布。")]
-    [InlineData("本地**候选**，仅供内部核对。")]
-    [InlineData("本地候选版支持 TIA Portal V21。")]
-    [InlineData("本版支持 TIA Portal V21，但尚未发布。")]
-    [InlineData("适用于 TIA Portal V21 的 4.6.0 尚未发布。")]
-    [InlineData("**Not yet** released.")]
-    [InlineData("This release is *unreleased*.")]
-    [InlineData("Version 4.6.0 for TIA Portal V21 is not yet published.")]
-    [InlineData("It has not yet been released.")]
-    [InlineData("It has not\nyet been publicly released.")]
-    [InlineData("This is a local release candidate for TIA Portal V21.")]
-    [InlineData("The Workbench supports TIA Portal V21 but is not yet released.")]
-    [InlineData("[Release notes](docs/releases/v4.6.0.md#english) (unreleased, dated for preparation).")]
-    [InlineData("- TIA Portal V22 尚未发布。\n- 尚未发布")]
-    public void StatusOfThisVersionIsStaleWording(string text) => Assert.NotNull(ReleasedWording.Find(text));
+    private static string Notes(string chinese, string english) => $"# v4.5.0\n\n## 中文\n\n{chinese}\n\n### 变更\n\n{english}\n\n## English\n\n{english}\n";
+
+    // The openings of v4.5.0 as it was first published and as it was corrected.
+    private const string FirstChinese = "**本地候选版，2026-12-13，尚未发布。** 最新公开版本为 [v4.4.5](v4.4.5.md)。本版面向 TIA Portal V14 SP1 和 V21。";
+    private const string FirstEnglish = "**Local candidate dated 2026-12-13, not yet released.** The latest public release is [v4.4.5](v4.4.5.md).";
+    private const string Chinese = "**2026-12-14 发布。** 上一版本为 [v4.4.5](v4.4.5.md)。本版面向 TIA Portal V14 SP1 和 V21。";
+    private const string English = "**Released 2026-12-14.** The previous release is [v4.4.5](v4.4.5.md).";
 
     [Theory]
-    [InlineData("TIA Portal V22 尚未发布。")]
-    [InlineData("**TIA Portal V22** 尚未*正式*发布，本版不支持。")]
-    [InlineData("西门子尚未发布 V21 的下一个更新。")]
-    [InlineData("尚未发布的 V22 不在支持范围内。")]
-    [InlineData("Update 3 is not yet released by Siemens.")]
-    [InlineData("Version 4.1.2 of the CPU firmware is not yet released by Siemens.")]
-    [InlineData("This version does not support TIA Portal V22, which Siemens has not yet released.")]
-    [InlineData("The unreleased TIA Portal V22 is not supported.")]
-    [InlineData("V21.1 (not yet released) reports its own API version.")]
-    [InlineData("## [Unreleased]\n\n## [4.6.0] - 2027-01-10\n\n正式版。\n\n[Unreleased]: https://example.invalid/compare")]
-    [InlineData("2027-01-10 发布。上一版本为 4.5.0。")]
-    [InlineData("Released 2027-01-10. The previous release is 4.5.0.")]
-    [InlineData("部分工具尚未在真机上核对。 The check results are not yet included in the PDF report.")]
-    [InlineData("`prepare` refuses notes that contain `not yet released`.")]
-    [InlineData(PrereleaseNotes.Begin + "\n#### 未发布改动的验收边界\n#### Acceptance boundary for unreleased changes\n" + PrereleaseNotes.End)]
-    public void OtherStatementsAreNotStaleWording(string text) => Assert.Null(ReleasedWording.Find(text));
+    [InlineData(FirstChinese, FirstEnglish, "still says")]
+    [InlineData(FirstChinese, English, "still says")]
+    [InlineData(Chinese, FirstEnglish, "still says")]
+    [InlineData("**2026-12-13 发布。**", English, "two release dates")]
+    [InlineData("正式版。", English, "must open ## 中文")]
+    [InlineData(Chinese, "Final release.", "must open ## English")]
+    [InlineData("2026-12-14 发布。", English, "must open ## 中文")]
+    [InlineData("本版于 **2026-12-14 发布。**", English, "must open ## 中文")]
+    [InlineData("**2026-02-30 发布。**", "**Released 2026-02-30.**", "must open ## 中文")]
+    [InlineData("**2026-12-4 发布。**", English, "must open ## 中文")]
+    [InlineData(Chinese, "**Released on 2026-12-14.**", "must open ## English")]
+    [InlineData(Chinese + "\n状态：`尚未发布`。", English, "still says")]
+    [InlineData(Chinese + " 适用于 TIA Portal V14 SP1 至 V21 的版本尚未发布。", English, "still says")]
+    [InlineData(Chinese, English + " It is not yet released for TIA Portal V21.", "still says")]
+    [InlineData(Chinese, English + "\n**Not** released yet.", "still says")]
+    [InlineData(Chinese, English + "\n\nThis is a local\nrelease candidate.", "still says")]
+    [InlineData(Chinese + "\n\n本地**候选**包仅供核对。", English, "still says")]
+    public void NotesWithoutTheReleasedStatusAreRefused(string chinese, string english, string reason)
+        => Assert.Contains(reason, Assert.Throws<ReleaseException>(() => ReleasedWording.RequireNotes("notes", Notes(chinese, english))).Message,
+            StringComparison.Ordinal);
 
-    // Published text stays legal: the rule must not refuse ordinary release notes. Later versions may be drafted as candidates.
+    // Below the opening paragraph only the candidate phrases are refused: what a sentence is about is the author's business.
     [Theory]
-    [InlineData("4.0.0-rc.8")]
-    [InlineData("4.0.0")]
-    [InlineData("4.1.0")]
-    [InlineData("4.2.0")]
-    [InlineData("4.3.0")]
-    [InlineData("4.4.0")]
-    [InlineData("4.4.5")]
-    [InlineData("4.5.0")]
-    public void PublishedReleaseTextPassesTheWordingCheck(string version) => Prepare.RequireReleasedWording(StaticCheckVectorTests.Root, version);
+    [InlineData(Chinese, English)]
+    [InlineData(Chinese + "\n\nTIA Portal V22 尚未发布。", English + "\n\nUpdate 3 is not yet released.")]
+    [InlineData("**2026-12-14 发布。**", "**Released 2026-12-14.**\n\n#### Acceptance boundary for unreleased changes")]
+    public void NotesWithTheReleasedStatusPass(string chinese, string english)
+    {
+        Assert.Equal(new DateOnly(2026, 12, 14), ReleasedWording.RequireNotes("notes", Notes(chinese, english)));
+        Assert.Equal(new DateOnly(2026, 12, 14), ReleasedWording.RequireNotes("notes", Notes(chinese, english).ReplaceLineEndings("\r\n")));
+    }
+
+    [Fact]
+    public void TheCorrectedNotesOfVersion450Pass() => Assert.Equal(new DateOnly(2026, 12, 14),
+        ReleasedWording.RequireNotes("notes", File.ReadAllText(Path.Combine(StaticCheckVectorTests.Root, PrereleaseNotes.NotesPath("4.5.0")))));
 
     [Fact]
     public void OlderChangelogEntriesMayKeepTheirCandidateWording()
@@ -648,6 +648,7 @@ public sealed class PrepareTests
         tree.Write("docs/README.md", "[当前版本说明](releases/v4.4.1.md)");
         tree.Write("docs/plan/plan.md", "# Roadmap 4.4.1\n");
         tree.Write(PrereleaseNotes.NotesPath(version), "# v4.4.1\n## 中文\n正式版。\n## English\nFinal release.\n");
+        OpenWithStatus(tree, version, "2026-12-11");
         SealRepository(tree);
         string Child(string parent, int n)
         {
@@ -888,6 +889,7 @@ public sealed class PrepareTests
         foreach (var source in new[] { PrereleaseNotes.LedgerPath, PrereleaseNotes.ChecklistPath, PrereleaseNotes.TranslationsPath,
             RealMachineStatusGenerator.Roster, RealMachineStatusGenerator.Manifest }) tree.Copy(source);
         GenerateDraft(tree, "4.0.0-beta.6");
+        OpenWithStatus(tree, "4.0.0-beta.6", "2026-11-02");
         tree.Write("python.exe", "interpreter existence fixture; process probe is injected");
         tree.Write(".gitignore", "bin-build/\n");
         tree.Write("nuget.config", "<configuration><packageSources><clear /></packageSources></configuration>");

@@ -407,27 +407,34 @@ public sealed class PublishPreparedTests
     }
 
     [Theory]
-    [InlineData("**本地候选版，2026-12-13，尚未发布。**", "Final release.")]
-    [InlineData("正式版。", "**Local candidate dated 2026-12-13, not yet released.**")]
-    public async Task BothCommandsRefuseFinalNotesThatStillSayUnpublished(string chinese, string english)
+    [InlineData("**本地候选版，2026-12-13，尚未发布。**", "**Released 2026-12-14.**", "still says")]
+    [InlineData("**2026-12-14 发布。**", "**Local candidate dated 2026-12-13, not yet released.**", "still says")]
+    [InlineData("正式版。", "**Released 2026-12-14.**", "must open ## 中文")]
+    [InlineData("**2026-12-14 发布。**", "**Released 2026-12-13.**", "two release dates")]
+    public async Task BothCommandsRefuseFinalNotesWithoutTheReleasedStatus(string chinese, string english, string reason)
     {
         using var f = new Fixture("4.5.0", "TIA_MCP_v4.5.0_20261214");
         File.WriteAllText(f.Notes, "# v4.5.0\n## 中文\n" + chinese + "\n## English\n" + english + "\n");
-        Assert.Contains("still says", (await Assert.ThrowsAsync<ReleaseException>(f.Upload)).Message, StringComparison.Ordinal);
-        Assert.Contains("still says", (await Assert.ThrowsAsync<ReleaseException>(f.Publish)).Message, StringComparison.Ordinal);
+        Assert.Contains(reason, (await Assert.ThrowsAsync<ReleaseException>(f.Upload)).Message, StringComparison.Ordinal);
+        Assert.Contains(reason, (await Assert.ThrowsAsync<ReleaseException>(f.Publish)).Message, StringComparison.Ordinal);
         Assert.Empty(f.GitCommands);
         Assert.Equal(0, f.Requests);
     }
 
     // The draft body is what becomes public: corrected local notes do not excuse a draft uploaded before the correction.
-    [Fact]
-    public async Task PublishRefusesADraftBodyThatStillSaysUnpublished()
+    [Theory]
+    [InlineData("4.5.0", "正式版。", "本版尚未发布。", "still says")]
+    [InlineData("4.5.0", "**2026-11-03 发布。** ", "", "must open ## 中文")]
+    [InlineData("4.0.0-beta.3", "**Released 2026-11-03.**", "Pre-release.", "must open ## English")]
+    public async Task PublishRefusesADraftBodyWithoutTheReleasedStatus(string version, string text, string replacement, string reason)
     {
-        using var f = new Fixture("4.5.0", "TIA_MCP_v4.5.0_20261214");
+        using var f = version == "4.5.0" ? new Fixture(version, "TIA_MCP_v4.5.0_20261214") : new Fixture();
         await f.Upload();
-        f.DraftBody!["body"] = f.DraftBody["body"]!.GetValue<string>().Replace("正式版。", "**本地候选版，尚未发布。**", StringComparison.Ordinal);
+        string body = f.DraftBody!["body"]!.GetValue<string>();
+        Assert.Contains(text, body, StringComparison.Ordinal);
+        f.DraftBody["body"] = body.Replace(text, replacement, StringComparison.Ordinal);
         var error = await Assert.ThrowsAsync<ReleaseException>(f.Publish);
-        Assert.Contains("still says", error.Message, StringComparison.Ordinal);
+        Assert.Contains(reason, error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(f.GitCommands, command => command.StartsWith("push", StringComparison.Ordinal));
         Assert.False(f.Public);
     }
@@ -786,10 +793,11 @@ public sealed class PublishPreparedTests
             ZipName = package + ".zip";
             Directory.CreateDirectory(Path.GetDirectoryName(CandidatePath)!);
             Directory.CreateDirectory(Path.GetDirectoryName(Notes)!);
-            File.WriteAllText(Notes, !version.Contains('-') ? "# v" + version + "\n## 中文\n正式版。\n## English\nFinal release.\n"
-                : "# Release\n## 中文\n" + PrereleaseNotes.Begin + "\n" + PrereleaseNotes.ChineseHeading
-                + "\n1. 未验收。\n" + PrereleaseNotes.End + "\n## English\n[Checklist](../guides/check.md)\n" + PrereleaseNotes.Begin + "\n" + PrereleaseNotes
-                    .Heading + "\n\n1. Not run.\n" + PrereleaseNotes.End + "\n");
+            File.WriteAllText(Notes, !version.Contains('-') ? "# v" + version + "\n## 中文\n**2026-11-03 发布。** 正式版。\n"
+                    + "## English\n**Released 2026-11-03.** Final release.\n"
+                : "# Release\n## 中文\n**2026-11-03 发布。**\n\n" + PrereleaseNotes.Begin + "\n" + PrereleaseNotes.ChineseHeading
+                + "\n1. 未验收。\n" + PrereleaseNotes.End + "\n## English\n**Released 2026-11-03.** [Checklist](../guides/check.md)\n\n"
+                + PrereleaseNotes.Begin + "\n" + PrereleaseNotes.Heading + "\n\n1. Not run.\n" + PrereleaseNotes.End + "\n");
             File.WriteAllBytes(ZipPath, [0x50, 0x4b, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             File.WriteAllText(Sidecar, Hash(File.ReadAllBytes(ZipPath)) + "  " + ZipName + "\n");
             File.WriteAllText(SbomPath, "{\"bomFormat\":\"CycloneDX\"}\n");

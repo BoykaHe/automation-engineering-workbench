@@ -1,66 +1,78 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace TiaMcp.ReleaseTool;
 
-/// <summary>Refuses public text that still calls this version a local candidate or unpublished, as v4.5.0 went out.</summary>
+/// <summary>
+/// v4.5.0 went public calling itself an unpublished local candidate. The notes of a release therefore open each language section with
+/// a fixed, dated status line, and a few phrases are refused without judging what a sentence is about.
+/// </summary>
 internal static partial class ReleasedWording
 {
-    internal static void Require(string source, string text)
+    /// <summary>Requires the status line in both languages with one date, and returns that date.</summary>
+    internal static DateOnly RequireNotes(string source, string notes)
     {
-        if (Find(text) is { } stale)
-            throw new ReleaseException($"{source} still says \"{stale}\"; describe the published release before preparing or publishing it.");
+        notes = notes.ReplaceLineEndings("\n");
+        RequireNoCandidate(source, notes);
+        int split = PrereleaseNotes.RequireLanguages(notes);
+        var chinese = Status(source, notes[..split], PrereleaseNotes.Chinese, ChineseStatus(), "**YYYY-MM-DD 发布。**");
+        var english = Status(source, notes[split..], PrereleaseNotes.English, EnglishStatus(), "**Released YYYY-MM-DD.**");
+        if (chinese != english)
+            throw new ReleaseException($"{source} gives two release dates: {chinese:yyyy-MM-dd} under {PrereleaseNotes.Chinese} and "
+                + $"{english:yyyy-MM-dd} under {PrereleaseNotes.English}.");
+        return chinese;
     }
 
-    // Who the status is about decides, clause by clause. Without a subject it is this version ("尚未发布。"). Only a Siemens product is
-    // exempt, and not when the same clause also names this product. "Local candidate" is never said of anything else.
-    internal static string? Find(string text)
+    /// <summary>Refuses text that calls the version a local candidate anywhere.</summary>
+    internal static void RequireNoCandidate(string source, string text) => Refuse(source, Candidate().Match(Plain(text)));
+
+    /// <summary>Refuses a short text about the version itself that says it is not released.</summary>
+    internal static void RequireReleased(string source, string text)
     {
-        text = GeneratedBlock().Replace(text.ReplaceLineEndings("\n"), "\n\n");
-        text = UnreleasedSection().Replace(text, "");
-        text = Emphasis().Replace(CodeSpan().Replace(text, " "), "");
-        foreach (var clause in ClauseEnd().Split(text))
-        {
-            if (Candidate().Match(clause) is { Success: true } candidate) return candidate.Value;
-            if (Unpublished().Match(clause) is not { Success: true } status || BySiemens().IsMatch(clause)) continue;
-            if (ThisProduct().IsMatch(clause) || !SiemensProduct().IsMatch(clause)) return status.Value;
-        }
-        return null;
+        RequireNoCandidate(source, text);
+        Refuse(source, Unpublished().Match(Plain(text)));
     }
+
+    /// <summary>The text up to the first blank line.</summary>
+    internal static string Opening(string text) => BlankLine().Split(text.ReplaceLineEndings("\n").Trim('\n', ' '), 2)[0];
+
+    private static DateOnly Status(string source, string section, string heading, Regex pattern, string expected)
+    {
+        var opening = Opening(section[(section.IndexOf(heading, StringComparison.Ordinal) + heading.Length)..]);
+        RequireReleased(source, opening);
+        var status = pattern.Match(opening);
+        if (!status.Success || !DateOnly.TryParseExact(status.Groups["date"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var date))
+            throw new ReleaseException($"{source} must open {heading} with the status line {expected} and a valid date; found: {opening.Split('\n')[0]}");
+        return date;
+    }
+
+    private static void Refuse(string source, Match stale)
+    {
+        if (stale.Success)
+            throw new ReleaseException($"{source} still says \"{stale.Value}\"; describe the published release before preparing or publishing it.");
+    }
+
+    // Emphasis and code marks do not change what a text says.
+    private static string Plain(string text) => Marks().Replace(text, "");
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
-    // The generated acceptance list has its own heading about unreleased changes; generate-prerelease-notes -Check keeps it current.
-    [GeneratedRegex("(?s)" + PrereleaseNotes.Begin + ".*?" + PrereleaseNotes.End, Options)]
-    private static partial Regex GeneratedBlock();
+    [GeneratedRegex(@"\A\*\*(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}) 发布。\*\*")]
+    private static partial Regex ChineseStatus();
 
-    // The "[Unreleased]" heading of the CHANGELOG and its compare link.
-    [GeneratedRegex(@"(?m)^(?:#{1,6}[ \t]*\[?Unreleased\]?[ \t]*$|\[Unreleased\]:.*$)", Options)]
-    private static partial Regex UnreleasedSection();
+    [GeneratedRegex(@"\A\*\*Released (?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})\.\*\*")]
+    private static partial Regex EnglishStatus();
 
-    [GeneratedRegex(@"`[^`\n]*`")]
-    private static partial Regex CodeSpan();
-
-    [GeneratedRegex(@"\*+|~~|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])")]
-    private static partial Regex Emphasis();
-
-    // A wrapped line continues its clause; a blank line, heading, list item, quote or table cell does not.
-    [GeneratedRegex(@"[。！？!?；;：，|]|\.(?=\s|$)|:(?=\s)|,(?!\s*which\b)|\n(?=\s*(?:\n|[-+#>]|\d+\.\s))|\b(?:but|although|while)\b", Options)]
-    private static partial Regex ClauseEnd();
-
-    [GeneratedRegex(@"本地(?:发布)?候选版?|\blocal\s+(?:release\s+)?candidates?\b", Options)]
+    [GeneratedRegex(@"本地候选|\blocal\s+(?:release\s+)?candidate", Options)]
     private static partial Regex Candidate();
 
-    [GeneratedRegex(@"(?:尚|还)?未(?:公开|正式|对外)*发布|\bunreleased\b|\bnot\s+yet\s+(?:been\s+)?(?:\w+ly\s+)?(?:released|published)\b", Options)]
+    [GeneratedRegex(@"尚未发布|\bnot\s+(?:yet\s+released|released\s+yet)\b", Options)]
     private static partial Regex Unpublished();
 
-    [GeneratedRegex(@"\bby\s+Siemens\b|\bSiemens\s+has\b|西门子(?:目前|仍)?(?=尚未|还未|未)", Options)]
-    private static partial Regex BySiemens();
+    [GeneratedRegex(@"\n[ \t]*\n")]
+    private static partial Regex BlankLine();
 
-    [GeneratedRegex(@"本版|本产品|[此该]版本|工作台|\bWorkbench\b|\bMCP\b"
-        + @"|\bthis\s+(?:version|release|product|build)\b|(?<![\d.])v?[1-9]\.\d+(?:\.\d+)?(?![\d.]*\d)", Options)]
-    private static partial Regex ThisProduct();
-
-    [GeneratedRegex(@"\b(?:TIA\s+Portal|SIMATIC|STEP\s*7|WinCC|PLCSIM|SINAMICS|Siemens)\b|博途|西门子"
-        + @"|(?<![\p{L}\d.])V[12]\d(?:\.\d+)?(?![\d.]*\d)|\bUpdate\s+\d+", Options)]
-    private static partial Regex SiemensProduct();
+    [GeneratedRegex("[*_`~]")]
+    private static partial Regex Marks();
 }

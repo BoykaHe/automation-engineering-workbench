@@ -102,11 +102,11 @@ internal static class ReleasePublisher
 
     private static void RequireNotes(ProductReleaseVersion version, string notes)
     {
-        ReleasedWording.Require(version.Tag + " release notes", notes);
         if (!version.IsPrerelease) PrereleaseNotes.RequireLanguages(notes);
         else if (!PrereleaseNotes.HasBilingualSections(notes))
             throw new ReleaseException(version.Tag + " needs the generated Not verified on a real TIA Portal section in Chinese and English"
                 + " (generate-prerelease-notes); run upload-draft to refresh the draft.");
+        ReleasedWording.RequireNotes(version.Tag + " release notes", notes);
     }
 
     internal static async Task<PreparedRelease> ReadPreparedReleaseAsync(GitHubApi api, PreparedCandidate package, CancellationToken cancellationToken)

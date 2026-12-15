@@ -365,12 +365,17 @@ internal static class Prepare
     internal static void RequireReleasedWording(string root, string version)
     {
         string notes = PrereleaseNotes.NotesPath(version);
-        ReleasedWording.Require(notes, File.ReadAllText(Path.Combine(root, notes)));
-        var entry = Regex.Match(File.ReadAllText(Path.Combine(root, "CHANGELOG.md")), @"(?ms)^## \[" + Regex.Escape(version) + @"\].*?(?=^## \[|\z)");
-        ReleasedWording.Require("CHANGELOG.md " + version, entry.Value);
+        var released = ReleasedWording.RequireNotes(notes, File.ReadAllText(Path.Combine(root, notes)));
+        var entry = Regex.Match(File.ReadAllText(Path.Combine(root, "CHANGELOG.md")).ReplaceLineEndings("\n"),
+            @"(?ms)^## \[" + Regex.Escape(version) + @"\] - (?<date>[^\n]+)\n(?<text>.*?)(?=^## \[|\z)");
+        // The entry's heading is its status line, and the package is named after its date.
+        if (entry.Groups["date"].Value.Trim() != released.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            throw new ReleaseException($"CHANGELOG.md {version} is dated {entry.Groups["date"].Value.Trim()}, but {notes} says {released:yyyy-MM-dd}.");
+        ReleasedWording.RequireNoCandidate("CHANGELOG.md " + version, entry.Groups["text"].Value);
+        ReleasedWording.RequireReleased("CHANGELOG.md " + version, ReleasedWording.Opening(entry.Groups["text"].Value));
         string link = $"(releases/v{version}.md)";
         foreach (var line in File.ReadLines(Path.Combine(root, "docs/README.md")).Where(line => line.Contains(link, StringComparison.Ordinal)))
-            ReleasedWording.Require("docs/README.md", line);
+            ReleasedWording.RequireReleased("docs/README.md", line);
     }
 
     internal static void RequirePublicApi(string root, string apiRoot)
