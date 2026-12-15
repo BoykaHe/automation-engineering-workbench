@@ -180,14 +180,40 @@ public sealed partial class ProjectPageInteractionTests
                 var first = new ProjectLadderDiagram { DataContext = networks[0] };
                 var marks = first.Children.OfType<TextBlock>().Where(t => t.Text == "×").ToArray();
                 Assert.Equal(4, marks.Length);
-                foreach (var (chosen, text) in new[] { (AppLanguage.English, "Not connected"), (AppLanguage.Chinese, "未外接变量") })
+                foreach (var (chosen, text) in new[] { (AppLanguage.English, ": not connected"), (AppLanguage.Chinese, "：未外接变量") })
                 {
                     Loc.Current.Language = chosen;
-                    Assert.All(marks, mark => Assert.Equal(text, mark.ToolTip));
-                    Assert.All(marks, mark => Assert.Equal(text, System.Windows.Automation.AutomationProperties.GetName(mark)));
+                    var expected = new[] { "NDR", "ERROR", "STATUS", "LENGTH" }.Select(pin => pin + text).ToArray();
+                    Assert.Equal(expected, marks.Select(mark => (string)mark.ToolTip));
+                    Assert.Equal(expected, marks.Select(System.Windows.Automation.AutomationProperties.GetName));
                 }
+                // The full stroke of the right rail lies inside the scrolled extent.
+                var rail = first.Children.OfType<System.Windows.Shapes.Path>().Select(p => p.Data.GetRenderBounds(new Pen(Brushes.Black, p.StrokeThickness)))
+                    .Where(b => b.Height > first.Height - 40 && b.Width <= 2).MaxBy(b => b.Right);
+                Assert.Equal(first.Width, rail.Right, 6);
             }
             finally { Loc.Current.Language = language; }
+        });
+    }
+
+    [Theory]
+    [InlineData(AppLanguage.English, "× pin not connected", "? operand could not be resolved")]
+    [InlineData(AppLanguage.Chinese, "× 引脚未外接变量", "? 无法解析操作数")]
+    public void Ladder_legend_explains_only_the_marks_that_the_block_shows(AppLanguage language, string open, string unresolved)
+    {
+        string fixtures = Path.Combine(McpOperatorFixture.RepositoryRoot, "tests", "Openness", "TiaMcp.Offline.Tests", "Fixtures", "PlcRender");
+        var missing = XDocument.Load(Path.Combine(fixtures, "ReceiveTerminal.xml"));
+        missing.Descendants().First(e => e.Name.LocalName == "Access" && (string?)e.Attribute("UId") == "22").Remove();
+        wpf.RunWithLanguage(language, () =>
+        {
+            string[] Legend(string xml)
+            {
+                using var page = OpenLadder(xml, 900);
+                return page.Blocks.LadderLegend.Children.OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text).ToArray();
+            }
+            Assert.Equal([open], Legend(File.ReadAllText(Path.Combine(fixtures, "ReceiveTerminal.xml"))));
+            Assert.Equal([open, unresolved], Legend(missing.ToString()));
+            Assert.Empty(Legend(File.ReadAllText(Path.Combine(fixtures, "Parts", "BranchShapes.xml"))));
         });
     }
 

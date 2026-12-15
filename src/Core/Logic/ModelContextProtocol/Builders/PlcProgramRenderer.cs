@@ -36,7 +36,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             string source = new XElement("Document", units).ToString(SaveOptions.DisableFormatting);
             return source.Length > MaxNetworkSourceChars ? null : source;
         }
-        private const int LadderWidth = 640, ContactHeight = 24, ContactGap = 16, TimerWidth = 150, TimerHeight = 100;
+        private const int LadderWidth = 640, ContactHeight = 24, ContactGap = 16, TimerWidth = PlcLadderDrawing.TimerWidth, TimerHeight = 100;
 
         private sealed class RejectedException : Exception
         {
@@ -219,7 +219,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
 .doc{background:var(--card);border:1px solid var(--cardBorder);border-radius:6px;padding:26px 36px;margin-bottom:20px}.doc>*+*{margin-top:18px}.page{break-before:page}.page-nav{font-size:11px;font-weight:600}.block-header{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--divider);padding-bottom:16px}.block-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.chip{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--pill);color:var(--textMuted)}.language{background:var(--cardSel);color:var(--accent);font-weight:600}.block-title{font-size:13px;color:var(--textMuted)}.meta{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:11.5px}.meta span{overflow-wrap:anywhere}.meta .value{color:var(--text)}.scope{font-size:11px;line-height:1.6}
 .catalog-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}.eyebrow{font:11px var(--mono);letter-spacing:.14em;color:var(--accent);margin-bottom:4px}.stats{display:flex;gap:22px;font-size:12px;color:var(--textMuted)}.stat{display:flex;flex-direction:column;gap:2px;white-space:nowrap}.stat strong{font-size:20px;font-weight:600;letter-spacing:-.02em;color:var(--text)}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--textMuted);height:28px}td,th{border-bottom:1px solid var(--divider);padding:6px 10px;vertical-align:top;overflow-wrap:anywhere}td{font-size:11.5px;min-height:34px}thead{border-top:1px solid var(--divider)}.catalog{min-width:900px}.catalog tr{display:grid;grid-template-columns:52px 1.5fr 60px 56px 1.1fr 1fr 1fr 1.3fr;column-gap:12px}.catalog td,.catalog th{border:0;padding:8px 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catalog tr{border-bottom:1px solid var(--divider);padding:0 10px;min-height:38px}.catalog thead tr{min-height:32px}.catalog a{font-weight:600}.catalog .source{font-size:11px}.uncalled{background:var(--warnBg)}.uncalled .called-by{color:var(--warn);font-weight:600}
 .interface{border:1px solid var(--cardBorder);border-radius:6px;overflow:hidden}.interface summary{cursor:pointer;padding:10px 14px;background:var(--cardSoft);font-size:12.5px;font-weight:600}.interface table{min-width:640px}.interface tr{display:grid;grid-template-columns:80px 1.2fr 90px 1fr 1.6fr;column-gap:12px;padding:0 14px;border-top:1px solid var(--divider)}.interface thead{border:0}.interface td,.interface th{border:0;padding:6px 0}.interface td:first-child{font-size:10.5px;font-weight:600;color:var(--accent)}.interface td:nth-child(2),.interface td:nth-child(3),.interface td:nth-child(4){font-family:var(--mono)}.interface td:nth-child(n+3){color:var(--textMuted)}
-.network{border:1px solid var(--cardBorder);border-radius:6px;padding:14px 16px}.network>*+*{margin-top:8px}.network-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.network-id{font:11px var(--mono);color:var(--textMuted)}.network .chip{font-size:10px;padding:2px 7px}.network .comment{font-size:11.5px}pre{background:var(--codeBg);color:var(--codeText);padding:12px 14px;font:11px/1.65 var(--mono);border:1px solid var(--cardBorder);border-radius:6px;white-space:pre;overflow:auto}code{font:inherit}.empty{padding:14px;border:1px dashed var(--divider);border-radius:6px;color:var(--textMuted);text-align:center;font-size:11.5px}.diagram{overflow:auto}.diagram svg{display:block;width:640px;max-width:100%;height:auto;overflow:visible}svg text{font:11px var(--mono);fill:var(--text)}svg path{fill:none;stroke:var(--text);stroke-width:1.5}svg .symbol,svg .power-rail{stroke-width:2}svg .box{fill:var(--card);stroke:var(--text);stroke-width:2}svg .box-divider{stroke:var(--divider)}svg .junction{fill:var(--text)}svg .instruction-name,svg .symbol-mark{font-weight:600}svg .instance{fill:var(--accent)}svg .pin-open{fill:var(--textMuted)}svg .symbol-comment,svg .instruction-type{fill:var(--textMuted);font-size:10px}svg .finding{fill:var(--warnBg);stroke:var(--warn);stroke-width:1.5}svg .has-finding .symbol{stroke:var(--warn)}svg .has-finding .operand{fill:var(--warn);font-weight:600}.inspection-note{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:var(--warnBg);color:var(--warn);font-size:11.5px}.inspection-note strong{font-weight:600}.render-notes{border:1px solid var(--noteBorder);border-radius:6px;padding:12px;background:var(--noteBg)}.footer{font-size:11px;line-height:1.6;border-top:1px solid var(--divider);padding-top:12px}
+.network{border:1px solid var(--cardBorder);border-radius:6px;padding:14px 16px}.network>*+*{margin-top:8px}.network-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.network-id{font:11px var(--mono);color:var(--textMuted)}.network .chip{font-size:10px;padding:2px 7px}.network .comment{font-size:11.5px}pre{background:var(--codeBg);color:var(--codeText);padding:12px 14px;font:11px/1.65 var(--mono);border:1px solid var(--cardBorder);border-radius:6px;white-space:pre;overflow:auto}code{font:inherit}.empty{padding:14px;border:1px dashed var(--divider);border-radius:6px;color:var(--textMuted);text-align:center;font-size:11.5px}.diagram{overflow:auto}.diagram svg{display:block;width:640px;max-width:100%;height:auto;overflow:visible}svg text{font:11px var(--mono);fill:var(--text)}svg path{fill:none;stroke:var(--text);stroke-width:1.5}svg .symbol,svg .power-rail{stroke-width:2}svg .box{fill:var(--card);stroke:var(--text);stroke-width:2}svg .box-divider{stroke:var(--divider)}svg .junction{fill:var(--text)}svg .instruction-name,svg .symbol-mark{font-weight:600}svg .instance{fill:var(--accent)}svg .pin-open,svg .pin-unresolved{fill:var(--textMuted)}svg .power-rail:last-child{transform:translateX(-1px)}svg .symbol-comment,svg .instruction-type{fill:var(--textMuted);font-size:10px}svg .finding{fill:var(--warnBg);stroke:var(--warn);stroke-width:1.5}svg .has-finding .symbol{stroke:var(--warn)}svg .has-finding .operand{fill:var(--warn);font-weight:600}.inspection-note{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:var(--warnBg);color:var(--warn);font-size:11.5px}.inspection-note strong{font-weight:600}.render-notes{border:1px solid var(--noteBorder);border-radius:6px;padding:12px;background:var(--noteBg)}.footer{font-size:11px;line-height:1.6;border-top:1px solid var(--divider);padding-top:12px}
 @media(max-width:700px){main{padding:12px}.doc{padding:26px 18px}.stats{gap:14px}.meta{gap:8px 16px}}
 @media print{body{color-scheme:light;background:var(--card)}main{padding:0}.doc{border:0;border-radius:0}.page-nav{display:none}.table-scroll,.diagram{overflow:visible}.catalog,.interface table{min-width:0}.network{break-inside:avoid}}
 ";
@@ -271,6 +271,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             {
                 var block = page.Block;
                 var unknownParts = new SortedSet<string>(StringComparer.Ordinal);
+                bool openPins = false, unresolvedPins = false;
                 b.Append("<article class=\"doc page\" id=\"").Append(page.Id)
                     .Append("\"><nav class=\"page-nav\"><a href=\"#contents\">← Back to catalog</a></nav>")
                     .Append("<header class=\"block-header\"><div class=\"block-heading\"><span class=\"chip mono\">").Append(E(block.BlockKind)).Append(' ')
@@ -288,6 +289,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     "interface\"><thead><tr><th>Section</th><th>Name</th><th>Type</th><th>Start / default</th><th>Comment</th></tr></thead><tbody>");
                 foreach (var section in block.InterfaceSections) Members(b, section.Name, "", section.Members);
                 b.Append("</tbody></table></div></details>");
+                int legend = b.Length;
                 if (page.Networks.Count == 0) b.Append("<p class=\"empty\">No networks (declaration-only or empty block).</p>");
                 for (int i = 0; i < page.Networks.Count; i++)
                 {
@@ -307,6 +309,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                             var match = pages.Where(p => p.Block.Name == name).ToArray();
                             return match.Length == 1 ? "#" + match[0].Id : null;
                         }, unknownParts, out var findings);
+                        openPins |= HasPinMark(drawing, unresolved: false);
+                        unresolvedPins |= HasPinMark(drawing, unresolved: true);
                         b.Append("<div class=\"diagram\">").Append(drawing.ToString(SaveOptions.DisableFormatting).Replace("\r\n", "\n")).Append("</div>");
                         foreach (string finding in findings) b.Append("<aside class=\"inspection-note\"><strong aria-label=\"Inspection\">!</strong><span>")
                             .Append(E(finding)).Append("</span></aside>");
@@ -315,6 +319,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         .Append(string.Join(", ", n.Calls.Select(name => Link(name, pages)))).Append("</p>");
                     b.Append("</section>");
                 }
+                // A drawing is one image to assistive technology, so this line carries the meaning of its marks.
+                if (openPins || unresolvedPins) b.Insert(legend, "<p class=\"scope legend\">" + string.Join(" · ", new[]
+                    { openPins ? "× pin not connected" : "", unresolvedPins ? "? operand could not be resolved" : "" }.Where(t => t.Length > 0)) + "</p>");
                 if (unknownParts.Count > 0) b.Append("<aside class=\"render-notes\"><h2>Rendering notes</h2><p>Unknown parts shown as labelled boxes: ")
                     .Append(string.Join(", ", unknownParts.Select(E))).Append(".</p></aside>");
                 b.Append("<footer class=\"footer\">").Append(Footer).Append("</footer></article>");
@@ -324,6 +331,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         private static void Stat(StringBuilder b, int count, string label)
             => b.Append("<div class=\"stat\"><strong>").Append(count).Append("</strong><span>").Append(label).Append("</span></div>");
+
+        /// <summary>Whether a drawing marks a pin as unconnected, or as having an operand the export does not contain.</summary>
+        public static bool HasPinMark(XElement drawing, bool unresolved)
+        {
+            string kind = unresolved ? PlcLadderDrawing.UnresolvedPinClass : PlcLadderDrawing.OpenPinClass;
+            return drawing.Descendants().Any(e => (string?)e.Attribute("class") == kind);
+        }
 
         /// <summary>Draw one exported FlgNet with the same pin placement and routing as the static atlas.</summary>
         public static XElement RenderLadderNetwork(XElement flgNet, ISet<string> unknownParts)
@@ -396,7 +410,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                                 .SetAttributeValue("y", top
                                     + (labelKind == "instance" ? -8 - Math.Max(0, label.Elements().Count() - 1) * 16 : labelKind == "instruction-name" ? 20
                                         : 34));
-                        else if (labelKind == "pin-name" || labelKind == "pin-value" || labelKind == PlcLadderDrawing.OpenPinClass)
+                        else if (labelKind == "pin-name" || IsPinText(labelKind))
                         {
                             int x = (int)label.Attribute("x")!;
                             int shift = x < center ? newLeft - left : newRight - right;
@@ -420,6 +434,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             findings = notes.ToArray();
             return svg;
         }
+
+        // Text beside a pin: its operand, or the mark of a pin without one.
+        private static bool IsPinText(string kind) => kind is "pin-value" or PlcLadderDrawing.OpenPinClass or PlcLadderDrawing.UnresolvedPinClass;
 
         // The horizontal extent of a node including all of its labels.
         private static (int left, int right) LabelExtent(XElement node, int left, int right)
@@ -471,7 +488,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         .Where(e => (int)e.Attribute("x")! > (left + right) / 2)
                         .Select(e => (int)e.Attribute("y")! - 4).ToArray();
                     terminal = !wires.Any(w => w.x == right && pins.Contains(w.y));
-                    if (terminal && flow != null && !node.Elements().Any(e => (string?)e.Attribute("class") == "pin-value"
+                    if (terminal && flow != null
+                        && !node.Descendants().Any(e => (string?)e.Attribute("class") is "pin-value" or PlcLadderDrawing.UnresolvedPinClass
                         && (int)e.Attribute("x")! > right && (int)e.Attribute("y")! == y + 4)) outputY = y;
                 }
                 else if (symbol != null)

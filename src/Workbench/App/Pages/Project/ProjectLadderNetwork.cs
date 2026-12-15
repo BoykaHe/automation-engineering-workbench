@@ -49,6 +49,7 @@ public sealed record ProjectLadderNetwork(string Title, IReadOnlyList<LadderRung
     public string Language { get; init; } = "";
     internal XElement? Diagram { get; private init; }
     public bool HasDiagram => Diagram != null;
+    internal bool HasPinMark(bool unresolved) => Diagram != null && PlcProgramRenderer.HasPinMark(Diagram, unresolved);
     public string Comment { get; private init; } = "";
     public string GenericParts { get; private init; } = "";
     public bool HasGenericParts => GenericParts.Length > 0;

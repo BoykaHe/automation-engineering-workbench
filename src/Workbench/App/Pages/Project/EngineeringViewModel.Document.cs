@@ -76,7 +76,20 @@ public sealed partial class EngineeringViewModel
         private set { if (Set(ref _members, value)) Raise(nameof(HasMembers)); }
     }
     public bool HasMembers => Members.Count > 0;
-    public IReadOnlyList<ProjectLadderNetwork> Networks { get; private set; } = [];
+    public IReadOnlyList<ProjectLadderNetwork> Networks
+    {
+        get;
+        private set
+        {
+            field = value;
+            HasUnconnectedPins = value.Any(network => network.HasPinMark(unresolved: false));
+            HasUnresolvedPins = value.Any(network => network.HasPinMark(unresolved: true));
+            Raise(nameof(HasUnconnectedPins)); Raise(nameof(HasUnresolvedPins));
+        }
+    } = [];
+    /// <summary>Whether the legend explains the mark of an unconnected pin, or of one whose operand is missing from the export.</summary>
+    public bool HasUnconnectedPins { get; private set; }
+    public bool HasUnresolvedPins { get; private set; }
     public string Xml { get; private set; } = "";
     private string _xmlFile = "";
     public string DocumentComment { get; private set; } = "";

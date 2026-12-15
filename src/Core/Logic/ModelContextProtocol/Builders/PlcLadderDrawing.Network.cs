@@ -17,7 +17,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private sealed class DiagramPin
         {
             internal string Name = "", Label = "", Value = "", Type = "";
-            internal bool Output, Connected, Open, Assigned, NotConnected;
+            internal bool Output, Connected, Open, Assigned;
+            internal string Mark = ""; // OpenPinClass or UnresolvedPinClass when the pin has no operand to show.
             internal int Y;
         }
 
@@ -27,7 +28,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal string Id = "", Name = "", Title = "", Symbol = "", Operand = "", LowerOperand = "", Instance = "", Comment = "", Finding = "", Preset =
                 "";
             internal List<DiagramPin> Pins = new List<DiagramPin>();
-            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Pitch, Above, Below, CellWidth, LeftExtent, RightExtent;
+            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Pitch, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
             internal bool IsBox => Symbol.Length == 0;
             internal bool IsCall => Xml.Name.LocalName == "Call";
             internal int SymbolHalfWidth => Symbol == "compare" ? 42 : Symbol == "not" ? 36 : 30;
@@ -49,6 +50,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
         /// <summary>Class of the mark beside an unconnected data pin. The mark is a drawing symbol, never a value of the export.</summary>
         internal const string OpenPinClass = "pin-open";
         private const string OpenPinMark = "×";
+
+        /// <summary>Class of the mark beside a pin whose operand is missing from the export.</summary>
+        internal const string UnresolvedPinClass = "pin-unresolved";
+        private const string UnresolvedPinMark = "?";
+
+        /// <summary>The fixed width the presentation gives a TON box.</summary>
+        internal const int TimerWidth = 150;
 
         internal static string NetworkSvg(NetworkSourceDefinition network, Func<string, string?> callLink, ISet<string>? unknownParts = null)
             => NetworkSvg(SafeXml.ParseElement(network.RawXml!), callLink, unknownParts, out _);
@@ -144,7 +152,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var entry = EntryPin(node);
                 if (pre != null && entry != null)
                 {
-                    entry.Connected |= pre.Connected;
+                    entry.Connected |= pre.Connected; entry.Open |= pre.Open; entry.Assigned |= pre.Assigned;
+                    if (entry.Value.Length == 0) entry.Value = pre.Value;
                     if (!node.IsCall && !BoxInstructions.Contains(node.Name) && !entry.Name.Equals("en", StringComparison.OrdinalIgnoreCase)) entry.Label = "";
                     node.Pins.RemoveAll(p => p.Name.Equals("pre", StringComparison.OrdinalIgnoreCase));
                 }
@@ -152,12 +161,14 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 node.Pins = node.Pins
                     .OrderBy(p => p.Name.Equals("en", StringComparison.OrdinalIgnoreCase) || p.Name.Equals("eno", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                     .ToList();
-                // The boolean entry keeps its own open end; every other box pin without a wire or operand is marked as unconnected.
+                // An explicitly open power-flow pin keeps its open wire end; every other box pin without a wire or operand is marked
+                // as unconnected, and a wired operand that the export does not contain as unresolved.
                 if (node.IsBox)
-                    foreach (var pin in node.Pins.Where(p => !p.Connected && !p.Assigned && (p.Output ? !(p.Open && IsFlowOutput(p.Name)) : p != entry)))
+                    foreach (var pin in node.Pins.Where(p => !p.Connected && p.Value.Length == 0
+                        && (p.Assigned || !(p.Open && (p.Output ? IsFlowOutput(p.Name) : p == entry)))))
                     {
-                        pin.NotConnected = true;
-                        pin.Value = OpenPinMark;
+                        pin.Mark = pin.Assigned ? UnresolvedPinClass : OpenPinClass;
+                        pin.Value = pin.Assigned ? UnresolvedPinMark : OpenPinMark;
                     }
                 Measure(node);
                 nodes.Add(node);
@@ -174,23 +185,25 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
             var byId = nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);
             int width = 52;
-            var occupied = new List<(int center, int left, int right)>();
+            var occupied = new List<(int center, int left, int right, int resize)>();
             foreach (var column in nodes.GroupBy(n => n.Column).OrderBy(g => g.Key))
             {
                 int cellWidth = column.Max(n => n.CellWidth);
                 foreach (var node in column) node.X = width + cellWidth / 2;
-                occupied.Add((width + cellWidth / 2, column.Max(n => n.LeftExtent), column.Max(n => n.RightExtent)));
+                occupied.Add((width + cellWidth / 2, column.Max(n => n.LeftExtent), column.Max(n => n.RightExtent), column.Max(n => n.Resize)));
                 width += cellWidth;
             }
             width = Math.Max(640, width + 28);
             // Compacting only the node centres used to squeeze unscaled pin labels into the neighbouring box.
             // The first column must likewise keep its left labels clear of the left rail.
-            compact = occupied.Count == 0 || (long)(occupied[0].center - 24) * (640 - 48) >= (long)(occupied[0].left + 8) * (width - 48);
+            compact = occupied.Count == 0
+                || (long)(occupied[0].center - 24) * (640 - 48) >= (long)(occupied[0].left + Math.Max(2, 8 - occupied[0].resize)) * (width - 48);
             for (int i = 1; i < occupied.Count && compact; i++)
             {
                 var prev = occupied[i - 1];
                 var next = occupied[i];
-                if ((long)(next.center - prev.center) * (640 - 48) < (long)(prev.right + next.left + 12) * (width - 48))
+                int gap = Math.Max(2, 12 - prev.resize - next.resize);
+                if ((long)(next.center - prev.center) * (640 - 48) < (long)(prev.right + next.left + gap) * (width - 48))
                     compact = false;
             }
             int height = 22;
@@ -256,9 +269,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             int pinNames = node.Side(false).Select(p => LabelWidth(p.Label, 100)).DefaultIfEmpty(0).Max()
                 + node.Side(true).Select(p => LabelWidth(p.Label, 100)).DefaultIfEmpty(0).Max();
             node.BoxWidth = Math.Max(node.BoxWidth, Math.Max(pinNames + 24, LabelWidth(node.Title, 22) + 16));
-            node.LeftExtent = node.IsBox ? node.BoxWidth / 2 + left : Math.Max(node.SymbolHalfWidth, (symbolText + 1) / 2);
-            node.RightExtent = node.IsBox ? node.BoxWidth / 2 + right : node.LeftExtent;
-            node.CellWidth = node.IsBox ? node.BoxWidth + 2 * Math.Max(left, right) + 24 : Math.Max(140, symbolText + 24);
+            // The box is centred on whole units, so its edges and its wires only meet when the width is even.
+            node.BoxWidth += node.BoxWidth % 2;
+            // A TON is later drawn at its own width; that growth may use up the spare distance to the neighbouring column.
+            int half = Math.Max(node.BoxWidth, node.Title == "TON" ? TimerWidth : 0) / 2;
+            node.Resize = half - node.BoxWidth / 2;
+            int boxText = Math.Max(symbolText, Math.Max(LabelWidth(node.Instance, 24), LabelWidth(node.Preset, 22)));
+            node.LeftExtent = node.IsBox ? Math.Max(half + left, (boxText + 1) / 2) : Math.Max(node.SymbolHalfWidth, (symbolText + 1) / 2);
+            node.RightExtent = node.IsBox ? Math.Max(half + right, (boxText + 1) / 2) : node.LeftExtent;
+            node.CellWidth = node.IsBox ? Math.Max(node.BoxWidth + 2 * Math.Max(left, right), boxText) + 24 : Math.Max(140, symbolText + 24);
         }
 
         private static string SymbolKind(XElement node)
@@ -419,7 +438,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var pin = name.Equals("pre", StringComparison.OrdinalIgnoreCase) ? EntryPin(node) : null;
                 pin ??= node.Pins.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
                 bool output = pin?.Output ?? IsOutputPin(node.Name, name);
-                marked |= node.IsBox ? pin?.NotConnected == true : output && !IsFlowOutput(name);
+                marked |= node.IsBox ? pin?.Mark == OpenPinClass : output && !IsFlowOutput(name);
                 ends.Add((output ? node.Right : node.Left, node.IsBox ? pin?.Y ?? node.Y : node.Y, output));
             }
             bool rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
@@ -481,7 +500,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static void DrawBox(StringBuilder b, DiagramNode node)
         {
             int header = HeaderHeight(node), bottom = Math.Max(node.Top + header + 32, node.Bottom);
-            b.Append("<rect class=\"box\" x=\"").Append(node.Left).Append("\" y=\"").Append(node.Top).Append("\" width=\"").Append(node.BoxWidth)
+            b.Append("<rect class=\"box\" x=\"").Append(node.Left).Append("\" y=\"").Append(node.Top).Append("\" width=\"").Append(node.Right - node.Left)
                 .Append("\" height=\"").Append(bottom - node.Top).Append("\"/>");
             Path(b, "box-divider", $"M {node.Left} {node.Top + header} H {node.Right}");
             Text(b, "instance", node.X, node.Top - 12 - (Wrap(node.Instance, 24).Count() - 1) * 16, node.Instance, "middle", 24);
@@ -493,9 +512,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 int edge = pin.Output ? node.Right : node.Left, outer = edge + (pin.Output ? 16 : -16);
                 Path(b, "pin", $"M {edge} {pin.Y} H {outer}");
                 Text(b, "pin-name", edge + (pin.Output ? -8 : 8), pin.Y + 4, pin.Label, pin.Output ? "end" : "start");
-                if (pin.NotConnected) b.Append("<g><title>Not connected</title>");
-                Text(b, pin.NotConnected ? OpenPinClass : "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
-                if (pin.NotConnected) b.Append("</g>");
+                // The pin name lets a reader of the drawing name the pin in its own language.
+                string label = pin.Label.Length > 0 ? pin.Label : pin.Name;
+                if (pin.Mark.Length > 0) b.Append("<g data-pin=\"").Append(E(label)).Append("\"><title>").Append(E(label))
+                    .Append(pin.Mark == OpenPinClass ? ": not connected" : ": operand could not be resolved").Append("</title>");
+                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
+                if (pin.Mark.Length > 0) b.Append("</g>");
             }
             Text(b, "edge-memory", node.X, bottom + 20, node.LowerOperand, "middle", 22);
             Text(b, "symbol-comment", node.X, bottom + 20 + Wrap(node.LowerOperand, 22).Count() * 16, node.Comment, "middle", 24);

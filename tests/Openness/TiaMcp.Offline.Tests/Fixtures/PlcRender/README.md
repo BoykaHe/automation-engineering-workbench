@@ -100,8 +100,11 @@ All twelve previously approved goldens other than RoutingParts stay byte-identic
 LAD-LAYOUT-1 (issue #34) keeps every label between the rails. A terminal box or
 coil stops 24 units before the right rail, or further left when its output labels
 or its operand need more room; a rung that does not fit widens the drawing, which
-scrolls. Unconnected data pins carry a muted `×` of class `pin-open` with the
-tooltip "Not connected" in place of the former `...` text. Labels break after `.`
+scrolls. Unconnected pins carry a muted `×` of class `pin-open` with a tooltip
+such as "NDR: not connected" in place of the former `...` text; an operand whose
+Access is missing carries `?` of class `pin-unresolved`. A block page that shows
+such marks explains them in one legend line. Box widths are even, so wires meet
+the box edges for every name length. Labels break after `.`
 or `_`, or before `%` or an opening quote, when one is in reach. All twelve goldens
 change by the `pin-open` style rule; those with instruction boxes change in
 their drawings too. `ReceiveTerminal.xml` is a **synthetic**

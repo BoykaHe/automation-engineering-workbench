@@ -71,6 +71,12 @@
             <ScrollViewer x:Name="LadderPanel" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
               <StackPanel>
                 <TextBlock Text="{Binding Engineering.SourceStatus}" Style="{StaticResource Project.SourceNotice}"/>
+                <WrapPanel x:Name="LadderLegend" Margin="2,0,2,6">
+                  <TextBlock Text="{l:Tr Project.LadderLegendNotConnected}" Style="{StaticResource Primer.Muted}" Margin="0,0,16,0"
+                    Visibility="{Binding Engineering.HasUnconnectedPins,Converter={StaticResource BoolToVisibility}}"/>
+                  <TextBlock Text="{l:Tr Project.LadderLegendUnresolved}" Style="{StaticResource Primer.Muted}"
+                    Visibility="{Binding Engineering.HasUnresolvedPins,Converter={StaticResource BoolToVisibility}}"/>
+                </WrapPanel>
                 <ItemsControl x:Name="LadderNetworks" ItemsSource="{Binding Engineering.Networks}">
                   <ItemsControl.ItemTemplate><DataTemplate>
                     <Border Style="{StaticResource Primer.ProjectResultCard}" Padding="0" Margin="0,0,0,12">

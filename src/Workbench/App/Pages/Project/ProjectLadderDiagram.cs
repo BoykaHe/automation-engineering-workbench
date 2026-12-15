@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Xml.Linq;
@@ -42,6 +43,14 @@ public sealed class ProjectLadderDiagram : Panel
         LayoutTransform = transform;
     }
 
+    /// <summary>Inserts the pin name into the localized meaning of its mark.</summary>
+    private sealed class PinMeaning : IValueConverter
+    {
+        internal static readonly PinMeaning Instance = new();
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => string.Format(culture, (string)value, parameter);
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
     private sealed record Anchor(double X, double Baseline, string Alignment);
 
     private void Draw(ProjectLadderNetwork? network)
@@ -58,7 +67,11 @@ public sealed class ProjectLadderDiagram : Panel
             switch (element.Name.LocalName)
             {
                 case "path":
-                    AddShape(Geometry.Parse((string)element.Attribute("d")!), kind, null);
+                    var geometry = Geometry.Parse((string)element.Attribute("d")!);
+                    // The right rail lies on the canvas edge; one unit inwards keeps its full stroke inside the scrolled extent.
+                    if (kind == "power-rail" && geometry.Bounds.Left >= Width)
+                        (geometry = geometry.Clone()).Transform = new TranslateTransform(-1, 0);
+                    AddShape(geometry, kind, null);
                     break;
                 case "rect":
                     var bounds = new Rect(Position(element), new Size((double)element.Attribute("width")!, (double)element.Attribute("height")!));
@@ -109,14 +122,18 @@ public sealed class ProjectLadderDiagram : Panel
             label.SetResourceReference(TextBlock.ForegroundProperty, kind switch
             {
                 "operand" or "pin-value" or "compare-operand" => "Primer.accent",
-                "symbol-comment" or "instruction-type" or "pin-open" => "Primer.textMuted",
+                "symbol-comment" or "instruction-type" or "pin-open" or "pin-unresolved" => "Primer.textMuted",
                 _ => "Primer.text"
             });
-            if (kind == "pin-open")
+            if (kind is "pin-open" or "pin-unresolved")
             {
-                // The mark is a symbol, not text of the block: its meaning is named in the workbench language.
-                label.SetBinding(ToolTipProperty, TrExtension.CreateBinding("Project.LadderPinNotConnected"));
-                label.SetBinding(AutomationProperties.NameProperty, TrExtension.CreateBinding("Project.LadderPinNotConnected"));
+                // The mark is a symbol, not text of the block: its pin and meaning are named in the workbench language.
+                var meaning = kind == "pin-open" ? TrExtension.CreateBinding("Project.LadderPinNotConnected")
+                    : TrExtension.CreateBinding("Project.LadderPinUnresolved");
+                meaning.Converter = PinMeaning.Instance;
+                meaning.ConverterParameter = (string?)element.Parent?.Attribute("data-pin") ?? "";
+                label.SetBinding(ToolTipProperty, meaning);
+                label.SetBinding(AutomationProperties.NameProperty, meaning);
             }
             Children.Add(label);
         }
