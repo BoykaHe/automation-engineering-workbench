@@ -25,7 +25,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the Test Suite package is missing; no test executed. Available from V17: styleGuide and application cases. System cases require V18; " +
                 "application test sets and importTestSets require V20. Application execution-mode scope overloads, system SetScope and system CreateFrom " +
                 "require V19; system Delete requires V20. System ShowInEditor has no API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native " +
-                "dispatch. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "dispatch. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                    "approval.")]
         public CallToolResult ListTestSuiteCases(
             [Description("category: styleGuide | application | system.")] string category,
             string name="",
@@ -46,7 +47,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "preview; no test execution or automatic save. Available from V17: styleGuide and application cases. System cases require V18; application " +
                 "test sets and importTestSets require V20. Application execution-mode scope overloads, system SetScope and system CreateFrom require V19; " +
                 "system Delete requires V20. System ShowInEditor has no API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native dispatch. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             [Description("action: the operation to perform - import | export | delete | importTestSets.")] string action,
@@ -73,7 +74,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "styleGuide and application cases. System cases require V18; application test sets and importTestSets require V20. Application " +
                 "execution-mode scope overloads, system SetScope and system CreateFrom require V19; system Delete requires V20. System ShowInEditor has no " +
                 "API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult RunTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             string name="",
@@ -95,13 +96,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "SiOMECompanionSpecification[, interfaceFolderPath absolute directory]); copyScope (RuleSet.CopyScope(target rule set named by targetName)); " +
                 "createFromMasterCopy (RuleSetComposition / TestCaseComposition / SystemTestCaseComposition.CreateFrom(MasterCopy at masterCopyPath in the " +
                 "project library or the open global library libraryName), renamed to name when given); showInEditor (rule sets, test cases, test sets; " +
-                "WithUserInterface sessions required; dryRun=true never touches the UI; UI only, no approval or project change). " +
+                "WithUserInterface sessions required; dryRun=true never touches the UI; this action changes only the UI, not the project). " +
                 "Mutating actions keep WRITE approval. Default preview; readback after the change; no test run or automatic save. " +
                 "Available from V17: styleGuide and application cases. System cases require V18; application test sets and importTestSets require V20. " +
                 "Application execution-mode scope " +
                 "overloads, system SetScope and system CreateFrom require V19; system Delete requires V20. System ShowInEditor has no API. Missing actions " +
-                "refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             string name,

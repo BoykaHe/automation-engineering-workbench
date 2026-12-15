@@ -165,7 +165,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if (outcome == Outcome.Succeeded) data["summary"] = response.Message;
             if (data["records"] is JsonArray records) { data.Remove("records"); data["items"] = records; }
             var warnings = new List<Warning> { new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                "Native behavior retains the current policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.",
+                    new Dictionary<string,
                     JsonElement>()) };
             if (completeness == Completeness.Partial) warnings.Add(new Warning(WarningCode.IncompleteData,
                 "Only the reported fields and native evidence were observed; content semantics are not asserted.", new Dictionary<string, JsonElement>()));

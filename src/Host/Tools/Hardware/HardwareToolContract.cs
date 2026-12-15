@@ -115,11 +115,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 if (HostBehavior.DevicePathRefusal(ex, write) is { } deviceRefusal)
                     return Result(tool, null, deviceRefusal, Outcome.RejectedBeforeOperation, current);
                 if (TiaMcp.Shared.HostFailurePolicy.Precondition(ex) is { } refusal)
-                    return Result(tool, null, new Error(refusal.Message, refusal.IsArgument
-                        ? McpServer.ArgumentDetails(tool, refusal.ParamName)
-                        : refusal.Condition == "not-found" ? McpServer.MissingTargetDetails(tool, refusal.ParamName)
-                            : HostBehavior.BeforeOperation(refusal.ParamName, condition: refusal.Condition,
-                                reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(ex, tool)).Details),
+                    return Result(tool, null, refusal.IsArgument
+                        ? new Error(refusal.Message, McpServer.ArgumentDetails(tool, refusal.ParamName))
+                        : HostBehavior.FailureError(TiaMcp.Shared.HostFailureKind.Precondition, refusal.ParamName,
+                            new Dictionary<string, JsonElement>(), refusal.Message, condition: refusal.Condition,
+                            resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field),
+                            reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(ex, tool)),
                         Outcome.RejectedBeforeOperation, current);
                 var cause = ex;
                 while (cause.InnerException != null) cause = cause.InnerException;

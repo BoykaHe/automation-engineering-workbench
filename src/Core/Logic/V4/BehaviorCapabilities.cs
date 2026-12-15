@@ -18,7 +18,10 @@ namespace TiaMcp.Logic.V4
             return JsonNode.Parse(resource.GetString("Catalog", CultureInfo.InvariantCulture)!)!.AsObject();
         });
 
-        public const string CurrentDisclosure = "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.";
+        // The same sentence ends most tool descriptions, so tool search leaves it out of the matched text.
+        public const string VerificationNote =
+            "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.";
+        public const string CurrentDisclosure = "Native behaviorPolicy=current; " + VerificationNote;
 
         public static string Describe(string release, string entry, string? description)
         {

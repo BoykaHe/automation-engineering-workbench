@@ -22,7 +22,8 @@ internal sealed class ProjectLifecycleExchangeTools
                 "with no open project/session; never closes existing projects. upgrade=false, dryRun=true. Protected (UMAC) archives: pass umacUserName and " +
                 "umacPassword (umacUserType Project or Global); the password becomes a SecureString and is never logged, journaled or echoed. A documented " +
                 "TIA refusal (access denied, missing products, missing licence) is PRECONDITION_FAILED with its condition."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult RetrieveProjectArchiveV4(
             [Description("archivePath: full path of the project archive (.zap2x) on the TIA machine.")] string archivePath,
             [Description("destinationDirectory: absolute path of a new directory on the TIA machine; existing directories are refused (no merge or " +

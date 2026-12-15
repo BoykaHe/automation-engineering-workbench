@@ -108,7 +108,7 @@ public sealed class FoundationCoverageRegressionTests
         var state = FoundationV4Result.Failure("14sp1", "PlanPlcExternalSourceImport", "fixture", true, false, null,
             new WorkerOperationException("PLC/root identity changed.", -32603, "rejected-before-operation"));
         Assert.Equal("PRECONDITION_FAILED", (string?)state.Structured()?["error"]?["code"]);
-        Assert.Equal("The request precondition failed before operation.", (string?)state.Structured()?["error"]?["message"]);
+        Assert.Equal(TiaMcp.Adapters.Contracts.BeforeOperationFailure.Message("internal"), (string?)state.Structured()?["error"]?["message"]);
         Assert.DoesNotContain("PLC/root identity changed.", state.Structured()!.ToJsonString());
     }
 

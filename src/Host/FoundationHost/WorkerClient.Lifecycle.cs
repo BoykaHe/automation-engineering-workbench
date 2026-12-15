@@ -50,30 +50,54 @@ internal sealed partial class WorkerClient
                 TiaMcp.Shared.SessionBehavior.PortalRequired, "session", false);
             if (process == null)
             {
-                try { StartProcess(); }
-                catch (Exception error) when (MarkWorkerStart(error)) { throw; }
+                string stage = "data-root";
+                try { StartProcess(ref stage); }
+                catch (Exception error) { MarkWorkerStart(error, stage); throw; }
             }
         }
     }
 
-    // Marks a start failure for the value-free reasonCategory; the filter never catches.
-    private static bool MarkWorkerStart(Exception error)
+    // Marks a start failure for the value-free reasonCategory and the host log. A typed refusal keeps its own category.
+    private static void MarkWorkerStart(Exception error, string stage)
     {
+        error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.StartStageKey] = stage;
         if (error is not TiaMcp.Adapters.Contracts.AdapterPreconditionException)
             TiaMcp.Adapters.Contracts.BeforeOperationFailure.Mark(error.Data, TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerStart);
-        return false;
     }
 
-    private void StartProcess()
+    // The worker is started only once its hello is verified. Before the first request, an early exit, a load failure, a rejected
+    // hello or a hello timeout is a start failure; the caller's own cancellation is not.
+    private async Task ConnectWorker(TimeSpan budget, CancellationToken token)
+    {
+        try { await channel!.ConnectAsync(budget, token); }
+        catch (Exception error) when (channel!.LastRequestId == 0 && !(error is OperationCanceledException && token.IsCancellationRequested))
+        {
+            MarkWorkerStart(error, "handshake");
+            try
+            {
+                // The pipe closes just before the process object reports its exit.
+                if (process is { } started && started.WaitForExit(500))
+                    error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.ExitCodeKey] = started.ExitCode;
+            }
+            catch (Exception probe) when (probe is InvalidOperationException or System.ComponentModel.Win32Exception)
+            { /* swallow(env-probe): an unavailable exit code is omitted from the host log. */ }
+            throw;
+        }
+    }
+
+    private void StartProcess(ref string stage)
     {
         if (FoundationPassiveDiagnostics.RequiresOpennessInstallation(this)
             && TiaMcp.Core.Protocol.Locations.DataLocations.Current.Net48WorkerDataRootRefusal() is string refusal)
             throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException(refusal, "worker-data-root", null);
+        stage = !File.Exists(workerExe) ? "worker-file" : "api-directory";
         if (!File.Exists(workerExe) || !Directory.Exists(apiDirectory))
             throw new FileNotFoundException("Select the compiled worker and authorized PublicAPI directory explicitly.");
         var adapterFile=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(workerExe))!,"TiaMcp.Adapter."+releaseKey+".dll");
+        stage = File.Exists(adapterFile) ? "hash" : "adapter-file";
         var workerHash=ArgumentRules.HashFile(workerExe,FileShare.Read);
         var adapterHash=ArgumentRules.HashFile(adapterFile,FileShare.Read);
+        stage = "launch";
         var nonce=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         var start = new ProcessStartInfo(Path.GetFullPath(workerExe)) {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,

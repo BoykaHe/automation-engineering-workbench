@@ -37,7 +37,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Hardware][WRITE] Read/assign/unassign web-server access rules for PLC watch/force tables (WatchAndForceTableAccessManager " +
                 "on the exact CPU DeviceItem). read lists both rule sets. assign/unassign need softwarePath (exact PLC, must be Offline for a real run), " +
                 "tableKind watch|force, exact tablePath (group/table), access None|Read|Write and confirmChange=true. Default preview; readback verified; no " +
-                "save/compile/download. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "save/compile/download. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change " +
+                    "Workbench write approval.")]
         public CallToolResult ManageWatchForceTableWebAccess(
             string[] devicePath,
             string[] itemPath,
@@ -80,7 +81,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "confidential data has no password ('Hardware compilation completed with errors' - see CompileDevice). Passwords go in as SecureString and " +
                 "are never echoed; state read back (meta.before / after). Access-control mode/UMC configuration writes are not covered in 4.0; see " +
                 "docs/reference/openness-coverage.md. Default preview; real change needs dryRun=false AND confirmChange=true; no compile / save / download. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcProtection(
             [Description("devicePath: array naming the station, e.g. [\"PLC_1\"] (or [group, ..., station]).")] string[] devicePath,
             [Description("itemPath: array of device-item names down to the CPU; [] (default) resolves the station's CPU.")] string[] itemPath = null!,
@@ -127,7 +128,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Enable or disable remote PUT/GET access on a CPU (the precondition for S7 DB reads)." +
             " This is a hardware-configuration change — you must run DownloadPlc afterwards for it to take effect on the live CPU." +
             " Defaults to dryRun=true. Only the approved ReadWrite Boolean attribute may be written. Returns before/after evidence. " +
-            "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SetPlcPutGetAccess(
             [Description("devicePath: device name from GetProjectTree, e.g. 'PLC_1'.")] string devicePath,
             [Description("enable: true to permit remote PUT/GET access, false to forbid it.")] bool enable = true,

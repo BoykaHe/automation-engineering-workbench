@@ -30,7 +30,7 @@ internal sealed class ProjectLifecycleSessionTools
                 "this "
             + "session started and refuses while a project is still open in it. A first start can wait for the TIA Portal Openness access dialog (Openness " +
                 "firewall)."
-            + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ConnectIsolatedPortalV4()
             => SessionToolContract.Run("ConnectIsolatedPortal", true, true, () => ConnectIsolated());
 

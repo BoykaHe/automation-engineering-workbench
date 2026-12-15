@@ -16,7 +16,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ExchangePlcSupervisions"),
                 Description("[L2][PLC-Software][WRITE] ProDiag XLSX export/import/importSettings, explicit native options and diagnostic state. Import " +
                 "requires offline PLC; output is new and hashed. Default preview; no save/compile/download. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangePlcSupervisions(
             string softwarePath,
             [Description("action: the operation to perform - export | import | importSettings.")] string action,

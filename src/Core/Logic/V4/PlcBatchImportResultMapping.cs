@@ -55,7 +55,8 @@ namespace TiaMcp.Logic.V4
                     : preview ? Execution.ReadOnly : Execution.Completed;
                 var child = Envelope.Create(item, error, new Meta(DateTimeOffset.UtcNow, release, tool, id, outcome, execution,
                     BehaviorPolicy.Current, outcome == Outcome.Unknown ? Completeness.Unknown : Completeness.Complete, null, new[] {
-                        new Warning(WarningCode.UnverifiedBehavior, "Native batch real-machine verification is open; no approval needed.",
+                        new Warning(WarningCode.UnverifiedBehavior,
+                                "Native batch real-machine verification is open; this does not change Workbench write approval.",
                                 new Dictionary<string, JsonElement>())
                         }));
                 mapped
@@ -82,7 +83,8 @@ namespace TiaMcp.Logic.V4
                 unknown ? Completeness.Unknown : aggregate == Outcome.Partial ? Completeness.Partial : Completeness.Complete, null,
                 new[] {
                     new Warning(WarningCode.UnverifiedBehavior,
-                            "Real-machine verification is open (no approval needed); recovery exports and restoration evidence must be reviewed.",
+                            "Real-machine verification is open; this does not change Workbench write approval. Recovery exports and restoration evidence " +
+                                "must be reviewed.",
                             new Dictionary<string, JsonElement>())
                 }));
         }

@@ -110,6 +110,7 @@ public sealed class PackagedNoTiaReadinessTests
             string logged = Assert.Single(lines);
             Assert.Contains("requestId=\"" + (string?)reply["meta"]?["requestId"] + "\"", logged);
             Assert.Contains("reasonCategory=\"worker-start\"", logged);
+            Assert.Contains("startStage=\"worker-file\" exceptionType=\"FileNotFoundException\" hResult=\"0x80070002\"", logged);
             Assert.DoesNotContain(host.Scratch, logged);
         }
     }
@@ -124,7 +125,14 @@ public sealed class PackagedNoTiaReadinessTests
         var reply = await host.Call("GetEnvironmentDiagnostics", new JsonObject());
         Assert.NotEqual("INTERNAL_ERROR", (string?)reply["error"]?["code"]);
         Assert.True((bool?)reply["ok"], reply.ToJsonString());
-        Assert.NotEmpty(reply["data"]!["checks"]!.AsArray());
+        var probe = Assert.Single(reply["data"]!["checks"]!.AsArray(), check => (string?)check!["name"] == "TIA environment probe")!;
+        Assert.False((bool?)probe["ok"]);
+        // The worker executable is absent, so the probe fails; only the type and codes reach the host log.
+        string logged = Assert.Single(Directory.GetFiles(host.Scratch, "TiaMcpServer*.log", SearchOption.AllDirectories)
+            .SelectMany(File.ReadAllLines), line => line.Contains("probe-failed probe=\"environment\"", StringComparison.Ordinal));
+        Assert.Contains("exceptionType=", logged);
+        Assert.DoesNotContain(host.Scratch, logged);
+        Assert.DoesNotContain("Select the compiled worker", logged);
     }
 
     [Fact]
@@ -322,7 +330,7 @@ public sealed class PackagedNoTiaReadinessTests
         Assert.Equal("PRECONDITION_FAILED", (string?)reply["error"]?["code"]);
         Assert.Equal("before-operation", (string?)reply["error"]?["details"]?["condition"]);
         Assert.Equal("environment", (string?)reply["error"]?["details"]?["reasonCategory"]);
-        Assert.Contains("not an approval, permission or certification gate", (string?)reply["error"]?["message"]);
+        Assert.Contains("not an approval or certification refusal", (string?)reply["error"]?["message"]);
         // NATIVE-DIAG-1: the refusal carries the same readiness cause and fix InitializeEnvironment reports.
         var environment = reply["data"]!["environment"]!;
         string cause = (string)environment["cause"]!;

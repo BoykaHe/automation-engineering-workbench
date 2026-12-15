@@ -323,7 +323,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 " and version to preferredVersion; both are passed unchanged. Default dryRun=true. Uses the same exact catalog " +
                 "selection, inventory, plan hash, confirm and expectedProjectFile, one create, readback, result and diagnostics. V14" +
                 " SP1–V17 retain the exact native device creation route with the same preview/hash/project contract. Native " +
-                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreateDeviceV4(
             [Description("orderNumber: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
                 "a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers. Passed " +
@@ -380,8 +380,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "TypeIdentifier) and preferredVersion, named deviceName. Requires: ConnectPortal followed by AttachOpenProject or OpenProject. One " +
                 "DeviceComposition.CreateWithItem call: no family default device, no firmware-version stepping, no alternative model, no renaming retries; " +
                 "family is a label only. When TIA refuses, the unchanged device inventory is verified and the typed refusal lists the hardware-catalog " +
-                "candidates (V18+). For third-party/GSD devices use CreateGsdDevice. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "candidates (V18+). For third-party/GSD devices use CreateGsdDevice. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreateHardwareDeviceV4(
             [Description("preferredMlfb: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
                 "a number that differs only in spaces or in catalog wildcard positions is answered with the matching TypeIdentifiers; required, " +
@@ -544,8 +544,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "catalog TypeIdentifier of one candidate (from SearchInstalledGsdDevices or SearchHardwareCatalog); that entry is created once with " +
                 "deviceName. Any other keyword is refused with the ranked candidates (preferredDap only ranks them); GSDML file rows without a catalog " +
                 "TypeIdentifier are never created. One DeviceComposition.CreateWithItem call: no next-candidate retry, no renaming. A TIA refusal is " +
-                "verified by the unchanged device inventory and lists the candidates. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed."
+                "verified by the unchanged device inventory and lists the candidates. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                     +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
@@ -622,7 +622,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "OrderNumber TypeIdentifier and maps unchanged to preferredMlfb with preferredVersion empty. preferredText is " +
                 "retained as a compatibility hint and does not rank, guess or retry. Default dryRun=true; same plan hash, " +
                 "confirmation, project identity, create, readback and diagnostics. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreateHardwareCatalogDeviceV4(
             [Description("Exact OrderNumber TypeIdentifier, passed unchanged to preferredMlfb with empty preferredVersion.")] string keyword,
             string deviceName, string preferredText = "",

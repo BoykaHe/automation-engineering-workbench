@@ -78,6 +78,8 @@ namespace TiaMcp.Logic.V4
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
                 return new JsonObject { ["type"] = "array", ["items"] = Describe(type.GetGenericArguments()[0]) };
             var result = DescribeObject(type, Describe);
+            if (type == typeof(PreconditionFailedDetails))
+                result["properties"]!["reasonCategory"] = Choices(TiaMcp.Adapters.Contracts.BeforeOperationFailure.Categories.ToArray());
             if (type == typeof(InvalidArgumentDetails))
             {
                 result["properties"]!["parameter"] = new JsonObject { ["type"] = "string" };

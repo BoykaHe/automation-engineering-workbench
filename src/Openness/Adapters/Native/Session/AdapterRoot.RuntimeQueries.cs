@@ -77,7 +77,7 @@ namespace TiaMcp.Adapters
             catch(Exception)
             {
                 // OS observation only, after the failed Openness read: when every readable running Portal names another release
-                // (for example 21.01, V21.1, for key 21), report release-mismatch instead of the generic failure.
+                // (for example 21.01, V21.1, for key 21), report release-mismatch as a possible cause.
                 if(BeforeOperationFailure.OnlyOtherReleasesRunning(ReleaseKey,RunningPortalVersions()))
                     throw BeforeOperationFailure.ReleaseMismatchRefusal(ReleaseKey);
                 throw new InvalidOperationException("Portal process metadata read failed; no attachment attempted.");
@@ -101,7 +101,7 @@ namespace TiaMcp.Adapters
                     using(os) versions.Add(PortalFileVersion(os));
             }
             catch(Exception error) when(error is InvalidOperationException || error is System.ComponentModel.Win32Exception)
-            { /* swallow(env-probe): an unavailable OS process list makes no release claim. */ }
+            { /* swallow(env-probe): an unavailable OS process list makes no release claim. */ versions.Add(null); }
             return versions;
         }
         public PlcConnectReadiness ReadPortalConnectReadiness(int processId)

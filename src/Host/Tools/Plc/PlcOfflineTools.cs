@@ -416,7 +416,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "with BOM to avoid Chinese mojibake; the tool importers refuse it. Import it manually in TIA: project tree → 'External source files' → " +
                 "'Add new external file', then right-click the source → 'Generate blocks from source'. This is also the fallback when XML block " +
                 "import rejects another release's SimaticML tokens. sclContent must contain complete FUNCTION_BLOCK, FUNCTION, DATA_BLOCK or TYPE " +
-                "declarations. Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                "declarations. Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification " +
+                    "status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult WritePlcSclSourceFileV4(
             [Description("sclContent: the full SCL source text (complete FUNCTION_BLOCK / FUNCTION / DATA_BLOCK / TYPE declarations). This is written " +
                 "verbatim; plain ASCII omits the BOM for tool import, other text uses UTF-8 BOM and requires manual TIA import.")] string sclContent,

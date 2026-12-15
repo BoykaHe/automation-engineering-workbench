@@ -370,7 +370,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if (data != null) warnings.AddRange(NativeResultState.Warnings(data, tool));
             if (current) warnings
                 .Add(new Warning(WarningCode.UnverifiedBehavior,
-                            "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.",
+                            "Native behavior retains the current policy; real-machine verification status: see behaviorCapabilities; this does not change " +
+                                "Workbench write approval.",
                         new Dictionary<string, System.Text.Json.JsonElement>()));
             if (completeness == Completeness.Partial) warnings
                 .Add(new Warning(WarningCode.IncompleteData, "The observation is incomplete; inspect the retained per-item evidence.", new Dictionary<string,

@@ -21,7 +21,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "comment/author/password; passwords are not logged. dryRun defaults true. Existing output files refused; outputs hashed. Retrieve inserts a " +
                 "device without save; V16 returns void and provides no device identity, V17 and later return its name. Available on V16-V20. F-address " +
                 "archive is unavailable on V17. Password Archive/F-address overloads require V19; password Retrieve requires V20. Requires SINUMERIK option; " +
-                "no API in the supplied V21 SDK. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "no API in the supplied V21 SDK. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not " +
+                    "change Workbench write approval.")]
         public CallToolResult ManageSinumerikArchive([Description("archive | retrieve | fAddressArchive. Operation name from the supported actions in the " +
             "tool description.")] string action,
                 [Description("Absolute input/output path on the MCP server, with the documented extension.")] string filePath,
@@ -44,8 +45,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][WRITE] SINUMERIK NCU Device.GetService<SinumerikAlarmTextProvider>().AlarmTextImporter.ImportAlarmTexts. " +
                 "devicePath exact device path array; files array of absolute .ts/.csv files on server. DB2 alarm texts can replace existing contents; " +
                 "project languages must be active. Default dryRun=true. Reports native completion, not unverified content fidelity. Available on V18-V20. No " +
-                "save; requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "save; requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportSinumerikAlarmTexts([Description("Array of exact device-group/device names.")] string[] devicePath,
                 [Description("Array of 1..200 existing absolute .ts/.csv alarm-text files.")] string[] files,
                 [Description("true previews without invoking the native mutation/export; false executes.")] bool dryRun = true)
@@ -57,8 +58,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Safety][WRITE] SINUMERIK NCU SafetyModeProvider: read CurrentMode or set None/NcSI/DbSI. Exact devicePath array. Set " +
                 "requires dryRun=false and confirmSafetyChange=true; native API enforces NCU offline/configuration eligibility and resulting mode is read " +
                 "back. Mode changes affect safety/telegram engineering; no automatic save/compile/download. Available on V16-V20. Default action=read. " +
-                "Requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "Requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSinumerikSafetyMode([Description("Array of exact device-group/device names.")] string[] devicePath,
                 [Description("read | set. Operation name from the supported actions in the tool description.")] string action = "read",
                 [Description("For action=set, select None, NcSI or DbSI.")] string mode = "",
@@ -72,7 +73,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Hardware][WRITE] Project SimotionProvider.Initialize scripting bootstrap; dryRun=true only checks provider. Actual call " +
                 "returns the native initialization string without executing it or running external SCOUT scripts. Available on V14 SP1, V15.1 and V17-V20; " +
                 "the supplied V16 SDK has no provider. Requires SIMOTION SCOUT TIA. No API in the supplied V21 SDK. No project save or controller access. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult InitializeSimotionScripting([Description("true previews without invoking the native mutation/export; false " +
             "executes.")] bool dryRun =
                 true) =>
@@ -82,7 +83,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][READ] ScadaExportProvider.Export PLC configuration to an absolute ZIP path on server. softwarePath empty " +
                 "selects project; otherwise one exact PLC. Requires SIMATIC SCADA Export for TIA Portal option. Default dryRun=true; existing file refused " +
                 "and resulting nonempty ZIP hashed. Available on V17-V20. Does not deploy WinCC runtime. No API in the supplied V21 SDK. Native " +
-                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportScadaData([Description("Absolute input/output path on the MCP server, with the documented extension.")] string filePath,
                 [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath = "",
                 [Description("true previews without invoking the native mutation/export; false executes.")] bool dryRun = true) =>

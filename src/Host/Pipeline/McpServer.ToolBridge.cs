@@ -266,6 +266,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 return V4Reject(tool, new Error(running.Message,
                     new PreconditionFailedDetails(running.Condition, null, running.ParamName)));
 #endif
+            InvocationJournal.ObserveFailure(error);
             if (error.Data["workerRequestSent"] is false || error.Data["foundationRequestSent"] is false) issued = false;
             if (!issued && error.Data["workerLimitBytes"] is int workerLimit)
                 return V4Reject(tool,

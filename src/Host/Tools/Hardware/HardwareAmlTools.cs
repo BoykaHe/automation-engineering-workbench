@@ -28,7 +28,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public HardwareAmlTools(HardwareAmlService service) => _service = service;
 
         [McpServerTool(Name = "ExportDeviceAml"),
-                Description("[L2][Hardware] Read-only: export a device's hardware configuration to an AutomationML (CAx) .aml file. The file contains the configured IP address, subnet/mask, PROFINET device name and topology — info GetDeviceItemNetworkInfo omits. devicePath is the station/device path from GetProjectTree (e.g. 'S7-1200 station_3'). exportPath may be an existing folder (file named <device>.aml) or a full .aml path in an existing directory; existing target files are refused. Does NOT modify the project or go online. Behavior policy is current; existing native selection/retry behavior remains pending V4 acceptance.")]
+                Description("[L2][Hardware] Read-only: export a device's hardware configuration to an AutomationML (CAx) .aml file. The file contains the configured IP address, subnet/mask, PROFINET device name and topology — info GetDeviceItemNetworkInfo omits. devicePath is the station/device path from GetProjectTree (e.g. 'S7-1200 station_3'). exportPath may be an existing folder (file named <device>.aml) or a full .aml path in an existing directory; existing target files are refused. Does NOT modify the project or go online. Behavior policy is current; existing native selection/retry behavior is unchanged; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportDeviceAmlV4(
             [Description("devicePath: station/device path from GetProjectTree, e.g. 'S7-1200 station_3'")] string devicePath,
             [Description("exportPath: target folder or full .aml file path")] string exportPath)
@@ -97,8 +97,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "error/warning counts, messages) and writes no log file. filePath must exist (absolute); logFilePath is a NEW absolute file (validated on " +
                 "every release, written only before V19); importOption RetainTiaDevice|OverwriteTiaDevice|MoveToParkingLot. May add or replace devices; real " +
                 "run needs confirmImport=true and exclusive access. Returns the native result and device counts of the root, grouped and ungrouped devices. " +
-                "Default preview; no save/compile/download. Behavior policy is current; existing native selection/retry/overwrite behavior remains pending " +
-                "V4 acceptance.")]
+                "Default preview; no save/compile/download. Behavior policy is current; existing native selection/retry/overwrite  " +
+                "behavior is unchanged; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportDeviceAmlV4(
             [Description("filePath: existing absolute AutomationML (.aml) file.")] string filePath,
             [Description("logFilePath: full path of the log file to write on the TIA machine ('' = no log).")] string logFilePath,

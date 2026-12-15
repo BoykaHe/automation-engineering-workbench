@@ -117,8 +117,8 @@ public sealed class BehaviorParityTests
         var failure = new WorkerOperationException("Private native text with password=secret at C:\\private\\project.ap18", -32603, "rejected-before-operation",
             JsonSerializer.Serialize(new { exceptionType = "InvalidOperationException" }));
         var body = FoundationV4Result.Failure("18", "OpenProject", "fixture", true, false, null, failure).Structured()!;
-        Assert.Equal("The request precondition failed before operation.", (string?)body["error"]?["message"]);
-        Assert.Equal("The request precondition failed before operation.", FoundationV4Result.WorkerRejection(failure).Message);
+        Assert.Equal(TiaMcp.Adapters.Contracts.BeforeOperationFailure.Message("internal"), (string?)body["error"]?["message"]);
+        Assert.Equal(TiaMcp.Adapters.Contracts.BeforeOperationFailure.Message("internal"), FoundationV4Result.WorkerRejection(failure).Message);
         Assert.DoesNotContain("Private native text", body["error"]!.ToJsonString());
     }
     public static IEnumerable<object[]> Cases => BehaviorParityCases.All;

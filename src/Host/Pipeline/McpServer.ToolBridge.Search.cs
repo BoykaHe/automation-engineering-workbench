@@ -44,7 +44,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             tokenCount = tokens.Length;
             string name = tool.Name.ToLowerInvariant();
             string aliases = ToolMetadata.SearchAliases(tool.Name).ToLowerInvariant();
-            string description = ToolDescription(tool).ToLowerInvariant();
+            string description = ToolDescription(tool).ToLowerInvariant()
+                .Replace(TiaMcp.Logic.V4.BehaviorCapabilities.VerificationNote.ToLowerInvariant(), "");
             int score = 0, termCount = 0;
             bool capabilityHit = false;
             // One or two typed words need every term (a Chinese word every term of its translation). From three typed words up to

@@ -587,7 +587,7 @@ internal sealed class FoundationV4Tool : McpServerTool
                 catch (Exception ex) when (ex is JsonException or InvalidOperationException or InvalidCastException)
                 {
                     /* swallow(privacy): report a malformed inner reply without exposing its text */
-                    return await Recorded(FoundationV4Result.HostFailure(release, tool.Name, id));
+                    return await Recorded(FoundationV4Result.HostFailure(release, tool.Name, id, error: ex));
                 }
                 // Keep the full run record available to the stage producer before the response guard parks it.
                 if (inner is GenerationTool generationTool) return await Recorded(result, guardResponse: generationTool.OwnsApproval);
@@ -602,7 +602,7 @@ internal sealed class FoundationV4Tool : McpServerTool
         { return await Recorded(FoundationV4Result.Reject(release, tool.Name, id, new Error(error.Message, new ResourceUnavailableDetails("audit-log")))); }
         catch (Exception error) when (WriteDispatched() && error is not TiaMcp.Adapters.Contracts.AdapterPreconditionException
             && error is not WorkerOperationException { Condition: "worker-call-running" })
-        { return await Recorded(FoundationV4Result.HostFailure(release, tool.Name, id, true)); }
+        { return await Recorded(FoundationV4Result.HostFailure(release, tool.Name, id, true, error)); }
         catch (OperationCanceledException) /* swallow(privacy): cancellation is represented by the stable V4 code, without exception text */
         {
             return await Recorded(FoundationV4Result
@@ -625,8 +625,8 @@ internal sealed class FoundationV4Tool : McpServerTool
         catch (Exception ex) when (ex is ArgumentException or JsonException or InvalidOperationException)
         { return await Recorded(FoundationV4Result.Reject(release, tool.Name, id,
             FoundationV4Result.Invalid((ex as ArgumentException)?.ParamName ?? ""))); }
-        catch (Exception) /* swallow(privacy): return a value-free V4 failure; implementation details are not protocol data */
-        { return await Recorded(FoundationV4Result.HostFailure(release, tool.Name, id, dispatch != null)); }
+        catch (Exception error) /* swallow(privacy): return a value-free V4 failure; implementation details are not protocol data */
+        { return await Recorded(FoundationV4Result.HostFailure(release, tool.Name, id, dispatch != null, error)); }
         finally { credentials?.Dispose(); approval?.ClearCredentials(); dispatch?.Dispose(); lane?.Dispose(); }
     }
 

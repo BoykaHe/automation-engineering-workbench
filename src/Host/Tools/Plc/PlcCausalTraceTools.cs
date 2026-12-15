@@ -19,7 +19,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         private readonly PlcOrganisationPortService _session;
         public PlcCausalTraceTools(PlcOrganisationPortService service) => _session = service;
         [McpServerTool(Name = "TraceTagCause"),
-                Description("[L2][Online-Monitoring] Answer 'why is tag X this value / what sets it' by static analysis of the OFFLINE project. Read-only: exports code blocks to SimaticML and finds every network that WRITES the tag (LAD coils S/R/=, or StructuredText ':=' assignments) plus the gating condition operands in those networks. Cross-reference service is not needed. Then live-read the returned gatingConditions with GetPlcLiveValuesS7 to see which condition is currently driving the value. Tip: pass blockScope to limit which blocks are scanned (faster). NOTE: block export needs the project OFFLINE in TIA — Openness cannot export blocks while it is connected online to the PLC. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                Description("[L2][Online-Monitoring] Answer 'why is tag X this value / what sets it' by static analysis of the OFFLINE project. Read-only: exports code blocks to SimaticML and finds every network that WRITES the tag (LAD coils S/R/=, or StructuredText ':=' assignments) plus the gating condition operands in those networks. Cross-reference service is not needed. Then live-read the returned gatingConditions with GetPlcLiveValuesS7 to see which condition is currently driving the value. Tip: pass blockScope to limit which blocks are scanned (faster). NOTE: block export needs the project OFFLINE in TIA — Openness cannot export blocks while it is connected online to the PLC. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult TraceTagCauseV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. '安全PLC'.")] string softwarePath,
             [Description("tag: symbol to trace. Accepts a full path ('Crew_Data.Saddle_locationX') or a member name ('故障代码'). Quotes/whitespace are ignored.")] string tag,
@@ -53,7 +53,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "or a physical PLC. The instance must run the program of this project. Block-local (#) operands stay unresolved. " +
                 "The offline trace drops variable array indexes and cannot distinguish dots inside names from component separators. " +
                 "These names cannot be reconstructed. Inspect per-tag errors. For an offline-only trace use TraceTagCause. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult TraceTagCauseLiveV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. '安全PLC'.")] string softwarePath,
             [Description("tag: symbol to trace (full path or member name; quotes/whitespace ignored).")] string tag,

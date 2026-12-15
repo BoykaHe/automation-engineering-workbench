@@ -53,7 +53,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "(properties Name/Number + attributes dynamic attributes, each read back), connect (IoConnector.ConnectToIoSystem of " +
                     "the IO system named ioSystemName on subnetName; also DP master systems) and disconnect " +
                     "(IoConnector.DisconnectFromIoSystem). Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
-                    "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageIoSystem(
             string[] devicePath,
             string[] itemPath,
@@ -100,7 +100,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "properties and dynamic attributes are read back) " +
                 "and addParticipant (DomainParticipants.Add of the NetworkInterface at participantDevicePath/participantItemPath; " +
                 "the API exposes no removal). Default dryRun=true; no save/compile/download. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageNetworkDomain(
             string subnetName,
             [Description("kind: sync | mrp.")] string kind,
@@ -163,7 +163,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "create on the sender interface toward partnerDevicePath/partnerItemPath (optional name, length), createReceiver for " +
                     "senderName, delete (sender deletes all receivers), update (Name/Comment/DataLength). Target by exact name or " +
                     "positionNumber. Deletes need confirmDelete. Default dryRun=true; no save/compile/download. Native " +
-                    "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTransferArea(
             string[] devicePath,
             string[] itemPath,
@@ -237,8 +237,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="SetDeviceItemChannel"),
                 Description("[L2][Hardware][WRITE] SetAttribute on one exact channel (ChannelComposition.Find(channelType, channelIoType, " +
                     "channelNumber)) for the dynamic attributes in attributes; the CLR type is taken from the current value and every " +
-                    "write is read back. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; real-machine " +
-                    "verification: see behaviorCapabilities; no approval needed.")]
+                    "write is read back. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SetDeviceItemChannel(
             string[] devicePath,
             string[] itemPath,
@@ -267,8 +267,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "UngroupedDevicesGroup): read (empty groupPath lists root devices, top-level groups and the ungrouped system group; a " +
                     "path lists that group), create (DeviceUserGroupComposition.Create, missing parents created), rename (one segment) " +
                     "and deleteEmpty. groupPath is an exact relative nested path. CreateFrom(MasterCopy) is not exposed. Default " +
-                    "dryRun=true; no save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                    "dryRun=true; no save/compile/download. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDeviceUserGroup(
             string groupPath="",
             [Description("action: the operation to perform - read | create | rename | deleteEmpty.")] string action="read",
@@ -290,7 +290,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "owner paths; connect/disconnect call NetworkPort.ConnectToPort/DisconnectFromPort with the partner port at " +
                     "partnerDevicePath/partnerItemPath and verify the ConnectedPorts count. TIA refuses ports of the same interface and " +
                     "second partners on ports without alternative partners. Default dryRun=true; no save/compile/download. Native " +
-                    "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePortInterconnection(
             string[] devicePath,
             string[] itemPath,
@@ -334,7 +334,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "write; success is the Node.ConnectedSubnet read-back of both nodes, and the HMI connections are read from the HMI " +
                     "software under the second root. Requires: ConnectPortal + OpenProject + both devices added. Typical: " +
                     "firstRootPath='PLC_1', secondRootPath='HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'. Verified for S7-1200 + KTP700 Basic PN. " +
-                    "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed."
+                    "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
             "execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. " +
@@ -374,8 +374,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "GetProjectTree/GetDeviceItemTree. An existing subnet of that name in Project.Subnets is reported without changes; " +
                     "otherwise the anchor's free IE node creates it (Node.CreateAndConnectToSubnet). An anchor node attached to another " +
                     "subnet is refused. Returns readback evidence (Project.Subnets, Node.ConnectedSubnet, node path, interface path). " +
-                    "Does not guess paths. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no " +
-                    "approval needed."
+                    "Does not guess paths. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
             "execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. " +
@@ -401,8 +401,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "Node.ConnectToSubnet and verify Node.ConnectedSubnet. A node already on that subnet is left unchanged; a node " +
                     "attached to another subnet is refused (no implicit disconnect). deviceItemPath must come from " +
                     "GetProjectTree/GetDeviceItemTree, interfaceIndex selects a discovered Industrial Ethernet/PROFINET node, and " +
-                    "online/force operations are never used. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed."
+                    "online/force operations are never used. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
             "execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. " +

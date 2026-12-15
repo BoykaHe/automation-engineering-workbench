@@ -125,6 +125,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         internal static CallToolResult ClassifiedFailure(string tool, Exception exception, TiaMcp.Shared.HostFailureKind kind,
             bool writes, bool current, JsonObject? moveEvidence = null)
         {
+            TiaMcpServer.ModelContextProtocol.InvocationJournal.ObserveFailure(exception);
             var evidence = HostBehavior.FailureEvidence(exception.LegacyTypeName(), exception.Message);
             if (kind == TiaMcp.Shared.HostFailureKind.Unknown)
                 evidence = HostBehavior.WorkerReplyEvidence(tool, exception, evidence)!;
@@ -290,7 +291,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 foreach (var message in patchWarnings.OfType<JsonValue>())
                     warnings.Add(new Warning(WarningCode.NativeCapabilityLimit, message.GetValue<string>(), new Dictionary<string, JsonElement>()));
             if (current) warnings.Add(new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                "Native behavior retains the current policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.",
+                    new Dictionary<string,
                     JsonElement>()));
             if (HostBehavior.ReadbackWarning(data?["evidence"] as JsonObject, outcome) is Warning warning) warnings.Add(warning);
             else if (completeness == Completeness.Partial) warnings.Add(new Warning(WarningCode.IncompleteData,

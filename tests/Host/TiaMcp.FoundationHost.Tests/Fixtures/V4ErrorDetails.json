@@ -447,9 +447,13 @@
         ]
       },
       "reasonCategory": {
-        "type": [
-          "string",
-          "null"
+        "enum": [
+          "worker-start",
+          "process-discovery",
+          "release-mismatch",
+          "project-state",
+          "environment",
+          "internal"
         ]
       },
       "target": {

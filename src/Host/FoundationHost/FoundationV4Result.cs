@@ -186,12 +186,15 @@ internal static class FoundationV4Result
         => Wire(release, "GetSessionState", id, data, Outcome.Succeeded,
             Execution.ReadOnly, Completeness.Partial, null, true);
 
-    internal static CallToolResult HostFailure(string release, string name, string id, bool writeDispatched = false)
-        => writeDispatched
+    internal static CallToolResult HostFailure(string release, string name, string id, bool writeDispatched = false, Exception? error = null)
+    {
+        TiaMcpServer.ModelContextProtocol.InvocationJournal.ObserveFailure(error, (error as WorkerOperationException)?.ExceptionType);
+        return writeDispatched
             ? Wire(release, name, id, null, Outcome.Unknown, Execution.Unknown, Completeness.Unknown,
                 HostBehavior.FailureError(TiaMcp.Shared.HostFailureKind.Unknown, null, Empty), false)
             : Wire(release, name, id, null, Outcome.ReadFailed, Execution.ReadOnly, Completeness.None,
             new Error("Foundation host operation failed.", new InternalErrorDetails(id)), false);
+    }
 
     internal static bool IsMutation(Definition definition, JsonObject args) =>
         definition.Arguments.Any(p => p.Name == "dryRun") ? args["dryRun"]?.GetValue<bool>() == false
@@ -251,6 +254,7 @@ internal static class FoundationV4Result
     internal static CallToolResult Failure(string release, string name, string id, bool dispatched, bool mutation, JsonNode? evidence, Exception? exception =
             null)
     {
+        TiaMcpServer.ModelContextProtocol.InvocationJournal.ObserveFailure(exception, (exception as WorkerOperationException)?.ExceptionType);
         var data = evidence == null ? null : Object(evidence);
         if (exception is WorkerOperationException portalFailure && exception.Data["workerPortalLost"] is string lost)
             return PortalLossFailure(release, name, id, data, portalFailure, lost);

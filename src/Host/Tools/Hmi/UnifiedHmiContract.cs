@@ -236,7 +236,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var warnings = new List<Warning>();
             if (current) warnings
                 .Add(new Warning(WarningCode.UnverifiedBehavior,
-                            "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.",
+                            "Native behavior retains the current policy; real-machine verification status: see behaviorCapabilities; this does not change " +
+                                "Workbench write approval.",
                         new Dictionary<string, JsonElement>()));
             if (completeness == Completeness.Partial) warnings
                 .Add(new Warning(WarningCode.IncompleteData, "The returned HMI observation is incomplete; inspect the retained evidence.",

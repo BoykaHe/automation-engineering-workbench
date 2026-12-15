@@ -6,17 +6,18 @@ using System.Linq;
 
 namespace TiaMcp.Adapters.Contracts
 {
-    // A call that stopped before it reached TIA Portal and changed nothing. PRECONDITION_FAILED details.condition is
+    // A call that stopped before the operation started and changed nothing. PRECONDITION_FAILED details.condition is
     // before-operation, with a value-free reasonCategory from a closed set; the exception text stays out of protocol data.
-    // None of these is an approval, permission or certification gate.
+    // None of these is a certification gate, and none changes Workbench write approval.
     public static class BeforeOperationFailure
     {
         public const string Condition = "before-operation";
         public const string ReleaseMismatchCondition = "release-mismatch";
-        // The host was started with --offline: an authored, typed refusal instead of an untyped exception.
-        public const string NativeCallsDisabledCondition = "native-calls-disabled";
         // Exception.Data key a host or worker sets when it knows which stage failed.
         public const string CategoryKey = "foundationBeforeOperationCategory";
+        // Value-free start facts for the host log only: the stage that failed and the exit code of a worker that died.
+        public const string StartStageKey = "foundationStartStage";
+        public const string ExitCodeKey = "foundationWorkerExitCode";
         public const string WorkerStart = "worker-start";
         public const string ProcessDiscovery = "process-discovery";
         public const string ReleaseMismatch = "release-mismatch";
@@ -41,7 +42,7 @@ namespace TiaMcp.Adapters.Contracts
                     return refusal.Condition switch
                     {
                         ReleaseMismatchCondition => ReleaseMismatch,
-                        "worker-data-root" or NativeCallsDisabledCondition => Environment,
+                        "worker-data-root" => Environment,
                         "worker-faulted" => WorkerStart,
                         _ => ProjectState
                     };
@@ -56,21 +57,18 @@ namespace TiaMcp.Adapters.Contracts
             or nameof(BadImageFormatException) or nameof(TypeLoadException) or nameof(DllNotFoundException) or nameof(DirectoryNotFoundException)
             or nameof(UnauthorizedAccessException) or "SecurityException";
 
-        public static string Message(string category) => "The call stopped before it reached TIA Portal; nothing in the project changed. "
-            + "This is not an approval, permission or certification gate and no administrator action exists for it. " + (category switch
+        public static string Message(string category) => "The call stopped before the operation started; nothing in the project changed. "
+            + "This is a technical failure, not an approval or certification refusal; Workbench write approval is unchanged. " + (category switch
             {
                 WorkerStart => "The TIA worker process could not start. Call InitializeEnvironment (or run `tia doctor`), then retry.",
                 ProcessDiscovery => "Running TIA Portal processes could not be read. Start TIA Portal of this server's release under the same "
                     + "Windows user, then call ListPortalProcessProjects again.",
-                ReleaseMismatch => ReleaseMismatchNextStep,
+                ReleaseMismatch => "Possible cause: the running TIA Portal is another release than this server.",
                 ProjectState => "The session or project is not in the state this call needs. Call GetSessionState, connect or open the project, "
                     + "then retry.",
                 Environment => "The local TIA Portal or Openness environment is not ready. Call InitializeEnvironment and follow its recommendedFix.",
                 _ => "An internal host error occurred. Export a diagnostic bundle from the Workbench and report it."
             });
-
-        public const string ReleaseMismatchNextStep = "The running TIA Portal version differs from this server's release; use the matching "
-            + "server release (V21.1 support is tracked in issue #31).";
 
         // A running Portal's file version names another release than the server's key, for example 21.01 (V21.1) for key 21.
         // An unreadable or unparsable version makes no claim.
@@ -91,22 +89,27 @@ namespace TiaMcp.Adapters.Contracts
             return parsed.Major >= 1000 ? new Version(parsed.Major / 100, parsed.Major % 100) : parsed;
         }
 
-        // Every Portal whose version is readable names another release, and at least one is readable.
+        // At least one Portal runs and every one names another release. One unreadable process may be the matching Portal,
+        // so it blocks the claim.
         public static bool OnlyOtherReleasesRunning(string releaseKey, IEnumerable<string?> fileVersions)
         {
             bool any = false;
             foreach (var version in fileVersions)
             {
-                if (ParseVersion(version) == null) continue;
-                if (!PortalVersionMismatch(releaseKey, version)) return false;
+                if (ParseVersion(version) == null || !PortalVersionMismatch(releaseKey, version)) return false;
                 any = true;
             }
             return any;
         }
 
         public static AdapterPreconditionException ReleaseMismatchRefusal(string releaseKey)
-            => AdapterPreconditionException.Failed("The running TIA Portal is not " + TiaRelease.Get(releaseKey).DisplayName
-                + ". Nothing was changed; this is not an approval gate. " + ReleaseMismatchNextStep, ReleaseMismatchCondition, null);
+        {
+            string display = TiaRelease.Get(releaseKey).DisplayName;
+            return AdapterPreconditionException.Failed("Running TIA Portal processes could not be read; nothing was changed. "
+                + "Possible cause: every running TIA Portal is another release than this server (" + display + "). Start TIA Portal " + display
+                + (releaseKey == "21" ? ". If V21.1 is running: native V21.1 support is planned, not available yet (issue #31)."
+                    : ", or use the server release for the running version if one is available."), ReleaseMismatchCondition, null);
+        }
 
         public static void Mark(IDictionary data, string category)
         {

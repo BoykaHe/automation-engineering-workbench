@@ -131,7 +131,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             + "plugOnDevice=true with the station name, orderNumber '6SL3xxx-xxxxx-xxxx' (unspecified Motor Module) or a concrete "
             + "MLFB, positionNumber 65535 (official 'Creating a drive component'); motors / encoders then plug below the Motor "
             + "Module item ('OrderNumber:1PH2092-4WG4x-xxxx', 'OrderNumber:XExxxxx-xxxxx-xxxx//DRIVE-CLIQ.202'). Behavior policy is current; existing native " +
-                "selection/retry/overwrite behavior remains pending V4 acceptance.")]
+                "selection/retry/overwrite behavior is unchanged; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.")]
         public CallToolResult PlugDeviceItemV4(
             [Description("deviceItemPath: host device item. A signal board plugs into the CPU itself, e.g. 'PLC_1'; with plugOnDevice=true the device " +
                 "(station) name")] string deviceItemPath,

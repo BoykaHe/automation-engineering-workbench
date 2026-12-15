@@ -38,7 +38,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ExportProjectTexts"),
                 Description("[L2][Project][FILE] Native project text export for explicit source/target cultures to a new absolute file. Returns API " +
                 "completion and file hash; default preview."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportProjectTextsV4(
             [Description("filePath: new absolute XLSX file in an existing directory.")] string filePath,
             [Description("sourceCulture: source language tag, e.g. 'en-US'.")] string sourceCulture,
@@ -52,7 +53,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ImportProjectTexts"),
                 Description("[L2][Project][WRITE] Native project text import. updateSourceLanguage explicitly controls updating SOURCE language, not a " +
                 "generic overwrite switch. Default preview; returns native diagnostics; no save/compile/download."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportProjectTextsV4(
             [Description("filePath: existing absolute XLSX file exported by ExportProjectTexts.")] string filePath,
             [Description("updateSourceLanguage: true also writes the source-language texts.")] bool updateSourceLanguage,
@@ -160,7 +162,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "vs the CPU at targetDevicePath/targetItemPath in another open project targetProjectName), softwareToLibrary (softwarePath vs project " +
                 "library or exact targetLibraryName), hardware (devicePath/itemPath vs target device, same or other open project). The cross-project mode " +
                 "accepts targetProjectName as an exact full project file path or a project name. A held secondary is selected by its exact path even when " +
-                "its name equals the primary; other name-only lookups retain ambiguity errors. OpenProject openMode=secondary is available on V15.1–V21. Flattened result " +
+                "its name equals the primary; other name-only lookups retain ambiguity errors. OpenProject openMode=secondary is available on V15.1–V21. Flattened result "
+                    +
                 "tree, summary of all states, non-identical records paginated. No online access; nothing modified.")]
         public CallToolResult CompareProjects(
             string kind,

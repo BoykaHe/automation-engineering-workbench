@@ -23,7 +23,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][READ] Recursively discover blocks in the PLC root, every software unit and safety unit, including system " +
                 "block groups. Each result retains unitName, unitKind and exact blockPath. Enumeration failures fail the operation, never masquerade as an " +
                 "empty scope. offset/limit paginate the complete inventory; no compilation or cross-reference query. Native behaviorPolicy remains current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcBlockScopesV4(
             [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath,
             [Description("Zero-based page offset, at least 0.")] int offset = 0,
@@ -43,8 +43,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "New OBs, non-cycle OBs, other groups, protected/safety blocks and non-preservable attributes are refused. Override backs up consistent " +
                 "targets in SimaticML and verifies block properties and numbering. Review importedBlock, propertyDifferences and recoveryDirectory. " +
                 "verifyDocumentReadback compares .s7dcl/.s7res text only (sdDocumentsMatch). Alarms, supervisions, SiVArc and member attributes " +
-                "can still be lost. No automatic save, compile or download. Native behaviorPolicy remains current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "can still be lost. No automatic save, compile or download. Native behaviorPolicy remains current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcBlockDocumentsV4(
             [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath,
             [Description("list | read | export | import. Operation name from the supported actions in the tool description.")] string action,

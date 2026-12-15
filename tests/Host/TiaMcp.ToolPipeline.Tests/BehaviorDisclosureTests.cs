@@ -82,7 +82,8 @@ public sealed class BehaviorDisclosureTests
         var batch = PlcBatchImportResultMapping.Result(new JsonObject { ["items"] = new JsonArray() },
             "21", "ImportPlcBlocksFromDirectory", "batch-review", preview: true);
         var original = Assert.Single(batch.Meta.Warnings, warning => warning.Code == WarningCode.UnverifiedBehavior);
-        Assert.Equal("Real-machine verification is open (no approval needed); recovery exports and restoration evidence must be reviewed.",
+        Assert.Equal("Real-machine verification is open; this does not change Workbench write approval. Recovery exports and restoration evidence "
+            + "must be reviewed.",
             original.Message);
         Assert.Same(batch, BehaviorCapabilities.Disclose(batch));
         var meta = batch.Meta;

@@ -48,9 +48,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 //    Covers TIA install, Openness assembly resolution (TIA can be installed WITHOUT
                 //    Openness — the old check said OK and the engine then died on first call),
                 //    engine/TIA version match, .NET Framework 4.8, and Windows MOTW blocking.
-                int? inUse = TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion;
                 string? firstEnvFixZh = null;
-                foreach (var c in EnvironmentChecks(inUse))
+                foreach (var c in EnvironmentChecks(TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion))
                 {
                     if (!c.Ok && firstEnvFixZh == null) firstEnvFixZh = c.FixZh;
                     checks.Add(new DoctorCheck
@@ -158,18 +157,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
         }
 
-        // Each probe degrades to a failed check; one unavailable probe never fails the whole diagnosis.
-        private static List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> EnvironmentChecks(int? inUse)
+        // One unavailable probe degrades to a failed check; it never fails the whole diagnosis.
+        private static List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> EnvironmentChecks(int major)
         {
-            int? detected = null;
-            if (inUse == null)
-                try { detected = Engineering.DetectTiaMajorVersion(); }
-                catch (Exception ex) when (ex is not OutOfMemoryException) /* swallow(env-probe): an unreadable install version names none */ { }
-            try { return TiaMcp.Shared.Runtime.EnvironmentDoctor.Run(TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion,
-                inUse ?? detected); }
+            try { return TiaMcp.Shared.Runtime.EnvironmentDoctor.Run(major, major); }
             catch (Exception ex) when (ex is not McpException and not OutOfMemoryException)
             {
-                /* swallow(env-probe): the probe failure is reported as one failed check without its exception text */
+                /* swallow(env-probe): reported as one failed check; the host log keeps the exception type, never its text */
+                TiaMcpServer.ModelContextProtocol.InvocationJournal.WriteProbeFailure("environment", ex);
                 return new List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> { EnvironmentProbeUnavailable };
             }
         }

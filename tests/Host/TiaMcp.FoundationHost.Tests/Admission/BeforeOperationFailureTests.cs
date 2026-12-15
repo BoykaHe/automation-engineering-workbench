@@ -22,7 +22,7 @@ public sealed class BeforeOperationFailureTests
         Assert.False((bool)result["nativeCertified"]!);
         Assert.False((bool)result["host"]!["productionAccepted"]!);
         Assert.Equal("not-probed", (string?)result["probes"]!["nativeAcceptance"]);
-        const string notAGate = "Scope marker only. Not a permission, approval or certification gate; no administrator action exists or is needed.";
+        const string notAGate = "Scope marker only: verification status, not a certification gate. It does not change Workbench write approval.";
         Assert.Equal(notAGate, (string?)result["host"]!["notAGate"]);
         Assert.Equal(notAGate, (string?)result["selectedRelease"]!["notAGate"]);
         string summary = (string)result["notAGate"]!;
@@ -37,7 +37,7 @@ public sealed class BeforeOperationFailureTests
     public void Current_behavior_disclosure_is_not_an_acceptance_gate()
     {
         Assert.DoesNotContain("pending", BehaviorCapabilities.CurrentDisclosure, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("no approval needed", BehaviorCapabilities.CurrentDisclosure);
+        Assert.Contains("does not change Workbench write approval", BehaviorCapabilities.CurrentDisclosure);
         Assert.StartsWith("Native behaviorPolicy=current;", BehaviorCapabilities.CurrentDisclosure);
     }
 
@@ -52,7 +52,7 @@ public sealed class BeforeOperationFailureTests
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
         string message = (string)body["error"]!["message"]!;
         Assert.Contains("nothing in the project changed", message);
-        Assert.Contains("not an approval, permission or certification gate", message);
+        Assert.Contains("not an approval or certification refusal; Workbench write approval is unchanged", message);
         Assert.Contains("diagnostic bundle", message);
         Assert.DoesNotContain("SECRET", body.ToJsonString());
         Assert.DoesNotContain("someone", body.ToJsonString());
@@ -102,10 +102,11 @@ public sealed class BeforeOperationFailureTests
         Assert.Equal(messages.Length, messages.Distinct().Count());
         foreach (var message in messages)
         {
-            Assert.Contains("not an approval, permission or certification gate", message);
+            Assert.Contains("not an approval or certification refusal; Workbench write approval is unchanged", message);
             Assert.Contains("nothing in the project changed", message);
         }
-        Assert.Contains("issue #31", BeforeOperationFailure.Message("release-mismatch"));
+        Assert.Contains("Possible cause", BeforeOperationFailure.Message("release-mismatch"));
+        Assert.DoesNotContain("V21.1", BeforeOperationFailure.Message("release-mismatch"));
         Assert.Contains("InitializeEnvironment", BeforeOperationFailure.Message("environment"));
         Assert.Contains("diagnostic bundle", BeforeOperationFailure.Message("internal"));
         Assert.Throws<ArgumentException>(() => new PreconditionFailedDetails("before-operation", null, null, "approval"));
@@ -131,7 +132,10 @@ public sealed class BeforeOperationFailureTests
         Assert.False(refusal.IsArgument);
         Assert.Equal("release-mismatch", refusal.Condition);
         Assert.Contains("V21", refusal.Message);
-        Assert.Contains("issue #31", refusal.Message);
+        Assert.Contains("Possible cause", refusal.Message);
+        Assert.Contains("native V21.1 support is planned, not available yet (issue #31)", refusal.Message);
+        foreach (var other in TiaRelease.All.Where(row => row.Key != "21"))
+            Assert.DoesNotContain("V21.1", BeforeOperationFailure.ReleaseMismatchRefusal(other.Key).Message);
         var body = FoundationV4Result.Failure("21", "ListPortalProcessProjects", "fixture", false, false, null, refusal).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("release-mismatch", (string?)body["error"]?["details"]?["condition"]);
@@ -163,16 +167,13 @@ public sealed class BeforeOperationFailureTests
     }
 
     [Fact]
-    public void Offline_native_refusal_is_typed_and_names_its_condition()
+    public async Task Offline_native_refusal_is_an_environment_failure()
     {
         using var client = new WorkerClient("21", Path.Combine(Path.GetTempPath(), "absent-worker.exe"), "", false);
-        var error = Assert.ThrowsAny<AdapterPreconditionException>(() => client.Call("ReadState", new System.Text.Json.Nodes.JsonObject(),
-            CancellationToken.None).GetAwaiter().GetResult());
-        Assert.Equal("native-calls-disabled", error.Condition);
-        Assert.Equal("environment", BeforeOperationFailure.Category(error));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => client.Call("ReadState", new JsonObject(), CancellationToken.None));
         var body = FoundationV4Result.Failure("21", "GetSessionState", "fixture", false, false, null, error).Structured()!;
-        Assert.Equal("native-calls-disabled", (string?)body["error"]?["details"]?["condition"]);
-        Assert.Contains("--offline", (string?)body["error"]?["message"]);
+        Assert.Equal("before-operation", (string?)body["error"]?["details"]?["condition"]);
+        Assert.Equal("environment", (string?)body["error"]?["details"]?["reasonCategory"]);
     }
 
     [Theory]
@@ -189,7 +190,9 @@ public sealed class BeforeOperationFailureTests
     public void Release_mismatch_needs_every_readable_portal_to_name_another_release()
     {
         Assert.True(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new[] { "21.01" }));
-        Assert.True(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new[] { "21.01", null, "21.1.0.0" }));
+        Assert.True(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new[] { "21.01", "2000.0.1.1" }));
+        Assert.False(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new[] { "21.01", null, "21.1.0.0" }));
+        Assert.False(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new[] { "21.01", "unknown" }));
         Assert.False(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new[] { "21.01", "21.0.0.0" }));
         Assert.False(BeforeOperationFailure.OnlyOtherReleasesRunning("21", new string?[] { null }));
         Assert.False(BeforeOperationFailure.OnlyOtherReleasesRunning("21", Array.Empty<string?>()));

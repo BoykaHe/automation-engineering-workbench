@@ -617,7 +617,7 @@ public sealed class FoundationProcessLeaseTests
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
         Assert.NotEqual("unknown", (string?)body["meta"]?["outcome"]);
-        Assert.Equal("The request precondition failed before operation.",
+        Assert.Equal(TiaMcp.Adapters.Contracts.BeforeOperationFailure.Message("internal"),
             FoundationV4Result.WorkerRejection(WorkerOperationException.FromChannelFailure(Rejection(message + " private suffix"))).Message);
     }
 

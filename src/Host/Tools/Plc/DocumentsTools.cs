@@ -69,8 +69,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ExportPlcBlockDocuments"),
                 Description("[L2][PLC-Software] PREFERRED on V21+ for exporting one block. Exports a single program block to SIMATIC SD textual / SCL document format (.s7dcl and .s7res when produced) — far more readable/diff-friendly than SimaticML XML (ExportPlcBlock). Requires TIA Portal V20 or newer."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
-                    + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval."
+                    + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                        "approval.")]
         public CallToolResult ExportAsDocumentsV4(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("blockPath: defines the path in the project structure to the block")] string blockPath,
@@ -83,8 +85,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ExportPlcBlocksDocuments"),
                 Description("[L2][PLC-Software] PREFERRED on V21+ for batch export. Exports multiple program blocks to SIMATIC SD textual / SCL document format (.s7dcl and .s7res when produced) — far more readable/diff-friendly than SimaticML XML. Requires TIA Portal V20 or newer."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
-                    + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval."
+                    + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                        "approval.")]
         public async Task<CallToolResult> ExportBlocksAsDocumentsV4(
             SdkMcpServer server,
             RequestContext<CallToolRequestParams> context,
@@ -103,8 +107,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "documents (.s7dcl and .s7res when produced) into PLC software. Requires TIA Portal V20 or newer. " +
                 "After import it checks exact native imported names in the target group (data.existsVerified); contentVerified remains unknown. " +
                 "Use InspectSimaticSdCompatibility before import and compare exported documents for content verification."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
-                    + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval."
+                    + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                        "approval.")]
         public CallToolResult ImportFromDocumentsV4(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: optional path within the PLC program where the block should be placed (empty for root)")] string groupPath,
@@ -121,8 +127,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software] PREFERRED on V21+ for batch import. Imports multiple program blocks from SIMATIC SD textual / SCL documents " +
                 "(.s7dcl and .s7res when produced) into PLC software. Requires TIA Portal V20 or newer. Stops after the first " +
                 "native failure or unknown result; partial project changes are possible and must not be retried automatically."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
-                    + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval."
+                    + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                        "approval.")]
         public async Task<CallToolResult> ImportBlocksFromDocumentsV4(
             SdkMcpServer server,
             RequestContext<CallToolRequestParams> context,

@@ -360,7 +360,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "CreatePlcTypeGroup"),
                 Description("[L2][PLC-Software][WRITE] Create nested type groups through ManagePlcUserGroup (family=types, action=create). Defaults to " +
                 "dryRun=true; execution follows the same Offline, exclusive access, approval and diagnostics. Compatibility forwarder; no separate native " +
-                "implementation. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "implementation. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.")]
         public CallToolResult CreatePlcTypeGroupV4(string softwarePath, string groupPath, bool dryRun = true)
             => PlcToolContract.Run("CreatePlcTypeGroup", !dryRun, true, () => CreatePlcTypeGroup(softwarePath, groupPath, dryRun));
 
@@ -370,7 +371,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "DeleteEmptyPlcBlockGroup"),
                 Description("[L2][PLC-Software][WRITE] Delete one exact empty block group through ManagePlcUserGroup (family=blocks, action=deleteEmpty). " +
                 "Defaults to dryRun=true; execution follows the same Offline, exclusive access, approval and diagnostics. Compatibility forwarder; no " +
-                "separate native implementation. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "separate native implementation. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not " +
+                    "change Workbench write approval.")]
         public CallToolResult DeleteEmptyPlcBlockGroupV4(string softwarePath, string groupPath, bool dryRun=true)
             => PlcToolContract.Run("DeleteEmptyPlcBlockGroup", !dryRun, true, () => DeleteEmptyPlcBlockGroup(softwarePath, groupPath, dryRun));
 
@@ -380,8 +382,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "CreatePlcBlockGroup"),
                 Description("[L2][PLC-Software][WRITE] Create nested block groups through ManagePlcUserGroup (family=blocks, action=create). Defaults to " +
                 "dryRun=true; execution follows the same Offline, exclusive access, approval and diagnostics. Existing groups are reused. Compatibility " +
-                "forwarder; no separate native implementation. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no " +
-                    "approval needed.")]
+                "forwarder; no separate native implementation. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreatePlcBlockGroupV4(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("groupPath: '/'-separated group path under Program blocks, e.g. '01_手动控制/手动意图'")] string groupPath,
@@ -398,7 +400,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "verification failure, automatically restore the block into the original group; first delete any imported target that failed verification. " +
                 "If target cleanup fails, do not attempt restoration and report the recovery file as the only verified copy. If restoration fails, report " +
                 "the recovery file as the only verified copy. The move operation is not automatically retried; this does not prevent its automatic " +
-                "restoration. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "restoration. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.")]
         public CallToolResult MoveBlockToGroupV4(
             [Description("softwarePath: exact PLC software path")] string softwarePath,
             [Description("blockName: exact group-qualified source block path")] string blockName,
@@ -472,7 +475,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Groups to maxDepth) and PlcTypeSystemGroup.SystemTypeGroups (PlcSystemTypeGroup Name / Types). V14 SP1 returns system block groups only and " +
                 "explicitly reports systemTypeGroups unavailable (UNSUPPORTED_CAPABILITY); unitName scopes require V16 (safety V18). First 200 objects per " +
                 "group. No modification."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcSystemGroupsV4(
             string softwarePath,
             string unitName="",

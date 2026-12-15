@@ -40,9 +40,9 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         // One host log line for a call that stopped before dispatch or failed internally, so a diagnostic bundle shows why:
-        // tool, requestId, code and the value-free condition/reasonCategory plus the authored readiness cause. Never the
-        // error message or exception text; the cause is redacted again.
-        internal static string? RefusalLogLine(string tool, string id, JsonNode? envelope)
+        // tool, requestId, code, the value-free condition/reasonCategory, the authored readiness cause and the failure facts.
+        // Never the error message or exception text; the cause is redacted again.
+        internal static string? RefusalLogLine(string tool, string id, JsonNode? envelope, string? failure = null)
         {
             var meta = envelope?["meta"];
             string? outcome = (string?)meta?["outcome"];
@@ -50,12 +50,54 @@ namespace TiaMcpServer.ModelContextProtocol
             if (code == null || outcome != "rejected-before-operation" && code != "INTERNAL_ERROR") return null;
             var details = envelope?["error"]?["details"];
             string? cause = TiaMcp.Core.Protocol.V4.NativeFailureDiagnostics.Text((string?)envelope?["data"]?["environment"]?["cause"]);
-            string Field(string name, string? value) => value == null ? "" : " " + name + "=" + JsonSerializer.Serialize(value);
+            string? diagnosticId = details?["diagnosticId"] is JsonValue diagnostic && diagnostic.TryGetValue<string>(out var value) ? value : null;
             return "call-refused tool=" + JsonSerializer.Serialize(tool) + Field("requestId", (string?)meta?["requestId"] ?? id)
                 + Field("outcome", outcome) + Field("code", code) + Field("condition", Key(details?["condition"]))
                 + Field("reasonCategory", Key(details?["reasonCategory"])) + Field("resource", Key(details?["resource"]))
-                + Field("diagnosticId", details?["diagnosticId"] is JsonValue diagnostic && diagnostic.TryGetValue<string>(out var value) ? value : null)
-                    + Field("readinessCause", cause);
+                + Field("diagnosticId", diagnosticId) + Field("readinessCause", cause) + failure;
+        }
+
+        private static string Field(string name, string? value) => value == null ? "" : " " + name + "=" + JsonSerializer.Serialize(value);
+
+        // Type name and numeric codes only. The base exception names the cause; the start marks may sit on any wrapper.
+        internal static string FailureFacts(Exception error, string? reportedExceptionType = null)
+        {
+            object? Mark(string key)
+            {
+                for (var current = error; current != null; current = current.InnerException)
+                    if (current.Data[key] is { } mark) return mark;
+                return null;
+            }
+            var cause = error.GetBaseException();
+            return Field("startStage", Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.StartStageKey) as string)
+                + Field("exceptionType", reportedExceptionType ?? cause.GetType().Name)
+                + Field("hResult", reportedExceptionType != null ? null
+                    : "0x" + cause.HResult.ToString("X8", System.Globalization.CultureInfo.InvariantCulture))
+                + (cause is System.ComponentModel.Win32Exception native ? Number("win32", native.NativeErrorCode) : "")
+                + (Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.ExitCodeKey) is int exit ? Number("exitCode", exit) : "");
+        }
+
+        private static string Number(string name, int value)
+            => " " + name + "=" + value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        // The failure behind the current call's reply, for its host log line. The reply itself never carries these facts.
+        internal static void ObserveFailure(Exception? error, string? reportedExceptionType = null)
+        {
+            if (error != null && CurrentCall.Value is { } call) call.Failure = FailureFacts(error, reportedExceptionType);
+        }
+
+        internal static void WriteProbeFailure(string probe, Exception error)
+            => WriteHostLog(null, "probe-failed" + Field("probe", probe) + Field("callId", CurrentCallId) + FailureFacts(error));
+
+        private static void WriteHostLog(string? release, string line)
+        {
+            try
+            {
+                TiaMcp.Core.Protocol.Locations.DataLocations.Current.AppendLog("TiaMcpServer.log",
+                    release ?? TiaMcp.Core.Protocol.Locations.DataLocations.HostReleaseKey, DateTimeOffset.UtcNow.ToString("O") + " " + line);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            { TiaMcp.Core.Protocol.Locations.DataLocations.ReportLogFailure("TiaMcpServer", ex); }
         }
 
         private static string? Key(JsonNode? value)
@@ -80,6 +122,7 @@ namespace TiaMcpServer.ModelContextProtocol
             private readonly string arguments;
             private readonly IDisposable diagnosticScope;
             private bool completed;
+            internal string? Failure { get; set; }
 
             internal CallSpan(string id, string tool, string host, string? release, bool write, Func<string> arguments)
             {
@@ -101,16 +144,12 @@ namespace TiaMcpServer.ModelContextProtocol
                 Emit(() => Row(null, "BEFORE"));
             }
 
-            private static void WriteRefusal(string tool, string id, string? release, Func<string> result)
+            private void WriteRefusal(string text)
             {
-                try
-                {
-                    if (RefusalLogLine(tool, id, Envelope(JsonNode.Parse(result()))) is { } line)
-                        TiaMcp.Core.Protocol.Locations.DataLocations.Current.AppendLog("TiaMcpServer.log",
-                            release ?? TiaMcp.Core.Protocol.Locations.DataLocations.HostReleaseKey, DateTimeOffset.UtcNow.ToString("O") + " " + line);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                { TiaMcp.Core.Protocol.Locations.DataLocations.ReportLogFailure("TiaMcpServer", ex); }
+                // Most replies succeed and can be large: look for the two logged outcomes before parsing.
+                if (!text.Contains("rejected-before-operation") && !text.Contains("INTERNAL_ERROR")) return;
+                try { if (RefusalLogLine(journalTool, id, Envelope(JsonNode.Parse(text)), Failure) is { } line) WriteHostLog(release, line); }
+                catch (JsonException) /* swallow(parse-fallback): a reply that is not JSON has no V4 refusal to log */ { }
             }
 
             private static bool IsBatch(string? name) => name is "RunReadOnlyToolBatch" or "PreviewToolBatch" or "ApplyToolBatch";
@@ -118,8 +157,9 @@ namespace TiaMcpServer.ModelContextProtocol
             internal void Complete(Func<string> result)
             {
                 completed = true;
-                Emit(() => Row(result(), "RETURNED"));
-                WriteRefusal(journalTool, id, release, result);
+                string? text = null;
+                Emit(() => Row(text = result(), "RETURNED"));
+                if (text != null) WriteRefusal(text);
             }
 
             public void Dispose()

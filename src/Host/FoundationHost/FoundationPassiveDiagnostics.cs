@@ -16,7 +16,7 @@ internal static class FoundationPassiveDiagnostics
     internal const int MaxTools = 1024;
     internal const int RosterPageLimit = 50;
     // The fixed false/plc-foundation/not-probed values below describe this diagnostic's scope; they never gate a call.
-    internal const string NotAGate = "Scope marker only. Not a permission, approval or certification gate; no administrator action exists or is needed.";
+    internal const string NotAGate = "Scope marker only: verification status, not a certification gate. It does not change Workbench write approval.";
     internal const string ScopeMarkers = "upstreamResponseCompatible, nativeCertified, host.productionAccepted, selectedRelease.catalogState and "
         + "probes.nativeAcceptance are fixed scope markers of this structural check. " + NotAGate
         + " Real-machine verification status: see the behavior ledger in data.behaviorCapabilities.";

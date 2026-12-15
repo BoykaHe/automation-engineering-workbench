@@ -38,7 +38,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " State=Incompatible means online but firmware/config mismatch — download required." +
             " State=NotReachable means network or IP configuration issue." +
             " NOTE: This reports Openness connection state, NOT the CPU operating mode (RUN/STOP)." +
-            " The TIA Portal public API does not expose CPU operating mode — check the CPU front panel LEDs or HMI for RUN/STOP status. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            " The TIA Portal public API does not expose CPU operating mode — check the CPU front panel LEDs or HMI for RUN/STOP status. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetOnlineStateV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath)
             => RuntimeToolContract.Run("GetOnlineState", true, true, () =>
@@ -92,7 +92,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "PlcName / VerificationInfo / the selection and, on V21, the certificates the device presented."
                 +
             " A password is sent only over a TLS-secured connection where the prompt reports IsSecureCommunication, unless allowNonTlsLogin=true. Native " +
-                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GoOnlineV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("ipAddress: required explicit IPv4 address, e.g. '192.168.1.10'.")] string ipAddress,
@@ -154,8 +154,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Safe to call even if not currently online; works on an online PLC (GoOffline needs no route). The state is read back after GoOffline and " +
                 "success is reported only when it reads Offline."
                 +
-            " Always go offline when monitoring is complete. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
-                "needed.")]
+            " Always go offline when monitoring is complete. Native behaviorPolicy=current;  " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GoOfflineV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath)
             => RuntimeToolContract.Run("DisconnectOnlinePlc", false, true, () =>
@@ -186,7 +186,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Take EVERY PLC in the open project offline in one call and report each PLC's before/after online state." +
             " Use this whenever CompilePlcSoftware/Export*/Import* is blocked by 'operation not permitted in online mode':" +
             " a UI-initiated online session or a second online PLC is NOT released by DisconnectOnlinePlc on a single softwarePath." +
-            " Fully autonomous — never ask the user to toggle online/offline in the TIA UI, and never OCR the toolbar. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            " Fully autonomous — never ask the user to toggle online/offline in the TIA UI, and never OCR the toolbar. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GoOfflineAllV4()
             => RuntimeToolContract.Run("DisconnectOnlinePlcs", false, true, () =>
             {
@@ -223,7 +223,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the folder own-state differences) are reported; ObjectsIdentical, FolderContentsIdentical and CompareIrrelevant are not."
                 +
             " Requires an online PLC connection; otherwise refuses with PRECONDITION_FAILED, condition plc-online. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.[[ConnectOnlinePlc| Use ConnectOnlinePlc to establish the online " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.[[ConnectOnlinePlc| Use " +
+                    "ConnectOnlinePlc to establish the online "
+                    +
                     "connection.]]")]
         public CallToolResult CompareSoftwareToOnlineV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
@@ -260,7 +262,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Use this before DownloadPlc to surface problems early (missing IP, no hardware config, etc.)." +
             " Meta.downloadRoutes lists every PG/PC interface -> CPU route (best-ranked first, preferred=true when the" +
             " adapter shares a subnet with the CPU) — check it on a multi-NIC PC (WLAN/VPN/PLCSIM) before downloading." +
-            " Does NOT compile — run CompilePlcSoftware first to ensure blocks are consistent. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            " Does NOT compile — run CompilePlcSoftware first to ensure blocks are consistent. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CheckDownloadReadinessV4(
             [Description("softwarePath: path to the PLC software in the project tree, e.g. 'PLC_1'")] string softwarePath)
             => RuntimeToolContract.Run("CheckDownloadReadiness", true, true, () =>
@@ -317,7 +319,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "TIA refuse an untrusted certificate, true answers Trusted; Meta.tlsVerification records the decision and, on V21, the presented certificates."
                 +
             " A password is sent only over a TLS-secured connection where the prompt reports IsSecureCommunication, unless allowNonTlsLogin=true. Native " +
-                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed." +
+                "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult DownloadToPlcV4(
@@ -458,7 +460,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "RHDownloadProvider / RHOnlineProvider (R/H systems, with PrimaryState/BackupState), OnlineProvider (State) and CompileProvider. Nothing is " +
                 "applied or changed; use it to pick pgPcInterface/targetIpAddress[[DownloadPlc,ConnectOnlinePlc| for DownloadPlc / ConnectOnlinePlc]]. " +
                 "Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadTransferRoutesV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. 'PLC_1'.")] string softwarePath,
             [Description("maxItems: cap on route-tree rows returned.")] int maxItems = 500)
@@ -475,7 +477,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Online][ONLINE] Live network scan of reachable devices (name, IP, MAC, device series) on one exact PG/PC interface via " +
                 "ConfigurationPcInterface.GetAccessibleDevices. pgPcInterface is the exact name or number (required when several exist); softwarePath " +
                 "optionally scans through an existing PLC's connection configuration. Read-only for the project; probes the network. Feeds " +
-                "UploadStationFromPlc. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "UploadStationFromPlc. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change " +
+                    "Workbench write approval.")]
         public CallToolResult ScanAccessibleDevicesV4(
             [Description("pgPcInterface: exact PG/PC interface name or number from ListTransferRoutes (required when several exist).")] string pgPcInterface =
                 "",
@@ -501,8 +504,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "only reads the route tree (no network traffic, no change); for an address not in it, execution after approval runs a DCP network scan " +
                 "(GetAccessibleDevices) and creates the route address (ConfigurationAddressComposition.Create) - both approval-gated writes. Execution needs " +
                 "confirmUpload=true, takes exclusive access, answers upload prompts (missing products: TryUpload; password prompts from password) and " +
-                "verifies the uploaded device exists. No save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "verifies the uploaded device exists. No save/compile/download. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UploadStationFromPlcV4(
             [Description("targetIpAddress: IP address of the PLC exactly as [[ScanAccessibleDevices|ScanAccessibleDevices|ListTransferRoutes]] lists it " +
                 "on the same interface (IP only, no MAC).")] string targetIpAddress,
@@ -543,8 +546,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "An address outside the Workbench online-target list is refused. The default preview selects the route without applying it " +
                 "(no ApplyConfiguration, no address creation); execution " +
                 "after approval applies it, and an explicit route that is not applied is refused. Execution needs confirmUpload=true and exclusive access; " +
-                "returns before/after scalar properties. No save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "returns before/after scalar properties. No save/compile/download. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UploadDeviceParametersV4(
             [Description("devicePath: structured string array input.")] string[] devicePath,
             [Description("itemPath: structured string array input.")] string[] itemPath,
@@ -581,8 +584,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(DownloadProvider.Download(DirectoryInfo)); targetForSoftware CPU or PlcSimulationAdvanced. No PLC is contacted. Prompts follow DownloadPlc " +
                 "rules (keepActualValues, userManagementMode, promptAnswers); overwriteOnMemoryCard=false answers NoAction; SafetyProgram and ExpandDownload " +
                 "are refused unless allowSafetyProgramDownload / allowExpandedDownload is true. Default preview; execution needs confirmDownload=true. " +
-                "Reports files/bytes written and unanswered or refused prompts. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "Reports files/bytes written and unanswered or refused prompts. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DownloadPlcToFolderV4(
             string softwarePath,
             string destinationDirectory,

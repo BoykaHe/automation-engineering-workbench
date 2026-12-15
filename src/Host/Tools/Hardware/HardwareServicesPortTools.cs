@@ -52,8 +52,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "localInterfaceItemPath + localNodeName (required when the interface has several nodes), partnerDevicePath/partnerItemPath (partner " +
                 "DeviceItem) and partnerInterfaceItemPath/partnerNodeName; optional connectionName is written to LocalConnectionName and verified. delete: " +
                 "exact LocalConnectionName (ambiguous names refused) and confirmDelete=true. Default preview; real run needs exclusive access. NotSupported " +
-                "on TIA V20. No save/compile/download. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
-                    "needed.")]
+                "on TIA V20. No save/compile/download. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageCommunicationConnection(
             [Description("devicePath: array naming the station that owns the connections, e.g. [\"PLC_1\"].")] string[] devicePath,
             [Description("itemPath: array of device-item names down to the item carrying the CommunicationConnections service (usually the CPU); [] = the " +
@@ -102,7 +102,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Hardware][FILE] Export/import system diagnostics settings via SystemdiagnosticsSettingsDataProvider (project-level by " +
                 "default; optional exact devicePath/itemPath owner). export writes a NEW absolute file and returns its sha256; import needs an existing " +
                 "absolute file and confirmImport=true. Native result state attached; Error state fails the tool. Default preview; no save/compile/download. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeSystemDiagnosticsSettings(
             [Description("action: the operation to perform - export | import.")] string action,
             string filePath,
@@ -146,8 +146,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(CertificateManagementConfiguration, PLC families V3.0+: read Usage TIAPortal/Runtime, CertificateExpirationEventActivated, " +
                 "RemainingCertificateLifetime 10..90 % and CertificateSupportedServices Id/ServiceType/ServiceGroupName/ApplicationUri/Guid; update " +
                 "properties; setServiceGroupName name=<Id or Guid> properties {ServiceGroupName<=64}; createService; deleteService name=<Id or Guid>). Real " +
-                "changes need confirmChange with dryRun=false; no save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "changes need confirmChange with dryRun=false; no save/compile/download. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDeviceServiceObjects(
             string[] devicePath,
             string[] itemPath,
@@ -177,7 +177,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "normalizeTypeIdentifier (ModuleInformationProvider on a typeIdentifier), exportOpcUa (OpcUaExportProvider.Export(PLC DeviceItem, new .xml " +
                 "file)), exportCardReaderPsc (CardReaderPscProvider.Export(Device, new .psc file[, password] - creates the card image; f-activated devices " +
                 "refuse on V18 and below, encryption needs CPU V40.0+). Exports refuse to overwrite; default dryRun=true; the password is never echoed. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageHardwareUtilities(
             [Description("action: the operation to perform - list | findModuleTypes | findContainerTypes | normalizeTypeIdentifier | exportOpcUa | " +
                 "exportCardReaderPsc.")] string action=

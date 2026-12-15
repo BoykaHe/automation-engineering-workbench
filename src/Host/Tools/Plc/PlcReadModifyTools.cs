@@ -60,7 +60,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][WRITE] Create a native instance DB from an exact FB and destination block group. autoNumber=false needs " +
                 "number >= 1. On V15.1 and V16 the SDK documents PlcBlockComposition.CreateInstanceDB for ProDiag FBs only, so other FBs are refused there; " +
                 "V17 and later accept any FB. Default preview; requires offline PLC when executing. No save/compile/download."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreatePlcInstanceDbV4(
             string softwarePath,
             [Description("fbPath: 'Group/Name' of the function block the instance DB is created for.")] string fbPath,
@@ -79,7 +80,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][FILE] Generate native source from 1..500 exact block paths (array). New absolute output file only; SHA-256 " +
                 "returned. TIA generates sources only from SCL and STL blocks (plus DBs and UDTs) and rejects other languages, an existing file and an " +
                 "extension that does not match (.scl, .awl, .db, .udt); the MCP does not pre-check the language. Default preview."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GeneratePlcSourceFromBlocksV4(
             string softwarePath,
             [Description("blockPaths: Array of block paths.")] string[] blockPaths,
@@ -99,7 +101,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "creator with the same preview, confirmation and result; GetToolUsage documents the exact compatibility mapping. Extra create properties are " +
                 "refused, apply them with a separate update preview. properties accepts scalar SDK attributes; Comment is text in the editing language. " +
                 "Renaming a tag (properties Name) needs the public PlcTag.Name setter of V20/V21; earlier releases refuse it. Default preview, execution " +
-                "requires Offline. No runtime write, save, compile or download. V4 envelope; PLC path policy remains current pending native acceptance.")]
+                "requires Offline. No runtime write, save, compile or download. V4 envelope; PLC path policy remains current; real-machine verification " +
+                    "status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcTagDefinitionV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. 'PLC_1'.")] string softwarePath,
             [Description("tablePath: 'Group/Table' path of the tag table, e.g. 'Default tag table'.")] string tablePath,
@@ -244,8 +247,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "overwritten natively, returns the generated names), createGroup / renameGroup / deleteGroup (PlcExternalSourceUserGroup; deletion only when " +
                 "empty). Every write is read back. Default dryRun=true; delete needs confirmDelete=true; real writes require an Offline PLC. No " +
                 "save/compile/download. Source generation from blocks stays GeneratePlcSourceFromBlocks."
-                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
-                    + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                    + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current; real-machine verification status: " +
+                        "see behaviorCapabilities; this does not change Workbench write approval."
+                    + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                        "approval.")]
         public CallToolResult ManagePlcExternalSourcesV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. 'PLC_1'.")] string softwarePath,
             [Description("action: list | read | createFromFile | createFromMasterCopy | delete | generateBlocks | createGroup | renameGroup | " +
@@ -320,8 +325,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Refusal means NOT QUERIED, never zero references. AnalyzePlcCrossReferences provides bounded export-based partial analysis " +
                 "without CrossReferenceService. Delete tools require " +
                 "crossReferences=true. No automatic retry after TIA exit. Rows carry location address, type and referenced-as name. PLC user constants are " +
-                "not covered. Returns a V4 envelope; inspect outcome, execution and completeness. Real-machine verification: see behaviorCapabilities; no " +
-                    "approval needed.")]
+                "not covered. Returns a V4 envelope; inspect outcome, execution and completeness.  " +
+                    "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetCrossReferencesV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("objectPath: exact relative block/type path, or [group/]table/tag-or-constant under the selected scope")] string objectPath,
@@ -371,8 +376,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "RepairAndReimportPlcBlock"),
                 Description("[L2][PLC-Software][WRITE] Preview one canonical block import and optional diagnostic compilation as one ordered batch. Apply " +
                 "requires confirm, expectedPlanHash and exact expectedProjectFile. One approval; stop on first failure; retain each canonical result and " +
-                "mark remaining items not-started. Default dryRun=true. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; " +
-                    "no approval needed.")]
+                "mark remaining items not-started. Default dryRun=true. Native behaviorPolicy=current;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult RepairAndReimportBlockV4(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("importPath: block XML path")] string importPath,
@@ -540,7 +545,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "completed/not-started items. No best effort. Default dryRun=true. Optional exact unitName V16–V21 selects a unit " +
                 "root; paths are relative to it. importOptions opts into SkipInactiveCultures OR ActivateInactiveCultures on " +
                 "V19–V21, empty by default and shown in preview. swImportOptions is always refused: PlcTagTableComposition has no " +
-                "SWImportOptions overload. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "SWImportOptions overload. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change " +
+                    "Workbench write approval.")]
         public CallToolResult ImportPlcTagTablesFromDirectoryV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("folderPath: optional tag table group path (use empty for root)")] string folderPath,

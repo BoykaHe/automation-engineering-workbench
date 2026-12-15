@@ -361,9 +361,12 @@ internal sealed partial class WorkerClient(string releaseKey, string workerExe, 
             if (CallRunning && (lane != null || !settlementDrain.IsCompleted)) throw Busy();
             token.ThrowIfCancellationRequested();
             if (!nativeEnabled && !managed)
-                throw TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(
-                    "Native calls are disabled by --offline. Start a normal configured session to use Openness.",
-                    TiaMcp.Adapters.Contracts.BeforeOperationFailure.NativeCallsDisabledCondition, null);
+            {
+                var offline = new InvalidOperationException(
+                    "Native calls are disabled by --offline. Start a normal configured session to use Openness.");
+                TiaMcp.Adapters.Contracts.BeforeOperationFailure.Mark(offline.Data, TiaMcp.Adapters.Contracts.BeforeOperationFailure.Environment);
+                throw offline;
+            }
             if (!managed && operation != "Attach") RequireCurrentOwner();
             if (!managed) RequireBindingProcess(operation);
             if (!managed && operation == "Attach" && arguments["processId"] is JsonValue selected && selected.TryGetValue<int>(out int selectedPid))
@@ -406,7 +409,7 @@ internal sealed partial class WorkerClient(string releaseKey, string workerExe, 
             EnsureProcess();
             requestIdAtEntry = channel!.LastRequestId;
             if (!WorkerOperations.IsIndependentRuntime(operation) || !channel!.CanCallIndependentRuntime)
-                await channel!.ConnectAsync(settling ? UnknownSettlement.ReadBudget : timeouts.For("status"),token);
+                await ConnectWorker(settling ? UnknownSettlement.ReadBudget : timeouts.For("status"), token);
             token.ThrowIfCancellationRequested();
             if (disconnecting) throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException(
                 TiaMcp.Shared.SessionBehavior.PortalRequired, "session", false);

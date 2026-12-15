@@ -159,6 +159,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         .None, current);
             // The legacy writer can throw after its first side effect. A thrown
             // exception supplies no evidence that a write was not dispatched.
+            TiaMcpServer.ModelContextProtocol.InvocationJournal.ObserveFailure(error);
             return Result(tool, null, writes ? Unknown(new JsonObject()) : new Error("The operation could not be completed.",
                 new InternalErrorDetails(null)), writes ? Outcome.Unknown : Outcome.ReadFailed, Completeness.Unknown, current);
         }

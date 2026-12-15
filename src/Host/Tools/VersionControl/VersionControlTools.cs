@@ -21,9 +21,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L1][VersionControl] List this project's version control (VCI) workspaces: name, folder on disk, " +
             "language, and how many objects are mapped. A workspace is the plain-text mirror of the project " +
             "that Git can actually diff and commit. Read-only. Workspace and mapping deletion, user-group creation and library-property configuration are " +
-                "not exposed. Requires TIA V16+ and an open project. Current native policy; real-machine verification: see behaviorCapabilities; no approval " +
-                    "needed."
-                + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "not exposed. Requires TIA V16+ and an open project. Current native policy;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
+                + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ListVersionControlWorkspacesV4()
             => LibraryToolContract.Run("ListVersionControlWorkspaces", false, true, () =>
             {
@@ -38,8 +38,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "tree of a Git repository, so every synchronized export lands where Git can commit it. " +
             "Creating the workspace does NOT map any objects into it — call ConnectProjectToWorkspace " +
             "afterwards to map supported objects in the project or a selected device. Workspace-language selection at creation is not exposed. " +
-            "Requires TIA V16+ and an open project. Current native policy; real-machine verification: see behaviorCapabilities; no approval needed."
-                + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed." +
+            "Requires TIA V16+ and an open project. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change " +
+                "Workbench write approval."
+                + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult CreateVersionControlWorkspaceV4(
@@ -64,8 +65,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "TIA project and the text files on disk. This is the input for a change log — it names exactly what " +
             "changed before you commit. Read-only, changes nothing. Hierarchical child status and InitializeStatus are not exposed. " +
             "Status values: Equal (TIA reports no difference), Unequal (project and file differ), WorkspaceFileMissing (never exported), Unknown. " +
-            "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed."
-                + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
+                + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetVersionControlStatusV4(
             [Description("workspaceName: which workspace. Empty = the first one in the project.")] string workspaceName = "",
             [Description("changedOnly: default true lists differing, unknown and refused-refresh Equal rows. false lists every mapped object.")]
@@ -84,8 +85,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L1][VersionControl] Synchronize a VCI workspace. ProjectToWorkspace exports project objects as text files. " +
             "This build refuses WorkspaceToProject, including previews; use TIA for reviewed file imports. " +
             "DEFAULTS TO dryRun=true: reports what would be exported. Status initialization and child status are not exposed. " +
-            "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed."
-                + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
+                + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SynchronizeVersionControlWorkspaceV4(
             [Description("direction: 'ProjectToWorkspace' exports; this build refuses 'WorkspaceToProject'.")] string direction = "ProjectToWorkspace",
             [Description("workspaceName: which workspace. Empty = the first one in the project.")] string workspaceName = "",
@@ -125,8 +126,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "filesWritten counts written files; writtenFilesAfterFailure lists files written without a confirmed mapping. " +
             "On OUTCOME_UNKNOWN, stop and inspect files and mappings without retrying. " +
             "Only after a successful apply call SynchronizeVersionControlWorkspace(ProjectToWorkspace, dryRun=false), then git commit. " +
-            "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed."
-                + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+            "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
+                + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ConnectProjectToWorkspaceV4(
             [Description("workspaceName: which workspace to map into. Empty = the first one in the project.")] string workspaceName = "",
             [Description("dryRun: DEFAULT true - reports what would be mapped and changes nothing. Pass false to actually map.")] bool dryRun = true,

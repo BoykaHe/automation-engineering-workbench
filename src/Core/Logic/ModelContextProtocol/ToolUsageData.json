@@ -36400,7 +36400,7 @@
               "requiresBinding": true
             }
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Use the token from a preview with confirm=true on each child that requires it. Only the preview token is sent to ApplyToolBatch.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility.",
@@ -36417,7 +36417,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -36441,7 +36441,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -36453,7 +36453,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -36464,7 +36464,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -36478,7 +36478,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility.",
@@ -36499,7 +36499,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36515,7 +36515,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
           "resultReading": [
@@ -36532,7 +36532,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
           "resultReading": [
@@ -36554,7 +36554,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36588,7 +36588,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36620,7 +36620,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36632,7 +36632,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36652,7 +36652,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility.",
@@ -36682,7 +36682,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36692,7 +36692,7 @@
           "arguments": {},
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -36724,7 +36724,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -36752,7 +36752,7 @@
           "arguments": {},
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -36783,7 +36783,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -36795,7 +36795,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -36805,7 +36805,7 @@
           "arguments": {},
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -37095,7 +37095,7 @@
               "note": "Requires existing HMI connection, table and PLC tags. Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
             }
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -37113,7 +37113,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -37126,7 +37126,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility.",
@@ -37149,7 +37149,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -37159,7 +37159,7 @@
           "arguments": {},
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -37184,7 +37184,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37217,7 +37217,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -37332,7 +37332,7 @@
               }
             }
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "inline": true,
           "resultReading": [
             "For accesses, readCount and writeCount both include ReadWrite sites. SIMATIC SD .s7dcl sites and calls carry a 1-based file line. LAD/FBD := pins use the supplied callee interface to identify InOut. Inspect unknownCount and coverage.notRead for unverified directions and other gaps.",
@@ -37382,7 +37382,7 @@
               }
             }
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "STL001-STL010 locate migration risks by block, network and line. stl.riskCounts counts enabled rules across the full source. stl.symbolLookup reports matches in sibling tag-table exports.",
             "Unified JavaScript findings are hints only. equivalentStatus is documented for reviewed examples, javascript for a language-level change, or none when no verified equivalent is given (including SmartTags writes).",
@@ -37447,7 +37447,7 @@
               }
             }
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "Read data.preflight.passed before a directory batch import. An empty directory or a truncated audit cannot pass.",
             "Each data.preflight.checks[].status gives the syntax, schemaAndNames or semantic verdict. Read findings for the affected files and lines.",
@@ -37516,7 +37516,7 @@
             "20": "Real-machine verified V20 (2026-11-24), left reference FB, right exported FB. rc4-verify-v20, row 51.",
             "21": "Real-machine verified V21 (2026-11-24), left reference FC, right exported FC. rc4-verify-v21, row 73."
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "An .awl side adds signature. Inspect added, removed, typeChanged, sectionChanged and orderChanged for top-level Input, Output, InOut and Return members.",
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
@@ -37590,7 +37590,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37631,7 +37631,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -37726,7 +37726,7 @@
               }
             }
           },
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility.",
             "Block round trip: export the exact block (ExportPlcBlock, or GetPlcBlockEditCapabilities with blockPath and softwarePath), inspect documentFingerprint and members/comments with GetPlcBlockEditCapabilities, preview PatchPlcBlockDocument, then write a new exportFile with dryRun=false. Review the file, preview ImportPlcBlockVerified and apply with its token; inspect the backup and re-export verification result.",
@@ -37787,7 +37787,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -37824,7 +37824,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37861,7 +37861,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37874,7 +37874,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37885,7 +37885,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37949,7 +37949,7 @@
             }
           },
           "note": "The offline builder can return an open-popup or confirm-write recipe with applyBlockedReason. Inspect that reason before considering application. It refuses goto-screen until the navigation API is verified.",
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37973,7 +37973,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -37991,7 +37991,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -38009,7 +38009,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -38028,7 +38028,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -38085,7 +38085,7 @@
             }
           },
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
@@ -38094,7 +38094,7 @@
           "arguments": {},
           "parameters": {},
           "operations": {},
-          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; VM acceptance pending.",
+          "validation": "Schema/managed fixture checks only. Newly enabled release behaviorPolicy=current / NOT RUN; not yet verified on a real machine.",
           "resultReading": [
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
@@ -51602,7 +51602,7 @@
           "parameters": {},
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Release limits: V14 SP1/V15.1/V17-V20 only. The supplied V16 and V21 SDK copies omit SimotionProvider; installed SDK acceptance is pending."
+          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Release limits: V14 SP1/V15.1/V17-V20 only. The supplied V16 and V21 SDK copies omit SimotionProvider; not yet verified with an installed SDK."
         },
         "GetUnifiedObjectProperties": {
           "arguments": {
@@ -60711,7 +60711,7 @@
           "parameters": {},
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Release limits: V14 SP1/V15.1/V17-V20 only. The supplied V16 and V21 SDK copies omit SimotionProvider; installed SDK acceptance is pending."
+          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Release limits: V14 SP1/V15.1/V17-V20 only. The supplied V16 and V21 SDK copies omit SimotionProvider; not yet verified with an installed SDK."
         },
         "InspectSimaticSdCompatibility": {
           "arguments": {

@@ -39,7 +39,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "plcTagPath, address, or encoder bit addresses; typed AxisEncoderHardwareConnectionInterface / TorqueHardwareConnectionInterface / " +
                 "MeasuringInput / OutputCam calls with typed readback rows), connectIdent (deviceItem target). Exact names; Offline PLC for real writes; " +
                 "deletes need confirmDelete=true. Default preview; native readback; no save/compile/download, never commands a drive. Native " +
-                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageMotionAxis(
             string softwarePath,
             string objectPath,
@@ -60,7 +60,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ExchangeMotionCamData"),
                 Description("[L2][PLC-TechnologyObjects][WRITE] Native cam text/binary/point-list export and text/binary import. Explicit native " +
                 "format/separator, new output file, default preview. Import requires Offline. No drive/motion command. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeMotionCamData(
             string softwarePath,
             string objectPath,
@@ -79,7 +79,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ConfigureMotionHardwareConnection"),
                 Description("[L2][PLC-TechnologyObjects][WRITE] Offline axis actor/sensor/torque hardware mapping read/connect/disconnect. Addresses are BIT " +
                 "addresses. Explicit sensor index; default preview. Native readback, no live drive or motion command. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ConfigureMotionHardwareConnection(
             string softwarePath,
             string objectPath,

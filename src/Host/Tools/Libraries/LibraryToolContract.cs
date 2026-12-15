@@ -344,7 +344,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             var warnings = new List<Warning>();
             if (current) warnings.Add(new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                "Native behavior retains the current policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.",
+                    new Dictionary<string,
                     JsonElement>()));
             if (data?["evidence"] is JsonObject nativeEvidence) warnings.AddRange(NativeResultState.Warnings(nativeEvidence, tool));
             if (HostBehavior.ReadbackWarning(data?["evidence"] as JsonObject, outcome) is Warning warning) warnings.Add(warning);

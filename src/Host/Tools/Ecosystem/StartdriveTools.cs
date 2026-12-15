@@ -89,8 +89,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "JSON scalar (converted to the current value type) or wires a BICO sink with value {\"bicoSource\":\"r2050[1]\"} (Value = " +
                 "Parameters.Find(source); bit sources such as r722.0 resolve through the parent's Bits). Exact parameter names such as p1000[0], r47 or " +
                 "p2080[0].6; no fuzzy matching. Real project (G120C, 2.7.39): p1120[0] 10 -> 11 -> 10 and p1070[0] <- r2050[1] verified. Default preview; " +
-                "readback after the write. Never uses OnlineDriveObjectContainer or commands a drive. Current native policy; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "readback after the write. Never uses OnlineDriveObjectContainer or commands a drive. Current native policy;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageStartdriveParameter(
             string[] devicePath,
             string[] itemPath,
@@ -125,7 +125,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "AxisHardwareConnectionSDRProvider / EncoderHardwareConnectionSDRProvider SDR interfaces, V20 base interfaces: interfaceKind actor / sensor " +
                 "(sensorIndex) / torque / encoder of the technology object at softwarePath + objectPath, optional connectOption Default | AllowAllModules). " +
                 "Default preview; telegrams are read back on a fresh navigation because TIA invalidates Telegram objects after size changes. No download. " +
-                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveTelegrams(
             string[] devicePath,
             string[] itemPath,
@@ -175,8 +175,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "{dataSet, equivalentCircuitDiagram}, setEncoder {encoderInterface, encoderType, absoluteIncremental, rotaryLinear, encoderNumber} (G120), " +
                 "readEncoderConfiguration / setEncoderType {encoderNumber, rotaryLinear[, absoluteIncremental]} / projectEncoderConfiguration " +
                 "{encoderNumber, entries} (HardwareProjection; configuration entries by name or number). Native bool results are reported; false sets " +
-                "operationSuccess=false. Default preview; offline only, no download. Current native policy; real-machine verification: see " +
-                    "behaviorCapabilities; no approval needed.")]
+                "operationSuccess=false. Default preview; offline only, no download. Current native policy;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveFunctions(
             string[] devicePath,
             string[] itemPath,
@@ -207,7 +207,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "UmacConfiguration / DriveDataEncryption availability (the API exposes no state); activateUmac / deactivateUmac call " +
                 "UmacConfiguration.Activate / Deactivate (offline only); activateEncryption / deactivateEncryption call DriveDataEncryption.Activate / " +
                 "Deactivate with password (SecureString, never logged). Default preview; native bool result reported; no download. Current native policy; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveSecurity(
             string[] devicePath,
             string[] itemPath,
@@ -234,7 +234,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "activate / deactivate by identifier or name (TechnologyExtension.Activate / Deactivate, readback verifies IsActivated). Portal scope " +
                 "(TiaPortal.GetService<TechnologyExtensionInstallationProvider>): readPackages, install / installAndGetIdentifier (filePath .tec), uninstall " +
                 "(identifier, confirmUninstallInUse) - these change the TIA Portal installation, not the project. Default preview. Current native policy; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTechnologyExtensions(
             [Description("action: the operation to perform - read | activate | deactivate | readPackages | install | installAndGetIdentifier | " +
                 "uninstall.")] string action=
@@ -266,7 +266,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "identifiers and the V21 DriveItemHardwareModule (component name, position number, type name, type identifier); changeType calls " +
                 "DriveItemHardwareModule.ChangeType(typeIdentifier such as OrderNumber:6SL3120-2TE21-8Axx//10014), setPositionNumber writes PositionNumber " +
                 "(V21; NotSupported on V20). Default preview; readback verifies the type identifier; no download. Current native policy; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveHardwareModule(
             string[] devicePath,
             string[] itemPath,
@@ -291,8 +291,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "SafetyAcceptanceTestProvider.TestFunctions (identifier, active) and whether the owning device provides SafetyAcceptanceTestReport; " +
                 "setActive writes TestFunction.Active for one identifier; resetTestFunctions calls ResetTestFunctions(); createProtocol writes the report " +
                 "file through SafetyAcceptanceTestReport.CreateProtocol(filePath, fileOperation None|Overwrite) and verifies it by size and SHA-256. " +
-                "NotSupported on V20. Default preview; no download. Current native policy; real-machine verification: see behaviorCapabilities; no approval " +
-                    "needed.")]
+                "NotSupported on V20. Default preview; no download. Current native policy;  " +
+                    "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveSafetyAcceptanceTest(
             string[] devicePath,
             string[] itemPath,
@@ -352,7 +352,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "and changeActivationState {activationState} act on the real drive and need confirmOnline=true. The read action executes without a write " +
                     "preview. "
                     +
-                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed." +
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " For write actions, default dryRun=true previews; execution requires dryRun=false, expectedPlanHash from that preview, " +
                 "and the exact bound expectedProjectFile. Existing approval/native checks and read actions remain.")]
         public CallToolResult ManageOnlineDriveFunctions(

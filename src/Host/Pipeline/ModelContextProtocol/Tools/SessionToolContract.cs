@@ -41,6 +41,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         internal static CallToolResult Failure(string tool, Exception exception, bool writes, bool current, bool nativeCallIssued = true)
         {
+            InvocationJournal.ObserveFailure(exception);
             if (exception.Data[WorkerDispatchedExceptionDataKey] is true)
                 nativeCallIssued = true;
             bool priorMutation = TiaMcp.Shared.HostFailurePolicy.PriorMutation(exception);
@@ -60,7 +61,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var portalStateFailure = ContainsInvalidPortalState(exception);
                 var details = new PreconditionFailedDetails(portalStateFailure ? "engine-state" : "native-call-not-issued", null);
                 return Result(tool, new JsonObject { ["evidence"] = new JsonObject { ["exceptionType"] = exception.LegacyTypeName() } },
-                    new Error(HostBehavior.SafeDiagnostic(exception.GetBaseException().Message)
+                    // Only a typed refusal carries authored text; any other exception message stays out of the reply.
+                    new Error(HostBehavior.AdmissionDiagnostic(exception) ?? WorkerRefusal(exception)
                         ?? "The session precondition was not satisfied; no native operation was started.",
                             details),
                     Outcome.RejectedBeforeOperation, Completeness.None, writes, current);
@@ -82,6 +84,21 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     nativeCallIssued ? "tool-call" : "tool-queue", diagnosticId: InvocationJournal.CorrelationId,
                     reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(exception, tool)),
                 readCancelled ? Outcome.ReadFailed : HostBehavior.OutcomeOf(kind), HostBehavior.CompletenessOf(kind), writes, current);
+        }
+
+        // A worker refusal proven to precede the operation is authored text, unless the worker names an untyped exception behind it.
+        private static string? WorkerRefusal(Exception exception)
+        {
+            if (TiaMcp.Shared.HostFailurePolicy.SuppressAdmissionDiagnostic(exception)) return null;
+            for (var current = exception; current != null; current = current.InnerException)
+                if (current is TiaMcp.Adapters.Contracts.IWorkerOperationFailure { Outcome: "rejected-before-operation" } worker)
+                {
+                    string? type = string.IsNullOrEmpty(worker.EvidenceJson) ? null
+                        : (string?)(JsonNode.Parse(worker.EvidenceJson!) as JsonObject)?["exceptionType"];
+                    return type is null or nameof(TiaMcp.Adapters.Contracts.AdapterPreconditionException)
+                        ? HostBehavior.SafeDiagnostic(current.Message) : null;
+                }
+            return null;
         }
 
         private static bool ContainsInvalidPortalState(Exception exception)
@@ -265,7 +282,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             var warnings = new List<Warning>();
             if (current) warnings.Add(new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                "Native behavior retains the current policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.",
+                    new Dictionary<string,
                     JsonElement>()));
             if (completeness == Completeness.Partial) warnings.Add(new Warning(WarningCode.IncompleteData,
                 "The diagnostic observation is incomplete; inspect the retained evidence.", new Dictionary<string, JsonElement>()));

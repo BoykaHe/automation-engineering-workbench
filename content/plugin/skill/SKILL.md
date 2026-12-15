@@ -103,6 +103,6 @@ Unified button events and global modules use different operations. Document impo
 - [Current capabilities](../../docs/reference/capabilities.md)
 - [Known limits](../../docs/troubleshooting/openness-limitations.md)
 
-Official API snippets describe Siemens APIs; project-authored MCP examples describe these wrappers. Build, schema, offline and native acceptance evidence are identified separately. New native acceptance remains pending unless a matching recorded test says otherwise.
+Official API snippets describe Siemens APIs; project-authored MCP examples describe these wrappers. Build, schema, offline and native acceptance evidence are identified separately. Treat a behavior as not yet verified on a real machine unless a matching recorded test says otherwise; this does not change Workbench write approval.
 
 The bundle root can be selected with `--bundle-root` or `TIA_MCP_BUNDLE_ROOT`. Runtime logs and audit records are under `data/logs`; diagnostic call bundles are under `data/diagnostics`. The PLC Tools Python default is `%LOCALAPPDATA%\TiaMcp\ecosystem-python\Scripts\python.exe`, overridable with `TIA_MCP_PLC_TOOLS_PYTHON`.

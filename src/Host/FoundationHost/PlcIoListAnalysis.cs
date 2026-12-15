@@ -142,7 +142,8 @@ internal static class PlcIoListAnalysis
     {
         var details = new Dictionary<string, JsonElement>();
         var warnings = new[] {
-            new Warning(WarningCode.UnverifiedBehavior, "Native controller and tag-table export real-machine verification is open; no approval needed.",
+            new Warning(WarningCode.UnverifiedBehavior,
+                    "Native controller and tag-table export real-machine verification is open; this does not change Workbench write approval.",
                     details),
             new Warning(WarningCode.IncompleteData, Scope, details) };
         return new Meta(DateTimeOffset.UtcNow, release, Definition.Name, id, outcome, execution, BehaviorPolicy.Current, Completeness.Partial, null, warnings);

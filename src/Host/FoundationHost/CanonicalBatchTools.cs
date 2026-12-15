@@ -62,7 +62,8 @@ internal static class CanonicalBatchTools
                 Description = declaration.Description
                     + " Ordered batch: preview lists the selected items and their export/import plan under one batch plan hash. One batch approval " +
                     "executes those exact items; stop at the first failure and report completed/not-started items. Default dryRun=true. No best effort, " +
-                    "retry or rollback. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.",
+                    "retry or rollback. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change " +
+                        "Workbench write approval.",
                 InputSchema = JsonSerializer.SerializeToElement(input), OutputSchema = FoundationV4Result.Schema, Annotations = declaration.Annotations };
             schema = new InputSchema(tool.InputSchema);
         }

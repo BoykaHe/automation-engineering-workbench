@@ -28,7 +28,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "staged together and removed on publication failure. Reproduction includes only non-passed cases and redacts sensitive values " +
                 "in both case documents and calls, preserving other source text. It shows preview then execution with preview identity placeholders; " +
                 "restore matching case hashes if the library changed. Path-bearing case documents cannot produce a verbatim path-free reproduction. " +
-                "Real PLCSIM/Test Suite installation real-machine verification is open; no approval needed.")]
+                "Real PLCSIM/Test Suite installation real-machine verification is open; this does not change Workbench write approval.")]
         public CallToolResult ExportPlcTestReport(
             [Description("Exact stored run id, or latest for the newest valid run.")] string runId = "latest",
             [Description("Report format: junit | fat | sat | repro.")] string format = "fat",

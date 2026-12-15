@@ -208,7 +208,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 | 工具不存在 | 检查当前版本目录，V20/V21 再使用 FindTools |
 | AI 说会话是只读的，不肯写入 | `GetSessionState` 中的 `sessionState.switches.approval.readOnly=true` 只表示 AI 客户端不能远程关闭人工审批开关，并非工程或会话只读。离线写操作先用 `dryRun=true` 预览，再传 `dryRun=false`，在工作台批准即可执行 |
 | AI 看到 `UNVERIFIED_BEHAVIOR`、`behaviorPolicy=current` 或“native unverified”便不调用 | 这些只是内部 V4 契约的分档标记，不表示工具不可用；已注册的工具都可以调用。真正不支持的能力由服务端返回 `UNSUPPORTED_CAPABILITY` 或 `PRECONDITION_FAILED`，写入安全由 `dryRun` 预览和工作台人工审批保证 |
-| AI 要求“联系管理员启用原生准入”或“完成原生验收认证” | 本产品没有这类审批或认证。`InitializeEnvironment` 中的 `nativeCertified=false`、`productionAccepted=false`、`plc-foundation` 只是固定的范围标记（见 `notAGate`）。`PRECONDITION_FAILED` 的 `condition=before-operation` 表示调用在到达 TIA Portal 前停止、工程没有改动，按 `reasonCategory` 处理：`environment` 运行 `InitializeEnvironment` 并按 `recommendedFix` 修复，`worker-start` 运行 `tia doctor`，`process-discovery` 用同一 Windows 用户启动本版本的 TIA Portal，`release-mismatch` 换用与正在运行的 TIA Portal 匹配的服务版本，`project-state` 先连接或打开工程，`internal` 在工作台导出诊断包并反馈 |
+| AI 要求“联系管理员启用原生准入”或“完成原生验收认证” | 本产品没有这类准入或认证（工作台的写入审批是另一回事，照常生效）。`InitializeEnvironment` 中的 `nativeCertified=false`、`productionAccepted=false`、`plc-foundation` 只是固定的范围标记（见 `notAGate`）。`PRECONDITION_FAILED` 的 `condition=before-operation` 表示调用在操作开始前停止、工程没有改动；写入仍按工作台审批设置处理，按 `reasonCategory` 处理：`environment` 运行 `InitializeEnvironment` 并按 `recommendedFix` 修复，`worker-start` 运行 `tia doctor`，仍失败时反馈诊断包（宿主日志的 `call-refused` 行写明失败阶段），`process-discovery` 用同一 Windows 用户启动本版本的 TIA Portal，`release-mismatch` 启动本服务对应版本的 TIA Portal（可能原因是只运行了其他版本），`project-state` 先连接或打开工程，`internal` 在工作台导出诊断包并反馈 |
 
 需要命令行诊断时使用 [CLI 指南](cli.md)。八个版本都固定使用每会话一个 worker，不提供隔离开关；状态查询与故障恢复见[worker 与恢复](../guides/openness-worker-isolation.md)。
 

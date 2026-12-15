@@ -291,7 +291,7 @@ internal sealed class ProjectLifecycleProjectTools
                 "changes are saved into the new copy; the original project file keeps its last saved state. Requires Workbench approval before dispatch, " +
                 "like SaveProject and CloseProject. Ordinary projects only; local sessions are refused. The result reports previousProjectFile and " +
                 "newProjectFile from the cached binding; confirm the new location with GetSessionState. Native behaviorPolicy=current; " +
-                "real-machine verification: see behaviorCapabilities; no approval needed.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SaveProjectCopyV4(
             [Description("newProjectPath: destination project directory for TIA Save As; switches the open project and MCP binding.")] string newProjectPath)
             => SessionToolContract.Run("SaveProjectCopy", true, true, () => SaveAsProject(newProjectPath), () => !!_service.HasProject);

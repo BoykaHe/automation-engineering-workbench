@@ -19,7 +19,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ListSivarcRules"),
                 Description("[L2][HMI][READ] Exact SiVArc rule category and property-only path; live scalar pagination with schema, complex values excluded. " +
-                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed. No generation.")]
+                "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. " +
+                    "No generation.")]
         public CallToolResult ListSivarcRules(string category,
             [Description("Property steps from the SiVArc root for category. Use name to select a collection member, or [] to read the category root.")]
             PropertyStep[] objectPath = null!,
@@ -37,7 +38,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
         [McpServerTool(Name="ManageSivarcRule"),
                 Description("[L2][HMI][WRITE] Native SiVArc rule/folder/table composition create/update/delete with exact collection path and name. Nonempty " +
-                "container deletion refused. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed. Default " +
+                "container deletion refused. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change " +
+                    "Workbench write approval. Default "
+                    +
                     "preview; no "
                     +
                 "generation/save/compile/download.")]

@@ -8,6 +8,8 @@
 
 - Releases include a CycloneDX 1.5 SBOM (`.cdx.json`) next to the ZIP and `.sha256`. It lists the shipped NuGet packages, the .NET and Python runtimes and the vendored sources with versions, licenses and file hashes. The release notes on GitHub state the SBOM hash and the result of the NuGet dependency scan, which does not cover the bundled .NET and Python runtimes or the vendored sources, and the README describes the build from source to release package (#33).
 - 发布在 ZIP 和 `.sha256` 之外附 CycloneDX 1.5 格式的 SBOM（`.cdx.json`），列出随包的 NuGet 包、.NET 与 Python 运行时和第三方源码的版本、许可证和文件哈希。GitHub 发布说明写明 SBOM 的哈希和 NuGet 依赖扫描结果（不覆盖随包的 .NET 与 Python 运行时和第三方源码），README 说明从源码到发布包的构建步骤（#33）。
+- `PRECONDITION_FAILED` details have an optional `reasonCategory` (`worker-start`, `process-discovery`, `release-mismatch`, `project-state`, `environment`, `internal`), present only with `condition` `before-operation` or `release-mismatch`. `before-operation` replaces the default condition `native-admission`; the error code is unchanged. The host log writes one `call-refused` line per such failure with the failed start stage, exception type and numeric codes, without exception text or paths.
+- `PRECONDITION_FAILED` 的详情新增可选字段 `reasonCategory`（`worker-start`、`process-discovery`、`release-mismatch`、`project-state`、`environment`、`internal`），仅在 `condition` 为 `before-operation` 或 `release-mismatch` 时出现。`before-operation` 取代默认条件 `native-admission`，错误码不变。宿主日志为每次这类失败写一行 `call-refused`，含失败的启动阶段、异常类型和数字代码，不含异常文本和路径。
 
 ### Fixed
 
