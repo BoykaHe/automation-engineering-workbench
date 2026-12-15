@@ -38,7 +38,7 @@
 
   <rect x="28" y="242" width="236" height="168" rx="8" class="box"/>
   <text x="44" y="272" class="heading">Workbench</text>
-  <text x="44" y="300" class="body">MCP &amp; clients + Project pages</text>
+  <text x="44" y="300" class="body">MCP + Project pages</text>
   <text x="44" y="324" class="body">Project: operator pipe</text>
   <text x="44" y="348" class="body">Write approvals &amp; audit view</text>
   <text x="44" y="372" class="body">UI control: separate pipe</text>

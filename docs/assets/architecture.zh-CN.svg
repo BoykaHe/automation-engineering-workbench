@@ -38,7 +38,7 @@
 
   <rect x="28" y="242" width="236" height="168" rx="8" class="box"/>
   <text x="44" y="272" class="heading">工作台</text>
-  <text x="44" y="300" class="body">MCP 与客户端 + 项目页</text>
+  <text x="44" y="300" class="body">MCP 页 + 项目页</text>
   <text x="44" y="324" class="body">项目页：操作端管道共享会话</text>
   <text x="44" y="348" class="body">写入审批与审计日志查看</text>
   <text x="44" y="372" class="body">界面控制：独立受限管道</text>

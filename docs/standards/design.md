@@ -36,7 +36,7 @@
 | 组件 | 程序 | 框架 | 职责 |
 |---|---|---|---|
 | 包根启动器 | `TiaOpenness.exe` | .NET Framework（csc 编译） | 只启动 `runtime/studio/TiaOpenness.exe` |
-| 工作台 | `runtime/studio/TiaOpenness.exe` | net10 WPF | MCP 与客户端配置、项目页、AI 调用、审批、审计、环境检查、版本控制、设置 |
+| 工作台 | `runtime/studio/TiaOpenness.exe` | net10 WPF | MCP 服务与地址、项目页、AI 调用、审批、审计、环境检查、版本控制、设置 |
 | MCP 宿主 | `runtime/v<发布键>/TiaMcp.FoundationHost.exe` 与 `release-key.txt` | net10，随包 .NET 10 | MCP 传输、工具目录、参数校验、预检、审批、审计、调用日志、Openness 通道和宿主本地工具 |
 | PLC worker | `runtime/v<发布键>/worker/TiaMcp.PlcWorker.<发布键>.exe` | net48 | 每个 MCP 会话一个，是唯一接触 Siemens 对象的进程 |
 | Foundation 适配器 | `worker/TiaMcp.Adapter.<发布键>.dll` | net48 | 同一份源码按各版精确 PublicAPI 编译八次 |

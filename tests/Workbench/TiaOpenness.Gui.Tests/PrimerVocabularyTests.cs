@@ -40,7 +40,7 @@ public sealed class PrimerVocabularyTests
         foreach (string name in new[] { "Shell", "Approvals", "Pages" }) Assert.Contains("Themes/" + name + ".xaml", app);
         Assert.Equal(4, SourceScan.Vocabulary.Count());
         var vocabulary = string.Join(Environment.NewLine, SourceScan.Vocabulary.Select(file => file.Text));
-        foreach (string key in new[] { "Container", "HeaderStrip", "FooterStrip", "SectionLabel", "ListRow", "TableItem", "TableButton", "ClientRow", "Secondary", "Primary", "Run", "OutlinedAccent", "SegmentGroup", "Segment", "Chip", "CountBadge", "WarningBadge", "Input", "InputLabel", "MonoInput", "CodeBlock", "Note", "Checkbox", "Drawer", "Toast", "Dialog" })
+        foreach (string key in new[] { "Container", "HeaderStrip", "FooterStrip", "SectionLabel", "ListRow", "TableItem", "TableButton", "Secondary", "Primary", "Run", "OutlinedAccent", "SegmentGroup", "Segment", "Chip", "CountBadge", "WarningBadge", "Input", "InputLabel", "MonoInput", "CodeBlock", "Note", "Checkbox", "Drawer", "Toast", "Dialog" })
             Assert.Contains("x:Key=\"Primer." + key + "\"", vocabulary);
         Assert.DoesNotMatch(@"(?:DropShadow|Blur)Effect|(?:Linear|Radial)GradientBrush|Manrope", vocabulary);
         Assert.Contains("Duration=\"0:0:0.12\"", vocabulary);
