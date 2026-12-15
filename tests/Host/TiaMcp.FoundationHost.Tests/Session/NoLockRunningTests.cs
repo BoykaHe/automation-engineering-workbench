@@ -897,10 +897,17 @@ public sealed class NoLockRunningTests
             Worker = new Foundation.WorkerClient(release, exe, Path.GetDirectoryName(exe)!, true,
                 timeoutConfig: "{\"default\":0.02,\"firstAttach\":0.02}") { Bundled = false,
                     SharedSession = Engine.ReleaseCatalogData.Releases[release].SharedSession };
-            using (new ProductionWorkerBudgets(Worker))
+            try
             {
+                using var production = new ProductionWorkerBudgets(Worker);
                 Worker.Call("Attach", new() { ["processId"] = Environment.ProcessId }, CancellationToken.None).GetAwaiter().GetResult();
                 Worker.Call("ReadState", new(), CancellationToken.None).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                try { Worker.Dispose(); }
+                finally { RestoreEnvironment(); }
+                throw;
             }
             Child = Process.GetProcessById(Pid);
             // Windows reuses the ID of an ended process only after every handle to it is closed. Without this one, a later
@@ -1013,13 +1020,17 @@ public sealed class NoLockRunningTests
             }
             finally
             {
-                // The workers of later tests inherit these variables: one that still names this deleted directory ends the
-                // fixture in BindProject.
-                Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", previousFault);
-                Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
-                Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_RECOVERY_PROCESSES", previousFacts);
+                RestoreEnvironment();
                 TestPaths.DeleteDirectoryBestEffort(gate);
             }
+        }
+        // The workers of later tests inherit these variables: one that still names this deleted directory ends the fixture in
+        // BindProject.
+        private void RestoreEnvironment()
+        {
+            Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", previousFault);
+            Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
+            Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_RECOVERY_PROCESSES", previousFacts);
         }
     }
 }

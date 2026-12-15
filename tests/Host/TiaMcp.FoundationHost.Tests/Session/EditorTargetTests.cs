@@ -196,8 +196,9 @@ public sealed class EditorTargetTests
             => ToolHintOnceTests.Invoke(tools.Single(t => t.ProtocolTool.Name == tool), args);
         public void Dispose()
         {
-            Host.McpServer.ApprovalWaitOverrideForTests = previous; pipeline.Dispose(); contextWorker.Dispose(); Worker.Dispose();
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease;
+            Host.McpServer.ApprovalWaitOverrideForTests = previous;
+            try { pipeline.Dispose(); contextWorker.Dispose(); Worker.Dispose(); }
+            finally { TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease; }
         }
     }
 

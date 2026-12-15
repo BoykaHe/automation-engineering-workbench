@@ -624,8 +624,8 @@ public sealed class SharedWorkerRegressionTests
         }
         public void Dispose()
         {
-            Worker.Dispose();
-            Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_LEASE_ROOT", previousLease);
+            try { Worker.Dispose(); }
+            finally { Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_LEASE_ROOT", previousLease); }
             Directory.Delete(root, true);
         }
     }

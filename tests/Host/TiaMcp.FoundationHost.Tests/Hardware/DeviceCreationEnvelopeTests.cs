@@ -389,12 +389,15 @@ public sealed class DeviceCreationEnvelopeTests
 
         public void Dispose()
         {
-            session.Dispose();
-            pipeline.Dispose();
-            engine.Dispose();
-            Worker.Dispose();
-            approval.Dispose();
-            Engine.HostConfiguration.ReleaseKey = previousRelease;
+            try
+            {
+                session.Dispose();
+                pipeline.Dispose();
+                engine.Dispose();
+                Worker.Dispose();
+                approval.Dispose();
+            }
+            finally { Engine.HostConfiguration.ReleaseKey = previousRelease; }
         }
     }
 

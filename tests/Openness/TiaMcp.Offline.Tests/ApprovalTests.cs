@@ -476,8 +476,9 @@ namespace TiaMcp.Offline.Tests
                     ArgumentDigest = mismatch == "arguments" ? new string('c', 64) : frame.ArgumentDigest,
                     Version = mismatch == "version" ? 2 : 1, Decision = decision }, CancellationToken.None);
             });
-            var result = await ApprovalClient.Wait(request, new ApprovalSettings(), CancellationToken.None, name, audit);
-            System.Diagnostics.Trace.Listeners.Remove(trace);
+            ApprovalOutcome result;
+            try { result = await ApprovalClient.Wait(request, new ApprovalSettings(), CancellationToken.None, name, audit); }
+            finally { System.Diagnostics.Trace.Listeners.Remove(trace); }
             Assert.False(result.Reason == "workbench-unavailable", traceText.ToString());
             await response.WaitAsync(TestDeadlines.Hang);
             Assert.Equal(decision == "granted" && mismatch == "none" ? null : "denied", result.Reason);

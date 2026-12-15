@@ -216,10 +216,13 @@ public sealed class BindingPathTests(WpfContext wpf, ITestOutputHelper output)
             }
             finally
             {
-                window.Close();
-                host.Child = null;
-                host.DataContext = null;
-                ThemeManager.Current.Theme = previousTheme;
+                try
+                {
+                    window.Close();
+                    host.Child = null;
+                    host.DataContext = null;
+                }
+                finally { ThemeManager.Current.Theme = previousTheme; }
                 Flush();
                 output.WriteLine(trace.Text.Length == 0 ? "No WPF binding warnings or errors." : trace.Text);
             }

@@ -183,7 +183,13 @@ public sealed class WorkerRobustnessTests
 
             // The first generation starts and reports its status under the production budgets; the scaled budgets above apply
             // from the first operation a test measures (P8-stab-1).
-            using (Worker.ProductionBudgets()) Worker.Status(CancellationToken.None).GetAwaiter().GetResult();
+            try { using (Worker.ProductionBudgets()) Worker.Status(CancellationToken.None).GetAwaiter().GetResult(); }
+            catch
+            {
+                try { Worker.Dispose(); }
+                finally { RestoreProcessState(); }
+                throw;
+            }
             var tools = new[] { engine, shared }.Distinct().ToArray();
             session = new Foundation.HostSession(release, "fixture", true, tools, tools,
                 ((Foundation.WorkerClient)Worker.Client).OperatorSnapshot, () => { },
@@ -251,15 +257,23 @@ public sealed class WorkerRobustnessTests
         }
         public void Dispose()
         {
-            Release();
-            Assert.True(SpinWait.SpinUntil(() => (bool?)session.Snapshot()["callInProgress"] != true,
-                TiaMcp.Tests.Shared.TestDeadlines.Hang));
-            session.Dispose();
-            Worker.Dispose();
-            EndFaultedFixture();
-            Worker.Dispose(); lifetime.Dispose(); Journal.ConfigureOutput(null);
+            try
+            {
+                Release();
+                Assert.True(SpinWait.SpinUntil(() => (bool?)session.Snapshot()["callInProgress"] != true,
+                    TiaMcp.Tests.Shared.TestDeadlines.Hang));
+                session.Dispose();
+                Worker.Dispose();
+                EndFaultedFixture();
+                Worker.Dispose(); lifetime.Dispose();
+            }
+            finally { RestoreProcessState(); }
             if (Directory.Exists(SpillsDirectory)) Directory.Delete(SpillsDirectory, true);
             if (Directory.Exists(dataDirectory)) Directory.Delete(dataDirectory, true);
+        }
+        private void RestoreProcessState()
+        {
+            Journal.ConfigureOutput(null);
             Environment.SetEnvironmentVariable(faultVariable, previousFault);
             Environment.SetEnvironmentVariable("TIA_MCP_DATA_DIRECTORY", previousData);
             Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
@@ -441,11 +455,10 @@ public sealed class WorkerRobustnessTests
         Assert.True(directory.Length + "\\".Length + 32 + ".json.pending".Length >= 260, directory);
         string nonce = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         // The channel uses the raw streams, and UTF-8 without a preamble keeps a BOM out of stdin, as in WorkerClient.
-        // Stderr keeps the console code page that the net48 fixture writes in.
         var utf8 = new System.Text.UTF8Encoding(false);
         var start = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardInputEncoding = utf8, StandardOutputEncoding = utf8 };
+            StandardInputEncoding = utf8, StandardOutputEncoding = utf8, StandardErrorEncoding = utf8 };
         foreach (string argument in new[] { "--native-session", "21", Path.GetDirectoryName(exe)!, nonce }) start.ArgumentList.Add(argument);
         start.Environment["TIA_MCP_PLC_WORKER_FAULT"] = "oversized";
         start.Environment["TIA_MCP_WORKER_SPILLS_DIRECTORY"] = directory;

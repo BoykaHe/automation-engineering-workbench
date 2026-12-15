@@ -618,8 +618,9 @@ public sealed class PlcTestRunTests
         internal PlcTestRunRecord Read() => PlcTestRunRecord.Read(Runs, "latest");
         public void Dispose()
         {
-            Host.ApprovalWaitOverrideForTests = previousApproval; Pipeline.Dispose(); Worker.Dispose();
-            Engine.HostConfiguration.ReleaseKey = previousRelease;
+            Host.ApprovalWaitOverrideForTests = previousApproval;
+            try { Pipeline.Dispose(); Worker.Dispose(); }
+            finally { Engine.HostConfiguration.ReleaseKey = previousRelease; }
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
     }

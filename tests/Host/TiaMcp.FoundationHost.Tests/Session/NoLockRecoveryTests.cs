@@ -88,11 +88,14 @@ public sealed class NoLockRecoveryTests
         {
             try
             {
-                File.WriteAllText(Path.Combine(root, "release"), "");
-                Worker.Dispose();
-                foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
+                try { File.WriteAllText(Path.Combine(root, "release"), ""); }
+                finally { Worker.Dispose(); }
             }
-            finally { TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(root); }
+            finally
+            {
+                foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
+                TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(root);
+            }
         }
     }
 

@@ -327,9 +327,12 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                 }
                 finally
                 {
-                    window.Close();
-                    ThemeManager.Current.HighContrastOverride = previousContrast;
-                    ThemeManager.Current.Theme = previous;
+                    try { window.Close(); }
+                    finally
+                    {
+                        ThemeManager.Current.HighContrastOverride = previousContrast;
+                        ThemeManager.Current.Theme = previous;
+                    }
                 }
             });
     }

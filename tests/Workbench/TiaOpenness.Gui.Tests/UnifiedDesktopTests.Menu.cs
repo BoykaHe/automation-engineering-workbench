@@ -176,8 +176,8 @@ public sealed partial class UnifiedDesktopTests
             }
             finally
             {
-                window.Close();
-                ThemeManager.Current.Theme = previous;
+                try { window.Close(); }
+                finally { ThemeManager.Current.Theme = previous; }
                 Directory.Delete(root, recursive: true);
             }
             Assert.True(string.IsNullOrWhiteSpace(trace.Text), trace.Text);

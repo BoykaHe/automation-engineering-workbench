@@ -451,9 +451,12 @@ public sealed class VersionControlAdmissionTests
                 .AsTask();
         public void Dispose()
         {
-            pipeline.Dispose(); Worker.Dispose();
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease;
-            if (previousProfile != null) Host.McpServer.SetProfileOverride(previousProfile);
+            try { pipeline.Dispose(); Worker.Dispose(); }
+            finally
+            {
+                TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease;
+                if (previousProfile != null) Host.McpServer.SetProfileOverride(previousProfile);
+            }
             foreach (string path in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
                 File.SetAttributes(path, FileAttributes.Normal);
             Directory.Delete(Root, true);

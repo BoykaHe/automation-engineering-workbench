@@ -788,19 +788,25 @@ public sealed class PlcWorkerRobustnessTests
                 try { owned = Process.GetProcessById(pid); }
                 catch (ArgumentException) { }
             }
-            using (owned)
+            try
             {
-                if (owned != null && !owned.HasExited && !string.Equals(owned.MainModule?.FileName,
-                    Path.Combine(fixtureDirectory, "TiaMcp.WorkerChannel.TransportFixture.exe"), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("Refusing to dispose a worker outside the private fixture directory.");
-                Worker.Dispose();
-                // Busy shutdown requests termination asynchronously. Keep our
-                // own process handle until its DLL mappings have been released.
-                owned?.WaitForExit();
+                using (owned)
+                {
+                    if (owned != null && !owned.HasExited && !string.Equals(owned.MainModule?.FileName,
+                        Path.Combine(fixtureDirectory, "TiaMcp.WorkerChannel.TransportFixture.exe"), StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Refusing to dispose a worker outside the private fixture directory.");
+                    Worker.Dispose();
+                    // Busy shutdown requests termination asynchronously. Keep our
+                    // own process handle until its DLL mappings have been released.
+                    owned?.WaitForExit();
+                }
             }
-            Environment.SetEnvironmentVariable("TIA_FIXTURE_LOG", previousLog);
-            Environment.SetEnvironmentVariable("TIA_FIXTURE_FAULT", previousFault);
-            Environment.SetEnvironmentVariable("TIA_MCP_WORKER_TIMEOUTS", previousOverrides);
+            finally
+            {
+                Environment.SetEnvironmentVariable("TIA_FIXTURE_LOG", previousLog);
+                Environment.SetEnvironmentVariable("TIA_FIXTURE_FAULT", previousFault);
+                Environment.SetEnvironmentVariable("TIA_MCP_WORKER_TIMEOUTS", previousOverrides);
+            }
             if (File.Exists(Log)) File.Delete(Log);
             Directory.Delete(fixtureDirectory, recursive: true);
         }

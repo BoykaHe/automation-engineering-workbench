@@ -409,8 +409,8 @@ public sealed class StagedGenerationTests
             try { lifetime.Dispose(); }
             finally
             {
-                hostScope?.Dispose();
-                Configuration.ReleaseKey = previousRelease;
+                try { hostScope?.Dispose(); }
+                finally { Configuration.ReleaseKey = previousRelease; }
                 if (Directory.Exists(Root)) Directory.Delete(Root, true);
             }
         }

@@ -198,10 +198,13 @@ public sealed class ThemeSurfaceTests(WpfContext wpf)
             }
             finally
             {
-                window.Close();
-                ThemeManager.Current.HighContrastOverride = previousContrast;
-                ThemeManager.Current.Theme = previous;
-                ThemeManager.Current.Accent = previousAccent;
+                try { window.Close(); }
+                finally
+                {
+                    ThemeManager.Current.HighContrastOverride = previousContrast;
+                    ThemeManager.Current.Theme = previous;
+                    ThemeManager.Current.Accent = previousAccent;
+                }
             }
         });
     }

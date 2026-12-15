@@ -1406,10 +1406,13 @@ public sealed class WritePreviewCoverageTests(Xunit.Abstractions.ITestOutputHelp
         }
         finally
         {
-            current.Exports.Dispose(); other.Exports.Dispose();
-            TiaMcp.Logic.ModelContextProtocol.ExportStore.Delete(currentId);
-            TiaMcp.Logic.ModelContextProtocol.ExportStore.Delete(otherId);
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previous;
+            try
+            {
+                current.Exports.Dispose(); other.Exports.Dispose();
+                TiaMcp.Logic.ModelContextProtocol.ExportStore.Delete(currentId);
+                TiaMcp.Logic.ModelContextProtocol.ExportStore.Delete(otherId);
+            }
+            finally { TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previous; }
         }
     }
 

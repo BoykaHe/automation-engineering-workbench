@@ -808,7 +808,10 @@ public sealed class EnforcedParameterPresetTests
             return bridge ? Host.CallTool(name, Arguments(arguments)) : await tool.InvokeAsync(request);
         }
         public void Dispose()
-        { scope.Dispose(); pipeline.Dispose(); Worker.Dispose(); Context.ReleaseKey = previousRelease; Host.SetProfileOverride(previousProfile); }
+        {
+            try { scope.Dispose(); pipeline.Dispose(); Worker.Dispose(); }
+            finally { Context.ReleaseKey = previousRelease; Host.SetProfileOverride(previousProfile); }
+        }
     }
 
     private sealed class Fixture : IDisposable
@@ -835,6 +838,9 @@ public sealed class EnforcedParameterPresetTests
             Pipeline = new(release, Worker, Shared, presets);
         }
         public void Dispose()
-        { Pipeline.Dispose(); Worker.Dispose(); Context.ReleaseKey = previousRelease; Host.SetProfileOverride(previousProfile); }
+        {
+            try { Pipeline.Dispose(); Worker.Dispose(); }
+            finally { Context.ReleaseKey = previousRelease; Host.SetProfileOverride(previousProfile); }
+        }
     }
 }

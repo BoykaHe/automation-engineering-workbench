@@ -227,10 +227,23 @@ public sealed class UnknownSettlementBudgetTests
             Worker = new Foundation.WorkerClient(release, image, Path.GetDirectoryName(image)!, true) { Bundled = false,
                 SharedSession = EngineHost.ReleaseCatalogData.Releases[release].SharedSession };
             using var budgets = new ProductionWorkerBudgets(Worker);
-            Worker.Call("Attach", new() { ["processId"] = Environment.ProcessId }, CancellationToken.None).GetAwaiter().GetResult();
-            if (bindProject)
-                Worker.Call("BindProject", new() { ["projectName"] = "fixture", ["expectedProjectFile"] = Project }, CancellationToken.None)
-                    .GetAwaiter().GetResult();
+            try
+            {
+                Worker.Call("Attach", new() { ["processId"] = Environment.ProcessId }, CancellationToken.None).GetAwaiter().GetResult();
+                if (bindProject)
+                    Worker.Call("BindProject", new() { ["projectName"] = "fixture", ["expectedProjectFile"] = Project }, CancellationToken.None)
+                        .GetAwaiter().GetResult();
+            }
+            catch
+            {
+                try { Worker.Dispose(); }
+                finally { RestoreEnvironment(); }
+                throw;
+            }
+        }
+        private void RestoreEnvironment()
+        {
+            foreach (var item in previous) Environment.SetEnvironmentVariable(item.Key, item.Value);
         }
         private void Set(string key, string value)
         {
@@ -257,14 +270,20 @@ public sealed class UnknownSettlementBudgetTests
         }
         public void Dispose()
         {
-            Release();
-            if (Worker.OperatorSnapshot()["pid"] is JsonValue pid)
+            try
             {
-                using var child = Process.GetProcessById(pid.GetValue<int>());
-                if (!child.HasExited) Assert.Equal(Path.GetFullPath(image), Path.GetFullPath(child.MainModule!.FileName), ignoreCase: true);
+                Release();
+                if (Worker.OperatorSnapshot()["pid"] is JsonValue pid)
+                {
+                    using var child = Process.GetProcessById(pid.GetValue<int>());
+                    if (!child.HasExited) Assert.Equal(Path.GetFullPath(image), Path.GetFullPath(child.MainModule!.FileName), ignoreCase: true);
+                }
             }
-            Worker.Dispose();
-            foreach (var item in previous) Environment.SetEnvironmentVariable(item.Key, item.Value);
+            finally
+            {
+                try { Worker.Dispose(); }
+                finally { RestoreEnvironment(); }
+            }
             string parent = Path.Combine(TestPaths.RepositoryRoot(AppContext.BaseDirectory), "bin-build") + Path.DirectorySeparatorChar;
             Assert.StartsWith(Path.GetFullPath(parent), Path.GetFullPath(Root), StringComparison.OrdinalIgnoreCase);
             Directory.Delete(Root, true);

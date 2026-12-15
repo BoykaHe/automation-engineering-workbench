@@ -113,9 +113,9 @@ public sealed class WorkbenchToastTests(WpfContext wpf)
             {
                 window.Dispatcher.UnhandledException -= OnUnhandled;
                 App.CrashLogOverride = previousLog;
-                File.Delete(log);
                 App.ShowErrorDialog = previousDialog;
                 Application.Current.MainWindow = previousMain;
+                File.Delete(log);
             }
         });
     }

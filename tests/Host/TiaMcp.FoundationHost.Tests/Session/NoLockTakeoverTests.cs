@@ -437,10 +437,13 @@ public sealed class NoLockTakeoverTests
                     }
                     worker.Dispose();
                 }
-                audit.Dispose();
-                foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
             }
-            finally { TestPaths.DeleteDirectoryBestEffort(root); }
+            finally
+            {
+                foreach (var variable in environment) Environment.SetEnvironmentVariable(variable.Key, variable.Value);
+                audit.Dispose();
+                TestPaths.DeleteDirectoryBestEffort(root);
+            }
         }
     }
 }

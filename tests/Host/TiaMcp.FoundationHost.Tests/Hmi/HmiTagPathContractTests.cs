@@ -82,8 +82,8 @@ public sealed class HmiTagPathContractTests : IClassFixture<HmiTagPathContractTe
         }
         public void Dispose()
         {
-            scope.Dispose(); lifetime.Dispose();
-            Engine.HostConfiguration.ReleaseKey = previousRelease;
+            try { scope.Dispose(); lifetime.Dispose(); }
+            finally { Engine.HostConfiguration.ReleaseKey = previousRelease; }
         }
     }
 

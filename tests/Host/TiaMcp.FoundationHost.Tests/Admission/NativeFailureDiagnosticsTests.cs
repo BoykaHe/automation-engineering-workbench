@@ -806,10 +806,13 @@ public sealed class NativeFailureDiagnosticsTests
             TiaMcpServer.ModelContextProtocol.InvocationJournal.ConfigureOutput(null);
             TiaMcpServer.ModelContextProtocol.InvocationJournal.ConfigureOutput(null);
             Environment.SetEnvironmentVariable("TIA_MCP_DIAGNOSTICS_DIRECTORY", previousDiagnostics);
-            previousApproval.Save(TiaMcp.Core.Protocol.Settings.ApprovalSettings.SettingsPath);
-            session.Dispose();
-            lifetime.Dispose();
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease;
+            try
+            {
+                previousApproval.Save(TiaMcp.Core.Protocol.Settings.ApprovalSettings.SettingsPath);
+                session.Dispose();
+                lifetime.Dispose();
+            }
+            finally { TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease; }
             contextWorker.Dispose();
             Worker.Dispose();
             Directory.Delete(root, true);

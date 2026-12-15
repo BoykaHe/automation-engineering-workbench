@@ -817,8 +817,8 @@ public sealed class PlcTestLibraryTests : IDisposable
         }
         public void Dispose()
         {
-            pipeline.Dispose(); worker.Dispose();
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previous;
+            try { pipeline.Dispose(); worker.Dispose(); }
+            finally { TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previous; }
         }
     }
 

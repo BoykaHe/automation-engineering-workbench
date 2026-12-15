@@ -312,12 +312,12 @@ public sealed class OperatorSessionTestsPlc
         internal Registration Register() => new(Options, "S-1-5-21-1-2-3-1001", DirectoryPath, error => throw error);
         public void Dispose()
         {
-            ReleaseRunning();
             Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", priorGate);
             Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_LEASE_ROOT", priorLease);
             TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousEngineRelease;
             AppDomain.CurrentDomain.SetData("TiaOpenness.Shared.BundleLayout.v4", previousBundle);
             Environment.SetEnvironmentVariable("TIA_MCP_BUNDLE_ROOT", previousRootVariable);
+            ReleaseRunning();
             Directory.Delete(DirectoryPath, true);
         }
     }

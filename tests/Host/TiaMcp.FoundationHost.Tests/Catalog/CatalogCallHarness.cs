@@ -259,10 +259,13 @@ internal sealed class CatalogCallHarness : IDisposable
 
     public void Dispose()
     {
-        fixture.Dispose();
-        workbench.Dispose();
-        targets.Dispose();
-        DataLocations.OverrideForTests.Value = previousData;
+        try
+        {
+            fixture.Dispose();
+            workbench.Dispose();
+            targets.Dispose();
+        }
+        finally { DataLocations.OverrideForTests.Value = previousData; }
         FixtureDirectory.Delete(root);
     }
 }

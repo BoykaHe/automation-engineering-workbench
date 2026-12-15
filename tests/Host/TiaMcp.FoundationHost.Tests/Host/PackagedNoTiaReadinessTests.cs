@@ -479,8 +479,8 @@ public sealed class PackagedNoTiaReadinessTests
         }
         public void Dispose()
         {
-            pipeline.Dispose(); Worker.Dispose();
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previous;
+            try { pipeline.Dispose(); Worker.Dispose(); }
+            finally { TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previous; }
             if (Directory.Exists(scratch)) Directory.Delete(scratch, true);
         }
     }

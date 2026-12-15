@@ -16,6 +16,8 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        // As the production worker: the host reads stderr as UTF-8, and the console code page turned localized messages into "?".
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         if (Environment.GetEnvironmentVariable("TIA_MCP_FIXTURE_LOAD_FAILURE") == "1")
         {
             // The production crash report on a real loader failure; the guard would turn it into its own exit.

@@ -229,7 +229,7 @@ public sealed partial class ReadBatchAdmissionTests
             Assert.Empty(engine.Calls);
         }
 
-        public void Dispose() { pipeline.Dispose(); HostConfiguration.ReleaseKey = previous; }
+        public void Dispose() { try { pipeline.Dispose(); } finally { HostConfiguration.ReleaseKey = previous; } }
     }
 
     private sealed class CountingFoundationWorker : Foundation.IFoundationWorker

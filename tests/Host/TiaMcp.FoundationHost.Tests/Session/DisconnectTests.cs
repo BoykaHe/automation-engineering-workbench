@@ -111,8 +111,8 @@ internal static class DisconnectTests
         }
         finally
         {
-            File.WriteAllText(Path.Combine(gate, "release"), "");
             Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
+            File.WriteAllText(Path.Combine(gate, "release"), "");
             TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(gate);
         }
         using(var worker=new WorkerClient("17","/missing/never-launch-worker","/missing/no-api",false))
@@ -627,8 +627,8 @@ public sealed class FoundationRecoveryTests
         }
         finally
         {
-            File.WriteAllText(Path.Combine(gate, "release"), "");
             Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
+            File.WriteAllText(Path.Combine(gate, "release"), "");
             TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(gate);
         }
     }

@@ -190,8 +190,8 @@ public sealed class BatchSoftwarePathTests
         }
         public void Dispose()
         {
-            Worker.Dispose();
-            DataLocations.OverrideForTests.Value = previousData;
+            try { Worker.Dispose(); }
+            finally { DataLocations.OverrideForTests.Value = previousData; }
             FixtureDirectory.Delete(Root);
         }
     }

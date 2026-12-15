@@ -96,8 +96,8 @@ public sealed class ApprovalStatusTests
         finally
         {
             if (pending != null) decision.TrySetResult(new ApprovalOutcome(pending, false, "cancelled"));
-            if (waiting != null) await waiting;
-            Host.ApprovalWaitOverrideForTests = previous;
+            try { if (waiting != null) await waiting; }
+            finally { Host.ApprovalWaitOverrideForTests = previous; }
         }
     }
 
@@ -207,9 +207,12 @@ public sealed class ApprovalStatusTests
                 .AsTask();
         public void Dispose()
         {
-            pipeline.Dispose();
-            Worker.Dispose();
-            Engine.HostConfiguration.ReleaseKey = previousRelease;
+            try
+            {
+                pipeline.Dispose();
+                Worker.Dispose();
+            }
+            finally { Engine.HostConfiguration.ReleaseKey = previousRelease; }
         }
     }
 }

@@ -131,8 +131,8 @@ public sealed class HardwareAddressingAdmissionTests
         }
         public void Dispose()
         {
-            scope.Dispose(); lifetime.Dispose();
-            TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease;
+            try { scope.Dispose(); lifetime.Dispose(); }
+            finally { TiaMcp.FoundationHost.HostConfiguration.ReleaseKey = previousRelease; }
         }
     }
     private sealed class AddressCatalog : TiaMcp.ToolPipeline.ModelContextProtocol.IToolCatalogView
