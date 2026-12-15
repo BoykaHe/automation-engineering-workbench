@@ -248,6 +248,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             bool? success = Flag(data, "operationSuccess") ?? Flag(data, "success");
             var json = JsonSerializer.SerializeToNode(response, response.GetType(), new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
             foreach (var pair in json.Where(p => p.Key != "meta" && p.Key != "message")) data[pair.Key] = pair.Value?.DeepClone();
+            if (data["nativeMessage"] is JsonValue native && native.TryGetValue<string>(out var reason))
+                data["nativeMessage"] = TiaMcp.Adapters.Contracts.NativeFailureText.WithoutAccounts(reason);
             data.Remove("timestamp"); data.Remove("success"); data.Remove("error"); // legacy error includes a stack trace
             if (data["lastFailure"] is JsonObject lastFailure) lastFailure.Remove("error");
             data["summary"] = response.Message;
@@ -368,7 +370,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     error = StatusError(tool, evidence);
                 }
                 if (cause is ArgumentException argument)
-                    error = new Error(HostBehavior.SafeDiagnostic(TiaMcp.Adapters.Contracts.ArgumentRefusal.Message(argument)) ?? InvalidInput("").Message,
+                    error = new Error(HostBehavior.SafeDiagnostic(TiaMcp.Adapters.Contracts.NativeFailureText.WithoutAccounts(
+                        TiaMcp.Adapters.Contracts.ArgumentRefusal.Message(argument))) ?? InvalidInput("").Message,
                         ArgumentDetails(tool, argument.ParamName));
                 if (cause is global::ModelContextProtocol.McpProtocolException mcp && mcp.ErrorCode == global::ModelContextProtocol.McpErrorCode.InvalidParams)
                     error =

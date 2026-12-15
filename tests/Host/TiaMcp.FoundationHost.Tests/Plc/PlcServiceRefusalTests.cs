@@ -102,6 +102,21 @@ public sealed class PlcServiceRefusalTests
         Assert.Equal("not-started", (string?)body["meta"]!["execution"]);
     }
 
+    [Fact]
+    public void A_refused_argument_never_names_the_Windows_account_in_the_reply()
+    {
+        using var release = Host.HardwareContract.UseRelease("21.1");
+        const string reason = "The block is locked by PLANT\\jane.";
+        var mapped = Host.PlcExchangeContract.Map("CreatePlcInstanceDb", new Host.ResponseMessage { Meta = new JsonObject {
+            ["mayHaveChanged"] = false, ["operationSuccess"] = false, ["status"] = "InvalidParams", ["nativeMessage"] = reason } }, false, true);
+        var thrown = Host.PlcExchangeContract.Run("CreatePlcInstanceDb", () => throw new ArgumentException(reason), false, true);
+        foreach (var body in new[] { mapped.Structured()!, thrown.Structured()! })
+        {
+            Assert.Equal("The block is locked by <user>.", (string?)body["error"]!["message"]);
+            Assert.DoesNotContain("jane", body.ToJsonString());
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

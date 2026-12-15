@@ -88,6 +88,7 @@ public sealed class DeviceCreationEnvelopeTests
         if (tool != "CreateHardwareCatalogDevice") args[tool == "CreateDevice" ? "version" : "preferredVersion"] = "";
         var plan = await fixture.Call(tool, args, viaBridge);
         Confirm(args, plan);
+        args["expectedProjectFile"] = fixture.Worker.ProjectFile;
         fixture.Worker.NativeRefusal = new InvalidOperationException(RefusedCreate + reason);
         var body = await fixture.Call(tool, args, viaBridge);
         string message = (string)body["error"]!["message"]!;
@@ -372,6 +373,7 @@ public sealed class DeviceCreationEnvelopeTests
         internal Fixture(string release)
         {
             Worker = new CatalogWorker(release);
+            engine.ProjectFile = Worker.ProjectFile;
             pipeline = new(release, engine, LegacyHostToolRegistry.Create(Worker, release, false, hostPorts: false));
             session = pipeline.EnterSession();
         }
@@ -403,6 +405,8 @@ public sealed class DeviceCreationEnvelopeTests
 
     private sealed class CatalogWorker(string release) : IFoundationWorker
     {
+        // V21.1 writes .ap21_1; a bound V21 project would refuse every write there.
+        internal readonly string ProjectFile = release == "21.1" ? Project + "_1" : Project;
         internal bool AllowCreate;
         internal Exception? NativeRefusal;
         internal PlcHardwareCatalogCandidate[] Rows = [Row(Unified, "13.0.0.0")];
@@ -412,7 +416,7 @@ public sealed class DeviceCreationEnvelopeTests
         public Task<JsonNode?> Call(string operation, JsonObject args, CancellationToken token)
         {
             if (operation == "ReadState") return Task.FromResult<JsonNode?>(new JsonObject {
-                ["ProjectFile"] = Project, ["ProcessId"] = 42, ["IsAttached"] = true });
+                ["ProjectFile"] = ProjectFile, ["ProcessId"] = 42, ["IsAttached"] = true });
             if (operation == "hardware-devices.HardwareDescribeItemAt")
             {
                 if (FailAttributeRead) throw new IOException("Attribute metadata unavailable.");
@@ -435,7 +439,7 @@ public sealed class DeviceCreationEnvelopeTests
                     throw new InvalidOperationException("Expected the native panel admission to refuse.");
                 }
                 Assert.Equal("AddDeviceWithFallback", operation);
-                var request = new PlcDeviceAddRequest { Release = release, Project = Project, ProcessId = 42, RootIdentity = "root",
+                var request = new PlcDeviceAddRequest { Release = release, Project = ProjectFile, ProcessId = 42, RootIdentity = "root",
                     PreferredMlfb = (string)args["preferredMlfb"]!, PreferredVersion = (string)args["preferredVersion"]!,
                     Name = (string)args["deviceName"]!, DryRun = (bool)args["dryRun"]!, Confirm = (bool?)args["confirm"] == true,
                     ExpectedProject = (string?)args["expectedProjectFile"] ?? "", ExpectedHash = (string?)args["expectedPlanHash"] ?? "" };

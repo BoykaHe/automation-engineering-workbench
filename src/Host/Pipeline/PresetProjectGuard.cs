@@ -79,11 +79,16 @@ internal static class PresetProjectGuard
         if (!OlderProjectRules.Saves(tool))
         {
             var metadata = ToolMetadata.Find(tool);
-            string? operation = context.Catalog?.Find(tool)?.Classification?.Operation ?? metadata?.Operation;
+            var descriptor = context.Catalog?.Find(tool);
+            string? operation = descriptor?.Classification?.Operation ?? metadata?.Operation;
             bool changes = ToolTaxonomy.IsWriteOperation(operation) || tool.StartsWith("Compile", StringComparison.Ordinal);
             if (!changes || tool is "CloseProject" or "CreateProject" or "RetrieveProjectArchive" or "ManageMultiuserSession"
                 || metadata?.Domain is "Simulation" or "Online-Monitoring" or "Meta" or "Exports" or "Diagnostics") return null;
-            if (HostBehavior.IsPreview(arguments, true)) return null;
+            // An omitted dryRun is a preview only where the tool declares it with that default; an unknown declaration is left to the worker.
+            if (HostBehavior.IsPreview(arguments, descriptor == null || descriptor.DryRun.Present && descriptor.DryRun.Default)) return null;
+            // Reflection reads unless allowWrite is set, as the worker decides it.
+            if (tool is "InvokeObject" or "InvokeService"
+                && !(arguments["allowWrite"] is JsonValue allow && allow.TryGetValue<bool>(out var allowWrite) && allowWrite)) return null;
             if (arguments["action"] is JsonValue value && value.TryGetValue<string>(out var action)
                 && (OlderProjectRules.ExportAction(action) || WriteStages.IsReadAction(tool, action) || action == "showInEditor")) return null;
         }

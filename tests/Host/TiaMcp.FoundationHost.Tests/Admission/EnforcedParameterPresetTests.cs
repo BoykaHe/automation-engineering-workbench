@@ -415,11 +415,33 @@ public sealed class EnforcedParameterPresetTests
         foreach (string name in writes)
             if (!VersionRefused(await fixture.Call(name, new JsonObject { ["dryRun"] = false }, bridge: true))) passed.Add(name);
         // They do not change the bound project, refuse a bound project themselves, or leave the decision to the worker.
-        Assert.Equal(new[] { "ApplyToolBatch", "ClearExportHandles", "CreateProject", "DeleteExportHandle", "InvokeUnifiedOpenPipe",
+        Assert.Equal(new[] { "ApplyToolBatch", "ClearExportHandles", "CreateProject", "DeleteExportHandle", "InvokeObject", "InvokeService",
+            "InvokeUnifiedOpenPipe",
             "ManageMultiuserSession", "ManagePlcSimAdvancedInstance", "RestartOpennessWorker", "RetrieveProjectArchive", "RunPlcCompanionTool",
             "RunPlcSimAdvancedTestScenario", "RunPlcTestLibrary", "SetPlcWebOperatingMode", "WritePlcSimAdvancedTags", "WritePlcWebVars",
             "WriteUnifiedRuntimeTags" }, passed.OrderBy(name => name, StringComparer.Ordinal));
         Assert.Empty(fixture.Worker.Dispatched);
+    }
+
+    [Fact]
+    public async Task V21_1_reads_an_omitted_dryRun_as_declared_and_lets_reflection_reads_pass()
+    {
+        using var fixture = new ProjectFixture("21.1");
+        fixture.Worker.Project = "C:/Other/Line1.ap21";
+        var writes = Context.Current.Catalog!.All.Values.Where(tool => tool.Classification?.Operation == "WRITE"
+            && tool.Classification.Domain is not ("Meta" or "Exports" or "Diagnostics")
+            && tool.Name is not ("CreateProject" or "RetrieveProjectArchive" or "ManageMultiuserSession" or "RunToolTransaction")).ToArray();
+        Assert.Contains(writes, tool => tool.DryRun.Present && tool.DryRun.Default);
+        foreach (var tool in writes)
+            Assert.Equal((tool.Name, !(tool.DryRun.Present && tool.DryRun.Default)),
+                (tool.Name, VersionRefused(await fixture.Call(tool.Name, new JsonObject(), bridge: true))));
+        foreach (string name in new[] { "InvokeObject", "InvokeService" })
+            foreach (bool? allowWrite in new bool?[] { null, false, true })
+            {
+                var arguments = new JsonObject { ["dryRun"] = false };
+                if (allowWrite is { } value) arguments["allowWrite"] = value;
+                Assert.Equal((name, allowWrite == true), (name, VersionRefused(await fixture.Call(name, arguments, bridge: true))));
+            }
     }
 
     [Theory]

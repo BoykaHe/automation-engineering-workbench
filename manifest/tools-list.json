@@ -8041,7 +8041,7 @@
       "method": "FoundationV4Tool.InvokeAsync",
       "returnType": "CallToolResult",
       "parameters": [],
-      "description": "[PLC foundation; native unverified][SESSION] [runtime-query-candidate] Cached attachment/project state and authoritative sessionState with binding, worker generation, unsettled request IDs and effective switches. switches.approval.readOnly=true means that no tool can change the approval switch; the session and project are not read-only. IsAttached is not live connection proof. No runtime attach, project query or rebind. PID identity remains unverified. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.",
+      "description": "[PLC foundation; native unverified][SESSION] [runtime-query-candidate] Cached attachment/project state and authoritative sessionState with binding, worker generation, unsettled request IDs and effective switches. switches.approval.readOnly=true means only that no tool can change the approval switch; it says nothing about whether the session or project can be written. IsAttached is not live connection proof. No runtime attach, project query or rebind. PID identity remains unverified. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.",
       "example": "{}"
     },
     {

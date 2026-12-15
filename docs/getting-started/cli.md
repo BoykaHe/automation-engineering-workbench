@@ -86,7 +86,7 @@ Python 默认解释器为 `%LOCALAPPDATA%\TiaMcp\ecosystem-python\Scripts\python
 九版都由 FoundationHost 提供 MCP，每个 MCP 会话使用一个 worker。使用工作台生成的宿主命令；隔离开关 `--isolate-openness` 和 `--no-isolate-openness` 已删除。
 
 宿主可追加 `--preset-project-file <绝对项目文件>` 和 `--preset-plc-software <softwarePath>`。
-项目文件必须存在且匹配所选发布键：V14 SP1 为 `.ap14`，V15.1 为 `.ap15_1`，V16–V21 为 `.ap16`–`.ap21`，V21.1 为 `.ap21_1`（也接受已在 V21.1 中打开的 `.ap21`，只供读取）；
+项目文件必须存在且匹配所选发布键：V14 SP1 为 `.ap14`，V15.1 为 `.ap15_1`，V16–V21 为 `.ap16`–`.ap21`，V21.1 为 `.ap21_1`（也接受已在 V21.1 中打开的 `.ap21`，只供读取；绑定期间不能打开全局库）；
 V17–V21 也接受对应的 `.als17`–`.als21` 本地会话文件。PLC 路径不能为空或带首尾空白。
 项目文件在启动时解析为文件系统最终路径和长文件名；大小写、分隔符、`.`/`..`、8.3 名称和重解析目标按同一规范身份比较。
 所有 `WRITE`、`ONLINE-WRITE` 调用在派发前核对实际绑定项目，包括没有 `expectedProjectFile` 参数的工具；不符时返回

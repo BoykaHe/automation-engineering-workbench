@@ -6,11 +6,13 @@
 
 ### Added
 
-- V21.1 can bind a V21 project (`.ap21`, `.als21`) that is already open in TIA Portal V21.1, for reading: reads, exports and previews work. Saving, changing, compiling and downloading are refused before they start with `project-version-required`, because TIA could keep the changes only by upgrading the project. `GetSessionState`, `GetProjectInfo` and `AttachOpenProject` state this in a warning, and the Workbench shows it and disables saving. `OpenProject` still refuses a V21 project. Not verified on a real V21.1 yet.
-- V21.1 可以绑定已在 TIA Portal V21.1 中打开的 V21 工程（`.ap21`、`.als21`），只供读取：可以读取、导出和预览。保存、修改、编译和下载在开始前以 `project-version-required` 拒绝，因为 TIA 只有升级工程才能保留修改。`GetSessionState`、`GetProjectInfo` 和 `AttachOpenProject` 用警告说明这一点，工作台显示原因并禁用保存。`OpenProject` 仍拒绝 V21 工程。尚未在 V21.1 真机上验证。
+- V21.1 can bind a V21 project (`.ap21`, `.als21`) that is already open in TIA Portal V21.1, for reading: reads, exports and previews work. Saving, changing, compiling and downloading are refused before they start with `project-version-required`, because TIA could keep the changes only by upgrading the project. `GetSessionState`, `GetProjectInfo` and `AttachOpenProject` state this in a warning, and the Workbench shows it and disables saving. `OpenProject` still refuses a V21 project, and `ManageGlobalLibrary` cannot open a global library while one is bound, not even read-only. Not verified on a real V21.1 yet.
+- V21.1 可以绑定已在 TIA Portal V21.1 中打开的 V21 工程（`.ap21`、`.als21`），只供读取：可以读取、导出和预览。保存、修改、编译和下载在开始前以 `project-version-required` 拒绝，因为 TIA 只有升级工程才能保留修改。`GetSessionState`、`GetProjectInfo` 和 `AttachOpenProject` 用警告说明这一点，工作台显示原因并禁用保存。`OpenProject` 仍拒绝 V21 工程；绑定期间 `ManageGlobalLibrary` 不能打开全局库，只读打开也不行。尚未在 V21.1 真机上验证。
 
 ### Changed
 
+- The description of `GetSessionState` and its `GetToolUsage` text say that `switches.approval.readOnly=true` means only that no tool can change the approval switch. It says nothing about whether the session or project can be written (#32).
+- `GetSessionState` 的工具描述和 `GetToolUsage` 说明写明 `switches.approval.readOnly=true` 只表示任何工具都不能更改审批开关，不说明会话或工程能否写入（#32）。
 - The offline help index may use up to 1024 MiB by default instead of 256, so that the help of a usual installation fits (estimated 400 to 720 MiB for one language of V21 or V21.1). The first searches take more calls until the index is complete. An index that stopped at 256 MiB grows to the new limit during later searches; set `TIA_MCP_HELP_INDEX_MB=256` to keep the old size. The fixed limit of 300,000 pages is unchanged and may still cut off the English help.
 - 离线帮助索引的默认上限从 256 MiB 提高到 1024 MiB，可容纳常见安装的全部帮助（V21 或 V21.1 的一种语言估计需要 400–720 MiB）。首次建完索引需要更多次检索。停在 256 MiB 的旧索引会在之后的检索中增长到新上限；要保持原来的大小，请设置 `TIA_MCP_HELP_INDEX_MB=256`。固定的 300000 页上限没有变，英文帮助仍可能不完整。
 - A device that TIA Portal refuses to create is now `NATIVE_OPERATION_FAILED` with outcome `failed` instead of `PRECONDITION_FAILED` `before-operation`: the call reached TIA, and the device list proves that nothing was created.

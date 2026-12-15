@@ -17,11 +17,12 @@ public sealed class OnlinePortAdmissionTests
     internal sealed class OnlineWorker(bool fail = false, string? diagnostic = null) : IFoundationWorker, Engine.IHostWorker
     {
         internal int Calls;
+        internal string ProjectFile = "C:/Fixture/P.ap21";
         internal string? Password;
         internal readonly List<OnlineRequest> Requests = new();
         public bool Faulted => false;
         public object SessionKey { get; } = new();
-        public JsonNode? Binding => new JsonObject { ["identity"] = new JsonObject { ["projectPath"] = "C:/Fixture/P.ap21" } };
+        public JsonNode? Binding => new JsonObject { ["identity"] = new JsonObject { ["projectPath"] = ProjectFile } };
         public JsonObject Snapshot() => new() { ["readiness"] = new JsonObject { ["ready"] = true } };
         public Task<JsonObject> Status(CancellationToken token) => Task.FromResult(Snapshot());
         public Task<JsonObject> Restart(bool confirmed, CancellationToken token) => throw new InvalidOperationException("No restart expected.");
@@ -33,7 +34,7 @@ public sealed class OnlinePortAdmissionTests
         {
             Calls++;
             if (operation == "ReadState") return Task.FromResult<JsonNode?>(new JsonObject {
-                ["ProjectFile"] = "C:/Fixture/P.ap21", ["ProcessId"] = 42, ["IsAttached"] = true });
+                ["ProjectFile"] = ProjectFile, ["ProcessId"] = 42, ["IsAttached"] = true });
             Assert.Equal("plc-online.ExecuteOnline", operation);
             var request = arguments["request"]!.Deserialize<OnlineRequest>()!;
             Password = request.Password;

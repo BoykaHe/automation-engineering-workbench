@@ -221,7 +221,7 @@
   },
   "toolNotes": {
     "GetSessionState": {
-      "result": "data.sessionState.switches.approval.enabled reports whether MCP writes wait for Workbench approval. approval.readOnly is always true and describes only that switch: the operator changes it in the Workbench, and no tool can. It does not mean that the session or project is read-only. Preview a write with dryRun=true, then apply it with dryRun=false."
+      "result": "data.sessionState.switches.approval.enabled reports whether MCP writes wait for Workbench approval. approval.readOnly is always true and describes only that switch: the operator changes it in the Workbench, and no tool can. It says nothing about whether the session or project can be written; a warning in this reply names a project that is bound for reading only. Preview a write with dryRun=true, then apply it with dryRun=false."
     },
     "RunToolTransaction": {
       "result": "committed=true only when the transaction was committed and closed. rollbackCompleted=true means the transaction was closed without a commit request and TIA reported no error on close; Openness offers no call that confirms the rollback itself, so read the affected objects back when it matters. committed=false with rollbackCompleted=false means the outcome is unknown: inspect the project, do not replay."
