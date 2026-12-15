@@ -4,51 +4,48 @@
 
 ## [Unreleased]
 
+## [4.6.2] - 2026-12-15
+
+[版本说明](docs/releases/v4.6.2.md) · [Release notes](docs/releases/v4.6.2.md#english).
+
 ### Added
 
+- The **Doctor** page starts with a one-click setup. Choose whether the AI client runs on this computer or on another one. The page lists every change first and changes nothing before you select **Set up**. It then checks the runtime, adds you to the Openness user group, starts the service (for another computer also the URL reservation and the firewall rule) and asks TIA Portal for access. It stops for the administrator prompt, a sign-out, starting TIA Portal and TIA Portal's own question. After the sign-out it continues once, within 24 hours, for the same Windows user and the same listed changes. A failed step names its reason and offers **Try again** or **Do it step by step**, which opens the matching step of the step-by-step guide; that guide has a new, clearer layout. For another computer the setup is complete only when the firewall rule really admits the local subnet. A rule that blocks the program or port is reported, and what cannot be checked is shown as not checked.
+- **检查** 页首先显示一键配置。选择 AI 客户端在这台电脑还是另一台电脑，页面先列出全部更改，点击 **一键配置** 之前不更改任何内容。随后检查运行环境、加入 Openness 用户组、启动服务（另一台电脑时还包括 URL 保留和防火墙规则），并向 TIA Portal 请求访问许可。遇到管理员权限提示、注销、启动 TIA Portal 和 TIA Portal 的确认框时会停下等你操作。注销后只继续一次，限 24 小时内、同一 Windows 用户，且更改不多于已列出的内容。某一步失败时写明原因，可 **重试**，或点 **自己一步步来** 打开分步向导中对应的步骤；分步向导也重新排版，更容易看懂。选择另一台电脑时，防火墙规则真正放行本地子网才算完成；有规则阻止程序或端口时会指出，无法检查的内容显示为“未检查”。
 - V21.1 can bind a V21 project (`.ap21`, `.als21`) that is already open in TIA Portal V21.1, for reading: reads, exports and previews work. Saving, changing, compiling and downloading are refused before they start with `project-version-required`, because TIA could keep the changes only by upgrading the project. `GetSessionState`, `GetProjectInfo` and `AttachOpenProject` state this in a warning, and the Workbench shows it and disables saving. `OpenProject` still refuses a V21 project, and `ManageGlobalLibrary` cannot open a global library while one is bound, not even read-only. Not verified on a real V21.1 yet.
 - V21.1 可以绑定已在 TIA Portal V21.1 中打开的 V21 工程（`.ap21`、`.als21`），只供读取：可以读取、导出和预览。保存、修改、编译和下载在开始前以 `project-version-required` 拒绝，因为 TIA 只有升级工程才能保留修改。`GetSessionState`、`GetProjectInfo` 和 `AttachOpenProject` 用警告说明这一点，工作台显示原因并禁用保存。`OpenProject` 仍拒绝 V21 工程；绑定期间 `ManageGlobalLibrary` 不能打开全局库，只读打开也不行。尚未在 V21.1 真机上验证。
 
 ### Changed
 
-- The description of `GetSessionState` and its `GetToolUsage` text say that `switches.approval.readOnly=true` means only that no tool can change the approval switch. It says nothing about whether the session or project can be written (#32).
-- `GetSessionState` 的工具描述和 `GetToolUsage` 说明写明 `switches.approval.readOnly=true` 只表示任何工具都不能更改审批开关，不说明会话或工程能否写入（#32）。
-- The offline help index may use up to 1024 MiB by default instead of 256, so that the help of a usual installation fits (estimated 400 to 720 MiB for one language of V21 or V21.1). The first searches take more calls until the index is complete. An index that stopped at 256 MiB grows to the new limit during later searches; set `TIA_MCP_HELP_INDEX_MB=256` to keep the old size. The fixed limit of 300,000 pages is unchanged and may still cut off the English help.
-- 离线帮助索引的默认上限从 256 MiB 提高到 1024 MiB，可容纳常见安装的全部帮助（V21 或 V21.1 的一种语言估计需要 400–720 MiB）。首次建完索引需要更多次检索。停在 256 MiB 的旧索引会在之后的检索中增长到新上限；要保持原来的大小，请设置 `TIA_MCP_HELP_INDEX_MB=256`。固定的 300000 页上限没有变，英文帮助仍可能不完整。
+- The **MCP** page shows only what matters: the address, one line on how to enter it, one status line for the connection and the safety text that applies. With approval turned off it always shows a warning; with approval on, a network address says that computers on the same network can connect and read the project, and the local address shows no warning. For a service that runs on another computer, the page says that approval is decided there. The example, the note on older entries, the full text on who can reach the service and the four connection stages are under **More**. The TIA Portal folder is one line with a **Change** button; a folder that cannot be used shows the reason and what to do. The second release list and the connection summary are gone. The confirmation before a network service is unchanged.
+- **MCP** 页只显示必要内容：地址、一行填写说明、一行连接状态和当前适用的安全提示。审批关闭时始终显示警告；审批开启时，网络地址写明同一网络的电脑都能连接并读取工程，本机地址不显示提示。服务在另一台电脑上运行时，写明审批由那台电脑决定。配置示例、旧条目说明、完整的访问范围和四个连接阶段移到 **更多说明**。TIA Portal 文件夹改为一行，旁边有 **更改** 按钮；文件夹不能使用时，写明原因和办法。重复的版本下拉框和连接摘要已取消。启动网络服务前的确认不变。
+- For a service on this computer, the Workbench uses the TIA Portal release that is installed here, and releases that are not installed cannot be selected. A selection, a saved service or a start with the Workbench that belongs to a missing release is replaced by an installed one, and the page says so. The address and port stay the same, unless the installed release has a saved service of its own. The replacement is saved only when you select the release or its folder, or turn on **Start the service with the Workbench**. If the detection misses an installation, choose its folder. Without any installation, or while the detection has not finished, nothing is restricted. With **VM / Remote** every release can be selected, but a release that is not installed cannot be started on this computer. An explicit `--release-key` is still refused as before.
+- 服务在本机时，工作台使用本机安装的 TIA Portal 版本，未安装的版本不能选择。当前选择、已保存的服务或“随工作台启动”的目标属于未安装的版本时，改用已安装的版本并在页面上说明。地址和端口不变，除非已安装的版本有自己保存的服务。只有在你选择该版本或它的文件夹，或者打开 **随工作台启动服务** 时，才保存这一替代。检测漏掉安装时，可手动选择它的文件夹。没有检测到任何安装，或检测没有完成时，不做限制。选择 **虚拟机 / 远程** 时全部版本可选，但不能在这台电脑上启动未安装的版本。显式的 `--release-key` 仍按原样拒绝。
 - A device that TIA Portal refuses to create is now `NATIVE_OPERATION_FAILED` with outcome `failed` instead of `PRECONDITION_FAILED` `before-operation`: the call reached TIA, and the device list proves that nothing was created.
 - TIA Portal 拒绝创建设备时，现在返回 `NATIVE_OPERATION_FAILED`（结果 `failed`），不再是 `PRECONDITION_FAILED` `before-operation`：调用已到达 TIA，设备清单证明没有创建任何设备。
+- The offline help index may use up to 1024 MiB by default instead of 256, so that the help of a usual installation fits (estimated 400 to 720 MiB for one language of V21 or V21.1). The first searches take more calls until the index is complete. An index that stopped at 256 MiB grows to the new limit during later searches; set `TIA_MCP_HELP_INDEX_MB=256` to keep the old size. The fixed limit of 300,000 pages is unchanged and may still cut off the English help.
+- 离线帮助索引的默认上限从 256 MiB 提高到 1024 MiB，可容纳常见安装的全部帮助（V21 或 V21.1 的一种语言估计需要 400–720 MiB）。首次建完索引需要更多次检索。停在 256 MiB 的旧索引会在之后的检索中增长到新上限；要保持原来的大小，请设置 `TIA_MCP_HELP_INDEX_MB=256`。固定的 300000 页上限没有变，英文帮助仍可能不完整。
+- The description of `GetSessionState` and its `GetToolUsage` text say that `switches.approval.readOnly=true` means only that no tool can change the approval switch. It says nothing about whether the session or project can be written (#32).
+- `GetSessionState` 的工具描述和 `GetToolUsage` 说明写明 `switches.approval.readOnly=true` 只表示任何工具都不能更改审批开关，不说明会话或工程能否写入（#32）。
 
 ### Fixed
 
-- When TIA Portal refuses to create a device or insert a module, the reply contains TIA's own reason. Other native errors of the form "Error when calling method …" also keep the reason below the first line. The reply names a missing licence if TIA does, and otherwise mentions it as a possible cause for a refused device or module.
-- TIA Portal 拒绝创建设备或插入模块时，回复包含 TIA 给出的原因；其他以 “Error when calling method …” 开头的原生错误也保留首行之后的原因。TIA 指明许可问题时回复会说明，否则提示缺少许可是设备或模块被拒绝的可能原因之一。
+- When TIA Portal refuses to create a device or insert a module, the reply contains TIA's own reason. Other native errors of the form "Error when calling method …" also keep the reason below the first line. The reply names a missing licence if TIA does, and otherwise mentions it as a possible cause for a refused device or module. Windows account names in these reasons are masked.
+- TIA Portal 拒绝创建设备或插入模块时，回复包含 TIA 给出的原因；其他以 “Error when calling method …” 开头的原生错误也保留首行之后的原因。TIA 指明许可问题时回复会说明，否则提示缺少许可是设备或模块被拒绝的可能原因之一。原因中的 Windows 账户名会被遮盖。
 - `PlugDeviceItem` reports a known failure instead of `OUTCOME_UNKNOWN` when TIA refused the module and the slots are unchanged.
 - TIA 拒绝模块且插槽没有变化时，`PlugDeviceItem` 返回明确的失败，不再是 `OUTCOME_UNKNOWN`。
-- `GetUnifiedRuntimeSettings` without `fields` reads `StartScreen` and `ScreenResolution`, as its description says. Before, it failed with a JSON parser error.
-- 不给 `fields` 时，`GetUnifiedRuntimeSettings` 按工具说明读取 `StartScreen` 和 `ScreenResolution`；此前返回 JSON 解析错误。
-- `CreatePlcInstanceDb` says that `fbPath` must name an FB when it points to a function or data block. Other PLC tools with the same reply also give the reason of a refused argument instead of "Input does not satisfy the declared contract."
-- `fbPath` 指向函数或数据块时，`CreatePlcInstanceDb` 说明必须指定 FB。使用同一种回复的其他 PLC 工具也给出参数被拒绝的原因，不再只返回 “Input does not satisfy the declared contract.”
+- `InvokeService` and `InvokeObject` report a failure when the returned result says `Failure` or `Error`. Before, the reply said `ok=true`.
+- `InvokeService` 和 `InvokeObject` 在返回的结果为 `Failure` 或 `Error` 时报告失败；此前回复为 `ok=true`。
 - `DecodePlcSimaticMl` reads exports from V21.1.
 - `DecodePlcSimaticMl` 可读取 V21.1 的导出文件。
 - `BuildDeviceAmlDocument` writes the document references and the rack role that TIA V20 and V21 export. V21.1 refused its built-in header and skipped the rack. The example uses the rack number and firmware form of TIA's own exports. The import into V21.1 has not been repeated yet, and the form is not verified on V14 SP1 to V19. The warning that a reference file has no role class library is gone, because TIA exports do not carry one.
 - `BuildDeviceAmlDocument` 写入与 TIA V20、V21 导出文件相同的文档引用和机架角色；此前 V21.1 拒绝内置文件头并跳过机架。示例改用 TIA 导出文件中的机架订货号和固件写法。尚未在 V21.1 上重新导入验证，V14 SP1 至 V19 也未验证这种写法。不再警告参考文件缺少角色类库，因为 TIA 的导出文件本来就没有。
-- `InvokeService` and `InvokeObject` report a failure when the returned result says `Failure` or `Error`. Before, the reply said `ok=true`.
-- `InvokeService` 和 `InvokeObject` 在返回的结果为 `Failure` 或 `Error` 时报告失败；此前回复为 `ok=true`。
+- `GetUnifiedRuntimeSettings` without `fields` reads `StartScreen` and `ScreenResolution`, as its description says. Before, it failed with a JSON parser error.
+- 不给 `fields` 时，`GetUnifiedRuntimeSettings` 按工具说明读取 `StartScreen` 和 `ScreenResolution`；此前返回 JSON 解析错误。
+- `CreatePlcInstanceDb` says that `fbPath` must name an FB when it points to a function or data block. Other PLC tools with the same reply also give the reason of a refused argument instead of "Input does not satisfy the declared contract."
+- `fbPath` 指向函数或数据块时，`CreatePlcInstanceDb` 说明必须指定 FB。使用同一种回复的其他 PLC 工具也给出参数被拒绝的原因，不再只返回 “Input does not satisfy the declared contract.”
 - A folder given with `--tia-portal-location` is checked again at each worker start, so TIA Portal installed there later is found. For a wrong folder the fix says to correct or remove the option, and a configured folder that disappears while the server runs is reported as an environment problem. In Chinese the Workbench shows the cause together with the fix.
 - 每次启动工作进程时重新检查 `--tia-portal-location` 指定的目录，之后才装好的 TIA Portal 也能找到。目录有误时提示更正或删除该选项；服务运行期间配置的目录消失时按环境问题报告。工作台的中文界面同时显示原因和处理方法。
-### Changed
-
-- The **MCP** page shows only what matters beside a running service: the address, one line on how to enter it, one status line for the connection and the safety text that applies. The example, the note on older entries, the full text on who can reach the service and the four connection stages are under **More**. The confirmation before a network service is unchanged.
-- **MCP** 页在服务运行时只显示必要内容：地址、一行填写说明、一行连接状态和当前适用的安全提示。配置示例、旧条目说明、完整的访问范围和四个连接阶段移到 **更多说明**。启动网络服务前的确认不变。
-- **Set up** on the **Doctor** page connects an AI client with one click. Choose where the AI client runs; the page lists what will change, then checks the runtime, joins the Openness user group, starts the service and asks TIA Portal for access. It stops only for the administrator prompt, a sign-out, starting TIA Portal and TIA Portal's own question, and continues by itself. A failure names its reason and opens the matching step of the step-by-step guide, which is now easier to read.
-- **检查** 页新增 **一键配置**。选择 AI 客户端的位置后，页面先列出将要进行的更改，再依次检查运行环境、加入 Openness 用户组、启动服务，并向 TIA Portal 请求访问许可。只在需要管理员权限、注销、启动 TIA Portal 和确认 TIA Portal 的提示框时停下，之后自动继续。失败时写明原因，并可打开分步向导中对应的步骤；分步向导也重新排版，更容易看懂。
-- The Workbench uses the TIA Portal release installed on this computer. Releases that are not installed cannot be selected. A selection, a saved service or a start with the Workbench that belongs to a missing release is replaced by the installed one and keeps its address and port; the page says so, and the replacement is not saved until you click the release. If the detection misses an installation, choose its folder. Without any installation, every release stays selectable. For a service on another computer (virtual machine / remote) every release can be selected, and an explicit `--release-key` is still refused as before.
-- 工作台使用本机安装的 TIA Portal 版本，未安装的版本不能选择。当前选择、已保存的服务或“随工作台启动”的目标属于未安装的版本时，改用已安装的版本，地址和端口不变，并在页面上说明；在你点击该版本之前不保存。检测漏掉安装时，可手动选择它的文件夹。没有检测到任何安装时全部可选。服务在另一台电脑上时（虚拟机 / 远程）全部版本可选，显式的 `--release-key` 仍按原样拒绝。
-- The TIA Portal folder on the **MCP** page is one line with a **Change** button. A folder that cannot be used shows the reason and what to do. The second release list and the connection summary are gone.
-- **MCP** 页的 TIA Portal 文件夹改为一行，旁边有 **更改** 按钮。文件夹不能使用时，写明原因和办法。重复的版本下拉框和连接摘要已取消。
-
-### Fixed
-
 - Selected text in text boxes is readable; a solid block covered it. Selected time stamps in the activity log keep enough contrast.
 - 文本框中选中的文字可以看清，此前被实心色块盖住。服务活动日志中选中的时间也保持足够的对比度。
 - The address field on the **MCP** page shows a whole IPv4 address.
