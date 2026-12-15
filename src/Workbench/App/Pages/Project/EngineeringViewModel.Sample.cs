@@ -69,6 +69,7 @@ public sealed partial class EngineeringViewModel
     {
         Raise(nameof(IsSample)); Raise(nameof(SampleName)); Raise(nameof(TraceSymbols)); Raise(nameof(TraceSymbol)); Raise(nameof(TraceEmpty));
         Raise(nameof(CanExportXml));
+        foreach (var command in new[] { Export, Import, Compile, Inspect, Save, SaveToLibrary }) command.RaiseCanExecuteChanged();
     }
 
     public async Task OpenWriterAsync(SampleWriterRow row)

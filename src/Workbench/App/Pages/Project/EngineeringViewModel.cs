@@ -113,11 +113,12 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
 
         RetrySource = new AsyncCommand(ReadFocusedBlockAsync, () => SourceFailed && !_activity.Busy);
         Refresh = new AsyncCommand(RefreshBlocksAsync, () => !_activity.Busy && SelectedDevice is not null);
-        Export = Command(ExportAsync, () => !_activity.Busy && SelectedDevice?.Category == "Plc" && OutputDirectory.Length > 0);
-        Import = Command(ImportAsync, () => !_activity.Busy && SelectedDevice?.Category == "Plc");
-        Compile = new AsyncCommand(CompileAsync, () => !_activity.Busy && SelectedDevice?.Category == "Plc");
-        Inspect = new AsyncCommand(InspectAsync, () => !_activity.Busy && SelectedDevice?.Category == "Plc");
-        Save = new AsyncCommand(SaveAsync, () => !_activity.Busy && SelectedDevice is not null);
+        // The read-only sample never offers a write, transfer or compile; SampleProjectClient refuses them as well.
+        Export = Command(ExportAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc" && OutputDirectory.Length > 0);
+        Import = Command(ImportAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc");
+        Compile = new AsyncCommand(CompileAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc");
+        Inspect = new AsyncCommand(InspectAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc");
+        Save = new AsyncCommand(SaveAsync, () => !_activity.Busy && !IsSample && SelectedDevice is not null);
     }
 
     public ObservableCollection<DeviceInfo> Devices { get; } = [];

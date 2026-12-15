@@ -230,18 +230,21 @@ public partial class MainWindow
     {
         var info = ControlResponse.Info; info.ControlEnabled = App.Settings.WorkbenchControlEnabled;
         info.BlockedBy = ControlBlocker()?.Reason;
+        // The read-only sample is not a project an agent may act on: publish no device or block from it.
+        bool sample = _model.SampleMode;
+        var device = sample ? null : ControlDevice;
         return new WorkbenchSnapshot(new()
         {
-            Workbench = info, Page = ControlPage, Release = _model.SelectedReleaseKey, Device = ControlDevice,
+            Workbench = info, Page = ControlPage, Release = _model.SelectedReleaseKey, Device = device,
             Session = new() { Source = _model.HasMcpPanel ? WorkbenchSessionSource.SharedMcpSession : WorkbenchSessionSource.WorkbenchBridge,
                 SessionKey = _model.Panel?.SessionKey, Connected = _model.Session.IsConnected,
                 Project = HasProject ? new() { Name = _model.Session.ProjectName, Path = _controlProjectPath ?? _model.Session.ProjectPath } : null },
             Busy = _model.Busy, Prefill = _prefills.Latest,
         }, new()
         {
-            Page = ControlPage, Device = ControlDevice,
-            FocusedBlock = BlocksContent.ControlFocusedBlock is { } row ? ControlBlock(row) : null,
-            CheckedBlocks = _model.Engineering.Blocks.Where(row => row.Selected).Select(ControlBlock).ToArray(),
+            Page = ControlPage, Device = device,
+            FocusedBlock = !sample && BlocksContent.ControlFocusedBlock is { } row ? ControlBlock(row) : null,
+            CheckedBlocks = sample ? [] : _model.Engineering.Blocks.Where(row => row.Selected).Select(ControlBlock).ToArray(),
             SelectedCall = Features.CollaborationPage.SelectedCall is { } call ? new() { RequestId = call.Record.RequestId,
                 Tool = call.Record.Tool, Result = call.Record.Result.ToString().ToLowerInvariant() } : null,
         });

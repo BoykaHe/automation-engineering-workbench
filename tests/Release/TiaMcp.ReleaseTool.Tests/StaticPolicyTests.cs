@@ -545,12 +545,24 @@ public sealed class StaticPolicyTests
             ("Demo.zap21", "x", "TIA project or archive file"), ("notes.txt", "x", "is not .xml, .json or .md"),
             ("blocks/FC_2.xml", "<Path>C:\\Users\\me\\Project</Path>", "absolute path"),
             ("blocks/FC_3.xml", "<Path>\\\\server\\share</Path>", "absolute path"),
-            ("blocks/FC_4.xml", "<HeaderAuthor>Someone</HeaderAuthor>", "names an author") })
+            ("blocks/FC_4.xml", "<HeaderAuthor>Someone</HeaderAuthor>", "names an author"),
+            ("notes.md", "Exported from D:\\Projects\\Line.ap21", "absolute path"),
+            ("meta.json", "{ \"author\": \"Someone\" }", "names an author") })
         {
             tree.Write(sample + name, text);
             Assert.Single(RepositoryChecks.SampleContentErrors(tree.Root), e => e.Contains(error, StringComparison.Ordinal));
             File.Delete(Path.Combine(tree.Root, sample + name));
         }
+        // A link is refused, not followed: its target can neither hide content nor escape the size cap.
+        var outside = Path.Combine(tree.Root, "outside");
+        tree.Write("outside/big.json", new string(' ', (int)RepositoryChecks.MaxSampleBytes));
+        var link = Path.GetFullPath(Path.Combine(tree.Root, sample + "linked"));
+        if (OperatingSystem.IsWindows())
+            ProcessRunner.RequireSuccess(ProcessRunner.Run("cmd", ["/c", "mklink", "/J", link, outside], tree.Root), "junction");
+        else Directory.CreateSymbolicLink(link, outside);
+        Assert.Equal(["Sample contains a link or reparse point: " + RepositoryChecks.SamplesFolder + "/demo/linked"],
+            RepositoryChecks.SampleContentErrors(tree.Root));
+        Directory.Delete(link);
         tree.Write(sample + "large.json", new string(' ', (int)RepositoryChecks.MaxSampleBytes));
         Assert.Single(RepositoryChecks.SampleContentErrors(tree.Root), e => e.Contains("above the", StringComparison.Ordinal));
     }

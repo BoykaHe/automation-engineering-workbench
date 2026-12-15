@@ -98,17 +98,31 @@ public sealed class SampleProjectTests(WpfContext wpf)
             Assert.Empty(model.Engineering.TraceWriters);
             Assert.True(model.Engineering.TraceEmpty);
 
-            // The page's write commands reach the sample and are refused there; nothing goes to a session.
+            // The page never offers a write, transfer or compile on the sample; the client refusal below is the backstop.
             Assert.False(model.Engineering.CanPreviewDownload);
-            foreach (var command in new[] { model.Engineering.Compile, model.Engineering.Inspect, model.Engineering.Save })
-            {
-                int Refusals() => model.Activity.Entries.Count(entry => entry.Key == "Log.Error"
-                    && Equals(entry.Arguments.Single(), Loc.Current["Sample.ReadOnly"]));
-                int before = Refusals();
-                command.Execute(null);
-                WpfContext.Settle(window, () => !model.Busy);
-                Assert.Equal(before + 1, Refusals());
-            }
+            model.Engineering.OutputDirectory = Path.GetTempPath();
+            foreach (var command in new[] { model.Engineering.Compile, model.Engineering.Inspect, model.Engineering.Save,
+                model.Engineering.Export, model.Engineering.Import, model.Engineering.SaveToLibrary })
+                Assert.False(command.CanExecute(null));
+            Assert.False(Find<Button>(window, "ToolbarCompile").IsEnabled);
+
+            // External control sees no device or block of the sample, even with a block checked.
+            model.Engineering.Blocks[0].Selected = true;
+            WpfContext.Settle(window);
+            var snapshot = window.ControlSurface.Snapshot;
+            Assert.Null(snapshot.Read(new TiaMcp.Core.Protocol.WorkbenchReadStateArguments()).Device);
+            var selection = snapshot.Read(new TiaMcp.Core.Protocol.WorkbenchReadSelectionArguments());
+            Assert.Null(selection.Device);
+            Assert.Null(selection.FocusedBlock);
+            Assert.Empty(selection.CheckedBlocks!);
+
+            // Closing the sample returns the page to its disconnected state.
+            Find<Button>(window, "CloseSampleButton").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            WpfContext.Settle(window);
+            Assert.False(model.SampleMode);
+            Assert.True(model.ShowConnectionForm);
+            Assert.Empty(model.Engineering.Blocks);
+            Assert.Contains(model.Activity.Entries, entry => entry.Key == "Sample.Closed");
             Assert.Empty(session.Operations);
         }
         finally { window.Close(); }
@@ -139,6 +153,24 @@ public sealed class SampleProjectTests(WpfContext wpf)
             Assert.False(model.SampleMode);
         }
         finally { window.Close(); }
+    });
+
+    [Fact]
+    public void A_malformed_sample_manifest_is_reported_and_leaves_the_page_disconnected() => wpf.Run(() =>
+    {
+        string folder = Directory.CreateTempSubdirectory("aew-sample-").FullName;
+        try
+        {
+            string manifest = Path.Combine(folder, "sample.json");
+            File.WriteAllText(manifest, "{ \"name\": \"Broken\" }");
+            var model = ProjectPageTestSupport.Model(connected: false);
+            model.SampleSource = () => new SampleProjectClient(manifest);
+            WpfContext.Complete(model.OpenSampleAsync());
+            Assert.False(model.SampleMode);
+            Assert.True(model.ShowConnectionForm);
+            Assert.Contains(model.Activity.Entries, entry => entry.Key == "Sample.Invalid");
+        }
+        finally { Directory.Delete(folder, true); }
     });
 
     [Fact]

@@ -102,28 +102,42 @@ internal static class RepositoryChecks
     internal const string SamplesFolder = "content/reference/samples";
     internal const long MaxSampleBytes = 512 * 1024;
 
-    /// <summary>Shipped samples are plain exports and their notes: no project archives, no absolute paths, no author names.</summary>
+    /// <summary>
+    /// Shipped samples are plain exports and their notes: no project archives, no links, no absolute paths, no author names.
+    /// A link under the folder is refused rather than followed, so nothing outside it can count against or escape the size cap.
+    /// </summary>
     internal static List<string> SampleContentErrors(string root)
     {
         var errors = new List<string>();
         var folder = Path.Combine(root, SamplesFolder);
         if (!Directory.Exists(folder)) return errors;
         long total = 0;
-        foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        var pending = new Stack<string>([folder]);
+        while (pending.Count > 0)
         {
-            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            var extension = Path.GetExtension(file).ToLowerInvariant();
-            total += new FileInfo(file).Length;
-            if (Regex.IsMatch(extension, @"\A\.(al|ap|zap)"))
-                errors.Add("Sample contains a TIA project or archive file: " + relative);
-            else if (extension is not (".xml" or ".json" or ".md"))
-                errors.Add("Sample file type is not .xml, .json or .md: " + relative);
-            if (extension != ".xml") continue;
-            var text = File.ReadAllText(file);
-            if (Regex.IsMatch(text, @"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9]|/(?:Users|home)/"))
-                errors.Add("Sample XML contains an absolute path: " + relative);
-            if (Regex.IsMatch(text, @"<(?:Header)?Author>\s*[^<\s]"))
-                errors.Add("Sample XML names an author: " + relative);
+            var directory = pending.Pop();
+            foreach (var child in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
+            {
+                var relative = Path.GetRelativePath(root, child).Replace('\\', '/');
+                var attributes = File.GetAttributes(child);
+                if (attributes.HasFlag(FileAttributes.ReparsePoint)) { errors.Add("Sample contains a link or reparse point: " + relative); continue; }
+                if (attributes.HasFlag(FileAttributes.Directory)) { pending.Push(child); continue; }
+                var extension = Path.GetExtension(child).ToLowerInvariant();
+                total += new FileInfo(child).Length;
+                if (Regex.IsMatch(extension, @"\A\.(al|ap|zap)"))
+                    errors.Add("Sample contains a TIA project or archive file: " + relative);
+                else if (extension is not (".xml" or ".json" or ".md"))
+                    errors.Add("Sample file type is not .xml, .json or .md: " + relative);
+                else
+                {
+                    var text = File.ReadAllText(child);
+                    if (Regex.IsMatch(text, @"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9]|/(?:Users|home)/"))
+                        errors.Add("Sample file contains an absolute path: " + relative);
+                    if (Regex.IsMatch(text, @"<(?:Header)?Author>\s*[^<\s]|""(?:header)?author""\s*:\s*""[^""\s]|^\s*\**author\**\s*:",
+                            RegexOptions.IgnoreCase | RegexOptions.Multiline))
+                        errors.Add("Sample file names an author: " + relative);
+                }
+            }
         }
         if (total > MaxSampleBytes) errors.Add($"Samples total {total} bytes, above the {MaxSampleBytes}-byte cap");
         return errors;

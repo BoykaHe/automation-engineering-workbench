@@ -21,11 +21,17 @@
     </Border>
     <Border x:Name="SampleBanner" DockPanel.Dock="Top" Style="{StaticResource Primer.IdeBar}"
       Visibility="{Binding SampleMode,Converter={StaticResource BoolToVisibility}}">
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <Border Style="{StaticResource Primer.Tag.Accent}" Margin="0,0,12,0"><TextBlock Text="{Binding Engineering.SampleName}"/></Border>
-        <TextBlock x:Name="SampleBannerText" Text="{l:Tr Sample.Banner}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
-          VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-      </StackPanel>
+      <DockPanel>
+        <Button x:Name="CloseSampleButton" DockPanel.Dock="Right" Content="{l:Tr Sample.Close}" AutomationProperties.Name="{l:Tr Sample.Close}"
+          Click="OnCloseSample" Style="{StaticResource Primer.Button.Secondary.Small}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+        <Border DockPanel.Dock="Left" Style="{StaticResource Primer.Tag.Accent}" Margin="0,0,12,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Engineering.SampleName}"/></Border>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="SampleBannerText" Text="{l:Tr Sample.Banner}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+            AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock x:Name="SampleProvenance" Text="{l:Tr Sample.Provenance}" Style="{StaticResource Project.Caption}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
     </Border>
     <Border DockPanel.Dock="Top" x:Name="ProjectToolbar" Style="{StaticResource Primer.IdeBar}">
       <DockPanel VerticalAlignment="Center">

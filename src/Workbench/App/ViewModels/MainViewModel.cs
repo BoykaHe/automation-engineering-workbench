@@ -76,11 +76,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
             return;
         }
         SampleProjectClient? sample;
+        // Any fault in the shipped files (missing members, bad JSON, unreadable exports) is a message, never a crash.
         try { sample = SampleSource(); }
-        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException
-            or ArgumentException or InvalidOperationException)
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
-            Activity.Notify(ToastKind.Error, Localization.LocalizedText.Literal(error.Message), "sample");
+            Activity.Notify(ToastKind.Error, Localization.LocalizedText.Key("Sample.Invalid", error.Message), "sample");
+            Activity.AppendLocalized("Sample.Invalid", error.Message);
             return;
         }
         if (sample == null)
@@ -88,8 +89,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
             Activity.Notify(ToastKind.Error, Localization.LocalizedText.Key("Sample.Missing"), "sample");
             return;
         }
-        await Engineering.OpenSampleAsync(sample);
+        try { await Engineering.OpenSampleAsync(sample); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            Engineering.CloseSample();
+            Activity.Notify(ToastKind.Error, Localization.LocalizedText.Key("Sample.Invalid", error.Message), "sample");
+            Activity.AppendLocalized("Sample.Invalid", error.Message);
+        }
     }
+
+    /// <summary>Leaves the sample; the project page returns to its disconnected state.</summary>
+    public void CloseSample() => Engineering.CloseSample();
     public IEnumerable<McpProjectClient.Receipt> Receipts => (_client as McpProjectClient)?.Receipts ?? [];
     private McpProjectClient.Receipt? _selectedReceipt;
     public McpProjectClient.Receipt? SelectedReceipt
