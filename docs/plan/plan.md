@@ -81,7 +81,7 @@
 | 批次 | 内容 | 验收 | 状态 |
 |---|---|---|---|
 | 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT 与配置向导（见下）。TRUST-DOC-1、SBOM-1（issue #33）。DIAG-FEEDBACK（见下方“4.6 待办与候选”）。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | LADDER-1、WIZ-1、WIZ-2、SAMPLE-1（PLC 部分）、USAGE-STATS、README 改版已合并；WIZ-3、NATIVE-DIAG-1 实现中；SBOM-1、小修复批、SAMPLE-1c（HMI 与自洽重导，需 VM）待做 |
-| 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 排队，需要 V21.1 环境 |
+| 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 按 [ADR 0060](../standards/decisions/0060-native-v21-1-release-key.md) 分三步：V211-A 精确版本键（实现中）、V211-B 第九个版本、V211-C 真机验证（需要 V21.1 环境） |
 | 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 未开始 |
 
 ARCH-LAYER-2 等架构尾项随相关改动处理，不单开批次。
