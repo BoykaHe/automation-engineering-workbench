@@ -225,6 +225,21 @@ public sealed class SessionStateTests
         Assert.True((bool?)body["data"]?["sessionState"]?["switches"]?["approval"]?["readOnly"]);
         Assert.Equal(body.ToJsonString(), ((TextContentBlock)result.Content[0]).Text);
     }
+
+    // An AI client read approval.readOnly=true as "this session is read-only" and refused every write (#32).
+    [Theory, MemberData(nameof(B3HostPortsTests.Releases), MemberType = typeof(B3HostPortsTests))]
+    public async Task Description_and_usage_say_that_the_read_only_flag_is_about_the_approval_switch(string release)
+    {
+        string description = FoundationTools.Definitions.Single(d => d.Name == "GetSessionState").Description;
+        Assert.Contains("switches.approval.readOnly=true means that no tool can change the approval switch", description);
+        Assert.Contains("the session and project are not read-only", description);
+        using var fixture = new DiscoveryFixture(release);
+        var usage = await fixture.Call("GetToolUsage", new { toolName = "GetSessionState" });
+        string? result = (string?)usage["data"]?["interpretation"]?["result"];
+        Assert.Contains("approval.readOnly is always true and describes only that switch", result);
+        Assert.Contains("It does not mean that the session or project is read-only.", result);
+    }
+
     [Fact]
     public async Task Approval_switch_follows_only_the_settings_file()
     {
