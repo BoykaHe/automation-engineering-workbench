@@ -44832,6 +44832,18 @@
           "identifier": "e170b403b43a4294383cc1651d16c8927422f3376b6be784a838845fb151aaf7-\u003Edf37e3d72711a5f1d6396d29cefacc6fbe884490782b2711379ed46c498d8c3e"
         }
       ]
+    },
+    {
+      "task": "SAMPLE-1",
+      "maintainerDate": "2026-12-14",
+      "reason": "The updater test delivery layout now adds the real sample project files that delivery-files.json requires; no assertion changed.",
+      "items": [
+        {
+          "path": "tests/Tooling/TiaMcp.Updater.Tests/UpdaterTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.Updater.Tests.Fixture/AddDeliveryLayout( Action \u003C string , string \u003E add , Action \u003C string , string \u003E addFile ):3d580c48cf72575e5b1b1b1e7723280ff5f3f069ad8d6012851b316a894b313e-\u003E37398b69c7e2e13c443e6d86b19770b2749626ed04d5c51d4b7485d8dbbc0d96"
+        }
+      ]
     }
   ]
 }
