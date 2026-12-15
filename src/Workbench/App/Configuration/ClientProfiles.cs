@@ -231,21 +231,20 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
 
-        // Parts of the clientInfo name each client declares in initialize. The host does not verify it, so a match is attribution only.
+        // The clientInfo name each client declares in initialize: exact, or a prefix written "name*" (FirstConnectEvaluator.NameMatches).
+        // The host does not verify the name, so a match is attribution only. A client whose name is not known stays unmatched (its
+        // session stages stay Unconfirmed) rather than guessed: Qwen Code, Kimi Code, CodeBuddy and Qwen Agent. Claude Desktop declares
+        // "claude-ai" and is not Claude Code; Cursor declares "cursor-vscode" and is not VS Code.
         public static string[] ClientInfoNames(string client)
         {
             switch (client)
             {
-                case "claude-code": return new[] { "claude" };
-                case "codex": return new[] { "codex" };
-                case "gemini": return new[] { "gemini" };
-                case "qwen": return new[] { "qwen-code", "qwen code", "qwen-cli" };
-                case "kimi": return new[] { "kimi" };
-                case "codebuddy": return new[] { "codebuddy" };
+                case "claude-code": return new[] { "claude-code" };
+                case "codex": return new[] { "codex-mcp-client" };
+                case "gemini": return new[] { "gemini-cli-mcp-client" };
                 case "opencode": return new[] { "opencode" };
-                case "cursor": return new[] { "cursor" };
-                case "vscode": return new[] { "visual studio code", "vscode" };
-                case "qwen-agent": return new[] { "qwen-agent", "qwen agent", "qwenagent" };
+                case "cursor": return new[] { "cursor-vscode" };
+                case "vscode": return new[] { "Visual Studio Code", "Visual Studio Code - *" };
                 default: return new string[0];
             }
         }

@@ -52,67 +52,86 @@ namespace TiaOpenness.Core
         public string? McpClient { get; }
         public bool McpClientVerified { get; }
         public string? McpSessionHash { get; }
+        public DateTimeOffset? CreatedUtc { get; }
         public DateTimeOffset? ToolsListedUtc { get; }
+        // The AI session itself ended. A worker that lost TIA ("disconnected") leaves the session open.
         public bool Ended { get; }
         public FirstConnectSession(string sessionKey, string owner, string? mcpClient, bool mcpClientVerified, string? mcpSessionHash,
-            DateTimeOffset? toolsListedUtc, bool ended)
+            DateTimeOffset? createdUtc, DateTimeOffset? toolsListedUtc, bool ended)
         {
             SessionKey = sessionKey; Owner = owner; McpClient = mcpClient; McpClientVerified = mcpClientVerified; McpSessionHash = mcpSessionHash;
-            ToolsListedUtc = toolsListedUtc; Ended = ended;
+            CreatedUtc = createdUtc; ToolsListedUtc = toolsListedUtc; Ended = ended;
         }
 
         public static FirstConnectSession FromSnapshot(JsonObject snapshot)
         {
             var participants = snapshot["participants"] as JsonObject;
             string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
-            DateTimeOffset? listed = DateTimeOffset.TryParse(Text(participants?["toolsListedUtc"]), CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind, out var utc) ? utc : (DateTimeOffset?)null;
+            DateTimeOffset? Time(JsonNode? node) => DateTimeOffset.TryParse(Text(node), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind,
+                out var utc) ? utc : (DateTimeOffset?)null;
             bool verified = participants?["mcpClientVerified"] is JsonValue flag && flag.TryGetValue(out bool value) && value;
-            bool ended = Text(snapshot["endReason"]) != null || Text(snapshot["worker"]?["state"]) == "disconnected";
+            // HostSession.Dispose records "session-ended"; "disconnect" and "worker-restart" describe the TIA worker, not the AI session.
+            bool ended = Text(snapshot["endReason"]) == "session-ended";
             return new FirstConnectSession(Text(snapshot["sessionKey"]) ?? "", Text(snapshot["owner"]) ?? "", Text(participants?["mcpClient"]), verified,
-                Text(participants?["mcpSessionHash"]), listed, ended);
+                Text(participants?["mcpSessionHash"]), Time(snapshot["createdUtc"]), Time(participants?["toolsListedUtc"]), ended);
         }
     }
 
     public sealed class FirstConnectInput
     {
         public string ClientId { get; set; } = "";
-        // Case-insensitive parts of the clientInfo name this client sends in initialize, e.g. "claude-code".
+        // The clientInfo names this client declares in initialize: an exact name, or a prefix written with a trailing '*'.
+        // Matching ignores case and never matches a part of a name.
         public IReadOnlyList<string> ClientNames { get; set; } = Array.Empty<string>();
         // SHA-256 of the bytes the Workbench wrote (ClientConfigurationChange.WrittenSha256); null when no write is recorded.
         public string? WrittenSha256 { get; set; }
+        // When the Workbench recorded that write.
+        public DateTimeOffset? WrittenUtc { get; set; }
         // SHA-256 of the configuration file as it is now; null when the file is missing.
         public string? CurrentSha256 { get; set; }
+        // Why the file could not be read now; stage 1 is then Unconfirmed with this as evidence.
+        public string? CurrentReadError { get; set; }
         // The environment check "port" finding for the configured HTTP endpoint, when there is one.
         public EnvironmentFinding? PortFinding { get; set; }
         public IReadOnlyList<FirstConnectSession> Sessions { get; set; } = Array.Empty<FirstConnectSession>();
         public IReadOnlyList<JournalCall> Calls { get; set; } = Array.Empty<JournalCall>();
+        // True for a tool whose category is READ (ToolTaxonomy). Without it no call counts as a read-only query.
+        public Func<string, bool> IsReadTool { get; set; } = _ => false;
     }
 
     // Decides each stage only from recorded evidence: a hash match, a listening own service, a host session that names this client,
-    // that session's tools/list stamp, and a successful read call the journal attributes to that session's AI client.
+    // that session's tools/list stamp, and a successful READ call the journal attributes to that session's AI client.
     public static class FirstConnectEvaluator
     {
         private const string Succeeded = "succeeded";
 
         public static FirstConnectResult Evaluate(FirstConnectInput input, DateTimeOffset now)
         {
-            var sessions = input.Sessions.Where(s => s.Owner == "mcp" && Names(input.ClientNames, s.McpClient)).ToArray();
+            var sessions = input.Sessions.Where(s => s.Owner == "mcp" && NameMatches(input.ClientNames, s.McpClient)).ToArray();
             var config = ConfigWritten(input);
             var service = ServiceReachable(input, sessions);
-            var session = SessionEstablished(sessions, service);
-            var stages = new[] { config, service, session, ToolsListed(sessions), FirstRead(sessions, input.Calls) };
+            var session = SessionEstablished(input, sessions, service);
+            var stages = new[] { config, service, session, ToolsListed(input, sessions), FirstRead(input, sessions) };
             return new FirstConnectResult(input.ClientId, stages, sessions.Length > 0 && sessions.All(s => s.McpClientVerified), now);
         }
 
-        private static bool Names(IReadOnlyList<string> names, string? client)
-            => !string.IsNullOrWhiteSpace(client) && names.Any(name => name.Length > 0 && client!.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+        // An exact name, or a prefix written as "name*"; case is ignored.
+        public static bool NameMatches(IReadOnlyList<string> names, string? client)
+        {
+            if (string.IsNullOrWhiteSpace(client)) return false;
+            return names.Any(name => name.EndsWith("*", StringComparison.Ordinal)
+                ? name.Length > 1 && client!.StartsWith(name.Substring(0, name.Length - 1), StringComparison.OrdinalIgnoreCase)
+                : string.Equals(client, name, StringComparison.OrdinalIgnoreCase));
+        }
 
         private static FirstConnectStageResult ConfigWritten(FirstConnectInput input)
         {
             const FirstConnectStage stage = FirstConnectStage.ConfigWritten;
             if (input.WrittenSha256 == null)
                 return new FirstConnectStageResult(stage, FirstConnectStatus.Unconfirmed, "No Workbench write is recorded.", FirstConnectNextStep.WriteConfig);
+            if (input.CurrentReadError != null)
+                return new FirstConnectStageResult(stage, FirstConnectStatus.Unconfirmed, "The configuration file could not be read: " + input.CurrentReadError,
+                    FirstConnectNextStep.RewriteConfig);
             if (input.CurrentSha256 == null)
                 return new FirstConnectStageResult(stage, FirstConnectStatus.Failed, "The configuration file is missing.", FirstConnectNextStep.RewriteConfig);
             return string.Equals(input.WrittenSha256, input.CurrentSha256, StringComparison.OrdinalIgnoreCase)
@@ -136,26 +155,26 @@ namespace TiaOpenness.Core
             return new FirstConnectStageResult(stage, FirstConnectStatus.Unconfirmed, "", FirstConnectNextStep.RestartClient);
         }
 
-        private static FirstConnectStageResult SessionEstablished(FirstConnectSession[] sessions, FirstConnectStageResult service)
+        private static FirstConnectStageResult SessionEstablished(FirstConnectInput input, FirstConnectSession[] sessions, FirstConnectStageResult service)
         {
             const FirstConnectStage stage = FirstConnectStage.SessionEstablished;
             if (sessions.Length > 0)
                 return new FirstConnectStageResult(stage, FirstConnectStatus.Confirmed, string.Join("\n", sessions.Select(s => Short(s) + " · " + s.McpClient
-                    + (s.McpClientVerified ? "" : " (self-declared, unverified)"))), FirstConnectNextStep.None);
+                    + (s.McpClientVerified ? "" : " (self-declared, unverified)") + BeforeWrite(input, s))), FirstConnectNextStep.None);
             // A service the client cannot reach rules out a session; the next step is the service's.
             return service.Status == FirstConnectStatus.Failed
                 ? new FirstConnectStageResult(stage, FirstConnectStatus.Failed, service.Evidence, service.NextStep)
                 : new FirstConnectStageResult(stage, FirstConnectStatus.Unconfirmed, "", FirstConnectNextStep.RestartClient);
         }
 
-        private static FirstConnectStageResult ToolsListed(FirstConnectSession[] sessions)
+        private static FirstConnectStageResult ToolsListed(FirstConnectInput input, FirstConnectSession[] sessions)
         {
             const FirstConnectStage stage = FirstConnectStage.ToolsListed;
             var listed = sessions.Where(s => s.ToolsListedUtc != null).OrderBy(s => s.ToolsListedUtc).FirstOrDefault();
             if (listed != null)
                 return new FirstConnectStageResult(stage, FirstConnectStatus.Confirmed,
-                    Short(listed) + " read tools/list at " + listed.ToolsListedUtc!.Value.ToString("O", CultureInfo.InvariantCulture) + ".",
-                    FirstConnectNextStep.None);
+                    Short(listed) + " read tools/list at " + listed.ToolsListedUtc!.Value.ToString("O", CultureInfo.InvariantCulture) + "."
+                    + BeforeWrite(input, listed), FirstConnectNextStep.None);
             if (sessions.Length > 0 && sessions.All(s => s.Ended))
                 return new FirstConnectStageResult(stage, FirstConnectStatus.Failed, "The session ended before its client read tools/list.",
                     FirstConnectNextStep.ReconnectClient);
@@ -163,17 +182,20 @@ namespace TiaOpenness.Core
                 sessions.Length == 0 ? FirstConnectNextStep.RestartClient : FirstConnectNextStep.ListTools);
         }
 
-        private static FirstConnectStageResult FirstRead(FirstConnectSession[] sessions, IReadOnlyList<JournalCall> calls)
+        private static FirstConnectStageResult FirstRead(FirstConnectInput input, FirstConnectSession[] sessions)
         {
             const FirstConnectStage stage = FirstConnectStage.FirstReadSucceeded;
-            var hashes = new HashSet<string>(sessions.Select(s => s.McpSessionHash).OfType<string>(), StringComparer.Ordinal);
-            // Only the AI client's own read calls of an attributed session count; Workbench calls in that session carry the same hash.
-            var reads = calls.Where(c => hashes.Contains(c.McpSession) && c.Actor == "mcp" && !c.IsWrite && c.Outcome.Length > 0)
-                .OrderBy(c => c.Time).ToArray();
+            var bySession = new Dictionary<string, FirstConnectSession>(StringComparer.Ordinal);
+            foreach (var session in sessions) if (session.McpSessionHash != null) bySession[session.McpSessionHash] = session;
+            // Only the AI client's own READ-category calls of an attributed session count. Workbench calls in that session carry the same
+            // hash, and an export or a compile is not a read-only query even when it changes nothing in the project.
+            var reads = input.Calls.Where(c => bySession.ContainsKey(c.McpSession) && c.Actor == "mcp" && !c.IsWrite && c.Outcome.Length > 0
+                && input.IsReadTool(c.Tool)).OrderBy(c => c.Time).ToArray();
             var success = reads.FirstOrDefault(c => c.Outcome == Succeeded);
             if (success != null)
                 return new FirstConnectStageResult(stage, FirstConnectStatus.Confirmed, success.Tool + " succeeded at "
-                    + success.Time.ToString("O", CultureInfo.InvariantCulture) + " (request " + success.RequestId + ").", FirstConnectNextStep.None);
+                    + success.Time.ToString("O", CultureInfo.InvariantCulture) + " (request " + success.RequestId + ")."
+                    + BeforeWrite(input, bySession[success.McpSession]), FirstConnectNextStep.None);
             if (reads.Length > 0)
             {
                 var last = reads[reads.Length - 1];
@@ -183,6 +205,11 @@ namespace TiaOpenness.Core
             return new FirstConnectStageResult(stage, FirstConnectStatus.Unconfirmed, "",
                 sessions.Length == 0 ? FirstConnectNextStep.RestartClient : FirstConnectNextStep.RunReadOnlyQuery);
         }
+
+        // A session that started before the recorded write may still run with the configuration the write replaced.
+        private static string BeforeWrite(FirstConnectInput input, FirstConnectSession session)
+            => input.WrittenUtc is { } written && session.CreatedUtc is { } created && created < written
+                ? " The session started before the recorded write (" + written.ToString("O", CultureInfo.InvariantCulture) + ")." : "";
 
         private static string Short(FirstConnectSession session)
             => session.SessionKey.Length > 8 ? session.SessionKey.Substring(0, 8) : session.SessionKey;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,23 +8,31 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.Core.Protocol.Locations;
+using TiaMcp.Logic.ModelContextProtocol;
 using TiaOpenness.Core;
 using TiaOpenness.Core.Environment;
 
 namespace TiaOpenness.Gui.Configuration
 {
-    // Per-client first-connect evidence in data\config\first-connect.json under the data root (ADR 0053): the SHA-256 of the last
-    // Workbench write of the client's configuration and the last evaluated stages. A local status file, never part of the audit chain.
+    // Per-client first-connect evidence in data\config\first-connect.json under the data root (ADR 0053): the SHA-256 and time of the
+    // last Workbench write of the client's configuration and the last evaluated stages. A local status file, never part of the audit chain.
+    //
+    // For the setup wizard (WIZ-3): evidence is kept per AI client and configuration file (Key), not per card. Brand cards that write
+    // the same file for the same client (DeepSeek, GLM and Grok all write OpenCode's opencode.json) share one record and one result, so
+    // a write through one card is the recorded write for all of them and never reads as "changed after write" on the others. Call
+    // RecordWrite after ClientConfigurationWriter.Apply and after Undo for any card of the file; Evaluate gives the shared result.
+    // Neither throws for a file-system failure of the store or the configuration file: the client configuration is already written.
     public sealed class FirstConnectStore
     {
         public sealed class Record
         {
-            public string ClientId { get; }
+            public string Key { get; }
             public string? ConfigPath { get; }
             public string? WrittenSha256 { get; }
+            public DateTimeOffset? WrittenUtc { get; }
             public FirstConnectResult? Result { get; }
-            internal Record(string clientId, string? configPath, string? writtenSha256, FirstConnectResult? result)
-            { ClientId = clientId; ConfigPath = configPath; WrittenSha256 = writtenSha256; Result = result; }
+            internal Record(string key, string? configPath, string? writtenSha256, DateTimeOffset? writtenUtc, FirstConnectResult? result)
+            { Key = key; ConfigPath = configPath; WrittenSha256 = writtenSha256; WrittenUtc = writtenUtc; Result = result; }
         }
 
         private const int FormatVersion = 1;
@@ -33,6 +42,9 @@ namespace TiaOpenness.Gui.Configuration
         public FirstConnectStore(string? filePath = null)
         { FilePath = filePath ?? Path.Combine(DataLocations.Current.ConfigDirectory, "first-connect.json"); }
 
+        // The AI client and the configuration file it reads; brand cards over the same client and file share it.
+        public static string Key(ClientProfile profile) => profile.Client + "|" + Path.GetFullPath(profile.Path);
+
         // A missing, unreadable or malformed file reads as empty; the next save replaces it.
         public IReadOnlyDictionary<string, Record> Load()
         {
@@ -40,39 +52,44 @@ namespace TiaOpenness.Gui.Configuration
         }
 
         // Records the hash of an applied change, or clears it after Undo (WrittenSha256 is then null).
-        public void RecordWrite(ClientProfile profile, ClientConfigurationChange change)
+        public void RecordWrite(ClientProfile profile, ClientConfigurationChange change, DateTimeOffset now)
         {
+            string key = Key(profile);
             lock (Sync)
             {
                 var records = Read();
-                records.TryGetValue(profile.Id, out var previous);
-                records[profile.Id] = new Record(profile.Id, change.Path, change.WrittenSha256, previous?.Result);
-                Write(records);
+                records.TryGetValue(key, out var previous);
+                records[key] = new Record(key, change.Path, change.WrittenSha256, change.WrittenSha256 == null ? null : now, previous?.Result);
+                Save(records);
             }
         }
 
-        public void RecordResult(FirstConnectResult result)
-        {
-            lock (Sync)
-            {
-                var records = Read();
-                records.TryGetValue(result.ClientId, out var previous);
-                records[result.ClientId] = new Record(result.ClientId, previous?.ConfigPath, previous?.WrittenSha256, result);
-                Write(records);
-            }
-        }
-
-        // Evaluates one client from the recorded write, its configuration file as it is now and the given host and journal evidence,
-        // then records the result.
+        // Evaluates the client and file of this card from the recorded write, the configuration file as it is now and the given host and
+        // journal evidence, then records the result. Stage 5 counts only tools whose ToolTaxonomy category is READ.
         public FirstConnectResult Evaluate(ClientProfile profile, EnvironmentFinding? port, IEnumerable<JsonObject> sessionSnapshots,
             IReadOnlyList<JournalCall> calls, DateTimeOffset now)
         {
-            Load().TryGetValue(profile.Id, out var record);
+            string key = Key(profile);
+            Load().TryGetValue(key, out var record);
+            string? current = null, readError = null;
+            try { current = Sha256(record?.ConfigPath ?? profile.Path); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                /* swallow(probe-optional): an unreadable configuration file leaves stage 1 Unconfirmed with the reason as evidence */
+                readError = error.Message;
+            }
             var result = FirstConnectEvaluator.Evaluate(new FirstConnectInput {
-                ClientId = profile.Id, ClientNames = ClientProfiles.ClientInfoNames(profile.Client), WrittenSha256 = record?.WrittenSha256,
-                CurrentSha256 = Sha256(profile.Path), PortFinding = port,
-                Sessions = sessionSnapshots.Select(FirstConnectSession.FromSnapshot).ToArray(), Calls = calls }, now);
-            RecordResult(result);
+                ClientId = key, ClientNames = ClientProfiles.ClientInfoNames(profile.Client), WrittenSha256 = record?.WrittenSha256,
+                WrittenUtc = record?.WrittenUtc, CurrentSha256 = current, CurrentReadError = readError, PortFinding = port,
+                Sessions = sessionSnapshots.Select(FirstConnectSession.FromSnapshot).ToArray(), Calls = calls,
+                IsReadTool = tool => ToolTaxonomy.OperationOf(tool, null).Operation == "READ" }, now);
+            lock (Sync)
+            {
+                var records = Read();
+                records.TryGetValue(key, out var previous);
+                records[key] = new Record(key, previous?.ConfigPath ?? profile.Path, previous?.WrittenSha256, previous?.WrittenUtc, result);
+                Save(records);
+            }
             return result;
         }
 
@@ -86,16 +103,19 @@ namespace TiaOpenness.Gui.Configuration
 
         private Dictionary<string, Record> Read()
         {
-            var records = new Dictionary<string, Record>(StringComparer.Ordinal);
+            var records = new Dictionary<string, Record>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 if (!File.Exists(FilePath)) return records;
                 if (JsonNode.Parse(File.ReadAllText(FilePath)) is not JsonObject root || (int?)root["version"] != FormatVersion
                     || root["clients"] is not JsonObject clients) return records;
-                foreach (var (id, node) in clients)
+                foreach (var (key, node) in clients)
                 {
-                    if (node is not JsonObject entry) return new Dictionary<string, Record>(StringComparer.Ordinal);
-                    records[id] = new Record(id, (string?)entry["configPath"], (string?)entry["writtenSha256"], ReadResult(id, entry["result"]));
+                    if (node is not JsonObject entry) return new Dictionary<string, Record>(StringComparer.OrdinalIgnoreCase);
+                    string? written = (string?)entry["writtenUtc"];
+                    records[key] = new Record(key, (string?)entry["configPath"], (string?)entry["writtenSha256"],
+                        written == null ? null : DateTimeOffset.Parse(written, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                        ReadResult(key, entry["result"]));
                 }
                 return records;
             }
@@ -103,11 +123,11 @@ namespace TiaOpenness.Gui.Configuration
                 or FormatException or ArgumentException)
             {
                 /* swallow(probe-optional): first-connect evidence is advisory; a damaged file reads as no evidence and is replaced on save */
-                return new Dictionary<string, Record>(StringComparer.Ordinal);
+                return new Dictionary<string, Record>(StringComparer.OrdinalIgnoreCase);
             }
         }
 
-        private static FirstConnectResult? ReadResult(string id, JsonNode? node)
+        private static FirstConnectResult? ReadResult(string key, JsonNode? node)
         {
             if (node is not JsonObject result) return null;
             static T Name<T>(JsonNode? value) where T : struct, Enum
@@ -118,18 +138,30 @@ namespace TiaOpenness.Gui.Configuration
                     (string?)stage["evidence"] ?? "", Name<FirstConnectNextStep>(stage["nextStep"]));
             }).ToArray();
             if (!stages.Select(s => (int)s.Stage).SequenceEqual(Enumerable.Range(1, 5))) throw new FormatException("A first-connect result has five stages.");
-            return new FirstConnectResult(id, stages, (bool?)result["attributionVerified"] ?? throw new FormatException("attributionVerified"),
+            return new FirstConnectResult(key, stages, (bool?)result["attributionVerified"] ?? throw new FormatException("attributionVerified"),
                 DateTimeOffset.Parse((string?)result["evaluatedUtc"] ?? "", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+        }
+
+        // A failed save keeps the previous file whole (atomic replace) and is logged; the caller's configuration write already happened.
+        private void Save(Dictionary<string, Record> records)
+        {
+            try { Write(records); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                /* swallow(probe-optional): the evidence file is advisory and the previous file stays whole */
+                Trace.TraceWarning("First-connect evidence was not saved to " + FilePath + ": " + error.Message);
+            }
         }
 
         private void Write(Dictionary<string, Record> records)
         {
             var clients = new JsonObject();
-            foreach (var record in records.Values.OrderBy(r => r.ClientId, StringComparer.Ordinal))
+            foreach (var record in records.Values.OrderBy(r => r.Key, StringComparer.Ordinal))
             {
                 var result = record.Result;
-                clients[record.ClientId] = new JsonObject {
+                clients[record.Key] = new JsonObject {
                     ["configPath"] = record.ConfigPath, ["writtenSha256"] = record.WrittenSha256,
+                    ["writtenUtc"] = record.WrittenUtc?.ToString("O", CultureInfo.InvariantCulture),
                     ["result"] = result == null ? null : new JsonObject {
                         ["evaluatedUtc"] = result.EvaluatedUtc.ToString("O", CultureInfo.InvariantCulture),
                         ["attributionVerified"] = result.AttributionVerified, ["nextStep"] = result.NextStep.ToString(),

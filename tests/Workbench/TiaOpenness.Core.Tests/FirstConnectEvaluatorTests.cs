@@ -25,7 +25,7 @@ public sealed class FirstConnectEvaluatorTests : IDisposable
     [Fact]
     public void Without_any_request_no_stage_is_confirmed()
     {
-        var result = Evaluate(new FirstConnectInput { ClientId = "claude-code", ClientNames = ["claude"] });
+        var result = Evaluate(new FirstConnectInput { ClientId = "claude-code", ClientNames = ["claude-code"] });
         Assert.All(result.Stages, stage => Assert.Equal(FirstConnectStatus.Unconfirmed, stage.Status));
         Assert.Equal(FirstConnectNextStep.WriteConfig, result.NextStep);
         Assert.Equal(Enumerable.Range(1, 5), result.Stages.Select(s => (int)s.Stage));
@@ -49,6 +49,11 @@ public sealed class FirstConnectEvaluatorTests : IDisposable
         Assert.Contains("changed after the Workbench wrote it", changed.Evidence);
         var missing = Stage(Evaluate(Input(current: null)), FirstConnectStage.ConfigWritten);
         Assert.Equal((FirstConnectStatus.Failed, FirstConnectNextStep.RewriteConfig), (missing.Status, missing.NextStep));
+        var input = Input(current: null);
+        input.CurrentReadError = "The process cannot access the file.";
+        var unreadable = Stage(Evaluate(input), FirstConnectStage.ConfigWritten);
+        Assert.Equal(FirstConnectStatus.Unconfirmed, unreadable.Status);
+        Assert.Contains("The process cannot access the file.", unreadable.Evidence);
     }
 
     [Fact]
@@ -72,7 +77,8 @@ public sealed class FirstConnectEvaluatorTests : IDisposable
     {
         var confirmed = Evaluate(Input(sessions: [Session("a", "claude-code")]));
         Assert.Equal(FirstConnectStatus.Confirmed, Stage(confirmed, FirstConnectStage.SessionEstablished).Status);
-        var other = Evaluate(Input(sessions: [Session("b", "codex-mcp-client"), Session("c", null), Session("d", "claude-code", owner: "workbench")]));
+        var other = Evaluate(Input(sessions: [Session("b", "codex-mcp-client"), Session("c", null), Session("d", "claude-code", owner: "workbench"),
+            Session("e", "claude-ai"), Session("f", "claude-code-preview"), Session("g", "my-claude-code")]));
         Assert.Equal(FirstConnectStatus.Unconfirmed, Stage(other, FirstConnectStage.SessionEstablished).Status);
         Assert.Equal(FirstConnectNextStep.RestartClient, Stage(other, FirstConnectStage.SessionEstablished).NextStep);
         var blocked = Evaluate(Input(port: Port(EnvironmentFindingStatus.Fail, "PortUsed")));
@@ -106,38 +112,72 @@ public sealed class FirstConnectEvaluatorTests : IDisposable
     public void Read_stage_counts_only_a_successful_read_of_the_client_in_its_own_session()
     {
         var session = Session("a", "claude-code", listed: Now);
-        var confirmed = Evaluate(Input(sessions: [session], calls: Calls(("a", false, false, "succeeded"))));
+        var confirmed = Evaluate(Input(sessions: [session], calls: Calls(("a", false, false, "succeeded", Read))));
         var stage = Stage(confirmed, FirstConnectStage.FirstReadSucceeded);
         Assert.Equal(FirstConnectStatus.Confirmed, stage.Status);
         Assert.Contains("GetPlcBlockInfo succeeded", stage.Evidence);
         Assert.All(confirmed.Stages, s => Assert.Equal(FirstConnectStatus.Confirmed, s.Status));
         Assert.Equal(FirstConnectNextStep.None, confirmed.NextStep);
 
-        // Another session's read, a write, and a Workbench read in the same session do not count.
-        foreach (var call in new[] { ("b", false, false, "succeeded"), ("a", true, false, "succeeded"), ("a", false, true, "succeeded") })
+        // Another session's read, a write, a Workbench read in the same session, and a successful export or compile (not READ tools,
+        // though not writes either) do not count.
+        foreach (var call in new[] { ("b", false, false, "succeeded", Read), ("a", true, false, "succeeded", Read), ("a", false, true, "succeeded", Read),
+            ("a", false, false, "succeeded", "ExportPlcBlocks"), ("a", false, false, "succeeded", "CompilePlcSoftware") })
         {
             var other = Stage(Evaluate(Input(sessions: [session], calls: Calls(call))), FirstConnectStage.FirstReadSucceeded);
             Assert.Equal((FirstConnectStatus.Unconfirmed, FirstConnectNextStep.RunReadOnlyQuery), (other.Status, other.NextStep));
         }
 
-        var failed = Stage(Evaluate(Input(sessions: [session], calls: Calls(("a", false, false, "read-failed")))), FirstConnectStage.FirstReadSucceeded);
+        var failed = Stage(Evaluate(Input(sessions: [session], calls: Calls(("a", false, false, "read-failed", Read)))), FirstConnectStage.FirstReadSucceeded);
         Assert.Equal((FirstConnectStatus.Failed, FirstConnectNextStep.CheckFailedRead), (failed.Status, failed.NextStep));
         Assert.Contains("read-failed", failed.Evidence);
         // A failed read before a successful one still confirms the stage.
         Assert.Equal(FirstConnectStatus.Confirmed, Stage(Evaluate(Input(sessions: [session],
-            calls: Calls(("a", false, false, "read-failed"), ("a", false, false, "succeeded")))), FirstConnectStage.FirstReadSucceeded).Status);
+            calls: Calls(("a", false, false, "read-failed", Read), ("a", false, false, "succeeded", Read)))), FirstConnectStage.FirstReadSucceeded).Status);
     }
 
     [Fact]
     public void Snapshot_participants_are_read_as_the_host_publishes_them()
     {
-        var snapshot = Snapshot("a", "claude-code", "mcp", Now, ended: false);
+        var snapshot = Snapshot("a", "claude-code", "mcp", Now, null);
         var session = FirstConnectSession.FromSnapshot(snapshot);
         Assert.Equal(("claude-code", false, ActorScope.SessionHash("a"), Now), (session.McpClient, session.McpClientVerified, session.McpSessionHash,
             session.ToolsListedUtc!.Value));
         Assert.False(session.Ended);
-        var unlisted = FirstConnectSession.FromSnapshot(Snapshot("a", null, "mcp", null, ended: true));
+        Assert.Equal(Now.AddMinutes(-5), session.CreatedUtc);
+        var unlisted = FirstConnectSession.FromSnapshot(Snapshot("a", null, "mcp", null, "session-ended"));
         Assert.Null(unlisted.ToolsListedUtc); Assert.Null(unlisted.McpClient); Assert.True(unlisted.Ended);
+        // TIA detached from the worker: the AI session is still open, so a missing tools/list is not yet a failure.
+        foreach (string reason in new[] { "disconnect", "worker-restart" })
+        {
+            var detached = FirstConnectSession.FromSnapshot(Snapshot("a", "claude-code", "mcp", null, reason));
+            Assert.False(detached.Ended);
+            Assert.Equal(FirstConnectStatus.Unconfirmed, Stage(Evaluate(Input(sessions: [detached])), FirstConnectStage.ToolsListed).Status);
+        }
+    }
+
+    [Fact]
+    public void Session_evidence_notes_a_session_that_started_before_the_recorded_write()
+    {
+        var early = Session("a", "claude-code", listed: Now.AddMinutes(-1), created: Now.AddMinutes(-10));
+        var result = Evaluate(Input(sessions: [early], calls: Calls(("a", false, false, "succeeded", Read)), writtenUtc: Now.AddMinutes(-5)));
+        foreach (var stage in new[] { FirstConnectStage.SessionEstablished, FirstConnectStage.ToolsListed, FirstConnectStage.FirstReadSucceeded })
+            Assert.Contains("started before the recorded write", Stage(result, stage).Evidence);
+        var late = Session("a", "claude-code", listed: Now.AddMinutes(-1), created: Now.AddMinutes(-2));
+        result = Evaluate(Input(sessions: [late], writtenUtc: Now.AddMinutes(-5)));
+        Assert.All(result.Stages, stage => Assert.DoesNotContain("started before the recorded write", stage.Evidence));
+    }
+
+    [Fact]
+    public void Client_names_match_exactly_or_by_an_explicit_prefix()
+    {
+        Assert.True(FirstConnectEvaluator.NameMatches(["claude-code"], "Claude-Code"));
+        Assert.False(FirstConnectEvaluator.NameMatches(["claude-code"], "claude-code-preview"));
+        Assert.False(FirstConnectEvaluator.NameMatches(["claude-code"], "claude-ai"));
+        Assert.True(FirstConnectEvaluator.NameMatches(["Visual Studio Code - *"], "Visual Studio Code - Insiders"));
+        Assert.False(FirstConnectEvaluator.NameMatches(["Visual Studio Code - *"], "cursor-vscode"));
+        Assert.False(FirstConnectEvaluator.NameMatches(["*"], "anything"));
+        Assert.False(FirstConnectEvaluator.NameMatches(["claude-code"], null));
     }
 
     private static FirstConnectResult Evaluate(FirstConnectInput input) => FirstConnectEvaluator.Evaluate(input, Now);
@@ -145,37 +185,42 @@ public sealed class FirstConnectEvaluatorTests : IDisposable
     private static FirstConnectStageResult Stage(FirstConnectResult result, FirstConnectStage stage) => result.Stages.Single(s => s.Stage == stage);
 
     private static FirstConnectInput Input(string? written = Written, string? current = Written, EnvironmentFinding? port = null,
-        FirstConnectSession[]? sessions = null, IReadOnlyList<JournalCall>? calls = null)
+        FirstConnectSession[]? sessions = null, IReadOnlyList<JournalCall>? calls = null, DateTimeOffset? writtenUtc = null)
         => new() {
-            ClientId = "claude-code", ClientNames = ["claude"], WrittenSha256 = written, CurrentSha256 = current, PortFinding = port,
-            Sessions = sessions ?? [], Calls = calls ?? [] };
+            ClientId = "claude-code", ClientNames = ["claude-code"], WrittenSha256 = written, WrittenUtc = writtenUtc, CurrentSha256 = current,
+            PortFinding = port, Sessions = sessions ?? [], Calls = calls ?? [], IsReadTool = tool => tool == "GetPlcBlockInfo" };
 
     private static EnvironmentFinding Port(EnvironmentFindingStatus status, string result)
         => new("port", status, result, "http://127.0.0.1:8050/\nconfig\\http.json");
 
     private static FirstConnectSession Session(string mcpSessionId, string? client, string owner = "mcp", DateTimeOffset? listed = null,
-        bool ended = false) => FirstConnectSession.FromSnapshot(Snapshot(mcpSessionId, client, owner, listed, ended));
+        bool ended = false, DateTimeOffset? created = null)
+        => FirstConnectSession.FromSnapshot(Snapshot(mcpSessionId, client, owner, listed, ended ? "session-ended" : null, created));
 
     // The shape of HostSession.Snapshot, reduced to the fields the evaluator reads and their neighbours.
-    private static JsonObject Snapshot(string mcpSessionId, string? client, string owner, DateTimeOffset? listed, bool ended) => new() {
-        ["sessionKey"] = Guid.NewGuid().ToString("N"), ["releaseKey"] = "21", ["createdUtc"] = Now.AddMinutes(-5).ToString("O"), ["revision"] = 3,
-        ["owner"] = owner, ["endedBy"] = ended ? "mcp" : null, ["endReason"] = ended ? "session-ended" : null,
+    // endReason: null, "session-ended" (HostSession.Dispose), or "disconnect" / "worker-restart" (the TIA worker; the session stays open).
+    private static JsonObject Snapshot(string mcpSessionId, string? client, string owner, DateTimeOffset? listed, string? endReason,
+        DateTimeOffset? created = null) => new() {
+        ["sessionKey"] = Guid.NewGuid().ToString("N"), ["releaseKey"] = "21", ["createdUtc"] = (created ?? Now.AddMinutes(-5)).ToString("O"),
+        ["revision"] = 3, ["owner"] = owner, ["endedBy"] = endReason == null ? null : "mcp", ["endReason"] = endReason,
         ["participants"] = new JsonObject { ["mcpClient"] = client, ["mcpClientVerified"] = false, ["workbench"] = 0,
             ["mcpSessionHash"] = ActorScope.SessionHash(mcpSessionId), ["toolsListedUtc"] = listed?.ToString("O") },
-        ["worker"] = new JsonObject { ["pid"] = null, ["generation"] = 1, ["state"] = ended ? "disconnected" : "idle" } };
+        ["worker"] = new JsonObject { ["pid"] = null, ["generation"] = 1, ["state"] = endReason == null ? "idle" : "disconnected" } };
 
-    // Journal rows from the real writer: (MCP session id, write, Workbench actor, outcome).
-    private IReadOnlyList<JournalCall> Calls(params (string Session, bool Write, bool Workbench, string Outcome)[] calls)
+    private const string Read = "GetPlcBlockInfo";
+
+    // Journal rows from the real writer: (MCP session id, write, Workbench actor, outcome, tool).
+    private IReadOnlyList<JournalCall> Calls(params (string Session, bool Write, bool Workbench, string Outcome, string Tool)[] calls)
     {
         var rows = new List<string>();
         InvocationJournal.ConfigureOutput(rows.Add);
         try
         {
             int index = 0;
-            foreach (var (session, write, workbench, outcome) in calls)
+            foreach (var (session, write, workbench, outcome, tool) in calls)
             {
                 using var actor = workbench ? ActorScope.EnterWorkbench(session) : ActorScope.EnterCall(session);
-                using var call = InvocationJournal.Observe("first-connect-" + index++, "GetPlcBlockInfo", "foundation", "21", write, () => "{}");
+                using var call = InvocationJournal.Observe("first-connect-" + index++, tool, "foundation", "21", write, () => "{}");
                 call.Complete(() => Envelope(outcome));
             }
         }
