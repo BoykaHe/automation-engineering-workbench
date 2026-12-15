@@ -65,7 +65,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "ILibrary.FindType, or version GUID via FindVersion): type scalars incl. Status/DoNotUse/SetForUpdate/MinimumTargetDeviceVersion, " +
                 "GetSupportedExportFormats, and every version with " +
                 "State/IsDefault/Author/ModifiedDate/OriginalLibrary/Dependencies/Dependents/MasterCopiesContainingInstances (per-field failures captured; " +
-                "TIA may throw on InWork versions). Paginated versions; no modification. Current native policy;  " +
+                "TIA may throw on InWork versions). Paginated versions; no modification. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetLibraryTypeV4(
             string libraryName="",
@@ -149,7 +149,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="CheckLibraryUpdates"),
                 Description("[L2][Library][READ] Native ILibrary.UpdateCheck(project, updateCheckMode ReportOutOfDateOnly/ReportOutOfDateAndUpToDate) of the " +
                 "project library or an exact open global library against the bound project: the UpdateCheckResult message tree (Description, MessageParts, " +
-                "nested Messages) flattened with bounds. Read-only; nothing is updated. Current native policy;  " +
+                "nested Messages) flattened with bounds. Read-only; nothing is updated. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CheckLibraryUpdatesV4(
             string libraryName="",
@@ -178,7 +178,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "deleteUnusedVersionsMode and refuses non-default force/structure modes), harmonizeProject (HarmonizeProject with harmonizeOptions " +
                 "HarmonizeNames/HarmonizePaths; renames and moves instances) and cleanUp (ProjectLibrary.CleanUpLibrary with cleanUpMode " +
                 "PreserveDefaultVersionOfUnusedTypes/DeleteUnusedTypes, UserGlobalLibrary.CleanUpLibrary without mode). Real execution needs " +
-                "confirmChange=true; default dryRun=true; no save/compile/download. Current native policy;  " +
+                "confirmChange=true; default dryRun=true; no save/compile/download. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SynchronizeLibraryV4(
             [Description("action: the operation to perform - updateLibrary | updateProject | harmonizeProject | cleanUp.")] string action,
@@ -237,7 +237,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Library][READ] Native detailed comparison of two library objects of the same kind (type: LibraryType.CompareTo; version: " +
                 "LibraryTypeVersion.CompareTo with leftVersion/rightVersion Major.Minor.Build; masterCopy: MasterCopy.CompareTo) across the project library " +
                 "and open global libraries: DetailedCompareResult.Properties rows (Description, DetailCompareStatus, LeftValue, RightValue) with a status " +
-                "summary; identical rows hidden unless includeIdentical. Read-only. Current native policy;  " +
+                "summary; identical rows hidden unless includeIdentical. Read-only. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CompareLibraryObjectsV4(
             [Description("kind: type | version | masterCopy.")] string kind,
@@ -287,7 +287,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "without a V prefix. Release requires newVersion and official dependenciesMode. findInstances is read-only and requires exact " +
                 "targetSoftwarePath; discard removes the selected editable version. updateInstances requires exact targetSoftwarePath; native type update " +
                 "chooses its applicable versions, not necessarily version argument. dryRun=true default. No export, save, close or compile. Semantic " +
-                "validity/dependency impact determined by native TIA. Current native policy;  " +
+                "validity/dependency impact determined by native TIA. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageLibraryTypeVersionV4(
             [Description("Exact library type path, including its type folders.")] string typePath,
@@ -363,7 +363,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "device needs no software path. copyMode ThrowIfExists/Rename/Replace is V20+ PLC only; empty refuses name clashes on all releases. " +
                 "blockGroup checks destination parent group names only; blocks inside the copied group are not checked against PLC-wide names. " +
                 "copy destinationPath is a library folder; compare uses exact master-copy path. Mutations require the preview's expectedPlanHash and " +
-                "expectedProjectFile. Default preview; created objects read back; no automatic save or compile.  " +
+                "expectedProjectFile. Default preview; created objects read back; no automatic save or compile. " +
                     "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageLibraryMasterCopyV4(
             [Description("sourcePath: 'Group/Name' of the source object.")] string sourcePath,

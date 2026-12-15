@@ -34,7 +34,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Ensures 4 HMI tags (StartPB/StopPB/EStop/RunOut) with symbolic PLC binding, and attempts a simple styled Main screen; caption-language " +
                 "selection, V19/V20 pressed-state support and lamp color mapping remain unverified and incomplete steps are reported. Requires: " +
                 "ConnectPortal + OpenProject + PLC + Unified HMI. Call after EnsureUnifiedHmiScreen if you need a fixed screen size. Idempotent. Current " +
-                "native policy; V4 safety behavior is not yet accepted." +
+                "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult EnsureStartStopUnifiedHmiV4(
@@ -88,7 +88,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified] Create or verify a WinCC Unified HMI screen exists. Requires: ConnectPortal + OpenProject + Unified HMI. Idempotent. " +
                 "After creating a screen, add tags with EnsureUnifiedHmiTag, add controls with EnsureUnifiedHmiScreenItem, or apply a complete layout with " +
-                "ApplyUnifiedHmiScreenDesign. Current native policy; V4 safety behavior is not yet accepted.")]
+                "ApplyUnifiedHmiScreenDesign. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change " +
+                    "Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiScreenV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -104,7 +105,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified] Create or verify a Unified HMI tag table exists. Requires: ConnectPortal + OpenProject + Unified HMI. Idempotent. Create " +
                 "tag tables before adding tags with EnsureUnifiedHmiTag. Use the exact tag table name or absolute /Group/Sub/Table path. Existing nested " +
-                "groups are resolved; missing groups are refused without root fallback. Current native policy; V4 safety behavior is not yet accepted.")]
+                "groups are resolved; missing groups are refused without root fallback. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiTagTableV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("tagTableName: unique plain name (root create) or absolute /Group/Sub/Table with readable segments; escape %, /, backslash and " +
@@ -135,7 +137,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified] Create or verify a Unified HMI external tag. A tag is absolute when address is given or plcTag is an absolute " +
                 "address (for example %M0.0); otherwise it is symbolic. Requires: ConnectPortal + OpenProject + EnsureUnifiedHmiConnection + " +
-                "EnsureUnifiedHmiTagTable. Current native policy; V4 safety behavior is not yet accepted.")]
+                "EnsureUnifiedHmiTagTable. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.")]
         public CallToolResult EnsureUnifiedHmiTagV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("tagTableName: unique plain name (root create) or absolute /Group/Sub/Table with readable segments; escape %, /, backslash and " +
@@ -187,7 +190,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "EnsureUnifiedHmiConnection"),
-                Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. [L2][HMI-Unified]Automatic creation/configuration is refused until CommunicationDriver and InitialAddress are verified; create the connection in TIA Portal (Devices & networks), then verify it here. Partner/Station/Node are readback only; DriverProperties are never guessed.  Verify the PLC↔HMI communication connection (HMI_Connection_1 by default). Requires: ConnectPortal + OpenProject + both PLC and Unified HMI devices. Must exist before PLC-backed HMI tags can exchange data. Call before EnsureUnifiedHmiTag with plcTag binding. UNIFIED PANELS ONLY: on Classic/Comfort/Basic panels (KTP Basic, TP/KTP Comfort) this connection cannot be created via Openness (CommunicationConnections service is not exposed); if the project needs end-to-end HMI automation, use a WinCC Unified panel instead of a classic one. Current native policy; V4 safety behavior is not yet accepted.")]
+                Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. [L2][HMI-Unified]Automatic creation/configuration is refused until CommunicationDriver and InitialAddress are verified; create the connection in TIA Portal (Devices & networks), then verify it here. Partner/Station/Node are readback only; DriverProperties are never guessed.  Verify the PLC↔HMI communication connection (HMI_Connection_1 by default). Requires: ConnectPortal + OpenProject + both PLC and Unified HMI devices. Must exist before PLC-backed HMI tags can exchange data. Call before EnsureUnifiedHmiTag with plcTag binding. UNIFIED PANELS ONLY: on Classic/Comfort/Basic panels (KTP Basic, TP/KTP Comfort) this connection cannot be created via Openness (CommunicationConnections service is not exposed); if the project needs end-to-end HMI automation, use a WinCC Unified panel instead of a classic one. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiConnectionV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("connectionName: HMI connection name")] string connectionName = "HMI_Connection_1",
@@ -212,7 +215,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "EnsureUnifiedHmiScreenItem"),
-                Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. [L2][HMI-Unified]Non-empty text refuses before changes because no culture is specified; use SetUnifiedMultilingualProperty with an explicit culture.  Create or verify a single Unified HMI control (button, lamp, IO field, etc.) on a screen. Requires: ConnectPortal + OpenProject + EnsureUnifiedHmiScreen. itemType: Button, Rectangle (lamp/indicator/background — has NO text), Text (static text label = HmiText), IOField (value display/entry), or full CLR type name. For a text caption/label ALWAYS use Text, never Rectangle (a Rectangle has no Text property and renders blank if given text). For a complete screen layout use ApplyUnifiedHmiScreenDesign instead. Current native policy; V4 safety behavior is not yet accepted.")]
+                Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. [L2][HMI-Unified]Non-empty text refuses before changes because no culture is specified; use SetUnifiedMultilingualProperty with an explicit culture.  Create or verify a single Unified HMI control (button, lamp, IO field, etc.) on a screen. Requires: ConnectPortal + OpenProject + EnsureUnifiedHmiScreen. itemType: Button, Rectangle (lamp/indicator/background — has NO text), Text (static text label = HmiText), IOField (value display/entry), or full CLR type name. For a text caption/label ALWAYS use Text, never Rectangle (a Rectangle has no Text property and renders blank if given text). For a complete screen layout use ApplyUnifiedHmiScreenDesign instead. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiScreenItemV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -249,7 +252,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Omit text to preserve, empty string clears, null is invalid. Language tags match case-insensitively; " +
                 "data.evidence.textReadback contains verified raw text by language. ok=false on any failed write, including strict=false partial results. " +
                 "Changes are not transactional. Requires ConnectPortal + OpenProject. Use type Text for labels; Rectangle has no text. Current native " +
-                "policy; V4 safety behavior is not yet accepted.")]
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ApplyUnifiedHmiScreenDesignJsonV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -276,7 +279,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified] Apply only the theme Page/Background color to an existing Unified HMI screen BackColor. Item palette colors are not " +
                 "applied. Requires a connected TIA project; " +
-                "verify with DescribeHmiScreenItem/readback before saving. Current native policy; V4 safety behavior is not yet accepted.")]
+                "verify with DescribeHmiScreenItem/readback before saving. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ApplyUnifiedHmiThemeV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -291,7 +295,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ApplyUnifiedHmiLayout"),
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified] Apply a grid layout to a real Unified HMI screen through ApplyUnifiedHmiScreenDesign. Requires a connected TIA project; " +
-                "verify changed items with DescribeHmiScreenItem/readback before saving. Current native policy; V4 safety behavior is not yet accepted.")]
+                "verify changed items with DescribeHmiScreenItem/readback before saving. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ApplyUnifiedHmiLayoutV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -306,7 +311,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "BindUnifiedHmiButtonPressedTag"),
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified]Bind a Unified HMI button PressedStateTags entry to an HMI tag (momentary press behavior, best-effort). Current native " +
-                "policy; V4 safety behavior is not yet accepted.")]
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult BindUnifiedHmiButtonPressedTagV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -349,7 +354,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "EnsureUnifiedHmiButtonEventHandler"),
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified]Ensure a Unified HMI button event handler exists and return its API shape. eventType must match HmiButtonEventType. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiButtonEventHandlerV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -382,7 +387,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "SetUnifiedHmiButtonEventScriptCode"),
                 Description("[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization. SyntaxCheck is OFF by default because on TIA " +
                 "V21 it can crash the Portal process and lose the script (issue #36); pass syntaxCheck=true only when you need that evidence. Current native " +
-                "policy; V4 safety behavior is not yet accepted." +
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult SetUnifiedHmiButtonEventScriptCodeV4(
@@ -428,7 +433,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified]Generate and apply a deterministic Unified HMI button action. Only set-bit/reset-bit/toggle-bit are applied; high-risk or " +
                 "TODO recipes are rejected. The target tag is checked on apply. SyntaxCheck is OFF by default (issue #36: it can crash TIA V21). " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiButtonActionV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -448,7 +453,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified]Only documented Tag (default), Script, ResourceList, Flashing, Expression and TagParameter kinds are accepted; the last " +
                 "two require V20+. Ensure a Unified HMI item property dynamization exists using a concrete dynamization type and return its API shape. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult EnsureUnifiedHmiDynamizationV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +
@@ -467,7 +472,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "BindUnifiedHmiTagDynamization"),
                 Description("Default dryRun=true returns planned changes without native calls; dryRun=false uses the existing approval gate. " +
                 "[L2][HMI-Unified]Ensure a Unified HMI TagDynamization exists for an item property and bind it to an HMI tag. The tag is checked on apply. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult BindUnifiedHmiTagDynamizationV4(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: unique plain name or absolute /Group/Sub/Screen with readable segments; escape %, /, backslash and ASCII controls " +

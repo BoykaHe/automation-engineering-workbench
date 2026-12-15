@@ -14,6 +14,14 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Before Start is compiled: a missing worker assembly then still reports its type.
+        WorkerFatalReport.Register();
+        return Start(args);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int Start(string[] args)
+    {
         Console.InputEncoding = new System.Text.UTF8Encoding(false);
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         Console.SetError(new System.IO.StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });

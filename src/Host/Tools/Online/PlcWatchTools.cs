@@ -36,8 +36,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Force entries stay read-only. ImportPlcWatchTableOffline tableKind=force imports offline configuration only;" +
             " it never activates forcing, monitoring, save or download. ExportPlcWatchTablesToDirectory tableKind=force exports that configuration." +
             " Use the TIA Portal UI to activate forcing.[[SetPlcWatchTableModifyValue| For a one-shot value written from a watch table instead," +
-            " use SetPlcWatchTableModifyValue (the variable reverts to PLC logic afterwards).]] Current native policy; V4 safety behavior is not yet " +
-            "accepted.")]
+            " use SetPlcWatchTableModifyValue (the variable reverts to PLC logic afterwards).]] Current native policy; " +
+            "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetPlcForceTablesV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath)
             => PlcToolContract.Run("ListPlcForceTables", false, true, () => GetPlcForceTables(softwarePath));
@@ -96,8 +96,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " the row added or updated in the SimaticML and the table re-imported (override mode) into its own group; the row is read back (meta.after, " +
                 "readbackVerified). Project not saved."
                 +
-            " Example: SetPlcWatchTableModifyValue('PLC_1', 'Debug_WT', 'DB1.DBX0.0', 'TRUE', 'OnceOnlyAtStart') Current native policy; V4 safety behavior " +
-                "is not yet accepted." +
+            " Example: SetPlcWatchTableModifyValue('PLC_1', 'Debug_WT', 'DB1.DBX0.0', 'TRUE', 'OnceOnlyAtStart') Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult SetWatchTableModifyValueV4(
@@ -186,7 +186,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ProbePlcMonitorOnlineCapabilities"),
                 Description("[L2][Online-Monitoring]Read-only probe for PLC online/offline/watch/monitor API surfaces. It does not go online/offline, change " +
-                "watch tables, write values, or touch restricted safety APIs. Current native policy; V4 safety behavior is not yet accepted.")]
+                "watch tables, write values, or touch restricted safety APIs. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ProbePlcMonitorOnlineCapabilitiesV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath)
             => PlcToolContract.Run("ProbePlcMonitorOnlineCapabilities", false, true, () => ProbePlcMonitorOnlineCapabilities(softwarePath));
@@ -210,7 +211,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "GetPlcWatchTableCurrentValuesReadOnly"),
                 Description("[L2][Online-Monitoring] Read current/monitor value properties from an existing PLC watch table only. It does not create/modify " +
-                "watch tables, write PLC values, go offline, or use force operations. Current native policy; V4 safety behavior is not yet accepted.")]
+                "watch tables, write PLC values, go offline, or use force operations. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcWatchTableCurrentValuesReadOnlyV4(
             [Description("softwarePath: PLC software path resolved from GetProjectTree/ValidateAutomationContext.")] string softwarePath,
             [Description("watchTableName: existing PLC watch table path/name returned by ListPlcWatchTables.")] string watchTableName,
@@ -566,7 +568,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "read-only) and live-reads them over the S7 protocol (port 102). Returns name/address/value rows. Never edits the watch " +
                 "table, writes, or forces. Absolute-address entries (e.g. %DB1.DBW0, %MW4) are read; symbolic/optimized entries are listed " +
                 "as unresolved (use OPC UA for those). Identity guard via expectModuleContains. Use ListPlcWatchTables to list table names. " +
-                "Current native policy; V4 safety behavior is not yet accepted. When the online-target list is configured, the target host " +
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. When the " +
+                    "online-target list is configured, the target host "
+                    +
                 "must be a listed IPv4 literal (no DNS lookup).")]
         public CallToolResult MonitorWatchTableLiveS7V4(
             [Description("softwarePath: PLC software path, e.g. '安全PLC'.")] string softwarePath,
@@ -614,7 +618,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Offline configuration only, no overwrite. Rejects the other table kind, mixed-object XML and DTD. " +
                 "Force entries remain read-only; import never activates forcing or monitoring, executes modify values, saves or downloads. " +
                 "dryRun=true previews the native validation and returns planHash. Execution requires dryRun=false, expectedPlanHash and " +
-                "expectedProjectFile from this preview. filePath is on the MCP server. Current native policy; V4 safety behavior is not yet accepted.")]
+                "expectedProjectFile from this preview. filePath is on the MCP server. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportPlcWatchTableOfflineV4(string softwarePath, string filePath, string groupPath = "", bool dryRun = true,
             [Description("tableKind: watch (default) | force; native SimaticML offline configuration only.")] string tableKind = "watch",
             [Description("expectedPlanHash: planHash from this tool's preview; required when dryRun=false.")] string expectedPlanHash = "",
@@ -640,8 +645,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "[[SetPlcWatchTableModifyValue|tag rows are added with " +
                 "SetPlcWatchTableModifyValue (SimaticML round trip - the typed API only creates comment rows)|the typed API only creates comment " +
                 "rows]]; force tables are read-only here on purpose. " +
-                "Configuration values only, never online data. Default dryRun=true; no save/compile/download. Current native policy; V4 safety behavior is " +
-                "not yet accepted. All mutating actions require expectedPlanHash and expectedProjectFile from this tool's native dry-run preview.")]
+                "Configuration values only, never online data. Default dryRun=true; no save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. All mutating actions require " +
+                    "expectedPlanHash and expectedProjectFile from this tool's native dry-run preview.")]
         public CallToolResult ManagePlcTableEntriesV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. 'PLC_1'.")] string softwarePath,
             [Description("tableKind: watch | force.")] string tableKind,

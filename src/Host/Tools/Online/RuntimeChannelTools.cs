@@ -324,7 +324,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "needs dryRun=false AND confirmModeChange=true; anything else is refused. After the request the mode is polled (up to ~10 s) " +
                 "and the readback is reported; an unconfirmed change is an error, not success. If the CPU is already in the requested mode " +
                 "nothing is sent. The user needs 'change operating mode' permission and the hardware mode selector must allow it. Never " +
-                "writes variables, never touches the TIA project. Native behaviorPolicy=current;  " +
+                "writes variables, never touches the TIA project. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. The target "
                     +
                 "host must always be an IPv4 literal (no DNS lookup); when the online-target list is configured, it must also be listed.")]

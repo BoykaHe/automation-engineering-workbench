@@ -51,7 +51,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the mode before / after. Default dryRun=true only reports the current state and the planned action; the action runs only with dryRun=false " +
                 "AND confirmInstanceChange=true. After powerOn, download the program to the running instance [[DownloadPlc|with DownloadPlc|from TIA]] " +
                 "before calling run. memoryReset wipes the loaded program. Returns state before/after. No " +
-                "physical PLC and no TIA project is touched. Native behaviorPolicy=current;  " +
+                "physical PLC and no TIA project is touched. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcSimAdvancedInstanceV4(
             [Description("instanceName: PLCSIM Advanced instance name, e.g. 'PLC_1'.")] string instanceName,

@@ -270,7 +270,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Import replaces the screen content with the file's layouts. Preview lists current items at risk. " +
                 "Classic import always requires allowRemoveScreenItems and provides no item diff. " +
                 "Unified import requires consent when items exist or cannot be read. " +
-                "screenName accepts an exact name or /Group/Screen path. Requires V21 and the SiVArc option. No project save.  " +
+                "screenName accepts an exact name or /Group/Screen path. Requires V21 and the SiVArc option. No project save. " +
                     "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSivarcScreenLayoutV4(
             string softwarePath,
@@ -297,7 +297,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][WRITE] Upgrade the SiVArc definitions of one PLC (SivarcDefinitionsUpgrader.Upgrade on the PlcSoftware: " +
                 "legacy SIVARCCOND / SIVARCTEXT functions become tag / text definitions in the block plug-ins). Returns warningCount and the recursive " +
                 "feedback messages. Default preview; NotSupported without the SiVArc option; never saves. Available from V21 because accessing " +
-                "the SiVArc definition subsystem on earlier releases can crash TIA Portal. Current native policy;  " +
+                "the SiVArc definition subsystem on earlier releases can crash TIA Portal. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UpgradeSivarcDefinitionsV4(
             [Description("softwarePath: PLC path from GetProjectTree. Available from V21. " +

@@ -24,7 +24,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "readComposition pages entries of the selected provider. " +
                 "FB.Supervisions exists from V15.1 and is outside this tool. Use ExchangePlcSupervisions for XLSX bulk exchange. " +
                 "Offline PLC for real writes; deletes need confirmDelete=true. " +
-                "Default preview; no save/compile/download. Native behaviorPolicy=current;  " +
+                "Default preview; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcSupervision(
             string softwarePath,

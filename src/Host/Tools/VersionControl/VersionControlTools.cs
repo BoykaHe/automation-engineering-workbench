@@ -21,7 +21,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L1][VersionControl] List this project's version control (VCI) workspaces: name, folder on disk, " +
             "language, and how many objects are mapped. A workspace is the plain-text mirror of the project " +
             "that Git can actually diff and commit. Read-only. Workspace and mapping deletion, user-group creation and library-property configuration are " +
-                "not exposed. Requires TIA V16+ and an open project. Current native policy;  " +
+                "not exposed. Requires TIA V16+ and an open project. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                 + " Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ListVersionControlWorkspacesV4()

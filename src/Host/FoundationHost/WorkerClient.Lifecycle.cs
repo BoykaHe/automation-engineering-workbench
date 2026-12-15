@@ -77,7 +77,16 @@ internal sealed partial class WorkerClient
             {
                 // The pipe closes just before the process object reports its exit.
                 if (process is { } started && started.WaitForExit(500))
+                {
                     error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.ExitCodeKey] = started.ExitCode;
+                    // The crash line arrives on the stderr reader; its end of stream follows the exit.
+                    await Task.WhenAny(stderrClosed.Task, Task.Delay(500, CancellationToken.None));
+                }
+                if (workerCrash is { } crash)
+                {
+                    error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerExceptionTypeKey] = crash.Type;
+                    error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerHResultKey] = crash.HResult;
+                }
             }
             catch (Exception probe) when (probe is InvalidOperationException or System.ComponentModel.Win32Exception)
             { /* swallow(env-probe): an unavailable exit code is omitted from the host log. */ }
@@ -114,7 +123,9 @@ internal sealed partial class WorkerClient
         Holders.TryAdd(this, 0);
         attachAttempted = false;
         LateResults.DescribeRunning = DescribeRunning;
-        process.ErrorDataReceived += (_, e) => { if (e.Data != null) ReceiveDiagnostic(e.Data); };
+        workerCrash = null;
+        var closed = stderrClosed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        process.ErrorDataReceived += (_, e) => { if (e.Data != null) ReceiveDiagnostic(e.Data); else closed.TrySetResult(); };
         process.BeginErrorReadLine();
         channel=new ChannelClient(process.StandardOutput.BaseStream,process.StandardInput.BaseStream,
             new ChannelIdentity(releaseKey,workerHash,adapterHash,process.Id,nonce)) {

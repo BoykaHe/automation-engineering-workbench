@@ -32,7 +32,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "via newName, setPermissions None/ReadOnly/ReadWrite, setPassword) and family=opcUa (OpcUaUserManagement.OpcUaUsers: read, create with " +
                 "password, delete, setPassword). Passwords are converted to SecureString and never echoed; TIA refuses writes while the web server / OPC UA " +
                 "authentication is disabled. Deletes need confirmDelete. The orphan WebserverUserPermissions2 enum (V18/V19) has no documented consuming " +
-                "member and is not exposed. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current;  " +
+                "member and is not exposed. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDeviceUsers(
             string[] devicePath,

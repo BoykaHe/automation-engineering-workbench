@@ -21,8 +21,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "calls Import(DirectoryInfo[, name]) on an existing directory and checks expectedTagNames (exact names) afterwards. tagTable = unique table " +
                 "name or /Group/Sub/Table (empty = the device root Tags composition). Default preview; imports default overwrite=false and refuse nonempty " +
                 "targets when complete identities cannot be verified. Explicit overwrite=true permits replacement; import needs dryRun=false and may also " +
-                "touch other tags in the file; tag properties are not independently compared. No save/compile/download. Current native policy; V4 safety " +
-                "behavior is not yet accepted.")]
+                "touch other tags in the file; tag properties are not independently compared. No save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeUnifiedTags(
             string softwarePath,
             [Description("export | import. ")] string action,
@@ -44,7 +44,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "contract) into a NEW absolute directory on the MCP server with every file hashed; import calls Scripts.Import(DirectoryInfo[, fileName]) on " +
                 "an existing directory and lists module names before/after. Default preview; imports default overwrite=false and refuse nonempty targets " +
                 "when complete identities cannot be verified. Explicit overwrite=true permits replacement; import needs dryRun=false; script bodies are not " +
-                "compared (use ReadUnifiedGlobalScript). No save/compile/download. Current native policy; V4 safety behavior is not yet accepted.")]
+                "compared (use ReadUnifiedGlobalScript). No save/compile/download. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeUnifiedScriptModules(
             string softwarePath,
             [Description("export | import. ")] string action,

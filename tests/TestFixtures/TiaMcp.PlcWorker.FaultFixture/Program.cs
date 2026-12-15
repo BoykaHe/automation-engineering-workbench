@@ -14,7 +14,16 @@ using TiaMcp.PlcWorker.Siemens;
 
 internal static class Program
 {
-    private static int Main(string[] args) => TiaMcp.Tests.Shared.FixtureCrashGuard.Run(() => Run(args));
+    private static int Main(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable("TIA_MCP_FIXTURE_LOAD_FAILURE") == "1")
+        {
+            // The production crash report on a real loader failure; the guard would turn it into its own exit.
+            WorkerFatalReport.Register();
+            Assembly.Load("TiaMcp.Fixture.MissingDependency, Version=1.0.0.0");
+        }
+        return TiaMcp.Tests.Shared.FixtureCrashGuard.Run(() => Run(args));
+    }
 
     private static int Run(string[] args)
     {

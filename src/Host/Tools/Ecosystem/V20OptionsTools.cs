@@ -45,7 +45,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][WRITE] SINUMERIK NCU Device.GetService<SinumerikAlarmTextProvider>().AlarmTextImporter.ImportAlarmTexts. " +
                 "devicePath exact device path array; files array of absolute .ts/.csv files on server. DB2 alarm texts can replace existing contents; " +
                 "project languages must be active. Default dryRun=true. Reports native completion, not unverified content fidelity. Available on V18-V20. No " +
-                "save; requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current;  " +
+                "save; requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportSinumerikAlarmTexts([Description("Array of exact device-group/device names.")] string[] devicePath,
                 [Description("Array of 1..200 existing absolute .ts/.csv alarm-text files.")] string[] files,
@@ -58,7 +58,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Safety][WRITE] SINUMERIK NCU SafetyModeProvider: read CurrentMode or set None/NcSI/DbSI. Exact devicePath array. Set " +
                 "requires dryRun=false and confirmSafetyChange=true; native API enforces NCU offline/configuration eligibility and resulting mode is read " +
                 "back. Mode changes affect safety/telegram engineering; no automatic save/compile/download. Available on V16-V20. Default action=read. " +
-                "Requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current;  " +
+                "Requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSinumerikSafetyMode([Description("Array of exact device-group/device names.")] string[] devicePath,
                 [Description("read | set. Operation name from the supported actions in the tool description.")] string action = "read",

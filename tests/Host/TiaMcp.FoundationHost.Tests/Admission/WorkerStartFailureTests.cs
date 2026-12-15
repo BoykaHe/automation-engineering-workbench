@@ -90,10 +90,41 @@ public sealed class WorkerStartFailureTests : IDisposable
             IsWorkerStart(body);
             Assert.Contains("startStage=\"handshake\"", line);
             Assert.Matches("exceptionType=\"[A-Za-z]+\" hResult=\"0x[0-9A-F]{8}\"", line);
-            if (fault == "startup-exit") Assert.EndsWith(" exitCode=0", line);
-            if (fault == "unhandled") Assert.EndsWith(" exitCode=86", line);
+            if (fault == "startup-exit") Assert.EndsWith(" exitCode=0 exitCodeHex=\"0x00000000\"", line);
+            if (fault == "unhandled") Assert.EndsWith(" exitCode=86 exitCodeHex=\"0x00000056\"", line);
             Assert.DoesNotContain("Forced transport fixture fault", line);
         }
+    }
+
+    [Fact]
+    public async Task A_worker_that_cannot_load_an_assembly_is_identified_by_type_and_hresult_only()
+    {
+        string fixture = TestPaths.WorkerFixture("TiaMcp.PlcWorker.FaultFixture", "TiaMcp.PlcWorker.FaultFixture.exe");
+        string directory = Path.Combine(root, "plc");
+        Directory.CreateDirectory(directory);
+        foreach (string file in Directory.EnumerateFiles(Path.GetDirectoryName(fixture)!))
+            File.Copy(file, Path.Combine(directory, Path.GetFileName(file)));
+        File.WriteAllText(Path.Combine(directory, "TiaMcp.Adapter.21.dll"), "offline fixture identity");
+        string? previous = Environment.GetEnvironmentVariable("TIA_MCP_FIXTURE_LOAD_FAILURE");
+        Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_LOAD_FAILURE", "1");
+        try
+        {
+            using var client = new WorkerClient("21", Path.Combine(directory, Path.GetFileName(fixture)), root, true) { Bundled = false };
+            for (int call = 0; call < 2; call++)
+            {
+                var (body, line) = await Call(client, "GetSessionState", "ReadState");
+                IsWorkerStart(body);
+                Assert.Contains("startStage=\"handshake\"", line);
+                Assert.Contains("exitCodeHex=\"0xE0434352\" workerExceptionType=\"FileNotFoundException\" workerHResult=\"0x80070002\"", line);
+                foreach (string text in new[] { "MissingDependency", "Unhandled", "PLC_WORKER" })
+                {
+                    Assert.DoesNotContain(text, line);
+                    Assert.DoesNotContain(text, body.ToJsonString());
+                }
+                Assert.DoesNotContain("FileNotFoundException", body["error"]!.ToJsonString());
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_LOAD_FAILURE", previous); }
     }
 
     [Fact]
@@ -204,6 +235,19 @@ public sealed class WorkerStartFailureTests : IDisposable
             Assert.False(claim.IsMatch(tool.Description ?? ""), tool.Name + ": " + claim.Match(tool.Description ?? "").Value);
         }
         Assert.True(writes > 50, release + ": " + writes);
+    }
+
+    [Theory, MemberData(nameof(Releases))]
+    public void Each_description_states_the_verification_status_at_most_once(string release)
+    {
+        using var fixture = new DiscoveryFixture(release);
+        using var session = fixture.EnterSession();
+        var repeated = fixture.Tools.Select(entry => entry.ProtocolTool)
+            .Where(tool => Regex.Matches(tool.Description ?? "", "verification status: see behaviorCapabilities", RegexOptions.IgnoreCase).Count > 1
+                || Regex.Matches(tool.Description ?? "", @"Native behaviorPolicy|native policy;|policy remains current", RegexOptions.IgnoreCase).Count > 1
+                || (tool.Description ?? "").Contains("current;  ", StringComparison.Ordinal))
+            .Select(tool => tool.Name).ToArray();
+        Assert.True(repeated.Length == 0, release + " (" + repeated.Length + "): " + string.Join(", ", repeated));
     }
 
     public static IEnumerable<object[]> Releases => TiaRelease.All.Select(row => new object[] { row.Key });

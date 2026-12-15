@@ -154,7 +154,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Safe to call even if not currently online; works on an online PLC (GoOffline needs no route). The state is read back after GoOffline and " +
                 "success is reported only when it reads Offline."
                 +
-            " Always go offline when monitoring is complete. Native behaviorPolicy=current;  " +
+            " Always go offline when monitoring is complete. Native behaviorPolicy=current; " +
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GoOfflineV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath)
@@ -504,7 +504,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "only reads the route tree (no network traffic, no change); for an address not in it, execution after approval runs a DCP network scan " +
                 "(GetAccessibleDevices) and creates the route address (ConfigurationAddressComposition.Create) - both approval-gated writes. Execution needs " +
                 "confirmUpload=true, takes exclusive access, answers upload prompts (missing products: TryUpload; password prompts from password) and " +
-                "verifies the uploaded device exists. No save/compile/download. Native behaviorPolicy=current;  " +
+                "verifies the uploaded device exists. No save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UploadStationFromPlcV4(
             [Description("targetIpAddress: IP address of the PLC exactly as [[ScanAccessibleDevices|ScanAccessibleDevices|ListTransferRoutes]] lists it " +
@@ -546,7 +546,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "An address outside the Workbench online-target list is refused. The default preview selects the route without applying it " +
                 "(no ApplyConfiguration, no address creation); execution " +
                 "after approval applies it, and an explicit route that is not applied is refused. Execution needs confirmUpload=true and exclusive access; " +
-                "returns before/after scalar properties. No save/compile/download. Native behaviorPolicy=current;  " +
+                "returns before/after scalar properties. No save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UploadDeviceParametersV4(
             [Description("devicePath: structured string array input.")] string[] devicePath,
@@ -584,7 +584,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(DownloadProvider.Download(DirectoryInfo)); targetForSoftware CPU or PlcSimulationAdvanced. No PLC is contacted. Prompts follow DownloadPlc " +
                 "rules (keepActualValues, userManagementMode, promptAnswers); overwriteOnMemoryCard=false answers NoAction; SafetyProgram and ExpandDownload " +
                 "are refused unless allowSafetyProgramDownload / allowExpandedDownload is true. Default preview; execution needs confirmDownload=true. " +
-                "Reports files/bytes written and unanswered or refused prompts. Native behaviorPolicy=current;  " +
+                "Reports files/bytes written and unanswered or refused prompts. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DownloadPlcToFolderV4(
             string softwarePath,

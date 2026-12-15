@@ -129,8 +129,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "properties'): read or update the booleans IsSimulationDuringBlockCompilationEnabled (V16 and later) and " +
                 "IsVirtualPlcDuringBlockCompilationEnabled (V19 and later; refused before). V16–V20 use the project properties; V21 removed them and uses " +
                 "the project's PlcSimulationSettingsProvider / " +
-                "VirtualPlcSettingsProvider services; every write is read back. Default dryRun=true; no save. Current native policy; V4 safety behavior is " +
-                "not yet accepted.")]
+                "VirtualPlcSettingsProvider services; every write is read back. Default dryRun=true; no save. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageProjectCompilationSettingsV4(
             [Description("action: read | update.")] string action="read",
             [Description("properties: map of setting name to boolean, used by update. Keys: IsSimulationDuringBlockCompilationEnabled (V16+) and " +

@@ -380,7 +380,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "TypeIdentifier) and preferredVersion, named deviceName. Requires: ConnectPortal followed by AttachOpenProject or OpenProject. One " +
                 "DeviceComposition.CreateWithItem call: no family default device, no firmware-version stepping, no alternative model, no renaming retries; " +
                 "family is a label only. When TIA refuses, the unchanged device inventory is verified and the typed refusal lists the hardware-catalog " +
-                "candidates (V18+). For third-party/GSD devices use CreateGsdDevice. Native behaviorPolicy=current;  " +
+                "candidates (V18+). For third-party/GSD devices use CreateGsdDevice. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreateHardwareDeviceV4(
             [Description("preferredMlfb: the exact catalog article number, with its spaces (e.g. '6ES7 221-3BD30-0XB0'), or a full TypeIdentifier; " +
@@ -544,7 +544,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "catalog TypeIdentifier of one candidate (from SearchInstalledGsdDevices or SearchHardwareCatalog); that entry is created once with " +
                 "deviceName. Any other keyword is refused with the ranked candidates (preferredDap only ranks them); GSDML file rows without a catalog " +
                 "TypeIdentifier are never created. One DeviceComposition.CreateWithItem call: no next-candidate retry, no renaming. A TIA refusal is " +
-                "verified by the unchanged device inventory and lists the candidates. Native behaviorPolicy=current;  " +
+                "verified by the unchanged device inventory and lists the candidates. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                     +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +

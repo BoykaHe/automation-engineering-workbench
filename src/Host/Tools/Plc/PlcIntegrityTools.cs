@@ -19,7 +19,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "per culture, relations (RelatedObject / RelationType) and, with includeContents, the names in its BlockGroup (blocks, groups, system block " +
                 "groups), TypeGroup (types, groups, named value type documents), TagTableGroup, ExternalSourceGroup and PlcAlarmTextlistGroup (first 200 " +
                 "each). unitKind all/unit/safety, optional exact unitName. Paginated; PLCs without unit support answer NotSupported. No modification. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcSoftwareUnitsV4(
             string softwarePath,
             string unitName="",
@@ -41,7 +41,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="GetPlcChecksums"),
                 Description("[L2][PLC-Software][READ] Native PlcChecksumProvider of the exact PLC software: Software (program checksum) and TextLists " +
                 "checksum strings, both read-only and null until the program is compiled; PLCs without checksum support (GetService returns null) answer " +
-                "supported=false. No modification. Current native policy; V4 safety behavior is not yet accepted.")]
+                "supported=false. No modification. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change " +
+                    "Workbench write approval.")]
         public CallToolResult ReadPlcChecksumsV4(string softwarePath)
             => EngineeringToolContract.Run("GetPlcChecksums", false, () => ReadPlcChecksums(softwarePath));
 
@@ -54,7 +55,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(Code/Interface/Properties/Comments/LibraryType/Texts/Alarms/Supervisions/TechnologyObject/Events/TextualInterface/ProgramCode) with its " +
                 "value; fingerprints consider user input only. An inconsistent object is refused natively (compile first).[[GetPlcBlockFingerprints| " +
                 "Online CPU fingerprints are " +
-                "GetPlcBlockFingerprints.]] No modification. Current native policy; V4 safety behavior is not yet accepted.")]
+                "GetPlcBlockFingerprints.]] No modification. Current native policy; real-machine verification status: see behaviorCapabilities; this does " +
+                    "not change Workbench write approval.")]
         public CallToolResult ReadPlcObjectFingerprintsV4(
             string softwarePath,
             [Description("objectKind: block | type.")] string objectKind,
@@ -78,7 +80,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "defined, protect needs a defined password, ...), passwords go in as SecureString and are never echoed, native invalid-password characters " +
                 "are checked, every change is verified by readback. blockPath under BlockGroup or a unit's BlockGroup (unitName + unitKind). Real change " +
                 "requires dryRun=false AND confirmProtectionChange=true and an Offline PLC; V20 answers NotSupported. No save/compile/download. Current " +
-                "native policy; V4 safety behavior is not yet accepted.")]
+                "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcBlockWriteProtectionV4(
             string softwarePath,
             string blockPath,
@@ -111,8 +113,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "project language; Name refused), createRelation (relatedUnit + relationType SoftwareUnit/NonUnitDB/TODB) and deleteRelation. " +
                 "unitKind=safety addresses the system-generated PlcSafetyUnit (read / update / relations only; it can neither be created nor deleted). Every " +
                 "write is verified by readback. dryRun=true default; real writes require an Offline PLC. Delete includes contained objects. No " +
-                "save/compile/download or implicit publication of objects (SetPlcUnitObjectAccess). Current native policy; V4 safety behavior is not yet " +
-                "accepted.")]
+                "save/compile/download or implicit publication of objects (SetPlcUnitObjectAccess). Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcSoftwareUnitV4(
             string softwarePath,
             [Description("action: the operation to perform - list | read | create | createFromMasterCopy | delete | update | createRelation | " +
@@ -150,7 +152,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 .ManagePlcSoftwareUnit(softwarePath,action,name,relatedUnit,relationType,propertiesJson,dryRun,unitKind,commentsJson,libraryName,masterCopyPath,
                     copyMode);
         [McpServerTool(Name="SetPlcUnitObjectAccess"),
-                Description("[L2][PLC-Software][WRITE] V16–V21: publish/unpublish a block or PLC type inside an exact software unit using official Access attribute. access=Published/Unpublished. objectPath includes nested groups relative to the unit's block/type root; OB publication is refused by native API. dryRun=true default; writes require Offline and readback. No save/compile/download. Current native policy; V4 safety behavior is not yet accepted.")]
+                Description("[L2][PLC-Software][WRITE] V16–V21: publish/unpublish a block or PLC type inside an exact software unit using official Access attribute. access=Published/Unpublished. objectPath includes nested groups relative to the unit's block/type root; OB publication is refused by native API. dryRun=true default; writes require Offline and readback. No save/compile/download. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SetPlcUnitObjectAccessV4(
             string softwarePath,
             string unitName,

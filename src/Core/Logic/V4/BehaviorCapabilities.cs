@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Resources;
 using System.Text.Json.Nodes;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using TiaMcp.Core.Protocol.V4;
 
 namespace TiaMcp.Logic.V4
@@ -27,8 +28,17 @@ namespace TiaMcp.Logic.V4
         {
             var text = TiaMcp.Logic.ToolUsageCatalog.ReleaseDescription(description ?? "", release);
             if (EntryPolicy(typeof(BehaviorCapabilities).Assembly, release, entry, BehaviorPolicy.NotApplicable) != BehaviorPolicy.Current) return text;
-            return text.Replace(" " + CurrentDisclosure, "").Replace(CurrentDisclosure, "").TrimEnd() + " " + CurrentDisclosure;
+            text = AuthoredDisclosure.Replace(text, "");
+            text = TrailingNote.Replace(text, ".");
+            return text.TrimEnd() + " " + CurrentDisclosure;
         }
+
+        // Every authored spelling gives way to the one appended sentence; a clause that says more than the policy keeps its words.
+        private static readonly Regex AuthoredDisclosure = new Regex(
+            @" *(?:(?:Native behaviorPolicy(?:=| remains )current|Current native policy|(?:Native|PLC path) policy remains current); +|(?<=[.\])] *))"
+            + Regex.Escape(VerificationNote), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex TrailingNote = new Regex("; +" + Regex.Escape(VerificationNote),
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         // Discovery and envelope disclosure consume the same ledger-derived resource as selection.
         // Built once per release; every caller receives its own copy to attach to a response.

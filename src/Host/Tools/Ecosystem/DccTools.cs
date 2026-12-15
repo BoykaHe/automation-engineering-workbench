@@ -101,7 +101,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "when blockName is given), create (DccBlockComposition.Create(blockType) auto name, Create(name, blockType) or Create(name, blockType, " +
                 "libraryName); properties Comment / PositionX / PositionY / GenericInputsNumber / Partition), update (typed scalars, Name renames, Partition " +
                 "by name, sequenceIndex = MoveInRuntimeSequence), delete (confirmDelete when real), setAsPredecessor (next created statement runs after this " +
-                "block). Default preview; readback after every write; no save or download. Current native policy;  " +
+                "block). Default preview; readback after every write; no save or download. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccBlock(
             string[] devicePath,
@@ -213,7 +213,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ManageDccChartPartition"),
                 Description("[L2][Hardware][WRITE] Partitions of one DCC chart (DccChartPartitionComposition): read, create (Create(name)), update " +
                 "(properties Name / Comment), delete (confirmDelete when real). Blocks and subcharts are moved between partitions with ManageDccBlock / " +
-                "ManageDccChart properties.Partition. Default preview; no save or download. Current native policy;  " +
+                "ManageDccChart properties.Partition. Default preview; no save or download. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccChartPartition(
             string[] devicePath,

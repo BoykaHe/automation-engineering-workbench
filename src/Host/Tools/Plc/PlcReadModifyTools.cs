@@ -138,8 +138,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "SetPlcProgram"),
                 Description("[L2][PLC-Software][WRITE] Native PlcSoftware.UpdateProgram() (TIA 'Update program') for one exact PLC software path. Returns " +
                 "void natively; PLC scalars before/after are reported, program content changes are not enumerated. Default preview; real execution requires " +
-                "dryRun=false AND confirmUpdate=true and an Offline PLC. No save/compile/download. Current native policy; V4 safety behavior is not yet " +
-                "accepted.")]
+                "dryRun=false AND confirmUpdate=true and an Offline PLC. No save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UpdatePlcProgramV4(
             string softwarePath,
             [Description("confirmUpdate: must be true together with dryRun=false to update the program.")] bool confirmUpdate=false,
@@ -160,7 +160,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     +
                 "blockPath (+softwarePath). filePath also accepts a single-UDT export from ExportPlcType; blockPath exports blocks only. " +
                 "Describes the supported offline patch operations; never claims a generic rung editor or target CPU/native import " +
-                "validation. No compile/save/write to project. Current native policy; V4 safety behavior is not yet accepted.")]
+                "validation. No compile/save/write to project. Current native policy; real-machine verification status: see behaviorCapabilities; this does " +
+                    "not change Workbench write approval.")]
         public CallToolResult ReadPlcBlockEditCapabilitiesV4(
             [Description("Absolute exported single-block or single-UDT SimaticML XML; mutually exclusive with blockPath.")] string filePath = "",
             [Description("Exact PLC software path when exporting a live block.")] string softwarePath = "",
@@ -187,7 +188,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][READ] Constants of one exact PLC tag table (tablePath under TagTableGroup, or a unit's TagTableGroup via " +
                 "unitName + unitKind): PlcTagTable.UserConstants and SystemConstants as typed PlcConstant rows (Name, DataTypeName, Value, kind " +
                 "user/system); kind filters. Paginated. User constants are edited with ManagePlcTag kind=constant. No modification. Current native policy; " +
-                "V4 safety behavior is not yet accepted.")]
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcTagTableConstantsV4(
             string softwarePath,
             string tablePath,
@@ -325,7 +326,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Refusal means NOT QUERIED, never zero references. AnalyzePlcCrossReferences provides bounded export-based partial analysis " +
                 "without CrossReferenceService. Delete tools require " +
                 "crossReferences=true. No automatic retry after TIA exit. Rows carry location address, type and referenced-as name. PLC user constants are " +
-                "not covered. Returns a V4 envelope; inspect outcome, execution and completeness.  " +
+                "not covered. Returns a V4 envelope; inspect outcome, execution and completeness. " +
                     "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetCrossReferencesV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
@@ -347,7 +348,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Refuses library-bound blocks, InstanceDB, changed name/type/number/layout/language and empty replacement logic. Missing interface " +
                 "members/networks still mean deletion. compileAfterImport=false by default; true explicitly compiles the imported block before readback, " +
                 "rejecting compile errors. Without compile, inconsistent readback remains failed/unverified. No save/download/rollback/retry; failures may " +
-                "leave changes. Native V20/V21 execution not yet validated. Current native policy; V4 safety behavior is not yet accepted.")]
+                "leave changes. Native V20/V21 execution not yet validated. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportPlcBlockVerifiedV4(
             [Description("Exact PLC software path.")] string softwarePath,
             [Description("Exact existing block path relative to Program blocks, e.g. Pumps/FB_Pump.")] string blockPath,
@@ -376,7 +378,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "RepairAndReimportPlcBlock"),
                 Description("[L2][PLC-Software][WRITE] Preview one canonical block import and optional diagnostic compilation as one ordered batch. Apply " +
                 "requires confirm, expectedPlanHash and exact expectedProjectFile. One approval; stop on first failure; retain each canonical result and " +
-                "mark remaining items not-started. Default dryRun=true. Native behaviorPolicy=current;  " +
+                "mark remaining items not-started. Default dryRun=true. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult RepairAndReimportBlockV4(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
@@ -453,7 +455,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "DescribePlcBlockLogic"),
-                Description("[L1][PLC-Software] Read a block's LOGIC as READABLE TEXT — the fast, accurate way to analyze LADDER (LAD) without hand-parsing FlgNet XML. For each LAD network it reconstructs the power flow as a boolean-ish expression (series = ' · ', parallel = ' + '), shows coils ( )/(S)/(R), MOVE/compare/timer boxes with their operands, and — critically — FLAGS any contact whose operand is a LITERAL CONSTANT with a literal-constant marker (a normally-open contact wired to FALSE silently disables its whole rung; this is nearly impossible to spot by eye). SCL/STL networks are rendered inline as code. Use this to understand or review LAD logic before editing. Requires: ConnectPortal + OpenProject + the block consistent (compile first if IsConsistent=false; export requires offline mode). blockPath must be fully qualified 'Group/Subgroup/Name' from GetSoftwareTree; names containing '/' or other reserved characters use the encoded form printed by read tools, e.g. 'Group/A%2FB'. Current native policy; V4 safety behavior is not yet accepted.")]
+                Description("[L1][PLC-Software] Read a block's LOGIC as READABLE TEXT — the fast, accurate way to analyze LADDER (LAD) without hand-parsing FlgNet XML. For each LAD network it reconstructs the power flow as a boolean-ish expression (series = ' · ', parallel = ' + '), shows coils ( )/(S)/(R), MOVE/compare/timer boxes with their operands, and — critically — FLAGS any contact whose operand is a LITERAL CONSTANT with a literal-constant marker (a normally-open contact wired to FALSE silently disables its whole rung; this is nearly impossible to spot by eye). SCL/STL networks are rendered inline as code. Use this to understand or review LAD logic before editing. Requires: ConnectPortal + OpenProject + the block consistent (compile first if IsConsistent=false; export requires offline mode). blockPath must be fully qualified 'Group/Subgroup/Name' from GetSoftwareTree; names containing '/' or other reserved characters use the encoded form printed by read tools, e.g. 'Group/A%2FB'. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DescribeBlockLogicV4(
             [Description("softwarePath: PLC software path, e.g. '5T车' or 'PLC_1' (from GetProjectTree)")] string softwarePath,
             [Description("blockPath: fully qualified 'Group/Subgroup/Name' from GetSoftwareTree; names containing '/' or other reserved characters use the " +
@@ -608,7 +610,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "replace). PLC data types are imported before blocks, and blocks in the official order (FB/FC, global DB, instance DB, OB). Every PLC file's " +
                 "SimaticML Engineering version must be inside this release's documented import window (checked before the first import; never rewritten). " +
                 "overwrite=false (default) refuses existing PLC types and blocks of the same name before their import; overwrite=true replaces them " +
-                "(Siemens.Engineering.ImportOptions.Override). Current native policy; V4 safety behavior is not yet accepted." +
+                "(Siemens.Engineering.ImportOptions.Override). Current native policy; real-machine verification status: see behaviorCapabilities; this does " +
+                    "not change Workbench write approval."
+                    +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult SeedProjectFromReferenceV4(

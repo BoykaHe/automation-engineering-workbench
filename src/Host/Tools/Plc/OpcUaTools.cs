@@ -31,7 +31,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Read the full OPC UA server configuration for a PLC: server interfaces, SIMATIC interfaces, and reference namespaces — each with their Name, Enabled state, and key properties."
                 +
             " Use this to audit what OPC UA interfaces exist before enabling or exporting them." +
-            " Enabled=true means the interface is active and will be downloaded to the CPU. Current native policy; V4 safety behavior is not yet accepted.")]
+            " Enabled=true means the interface is active and will be downloaded to the CPU. Current native policy; real-machine verification status: see " +
+                "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetOpcUaConfigV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath)
             => EngineeringToolContract.Run("GetPlcOpcUaConfiguration", false, () => GetOpcUaConfig(softwarePath));
@@ -50,7 +51,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 +
             " Use it to remove an interface that blocks compilation (an empty server interface makes the whole PLC fail with 'The OPC UA server interface " +
                 "... is empty or does not contain unique nodes'). Preview delete first. Apply with dryRun=false, its planHash as expectedPlanHash " +
-                "and the bound expectedProjectFile. No save/compile/download. Current native policy; V4 safety behavior is not yet accepted.")]
+                "and the bound expectedProjectFile. No save/compile/download. Current native policy; real-machine verification status: see " +
+                    "behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageOpcUaInterfaceV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("interfaceName: exact name as shown in GetPlcOpcUaConfiguration")] string interfaceName,
@@ -81,7 +83,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Enable or disable an OPC UA server interface, SIMATIC interface, or reference namespace." +
             " Setting Enabled=true activates the interface — download to PLC is required for the change to take effect on the CPU." +
             " interfaceType options: 'ServerInterface' (default), 'SimaticInterface', 'ReferenceNamespace'." +
-            " Workflow: GetPlcOpcUaConfiguration → SetOpcUaInterfaceEnabled → DownloadPlc. Current native policy; V4 safety behavior is not yet accepted." +
+            " Workflow: GetPlcOpcUaConfiguration → SetOpcUaInterfaceEnabled → DownloadPlc. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
+                +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult SetOpcUaInterfaceEnabledV4(
@@ -117,8 +120,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L2][Category:PLC-OpcUA][PreCondition:ConnectPortal+OpenProject]" +
             " Export an OPC UA server interface or reference namespace to an XML file." +
             " The exported XML can be inspected, modified, and re-imported." +
-            " interfaceType: 'ServerInterface' (default), 'SimaticInterface', 'ReferenceNamespace'. Current native policy; V4 safety behavior is not yet " +
-                "accepted.")]
+            " interfaceType: 'ServerInterface' (default), 'SimaticInterface', 'ReferenceNamespace'. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportOpcUaInterfaceV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("interfaceName: exact name of the interface to export")] string interfaceName,
@@ -146,7 +149,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " If an interface with the same name (derived from the file name) already exists, it is updated in place." +
             " Otherwise a new interface is created." +
             " Download to PLC after import to apply changes to the CPU." +
-            " interfaceType: 'ServerInterface' (default), 'ReferenceNamespace'. Current native policy; V4 safety behavior is not yet accepted." +
+            " interfaceType: 'ServerInterface' (default), 'ReferenceNamespace'. Current native policy; real-machine verification status: see " +
+                "behaviorCapabilities; this does not change Workbench write approval."
+                +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportOpcUaInterfaceV4(
@@ -184,7 +189,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "4 project permissions; safety allows only 0/1, default 1, other areas default 4. NEW absolute .xml output. Optimized nodes, string IDs " +
                 "only; nested FB member access remains unsupported upstream. Reports skipped nodes/warnings. Exports native data to isolated scratch files; " +
                 "no UI, project import, save, compile or download. Use existing ImportOpcUaInterface separately; output not live-validated yet. Current " +
-                "native policy; V4 safety behavior is not yet accepted.")]
+                "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GenerateOpcUaModelledInterfaceV4([Description("Exact PLC software path in the bound project.")] string softwarePath,
                 [Description("Name for the generated OPC UA interface, 1..128 characters.")] string interfaceName,
                 [Description("Absolute OPC UA namespace URI, for example urn:company:machine.")] string namespaceUri,
@@ -212,7 +217,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="GetOpcUaAccessControl"),
                 Description("[L2][PLC-OpcUA][READ] Read the PLC OPC UA server access control (ServerInterfaceGroup.AccessControl): section roles " +
                 "(RoleMappings with per-namespace permissions) or restrictions (NamespaceAccessRestrictions). Exact softwarePath; offset/limit pagination. " +
-                "NotSupported on TIA V20. No secrets, nothing modified. Current native policy; V4 safety behavior is not yet accepted.")]
+                "NotSupported on TIA V20. No secrets, nothing modified. Current native policy; real-machine verification status: see behaviorCapabilities; " +
+                    "this does not change Workbench write approval.")]
         public CallToolResult ReadOpcUaAccessControlV4(
             string softwarePath,
             [Description("section: roles | restrictions.")] string section="roles",
@@ -232,7 +238,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(roleName), deleteRole (roleName), setProjectRole (roleName, projectRole), setPermission (roleName, exact namespaceUri, permission " +
                 "Browse|Read|Write|Call|ReceiveEvents|ReadRolePermissions, enabled), setRestriction (exact namespaceUri, properties of scalar properties). " +
                 "Exact names only; ambiguity refused. Real run needs confirmChange=true, Offline PLC and exclusive access; readback verified. NotSupported " +
-                "on TIA V20. Default preview; no save/compile/download. Current native policy; V4 safety behavior is not yet accepted.")]
+                "on TIA V20. Default preview; no save/compile/download. Current native policy; real-machine verification status: see behaviorCapabilities; " +
+                    "this does not change Workbench write approval.")]
         public CallToolResult ManageOpcUaAccessControlV4(
             string softwarePath,
             [Description("action: the operation to perform - createRole | addStandardRole | deleteRole | setProjectRole | setPermission | " +

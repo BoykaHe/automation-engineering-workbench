@@ -43,8 +43,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "types require a verbatim containedType copied from an existing container, every other type refuses it), update, delete " +
                 "(confirmDelete=true). properties accepts scalars or one level of parts ({\"Font\":{\"Size\":14},\"BackColor\":\"#FF0000FF\"}) and " +
                 "multilingual texts per culture ({\"Text\":{\"en-US\":\"Start\"}}); at most 50 leaves, every leaf is read back. Default preview; no " +
-                "save/compile/download. Events: ManageUnifiedEvent; dynamizations: ManageUnifiedDynamization. Current native policy; V4 safety behavior is " +
-                "not yet accepted.")]
+                "save/compile/download. Events: ManageUnifiedEvent; dynamizations: ManageUnifiedDynamization. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedScreenItemV4(
             string softwarePath,
             string screenPath,

@@ -24,7 +24,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "availability), connect (Connect(userName, password as SecureString - never logged, group, role, hostUrl, instance)), connectSso " +
                 "(ConnectSSO(hostUrl, instance, loginUrl, applicationId); without an active SSO session Teamcenter prompts in a browser), disconnect " +
                 "(Disconnect(info)). One connection per session; the info object stays in engine memory for ManageTeamcenterDataset / " +
-                "ManageTeamcenterWorkflow. Default preview; project unchanged. Current native policy;  " +
+                "ManageTeamcenterWorkflow. Default preview; project unchanged. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTeamcenterConnection(
             [Description("action: the operation to perform - read | connect | connectSso | disconnect.")] string action="read",

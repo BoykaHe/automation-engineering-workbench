@@ -73,7 +73,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Classic][WRITE] Classic HMI text/graphic lists (listKind text/graphic): read (all or exact listName with advertised " +
                 "compositions), readEntries/createEntry/deleteEntry through an advertised compositionName (typeName from GetCreationInfos), export, import " +
                 "(Override needs confirmDelete=true), delete (confirmDelete=true), setAttributes. No native list Create; new lists arrive by XML import. " +
-                "Default preview; no save/compile/download. Native behaviorPolicy=current;  " +
+                "Default preview; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageClassicHmiTextGraphicList(
             string softwarePath,

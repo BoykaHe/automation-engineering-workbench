@@ -18,6 +18,8 @@ namespace TiaMcp.Adapters.Contracts
         // Value-free start facts for the host log only: the stage that failed and the exit code of a worker that died.
         public const string StartStageKey = "foundationStartStage";
         public const string ExitCodeKey = "foundationWorkerExitCode";
+        public const string WorkerExceptionTypeKey = "foundationWorkerExceptionType";
+        public const string WorkerHResultKey = "foundationWorkerHResult";
         public const string WorkerStart = "worker-start";
         public const string ProcessDiscovery = "process-discovery";
         public const string ReleaseMismatch = "release-mismatch";
@@ -60,7 +62,8 @@ namespace TiaMcp.Adapters.Contracts
         public static string Message(string category) => "The call stopped before the operation started; nothing in the project changed. "
             + "This is a technical failure, not an approval or certification refusal; Workbench write approval is unchanged. " + (category switch
             {
-                WorkerStart => "The TIA worker process could not start. Call InitializeEnvironment (or run `tia doctor`), then retry.",
+                WorkerStart => "The TIA worker process could not start. Retry once. If it fails again, stop retrying: export a diagnostic "
+                    + "bundle from the Workbench and report it.",
                 ProcessDiscovery => "Running TIA Portal processes could not be read. Start TIA Portal of this server's release under the same "
                     + "Windows user, then call ListPortalProcessProjects again.",
                 ReleaseMismatch => "Possible cause: the running TIA Portal is another release than this server.",
@@ -76,8 +79,8 @@ namespace TiaMcp.Adapters.Contracts
         {
             var expected = new Version(TiaRelease.Get(releaseKey).ApiVersion);
             var actual = ParseVersion(fileVersion);
-            // V14 SP1 may be written as 14.0 or 14.1; the original V14 is out of scope, so either minor makes no mismatch claim.
-            return actual != null && (actual.Major != expected.Major || actual.Minor != expected.Minor && releaseKey != "14sp1");
+            // A service-pack API (V14 SP1 is 14.0.1) may be written as 14.0 or 14.1, so its minor makes no mismatch claim.
+            return actual != null && (actual.Major != expected.Major || actual.Minor != expected.Minor && expected.Build == 0);
         }
 
         private static Version? ParseVersion(string? fileVersion)
@@ -107,7 +110,8 @@ namespace TiaMcp.Adapters.Contracts
             string display = TiaRelease.Get(releaseKey).DisplayName;
             return AdapterPreconditionException.Failed("Running TIA Portal processes could not be read; nothing was changed. "
                 + "Possible cause: every running TIA Portal is another release than this server (" + display + "). Start TIA Portal " + display
-                + (releaseKey == "21" ? ". If V21.1 is running: native V21.1 support is planned, not available yet (issue #31)."
+                + (releaseKey == TiaRelease.All[TiaRelease.All.Count - 1].Key
+                        ? ". If V21.1 is running: native V21.1 support is planned, not available yet (issue #31)."
                     : ", or use the server release for the running version if one is available."), ReleaseMismatchCondition, null);
         }
 

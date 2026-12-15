@@ -24,7 +24,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "afterwards). Returns identicalAfterNormalization, a structural report (block attributes, interface members added/removed/type-changed, " +
                 "network count/titles/languages) and paginated Myers line hunks over the canonical form. Both sides must be given; mixing a file and a block " +
                 "is allowed. Diff refused above 60000 normalized lines per side. Nothing is saved, compiled or downloaded. Native export branches retain " +
-                "behaviorPolicy=current (real-machine verification status: see behaviorCapabilities). An .awl side adds signature " +
+                "behaviorPolicy=current. An .awl side adds signature " +
                     "(Input/Output/InOut/Return).")]
         public CallToolResult ComparePlcBlockDocumentsV4(
             [Description("leftFilePath: full path of the left document on the TIA machine.")] string leftFilePath = "",

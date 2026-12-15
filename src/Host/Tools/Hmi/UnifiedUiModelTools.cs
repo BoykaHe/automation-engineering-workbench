@@ -37,8 +37,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "scaling entries, pressed-state tags...) of one exact object path. read without collectionProperty lists collections; read with exact " +
                 "collectionProperty lists parts with partIndex. create uses the native Create(string)/Create() of that composition (partName only for named " +
                 "parts; columns/thresholds have no Create). update writes public scalar/Color (#AARRGGBB) properties via properties; delete needs exact " +
-                "partName or partIndex plus confirmDelete=true. Default preview; readback verified; no save/compile/download. Current native policy; V4 " +
-                "safety behavior is not yet accepted.")]
+                "partName or partIndex plus confirmDelete=true. Default preview; readback verified; no save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedObjectPartsV4(
             string softwarePath,
             [Description("Property steps from Unified software to the owner of collectionProperty, using name to select a screen or item.")]
@@ -76,7 +76,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "screen/item object path. dynamizationKind Tag/Script/ResourceList/Flashing/Expression/TagParameter maps to native Create<T>(propertyName). " +
                 "properties contains exact scalar property names and values, with colors as #AARRGGBB. mappingEntries appends " +
                 "[{kind:Simple|Range|Bitmask,properties:{...}}] entries. delete needs confirmDelete=true. Default preview; readback verified; tag/formula " +
-                "semantics not validated; no save/compile/download. Current native policy; V4 safety behavior is not yet accepted.")]
+                "semantics not validated; no save/compile/download. Current native policy; real-machine verification status: see behaviorCapabilities; this " +
+                    "does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedDynamizationV4(
             string softwarePath,
             [Description("Property steps from Unified software to the screen or item that owns propertyName, using name to select collection members.")]
@@ -114,7 +115,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(confirmDelete=true; removes all items). No screen copy/duplicate exists in the public V21/V20 API; layout-field export/import is the " +
                 "SiVArc option's LayoutData screen service[[ManageSivarcScreenLayout| (ManageSivarcScreenLayout, V21)]]. Default preview; readback " +
                 "verified; no save/compile/download. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedScreenLayoutV4(
             string softwarePath,
             [Description("Property steps from Unified software to a named screen, or to its Screens collection for create.")] PropertyStep[] objectPath,

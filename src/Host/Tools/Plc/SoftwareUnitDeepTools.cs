@@ -23,8 +23,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "DocumentImportResultForTypes.ImportedPlcTypes plus DocumentResultMessage lines, verified by Find; createFromMasterCopy (libraryName empty = " +
                 "project library, masterCopyPath, copyMode ThrowIfExists/Rename/Replace) and createFromLibraryType (typePath + version of a " +
                 "PlcDocumentLibraryTypeVersion / PlcTypeLibraryTypeVersion, updatePathsMode) instantiate into the group (document CreateFrom is V21+). " +
-                "Default dryRun=true; real writes need an Offline PLC; no save/compile/download. Current native policy; V4 safety behavior is not yet " +
-                "accepted.")]
+                "Default dryRun=true; real writes need an Offline PLC; no save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcDocumentsV4(
             string softwarePath,
             [Description("action: the operation to perform - list | read | export | import | createFromMasterCopy | createFromLibraryType.")] string action,

@@ -20,6 +20,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Reflection/ReflectionSession.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Reflection/PropertyPathReader.cs" />
     <Compile Include="../../../src/Openness/PlcWorker/WorkerLaunchOptions.cs" Link="WorkerLaunchOptions.cs" />
+    <Compile Include="../../../src/Openness/PlcWorker/WorkerFatalReport.cs" Link="WorkerFatalReport.cs" />
     <Compile Include="../../../src/Openness/PlcWorker/WorkerJson.cs" Link="WorkerJson.cs" />
     <Compile Include="../../../src/Openness/PlcWorker/WorkerFailurePolicy.cs" Link="WorkerFailurePolicy.cs" />
     <Compile Include="../../../src/Openness/PlcWorker/FoundationWorkerDispatcher.cs" Link="FoundationWorkerDispatcher.cs" />

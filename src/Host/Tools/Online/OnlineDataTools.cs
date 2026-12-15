@@ -19,7 +19,7 @@ internal sealed class OnlineDataTools
                 "require confirmValueChange=true besides dryRun=false; no value readback exists, only native return. exportSnapshot writes a NEW absolute " +
                 "file and returns its SHA-256. read and exportSnapshot use InterfaceSnapshot (V15.1 and later); createSnapshot and the two load actions " +
                 "use ValueService, which exists only in V21, and are refused on V15.1–V20 before TIA is called. Default preview; no save/compile/download. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcDataBlockSnapshotV4(
             string softwarePath,
             string blockPath,
@@ -48,7 +48,8 @@ internal sealed class OnlineDataTools
                 "and only over a TLS-secured connection where V21 reports IsSecureCommunication unless allowNonTlsLogin=true. FW >= 2.9 CPUs ask for " +
                 "certificate trust: trustDeviceCertificate=false (default) leaves an untrusted certificate untrusted (TIA refuses the read), true trusts it " +
                 "for this call. Paginated offset/limit<=500. Default preview resolves the route without contacting the PLC; dryRun=false contacts the PLC " +
-                "read-only. No project or PLC change. Current native policy; V4 safety behavior is not yet accepted.")]
+                "read-only. No project or PLC change. Current native policy; real-machine verification status: see behaviorCapabilities; this does not " +
+                    "change Workbench write approval.")]
         public CallToolResult ReadPlcBlockFingerprintsV4(
             string softwarePath,
             [Description("targetIpAddress: IP address of the PLC as [[ScanAccessibleDevices|ScanAccessibleDevices|ListTransferRoutes]] lists " +

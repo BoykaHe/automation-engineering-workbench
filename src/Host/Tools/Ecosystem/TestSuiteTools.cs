@@ -101,7 +101,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Available from V17: styleGuide and application cases. System cases require V18; application test sets and importTestSets require V20. " +
                 "Application execution-mode scope " +
                 "overloads, system SetScope and system CreateFrom require V19; system Delete requires V20. System ShowInEditor has no API. Missing actions " +
-                "refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current;  " +
+                "refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,

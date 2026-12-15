@@ -43,7 +43,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "New OBs, non-cycle OBs, other groups, protected/safety blocks and non-preservable attributes are refused. Override backs up consistent " +
                 "targets in SimaticML and verifies block properties and numbering. Review importedBlock, propertyDifferences and recoveryDirectory. " +
                 "verifyDocumentReadback compares .s7dcl/.s7res text only (sdDocumentsMatch). Alarms, supervisions, SiVArc and member attributes " +
-                "can still be lost. No automatic save, compile or download. Native behaviorPolicy remains current;  " +
+                "can still be lost. No automatic save, compile or download. Native behaviorPolicy remains current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcBlockDocumentsV4(
             [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath,

@@ -31,7 +31,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L2][Category:PLC-Alarms][PreCondition:ConnectPortal+OpenProject]" +
             " Export PLC alarm classes to a file. Alarm classes define severity, acknowledgment behavior, and display colors for alarms." +
             " The exported file can be edited and re-imported to update alarm class configurations." +
-            " Use before bulk alarm class updates to create a backup. Current native policy; V4 safety behavior is not yet accepted.")]
+            " Use before bulk alarm class updates to create a backup. Current native policy; real-machine verification status: see behaviorCapabilities; " +
+                "this does not change Workbench write approval.")]
         public CallToolResult ExportAlarmClassesV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("exportPath: new absolute DAT file in an existing directory, e.g. 'C:\\Temp\\AlarmClasses.dat'")] string exportPath)
@@ -50,8 +51,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ImportAlarmClasses"), Description(
             "[L2][Category:PLC-Alarms][PreCondition:ConnectPortal+OpenProject]" +
             " Import PLC alarm classes from a previously exported file." +
-            " Overwrites existing alarm class definitions. Run CompilePlcSoftware after import. Current native policy; V4 safety behavior is not yet " +
-                "accepted." +
+            " Overwrites existing alarm class definitions. Run CompilePlcSoftware after import. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportAlarmClassesV4(
@@ -81,7 +82,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Export all PLC alarm text lists to an XLSX (Excel) file." +
             " Text lists contain the text strings shown for each alarm condition." +
             " Supports multi-language projects — all configured languages are exported." +
-            " Typical use: export → translate in Excel → ImportAlarmTextLists. Current native policy; V4 safety behavior is not yet accepted.")]
+            " Typical use: export → translate in Excel → ImportAlarmTextLists. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportAlarmTextListsV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("exportPath: full file path for the XLSX output, e.g. 'C:\\Temp\\AlarmTexts.xlsx'")] string exportPath)
@@ -103,7 +104,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "[L2][Category:PLC-Alarms][PreCondition:ConnectPortal+OpenProject]" +
             " Import PLC alarm text lists from an XLSX file." +
             " The file must match the [[ExportAlarmTextLists|format exported by ExportAlarmTextLists|TIA alarm text list export format]]." +
-            " Run CompilePlcSoftware after import to validate alarm configuration. Current native policy; V4 safety behavior is not yet accepted." +
+            " Run CompilePlcSoftware after import to validate alarm configuration. Current native policy; real-machine verification status: see " +
+                "behaviorCapabilities; this does not change Workbench write approval."
+                +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportAlarmTextListsV4(
@@ -135,7 +138,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             " Export PLC alarm instance texts to an XLSX file." +
             " Instance texts are the alarm messages tied to specific FB/FC instances (e.g. Motor_01.AlarmText)." +
             " Options control what additional columns are included in the export." +
-            " Typical use: export → fill in alarm descriptions → ImportPlcAlarmInstanceTexts (PlcAlarmTextProvider.ImportInstanceTextsFromXlsx). Current native policy; V4 safety behavior is not yet accepted.")]
+            " Typical use: export → fill in alarm descriptions → ImportPlcAlarmInstanceTexts (PlcAlarmTextProvider.ImportInstanceTextsFromXlsx). Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportAlarmInstanceTextsV4(
             [Description("softwarePath: path to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("exportPath: full file path for the XLSX output")] string exportPath,
@@ -167,8 +170,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "unit (unitName + unitKind): export writes a NEW absolute .xlsx (every user text list in every project language, or the filtered overload " +
                 "with textListNames + cultures, both required together; TIA refuses system text lists and inactive languages natively) and returns the " +
                 "TextListXlsxResult state, log file and file hash; import (importOption None refuses existing lists, Override replaces their entries) needs " +
-                "confirmImport=true besides dryRun=false and an Offline PLC. No save/compile/download. Current native policy; V4 safety behavior is not yet " +
-                "accepted.")]
+                "confirmImport=true besides dryRun=false and an Offline PLC. No save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangePlcAlarmTextListsXlsxV4(
             string softwarePath,
             [Description("action: the operation to perform - export | import.")] string action,
@@ -203,8 +206,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ImportPlcAlarmInstanceTexts"),
                 Description("[L2][PLC-Alarms][WRITE] Native PlcAlarmTextProvider.ImportInstanceTextsFromXlsx for one exact PLC from an existing absolute " +
                 "xlsx and a JSON array of exact project culture names (each must be a project language). Returns native state and log file path; text " +
-                "changes need separate export/readback. Default preview; execution requires Offline PLC. No save/compile/download. Current native policy; V4 " +
-                "safety behavior is not yet accepted.")]
+                "changes need separate export/readback. Default preview; execution requires Offline PLC. No save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportPlcAlarmInstanceTextsV4(
             string softwarePath,
             [Description("filePath: existing absolute XLSX file[[ExportAlarmInstanceTexts| written by ExportAlarmInstanceTexts| containing the exported " +
@@ -226,8 +229,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Alarms][WRITE] read/createFromMasterCopy/delete PLC alarm text lists (PlcAlarmTextlistGroup system+user lists; entries " +
                 "are not exposed by Openness). read paginates Name/ID/ListRange, optionally one exact name. createFromMasterCopy needs an open library name " +
                 "and exact master copy path; copyMode ThrowIfExists/Rename/Replace optional. delete refuses system lists and requires confirmDelete=true " +
-                "besides dryRun=false; absence verified. Default preview, Offline PLC for execution; no save/compile/download. Current native policy; V4 " +
-                "safety behavior is not yet accepted.")]
+                "besides dryRun=false; absence verified. Default preview, Offline PLC for execution; no save/compile/download. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcAlarmTextListV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. 'PLC_1'.")] string softwarePath,
             [Description("action: read | createFromMasterCopy | delete.")] string action="read",

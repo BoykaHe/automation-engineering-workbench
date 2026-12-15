@@ -89,7 +89,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "JSON scalar (converted to the current value type) or wires a BICO sink with value {\"bicoSource\":\"r2050[1]\"} (Value = " +
                 "Parameters.Find(source); bit sources such as r722.0 resolve through the parent's Bits). Exact parameter names such as p1000[0], r47 or " +
                 "p2080[0].6; no fuzzy matching. Real project (G120C, 2.7.39): p1120[0] 10 -> 11 -> 10 and p1070[0] <- r2050[1] verified. Default preview; " +
-                "readback after the write. Never uses OnlineDriveObjectContainer or commands a drive. Current native policy;  " +
+                "readback after the write. Never uses OnlineDriveObjectContainer or commands a drive. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageStartdriveParameter(
             string[] devicePath,
@@ -175,7 +175,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "{dataSet, equivalentCircuitDiagram}, setEncoder {encoderInterface, encoderType, absoluteIncremental, rotaryLinear, encoderNumber} (G120), " +
                 "readEncoderConfiguration / setEncoderType {encoderNumber, rotaryLinear[, absoluteIncremental]} / projectEncoderConfiguration " +
                 "{encoderNumber, entries} (HardwareProjection; configuration entries by name or number). Native bool results are reported; false sets " +
-                "operationSuccess=false. Default preview; offline only, no download. Current native policy;  " +
+                "operationSuccess=false. Default preview; offline only, no download. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveFunctions(
             string[] devicePath,
@@ -291,7 +291,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "SafetyAcceptanceTestProvider.TestFunctions (identifier, active) and whether the owning device provides SafetyAcceptanceTestReport; " +
                 "setActive writes TestFunction.Active for one identifier; resetTestFunctions calls ResetTestFunctions(); createProtocol writes the report " +
                 "file through SafetyAcceptanceTestReport.CreateProtocol(filePath, fileOperation None|Overwrite) and verifies it by size and SHA-256. " +
-                "NotSupported on V20. Default preview; no download. Current native policy;  " +
+                "NotSupported on V20. Default preview; no download. Current native policy; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveSafetyAcceptanceTest(
             string[] devicePath,

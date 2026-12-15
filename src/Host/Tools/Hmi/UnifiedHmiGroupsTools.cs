@@ -25,7 +25,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "paths are refused. newName is one segment for rename. Default dryRun=true. Missing "
                     +
                 "parents created, root/nonempty deletion refused. No save/compile/download. Unified script folders are not exposed by the supported API. " +
-                "Current native policy; V4 safety behavior is not yet accepted.")]
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedHmiGroupV4(string softwarePath, [Description("screens | tags. Unified HMI user-folder family.")] string family,
                 string groupPath, [Description("create | rename | deleteEmpty. ")] string action, string newName = "", bool dryRun = true)
             => UnifiedHmiContract

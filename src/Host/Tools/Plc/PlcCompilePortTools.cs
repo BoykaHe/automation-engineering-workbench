@@ -41,7 +41,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "generating screens/tags so you can read the diagnostics and fix them yourself instead of asking the engineer to compile in the TIA UI. " +
                 "WinCC Unified: HmiSoftware is not compilable on its own, so the owning device is compiled (same as the TIA UI does) and hardware " +
                 "diagnostics may appear alongside screen ones. Classic (Comfort/KTP): the HMI software itself is compiled. Requires: ConnectPortal + " +
-                "OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'. Native behaviorPolicy=current;  " +
+                "OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CompileAndDiagnoseHmiV4(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath)

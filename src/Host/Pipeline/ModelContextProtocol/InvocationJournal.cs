@@ -39,7 +39,9 @@ namespace TiaMcpServer.ModelContextProtocol
             return envelope;
         }
 
-        // One host log line for a call that stopped before dispatch or failed internally, so a diagnostic bundle shows why:
+        // One host log line for a call the environment or the host itself stopped before dispatch (a reasonCategory, a readiness
+        // cause or a start stage) or that failed internally, so a diagnostic bundle shows why. A caller's input, plan or approval
+        // refusal explains itself in the reply and writes nothing, so a refused preview leaves no file. The line has
         // tool, requestId, code, the value-free condition/reasonCategory, the authored readiness cause and the failure facts.
         // Never the error message or exception text; the cause is redacted again.
         internal static string? RefusalLogLine(string tool, string id, JsonNode? envelope, string? failure = null)
@@ -50,6 +52,8 @@ namespace TiaMcpServer.ModelContextProtocol
             if (code == null || outcome != "rejected-before-operation" && code != "INTERNAL_ERROR") return null;
             var details = envelope?["error"]?["details"];
             string? cause = TiaMcp.Core.Protocol.V4.NativeFailureDiagnostics.Text((string?)envelope?["data"]?["environment"]?["cause"]);
+            if (code != "INTERNAL_ERROR" && cause == null && Key(details?["reasonCategory"]) == null
+                && failure?.Contains(" startStage=") != true) return null;
             string? diagnosticId = details?["diagnosticId"] is JsonValue diagnostic && diagnostic.TryGetValue<string>(out var value) ? value : null;
             return "call-refused tool=" + JsonSerializer.Serialize(tool) + Field("requestId", (string?)meta?["requestId"] ?? id)
                 + Field("outcome", outcome) + Field("code", code) + Field("condition", Key(details?["condition"]))
@@ -74,7 +78,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 + Field("hResult", reportedExceptionType != null ? null
                     : "0x" + cause.HResult.ToString("X8", System.Globalization.CultureInfo.InvariantCulture))
                 + (cause is System.ComponentModel.Win32Exception native ? Number("win32", native.NativeErrorCode) : "")
-                + (Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.ExitCodeKey) is int exit ? Number("exitCode", exit) : "");
+                + (Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.ExitCodeKey) is int exit
+                    ? Number("exitCode", exit) + Field("exitCodeHex", "0x" + exit.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)) : "")
+                + Field("workerExceptionType", Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerExceptionTypeKey) as string)
+                + Field("workerHResult", Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerHResultKey) as string);
         }
 
         private static string Number(string name, int value)

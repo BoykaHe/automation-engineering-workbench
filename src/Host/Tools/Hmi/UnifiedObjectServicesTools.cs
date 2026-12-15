@@ -42,7 +42,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ManageUnifiedPlantNode"),
                 Description("[L2][HMI-Unified][WRITE] Exact PlantView/node create/update/delete. Optional native CPM type for child creation. Leaf/empty " +
-                "deletion only. Default preview, no implicit save/compile/download. Native behaviorPolicy=current;  " +
+                "deletion only. Default preview, no implicit save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedPlantNodeV4(
             [Description("plantPath: plant-object path inside the HMI plant hierarchy, e.g. 'Plant/Line1/Pump'.")] string plantPath,
@@ -66,7 +66,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="SetUnifiedPlantObject"),
                 Description("[L2][HMI-Unified][WRITE] Public scalar CPM interface/member properties at exact plant path and property-only JSON address. " +
-                "Default preview, checks readback, no implicit save/compile/download. Native behaviorPolicy=current;  " +
+                "Default preview, checks readback, no implicit save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UpdateUnifiedPlantObjectV4(
             [Description("plantPath: plant-object path inside the HMI plant hierarchy, e.g. 'Plant/Line1/Pump'.")] string plantPath,
@@ -165,7 +165,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][READ] Read native Unified cross references on an exact typed object path. Enabled by default on V19–V21. " +
                 "V21 TIA exits recorded: save before the first query; compilation is no " +
                 "guarantee. Not queried never means zero references; decoded results retain partial-coverage limits. Reflection cannot bypass the policy. No " +
-                "automatic retry after TIA exit. No complete offline replacement for Unified references is established.  " +
+                "automatic retry after TIA exit. No complete offline replacement for Unified references is established. " +
                     "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetUnifiedCrossReferencesV4(
             string softwarePath,

@@ -52,7 +52,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "localInterfaceItemPath + localNodeName (required when the interface has several nodes), partnerDevicePath/partnerItemPath (partner " +
                 "DeviceItem) and partnerInterfaceItemPath/partnerNodeName; optional connectionName is written to LocalConnectionName and verified. delete: " +
                 "exact LocalConnectionName (ambiguous names refused) and confirmDelete=true. Default preview; real run needs exclusive access. NotSupported " +
-                "on TIA V20. No save/compile/download. Native behaviorPolicy=current;  " +
+                "on TIA V20. No save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageCommunicationConnection(
             [Description("devicePath: array naming the station that owns the connections, e.g. [\"PLC_1\"].")] string[] devicePath,
@@ -146,7 +146,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(CertificateManagementConfiguration, PLC families V3.0+: read Usage TIAPortal/Runtime, CertificateExpirationEventActivated, " +
                 "RemainingCertificateLifetime 10..90 % and CertificateSupportedServices Id/ServiceType/ServiceGroupName/ApplicationUri/Guid; update " +
                 "properties; setServiceGroupName name=<Id or Guid> properties {ServiceGroupName<=64}; createService; deleteService name=<Id or Guid>). Real " +
-                "changes need confirmChange with dryRun=false; no save/compile/download. Native behaviorPolicy=current;  " +
+                "changes need confirmChange with dryRun=false; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDeviceServiceObjects(
             string[] devicePath,

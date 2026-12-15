@@ -164,8 +164,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "ExportHmiScreen"),
-                Description("[L2][HMI]Export one HMI screen to a file (Classic WinCC only; default exportOptions=WithDefaults) Current native policy; V4 " +
-                "safety behavior is not yet accepted.")]
+                Description("[L2][HMI]Export one HMI screen to a file (Classic WinCC only; default exportOptions=WithDefaults) Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportHmiScreenV4(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("screenName: the screen name to export")] string screenName,
@@ -203,8 +203,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "ExportHmiTagTable"),
-                Description("[L2][HMI]Export one HMI tag table to a file (Classic WinCC only; default exportOptions=WithDefaults) Current native policy; V4 " +
-                "safety behavior is not yet accepted.")]
+                Description("[L2][HMI]Export one HMI tag table to a file (Classic WinCC only; default exportOptions=WithDefaults) Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportHmiTagTableV4(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("tagTableName: the tag table name to export")] string tagTableName,
@@ -244,7 +244,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ExportHmiConnection"),
                 Description("[L2][HMI]Export one HMI connection to a file (Classic WinCC only; Unified refuses with UNSUPPORTED_CAPABILITY) Current native " +
-                "policy; V4 safety behavior is not yet accepted.")]
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportHmiConnectionV4(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("connectionName: the HMI connection name to export")] string connectionName,
@@ -283,7 +283,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ExportHmiProgram"),
                 Description("[L2][HMI]Batch export classic WinCC screens/tagtables into a directory; default exportOptions=WithDefaults Current native " +
-                "policy; V4 safety behavior is not yet accepted.")]
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExportHmiProgramV4(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("exportDir: directory to write exported files into")] string exportDir,
@@ -324,7 +324,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ImportHmiScreen"),
                 Description("[L2][HMI]Import one HMI screen XML file into an HMI program (Classic WinCC only; Unified refuses with UNSUPPORTED_CAPABILITY) " +
-                "Current native policy; V4 safety behavior is not yet accepted." +
+                "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportHmiScreenV4(
@@ -406,7 +406,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ImportHmiTagTable"),
                 Description("[L2][HMI]Import one HMI tag table XML file into an HMI program (Classic WinCC only; Unified refuses with " +
-                "UNSUPPORTED_CAPABILITY) Current native policy; V4 safety behavior is not yet accepted." +
+                "UNSUPPORTED_CAPABILITY) Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval."
+                    +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportHmiTagTableV4(
@@ -459,7 +461,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ImportHmiConnection"),
                 Description("[L2][HMI]Import one HMI connection XML file into an HMI program (Classic WinCC only; Unified refuses with " +
-                "UNSUPPORTED_CAPABILITY) Current native policy; V4 safety behavior is not yet accepted." +
+                "UNSUPPORTED_CAPABILITY) Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval."
+                    +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportHmiConnectionV4(
@@ -522,7 +526,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ImportHmiScreensFromDirectory"),
                 Description("[L2][HMI]Batch import classic WinCC screen .xml files; overwrite defaults false, unresolved folders refuse Current native " +
-                "policy; V4 safety behavior is not yet accepted." +
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportHmiScreensFromDirectoryV4(
@@ -574,7 +578,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "ImportHmiTagTablesFromDirectory"),
                 Description("[L2][HMI]Batch import classic WinCC tag table .xml files; overwrite defaults false, unresolved folders refuse Current native " +
-                "policy; V4 safety behavior is not yet accepted." +
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportHmiTagTablesFromDirectoryV4(

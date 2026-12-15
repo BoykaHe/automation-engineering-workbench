@@ -11,18 +11,17 @@
 - `PRECONDITION_FAILED` details have an optional `reasonCategory` (`worker-start`, `process-discovery`, `release-mismatch`, `project-state`, `environment`, `internal`), present only with `condition` `before-operation` or `release-mismatch`. `before-operation` replaces the default condition `native-admission`; the error code is unchanged. The host log writes one `call-refused` line per such failure with the failed start stage, exception type and numeric codes, without exception text or paths.
 - `PRECONDITION_FAILED` 的详情新增可选字段 `reasonCategory`（`worker-start`、`process-discovery`、`release-mismatch`、`project-state`、`environment`、`internal`），仅在 `condition` 为 `before-operation` 或 `release-mismatch` 时出现。`before-operation` 取代默认条件 `native-admission`，错误码不变。宿主日志为每次这类失败写一行 `call-refused`，含失败的启动阶段、异常类型和数字代码，不含异常文本和路径。
 
-### Fixed
-
-- The third-party notices list exactly the components that ship, each with its version and license. The MCP SDK packages are Apache-2.0 with parts still under MIT, and the bundled .NET runtime binaries are under the Microsoft .NET Library license terms, not MIT. `prepare` now stops when the notices differ from the SBOM.
-- 第三方组件清单逐项列出实际随包的组件、版本和许可证。MCP SDK 的许可证为 Apache-2.0，部分贡献仍为 MIT；随包的 .NET 运行时二进制文件适用 Microsoft .NET Library 许可条款，不是 MIT。清单与 SBOM 不一致时，`prepare` 停止。
-
 ### Changed
 
 - Write guard: `TIA_MCP_ALLOW_ONLINE_WRITE=1` now lifts only the built-in ONLINE-WRITE deny. Categories the operator denies with `TIA_MCP_GUARD_DENY_OPERATIONS` (for example WRITE, EXECUTE, UI or SESSION) stay denied, and those denies now also apply to previews (`dryRun=true`, `PreviewToolCall`, `PreviewToolBatch`). The deny message says to remove the category from `TIA_MCP_GUARD_DENY_OPERATIONS` to lift it.
 - 写入守卫：`TIA_MCP_ALLOW_ONLINE_WRITE=1` 现在只解除内置的 ONLINE-WRITE 禁止。操作员用 `TIA_MCP_GUARD_DENY_OPERATIONS` 禁止的类别（如 WRITE、EXECUTE、UI、SESSION）保持禁止，并且对预览（`dryRun=true`、`PreviewToolCall`、`PreviewToolBatch`）同样生效。拒绝信息说明：从 `TIA_MCP_GUARD_DENY_OPERATIONS` 中移除该类别即可解除。
+- Hardware tools map typed refusals like the other tools: a changed target (`target-changed`) now returns `PLAN_STALE` and a project closed in TIA Portal (`project-closed`) returns `PROJECT_NOT_BOUND`; both returned `PRECONDITION_FAILED` before.
+- 硬件工具的类型化拒绝与其他工具一致：目标已变化（`target-changed`）现在返回 `PLAN_STALE`，工程已在 TIA Portal 中关闭（`project-closed`）返回 `PROJECT_NOT_BOUND`；此前都返回 `PRECONDITION_FAILED`。
 
 ### Fixed
 
+- The third-party notices list exactly the components that ship, each with its version and license. The MCP SDK packages are Apache-2.0 with parts still under MIT, and the bundled .NET runtime binaries are under the Microsoft .NET Library license terms, not MIT. `prepare` now stops when the notices differ from the SBOM.
+- 第三方组件清单逐项列出实际随包的组件、版本和许可证。MCP SDK 的许可证为 Apache-2.0，部分贡献仍为 MIT；随包的 .NET 运行时二进制文件适用 Microsoft .NET Library 许可条款，不是 MIT。清单与 SBOM 不一致时，`prepare` 停止。
 - `GetDeviceAddressing` now reports real completeness on all eight releases: `dataComplete` is `true` when the whole answer was read, counting attributes TIA itself declares unsupported as answered. Otherwise the new `incompleteReasons` names the cause. Unsupported address attributes are marked `unsupported: true` in `attributes.failures`, also in the other tools that return address rows. Before, every reply was `partial`.
 - `GetDeviceAddressing` 在八个版本上如实报告完整性：内容全部读到时 `dataComplete` 为 `true`，TIA 明确声明不支持的属性视为已有答复；否则新增的 `incompleteReasons` 给出原因。不支持的地址属性在 `attributes.failures` 中标记 `unsupported: true`，其他返回地址行的工具同样如此。此前每次回复都是 `partial`。
 - Workbench project page: block, tag table, software unit, HMI and inspection reads now stop with "the project was switched during the read" when the session, TIA process or project changes between two pages or rows. Earlier the page could show parts of two projects.

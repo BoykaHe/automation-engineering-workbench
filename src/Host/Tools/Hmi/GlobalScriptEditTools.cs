@@ -22,7 +22,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Create execution is unavailable pending real TIA verification. Create the module in TIA, then use action=update. " +
                 "Default dryRun=true previews proposed text and hashes. Updates retain the native backup and before text. " +
                 "Apply the same arguments with previewToken, expectedPlanHash and expectedProjectFile. Exact full text is verified by export. " +
-                "No save or compile. Inspect failed imports or readback mismatches before any further write. Native behaviorPolicy=current.")]
+                "No save or compile. Inspect failed imports or readback mismatches before any further write.")]
         public CallToolResult UpdateUnifiedGlobalScriptV4(
             [Description("Explicit HMI software path, as used by GetUnifiedGlobalScript.")] string softwarePath,
             [Description("Exact currently open project name; mismatch refuses the operation.")] string expectedProject,

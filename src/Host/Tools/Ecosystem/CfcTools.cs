@@ -32,7 +32,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "exportInstructionData are refused with UNSUPPORTED_CAPABILITY before provider access: the SDK exposes no independent chart inventory, " +
                 "CompleteExport preflight preceded a V20 crash on a chartless PLC, and ExportInstructionData crashed V21. skipChartPreflight cannot bypass " +
                 "the crash guard. ExportInstructionData has no API on V18 (requires V19 or later). Imports remain available on V18 and later. Default " +
-                "preview; no save / compile / download. Native behaviorPolicy=current;  " +
+                "preview; no save / compile / download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeCfcCharts(
             string softwarePath,

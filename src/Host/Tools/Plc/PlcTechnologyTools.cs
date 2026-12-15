@@ -76,8 +76,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "ImportTechnologyObject"),
-                Description("[L2][PLC-Software]Import one PLC Technology Object XML file into PLC software (best-effort) Current native policy; V4 safety " +
-                "behavior is not yet accepted." +
+                Description("[L2][PLC-Software]Import one PLC Technology Object XML file into PLC software (best-effort) Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportTechnologyObjectV4(
@@ -124,8 +124,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "ImportTechnologyObjectsFromDirectory"),
-                Description("[L2][PLC-Software]Batch import PLC technology object .xml files from a directory (best-effort) Current native policy; V4 safety " +
-                "behavior is not yet accepted." +
+                Description("[L2][PLC-Software]Batch import PLC technology object .xml files from a directory (best-effort) Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval." +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile. Existing approval and native checks remain.")]
         public CallToolResult ImportTechnologyObjectsFromDirectoryV4(
@@ -178,7 +178,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "TechnologicalParameter Name / Value rows (first 500 per object); includeMotionView adds the typed Motion / Ident view of the root group's " +
                 "objects (actor / sensor / torque / encoder interfaces with modules, addresses, DB member paths, tags and channels; measuring input and " +
                 "output cam connections; master-value couplings; V21 interpreter TO / DB member mappings, superimposing axes and Ident device). No " +
-                "modification, no drive or motion command. Current native policy; V4 safety behavior is not yet accepted.")]
+                "modification, no drive or motion command. Current native policy; real-machine verification status: see behaviorCapabilities; this does not " +
+                    "change Workbench write approval.")]
         public CallToolResult ReadTechnologyObjectTreeV4(
             string softwarePath,
             string groupPath="",
@@ -205,8 +206,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "created normally on the same CPU - a version the CPU does not offer is not refused cleanly, so use the lowest version of the official table " +
                 "(S7-1500 motion 5.0, PID_Compact 2.3) and save the project before a create. setParameter takes exact parameter name and scalar value. " +
                 "Applied deletion requires confirm=true and the exact bound expectedProjectFile. " +
-                "dryRun=true default; writes require Offline. No save/compile/download; dependencies not analyzed. Current native policy; V4 safety behavior " +
-                "is not yet accepted.")]
+                "dryRun=true default; writes require Offline. No save/compile/download; dependencies not analyzed. Current native policy; " +
+                "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTechnologyObjectV4(
             string softwarePath,
             string objectPath,

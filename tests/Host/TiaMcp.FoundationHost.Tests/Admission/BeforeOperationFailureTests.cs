@@ -109,6 +109,7 @@ public sealed class BeforeOperationFailureTests
         Assert.DoesNotContain("V21.1", BeforeOperationFailure.Message("release-mismatch"));
         Assert.Contains("InitializeEnvironment", BeforeOperationFailure.Message("environment"));
         Assert.Contains("diagnostic bundle", BeforeOperationFailure.Message("internal"));
+        Assert.Contains("Retry once. If it fails again, stop retrying: export a diagnostic bundle", BeforeOperationFailure.Message("worker-start"));
         Assert.Throws<ArgumentException>(() => new PreconditionFailedDetails("before-operation", null, null, "approval"));
     }
 
@@ -164,6 +165,9 @@ public sealed class BeforeOperationFailureTests
         var succeeded = JsonNode.Parse("""{"ok":true,"error":null,"meta":{"outcome":"succeeded"}}""");
         Assert.Null(TiaMcpServer.ModelContextProtocol.InvocationJournal.RefusalLogLine("X", "id-3", succeeded));
         Assert.Null(TiaMcpServer.ModelContextProtocol.InvocationJournal.RefusalLogLine("X", "id-4", null));
+        var callerRefusal = JsonNode.Parse(
+            """{"error":{"code":"NOT_FOUND","details":{"target":null}},"meta":{"outcome":"rejected-before-operation"}}""");
+        Assert.Null(TiaMcpServer.ModelContextProtocol.InvocationJournal.RefusalLogLine("X", "id-5", callerRefusal, " exceptionType=\"X\""));
     }
 
     [Fact]

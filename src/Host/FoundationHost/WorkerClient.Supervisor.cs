@@ -68,8 +68,18 @@ internal sealed partial class WorkerClient
             return dialogReported.Task;
         }
     }
+    // The worker's fixed crash line (WorkerFatalReport): an exception type name and an HResult are the only stderr content that
+    // reaches the host log, and none reaches the protocol.
+    private static readonly System.Text.RegularExpressions.Regex CrashLine = new(
+        @"^PLC_WORKER_UNHANDLED type=([A-Za-z_][A-Za-z0-9_`]{0,127}) hresult=(0x[0-9A-F]{8})$",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private sealed record WorkerCrash(string Type, string HResult);
+    private volatile WorkerCrash? workerCrash;
+    private TaskCompletionSource stderrClosed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private void ReceiveDiagnostic(string line)
     {
+        if (CrashLine.Match(line) is { Success: true } crash) workerCrash = new(crash.Groups[1].Value, crash.Groups[2].Value);
         var dialog = WorkerDialog.Parse(line);
         lock (stateSync)
         {

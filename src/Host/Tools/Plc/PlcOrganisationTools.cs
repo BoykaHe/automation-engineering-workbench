@@ -26,7 +26,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "PlcBlockProtectionProvider. Password is passed straight to TIA and never stored or logged; native invalid-password characters are reported. " +
                 "Refuses protecting an already protected block or unprotecting an unprotected one. Default preview; real change requires dryRun=false AND " +
                 "confirmProtectionChange=true, an Offline PLC, and is verified by IsKnowHowProtected readback. No save/compile/download. Current native " +
-                "policy; V4 safety behavior is not yet accepted.")]
+                "policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcBlockProtectionV4(
             string softwarePath,
             string blockPath,
@@ -60,7 +60,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             + "CompilePlcSoftware after deletion and before SaveProject. Regex and wildcards are rejected. To delete a tag "
             + "table use DeletePlcTagTable, a UDT use DeletePlcType. "
             + "Real deletion requires dryRun=false, confirm=true and the exact bound expectedProjectFile. "
-            + "Current native policy; V4 safety behavior is not yet accepted.[[ExportPlcBlockDocuments| Use ExportPlcBlockDocuments to back up the " +
+            + "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
+                "approval.[[ExportPlcBlockDocuments| Use ExportPlcBlockDocuments to back up the "
+                +
             "block before deletion.]]")]
         public CallToolResult DeletePlcBlockV4(
             [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
@@ -154,7 +156,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             + "tag-table level anyway; the response says explicitly whether they were queried and obtained. Regex and "
             + "wildcards are rejected. Back up first with ExportPlcTagTable. "
             + "Real deletion requires dryRun=false, confirm=true and the exact bound expectedProjectFile. "
-            + "Current native policy; V4 safety behavior is not yet accepted.")]
+            + "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DeletePlcTagTableV4(
             [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("tagTableName: bare table name, or the group-qualified path from ListPlcTagTables (e.g. 'Drives/VFD tags'). Regex and wildcards are " +
@@ -240,7 +242,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             + "review dependencies before deletion; an unavailable query is not evidence it is unused. Regex and wildcards are rejected. Export the type "
             + "first with ExportPlcType, and CompilePlcSoftware afterwards. "
             + "Real deletion requires dryRun=false, confirm=true and the exact bound expectedProjectFile. "
-            + "Current native policy; V4 safety behavior is not yet accepted.")]
+            + "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DeletePlcTypeV4(
             [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
             [Description("typePath: exact UDT path, e.g. 'UDT_Motor' or 'GroupA/UDT_Motor'. Regex and wildcards are rejected.")] string typePath,
@@ -382,7 +384,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "CreatePlcBlockGroup"),
                 Description("[L2][PLC-Software][WRITE] Create nested block groups through ManagePlcUserGroup (family=blocks, action=create). Defaults to " +
                 "dryRun=true; execution follows the same Offline, exclusive access, approval and diagnostics. Existing groups are reused. Compatibility " +
-                "forwarder; no separate native implementation. Native behaviorPolicy=current;  " +
+                "forwarder; no separate native implementation. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult CreatePlcBlockGroupV4(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
@@ -453,7 +455,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "blocks, types and watchTables, V20 for tags, V19 for technology (external sources V21). deleteEmpty counts every composition (type groups " +
                 "include PLC documents on V20/V21, watch-table groups include force tables). Default dryRun=true; actual edits require Offline and exclusive " +
                 "access. Missing parents are created; root and nonempty deletion refused. No save/compile/download. Partial failures may leave created " +
-                "parents; inspect errors. Current native policy; V4 safety behavior is not yet accepted.")]
+                "parents; inspect errors. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
+                    "write approval.")]
         public CallToolResult ManagePlcUserGroupV4(string softwarePath,
                 [Description("blocks | types | tags | technology | watchTables | externalSources. PLC user-group family.")] string family, string groupPath,
                 [Description("create | rename | deleteEmpty. ")] string action, string newName = "", bool dryRun = true)

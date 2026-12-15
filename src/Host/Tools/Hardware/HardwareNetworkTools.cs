@@ -237,7 +237,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="SetDeviceItemChannel"),
                 Description("[L2][Hardware][WRITE] SetAttribute on one exact channel (ChannelComposition.Find(channelType, channelIoType, " +
                     "channelNumber)) for the dynamic attributes in attributes; the CLR type is taken from the current value and every " +
-                    "write is read back. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current;  " +
+                    "write is read back. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SetDeviceItemChannel(
             string[] devicePath,
@@ -267,7 +267,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "UngroupedDevicesGroup): read (empty groupPath lists root devices, top-level groups and the ungrouped system group; a " +
                     "path lists that group), create (DeviceUserGroupComposition.Create, missing parents created), rename (one segment) " +
                     "and deleteEmpty. groupPath is an exact relative nested path. CreateFrom(MasterCopy) is not exposed. Default " +
-                    "dryRun=true; no save/compile/download. Native behaviorPolicy=current;  " +
+                    "dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDeviceUserGroup(
             string groupPath="",
@@ -374,7 +374,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "GetProjectTree/GetDeviceItemTree. An existing subnet of that name in Project.Subnets is reported without changes; " +
                     "otherwise the anchor's free IE node creates it (Node.CreateAndConnectToSubnet). An anchor node attached to another " +
                     "subnet is refused. Returns readback evidence (Project.Subnets, Node.ConnectedSubnet, node path, interface path). " +
-                    "Does not guess paths. Native behaviorPolicy=current;  " +
+                    "Does not guess paths. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
@@ -401,7 +401,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "Node.ConnectToSubnet and verify Node.ConnectedSubnet. A node already on that subnet is left unchanged; a node " +
                     "attached to another subnet is refused (no implicit disconnect). deviceItemPath must come from " +
                     "GetProjectTree/GetDeviceItemTree, interfaceIndex selects a discovered Industrial Ethernet/PROFINET node, and " +
-                    "online/force operations are never used. Native behaviorPolicy=current;  " +
+                    "online/force operations are never used. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
