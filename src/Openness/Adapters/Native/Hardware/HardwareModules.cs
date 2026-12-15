@@ -82,25 +82,28 @@ namespace TiaMcp.Adapters
             return list.OrderBy(x => x.PositionNumber).ToList();
         }
 
-        // The free slots and every item in the levels FindDescendantByName searches: a Motor Module lands one level below the rack item.
-        // Unlike the tolerant reads above, a failed read throws, because an incomplete list proves nothing about a refused insert.
-        private static List<string> PlugSnapshot(HardwareObject host)
+        // Every insert adds a named item, so free slots and names are enough and positions, which some items cannot report, are not read.
+        // Device-level inserts put a Motor Module one level below a new rack item and need the levels that the success path searches; an
+        // insert into a rack or module needs its own items and theirs. A failed read throws: an incomplete list proves nothing.
+        private static List<string> PlugSnapshot(HardwareObject host, bool onDevice)
         {
             var locations = host.GetPlugLocations() ?? throw new InvalidOperationException("Plug locations unavailable.");
             var rows = locations.Select(slot => "free:" + slot.PositionNumber).OrderBy(row => row, StringComparer.Ordinal).ToList();
+            var seen = new HashSet<DeviceItem>();
             void Visit(HardwareObject parent, string path, int depth)
             {
+                // A rail lists the modules of its station again as hardware components; each item is read once.
                 var children = new List<DeviceItem>();
-                foreach (DeviceItem child in parent.DeviceItems) children.Add(child);
-                foreach (var item in parent.Items) if (item is DeviceItem child && !children.Contains(child)) children.Add(child);
+                foreach (DeviceItem child in parent.DeviceItems) if (seen.Add(child)) children.Add(child);
+                foreach (var item in parent.Items) if (item is DeviceItem child && seen.Add(child)) children.Add(child);
                 foreach (var child in children)
                 {
-                    string row = path + "/" + child.PositionNumber + ":" + child.Name;
+                    string row = path + "/" + child.Name;
                     rows.Add(row);
                     if (depth > 0) Visit(child, row, depth - 1);
                 }
             }
-            Visit(host, "", 3);
+            Visit(host, "", onDevice ? 3 : 1);
             return rows;
         }
 
@@ -316,7 +319,19 @@ namespace TiaMcp.Adapters
 
             // Only a complete snapshot can prove later that a refused PlugNew inserted nothing.
             List<string>? before = null;
-            try { before = PlugSnapshot(host); } catch (Exception) /* swallow(probe-optional): without a snapshot a failed insert stays unknown. */ { }
+            try { before = PlugSnapshot(host, plugOnDevice); }
+            catch (Exception) /* swallow(probe-optional): without a snapshot a failed insert stays unknown. */
+            {
+                // As in the preflight: an exception can end the proxy, so PlugNew gets a fresh one.
+                var again = ResolvePlugHost(deviceItemPath, plugOnDevice);
+                if (again == null)
+                {
+                    result.Reason = "PlugFailed";
+                    result.Message = $"The proxy became invalid before the insert and could not be relocated: '{deviceItemPath}'. Nothing was inserted.";
+                    return result;
+                }
+                host = again;
+            }
             DeviceItem? created;
             try
             {
@@ -332,7 +347,7 @@ namespace TiaMcp.Adapters
                 // TIA answered with a refusal and the slots and items read back as before: nothing was inserted.
                 if (before != null && NativeRefusalProbe.ProvesUnchanged(ex, () => {
                     var current = ResolvePlugHost(deviceItemPath, plugOnDevice);
-                    return current != null && PlugSnapshot(current).SequenceEqual(before);
+                    return current != null && PlugSnapshot(current, plugOnDevice).SequenceEqual(before);
                 }))
                 {
                     result.MayHaveChanged = false;

@@ -55,7 +55,8 @@ public sealed class DeviceReadbackEvidenceTests
     }
 
     // Position 65535: a Motor Module lands below the rack item, so the direct items of the station stay the same.
-    [Theory, InlineData("nested"), InlineData("items"), InlineData("slots"), InlineData("child-items"), InlineData("none")]
+    [Theory, InlineData("nested"), InlineData("items"), InlineData("slots"), InlineData("child-items"), InlineData("none"),
+        InlineData("unreadable-position")]
     public void PlugNew_failure_stays_unknown_without_a_complete_unchanged_readback(string change)
     {
         var fixture = HardwareWriteFailureTests.NativeFixture();
@@ -65,6 +66,9 @@ public sealed class DeviceReadbackEvidenceTests
         if (change == "items") device.ItemsFailure = new InvalidOperationException("Items unavailable.");
         if (change == "slots") device.PlugLocationsFailure = new InvalidOperationException("Slots unavailable.");
         if (change == "child-items") rack.ItemsFailure = new InvalidOperationException("Items unavailable.");
+        // Some items cannot report their position; that must not cost the proof.
+        if (change == "unreadable-position") rack.PositionFailure = new NotSupportedException("No position.");
+        bool proven = change is "none" or "unreadable-position";
         device.Plugging = () => {
             if (change == "nested") rack.DeviceItems.Add(new DeviceItem { Name = "Motor Module", PositionNumber = 1 });
             throw new global::Siemens.Engineering.EngineeringException("Refused");
@@ -72,9 +76,30 @@ public sealed class DeviceReadbackEvidenceTests
         fixture.Engine.HardwareDevice.ResolveEngineeringDevice = _ => device;
         var result = fixture.Engine.HardwareDevice.HardwarePlugModule("PLC", "OrderNumber:Module/V1", "", 65535, "Motor Module", false, plugOnDevice: true);
         Assert.Equal("PlugFailed", result.Reason);
-        Assert.Equal(change != "none", result.OutcomeUnknown);
-        Assert.Equal(change != "none", result.MayHaveChanged);
-        Assert.Equal(change == "none", result.Message.Contains("No module was inserted"));
+        Assert.Equal(!proven, result.OutcomeUnknown);
+        Assert.Equal(!proven, result.MayHaveChanged);
+        Assert.Equal(proven, result.Message.Contains("No module was inserted"));
+    }
+
+    // A read that throws can end the proxy: PlugNew must run on a host resolved again.
+    [Fact]
+    public void PlugNew_uses_a_fresh_host_after_a_failed_snapshot()
+    {
+        var fixture = HardwareWriteFailureTests.NativeFixture();
+        var stale = fixture.Project.Devices.Single();
+        var fresh = new Device { Name = stale.Name };
+        stale.ItemsFailure = new InvalidOperationException("Disposed.");
+        stale.Plugging = () => throw new InvalidOperationException("PlugNew on the stale proxy.");
+        fresh.Plugging = () =>
+        {
+            var item = new DeviceItem { Name = "Module", PositionNumber = 1, IsPlugged = true };
+            fresh.DeviceItems.Add(item);
+            return item;
+        };
+        fixture.Engine.HardwareDevice.ResolveEngineeringDevice = _ => stale.PlugCalls.Count == 0 ? stale : fresh;
+        var result = fixture.Engine.HardwareDevice.HardwarePlugModule("PLC", "OrderNumber:Module/V1", "", 1, "Module", false, plugOnDevice: true);
+        Assert.True(result.Ok, result.Message);
+        Assert.DoesNotContain(stale.PlugCalls, call => call.StartsWith("PlugNew:"));
     }
 
     [Theory, InlineData("deleteDevice"), InlineData("changeType"), InlineData("certificate"), InlineData("transferArea")]

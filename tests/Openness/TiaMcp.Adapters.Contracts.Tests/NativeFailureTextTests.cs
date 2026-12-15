@@ -205,9 +205,12 @@ public sealed class NativeFailureTextTests
     [InlineData("   at Siemens.Engineering.HW.DeviceComposition.CreateWithItem(String a)", true)]
     [InlineData("   在 Siemens.Engineering.HW.DeviceComposition.CreateWithItem(String a) 位置 X.cs:行号 5", true)]
     [InlineData("   bei Siemens.Engineering.HW.DeviceImpl..ctor(String a)", true)]
+    [InlineData(@"   bei Siemens.Engineering.HW.DeviceImpl.Create(String a) in D:\x\Device.cs:Zeile 12.", true)]
     [InlineData("--- 引发异常的上一位置中堆栈跟踪的末尾 ---", true)]
     [InlineData("--- Ende der Stapelüberwachung vom vorhergehenden Ort, an dem die Ausnahme ausgelöst wurde ---", true)]
     [InlineData("在 TIA Portal 中找不到所需的许可证。", false)]
+    [InlineData("在 PLC_1.DB_Data.Value(Int) 中找不到该变量。", false)]
+    [InlineData("bei PLC_1.DB_Data.Value(Int) nicht gefunden.", false)]
     [InlineData("在 V21.1.0(更新 1)中不支持该设备。", false)]
     [InlineData("bei Version 21.1.0(Update 1) nicht verfügbar.", false)]
     public void Stack_lines_are_recognised_in_the_languages_of_the_framework(string line, bool stack)
@@ -219,6 +222,7 @@ public sealed class NativeFailureTextTests
     [Theory]
     [InlineData(@"Locked by PLANT\jane.doe.", "Locked by <user>.")]
     [InlineData(@"用户 PLANT\jane 正在使用该工程。", "用户 <user> 正在使用该工程。")]
+    [InlineData(@"Folder\Block already exists in Group\Main.", @"Folder\Block already exists in Group\Main.")]
     [InlineData(@"See C:\Users\jane\a.xml and \\server\share.", @"See C:\Users\jane\a.xml and \\server\share.")]
     public void Windows_accounts_are_masked_in_a_refusal_reason(string text, string expected)
         => Assert.Equal(expected, NativeFailureText.WithoutAccounts(text));

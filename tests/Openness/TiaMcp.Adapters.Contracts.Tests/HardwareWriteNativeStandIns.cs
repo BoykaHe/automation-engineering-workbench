@@ -64,7 +64,8 @@ namespace Siemens.Engineering.HW
         public List<DeviceItem> DeviceItems { get; } = new();
         internal Exception? ItemsFailure, PlugLocationsFailure;
         private readonly List<DeviceItem> items = new();
-        public List<DeviceItem> Items => ItemsFailure != null ? throw ItemsFailure : items;
+        public List<DeviceItem> Items => ItemsFailure != null ? Raise<List<DeviceItem>>(ItemsFailure) : items;
+        internal static T Raise<T>(Exception failure) => throw failure;
         public List<HwIdentifier> HwIdentifiers { get; } = new();
         public string Name { get; set; } = "";
         public object? Parent { get; set; }

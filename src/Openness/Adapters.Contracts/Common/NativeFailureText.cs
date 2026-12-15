@@ -28,14 +28,25 @@ public static class NativeFailureText
             .Where(text => text.Length != 0)
             .Distinct(StringComparer.Ordinal));
 
-    // .NET Framework writes its stack in the language of Windows: "at" or its translation before Namespace.Type.Method(. The localized forms
-    // need identifiers, so a sentence that begins with the word (for example about version 21.1.0) stays.
-    private const string LocalizedStack = @"^\s*(?:(?:bei|在)\s+(?:[A-Za-z_<][^\s(.]*\.){2,}[.A-Za-z_<][^\s(]*\(|---\s.*(?:堆栈跟踪|Stapel).*---\s*$)";
+    // .NET Framework writes its stack in the language of Windows. The localized forms need a whole stack line: Namespace.Type.Method(...)
+    // at its end or before the source position. A sentence about PLC_1.DB_Data.Value(Int) stays.
+    private const string LocalizedStack = @"^\s*(?:(?:bei|在)\s+(?:[A-Za-z_<][^\s(.]*\.){2,}[.A-Za-z_<][^\s(]*\([^()]*\)\s*(?:$|位置\s|in\s.+:Zeile\s)"
+        + @"|---\s.*(?:堆栈跟踪|Stapel).*---\s*$)";
 
-    // A Windows account (DOMAIN\user) in TIA's reason. Longer paths and file shares are left to the path rules.
+    // Words around a Windows account in TIA's reason. Without them, only the names of this machine and its domain mark an account, so that
+    // "Folder\Block" stays.
+    private const string AccountBefore = @"(?:\b(?:user|account|login|Benutzer|Konto|(?:locked|opened|edited|held) by)|用户|帐户|账户)\s*[:'""“]?\s*$";
+    private const string AccountAfter = @"^['""”]?\s*(?:锁定|打开|编辑|占用|gesperrt|geöffnet|bearbeitet)";
+
     public static string WithoutAccounts(string text)
-        => Regex.Replace(text, @"(?<![\w\\/:.-])\w[\w.-]*\\[\w$-]+(?:\.[\w$-]+)*(?![\w\\$-])", "<user>", RegexOptions.CultureInvariant,
-            TimeSpan.FromSeconds(1));
+        => Regex.Replace(text, @"(?<![\w\\/:.-])(\w[\w.-]*)\\[\w$-]+(?:\.[\w$-]+)*(?![\w\\$-])", match =>
+        {
+            bool Is(string name) => string.Equals(match.Groups[1].Value, name, StringComparison.OrdinalIgnoreCase);
+            bool Near(string part, string words) => Regex.IsMatch(part, words, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+                TimeSpan.FromSeconds(1));
+            return Is(Environment.MachineName) || Is(Environment.UserDomainName) || Near(text.Substring(0, match.Index), AccountBefore)
+                || Near(text.Substring(match.Index + match.Length), AccountAfter) ? "<user>" : match.Value;
+        }, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static bool IsStackBoundary(string line) => line.TrimStart().StartsWith("--- End of", StringComparison.Ordinal)
         || Regex.IsMatch(line, LocalizedStack, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1))

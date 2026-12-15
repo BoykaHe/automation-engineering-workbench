@@ -1239,6 +1239,16 @@
     },
     {
       "kind": "other-literal",
+      "fingerprint": "4f81c64ff7b67ed954bd8142186c307833df246c96e2f7ac06708bf2f7045e61",
+      "path": "src/Openness/Adapters.Contracts/Common/NativeFailureText.cs",
+      "line": 38,
+      "cjk": 6,
+      "literal": "@\"(?:\\b(?:user|account|login|Benutzer|Konto|(?:locked|opened|edited|held) by)|用户|帐户|账户)\\s*[:'\"\"“]?\\s*$\"",
+      "reason": "V211-FIX-1: Chinese and German words around a Windows account in the reason TIA gives; matched so that the account is masked, never shown.",
+      "dataCategory": "search-alias"
+    },
+    {
+      "kind": "other-literal",
       "fingerprint": "505e7cd1161576c87bf11dcb353e9caa8c7d15055a936596e732059c07939b53",
       "path": "src/Core/Logic/ModelContextProtocol/Builders/ClassicHmiOfflineValidationSuite.cs",
       "line": 59,
@@ -1656,16 +1666,6 @@
       "literal": "\"离线生成和解析 StructuredText XML，不连接 TIA Portal，不导入 PLC 块。\"",
       "reason": "Existing generated structured-text XML probe report data.",
       "dataCategory": "report-artifact"
-    },
-    {
-      "kind": "other-literal",
-      "fingerprint": "6bd48a9c39251c4f0d6047d0736d099764cc0b8adf885644d24d9801f5e4be2e",
-      "path": "src/Openness/Adapters.Contracts/Common/NativeFailureText.cs",
-      "line": 33,
-      "cjk": 5,
-      "literal": "@\"^\\s*(?:(?:bei|在)\\s+(?:[A-Za-z_<][^\\s(.]*\\.){2,}[.A-Za-z_<][^\\s(]*\\(|---\\s.*(?:堆栈跟踪|Stapel).*---\\s*$)\"",
-      "reason": "V211-FIX-1: marks of a Chinese .NET Framework stack line; matched against native text so that the stack is cut off, never shown.",
-      "dataCategory": "search-alias"
     },
     {
       "kind": "other-literal",
@@ -2255,6 +2255,16 @@
     },
     {
       "kind": "other-literal",
+      "fingerprint": "9cb55393ba3d11bd4f8d6dfc7c3162f28e3e221d971c26eb89bfd25198e2d6e5",
+      "path": "src/Openness/Adapters.Contracts/Common/NativeFailureText.cs",
+      "line": 39,
+      "cjk": 8,
+      "literal": "@\"^['\"\"”]?\\s*(?:锁定|打开|编辑|占用|gesperrt|geöffnet|bearbeitet)\"",
+      "reason": "V211-FIX-1: Chinese and German words around a Windows account in the reason TIA gives; matched so that the account is masked, never shown.",
+      "dataCategory": "search-alias"
+    },
+    {
+      "kind": "other-literal",
       "fingerprint": "9cc8cfd0d987da15dac76ae405b1a7a72b23100f4234c6d7face9ef8ffcfe316",
       "path": "src/Core/Logic/ModelContextProtocol/Builders/ReleaseReadinessGateBuilder.cs",
       "line": 29,
@@ -2350,6 +2360,16 @@
       "literal": "\"Openness 用户组\"",
       "reason": "Existing localized CLI console/doctor output; not MCP response text.",
       "dataCategory": "cli-console"
+    },
+    {
+      "kind": "other-literal",
+      "fingerprint": "a25581c0056cf22398a17249c079df044e983ccd6ff544f928dea511ea25c422",
+      "path": "src/Openness/Adapters.Contracts/Common/NativeFailureText.cs",
+      "line": 33,
+      "cjk": 3,
+      "literal": "@\"^\\s*(?:(?:bei|在)\\s+(?:[A-Za-z_<][^\\s(.]*\\.){2,}[.A-Za-z_<][^\\s(]*\\([^()]*\\)\\s*(?:$|位置\\s|in\\s.+:Zeile\\s)\"",
+      "reason": "V211-FIX-1: marks of a Chinese or German .NET Framework stack line; matched against native text so that the stack is cut off, never shown.",
+      "dataCategory": "search-alias"
     },
     {
       "kind": "other-literal",
@@ -2846,6 +2866,16 @@
       "literal": "\"强制\"",
       "reason": "Existing generated readiness-gate report text and recognition keywords.",
       "dataCategory": "report-artifact"
+    },
+    {
+      "kind": "other-literal",
+      "fingerprint": "ca6c812ee5020b48125f1938bd9ae42c94a5302d15a3e49d7ac1e0a7f6b8e065",
+      "path": "src/Openness/Adapters.Contracts/Common/NativeFailureText.cs",
+      "line": 34,
+      "cjk": 4,
+      "literal": "@\"|---\\s.*(?:堆栈跟踪|Stapel).*---\\s*$)\"",
+      "reason": "V211-FIX-1: marks of a Chinese or German .NET Framework stack line; matched against native text so that the stack is cut off, never shown.",
+      "dataCategory": "search-alias"
     },
     {
       "kind": "other-literal",
