@@ -1,14 +1,18 @@
+using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using TiaMcp.FoundationHost;
 using TiaMcp.WorkerChannel;
 using Host = TiaMcp.ToolPipeline.ModelContextProtocol;
 using Xunit;
 using TiaMcp.McpSdk;
+using TiaMcp.Tests.Shared;
+using Xunit.Abstractions;
 
 namespace TiaMcp.FoundationHost.Tests;
 
 [Collection(WorkerDataDirectoryCollection.Name)]
-public sealed class SessionRebindTests
+public sealed class SessionRebindTests(ITestOutputHelper output)
 {
     public static IEnumerable<object[]> ReleasesAndSessions()
     {
@@ -53,6 +57,7 @@ public sealed class SessionRebindTests
     public async Task Secondary_round_trip_preserves_host_identity_and_publishes_only_the_reference_file(string release, bool shared)
     {
         using var worker = Worker(release, shared: shared);
+        using var exit = new WorkerExitReport(worker, output);
         await worker.Call("Attach", new() { ["processId"] = Environment.ProcessId }, CancellationToken.None);
         string suffix = TiaMcp.Adapters.PlcLifecyclePolicy.FileSuffix(release);
         string primary = Path.Combine(AppContext.BaseDirectory, "Primary.ap" + suffix);
@@ -212,6 +217,28 @@ public sealed class SessionRebindTests
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
         Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
         Assert.Contains("single-user", (string?)body["error"]?["message"]);
+    }
+
+    // A worker that left cannot explain itself through the channel; its exit code and stderr name the cause.
+    private sealed class WorkerExitReport(WorkerClient worker, ITestOutputHelper output) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (!worker.Faulted) return;
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            var process = (Process?)typeof(WorkerClient).GetField("process", fields)!.GetValue(worker);
+            if (process?.WaitForExit(TestDeadlines.HangMilliseconds) != true)
+            {
+                output.WriteLine("The worker channel failed, but the worker did not exit.");
+                return;
+            }
+            // The parameterless wait also drains the redirected stderr.
+            process.WaitForExit();
+            var diagnostics = (Queue<string>)typeof(WorkerClient).GetField("diagnostics", fields)!.GetValue(worker)!;
+            string stderr;
+            lock (diagnostics) stderr = string.Join(Environment.NewLine, diagnostics);
+            output.WriteLine("Worker " + process.Id + ": " + FixtureExit.Describe(process.ExitCode, stderr));
+        }
     }
 
     private static JsonObject Retrieve(string path) => new() { ["request"] = new JsonObject {

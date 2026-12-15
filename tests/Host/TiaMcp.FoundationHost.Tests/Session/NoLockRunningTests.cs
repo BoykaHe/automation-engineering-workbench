@@ -754,6 +754,19 @@ public sealed class NoLockRunningTests
         Assert.Equal("NOT_FOUND", (string?)scope.Read("missing-call").Structured()?["error"]?["code"]);
     }
 
+    [Fact]
+    public void A_failed_teardown_still_restores_the_fixture_variables_and_stops_the_worker()
+    {
+        string[] names = ["TIA_MCP_PLC_WORKER_FAULT", "TIA_MCP_FIXTURE_SLOW_GATE", "TIA_MCP_FIXTURE_RECOVERY_PROCESSES"];
+        var before = names.Select(Environment.GetEnvironmentVariable).ToArray();
+        var scope = new Scope("21");
+        Directory.Delete(scope.DirectoryPath, recursive: true);
+        Assert.Throws<DirectoryNotFoundException>(scope.Dispose);
+        Assert.Equal(before, names.Select(Environment.GetEnvironmentVariable));
+        Assert.True(scope.Child.WaitForExit(TestDeadlines.HangMilliseconds));
+        scope.Child.Dispose();
+    }
+
     internal static string? Outcome(CallToolResult result) => (string?)result.Structured()?["meta"]?["outcome"];
 
     private sealed class DialogDisconnect(Scope scope, string release) : McpServerTool
@@ -890,6 +903,9 @@ public sealed class NoLockRunningTests
                 Worker.Call("ReadState", new(), CancellationToken.None).GetAwaiter().GetResult();
             }
             Child = Process.GetProcessById(Pid);
+            // Windows reuses the ID of an ended process only after every handle to it is closed. Without this one, a later
+            // HasExited opens whichever process has the ID by then.
+            _ = Child.SafeHandle;
             services = Foundation.FoundationHostPorts.CreateServices(Worker, release, () => new JsonObject { ["ready"] = true }, AppContext.BaseDirectory);
             pipeline = new Engine.ToolHostPipeline(release, services, Array.Empty<McpServerTool>());
         }
@@ -980,19 +996,30 @@ public sealed class NoLockRunningTests
         {
             try
             {
-                Release();
-                if (!Child.HasExited)
-                    Assert.Equal(image,
-                        Path.GetFullPath(Child.MainModule!.FileName), ignoreCase: true);
-                Worker.Dispose();
-                pipeline.Dispose();
+                try
+                {
+                    Release();
+                    if (!Child.HasExited)
+                        Assert.Equal(image,
+                            Path.GetFullPath(Child.MainModule!.FileName), ignoreCase: true);
+                }
+                finally
+                {
+                    Worker.Dispose();
+                    pipeline.Dispose();
+                }
                 Assert.True(Child.WaitForExit(TestDeadlines.HangMilliseconds));
                 Child.Dispose();
+            }
+            finally
+            {
+                // The workers of later tests inherit these variables: one that still names this deleted directory ends the
+                // fixture in BindProject.
                 Environment.SetEnvironmentVariable("TIA_MCP_PLC_WORKER_FAULT", previousFault);
                 Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_SLOW_GATE", previousGate);
                 Environment.SetEnvironmentVariable("TIA_MCP_FIXTURE_RECOVERY_PROCESSES", previousFacts);
+                TestPaths.DeleteDirectoryBestEffort(gate);
             }
-            finally { TestPaths.DeleteDirectoryBestEffort(gate); }
         }
     }
 }
