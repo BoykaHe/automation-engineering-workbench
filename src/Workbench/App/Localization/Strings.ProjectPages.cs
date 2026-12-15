@@ -153,6 +153,7 @@ internal static partial class Strings
         ("Project.LadText", "Logic summary", "逻辑摘要"),
         ("Project.GenericLadderParts", "Instructions shown as labelled boxes:", "使用通用方框的指令："),
         ("Project.LadderLayoutUnavailable", "Network layout unavailable. Showing the logic summary.", "无法绘制此网络，以下显示逻辑摘要。"),
+        ("Project.LadderPinNotConnected", "Not connected", "未外接变量"),
         ("Project.LadderZoomOut", "Zoom out", "缩小"),
         ("Project.LadderZoomOutTip", "Zoom out (Ctrl+-)", "缩小（Ctrl+-）"),
         ("Project.LadderZoomIn", "Zoom in", "放大"),

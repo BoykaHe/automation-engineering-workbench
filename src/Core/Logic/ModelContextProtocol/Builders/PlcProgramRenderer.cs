@@ -219,7 +219,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
 .doc{background:var(--card);border:1px solid var(--cardBorder);border-radius:6px;padding:26px 36px;margin-bottom:20px}.doc>*+*{margin-top:18px}.page{break-before:page}.page-nav{font-size:11px;font-weight:600}.block-header{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--divider);padding-bottom:16px}.block-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.chip{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--pill);color:var(--textMuted)}.language{background:var(--cardSel);color:var(--accent);font-weight:600}.block-title{font-size:13px;color:var(--textMuted)}.meta{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:11.5px}.meta span{overflow-wrap:anywhere}.meta .value{color:var(--text)}.scope{font-size:11px;line-height:1.6}
 .catalog-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}.eyebrow{font:11px var(--mono);letter-spacing:.14em;color:var(--accent);margin-bottom:4px}.stats{display:flex;gap:22px;font-size:12px;color:var(--textMuted)}.stat{display:flex;flex-direction:column;gap:2px;white-space:nowrap}.stat strong{font-size:20px;font-weight:600;letter-spacing:-.02em;color:var(--text)}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--textMuted);height:28px}td,th{border-bottom:1px solid var(--divider);padding:6px 10px;vertical-align:top;overflow-wrap:anywhere}td{font-size:11.5px;min-height:34px}thead{border-top:1px solid var(--divider)}.catalog{min-width:900px}.catalog tr{display:grid;grid-template-columns:52px 1.5fr 60px 56px 1.1fr 1fr 1fr 1.3fr;column-gap:12px}.catalog td,.catalog th{border:0;padding:8px 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catalog tr{border-bottom:1px solid var(--divider);padding:0 10px;min-height:38px}.catalog thead tr{min-height:32px}.catalog a{font-weight:600}.catalog .source{font-size:11px}.uncalled{background:var(--warnBg)}.uncalled .called-by{color:var(--warn);font-weight:600}
 .interface{border:1px solid var(--cardBorder);border-radius:6px;overflow:hidden}.interface summary{cursor:pointer;padding:10px 14px;background:var(--cardSoft);font-size:12.5px;font-weight:600}.interface table{min-width:640px}.interface tr{display:grid;grid-template-columns:80px 1.2fr 90px 1fr 1.6fr;column-gap:12px;padding:0 14px;border-top:1px solid var(--divider)}.interface thead{border:0}.interface td,.interface th{border:0;padding:6px 0}.interface td:first-child{font-size:10.5px;font-weight:600;color:var(--accent)}.interface td:nth-child(2),.interface td:nth-child(3),.interface td:nth-child(4){font-family:var(--mono)}.interface td:nth-child(n+3){color:var(--textMuted)}
-.network{border:1px solid var(--cardBorder);border-radius:6px;padding:14px 16px}.network>*+*{margin-top:8px}.network-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.network-id{font:11px var(--mono);color:var(--textMuted)}.network .chip{font-size:10px;padding:2px 7px}.network .comment{font-size:11.5px}pre{background:var(--codeBg);color:var(--codeText);padding:12px 14px;font:11px/1.65 var(--mono);border:1px solid var(--cardBorder);border-radius:6px;white-space:pre;overflow:auto}code{font:inherit}.empty{padding:14px;border:1px dashed var(--divider);border-radius:6px;color:var(--textMuted);text-align:center;font-size:11.5px}.diagram{overflow:auto}.diagram svg{display:block;width:640px;max-width:100%;height:auto;overflow:visible}svg text{font:11px var(--mono);fill:var(--text)}svg path{fill:none;stroke:var(--text);stroke-width:1.5}svg .symbol,svg .power-rail{stroke-width:2}svg .box{fill:var(--card);stroke:var(--text);stroke-width:2}svg .box-divider{stroke:var(--divider)}svg .junction{fill:var(--text)}svg .instruction-name,svg .symbol-mark{font-weight:600}svg .instance{fill:var(--accent)}svg .symbol-comment,svg .instruction-type{fill:var(--textMuted);font-size:10px}svg .finding{fill:var(--warnBg);stroke:var(--warn);stroke-width:1.5}svg .has-finding .symbol{stroke:var(--warn)}svg .has-finding .operand{fill:var(--warn);font-weight:600}.inspection-note{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:var(--warnBg);color:var(--warn);font-size:11.5px}.inspection-note strong{font-weight:600}.render-notes{border:1px solid var(--noteBorder);border-radius:6px;padding:12px;background:var(--noteBg)}.footer{font-size:11px;line-height:1.6;border-top:1px solid var(--divider);padding-top:12px}
+.network{border:1px solid var(--cardBorder);border-radius:6px;padding:14px 16px}.network>*+*{margin-top:8px}.network-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.network-id{font:11px var(--mono);color:var(--textMuted)}.network .chip{font-size:10px;padding:2px 7px}.network .comment{font-size:11.5px}pre{background:var(--codeBg);color:var(--codeText);padding:12px 14px;font:11px/1.65 var(--mono);border:1px solid var(--cardBorder);border-radius:6px;white-space:pre;overflow:auto}code{font:inherit}.empty{padding:14px;border:1px dashed var(--divider);border-radius:6px;color:var(--textMuted);text-align:center;font-size:11.5px}.diagram{overflow:auto}.diagram svg{display:block;width:640px;max-width:100%;height:auto;overflow:visible}svg text{font:11px var(--mono);fill:var(--text)}svg path{fill:none;stroke:var(--text);stroke-width:1.5}svg .symbol,svg .power-rail{stroke-width:2}svg .box{fill:var(--card);stroke:var(--text);stroke-width:2}svg .box-divider{stroke:var(--divider)}svg .junction{fill:var(--text)}svg .instruction-name,svg .symbol-mark{font-weight:600}svg .instance{fill:var(--accent)}svg .pin-open{fill:var(--textMuted)}svg .symbol-comment,svg .instruction-type{fill:var(--textMuted);font-size:10px}svg .finding{fill:var(--warnBg);stroke:var(--warn);stroke-width:1.5}svg .has-finding .symbol{stroke:var(--warn)}svg .has-finding .operand{fill:var(--warn);font-weight:600}.inspection-note{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:var(--warnBg);color:var(--warn);font-size:11.5px}.inspection-note strong{font-weight:600}.render-notes{border:1px solid var(--noteBorder);border-radius:6px;padding:12px;background:var(--noteBg)}.footer{font-size:11px;line-height:1.6;border-top:1px solid var(--divider);padding-top:12px}
 @media(max-width:700px){main{padding:12px}.doc{padding:26px 18px}.stats{gap:14px}.meta{gap:8px 16px}}
 @media print{body{color-scheme:light;background:var(--card)}main{padding:0}.doc{border:0;border-radius:0}.page-nav{display:none}.table-scroll,.diagram{overflow:visible}.catalog,.interface table{min-width:0}.network{break-inside:avoid}}
 ";
@@ -341,9 +341,6 @@ namespace TiaMcp.Logic.ModelContextProtocol
             var svg = SafeXml.ParseElement(drawing);
             XNamespace ns = svg.Name.Namespace;
             int width = (int)svg.Attribute("width")!, height = (int)svg.Attribute("height")!;
-            int rail = compact ? LadderWidth : width;
-            svg.SetAttributeValue("width", rail);
-            if (!compact) svg.SetAttributeValue("style", $"width:{rail}px;max-width:none");
             var notes = new List<string>();
             var endpoints = new Dictionary<(int x, int y), (int x, int y)>();
             foreach (var node in svg.Descendants().Where(e => e.Attribute("data-uid") != null))
@@ -391,7 +388,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         endpoints[(oldX, pinY)] = (edge, pinY);
                         pin.SetAttributeValue("d", $"M {edge} {pinY} H {edge + (oldX == left ? -16 : 16)}");
                     }
-                    foreach (var label in node.Elements().Where(e => e.Name.LocalName == "text"))
+                    foreach (var label in node.Descendants(ns + "text"))
                     {
                         string labelKind = (string)label.Attribute("class")!;
                         if (labelKind == "instance" || labelKind == "instruction-name" || labelKind == "instruction-type")
@@ -399,7 +396,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                                 .SetAttributeValue("y", top
                                     + (labelKind == "instance" ? -8 - Math.Max(0, label.Elements().Count() - 1) * 16 : labelKind == "instruction-name" ? 20
                                         : 34));
-                        else if (labelKind == "pin-name" || labelKind == "pin-value")
+                        else if (labelKind == "pin-name" || labelKind == "pin-value" || labelKind == PlcLadderDrawing.OpenPinClass)
                         {
                             int x = (int)label.Attribute("x")!;
                             int shift = x < center ? newLeft - left : newRight - right;
@@ -412,22 +409,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
             foreach (var wire in svg.Elements().Where(e => (string?)e.Attribute("class") == "wire"))
                 wire.SetAttributeValue("d", MoveEndpoints((string)wire.Attribute("d")!, endpoints));
-            AlignRungOutputs(svg, width, rail, compact);
-            // In compact drawings a terminal's ENO is aligned with the rail. Keep its data annotations
-            // readable alongside the rail and inside the viewBox, including wrapped tspan continuations.
-            int canvas = rail;
-            foreach (var text in svg.Descendants(ns + "text").Where(e => (string?)e.Attribute("class") == "pin-value"
-                && (string?)e.Attribute("text-anchor") == "start"))
-            {
-                int x = (int)text.Attribute("x")!;
-                var lines = text.Elements(ns + "tspan").ToArray();
-                int length = lines.Length == 0 ? PlcLadderDrawing.TextWidth(text.Value) : lines.Max(l => PlcLadderDrawing.TextWidth(l.Value));
-                if (x + length < rail || x >= rail + 6) continue;
-                text.SetAttributeValue("x", rail + 6);
-                foreach (var line in lines) line.SetAttributeValue("x", rail + 6);
-                canvas = Math.Max(canvas, rail + 6 + length + 4);
-            }
-            svg.SetAttributeValue("viewBox", $"0 0 {canvas} {height}");
+            int rail = AlignRungOutputs(svg, width, compact ? LadderWidth : width, compact);
+            svg.SetAttributeValue("width", rail);
+            // A drawing wider than the canvas keeps its size and scrolls.
+            if (rail > LadderWidth) svg.SetAttributeValue("style", $"width:{rail}px;max-width:none");
+            svg.SetAttributeValue("viewBox", $"0 0 {rail} {height}");
             svg.SetAttributeValue("height", height);
             svg.Elements().Single(e => (string?)e.Attribute("class") == "power-rail").SetAttributeValue("d", $"M 24 16 V {height - 16}");
             svg.Add(new XElement(ns + "path", new XAttribute("class", "power-rail"), new XAttribute("d", $"M {rail} 16 V {height - 16}")));
@@ -435,7 +421,22 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return svg;
         }
 
-        private static void AlignRungOutputs(XElement svg, int sourceWidth, int rail, bool compact)
+        // The horizontal extent of a node including all of its labels.
+        private static (int left, int right) LabelExtent(XElement node, int left, int right)
+        {
+            foreach (var text in node.Descendants(node.Name.Namespace + "text"))
+            {
+                int length = text.HasElements ? text.Elements().Max(line => PlcLadderDrawing.TextWidth(line.Value)) : PlcLadderDrawing.TextWidth(text.Value);
+                int x = (int)text.Attribute("x")!;
+                int start = (string?)text.Attribute("text-anchor") switch { "end" => x - length, "middle" => x - (length + 1) / 2, _ => x };
+                left = Math.Min(left, start);
+                right = Math.Max(right, start + length);
+            }
+            return (left, right);
+        }
+
+        /// <summary>Places the nodes on a canvas of at least <paramref name="canvas"/> units and returns the right rail's position.</summary>
+        private static int AlignRungOutputs(XElement svg, int sourceWidth, int canvas, bool compact)
         {
             var wires = svg.Elements().Where(e => (string?)e.Attribute("class") == "wire").Select(e =>
             {
@@ -445,7 +446,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }).ToArray();
             var endpoints = new Dictionary<(int x, int y), (int x, int y)>();
             var outputs = new List<(int x, int y)>();
-            int Fit(int x) => 24 + (int)Math.Round((double)(x - 24) * (rail - 48) / (sourceWidth - 48));
+            var nodes = new List<(XElement node, bool box, int left, int right, int y, int? outputY, bool terminal, int clearance,
+                (int left, int right) extent)>();
+            var extents = new Dictionary<(int x, int y), int>();
+            int rail = canvas;
+            int Fit(int x) => 24 + (int)Math.Round((double)(x - 24) * (canvas - 48) / (sourceWidth - 48));
             foreach (var node in svg.Descendants().Where(e => e.Attribute("data-uid") != null))
             {
                 string kind = (string)node.Attribute("class")!;
@@ -466,7 +471,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         .Where(e => (int)e.Attribute("x")! > (left + right) / 2)
                         .Select(e => (int)e.Attribute("y")! - 4).ToArray();
                     terminal = !wires.Any(w => w.x == right && pins.Contains(w.y));
-                    if (terminal && flow != null && !node.Elements().Any(e => (string?)e.Attribute("class") == "pin-value" && e.Value != "..."
+                    if (terminal && flow != null && !node.Elements().Any(e => (string?)e.Attribute("class") == "pin-value"
                         && (int)e.Attribute("x")! > right && (int)e.Attribute("y")! == y + 4)) outputY = y;
                 }
                 else if (symbol != null)
@@ -479,20 +484,35 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     if (terminal) outputY = y;
                 }
                 else continue;
-                int shift = compact && terminal ? rail - 24 - right : Fit((left + right) / 2) - (left + right) / 2;
-                if (box != null)
+                // The terminal continuation itself accounts for this pin in the diagram.
+                if (outputY.HasValue)
+                    node.Descendants(node.Name.Namespace + "text").Where(e => (string?)e.Attribute("class") == PlcLadderDrawing.OpenPinClass
+                        && (int)e.Attribute("y")! == outputY.Value + 4 && (int)e.Attribute("x")! > right).Select(e => e.Parent!).Remove();
+                // A terminal stops 24 units before the rail, or as far as its labels on that side need to end inside the rail.
+                var extent = LabelExtent(node, left, right);
+                int clearance = Math.Max(24, extent.right - right + 8);
+                nodes.Add((node, box != null, left, right, y, outputY, terminal, clearance, extent));
+                rail = Math.Max(rail, Fit((left + right) / 2) - (left + right) / 2 + right + clearance);
+            }
+            foreach (var (node, box, left, right, y, outputY, terminal, clearance, extent) in nodes)
+            {
+                int shift = compact && terminal ? rail - clearance - right : Fit((left + right) / 2) - (left + right) / 2;
+                if (box)
                 {
                     foreach (var pin in node.Elements().Where(e => (string?)e.Attribute("class") == "pin"))
                     {
                         var point = ((string)pin.Attribute("d")!).Split(' ');
                         int pinX = int.Parse(point[1], CultureInfo.InvariantCulture), pinY = int.Parse(point[2], CultureInfo.InvariantCulture);
                         endpoints[(pinX, pinY)] = (pinX + shift, pinY);
+                        extents[(pinX, pinY)] = (pinX == left ? extent.left : extent.right) + shift;
                     }
                 }
                 else
                 {
                     endpoints[(left, y)] = (left + shift, y);
                     endpoints[(right, y)] = (right + shift, y);
+                    extents[(left, y)] = extent.left + shift;
+                    extents[(right, y)] = extent.right + shift;
                 }
                 foreach (var element in node.Descendants())
                 {
@@ -500,13 +520,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         if (element.Attribute(coordinate) != null) element.SetAttributeValue(coordinate, (int)element.Attribute(coordinate)! + shift);
                     if (element.Attribute("d") != null) element.SetAttributeValue("d", ShiftPath((string)element.Attribute("d")!, shift));
                 }
-                if (outputY.HasValue)
-                {
-                    // The terminal continuation itself accounts for this pin in the diagram.
-                    node.Elements().Where(e => (string?)e.Attribute("class") == "pin-value" && e.Value == "..."
-                        && (int)e.Attribute("y")! == outputY.Value + 4 && (int)e.Attribute("x")! > right + shift).Remove();
-                    outputs.Add((right + shift, outputY.Value));
-                }
+                if (outputY.HasValue) outputs.Add((right + shift, outputY.Value));
             }
             // Move each shared bus between its relocated sources and targets, including every branch/junction.
             foreach (var group in wires.GroupBy(w => w.bus))
@@ -515,6 +529,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 int[] sources = group.Where(w => w.x < bus).Select(w => endpoints.TryGetValue((w.x, w.y), out var p) ? p.x : Fit(w.x)).ToArray();
                 int[] targets = group.Where(w => w.x > bus).Select(w => endpoints.TryGetValue((w.x, w.y), out var p) ? p.x : Fit(w.x)).ToArray();
                 int newBus = bus == 24 ? 24 : sources.Length > 0 && targets.Length > 0 ? (sources.Max() + targets.Min()) / 2 : Fit(bus);
+                // A vertical line passes between the labels of its sources and targets.
+                if (bus != 24 && sources.Length > 0 && targets.Length > 0 && group.Select(w => w.y).Distinct().Count() > 1)
+                {
+                    int from = group.Where(w => w.x < bus).Max(w => extents.TryGetValue((w.x, w.y), out int e) ? e : sources.Max()) + 6;
+                    int to = group.Where(w => w.x > bus).Min(w => extents.TryGetValue((w.x, w.y), out int e) ? e : targets.Min()) - 6;
+                    newBus = from > to ? (from + to) / 2 : Math.Min(Math.Max(newBus, from), to);
+                }
                 var stub = group.First();
                 if (svg.Elements().Any(e => (string?)e.Attribute("class") == "open-pin" && (int)e.Attribute("cx")! == bus && (int)e.Attribute("cy")! == stub.y))
                     newBus = endpoints[(stub.x, stub.y)].x + Math.Sign(bus - stub.x) * 18;
@@ -533,6 +554,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 svg
                     .Add(new XElement(svg.Name.Namespace + "path", new XAttribute("class", "wire"),
                             new XAttribute("d", $"M {output.x} {output.y} H {rail}")));
+            return rail;
         }
 
         private static string ShiftPath(string path, int shift)

@@ -66,7 +66,7 @@
 |---|---|---|
 | [基础 LAD](../../tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_mcp-full-e2e-verify_plc_blocks_MCPVerify_FC_LAD.xml.html) 的前两个网络 | 三元件串联 640 × 138，双支路并联 640 × 242 | 标准模式保留坐标，紧凑模式减少空白 |
 | [嵌套和三路并联](../../tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BranchShapes.xml.html) 的两个网络 | 均为 640 × 346，第一幅触点中心纵坐标为 64、168、272 | 验证内外汇合点、行距及短支路补线 |
-| [带右侧标注的功能块](../../tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml.html) 的第十个网络 | 画布宽 734，紧凑母线宽 640 | 适应宽度应包含母线右侧的标签 |
+| [带右侧标注的功能块](../../tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml.html) 的第十个网络 | 画布和母线宽 640，输出标签在右母线内侧 | 末端功能块按标签宽度停在母线左侧 |
 | [串口接收与三条处理路径](../../tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/ReceiveBranches.xml) | 含 RCV_PTP、数组、门控触点、MOVE 和 Chars_TO_Strg | 精确检查每条分支接入的引脚、方向、实例和目标类型 |
 
 ## 第一阶段 · 让长网络容易阅读

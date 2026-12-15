@@ -97,6 +97,18 @@ have the same synthetic provenance as the other Parts fixtures. Tests require
 separate inner/outer buses where appropriate, with no bus crossing a symbol.
 All twelve previously approved goldens other than RoutingParts stay byte-identical.
 
+LAD-LAYOUT-1 (issue #34) keeps every label between the rails. A terminal box or
+coil stops 24 units before the right rail, or further left when its output labels
+or its operand need more room; a rung that does not fit widens the drawing, which
+scrolls. Unconnected data pins carry a muted `×` of class `pin-open` with the
+tooltip "Not connected" in place of the former `...` text. Labels break after `.`
+or `_`, or before `%` or an opening quote, when one is in reach. All twelve goldens
+change by the `pin-open` style rule; those with instruction boxes change in
+their drawings too. `ReceiveTerminal.xml` is a **synthetic**
+V16-form fixture for this geometry (RCV_PTP at the rung end, a long PORT name,
+connected and unconnected outputs, a coil branch), with no native export
+provenance. `ReceiveBranches.xml` is unchanged.
+
 The existing cookbook goldens cover O, NOT, all six comparisons, MOVE, ADD, SUB,
 MUL, DIV, MOD, normal/negated contacts and coils, S/R coils, TON and conversions.
 

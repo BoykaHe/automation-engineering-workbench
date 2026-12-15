@@ -32,6 +32,31 @@ public sealed partial class ProjectPageInteractionTests
         _ => Path.Combine(McpOperatorFixture.RepositoryRoot, "tests", "Openness", "TiaMcp.Offline.Tests", "Fixtures", "PlcRender", "Parts", name + ".xml"),
     };
 
+    // The box sample fits the 640 canvas. A contact with a long operand before its MOVE needs a wider one: 696 and 710 units here.
+    private static string CanvasesOfDifferentWidth()
+    {
+        var block = XDocument.Load(LadderFixture("BoxParts"));
+        var sample = block.Descendants().Single(e => e.Name.LocalName == "Component" && (string?)e.Attribute("Name") == "Destination")
+            .Ancestors().Single(e => e.Name.LocalName == "SW.Blocks.CompileUnit");
+        foreach (string operand in new[] { "LongContactOperandA", "LongContactOperandABC" })
+        {
+            var unit = new XElement(sample);
+            unit.Descendants().Single(e => (string?)e.Attribute("Name") == "Source").SetAttributeValue("Name", "LongSourceOperand");
+            var parts = unit.Descendants().Single(e => e.Name.LocalName == "Parts");
+            var ns = parts.Name.Namespace;
+            parts.Add(new XElement(ns + "Part", new XAttribute("Name", "Contact"), new XAttribute("UId", 9)), new XElement(ns + "Access",
+                new XAttribute("UId", 1003), new XAttribute("Scope", "LocalVariable"), new XElement(ns + "Symbol", new XElement(ns + "Component",
+                new XAttribute("Name", operand)))));
+            XElement Pin(int part, string name) => new(ns + "NameCon", new XAttribute("UId", part), new XAttribute("Name", name));
+            unit.Descendants().Single(e => e.Name.LocalName == "Powerrail").Parent!.ReplaceWith(
+                new XElement(ns + "Wire", new XAttribute("UId", 103), new XElement(ns + "Powerrail"), Pin(9, "in")),
+                new XElement(ns + "Wire", new XAttribute("UId", 104), Pin(9, "out"), Pin(10, "en")),
+                new XElement(ns + "Wire", new XAttribute("UId", 105), new XElement(ns + "IdentCon", new XAttribute("UId", 1003)), Pin(9, "operand")));
+            sample.AddAfterSelf(unit);
+        }
+        return block.ToString();
+    }
+
     private sealed class LadderPage : IDisposable
     {
         internal required FakeProjectClient Client { get; init; }
@@ -109,15 +134,16 @@ public sealed partial class ProjectPageInteractionTests
     {
         wpf.RunWithLanguage(language, () =>
         {
-            using var page = OpenLadder(File.ReadAllText(LadderFixture("BoxParts")), window switch { "tiny" => 330, "wider" => 1200, _ => 560 },
+            using var page = OpenLadder(CanvasesOfDifferentWidth(), window switch { "tiny" => 330, "wider" => 1200, _ => 560 },
                 dpi: dpi);
-            var wide = page.Diagrams.Single(d => d.Width == 734);
-            Assert.Contains(page.Diagrams, d => d.Width is 671 or 713);
+            var wide = page.Diagrams.Single(d => d.Width == 710);
+            Assert.Contains(page.Diagrams, d => d.Width == 696);
+            Assert.Contains(page.Diagrams, d => d.Width == 640);
             var host = LadderViewport.Host(wide)!;
             if (window == "equal")
             {
                 page.View.FitToWidth();
-                page.Window.Width += 734 - page.View.AvailableWidth(wide) + 1;
+                page.Window.Width += 710 - page.View.AvailableWidth(wide) + 1;
                 page.Blocks.LadderView.ActualSize();
                 page.Settle();
             }
@@ -146,7 +172,7 @@ public sealed partial class ProjectPageInteractionTests
             }
             if (window == "wider" || window == "equal") Assert.All(page.Diagrams, d => Assert.Equal(1, d.Scale));
             else Assert.True(wide.Scale < 1);
-            // The pin value right of the 640 rail is part of the 734 canvas and stays within the visible width.
+            // The pin value beside the right rail is part of the 710 canvas and stays within the visible width.
             var label = wide.Children.OfType<TextBlock>().Single(t => t.Text == "#Destination");
             host.ScrollToRightEnd();
             page.Settle();
@@ -216,7 +242,7 @@ public sealed partial class ProjectPageInteractionTests
     {
         wpf.Run(() =>
         {
-            using var page = OpenLadder(File.ReadAllText(LadderFixture("BoxParts")), 760, 420);
+            using var page = OpenLadder(File.ReadAllText(LadderFixture("BoxParts")), 729, 420);
             var panel = page.Blocks.LadderPanel;
             var diagram = page.Diagrams[4];
             // A point near the middle can stay under the pointer; at the right edge the scroll range ends first.

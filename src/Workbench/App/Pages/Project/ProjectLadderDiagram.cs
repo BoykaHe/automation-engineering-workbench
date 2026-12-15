@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Xml.Linq;
+using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.ViewModels;
 
 namespace TiaOpenness.Gui.Views;
@@ -47,7 +48,7 @@ public sealed class ProjectLadderDiagram : Panel
     {
         Children.Clear();
         if (network?.Diagram is not { } svg) { Width = Height = 0; UpdateScale(); return; }
-        // Primitives are drawn unscaled in viewBox coordinates; labels beside a compact rail extend past its width.
+        // Primitives are drawn unscaled in viewBox coordinates.
         var view = ((string)svg.Attribute("viewBox")!).Split(' ');
         Width = double.Parse(view[2], CultureInfo.InvariantCulture);
         Height = double.Parse(view[3], CultureInfo.InvariantCulture);
@@ -108,9 +109,15 @@ public sealed class ProjectLadderDiagram : Panel
             label.SetResourceReference(TextBlock.ForegroundProperty, kind switch
             {
                 "operand" or "pin-value" or "compare-operand" => "Primer.accent",
-                "symbol-comment" or "instruction-type" => "Primer.textMuted",
+                "symbol-comment" or "instruction-type" or "pin-open" => "Primer.textMuted",
                 _ => "Primer.text"
             });
+            if (kind == "pin-open")
+            {
+                // The mark is a symbol, not text of the block: its meaning is named in the workbench language.
+                label.SetBinding(ToolTipProperty, TrExtension.CreateBinding("Project.LadderPinNotConnected"));
+                label.SetBinding(AutomationProperties.NameProperty, TrExtension.CreateBinding("Project.LadderPinNotConnected"));
+            }
             Children.Add(label);
         }
         if (!element.HasElements) { Line(element.Value, point.X); return; }

@@ -32,6 +32,8 @@
 - `GetDeviceAddressing` 在八个版本上如实报告完整性：内容全部读到时 `dataComplete` 为 `true`，TIA 明确声明不支持的属性视为已有答复；否则新增的 `incompleteReasons` 给出原因。不支持的地址属性在 `attributes.failures` 中标记 `unsupported: true`，其他返回地址行的工具同样如此。此前每次回复都是 `partial`。
 - Workbench project page: block, tag table, software unit, HMI and inspection reads now stop with "the project was switched during the read" when the session, TIA process or project changes between two pages or rows. Earlier the page could show parts of two projects.
 - 工作台项目页：读取程序块、变量表、软件单元、HMI 和检查程序块时，若会话、TIA 进程或项目在两页或两行之间变化，读取立即停止并提示“读取期间工程已切换”。此前页面可能混合显示两个工程的内容。
+- LAD drawings on the project page and in the HTML atlas keep every label between the rails: an instruction at the end of a rung stops left of the right rail by the width of its output labels, a vertical branch runs clear of the labels, and a rung that does not fit widens the drawing, which scrolls. An unconnected data pin shows a muted `×` with the tooltip "Not connected" instead of `...`, which looked like cut-off text. Long names break after `.` or `_`, or before `%` or an opening quote, instead of in the middle of a word (#34).
+- 项目页和 HTML 图集中的 LAD 图把所有标签保持在左右母线之间：位于梯级末端的指令按输出标签的宽度停在右母线左侧，竖直分支避开标签，放不下的梯级加宽图形并横向滚动。未外接变量的数据引脚显示浅色 `×`，项目页的工具提示为“未外接变量”，图集中为 “Not connected”，不再显示像被截断文字的 `...`。长名称在 `.`、`_` 之后或 `%`、左引号之前换行，不再从单词中间断开（#34）。
 
 ## [4.5.0] - 2026-12-13
 

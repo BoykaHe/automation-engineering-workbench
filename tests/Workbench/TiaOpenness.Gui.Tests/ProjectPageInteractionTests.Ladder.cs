@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Xml.Linq;
 using TiaOpenness.Contracts.Models;
+using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.ViewModels;
 using TiaOpenness.Gui.Views;
 using Xunit;
@@ -150,6 +151,47 @@ public sealed partial class ProjectPageInteractionTests
     }
 
     [Fact]
+    public void Project_page_keeps_terminal_labels_between_the_rails_and_names_unconnected_pins()
+    {
+        string file = Path.Combine(McpOperatorFixture.RepositoryRoot, "tests", "Openness", "TiaMcp.Offline.Tests",
+            "Fixtures", "PlcRender", "ReceiveTerminal.xml");
+        var networks = ProjectLadderNetwork.FromXml(File.ReadAllText(file));
+        Assert.Equal(4, networks.Count);
+        wpf.Run(() =>
+        {
+            var language = Loc.Current.Language;
+            try
+            {
+                for (int index = 0; index < networks.Count; index++)
+                {
+                    var panel = new ProjectLadderDiagram { DataContext = networks[index] };
+                    var bounds = new Size(panel.Width, panel.Height);
+                    panel.Measure(bounds);
+                    panel.Arrange(new Rect(bounds));
+                    DesktopCapture.Save(panel, "project-ladder-receive-terminal-" + (index + 1));
+                    var rails = networks[index].Diagram!.Elements().Where(e => (string?)e.Attribute("class") == "power-rail")
+                        .Select(e => double.Parse(((string)e.Attribute("d")!).Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                    foreach (var label in panel.Children.OfType<TextBlock>())
+                    {
+                        double left = VisualTreeHelper.GetOffset(label).X;
+                        Assert.True(left > rails.Min() && left + label.ActualWidth < rails.Max(), $"N{index + 1} {label.Text}: {left} + {label.ActualWidth}");
+                    }
+                }
+                var first = new ProjectLadderDiagram { DataContext = networks[0] };
+                var marks = first.Children.OfType<TextBlock>().Where(t => t.Text == "×").ToArray();
+                Assert.Equal(4, marks.Length);
+                foreach (var (chosen, text) in new[] { (AppLanguage.English, "Not connected"), (AppLanguage.Chinese, "未外接变量") })
+                {
+                    Loc.Current.Language = chosen;
+                    Assert.All(marks, mark => Assert.Equal(text, mark.ToolTip));
+                    Assert.All(marks, mark => Assert.Equal(text, System.Windows.Automation.AutomationProperties.GetName(mark)));
+                }
+            }
+            finally { Loc.Current.Language = language; }
+        });
+    }
+
+    [Fact]
     public void Project_page_shows_the_declared_pin_names_and_the_conversion_destination_type()
     {
         string file = Path.Combine(McpOperatorFixture.RepositoryRoot, "tests", "Openness", "TiaMcp.Offline.Tests",
@@ -194,8 +236,8 @@ public sealed partial class ProjectPageInteractionTests
     {
         string file = Path.Combine(McpOperatorFixture.RepositoryRoot, "content", "templates", "mcp-full-e2e-verify", "plc", "blocks", "MCPVerify_FC_LAD.xml");
         var networks = ProjectLadderNetwork.FromXml(File.ReadAllText(file)).Where(n => n.HasDiagram).ToArray();
-        // The cookbook draws these on the 640-pixel rail with their output annotations beside it.
-        Assert.Contains(networks, n => (string?)n.Diagram!.Attribute("viewBox") != "0 0 640 " + (string?)n.Diagram!.Attribute("height"));
+        // The cookbook draws these on the 640-pixel canvas with their output annotations inside the right rail.
+        Assert.All(networks, n => Assert.Equal("0 0 640 " + (string?)n.Diagram!.Attribute("height"), (string?)n.Diagram!.Attribute("viewBox")));
         wpf.Run(() =>
         {
             foreach (var network in networks)

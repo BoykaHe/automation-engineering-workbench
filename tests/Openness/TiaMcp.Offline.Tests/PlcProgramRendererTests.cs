@@ -173,7 +173,11 @@ namespace TiaMcp.Offline.Tests
                 var box = node.Elements().Single(e => (string?)e.Attribute("class") == "box");
                 var flow = node.Elements().FirstOrDefault(e => (string?)e.Attribute("class") == "pin-name" && (e.Value == "Q" || e.Value == "ENO" || e.Value == "QU" || e.Value == "QD"));
                 int right = (int)box.Attribute("x")! + (int)box.Attribute("width")!;
-                Assert.Equal(616, right);
+                // The box stops 24 units before the rail, or far enough for its longest output label to end 8 units before it.
+                int label = node.Descendants()
+                    .Where(e => (string?)e.Attribute("class") is "pin-value" or "pin-open" && (string?)e.Attribute("text-anchor") == "start")
+                    .Select(e => 7 * (e.HasElements ? e.Elements().Max(t => t.Value.Length) : e.Value.Length)).DefaultIfEmpty(0).Max();
+                Assert.Equal(640 - (label == 0 ? 24 : 16 + 5 + label + 8), right);
                 if (flow != null)
                 {
                     int y = (int)flow.Attribute("y")! - 4;
@@ -580,10 +584,10 @@ namespace TiaMcp.Offline.Tests
                     Assert.Equal(new[] { 64, 168, 272 }, new[] { "10", "12", "15" }.Select(id => SymbolBounds(svgs[0], id).y));
                     break;
                 case "BoxParts":
-                    // The label beside the compact 640 rail widens the tenth canvas to 734.
-                    Assert.Equal("0 0 734 232", (string)svgs[9].Attribute("viewBox"));
+                    // The labels end inside the rail, so every canvas keeps the compact width.
+                    Assert.Equal("0 0 640 232", (string)svgs[9].Attribute("viewBox"));
                     Assert.Contains(svgs[9].Elements(), e => (string?)e.Attribute("class") == "power-rail" && (string?)e.Attribute("d") == "M 640 16 V 216");
-                    Assert.Equal(734, svgs.Max(svg => int.Parse(((string)svg.Attribute("viewBox")!).Split(' ')[2])));
+                    Assert.Equal(640, svgs.Max(svg => int.Parse(((string)svg.Attribute("viewBox")!).Split(' ')[2])));
                     break;
             }
         }
@@ -602,7 +606,7 @@ namespace TiaMcp.Offline.Tests
                 var texts = svgs[i].Descendants().Where(e => e.Name.LocalName == "text").ToArray();
                 Assert.Contains(texts, e => (string?)e.Attribute("class") == "instance" && e.Value.EndsWith("Instance", StringComparison.Ordinal));
                 Assert.Equal(i < 4 ? "Time" : "Int", texts.Single(e => (string?)e.Attribute("class") == "instruction-type").Value);
-                Assert.Contains(texts, e => e.Value == "...");
+                Assert.Contains(texts, e => (string?)e.Attribute("class") == "pin-open" && e.Value == "×");
             }
             for (int i = 7; i < 9; i++)
             {

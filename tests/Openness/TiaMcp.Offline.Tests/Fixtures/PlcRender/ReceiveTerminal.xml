@@ -1,0 +1,135 @@
+<Document>
+  <Engineering version="V16" />
+  <SW.Blocks.FC ID="0">
+    <AttributeList><Name>ReceiveTerminal</Name><Number>2</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList>
+    <ObjectList>
+      <SW.Blocks.CompileUnit ID="1"><AttributeList><NetworkSource>
+        <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+          <Parts>
+            <Access UId="21" Scope="GlobalVariable"><Symbol><Component Name="ReceiveEnable"/></Symbol></Access>
+            <Access UId="22" Scope="GlobalConstant"><Constant Name="Local~CM_PtP_RS422_485_BA_1"/></Access>
+            <Access UId="23" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="RecBuffer_Char"/></Symbol></Access>
+            <Access UId="20" Scope="GlobalVariable"><Symbol><Component Name="ReceiveGate"/></Symbol></Access>
+            <Part UId="9" Name="Contact"/>
+            <Part UId="10" Name="RCV_PTP" Version="3.1"><Instance Scope="GlobalVariable" UId="110"><Component Name="RCV_PTP_DB"/></Instance></Part>
+          </Parts>
+          <Wires>
+            <Wire UId="200"><Powerrail/><NameCon UId="9" Name="in"/></Wire>
+            <Wire UId="201"><IdentCon UId="20"/><NameCon UId="9" Name="operand"/></Wire>
+            <Wire UId="202"><NameCon UId="9" Name="out"/><NameCon UId="10" Name="en"/></Wire>
+            <Wire UId="203"><IdentCon UId="21"/><NameCon UId="10" Name="EN_R"/></Wire>
+            <Wire UId="204"><IdentCon UId="22"/><NameCon UId="10" Name="PORT"/></Wire>
+            <Wire UId="205"><IdentCon UId="23"/><NameCon UId="10" Name="BUFFER"/></Wire>
+            <Wire UId="206"><NameCon UId="10" Name="NDR"/><OpenCon UId="40"/></Wire>
+            <Wire UId="207"><NameCon UId="10" Name="ERROR"/><OpenCon UId="41"/></Wire>
+            <Wire UId="208"><NameCon UId="10" Name="STATUS"/><OpenCon UId="42"/></Wire>
+          </Wires>
+        </FlgNet>
+      </NetworkSource><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList><ObjectList>
+        <MultilingualText ID="11" CompositionName="Title"><ObjectList><MultilingualTextItem ID="12" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Receive at the rung end, outputs not connected</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+      </ObjectList></SW.Blocks.CompileUnit>
+      <SW.Blocks.CompileUnit ID="2"><AttributeList><NetworkSource>
+        <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+          <Parts>
+            <Access UId="21" Scope="GlobalVariable"><Symbol><Component Name="ReceiveEnable"/></Symbol></Access>
+            <Access UId="22" Scope="GlobalConstant"><Constant Name="Local~CM_PtP_RS422_485_BA_1"/></Access>
+            <Access UId="23" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="RecBuffer_Char"/></Symbol></Access>
+            <Access UId="20" Scope="GlobalVariable"><Symbol><Component Name="ReceiveGate"/></Symbol></Access>
+            <Access UId="50" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="NewDataReceived_FromScanner"/></Symbol></Access>
+            <Access UId="51" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveError_Latched"/></Symbol></Access>
+            <Access UId="52" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveStatus_LastTelegram"/></Symbol></Access>
+            <Access UId="53" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceivedLength_InCharacters"/></Symbol></Access>
+            <Part UId="9" Name="Contact"/>
+            <Part UId="10" Name="RCV_PTP" Version="3.1"><Instance Scope="GlobalVariable" UId="110"><Component Name="RCV_PTP_DB"/></Instance></Part>
+          </Parts>
+          <Wires>
+            <Wire UId="200"><Powerrail/><NameCon UId="9" Name="in"/></Wire>
+            <Wire UId="201"><IdentCon UId="20"/><NameCon UId="9" Name="operand"/></Wire>
+            <Wire UId="202"><NameCon UId="9" Name="out"/><NameCon UId="10" Name="en"/></Wire>
+            <Wire UId="203"><IdentCon UId="21"/><NameCon UId="10" Name="EN_R"/></Wire>
+            <Wire UId="204"><IdentCon UId="22"/><NameCon UId="10" Name="PORT"/></Wire>
+            <Wire UId="205"><IdentCon UId="23"/><NameCon UId="10" Name="BUFFER"/></Wire>
+            <Wire UId="206"><NameCon UId="10" Name="NDR"/><IdentCon UId="50"/></Wire>
+            <Wire UId="207"><NameCon UId="10" Name="ERROR"/><IdentCon UId="51"/></Wire>
+            <Wire UId="208"><NameCon UId="10" Name="STATUS"/><IdentCon UId="52"/></Wire>
+            <Wire UId="209"><NameCon UId="10" Name="LENGTH"/><IdentCon UId="53"/></Wire>
+          </Wires>
+        </FlgNet>
+      </NetworkSource><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList><ObjectList>
+        <MultilingualText ID="21" CompositionName="Title"><ObjectList><MultilingualTextItem ID="22" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Long connected output names</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+      </ObjectList></SW.Blocks.CompileUnit>
+      <SW.Blocks.CompileUnit ID="3"><AttributeList><NetworkSource>
+        <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+          <Parts>
+            <Access UId="21" Scope="GlobalVariable"><Symbol><Component Name="ReceiveEnable"/></Symbol></Access>
+            <Access UId="22" Scope="GlobalConstant"><Constant Name="Local~CM_PtP_RS422_485_BA_1"/></Access>
+            <Access UId="23" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="RecBuffer_Char"/></Symbol></Access>
+            <Access UId="20" Scope="GlobalVariable"><Symbol><Component Name="ReceiveGate"/></Symbol></Access>
+            <Access UId="24" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveBranch_IsActive_ForOperatorPanel"/></Symbol></Access>
+            <Access UId="50" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="NewDataReceived_FromScanner"/></Symbol></Access>
+            <Access UId="51" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveError_Latched"/></Symbol></Access>
+            <Access UId="52" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveStatus_LastTelegram"/></Symbol></Access>
+            <Access UId="53" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceivedLength_InCharacters"/></Symbol></Access>
+            <Part UId="9" Name="Contact"/>
+            <Part UId="10" Name="RCV_PTP" Version="3.1"><Instance Scope="GlobalVariable" UId="110"><Component Name="RCV_PTP_DB"/></Instance></Part>
+            <Part UId="11" Name="Coil"/>
+          </Parts>
+          <Wires>
+            <Wire UId="200"><Powerrail/><NameCon UId="9" Name="in"/></Wire>
+            <Wire UId="201"><IdentCon UId="20"/><NameCon UId="9" Name="operand"/></Wire>
+            <Wire UId="202"><NameCon UId="9" Name="out"/><NameCon UId="10" Name="en"/><NameCon UId="11" Name="in"/></Wire>
+            <Wire UId="203"><IdentCon UId="21"/><NameCon UId="10" Name="EN_R"/></Wire>
+            <Wire UId="204"><IdentCon UId="22"/><NameCon UId="10" Name="PORT"/></Wire>
+            <Wire UId="205"><IdentCon UId="23"/><NameCon UId="10" Name="BUFFER"/></Wire>
+            <Wire UId="206"><NameCon UId="10" Name="NDR"/><IdentCon UId="50"/></Wire>
+            <Wire UId="207"><NameCon UId="10" Name="ERROR"/><IdentCon UId="51"/></Wire>
+            <Wire UId="208"><NameCon UId="10" Name="STATUS"/><IdentCon UId="52"/></Wire>
+            <Wire UId="209"><NameCon UId="10" Name="LENGTH"/><IdentCon UId="53"/></Wire>
+            <Wire UId="210"><IdentCon UId="24"/><NameCon UId="11" Name="operand"/></Wire>
+          </Wires>
+        </FlgNet>
+      </NetworkSource><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList><ObjectList>
+        <MultilingualText ID="31" CompositionName="Title"><ObjectList><MultilingualTextItem ID="32" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Receive beside a coil branch</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+      </ObjectList></SW.Blocks.CompileUnit>
+      <SW.Blocks.CompileUnit ID="4"><AttributeList><NetworkSource>
+        <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+          <Parts>
+            <Access UId="21" Scope="GlobalVariable"><Symbol><Component Name="ReceiveEnable"/></Symbol></Access>
+            <Access UId="22" Scope="GlobalConstant"><Constant Name="Local~CM_PtP_RS422_485_BA_1"/></Access>
+            <Access UId="23" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="RecBuffer_Char"/></Symbol></Access>
+            <Access UId="20" Scope="GlobalVariable"><Symbol><Component Name="ReceiveGate"/></Symbol></Access>
+            <Access UId="25" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveRequest_Pending"/></Symbol></Access>
+            <Access UId="26" Scope="LiteralConstant"><Constant><ConstantType>Int</ConstantType><ConstantValue>0</ConstantValue></Constant></Access>
+            <Access UId="27" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveTimeout_Counter"/></Symbol></Access>
+            <Access UId="50" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="NewDataReceived_FromScanner"/></Symbol></Access>
+            <Access UId="51" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveError_Latched"/></Symbol></Access>
+            <Access UId="52" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceiveStatus_LastTelegram"/></Symbol></Access>
+            <Access UId="53" Scope="GlobalVariable"><Symbol><Component Name="Data"/><Component Name="ReceivedLength_InCharacters"/></Symbol></Access>
+            <Part UId="8" Name="Contact"/>
+            <Part UId="9" Name="Contact"/>
+            <Part UId="12" Name="Move"><TemplateValue Name="Card" Type="Cardinality">1</TemplateValue></Part>
+            <Part UId="10" Name="RCV_PTP" Version="3.1"><Instance Scope="GlobalVariable" UId="110"><Component Name="RCV_PTP_DB"/></Instance></Part>
+          </Parts>
+          <Wires>
+            <Wire UId="200"><Powerrail/><NameCon UId="8" Name="in"/></Wire>
+            <Wire UId="201"><IdentCon UId="25"/><NameCon UId="8" Name="operand"/></Wire>
+            <Wire UId="202"><NameCon UId="8" Name="out"/><NameCon UId="9" Name="in"/></Wire>
+            <Wire UId="203"><IdentCon UId="20"/><NameCon UId="9" Name="operand"/></Wire>
+            <Wire UId="204"><NameCon UId="9" Name="out"/><NameCon UId="12" Name="en"/></Wire>
+            <Wire UId="205"><IdentCon UId="26"/><NameCon UId="12" Name="in"/></Wire>
+            <Wire UId="206"><NameCon UId="12" Name="out1"/><IdentCon UId="27"/></Wire>
+            <Wire UId="207"><NameCon UId="12" Name="eno"/><NameCon UId="10" Name="en"/></Wire>
+            <Wire UId="208"><IdentCon UId="21"/><NameCon UId="10" Name="EN_R"/></Wire>
+            <Wire UId="209"><IdentCon UId="23"/><NameCon UId="10" Name="BUFFER"/></Wire>
+            <Wire UId="210"><NameCon UId="10" Name="NDR"/><IdentCon UId="50"/></Wire>
+            <Wire UId="211"><NameCon UId="10" Name="ERROR"/><IdentCon UId="51"/></Wire>
+            <Wire UId="212"><NameCon UId="10" Name="STATUS"/><IdentCon UId="52"/></Wire>
+            <Wire UId="213"><NameCon UId="10" Name="LENGTH"/><IdentCon UId="53"/></Wire>
+          </Wires>
+        </FlgNet>
+      </NetworkSource><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList><ObjectList>
+        <MultilingualText ID="41" CompositionName="Title"><ObjectList><MultilingualTextItem ID="42" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Unused inputs and a longer rung</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+      </ObjectList></SW.Blocks.CompileUnit>
+    </ObjectList>
+  </SW.Blocks.FC>
+</Document>

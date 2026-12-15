@@ -17,7 +17,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private sealed class DiagramPin
         {
             internal string Name = "", Label = "", Value = "", Type = "";
-            internal bool Output, Connected, Open;
+            internal bool Output, Connected, Open, Assigned, NotConnected;
             internal int Y;
         }
 
@@ -45,6 +45,10 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         // Instructions whose TIA box names only the destination type below the title.
         private static readonly HashSet<string> DestinationTypeOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Chars_TO_Strg" };
+
+        /// <summary>Class of the mark beside an unconnected data pin. The mark is a drawing symbol, never a value of the export.</summary>
+        internal const string OpenPinClass = "pin-open";
+        private const string OpenPinMark = "×";
 
         internal static string NetworkSvg(NetworkSourceDefinition network, Func<string, string?> callLink, ISet<string>? unknownParts = null)
             => NetworkSvg(SafeXml.ParseElement(network.RawXml!), callLink, unknownParts, out _);
@@ -112,6 +116,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         pin.Connected |= wire.Elements()
                             .Any(e => e.Name.LocalName == "Powerrail" || e.Name.LocalName == "NameCon" && (string?)e.Attribute("UId") != id);
                         var access = wire.Elements().FirstOrDefault(e => e.Name.LocalName == "IdentCon");
+                        pin.Assigned |= access != null;
                         if (access == null || !accesses.TryGetValue((string?)access.Attribute("UId") ?? "", out var value)) continue;
                         pin.Value = value.text;
                         if (name.Equals("operand", StringComparison.OrdinalIgnoreCase))
@@ -147,8 +152,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 node.Pins = node.Pins
                     .OrderBy(p => p.Name.Equals("en", StringComparison.OrdinalIgnoreCase) || p.Name.Equals("eno", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                     .ToList();
-                foreach (var pin in node.Pins.Where(p => p.Output && !p.Connected && p.Value.Length == 0 && !(p.Open && IsFlowOutput(p.Name))))
-                    pin.Value = "...";
+                // The boolean entry keeps its own open end; every other box pin without a wire or operand is marked as unconnected.
+                if (node.IsBox)
+                    foreach (var pin in node.Pins.Where(p => !p.Connected && !p.Assigned && (p.Output ? !(p.Open && IsFlowOutput(p.Name)) : p != entry)))
+                    {
+                        pin.NotConnected = true;
+                        pin.Value = OpenPinMark;
+                    }
                 Measure(node);
                 nodes.Add(node);
             }
@@ -174,7 +184,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
             width = Math.Max(640, width + 28);
             // Compacting only the node centres used to squeeze unscaled pin labels into the neighbouring box.
-            compact = true;
+            // The first column must likewise keep its left labels clear of the left rail.
+            compact = occupied.Count == 0 || (long)(occupied[0].center - 24) * (640 - 48) >= (long)(occupied[0].left + 8) * (width - 48);
             for (int i = 1; i < occupied.Count && compact; i++)
             {
                 var prev = occupied[i - 1];
@@ -400,6 +411,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         {
             if (wire.Elements().Any(e => e.Name.LocalName == "IdentCon")) return;
             var ends = new List<(int x, int y, bool output)>();
+            bool marked = false;
             foreach (var connection in wire.Elements().Where(e => e.Name.LocalName == "NameCon"))
             {
                 if (!nodes.TryGetValue((string?)connection.Attribute("UId") ?? "", out var node)) continue;
@@ -407,15 +419,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var pin = name.Equals("pre", StringComparison.OrdinalIgnoreCase) ? EntryPin(node) : null;
                 pin ??= node.Pins.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
                 bool output = pin?.Output ?? IsOutputPin(node.Name, name);
+                marked |= node.IsBox ? pin?.NotConnected == true : output && !IsFlowOutput(name);
                 ends.Add((output ? node.Right : node.Left, node.IsBox ? pin?.Y ?? node.Y : node.Y, output));
             }
             bool rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
             if (rail && ends.Count > 0) ends.Insert(0, (24, ends[0].y, true));
             if (ends.Count == 1 && wire.Elements().Any(e => e.Name.LocalName == "OpenCon" || e.Name.LocalName == "Openbranch"))
             {
+                if (marked) return; // Unconnected data pins carry the mark beside the pin instead of an open wire end.
                 var end = ends[0]; int x = end.x + (end.output ? 18 : -18);
-                string pinName = (string?)wire.Elements().First(e => e.Name.LocalName == "NameCon").Attribute("Name") ?? "";
-                if (end.output && !IsFlowOutput(pinName)) return; // Unassigned data outputs are shown as "..." beside the pin.
                 Path(b, "wire", $"M {end.x} {end.y} H {x}");
                 b.Append("<circle class=\"open-pin\" cx=\"").Append(x).Append("\" cy=\"").Append(end.y).Append("\" r=\"3\"/>");
                 return;
@@ -481,7 +493,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 int edge = pin.Output ? node.Right : node.Left, outer = edge + (pin.Output ? 16 : -16);
                 Path(b, "pin", $"M {edge} {pin.Y} H {outer}");
                 Text(b, "pin-name", edge + (pin.Output ? -8 : 8), pin.Y + 4, pin.Label, pin.Output ? "end" : "start");
-                Text(b, "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
+                if (pin.NotConnected) b.Append("<g><title>Not connected</title>");
+                Text(b, pin.NotConnected ? OpenPinClass : "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
+                if (pin.NotConnected) b.Append("</g>");
             }
             Text(b, "edge-memory", node.X, bottom + 20, node.LowerOperand, "middle", 22);
             Text(b, "symbol-comment", node.X, bottom + 20 + Wrap(node.LowerOperand, 22).Count() * 16, node.Comment, "middle", 24);
@@ -502,19 +516,29 @@ namespace TiaMcp.Logic.ModelContextProtocol
             b.Append("</text>");
         }
 
+        // Lines hold at most width characters. A line ends after '.' or '_', or before '%' or an opening quote, when one is in
+        // reach, so names break between their words; otherwise it ends at the full width. Joining the lines restores the text.
         private static IEnumerable<string> Wrap(string text, int width)
         {
-            var elements = StringInfo.GetTextElementEnumerator(text);
-            var line = new StringBuilder(); int count = 0;
-            while (elements.MoveNext())
+            foreach (string source in text.Replace("\r", "").TrimEnd('\n').Split('\n'))
             {
-                string next = elements.GetTextElement();
-                if (next == "\n") { yield return line.ToString(); line.Clear(); count = 0; continue; }
-                if (next == "\r") continue;
-                line.Append(next);
-                if (++count == width) { yield return line.ToString(); line.Clear(); count = 0; }
+                var line = new List<string>();
+                int breakAt = 0; bool quoted = false;
+                for (var e = StringInfo.GetTextElementEnumerator(source); e.MoveNext();)
+                {
+                    string next = e.GetTextElement();
+                    if (line.Count > 0 && (next == "%" || next == "\"" && !quoted || line[line.Count - 1] is "." or "_")) breakAt = line.Count;
+                    if (line.Count == width)
+                    {
+                        int end = breakAt > 0 ? breakAt : width;
+                        yield return string.Concat(line.Take(end));
+                        line.RemoveRange(0, end); breakAt = 0;
+                    }
+                    if (next == "\"") quoted = !quoted;
+                    line.Add(next);
+                }
+                if (line.Count > 0 || source.Length == 0 && text.Length > 0) yield return string.Concat(line);
             }
-            if (line.Length > 0) yield return line.ToString();
         }
     }
 }
