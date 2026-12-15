@@ -24,6 +24,7 @@ namespace TiaOpenness.Core.Environment
             Directories = directory => Directory.Exists(directory) ? Directory.GetDirectories(directory) : Array.Empty<string>(),
             Writable = Writable,
             PortOwners = PortOwners,
+            PortalOwners = PortalOwners,
             ResolveFinalPath = ResolveFinalPath,
             UrlReserved = UrlReserved,
             FirewallAllowed = FirewallAllowed,
@@ -143,6 +144,53 @@ namespace TiaOpenness.Core.Environment
             finally { Marshal.FreeHGlobal(table); }
         }
 
+        // Read only: the owner SID and session of each TIA Portal process beside the current user and session.
+        internal static PortalOwnership PortalOwners()
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            using var current = Process.GetCurrentProcess();
+            var user = identity.User ?? throw new InvalidOperationException("The current Windows token has no user SID.");
+            var processes = Process.GetProcessesByName(OpennessDoctor.PortalProcessName);
+            try { return new PortalOwnership(user.Value, current.SessionId, processes.Select(PortalOwner).ToArray()); }
+            finally { foreach (var process in processes) process.Dispose(); }
+        }
+
+        private static PortalProcessOwner PortalOwner(Process process)
+        {
+            int? session = null;
+            try { session = process.SessionId; }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+            {
+                /* swallow(probe-optional): an exited or inaccessible process keeps its PID with an unreadable session. */
+            }
+            var owner = ProcessOwner(process.Id, out bool denied);
+            return new PortalProcessOwner(process.Id, owner?.Value, session, denied);
+        }
+
+        // Null when the process or its token cannot be opened; denied is set when Windows refused access, as it does for an
+        // elevated TIA Portal or one of another user.
+        private static SecurityIdentifier? ProcessOwner(int pid, out bool denied)
+        {
+            const uint queryLimitedInformation = 0x1000, tokenQuery = 0x0008;
+            const int tokenUser = 1, accessDenied = 5;
+            denied = false;
+            using var process = OpenProcess(queryLimitedInformation, false, pid);
+            if (process.IsInvalid) { denied = Marshal.GetLastWin32Error() == accessDenied; return null; }
+            if (!OpenProcessToken(process, tokenQuery, out var token)) { denied = Marshal.GetLastWin32Error() == accessDenied; return null; }
+            using (token)
+            {
+                GetTokenInformation(token, tokenUser, IntPtr.Zero, 0, out int size);
+                if (size <= 0) return null;
+                IntPtr buffer = Marshal.AllocHGlobal(size);
+                try
+                {
+                    // TOKEN_USER starts with SID_AND_ATTRIBUTES, whose first field is the SID pointer.
+                    return GetTokenInformation(token, tokenUser, buffer, size, out _) ? new SecurityIdentifier(Marshal.ReadIntPtr(buffer)) : null;
+                }
+                finally { Marshal.FreeHGlobal(buffer); }
+            }
+        }
+
         private static string? ProcessImagePath(int pid)
         {
             const uint queryLimitedInformation = 0x1000;
@@ -226,9 +274,17 @@ namespace TiaOpenness.Core.Environment
         [DllImport("Netapi32.dll")]
         private static extern int NetApiBufferFree(IntPtr buffer);
 
-        [DllImport("kernel32.dll", ExactSpelling = true)]
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool GetTokenInformation(SafeAccessTokenHandle token, int informationClass, IntPtr information, int length, out int returnLength);
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

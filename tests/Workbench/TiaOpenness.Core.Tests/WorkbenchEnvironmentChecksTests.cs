@@ -50,6 +50,8 @@ public sealed class WorkbenchEnvironmentChecksTests
         => Assert.Equal(allowed, WindowsEnvironmentSources.UrlAclAllows(sddl, sid => sid.Value == "S-1-1-0"));
 
     public static IEnumerable<object[]> Checks => WorkbenchEnvironmentChecks.Ids.Where(id => id != "confirmation").Select(id => new object[] { id });
+    // A TIA Portal of another user is guidance (Warn), never a Fail: tia-process-user has its own cases below.
+    public static IEnumerable<object[]> FailingChecks => Checks.Where(row => (string)row[0] != "tia-process-user");
 
     [Theory]
     [MemberData(nameof(Checks))]
@@ -60,7 +62,7 @@ public sealed class WorkbenchEnvironmentChecksTests
     }
 
     [Theory]
-    [MemberData(nameof(Checks))]
+    [MemberData(nameof(FailingChecks))]
     public void Every_check_fails_with_missing_or_conflicting_facts(string id)
     {
         var fixture = new ProbeFixture();
@@ -91,6 +93,7 @@ public sealed class WorkbenchEnvironmentChecksTests
         else if (id == "firewall") fixture.Sources.FirewallAllowed = _ => null;
         else if (id == "proxy-remote") fixture.Sources.ProxyConnection = _ => throw new UnauthorizedAccessException("denied");
         else if (id == "openness-allowlist") fixture.Sources.AllowListEntry = _ => throw new UnauthorizedAccessException("denied");
+        else if (id == "tia-process-user") fixture.Sources.PortalOwners = () => throw new UnauthorizedAccessException("denied");
         Assert.Equal(EnvironmentFindingStatus.Unknown, fixture.Check(id).Status);
     }
 
@@ -364,6 +367,69 @@ public sealed class WorkbenchEnvironmentChecksTests
         Assert.Contains(fixture.Context.ConfigDirectory, data.Evidence); Assert.Contains(fixture.Context.LogsDirectory, data.Evidence);
     }
 
+    // WIZ-1: Openness attaches only to a TIA Portal of the same user in the same Windows session.
+    [Theory]
+    [InlineData("same", EnvironmentFindingStatus.Pass, "Pass")]
+    [InlineData("other-user", EnvironmentFindingStatus.Guidance, "OtherUser")]
+    [InlineData("other-session", EnvironmentFindingStatus.Guidance, "OtherUser")]
+    [InlineData("unreadable-owner", EnvironmentFindingStatus.Unknown, "Unknown")]
+    [InlineData("unreadable-session", EnvironmentFindingStatus.Unknown, "Unknown")]
+    [InlineData("other-user-beside-unreadable", EnvironmentFindingStatus.Guidance, "OtherUser")]
+    [InlineData("denied-current-session", EnvironmentFindingStatus.Unknown, "LikelyElevated")]
+    [InlineData("denied-other-session", EnvironmentFindingStatus.Guidance, "OtherUser")]
+    [InlineData("none", EnvironmentFindingStatus.Info, "NotRunning")]
+    public void TIA_process_user_compares_owner_and_session_with_the_current_user(string scenario, EnvironmentFindingStatus status, string result)
+    {
+        PortalProcessOwner[] processes = scenario switch
+        {
+            "same" => [new(10, ProbeFixture.CurrentSid, 1), new(11, ProbeFixture.CurrentSid.ToLowerInvariant(), 1)],
+            "other-user" => [new(10, ProbeFixture.CurrentSid, 1), new(11, ProbeFixture.OtherSid, 1)],
+            "other-session" => [new(10, ProbeFixture.CurrentSid, 2)],
+            "unreadable-owner" => [new(10, null, 1)],
+            "unreadable-session" => [new(10, ProbeFixture.CurrentSid, null)],
+            "other-user-beside-unreadable" => [new(10, null, 1), new(11, ProbeFixture.OtherSid, 1)],
+            "denied-current-session" => [new(10, null, 1, tokenDenied: true)],
+            "denied-other-session" => [new(10, null, 2, tokenDenied: true)],
+            _ => [],
+        };
+        var fixture = new ProbeFixture();
+        fixture.Sources.PortalOwners = () => new(ProbeFixture.CurrentSid, 1, processes);
+        var finding = fixture.Check("tia-process-user");
+        Assert.Equal(status, finding.Status);
+        Assert.Equal(result, finding.Result);
+        Assert.Equal(processes.Length, finding.Evidence.Length == 0 ? 0 : finding.Evidence.Split('\n').Length);
+        Assert.All(processes, process => Assert.Contains("PID=" + process.ProcessId + " user=", finding.Evidence));
+        // Evidence is shared through diagnostic bundles: relations only, never a SID.
+        Assert.DoesNotContain("S-1-5-21", finding.Evidence, StringComparison.OrdinalIgnoreCase);
+        string expected = scenario switch
+        {
+            "same" => "PID=10 user=current user session=current session",
+            "other-user" => "PID=11 user=other user session=current session",
+            "other-session" => "PID=10 user=current user session=other session",
+            "unreadable-owner" => "PID=10 user=unreadable session=current session",
+            "unreadable-session" => "PID=10 user=current user session=unreadable",
+            "denied-current-session" => "PID=10 user=denied (likely elevated) session=current session",
+            "denied-other-session" => "PID=10 user=unreadable session=other session",
+            _ => "",
+        };
+        Assert.Contains(expected, finding.Evidence);
+    }
+
+    [Fact]
+    public void Doctor_lists_each_TIA_process_relative_to_the_current_user_and_never_reports_a_failed_listing_as_stopped()
+    {
+        var running = OpennessDoctor.CheckTiaRunning(() => new(ProbeFixture.CurrentSid, 1,
+            [new(10, ProbeFixture.CurrentSid, 1), new(11, ProbeFixture.OtherSid, 2), new(12, null, null)]));
+        Assert.Equal(CheckStatus.Pass, running.Status);
+        Assert.Equal("running, 3 instance(s) - the MCP operator session can attach; PID=10 user=current user session=current session; "
+            + "PID=11 user=other user session=other session; PID=12 user=unreadable session=unreadable", running.Detail);
+        var stopped = OpennessDoctor.CheckTiaRunning(() => new(ProbeFixture.CurrentSid, 1, []));
+        Assert.Equal("not running - start TIA Portal before attaching", stopped.Detail);
+        var failed = OpennessDoctor.CheckTiaRunning(() => throw new UnauthorizedAccessException("denied"));
+        Assert.Equal(CheckStatus.Warn, failed.Status);
+        Assert.Equal("could not be determined: denied", failed.Detail);
+    }
+
     [Fact]
     public void Engine_can_start_for_diagnostics_when_TIA_readiness_fails()
     {
@@ -511,6 +577,8 @@ public sealed class WorkbenchEnvironmentChecksTests
 
     private sealed class ProbeFixture
     {
+        public const string CurrentSid = "S-1-5-21-1000-2000-3000-1001";
+        public const string OtherSid = "S-1-5-21-1000-2000-3000-500";
         public DoctorReport Report { get; } = new()
         {
             Installations = [new() { Version = "21.0.0.0", EngineeringDllPath = "fake/PublicAPI/net48/Siemens.Engineering.Base.dll" }],
@@ -532,6 +600,7 @@ public sealed class WorkbenchEnvironmentChecksTests
             Directories = directory => [Path.Combine(directory, "10.0.12")], Writable = _ => true,
             PortOwners = _ => [], UrlReserved = _ => true, FirewallAllowed = _ => true,
             ProxyConnection = endpoints => new("proxy-remote", EnvironmentFindingStatus.Pass, "Pass", string.Join("\n", endpoints)),
+            PortalOwners = () => new(CurrentSid, 1, [new(4242, CurrentSid, 1)]),
             FileIdentity = path => new(Modified, Hash(path)),
             AllowListEntry = Registered,
         };

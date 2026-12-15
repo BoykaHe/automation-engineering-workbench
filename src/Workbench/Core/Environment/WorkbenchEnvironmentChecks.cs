@@ -8,7 +8,8 @@ using TiaMcp.Core.Security;
 
 namespace TiaOpenness.Core.Environment
 {
-    public enum EnvironmentFindingStatus { Pass, Fail, Unknown, Guidance }
+    // Info is a neutral observation: nothing to fix now, so the page does not count it as needing attention.
+    public enum EnvironmentFindingStatus { Pass, Fail, Unknown, Guidance, Info }
 
     public sealed class EnvironmentFinding
     {
@@ -102,6 +103,39 @@ namespace TiaOpenness.Core.Environment
             $"{endpoint} PID={ProcessId} {processName}{EvidenceSeparator}({ExecutablePath ?? "path unavailable"})");
     }
 
+    // One running TIA Portal process; a null owner SID or session id could not be read. TokenDenied: Windows refused to open the
+    // process or its token, which for a process in the current session usually means it runs elevated or as another user.
+    public readonly struct PortalProcessOwner(int processId, string? ownerSid, int? sessionId, bool tokenDenied = false)
+    {
+        public int ProcessId { get; } = processId;
+        public string? OwnerSid { get; } = ownerSid;
+        public int? SessionId { get; } = sessionId;
+        public bool TokenDenied { get; } = tokenDenied;
+    }
+
+    // The current user and Windows session beside the owner of every running TIA Portal process.
+    public sealed class PortalOwnership
+    {
+        public string CurrentUserSid { get; }
+        public int CurrentSessionId { get; }
+        public IReadOnlyList<PortalProcessOwner> Processes { get; }
+        public PortalOwnership(string currentUserSid, int currentSessionId, IReadOnlyList<PortalProcessOwner> processes)
+        { CurrentUserSid = currentUserSid; CurrentSessionId = currentSessionId; Processes = processes; }
+
+        public bool OtherUser(PortalProcessOwner process)
+            => process.OwnerSid != null && !string.Equals(process.OwnerSid, CurrentUserSid, StringComparison.OrdinalIgnoreCase);
+        public bool OtherSession(PortalProcessOwner process) => process.SessionId.HasValue && process.SessionId.Value != CurrentSessionId;
+        public bool LikelyElevated(PortalProcessOwner process)
+            => process.OwnerSid == null && process.TokenDenied && process.SessionId == CurrentSessionId;
+
+        // Evidence names the relation to the current user only: never a SID or another account's name (diagnostic bundles share it).
+        public string Describe(PortalProcessOwner process)
+            => "PID=" + process.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " user=" + (process.OwnerSid == null ? (LikelyElevated(process) ? "denied (likely elevated)" : "unreadable")
+                    : OtherUser(process) ? "other user" : "current user")
+                + " session=" + (!process.SessionId.HasValue ? "unreadable" : OtherSession(process) ? "other session" : "current session");
+    }
+
     // The same policies run with Windows sources and isolated offline fakes.
     // A probe a caller does not set fails when the check reaches it; the check turns that into an Unknown finding.
     public sealed class EnvironmentProbeSources
@@ -114,6 +148,7 @@ namespace TiaOpenness.Core.Environment
         public Func<string, IEnumerable<string>> Directories { get; set; } = _ => throw Unconfigured();
         public Func<string, bool> Writable { get; set; } = _ => throw Unconfigured();
         public Func<int, PortOwner[]> PortOwners { get; set; } = _ => throw Unconfigured();
+        public Func<PortalOwnership> PortalOwners { get; set; } = () => throw Unconfigured();
         public Func<string, string?>? ResolveFinalPath { get; set; }
         public Func<string, bool?> UrlReserved { get; set; } = _ => throw Unconfigured();
         public Func<string, bool?> FirewallAllowed { get; set; } = _ => throw Unconfigured();
@@ -133,7 +168,7 @@ namespace TiaOpenness.Core.Environment
         public WorkbenchEnvironmentChecks(EnvironmentCheckContext context, EnvironmentProbeSources sources)
         { this.context = context; this.sources = sources; }
 
-        public static IReadOnlyList<string> Ids => new[] { "installations", "membership", "openness-readiness", "framework", "runtime" }
+        public static IReadOnlyList<string> Ids => new[] { "installations", "membership", "openness-readiness", "tia-process-user", "framework", "runtime" }
             .Concat(TiaVersionCatalog.All.Select(v => "engine-" + v.Key))
             .Concat(new[] { "data", "port", "url", "firewall", "proxy-remote", "confirmation", "openness-allowlist" }).ToArray();
 
@@ -158,6 +193,7 @@ namespace TiaOpenness.Core.Environment
                 if (id == "proxy-remote") return sources.ProxyConnection?.Invoke(context.RemoteEndpoints)
                     ?? Finding(EnvironmentFindingStatus.Unknown, "Unknown");
                 if (id == "openness-allowlist") return AllowList(doctor, doctorError, Finding);
+                if (id == "tia-process-user") return PortalUser(Finding);
                 if (id == "openness-readiness")
                 {
                     if (doctor == null) return Finding(EnvironmentFindingStatus.Unknown, "Unknown", doctorError);
@@ -250,6 +286,21 @@ namespace TiaOpenness.Core.Environment
             }
             catch (Exception) /* swallow(probe-optional): an unreadable path or unresolved alias is not the workbench's own service. */
             { return false; }
+        }
+
+        // Openness attaches only to a TIA Portal that runs as the current user in the current Windows session.
+        // A readable difference wins over an unreadable owner because it already tells the user what to change.
+        private EnvironmentFinding PortalUser(Func<EnvironmentFindingStatus, string, string?, EnvironmentFinding> finding)
+        {
+            var owners = sources.PortalOwners();
+            if (owners.Processes.Count == 0) return finding(EnvironmentFindingStatus.Info, "NotRunning", "");
+            string evidence = string.Join("\n", owners.Processes.Select(owners.Describe));
+            if (owners.Processes.Any(process => owners.OtherUser(process) || owners.OtherSession(process)))
+                return finding(EnvironmentFindingStatus.Guidance, "OtherUser", evidence);
+            if (owners.Processes.Any(owners.LikelyElevated)) return finding(EnvironmentFindingStatus.Unknown, "LikelyElevated", evidence);
+            if (owners.Processes.Any(process => process.OwnerSid == null || !process.SessionId.HasValue))
+                return finding(EnvironmentFindingStatus.Unknown, "Unknown", evidence);
+            return finding(EnvironmentFindingStatus.Pass, "Pass", evidence);
         }
 
         // Openness checks the current path, date and hash of the worker used by each installed release. Never writes the registry.

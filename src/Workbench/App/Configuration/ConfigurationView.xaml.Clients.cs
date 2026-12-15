@@ -289,41 +289,17 @@ namespace TiaOpenness.Gui.Configuration
         {
             var selected = Clients.ClientChoices.SelectedItems.Cast<ClientProfile>().ToList();
             if (selected.Count == 0) throw new InvalidOperationException(Loc.Current["Config.SelectClientsFirst"]);
-            string engine, ip = ""; int port = 0;
-            if (remote) {
-                ip = AddressText; ReadEndpoint(out port, bind: true);
-                engine = ConfigCore.Engine(root, SelectedVersion);
-            }
-            else { engine = ConfigCore.Engine(root, SelectedVersion); ConfigCore.ValidateTia(TiaPathText, SelectedVersion); }
-            // DeepSeek / 智谱 / Grok are brand cards over the same OpenCode file: write it once, name every brand.
-            var targets = selected.GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
-                .Select(g => new { Profile = g.First(), Names = string.Join(" / ", g.Select(x => x.DisplayName)),
-                    Change = ClientProfiles.PrepareSave(g.First(), remote, ip, port, engine, SelectedVersion, TiaPathText) }).ToList();
-            string files = string.Join("\n\n", targets.Select(x => x.Names + "\n" + x.Profile.Path
-                + "\n" + Loc.Current.T("Pages.ClientBackupPreview", x.Profile.Path)));
-            var migrations = targets.Where(x => x.Change.RequiresMigration).Select(x => x.Profile.Path + " → " + x.Change.TargetCommand).ToArray();
-            string migration = migrations.Length == 0 ? "" : Loc.Current["Config.MigrateClientsPrompt"] + "\n" + string.Join("\n", migrations);
+            string ip = ""; int port = 0;
+            if (remote) { ip = AddressText; ReadEndpoint(out port, bind: true); }
+            var writer = ClientConfigurationWriter.Prepare(selected, remote, ip, port, root, SelectedVersion, TiaPathText);
             var dialog = new ClientsWriteConfirmation(selected.Count, string.Join(Loc.Current["Config.ListSeparator"], selected.Select(x => x.DisplayName)),
-                files, migration, remote);
+                writer.FilesPreview, writer.MigrationPreview, remote);
             if (Window.IsVisible) dialog.Owner = Window;
             WorkbenchMessageBox.ShowModal(dialog);
             if (dialog.DialogResult != true) return;
-            int saved = 0; var errors = new List<string>();
-            foreach (var target in targets)
-            {
-                try
-                {
-                    target.Change.Apply(true); saved++; Append(Loc.Current.T("Config.ClientSaved", target.Names, target.Profile.Path));
-                    if (target.Change.BackupPath != null) Append(Loc.Current.T("Config.ClientBackupSaved", target.Change.BackupPath));
-                }
-                catch (Exception ex) { errors.Add(Loc.Current.T("Config.ClientSaveError", target.Names, ex.Message)); }
-            }
-            if (remote && saved > 0) ConfigCore
-                .AtomicJson(Path.Combine(ConfigCore.StateDirectory, "client.json"), new ServerSettings {
-                    Address = ip, Port = port });
-            Append(Loc.Current.T("Config.RestartClients", remote ? "tia-portal-vm" : "tia-portal"));
-            if (errors.Count > 0) throw new InvalidOperationException(Loc.Current.T("Config.SomeClientsNotSaved", string.Join("\n", errors)));
-            SetStatus("Config.ClientsConfigured", saved);
+            var result = writer.Apply(Append);
+            if (result.Errors.Count > 0) throw new InvalidOperationException(Loc.Current.T("Config.SomeClientsNotSaved", string.Join("\n", result.Errors)));
+            SetStatus("Config.ClientsConfigured", result.Saved);
         }
 
         internal void RepairRemoteClients()

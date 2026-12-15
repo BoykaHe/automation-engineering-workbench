@@ -218,7 +218,7 @@ public class EnvironmentCheckService : ObservableObject, IEnvironmentCheckServic
     private static IReadOnlyList<EnvironmentGroup> Group(IReadOnlyList<EnvironmentCheck> rows) =>
     [
         new(LocalizedText.Literal("TIA Portal"), rows
-                .Where(r => r.Id is "installations" or "membership" or "openness-readiness" or "openness-allowlist").ToArray()),
+                .Where(r => r.Id is "installations" or "membership" or "openness-readiness" or "tia-process-user" or "openness-allowlist").ToArray()),
         new(LocalizedText.Key("Env.Runtime"), rows.Where(r => r.Id is "framework" or "runtime").ToArray()),
         new(LocalizedText.Key("Env.Application"), rows.Where(r => r.Id is "engines" or "data").ToArray()),
         new(LocalizedText.Key("Env.Network"), rows.Where(r => r.Id is "port" or "url" or "firewall" or "proxy-remote").ToArray()),
@@ -292,7 +292,8 @@ public static class EnvironmentCheckCatalogue
         ? LocalizedText.Key("Env.ReleaseFiles", TiaMcp.Versioning.TiaVersionCatalog.Get(id[7..]).DisplayName)
         : LocalizedText.Key(id switch
         {
-            "installations" => "Env.Installations", "membership" => "Env.Membership", "openness-readiness" => "Env.OpennessReadiness", "framework" =>
+            "installations" => "Env.Installations", "membership" => "Env.Membership", "openness-readiness" => "Env.OpennessReadiness",
+            "tia-process-user" => "Env.TiaProcessUser", "framework" =>
                 "Env.Framework", "engines" => "Env.Engines",
             "runtime" => "Env.BundledRuntime", "data" => "Env.Data", "port" => "Env.Port", "url" => "Env.Url",
             "firewall" => "Env.Firewall", "proxy-remote" => "Env.ProxyRemote", "openness-allowlist" => "Env.OpennessAllowList", _ => "Env.FirstConnection",
@@ -302,7 +303,7 @@ public static class EnvironmentCheckCatalogue
     public static string FixKey(string id, bool newLogon = false) => id.StartsWith("engine-", StringComparison.Ordinal) ? "Env.FixFiles" : id switch
     {
         "installations" => "Env.FixInstall", "membership" => newLogon ? "Env.FixLogon" : "Env.FixMembership",
-        "openness-readiness" => "Env.FixOpennessReadiness",
+        "openness-readiness" => "Env.FixOpennessReadiness", "tia-process-user" => "Env.FixTiaProcessUser",
         "engines" => "Env.FixFiles", "framework" => "Env.FixFramework", "runtime" => "Env.FixRuntime", "data" => "Env.FixData",
         "port" => "Env.FixPort", "url" => "Env.FixUrl", "firewall" => "Env.FixFirewall", "proxy-remote" => "Env.FixProxyRemote", "openness-allowlist" =>
             "Env.FixOpennessAllowList", _ => "Env.FirstConnectionHelp",
@@ -316,7 +317,8 @@ public static class EnvironmentCheckCatalogue
     internal static EnvironmentCheck Row(EnvironmentFinding finding, bool allowFix)
     {
         var status = finding.Status switch {
-            EnvironmentFindingStatus.Pass => CheckStatus.Pass, EnvironmentFindingStatus.Fail => CheckStatus.Fail, _ => CheckStatus.Warn };
+            EnvironmentFindingStatus.Pass or EnvironmentFindingStatus.Info => CheckStatus.Pass, EnvironmentFindingStatus.Fail => CheckStatus.Fail,
+            _ => CheckStatus.Warn };
         var issue = BannerIssue(finding);
         var result = finding.Result switch
         {
@@ -364,7 +366,8 @@ public static class EnvironmentCheckCatalogue
             "engines" => "Env.FilesPresent", "runtime" => "Env.RuntimePresent", "framework" => "Env.FrameworkPresent",
             "membership" => "Env.GroupMember", "data" => "Env.DataWritable", "installations" => "Env.InstallDetected",
             "port" => "Env.PortFree", "url" => "Env.UrlReserved", "firewall" => "Env.FirewallAllowed", "openness-readiness" => "Env.OpennessReady",
-            "openness-allowlist" => "Env.WorkersAllowed", "proxy-remote" => "Env.ProxyReady", _ => "Env.Passed",
+            "openness-allowlist" => "Env.WorkersAllowed", "proxy-remote" => "Env.ProxyReady", "tia-process-user" => "Env.TiaSameUser",
+            _ => "Env.Passed",
         },
         "Fail" => finding.Id switch
         {
@@ -377,6 +380,7 @@ public static class EnvironmentCheckCatalogue
         "Unknown" => "Env.Unknown", "NewLogon" => "Env.NewLogon",
         "NotReady" => "Env.NotReady",
         "OwnService" => "Env.OwnService",
+        "OtherUser" => "Env.TiaOtherUser", "NotRunning" => "Env.TiaNotRunning", "LikelyElevated" => "Env.TiaLikelyElevated",
         "ProxyCaptured" => "Env.ProxyCaptured",
         "FixFailed" => "Env.FixFailed",
         "Fallback" => "Env.Fallback", "PortUsed" => "Env.PortUsed", "NoEndpoint" => "Env.NoEndpoint", _ => "Env.Guidance",

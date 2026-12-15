@@ -292,6 +292,7 @@ internal static partial class Strings
         ("Env.Url", "URL reservation", "URL 保留"),
         ("Env.Firewall", "Firewall", "防火墙"),
         ("Env.OpennessAllowList", "Openness AllowList", "Openness 允许列表"),
+        ("Env.TiaProcessUser", "TIA Portal runs as the current user", "TIA Portal 以当前用户运行"),
         ("Env.Framework", ".NET Framework 4.8", ".NET Framework 4.8 运行时"),
         ("Env.ReleaseFiles", "{0} service / worker files", "{0} 服务 / worker 文件"),
         ("Env.StatusWarning", "Attention", "需处理"),
@@ -337,6 +338,15 @@ internal static partial class Strings
         ("Env.UrlReserved", "The configured address has a URL reservation.", "已为配置的地址保留 URL。"),
         ("Env.FirewallAllowed", "An inbound rule allows the configured port.", "入站规则已允许配置的端口。"),
         ("Env.OpennessReady", "The environment check found no startup blocker.", "环境检查未发现启动障碍。"),
+        ("Env.TiaSameUser", "Every running TIA Portal belongs to the current Windows user and session.",
+            "所有运行中的 TIA Portal 都属于当前 Windows 用户和会话。"),
+        ("Env.TiaOtherUser", "A running TIA Portal belongs to another Windows user or session, so the workbench cannot attach to it.",
+            "有运行中的 TIA Portal 属于其他 Windows 用户或会话，工作台无法附着到它。"),
+        ("Env.TiaLikelyElevated",
+            "TIA Portal runs in this session, but Windows denies reading its account: it was probably started with “Run as administrator” or as another user.",
+            "TIA Portal 在本会话中运行，但 Windows 拒绝读取其账户：它很可能是“以管理员身份运行”或以其他用户身份启动的。"),
+        ("Env.TiaNotRunning", "TIA Portal is not running. Start it when you want to connect; this check runs again then.",
+            "TIA Portal 未运行。需要连接时再启动它，届时会重新检查。"),
         ("Env.WorkersAllowed", "The installed workers match their AllowList entries.", "已安装的 worker 与允许列表条目相符。"),
         ("Env.ProxyReady", "Configured endpoints passed their HTTP health checks.", "已配置的服务地址通过 HTTP 健康检查。"),
         ("Env.FilesPresent", "All eight releases contain their required service and worker files.", "八个版本所需的服务与 worker 文件均已就位。"),
@@ -382,6 +392,11 @@ internal static partial class Strings
                 "Save a local HTTP endpoint in MCP & clients, then use its network configuration button to reserve the exact URL for your Windows user. " +
                 "Review UAC there. This page only inspects the reservation and current-user execute permission.",
                 "在MCP 与客户端中保存本机 HTTP 地址，再使用网络配置按钮为当前 Windows 用户保留对应 URL，在那里确认 UAC。本页仅检查 URL 保留及当前用户执行权限。"),
+        ("Env.FixTiaProcessUser",
+                "Close that TIA Portal and start it again from the Start menu with the account you use for the Workbench. " +
+                "Do not use “Run as administrator” or “Run as different user”, and do not start it in another remote desktop session.",
+                "关闭该 TIA Portal，再用运行工作台的同一账户从开始菜单启动。" +
+                "不要使用“以管理员身份运行”或“以其他用户身份运行”，也不要在另一个远程桌面会话中启动。"),
         ("Env.FixOpennessAllowList",
                 "The Workbench reads the Entry and numbered Entry (N) records under AllowList and, for V16, also under 16.0\\Whitelist. " +
                 "A single entry must match the worker's path, modification time and SHA-256 hash. " +

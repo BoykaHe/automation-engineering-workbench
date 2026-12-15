@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Principal;
@@ -184,29 +183,29 @@ namespace TiaOpenness.Core.Environment
             }
         }
 
-        private static DoctorCheck CheckTiaRunning()
-        {
-            Process[] processes;
-            try { processes = Process.GetProcessesByName("Siemens.Automation.Portal"); }
-            catch (Exception) /* swallow(env-probe): the advisory running-process check uses an empty list when local process enumeration is unavailable */ { processes = new Process[0]; }
+        /// <summary>The TIA Portal process name, without the .exe extension.</summary>
+        public const string PortalProcessName = "Siemens.Automation.Portal";
 
-            try
+        private static DoctorCheck CheckTiaRunning() => CheckTiaRunning(WindowsEnvironmentSources.PortalOwners);
+
+        // Lists each TIA Portal process with its user and session relative to the current ones (no SIDs or account names).
+        // A failed listing is reported as undetermined, never as "not running".
+        internal static DoctorCheck CheckTiaRunning(Func<PortalOwnership> portalOwners)
+        {
+            var check = new DoctorCheck { Id = "TIA-RUNNING", Title = "TIA Portal process", Status = CheckStatus.Pass };
+            PortalOwnership owners;
+            try { owners = portalOwners(); }
+            catch (Exception ex)
             {
-                var running = processes.Length > 0;
-                return new DoctorCheck
-                {
-                    Id = "TIA-RUNNING",
-                    Title = "TIA Portal process",
-                    Status = CheckStatus.Pass,
-                    Detail = running
-                        ? "running, " + processes.Length + " instance(s) - the MCP operator session can attach"
-                        : "not running - start TIA Portal before attaching",
-                };
+                check.Status = CheckStatus.Warn;
+                check.Detail = "could not be determined: " + ex.Message;
+                return check;
             }
-            finally
-            {
-                foreach (var p in processes) p.Dispose();
-            }
+            check.Detail = owners.Processes.Count > 0
+                ? "running, " + owners.Processes.Count + " instance(s) - the MCP operator session can attach; "
+                    + string.Join("; ", owners.Processes.Select(owners.Describe))
+                : "not running - start TIA Portal before attaching";
+            return check;
         }
 
         /// <summary>

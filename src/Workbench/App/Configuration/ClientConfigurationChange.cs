@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using TiaOpenness.Gui.Localization;
 
 namespace TiaOpenness.Gui.Configuration
@@ -9,10 +10,16 @@ namespace TiaOpenness.Gui.Configuration
     {
         private readonly byte[]? original;
         private readonly string text;
+        private byte[]? writtenHash;
         public string Path { get; }
         public bool RequiresMigration { get; }
         public string TargetCommand { get; }
         public string? BackupPath { get; private set; }
+        // True when Apply creates the file; Undo then deletes it instead of restoring a backup.
+        public bool CreatesFile => original == null;
+        // SHA-256 (lower-case hex) of the bytes Apply wrote; null before a successful Apply and after Undo.
+        public string? WrittenSha256 => writtenHash == null ? null
+            : string.Concat(writtenHash.Select(b => b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
         internal Action? BeforeApply { get; set; }
 
         internal ClientConfigurationChange(string path, byte[]? original, string text, bool migration, string command)
@@ -49,6 +56,43 @@ namespace TiaOpenness.Gui.Configuration
                 }
                 throw;
             }
+            writtenHash = Sha256(ConfigCore.TextBytes(text));
+        }
+
+        // Puts the file back as it was before Apply: writes the original bytes again (the .bak_ backup stays on disk), or deletes
+        // the file Apply created. Refuses when the file no longer holds exactly the bytes Apply wrote, so a later edit is never lost.
+        public void Undo() { Undo((path, bytes) => ConfigCore.AtomicBytes(path, bytes, null)); }
+
+        internal void Undo(Action<string, byte[]> write)
+        {
+            var written = writtenHash ?? throw new InvalidOperationException("Only an applied client configuration change can be undone.");
+            if (original == null) DeleteCreated(written);
+            else
+            {
+                // Checked immediately before the atomic replace.
+                if (!File.Exists(Path) || !Sha256(File.ReadAllBytes(Path)).SequenceEqual(written)) throw ChangedSince();
+                write(Path, original);
+            }
+            writtenHash = null;
+        }
+
+        // The handle shares only delete access, so no other writer can open the file between the hash check and the delete.
+        private void DeleteCreated(byte[] written)
+        {
+            if (!File.Exists(Path)) throw ChangedSince();
+            using (var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Delete))
+            {
+                using (var sha = SHA256.Create())
+                    if (!sha.ComputeHash(stream).SequenceEqual(written)) throw ChangedSince();
+                File.Delete(Path);
+            }
+        }
+
+        private IOException ChangedSince() => new IOException(Loc.Current.T("Config.UndoChangedSince", Path));
+
+        private static byte[] Sha256(byte[] bytes)
+        {
+            using (var sha = SHA256.Create()) return sha.ComputeHash(bytes);
         }
     }
 }

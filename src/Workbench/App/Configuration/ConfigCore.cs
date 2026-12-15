@@ -133,14 +133,19 @@ namespace TiaOpenness.Gui.Configuration
         public static void AtomicText(string path, string text)
         { AtomicText(path, text, path + ".bak_" + Guid.NewGuid().ToString("N")); }
 
-        internal static void AtomicText(string path, string text, string? backupPath)
+        // The exact bytes AtomicText writes for a text: UTF-8 without a byte order mark.
+        internal static byte[] TextBytes(string text) => new UTF8Encoding(false).GetBytes(text);
+
+        internal static void AtomicText(string path, string text, string? backupPath) => AtomicBytes(path, TextBytes(text), backupPath);
+
+        internal static void AtomicBytes(string path, byte[] bytes, string? backupPath)
         {
             string directory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? string.Empty;
             Directory.CreateDirectory(directory);
             string temporary = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
-                File.WriteAllText(temporary, text, new UTF8Encoding(false));
+                File.WriteAllBytes(temporary, bytes);
                 if (File.Exists(path)) File.Replace(temporary, path, backupPath);
                 else File.Move(temporary, path);
             }

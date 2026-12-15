@@ -95,6 +95,8 @@ internal static partial class Strings
                 "entry's HTTP authentication fields. Other servers are preserved.",
                 "将这些条目迁移到随包启动器或远程中继？将先保存时间戳备份。中继迁移会移除目标条目的 HTTP 鉴权字段，保留其他服务器。"),
         ("Config.ClientBackupSaved", "Backup saved: {0}", "备份已保存：{0}"),
+        ("Config.UndoChangedSince", "{0} changed after the Workbench wrote it, so it was not undone. Any backup is kept next to the file.",
+                "{0} 在工作台写入后又被修改，因此未撤销。备份（如有）仍保留在该文件旁。"),
         ("Config.ClientRollbackFailed", "Unable to restore the client configuration. Restore the backup at {0} before retrying.",
                 "无法恢复客户端配置。请先从 {0} 的备份恢复，再重试。"),
     ];

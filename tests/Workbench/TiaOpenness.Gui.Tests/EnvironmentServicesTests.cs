@@ -220,7 +220,7 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
         int fixes = 0;
         var service = new EnvironmentCheckService(() => fixture.Context, Sources, _ => fixes++);
         service.Recheck(); await service.Completion;
-        Assert.Equal(0, fixes); Assert.Equal(20, service.Findings.Count);
+        Assert.Equal(0, fixes); Assert.Equal(21, service.Findings.Count);
         Assert.All(service.Groups.SelectMany(g => g.Rows), row => Assert.NotEqual(Services.CheckStatus.Unchecked, row.Status));
         service.Fix("url"); Assert.Equal(0, fixes);
         string host = EnvironmentBundleFiles.Host(fixture.Root, "21");
@@ -527,8 +527,8 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
                 window.UpdateLayout();
                 Assert.All(service.Findings.Where(f => f.Id != "confirmation"), f => Assert.Equal(EnvironmentFindingStatus.Pass, f.Status));
                 Assert.Equal(EnvironmentFindingStatus.Guidance, Assert.Single(service.Findings, f => f.Id == "confirmation").Status);
-                Assert.Equal(12, features.CheckPage.PassedChecks.Count);
-                Assert.Equal(Loc.Current.T("Env.AllPassedCount", 12), features.CheckPage.EnvironmentSummary);
+                Assert.Equal(13, features.CheckPage.PassedChecks.Count);
+                Assert.Equal(Loc.Current.T("Env.AllPassedCount", 13), features.CheckPage.EnvironmentSummary);
                 Assert.Empty(features.CheckPage.FailedChecks);
                 Assert.Equal(0, features.CheckPage.EnvironmentAttentionCount);
                 Assert.Equal(Visibility.Collapsed, window.EnvironmentCountBadge.Visibility);
@@ -546,11 +546,73 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
         });
     }
 
+    // WIZ-1: a TIA Portal of another user or session needs attention; no running TIA Portal is neutral and is not counted.
+    [Fact]
+    public void TIA_process_user_warns_for_another_user_and_does_not_count_a_stopped_TIA_as_attention() => wpf.Run(() =>
+    {
+        var previous = Loc.Current.Language;
+        try
+        {
+            foreach (var language in new[] { AppLanguage.English, AppLanguage.Chinese })
+            {
+                Loc.Current.Language = language;
+                var other = EnvironmentCheckCatalogue.Row(new("tia-process-user", EnvironmentFindingStatus.Guidance, "OtherUser",
+                    "PID=11 user=WORKSTATION\\Administrator session=1"));
+                Assert.Equal(Services.CheckStatus.Warn, other.Status);
+                Assert.Equal(Loc.Current["Env.TiaOtherUser"], other.Result.Resolve());
+                Assert.Contains(Loc.Current["Env.FixTiaProcessUser"], other.Detail.Resolve(), StringComparison.Ordinal);
+                Assert.Equal(string.Empty, other.FixAction.Resolve());
+                var stopped = EnvironmentCheckCatalogue.Row(new("tia-process-user", EnvironmentFindingStatus.Info, "NotRunning", ""));
+                Assert.Equal(Services.CheckStatus.Pass, stopped.Status);
+                Assert.Equal(Loc.Current["Env.TiaNotRunning"], stopped.Result.Resolve());
+                var elevated = EnvironmentCheckCatalogue.Row(new("tia-process-user", EnvironmentFindingStatus.Unknown, "LikelyElevated",
+                    "PID=10 user=denied (likely elevated) session=current session"));
+                Assert.Equal(Services.CheckStatus.Warn, elevated.Status);
+                Assert.Equal(Loc.Current["Env.TiaLikelyElevated"], elevated.Result.Resolve());
+                Assert.Contains(Loc.Current["Env.FixTiaProcessUser"], elevated.Detail.Resolve(), StringComparison.Ordinal);
+                var same = EnvironmentCheckCatalogue.Row(new("tia-process-user", EnvironmentFindingStatus.Pass, "Pass", "PID=10"));
+                Assert.Equal(Loc.Current["Env.TiaSameUser"], same.Result.Resolve());
+                Assert.Equal(Loc.Current["Env.TiaProcessUser"], same.Name.Resolve());
+            }
+            Loc.Current.Language = AppLanguage.English;
+            Assert.Contains("Run as administrator", Loc.Current["Env.FixTiaProcessUser"], StringComparison.Ordinal);
+            Assert.Contains("Run as administrator", Loc.Current["Env.TiaLikelyElevated"], StringComparison.Ordinal);
+            Loc.Current.Language = AppLanguage.Chinese;
+            Assert.Contains("以管理员身份运行", Loc.Current["Env.FixTiaProcessUser"], StringComparison.Ordinal);
+            Assert.Contains("以管理员身份运行", Loc.Current["Env.TiaLikelyElevated"], StringComparison.Ordinal);
+        }
+        finally { Loc.Current.Language = previous; }
+    });
+
+    // WIZ-1 privacy: the TIA process check never exports a SID, an account name or a user name into the bundle or the page detail.
+    [Fact]
+    public async Task Diagnostic_bundle_names_TIA_process_owners_only_by_their_relation_to_the_current_user()
+    {
+        using var fixture = new Fixture();
+        const string current = "S-1-5-21-1111-2222-3333-1001", other = "S-1-5-21-1111-2222-3333-500";
+        var sources = Sources();
+        sources.PortalOwners = () => new(current, 1, [new(10, current, 1), new(11, other, 1), new(12, null, 1, tokenDenied: true)]);
+        var service = new EnvironmentCheckService(() => fixture.Context, () => sources, _ => { });
+        service.Recheck(); await service.Completion;
+        var row = Assert.Single(service.Groups.SelectMany(g => g.Rows), r => r.Id == "tia-process-user");
+        var bundle = new DiagnosticBundleService(() => fixture.Context, service.Capture, _ => [], _ => { }, _ => true);
+        bundle.Export(); await bundle.Completion;
+        using var archive = ZipFile.OpenRead(bundle.Progress.Path);
+        string document = Read(archive, "environment/checks.json");
+        var check = Assert.Single(JsonNode.Parse(document)!["checks"]!.AsArray(), item => (string?)item!["id"] == "tia-process-user")!;
+        Assert.Equal("Guidance", (string?)check["status"]);
+        Assert.Equal("PID=10 user=current user session=current session\nPID=11 user=other user session=current session\n"
+            + "PID=12 user=denied (likely elevated) session=current session", (string?)check["evidence"]);
+        foreach (string text in new[] { document, row.Detail.Resolve(), row.Evidence })
+            Assert.DoesNotContain("S-1-5-21-1111", text, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static EnvironmentProbeSources Sources() => new()
     {
         Doctor = () => new() { Checks = [new() { Id = "ENV-NETFX", Status = CheckStatus.Pass }, new() { Id = "TIA-GROUP", Status = CheckStatus.Fail }], Installations = [new() { Version = "21" }] },
         ListedGroupMember = () => false, FileExists = _ => true, Directories = directory => [Path.Combine(directory, "10.0.12")],
         Writable = _ => true, PortOwners = _ => [], UrlReserved = _ => true, FirewallAllowed = _ => true,
+        PortalOwners = () => new("S-1-5-21-1000-2000-3000-1001", 1, [new(4242, "S-1-5-21-1000-2000-3000-1001", 1)]),
     };
 
     private sealed class Fixture : IDisposable
