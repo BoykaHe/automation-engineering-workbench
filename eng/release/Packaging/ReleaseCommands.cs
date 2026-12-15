@@ -25,6 +25,7 @@ internal static partial class ReleaseCommands
         "merge-check" => MergeCheck.Run(Root, options),
         "wrap-long-lines" => WrapLongLines.Run(Root, options),
         "clean-local" => CleanLocal.Run(Root, options),
+        "usage-stats" => UsageStats.Run(Root, options),
         "compare-native-coverage" => NativeCoverageComparison.Run(Root, options),
         "generate-app-icon" => GenerateAppIcon(options),
         "generate-tool-capability-matrix" or "generate-tool-counts" or "generate-real-machine-status"

@@ -308,7 +308,7 @@ public sealed class PlainReleaseTests
             "audit-tool-usage", "check-analyzer-warnings", "check-ratchet", "check-adapter-boundary", "check-bundle-layout", "check-repository",
             "check-dead-tool-references", "check-tia-features", "check-script-tool-calls", "check-envelope-rewrite", "test-suites",
             "build-file-programs", "build-solutions", "build-plc-worker-fixtures", "prepare-decoder-python", "get-bundled-dotnet", "publish-vci-watch", "wrap-long-lines",
-            "clean-local",
+            "clean-local", "usage-stats",
             "compare-native-coverage"];
         Assert.Equal(expected.Order(), CommandLine.Commands.Order());
         Assert.DoesNotContain("host-parity", CommandLine.Commands);

@@ -17,7 +17,8 @@ internal static partial class CleanLocal
 
     // Evidence, trend data, the latest gate and the inbox stay, whatever another rule would select.
     internal static readonly string[] KeptPaths = ["vm-test", "exports", "refactor/evidence", "refactor/research", "refactor/competitors",
-        "refactor/reviews", "trend.jsonl", "scorecard", "merge-check", "doc-audit", "refactor/tasks/followups.md"];
+        "refactor/reviews", "trend.jsonl", "scorecard", "merge-check", "doc-audit", "usage-stats",
+        "refactor/tasks/followups.md"];
 
     // Scratch directories tests create with a GUID suffix (top level), and folders whose GUID children are test scratch.
     internal static readonly string[] ResiduePrefixes = ["recovery-", "running-", "takeover-", "robustness-gate-", "disconnect-gate-",

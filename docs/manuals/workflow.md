@@ -61,6 +61,8 @@
 已合并、干净且一天内未动的 worktree 用不带 `--force` 的 `git worktree remove` 删除，有改动、或 `bin-build/` 中有不能重建的输出（证据、门禁输出等）的跳过并列出；删除 worktree 也会删去它的 HEAD 引用日志（reflog）。
 `vm-test/`、`exports/`、`refactor/` 下的 `evidence`、`research`、`competitors`、`reviews`，`trend.jsonl`、`scorecard/`、`merge-check/`、`doc-audit/`、`followups.md`，以及未合并分支和它们的 worktree 一律保留；任务说明只列出，需对照计划人工判断。
 
+使用统计快照：`dotnet run --project eng/release -- usage-stats [-Repository 所有者/仓库] [-Output 目录]` 通过已登录的 `gh` 读取 GitHub 统计（流量接口需要推送权限），追加到 `bin-build/usage-stats/`：`releases.csv`（每个发布 `.zip` 的累计下载）、`repo.csv`（星标、复刻、关注、未关闭议题、全部资源下载）、`traffic.csv`（按天的浏览与克隆，按日期合并，保留超过 14 天的旧日）、`referrers.csv` 和 `paths.csv`（当日热门来源与路径）。GitHub 只保留 14 天流量，所以至少每两周运行一次；同一天重复运行替换当天的行，`gh` 缺失或未登录时报错且不写文件，`clean-local` 保留该目录。
+
 ## 附录 工具规格模板
 
 新工具或 MCP 契约变化在实现前把下面的模板填进任务说明，随任务说明交审，不另建工具规格文件；现有工具不补写规格，事实以生成目录为准。规则与错误码见[设计规范](../standards/design.md)第 4.6 节和第 6 节。
