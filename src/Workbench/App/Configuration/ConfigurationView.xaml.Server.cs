@@ -28,7 +28,8 @@ using TiaOpenness.Core.Environment;
 namespace TiaOpenness.Gui.Configuration
 {
     // The outcome of a guided setup or probe, with the localized text the setup guide shows in its step.
-    internal sealed record GuidedSetupResult(bool Ready, string Message);
+    // Detail is the technical part, for a tooltip.
+    internal sealed record GuidedSetupResult(bool Ready, string Message, string Detail = "");
 
     public sealed partial class ConfigurationView
     {
@@ -131,7 +132,8 @@ namespace TiaOpenness.Gui.Configuration
                 string? running = RunningPrefix();
                 if ((running == null || new Uri(running).Port != number) && ReadPortOwners(number) is { Length: > 0 } owners)
                     return new(false, Loc.Current.T("Config.GuidedPortUsed", number,
-                        string.Join(", ", owners.Select(o => o.ToString().Split(PortOwner.EvidenceSeparator)[0]).Distinct())));
+                        string.Join(", ", owners.Select(o => o.ProcessName).Distinct())),
+                        string.Join("\n", owners.Select(o => o.ToString().Replace(PortOwner.EvidenceSeparator, ' ')).Distinct()));
                 if (running != null && running != prefix)
                 {
                     // The stop confirmation is the existing one; the notice says why the service restarts.
@@ -147,8 +149,36 @@ namespace TiaOpenness.Gui.Configuration
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Append(ex.GetBaseException().Message);
-                return new(false, ex.Message);
+                return new(false, ex.Message, ex.InnerException?.GetBaseException().Message ?? "");
             }
+        }
+
+        // Whether the service this window runs answers now.
+        internal async Task<GuidedSetupResult> ProbeOwnService()
+        {
+            if (RunningPrefix() is not { } prefix) return new(false, Loc.Current["Env.WizardServiceStopped"]);
+            var uri = new Uri(prefix);
+            return await Probe(uri.Host.Trim('[', ']'), uri.Port);
+        }
+
+        private async Task<GuidedSetupResult> Probe(string address, int port)
+        {
+            var probe = ProbeService ?? ConfigCore.TestRemote;
+            try { return new(true, await Task.Run(() => probe(address, port))); }
+            catch (Exception ex) when (ex is WebException or InvalidOperationException or IOException)
+            {
+                Append(ex.GetBaseException().Message);
+                return new(false, ProbeFailure(ex, address, port), ex.GetBaseException().Message);
+            }
+        }
+
+        // "Refused" means the computer is there but nothing listens; "no answer" means it was not reached at all.
+        private static string ProbeFailure(Exception error, string address, int port)
+        {
+            if (error is not WebException web) return error.Message;
+            if (web.Response is HttpWebResponse response) return Loc.Current.T("Config.GuidedNotService", address, port, (int)response.StatusCode);
+            return Loc.Current.T(web.GetBaseException() is System.Net.Sockets.SocketException {
+                SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused } ? "Config.GuidedRefused" : "Config.GuidedUnreachable", address, port);
         }
 
         private async Task<string> ProbeUntilReady(string address, int port)
@@ -162,7 +192,7 @@ namespace TiaOpenness.Gui.Configuration
                 catch (Exception ex) when (ex is WebException or InvalidOperationException or IOException)
                 { last = ex; await Task.Delay(ProbeDelay); }
             }
-            throw new InvalidOperationException(Loc.Current.T("Config.GuidedProbeFailed", last?.Message ?? ""), last);
+            throw new InvalidOperationException(Loc.Current.T("Config.GuidedProbeFailed", last == null ? "" : ProbeFailure(last, address, port)), last);
         }
         internal int ProbeAttempts { get; set; } = 10;
         internal TimeSpan ProbeDelay { get; set; } = TimeSpan.FromMilliseconds(500);
@@ -174,16 +204,11 @@ namespace TiaOpenness.Gui.Configuration
             try
             {
                 Model.IsRemote = true; Model.Address = address; Model.Port = port;
-                ReadEndpoint(out int number);
-                var probe = ProbeService ?? ConfigCore.TestRemote;
-                return new(true, await Task.Run(() => probe(address, number)));
+                // The client write has the same address rule, so a tested address can always be written.
+                ReadEndpoint(out int number, bind: true);
+                return await Probe(address, number);
             }
-            catch (Exception ex) when (ex is WebException or InvalidOperationException or IOException or ArgumentException or FormatException
-                or OverflowException)
-            {
-                Append(ex.GetBaseException().Message);
-                return new(false, ex is WebException ? Loc.Current.T("Config.GuidedUnreachable", address, port) : ex.Message);
-            }
+            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException) { return new(false, ex.Message); }
         }
         private void OnStartServer()
         {

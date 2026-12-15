@@ -14,8 +14,13 @@ internal interface ISetupWizardShell
     public void Navigate(string page);
     /// <summary>The read-only sample project is open: nothing may connect to TIA or change this computer.</summary>
     public bool SampleMode { get; }
-    /// <summary>Joins or creates the Workbench's own session, lets the user pick a TIA process and attaches.</summary>
+    /// <summary>Connects to a TIA process the user picks, so TIA Portal asks for permission, and releases it again.</summary>
     public Task<FirstAttachResult> AttachProcessAsync();
+    /// <summary>This Workbench is connected to a TIA Portal, so no AI client can connect to it.</summary>
+    public bool HoldsTia { get; }
+    public Task DisconnectTiaAsync();
+    /// <summary>Whether the service this window runs answers now.</summary>
+    public Task<GuidedSetupResult> ProbeServiceAsync();
     /// <summary>Virtual machine: port check, network permission (preview, UAC), service start and local probe.</summary>
     public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port);
     /// <summary>Host: uses the virtual machine's address for the client configuration and probes it. Changes nothing on this computer.</summary>
@@ -25,8 +30,8 @@ internal interface ISetupWizardShell
     /// <summary>The address and port the MCP page holds.</summary>
     public (string Address, string Port) SavedEndpoint { get; }
     public IReadOnlyList<ClientProfile> ClientCards { get; }
-    /// <summary>The Clients page write with its confirmation; null when the user cancelled.</summary>
-    public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, bool remote);
+    /// <summary>The Clients page write with its confirmation, for this computer or for the tested address; null when the user cancelled.</summary>
+    public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, (string Address, int Port)? remote);
     public void UndoClients(ClientConfigurationWriter writer);
     public IReadOnlyList<AdapterAddress> Addresses();
     public void Copy(string text);
@@ -35,7 +40,7 @@ internal interface ISetupWizardShell
 public enum SetupWizardAction
 {
     None, Continue, OpenSample, Later, OpenMcp, JoinGroup, AttachTia, CopyReg, RunRemoteSetup, CopyEndpoint, ProbeEndpoint, WriteClient, UndoClient,
-    CopyPrompt
+    CopyPrompt, DisconnectTia
 }
 
 /// <summary>One answer to "what is this computer?".</summary>

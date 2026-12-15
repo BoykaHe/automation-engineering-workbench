@@ -303,6 +303,15 @@ public sealed partial class McpProjectClient : IProjectClient
         }
         return new() { Connected = true, OpennessVersion = (string?)Session.State?["releaseKey"] ?? "", OpenProject = project! };
     }
+    /// <summary>Connects to one TIA process without opening or attaching a project.</summary>
+    internal async Task ConnectProcessAsync(int processId)
+    {
+        var process = ProcessRecords(await Read("ListPortalProcessProjects")).SingleOrDefault(p => (int?)p["processId"] == processId)
+            ?? throw new InvalidOperationException("The chosen TIA process is no longer running.");
+        ProcessId = processId;
+        if (Supports("ConnectPortal", "mode")) await Write("ConnectPortal", CandidateProcess(process), expectedProject: "");
+        else await Read("ConnectPortal", new() { ["processId"] = processId });
+    }
     private static Dictionary<string, object?> CandidateProcess(JsonObject process)
         => new() { ["processId"] = (int)process["processId"]!, ["processStartUtc"] = (string?)process["osStartTimeUtc"]
             ?? throw new InvalidOperationException("The selected process has no observed OS start time. Refresh its metadata before connecting.") };

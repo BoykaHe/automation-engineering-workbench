@@ -265,7 +265,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         Assert.Equal(FeatureTone.Success, wizard.Tone);
         environment.Complete(environment.Groups); WpfContext.Drain();
         Assert.Equal("192.168.56.10", wizard.SelectedAddress.Address);
-        wizard.Next();
+        wizard.Next(); WpfContext.Complete(wizard.ServiceCheck);
         Assert.Equal((SetupWizardStep.Finish, true), (wizard.Step, wizard.ShowServiceUrl));
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         Assert.Equal("http://192.168.56.10:9000/mcp", shell.Copied);
@@ -296,12 +296,122 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         wizard.EndpointText = "http://192.168.56.10:8765/mcp";
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         Assert.Equal(FeatureTone.Success, wizard.Tone);
-        bool? remote = null;
+        (string, int)? remote = null;
         shell.Write = (_, value) => { remote = value; return null; };
         wizard.GoTo(SetupWizardStep.Client);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-        Assert.True(remote);
+        Assert.Equal(("192.168.56.10", 8765), remote);
         Assert.Equal(["probe 192.168.56.10:8765"], shell.Log);
+
+        // An edited address must be tested again; a failed test does not count.
+        remote = null;
+        wizard.EndpointText = "http://192.168.56.10:9000/mcp";
+        Assert.False(wizard.CanPrimary);
+        Assert.Equal(Loc.Current["Env.WizardClientNeedsTest"], wizard.Status);
+        shell.Probe = new(false, "refused");
+        wizard.GoTo(SetupWizardStep.Endpoint);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        wizard.GoTo(SetupWizardStep.Client);
+        Assert.False(wizard.CanPrimary);
+        WpfContext.Complete(wizard.Execute(SetupWizardAction.WriteClient));
+        Assert.Null(remote);
+        shell.Probe = new(true, "answered");
+        wizard.GoTo(SetupWizardStep.Endpoint);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        wizard.GoTo(SetupWizardStep.Client);
+        WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+        Assert.Equal(("192.168.56.10", 9000), remote);
+    });
+
+    [Fact]
+    public void The_last_page_lists_every_open_step_and_calls_only_a_complete_answering_setup_configured() => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment { Findings = [
+            new("installations", EnvironmentFindingStatus.Pass, "Pass") { ReleaseStates = States(("21", "installed")) },
+            new("openness-allowlist", EnvironmentFindingStatus.Fail, "Fail") { ReleaseStates = States(("21", "missing")) }] };
+        environment.Replace([.. Groups("framework", CheckStatus.Pass), .. Groups("membership", CheckStatus.Pass),
+            .. Groups("tia-process-user", CheckStatus.Pass)]);
+        using var pages = Pages(environment);
+        pages.CollaborationPage.Release = "21";
+        var shell = new Shell { ServiceEndpoint = "http://192.168.56.10:8765/mcp", Answer = new(false, "no answer", "socket 10061") };
+        var wizard = Wizard(pages, shell);
+        wizard.ChooseRole(SetupWizardRole.VirtualMachine);
+        wizard.GoTo(SetupWizardStep.Finish); WpfContext.Complete(wizard.ServiceCheck);
+        Assert.Equal([SetupWizardStep.AllowList, SetupWizardStep.Deployment], wizard.OpenSteps.Select(row => row.Step));
+        Assert.Equal((false, "no answer", "socket 10061", false), (wizard.Configured, wizard.Status, wizard.StatusDetail, wizard.ShowServiceUrl));
+        // The service answers now, but one step is still open.
+        shell.Answer = new(true, "answered");
+        environment.Complete(environment.Groups); WpfContext.Drain(); WpfContext.Complete(wizard.ServiceCheck);
+        Assert.Equal(SetupWizardStep.AllowList, Assert.Single(wizard.OpenSteps).Step);
+        Assert.Equal((false, true), (wizard.Configured, wizard.ShowServiceUrl));
+        Assert.NotEqual(FeatureTone.Success, wizard.Tone);
+        environment.Findings = [environment.Findings[0],
+            new("openness-allowlist", EnvironmentFindingStatus.Pass, "Pass") { ReleaseStates = States(("21", "match")) }];
+        environment.Complete(environment.Groups); WpfContext.Drain(); WpfContext.Complete(wizard.ServiceCheck);
+        Assert.Equal((true, Loc.Current["Env.WizardConfiguredVm"], FeatureTone.Success), (wizard.Configured, wizard.Status, wizard.Tone));
+        Assert.False(wizard.HasOpenSteps);
+
+        // A TIA Portal this Workbench still holds keeps the AI client out.
+        Assert.False(wizard.HoldsTia);
+        shell.HoldsTia = true; wizard.RefreshAll();
+        Assert.True(wizard.HoldsTia);
+        WpfContext.Complete(wizard.Execute(SetupWizardAction.DisconnectTia));
+        Assert.Contains("disconnect", shell.Log);
+        Assert.False(wizard.HoldsTia);
+    });
+
+    [Fact]
+    public void A_role_change_keeps_a_sign_out_that_is_still_due() => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment();
+        using var pages = Pages(environment);
+        var wizard = Wizard(pages, new Shell());
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        environment.Findings = [new("membership", EnvironmentFindingStatus.Fail, "NewLogon")];
+        environment.Replace(Groups("membership", CheckStatus.Fail)); WpfContext.Drain();
+        foreach (var role in new[] { SetupWizardRole.Host, SetupWizardRole.VirtualMachine })
+        {
+            wizard.ChooseRole(role);
+            Assert.True(new SetupWizardStore(StatePath).Load()!.AwaitingLogon);
+        }
+        wizard.GoTo(SetupWizardStep.Membership);
+        Assert.Equal((Loc.Current["Env.WizardSignOut"], false), (wizard.Status, wizard.HasPrimary));
+        environment.Findings = [new("membership", EnvironmentFindingStatus.Fail, "Fail")];
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        wizard.GoTo(SetupWizardStep.Membership);
+        Assert.True(wizard.HasPrimary);
+    });
+
+    // The host runs only the AI client: the TIA, group and network checks stay readable but are no task and no count.
+    [Theory]
+    [InlineData(SetupWizardRole.None, true)]
+    [InlineData(SetupWizardRole.SameComputer, true)]
+    [InlineData(SetupWizardRole.VirtualMachine, true)]
+    [InlineData(SetupWizardRole.Host, false)]
+    [InlineData(SetupWizardRole.Sample, false)]
+    public void Checks_a_role_does_not_need_are_not_counted(SetupWizardRole role, bool counted) => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
+        var page = pages.CheckPage;
+        Wizard(pages, new Shell());
+        int before = page.EnvironmentAttentionCount;
+        Assert.Equal(3, before);
+        page.Wizard.ChooseRole(role);
+        Assert.Equal(counted ? 3 : 0, page.EnvironmentAttentionCount);
+        Assert.Equal(counted ? ["membership", "url", "firewall"] : [], page.FailedChecks.Select(row => row.Check.Id));
+        Assert.Equal(!counted, page.HasNotNeededChecks);
+        if (counted) return;
+        Assert.False(page.EnvironmentNeedsAction);
+        Assert.Equal(["membership", "framework", "port", "url", "firewall"], page.NotNeededChecks.Select(row => row.Check.Id));
+        Assert.All(page.NotNeededChecks, row =>
+        {
+            Assert.Equal((Loc.Current["Env.NotNeeded"], false, false, false), (row.Result, row.HasFix, row.Warning, row.Passed));
+            Assert.Equal((row.Check.Detail.Resolve(), true), (row.Detail, row.ShowManual));
+        });
+        Assert.DoesNotContain(page.PassedChecks.Concat(page.PendingChecks).Concat(page.AttentionChecks), row => row.NotNeeded);
+        Assert.Equal(page.EnvironmentCheckCount, page.EnvironmentPassedCount + page.EnvironmentPendingCount);
+        page.Wizard.ChooseRole(SetupWizardRole.SameComputer);
+        Assert.Equal(before, page.EnvironmentAttentionCount);
     });
 
     [Fact]
@@ -363,7 +473,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         string port = "8765";
         shell.Write = (profiles, _) => { var writer = Writer(profile, port); writer.Apply(_ => { }); writer.Record(wizard.FirstConnect, Now); return writer; };
         shell.Undo = writer => { Assert.Empty(writer.Undo()); writer.Record(wizard.FirstConnect, Now.AddMinutes(5)); };
-        wizard.ChooseRole(SetupWizardRole.Host);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
         wizard.GoTo(SetupWizardStep.Client);
         Assert.Equal(FeatureTone.Unchecked, wizard.Tone);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
@@ -386,6 +496,38 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
     });
 
     [Fact]
+    public void A_write_that_cannot_be_undone_does_not_block_an_older_write_to_another_file() => wpf.Run(() =>
+    {
+        Bundle();
+        var cards = new[] { "first.json", "second.json" }
+            .Select(file => new ClientProfile(file, file, Path.Combine(scratch, file), "", "claude-code")).ToArray();
+        using var pages = Pages(new());
+        var shell = new Shell { Cards = cards };
+        var wizard = Wizard(pages, shell);
+        shell.Write = (profiles, _) =>
+        {
+            var writer = ClientConfigurationWriter.Prepare(profiles, false, "", 0, scratch, "21", Tia(), Path.Combine(scratch, "state"));
+            writer.Apply(_ => { });
+            return writer;
+        };
+        shell.Undo = writer => { if (writer.Undo() is { Count: > 0 } errors) throw new InvalidOperationException(string.Join("\n", errors)); };
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        wizard.GoTo(SetupWizardStep.Client);
+        foreach (var card in cards) { wizard.SelectedClient = card; WpfContext.Complete(wizard.Execute(wizard.PrimaryAction)); }
+        File.AppendAllText(cards[1].Path, " ");
+        WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
+        Assert.Contains(Loc.Current.T("Config.UndoChangedSince", cards[1].Path), wizard.ActionResult);
+        Assert.Contains(Loc.Current["Env.WizardUndoOlder"], wizard.ActionResult);
+        WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
+        Assert.Equal(Loc.Current["Config.ClientsUndone"], wizard.ActionResult);
+        Assert.Equal((false, true), (File.Exists(cards[0].Path), File.Exists(cards[1].Path)));
+        // The refused write can be tried again, and works once the file is as it was written.
+        File.WriteAllBytes(cards[1].Path, File.ReadAllBytes(cards[1].Path)[..^1]);
+        WpfContext.Complete(wizard.Execute(wizard.SecondaryAction));
+        Assert.Equal((false, false), (File.Exists(cards[1].Path), wizard.HasSecondary));
+    });
+
+    [Fact]
     public void A_connection_file_that_cannot_be_saved_is_reported_and_the_client_file_can_still_be_undone() => wpf.Run(() =>
     {
         Bundle();
@@ -397,7 +539,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         var wizard = Wizard(pages, shell);
         shell.Write = (_, _) => { var writer = Writer(profile); writer.Apply(_ => { }); writer.Record(wizard.FirstConnect, Now); return writer; };
         shell.Undo = writer => Assert.Empty(writer.Undo());
-        wizard.ChooseRole(SetupWizardRole.Host);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
         wizard.GoTo(SetupWizardStep.Client);
         WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
         Assert.True(File.Exists(profile.Path));
@@ -415,10 +557,17 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         var wizard = Wizard(pages, new Shell());
         wizard.ChooseRole(SetupWizardRole.SameComputer);
         var cards = ConfiguredClients(scratch, wizard);
-        wizard.Sessions = () => [Snapshot("a", "claude-code")];
+        var session = Snapshot("a", "claude-code");
+        wizard.Sessions = () => [session];
         File.AppendAllText(cards[1].Path, " ");
         wizard.GoTo(SetupWizardStep.FirstConnection);
+        Assert.Equal((Loc.Current["Env.Checking"], FeatureTone.Accent), (wizard.Status, wizard.Tone));
         WpfContext.Complete(wizard.FirstConnectionRefresh);
+        // Reading the same evidence again does not rewrite the file.
+        string stored = wizard.FirstConnect.FilePath;
+        File.SetLastWriteTimeUtc(stored, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        wizard.RefreshFirstConnection(); WpfContext.Complete(wizard.FirstConnectionRefresh);
+        Assert.Equal(2020, File.GetLastWriteTimeUtc(stored).Year);
         var claude = Client(wizard, "Claude Code");
         Assert.Equal([FeatureTone.Success, FeatureTone.Success, FeatureTone.Success, FeatureTone.Success, FeatureTone.Unchecked],
             claude.Stages.Select(stage => stage.Tone));
@@ -536,17 +685,17 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
     }
 
     [Fact]
-    public void Every_next_step_has_its_own_text_and_the_suggested_prompt_ends_with_a_read_only_query() => wpf.Run(() =>
+    public void Every_next_step_has_its_own_text_and_the_suggested_prompt_ends_with_a_read_through_TIA() => wpf.Run(() =>
     {
         var texts = Enum.GetValues<FirstConnectNextStep>().Where(step => step != FirstConnectNextStep.None)
             .Select(SetupWizardViewModel.NextStepText).ToArray();
         Assert.Equal(texts.Length, texts.Distinct().Count());
         Assert.Equal("", SetupWizardViewModel.NextStepText(FirstConnectNextStep.None));
-        Assert.Equal("READ", ToolTaxonomy.OperationOf("GetOpennessWorkerStatus", null).Operation);
+        Assert.Equal("READ", ToolTaxonomy.OperationOf("GetProjectInfo", null).Operation);
         foreach (var prompt in new[] { Strings.English["Env.WizardPrompt"], Strings.Chinese["Env.WizardPrompt"] })
         {
             Assert.Contains("GetEnvironmentDiagnostics", prompt);
-            Assert.Contains("GetOpennessWorkerStatus", prompt);
+            Assert.True(prompt.IndexOf("GetProjectInfo", StringComparison.Ordinal) > prompt.IndexOf("TIA Portal", StringComparison.Ordinal));
         }
     });
 
@@ -580,6 +729,14 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
 
     private ClientConfigurationWriter Writer(ClientProfile profile, string port = "8765") => ClientConfigurationWriter.Prepare([profile], true, "192.168.56.10",
         int.Parse(port, System.Globalization.CultureInfo.InvariantCulture), scratch, "21", "", Path.Combine(scratch, "state"));
+
+    private string Tia()
+    {
+        string api = Path.Combine(scratch, "TIA", TiaVersionCatalog.Get("21").ApiAssembly);
+        Directory.CreateDirectory(Path.GetDirectoryName(api)!);
+        File.WriteAllText(api, "fixture");
+        return Path.Combine(scratch, "TIA");
+    }
 
     private static string Call(int id, string tool, string session, DateTimeOffset time, string result = "{}") => System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -649,10 +806,14 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         internal IReadOnlyList<ClientProfile> Cards = [];
         internal FirstAttachResult Attach = new(FirstAttachOutcome.Connected);
         internal GuidedSetupResult Setup = new(true, "ready"), Probe = new(true, "answered");
-        internal Func<IReadOnlyList<ClientProfile>, bool, ClientConfigurationWriter?> Write = (_, _) => null;
+        internal Func<IReadOnlyList<ClientProfile>, (string Address, int Port)?, ClientConfigurationWriter?> Write = (_, _) => null;
         internal Action<ClientConfigurationWriter> Undo = _ => { };
         public bool SampleMode { get; init; }
         public string ServiceEndpoint { get; set; } = "";
+        internal GuidedSetupResult Answer = new(true, "answered");
+        public bool HoldsTia { get; set; }
+        public Task DisconnectTiaAsync() { Log.Add("disconnect"); HoldsTia = false; return Task.CompletedTask; }
+        public Task<GuidedSetupResult> ProbeServiceAsync() => Task.FromResult(Answer);
         public (string Address, string Port) SavedEndpoint => ("", "");
         public bool Confirm(string message, string title) { OnConfirm?.Invoke(); Message = message; return Accept; }
         public Task OpenSampleAsync() { Log.Add("sample"); return Task.CompletedTask; }
@@ -663,7 +824,8 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port)
         { Log.Add("probe " + address + ":" + port); return Task.FromResult(Probe); }
         public IReadOnlyList<ClientProfile> ClientCards => Cards;
-        public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, bool remote) => Write(profiles, remote);
+        public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, (string Address, int Port)? remote) =>
+            Write(profiles, remote);
         public void UndoClients(ClientConfigurationWriter writer) => Undo(writer);
         public IReadOnlyList<AdapterAddress> Addresses() => Found;
         public void Copy(string text) => Copied = text;

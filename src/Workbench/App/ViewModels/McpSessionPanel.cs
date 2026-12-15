@@ -146,6 +146,8 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
         if (!Attached) await Join(async () => { await client.CreateAsync(release(), lifetime.Token); await apply(client.State); });
         return Attached;
     }
+    // Ends the session EnsureSessionAsync created and waits until its host has exited.
+    internal async Task LeaveAsync() { await client.DetachAsync(); await apply(null); Raise(null); Detach.RaiseCanExecuteChanged(); }
     public void Dispose()
     {
         disposed = true; lifetime.Cancel(); client.StateChanged -= Changed; client.Detached -= Detached; activity.PropertyChanged -= ActivityChanged; Loc

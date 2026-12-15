@@ -8,20 +8,26 @@ namespace TiaOpenness.Gui.ViewModels;
 
 public sealed record EnvironmentGroupRow(EnvironmentGroup Group)
 {
+    /// <summary>The checks this computer does not need in the role chosen in the setup guide.</summary>
+    internal IReadOnlyCollection<string> NotNeeded { get; init; } = [];
+    private EnvironmentCheck[] Needed => Group.Rows.Where(r => !NotNeeded.Contains(r.Id)).ToArray();
     public string Name => Group.Name.Resolve();
-    public string Summary => CheckViewModel.CheckSummary(Group.Rows);
-    public FeatureTone Tone => CheckViewModel.CheckTone(Group.Rows);
-    public IReadOnlyList<EnvironmentRow> Rows => Group.Rows.Select(r => new EnvironmentRow(r) { Category = Name }).ToArray();
+    public string Summary => CheckViewModel.CheckSummary(Needed);
+    public FeatureTone Tone => CheckViewModel.CheckTone(Needed);
+    public IReadOnlyList<EnvironmentRow> Rows => Group.Rows.Select(r => new EnvironmentRow(r) { Category = Name, NotNeeded = NotNeeded.Contains(r.Id) })
+        .ToArray();
 }
 
 public sealed record EnvironmentRow(EnvironmentCheck Check)
 {
     public string Category { get; init; } = "";
+    /// <summary>Shown for reading only: not counted, no repair offered.</summary>
+    public bool NotNeeded { get; init; }
     public string Name => Check.Name.Resolve();
-    public string Result => Check.Result.Resolve();
-    public bool Passed => Check.Status == CheckStatus.Pass;
+    public string Result => NotNeeded ? Loc.Current["Env.NotNeeded"] : Check.Result.Resolve();
+    public bool Passed => !NotNeeded && Check.Status == CheckStatus.Pass;
     public bool ShowResult => !Passed || Result != Status;
-    public string Status => Loc.Current[Check.Status switch
+    public string Status => Loc.Current[NotNeeded ? "Env.NotNeeded" : Check.Status switch
     {
         CheckStatus.Pass => "Env.Passed", CheckStatus.Warn => "Env.StatusWarning", CheckStatus.Fail => "Env.Failed",
         CheckStatus.Checking => "Env.Checking", _ => "Env.Unchecked",
@@ -32,8 +38,8 @@ public sealed record EnvironmentRow(EnvironmentCheck Check)
     public bool ShowManual => !Passed && Detail.Length > 0;
     public bool HasFix => Warning && Check.CanRepair;
     public FeatureTone ResultTone => Warning ? FeatureTone.Warning : FeatureTone.Muted;
-    public bool Warning => Check.Status is CheckStatus.Warn or CheckStatus.Fail;
-    public FeatureTone Tone => Check.Status switch
+    public bool Warning => !NotNeeded && Check.Status is CheckStatus.Warn or CheckStatus.Fail;
+    public FeatureTone Tone => NotNeeded ? FeatureTone.Muted : Check.Status switch
     {
         CheckStatus.Pass => FeatureTone.Success, CheckStatus.Checking => FeatureTone.Accent,
         CheckStatus.Unchecked => FeatureTone.Unchecked, _ => FeatureTone.Warning,

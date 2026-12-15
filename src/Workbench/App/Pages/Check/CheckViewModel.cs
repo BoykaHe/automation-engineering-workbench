@@ -26,41 +26,61 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     public IReadOnlyList<EnvironmentGroupRow> EnvironmentStats => _groups.Where(g => g.Group.Rows.Count > 0).ToArray();
     public IReadOnlyList<EnvironmentRow> EnvironmentRows => _groups.SelectMany(g => g.Rows).ToArray();
     public IReadOnlyList<EnvironmentRow> FailedChecks => EnvironmentRows.Where(r => r.Warning).ToArray();
-    public IReadOnlyList<EnvironmentRow> PendingChecks => EnvironmentRows.Where(r => !r.Warning && !r.Passed).ToArray();
+    public IReadOnlyList<EnvironmentRow> PendingChecks => EnvironmentRows.Where(r => !r.Warning && !r.Passed && !r.NotNeeded).ToArray();
+    public IReadOnlyList<EnvironmentRow> NotNeededChecks => EnvironmentRows.Where(r => r.NotNeeded).ToArray();
+    public bool HasNotNeededChecks => NotNeededChecks.Count > 0;
+    public string NotNeededHeader => Loc.Current.T("Env.NotNeededCount", NotNeededChecks.Count);
     public string FailedHeader => Loc.Current.T("Env.AttentionCount", EnvironmentAttentionCount);
     public string PassedHeader => Loc.Current.T("Env.PassedCount", EnvironmentPassedCount);
     public string PendingHeader => Loc.Current.T("Env.PendingCount", EnvironmentPendingCount);
-    public IReadOnlyList<EnvironmentRow> AttentionChecks => _groups.SelectMany(g => g.Rows).Where(r => r.Check.Status != CheckStatus.Pass).ToArray();
-    public IReadOnlyList<EnvironmentRow> PassedChecks => _groups.SelectMany(g => g.Rows).Where(r => r.Check.Status == CheckStatus.Pass).ToArray();
+    public IReadOnlyList<EnvironmentRow> AttentionChecks => _groups.SelectMany(g => g.Rows)
+        .Where(r => !r.NotNeeded && r.Check.Status != CheckStatus.Pass).ToArray();
+    public IReadOnlyList<EnvironmentRow> PassedChecks => _groups.SelectMany(g => g.Rows).Where(r => r.Passed).ToArray();
     public EnvironmentRow? SelectedEnvironment { get => _selectedEnvironment; set { if (value != null) Set(ref _selectedEnvironment, value); } }
     /// <summary>Rebuilds the check groups from the service and keeps the selected check (or picks the first that needs action).</summary>
     internal void LoadEnvironment()
     {
-        _groups = Environment.Groups.Select(g => new EnvironmentGroupRow(g)).ToArray();
+        var notNeeded = SetupWizardViewModel.ChecksNotNeeded(Wizard.Role);
+        _groups = Environment.Groups.Select(g => new EnvironmentGroupRow(g) { NotNeeded = notNeeded }).ToArray();
         RefreshEnvironmentSelection();
     }
+    /// <summary>The setup guide's role changed: the same results, judged by what this computer needs.</summary>
+    internal void OnRoleChanged()
+    {
+        LoadEnvironment();
+        NotifyEnvironment();
+    }
+    private EnvironmentCheck[] NeededChecks()
+    {
+        var notNeeded = SetupWizardViewModel.ChecksNotNeeded(Wizard.Role);
+        return Environment.Groups.SelectMany(g => g.Rows).Where(r => !notNeeded.Contains(r.Id)).ToArray();
+    }
+    private void NotifyEnvironment() => Notify(nameof(EnvironmentGroups), nameof(EnvironmentSummary), nameof(EnvironmentTone), nameof(EnvironmentNeedsAction),
+        nameof(EnvironmentAttention), nameof(EnvironmentAttentionCount), nameof(EnvironmentCheckCount), nameof(EnvironmentPassedCount),
+        nameof(EnvironmentPendingCount), nameof(LogTail));
     private void RefreshEnvironmentSelection()
     {
         string? id = _selectedEnvironment?.Check.Id;
         _selectedEnvironment = _groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Check.Id == id)
             ?? AttentionChecks.FirstOrDefault(row => row.Warning) ?? AttentionChecks.FirstOrDefault() ?? PassedChecks.FirstOrDefault();
         Notify(nameof(EnvironmentSnapshot), nameof(LastEnvironmentCheck));
-        Notify(nameof(FailedChecks), nameof(PendingChecks), nameof(FailedHeader), nameof(PassedHeader), nameof(PendingHeader));
+        Notify(nameof(FailedChecks), nameof(PendingChecks), nameof(FailedHeader), nameof(PassedHeader), nameof(PendingHeader),
+            nameof(NotNeededChecks), nameof(HasNotNeededChecks), nameof(NotNeededHeader));
         Notify(nameof(HasEnvironmentStats), nameof(EnvironmentStats), nameof(EnvironmentRows), nameof(AttentionChecks), nameof(PassedChecks),
             nameof(SelectedEnvironment));
     }
-    public int EnvironmentCheckCount => _groups.Sum(g => g.Group.Rows.Count);
-    public int EnvironmentPassedCount => _groups.Sum(g => g.Group.Rows.Count(r => r.Status == CheckStatus.Pass));
-    public int EnvironmentPendingCount => _groups.Sum(g => g.Group.Rows.Count(r => r.Status is CheckStatus.Unchecked or CheckStatus.Checking));
+    public int EnvironmentCheckCount => EnvironmentRows.Count(r => !r.NotNeeded);
+    public int EnvironmentPassedCount => EnvironmentRows.Count(r => r.Passed);
+    public int EnvironmentPendingCount => EnvironmentRows.Count(r => !r.NotNeeded && r.Check.Status is (CheckStatus.Unchecked or CheckStatus.Checking));
     public string EnvironmentSummary => EnvironmentTone == FeatureTone.Success
-        ? Loc.Current.T("Env.AllPassedCount", EnvironmentPassedCount) : CheckSummary(Environment.Groups.SelectMany(g => g.Rows).ToArray());
-    public FeatureTone EnvironmentTone => EnvironmentNeedsAction ? FeatureTone.Error : CheckTone(Environment.Groups.SelectMany(g => g.Rows).ToArray());
+        ? Loc.Current.T("Env.AllPassedCount", EnvironmentPassedCount) : CheckSummary(NeededChecks());
+    public FeatureTone EnvironmentTone => EnvironmentNeedsAction ? FeatureTone.Error : CheckTone(NeededChecks());
     /// <summary>Shows the warning Alert above the groups while any check warns or fails.</summary>
     public bool EnvironmentNeedsAction => EnvironmentAttentionCount > 0;
     /// <summary>The menu badge: checks that warn or fail.</summary>
-    public int EnvironmentAttentionCount => Environment.Groups.SelectMany(g => g.Rows).Count(r => r.Status is CheckStatus.Warn or CheckStatus.Fail);
+    public int EnvironmentAttentionCount => NeededChecks().Count(r => r.Status is CheckStatus.Warn or CheckStatus.Fail);
     /// <summary>The Alert description: each check that needs action with its result.</summary>
-    public string EnvironmentAttention => string.Join(Loc.Current.IsChinese ? "；" : "; ", Environment.Groups.SelectMany(g => g.Rows)
+    public string EnvironmentAttention => string.Join(Loc.Current.IsChinese ? "；" : "; ", NeededChecks()
         .Where(r => r.Status is CheckStatus.Warn or CheckStatus.Fail).Select(r => r.Name.Resolve() + " · " + r.Result.Resolve()));
     public string LogTail => string.Join("\n", Environment.LogTail);
     public bool DiagnosticCanStart => !DiagnosticRunning;
@@ -96,14 +116,12 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
             LoadEnvironment();
             if (Host.Raised(Environment, nameof(IEnvironmentCheckService.LogTail)))
             {
-                var checks = Environment.Groups.SelectMany(group => group.Rows).ToArray();
+                var checks = NeededChecks();
                 var kind = checks.Any(row => row.Status == CheckStatus.Fail) ? ToastKind.Error
                     : checks.Any(row => row.Status != CheckStatus.Pass) ? ToastKind.Warning : ToastKind.Success;
                 RaiseFeedback(new(LocalizedText.Literal(EnvironmentSummary), kind, "environment"));
             }
-            Notify(nameof(EnvironmentGroups), nameof(EnvironmentSummary), nameof(EnvironmentTone), nameof(EnvironmentNeedsAction), nameof(EnvironmentAttention),
-                nameof(EnvironmentAttentionCount), nameof(EnvironmentCheckCount), nameof(EnvironmentPassedCount),
-                nameof(EnvironmentPendingCount), nameof(LogTail));
+            NotifyEnvironment();
             Wizard.OnChecksChanged();
         }
         else if (Host.Changed(Host.Journal, nameof(ICallJournalService.Calls))) Wizard.RefreshFirstConnection();

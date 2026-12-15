@@ -947,7 +947,8 @@
               </Grid>
               <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </StackPanel>
-            <Border BorderBrush="{DynamicResource Primer.hcOutline}" BorderThickness="1" CornerRadius="{StaticResource Ui.Radius}" IsHitTestVisible="False"/>
+            <!-- Drawn outside the content, so the circle does not touch the high-contrast frame. -->
+            <Border Margin="-6,-2" BorderBrush="{DynamicResource Primer.hcOutline}" BorderThickness="1" CornerRadius="{StaticResource Ui.Radius}" IsHitTestVisible="False"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">

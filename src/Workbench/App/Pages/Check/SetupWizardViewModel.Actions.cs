@@ -18,13 +18,17 @@ public sealed partial class SetupWizardViewModel
     private const string GroupName = "Siemens TIA Openness", DefaultPort = "8765";
     private string _actionResult = "", _port = DefaultPort, _endpointText = "";
     private bool _fixRunning, _hasWrite, _hypervisorHost;
-    private GuidedSetupResult? _setup, _probe;
+    private GuidedSetupResult? _setup, _probe, _answer;
+    // The address behind a successful test of the text as it is now.
+    private (string Address, int Port)? _tested;
     private SetupWizardAddress? _address;
     private IReadOnlyList<SetupWizardAddress> _addresses = [];
     private ClientProfile? _client;
     private IReadOnlyList<ClientProfile> _cards = [];
-    // The writes of this run, newest last; each can be undone until the Workbench closes.
-    private readonly Stack<ClientConfigurationWriter> _writes = new();
+    // The writes of this run, newest last; each can be undone until the Workbench closes. A write that could not be undone steps
+    // aside, so it does not block older writes to other files.
+    private readonly List<ClientConfigurationWriter> _writes = [];
+    private readonly HashSet<ClientConfigurationWriter> _stuck = [];
 
     /// <summary>Whether a TIA Portal process runs at all, to tell "not running" from "running but not reachable".</summary>
     internal Func<bool> PortalRunning { get; set; } = () => WindowsEnvironmentSources.Create().PortalOwners().Processes.Count > 0;
@@ -73,6 +77,7 @@ public sealed partial class SetupWizardViewModel
         SetupWizardAction.ProbeEndpoint => "Env.WizardProbe",
         SetupWizardAction.WriteClient => "Env.WizardWriteClient",
         SetupWizardAction.UndoClient => "Env.WizardUndoClient",
+        SetupWizardAction.DisconnectTia => "Env.WizardDisconnect",
         _ => "Env.WizardCopyPrompt",
     }];
 
@@ -87,7 +92,8 @@ public sealed partial class SetupWizardViewModel
             SetupWizardAction.JoinGroup => Row("membership")?.Check.CanRepair == true && !_fixRunning,
             SetupWizardAction.RunRemoteSetup => _address != null && _port.Trim().Length > 0,
             SetupWizardAction.ProbeEndpoint => _endpointText.Trim().Length > 0,
-            SetupWizardAction.WriteClient => _client != null,
+            SetupWizardAction.WriteClient => _client != null && !NeedsTest,
+            SetupWizardAction.DisconnectTia => HoldsTia,
             _ => true,
         },
     };
@@ -120,8 +126,23 @@ public sealed partial class SetupWizardViewModel
     /// <summary>Hypervisor adapters of a host computer were found although the user said this is the virtual machine.</summary>
     public bool LooksLikeHost => IsDeployment && _hypervisorHost;
     public string ServiceUrl => Shell?.ServiceEndpoint ?? "";
-    // A service that did not answer, or still runs on the old address, is nothing to take to the host.
-    private bool ServiceReady => ServiceUrl.Length > 0 && _setup?.Ready != false;
+    // A service that does not answer, or still runs on the old address, is nothing to take to the host.
+    private bool ServiceReady => ServiceUrl.Length > 0 && _answer is { Ready: true } && _setup?.Ready != false;
+
+    /// <summary>Completes when the running check of the service is done.</summary>
+    internal Task ServiceCheck { get; private set; } = Task.CompletedTask;
+    private void CheckService()
+    {
+        if (Shell == null || ServiceUrl.Length == 0 || !Active || !ServiceCheck.IsCompleted) return;
+        ServiceCheck = Run(Shell);
+        async Task Run(ISetupWizardShell shell)
+        {
+            string url = ServiceUrl;
+            var answer = await shell.ProbeServiceAsync();
+            if (url == ServiceUrl) _answer = answer;
+            RefreshAll();
+        }
+    }
     public bool ShowServiceUrl => _step == SetupWizardStep.Finish && ServiceReady;
 
     // Host: the virtual machine's service URL.
@@ -129,10 +150,12 @@ public sealed partial class SetupWizardViewModel
     public string EndpointText
     {
         get => _endpointText;
-        set { if (_endpointText == value) return; _endpointText = value; _probe = null; RefreshAll(); }
+        set { if (_endpointText == value) return; _endpointText = value; _probe = null; _tested = null; RefreshAll(); }
     }
 
     public bool IsClient => _step == SetupWizardStep.Client;
+    // On the host, the client gets exactly the address that answered.
+    private bool NeedsTest => _role == SetupWizardRole.Host && _tested == null;
     public IReadOnlyList<ClientProfile> ClientCards => _cards;
     public ClientProfile? SelectedClient { get => _client; set { if (value != null && Set(ref _client, value)) RefreshAll(); } }
 
@@ -186,27 +209,35 @@ public sealed partial class SetupWizardViewModel
             case SetupWizardAction.RunRemoteSetup:
                 _setup = null;
                 _setup = await shell.RunRemoteSetupAsync(_address!.Address, _port.Trim());
+                _answer = _setup.Ready ? _setup : null;
                 break;
             case SetupWizardAction.CopyEndpoint:
                 Copy(ServiceUrl);
                 break;
             case SetupWizardAction.ProbeEndpoint:
-                _probe = ParseEndpoint(_endpointText) is { } endpoint ? await shell.ProbeRemoteAsync(endpoint.Address, endpoint.Port)
+                string text = _endpointText;
+                var endpoint = ParseEndpoint(text);
+                var result = endpoint is { } parsed ? await shell.ProbeRemoteAsync(parsed.Address, parsed.Port)
                     : new(false, Loc.Current["Env.WizardEndpointInvalid"]);
+                // The text can change while the test runs; the answer then belongs to the old address.
+                if (text != _endpointText) break;
+                _probe = result;
+                _tested = result.Ready ? (endpoint!.Value.Address, int.Parse(endpoint.Value.Port, CultureInfo.InvariantCulture)) : null;
                 break;
             case SetupWizardAction.WriteClient:
-                var writer = shell.WriteClients([_client!], _role == SetupWizardRole.Host);
-                if (writer?.CanUndo == true) _writes.Push(writer);
+                var writer = shell.WriteClients([_client!], _role == SetupWizardRole.Host ? _tested : null);
+                if (writer?.CanUndo == true) _writes.Add(writer);
                 _actionResult = writer == null ? Loc.Current["Env.WizardCancelled"]
                     : string.Join("\n", writer.Errors.Append(writer.CanUndo ? Loc.Current["Env.WizardUndoNote"] : "").Where(line => line.Length > 0));
                 break;
             case SetupWizardAction.UndoClient:
-                shell.UndoClients(_writes.Peek());
-                _writes.Pop();
-                _actionResult = Loc.Current["Config.ClientsUndone"];
+                UndoNewest(shell);
                 break;
             case SetupWizardAction.CopyPrompt:
                 Copy(Prompt);
+                break;
+            case SetupWizardAction.DisconnectTia:
+                await shell.DisconnectTiaAsync();
                 break;
         }
     }
@@ -227,6 +258,20 @@ public sealed partial class SetupWizardViewModel
         return _page.Environment.Fix("membership");
     }
 
+    private void UndoNewest(ISetupWizardShell shell)
+    {
+        // Once every remaining write has refused, start again from the newest.
+        if (_writes.All(_stuck.Contains)) _stuck.Clear();
+        var writer = _writes.Last(write => !_stuck.Contains(write));
+        string error = "";
+        try { shell.UndoClients(writer); }
+        catch (Exception refused) when (refused is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        { error = refused.Message; }
+        if (!writer.CanUndo) _writes.Remove(writer); else _stuck.Add(writer);
+        _actionResult = error.Length == 0 ? Loc.Current["Config.ClientsUndone"]
+            : _writes.Any(write => !_stuck.Contains(write)) ? error + "\n" + Loc.Current["Env.WizardUndoOlder"] : error;
+    }
+
     private async Task<string> AttachMessage(FirstAttachResult result)
     {
         if (result.Outcome == FirstAttachOutcome.NoProcess)
@@ -242,7 +287,8 @@ public sealed partial class SetupWizardViewModel
         }
         string message = Loc.Current[result.Outcome switch
         {
-            FirstAttachOutcome.Connected => "Env.WizardAttachConnected",
+            FirstAttachOutcome.Connected => result.Released ? "Env.WizardAttachConnected" : "Env.WizardAttachNotReleased",
+            FirstAttachOutcome.AlreadyConnected => "Env.WizardAttachAlready",
             FirstAttachOutcome.Busy => "Env.WizardAttachBusy",
             FirstAttachOutcome.NoSession => "Env.WizardAttachNoSession",
             FirstAttachOutcome.Cancelled => "Env.WizardAttachCancelled",

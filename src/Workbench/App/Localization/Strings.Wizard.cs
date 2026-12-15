@@ -55,9 +55,13 @@ internal static partial class Strings
         ("Env.WizardClientCount", "Configured clients: {0}", "已配置的客户端：{0}"),
         ("Env.WizardUnverified", "Self-declared name, not verified", "自报名称，未核实"),
         ("Env.WizardPromptHint", "Send this to the AI client: ", "在 AI 客户端中发送："),
-        // GetEnvironmentDiagnostics is a SESSION tool; the READ tool after it is what confirms the last stage.
-        ("Env.WizardPrompt", "Call GetEnvironmentDiagnostics, then GetOpennessWorkerStatus, and summarize the results.",
-            "调用 GetEnvironmentDiagnostics，再调用 GetOpennessWorkerStatus，并总结结果。"),
+        // The fifth stage is the first successful READ call; GetProjectInfo is the read that goes through TIA Portal.
+        ("Env.WizardPrompt", "Call GetEnvironmentDiagnostics, connect to the running TIA Portal, then call GetProjectInfo and summarize the results.",
+            "调用 GetEnvironmentDiagnostics，连接正在运行的 TIA Portal，再调用 GetProjectInfo，并总结结果。"),
+        ("Env.WizardPromptExplain",
+            "Keep TIA Portal running. “First query” is confirmed by the first read-only call of any kind; only the project information at the end " +
+            "of the prompt shows that the AI client really reaches TIA Portal.",
+            "请保持 TIA Portal 运行。任意一次只读查询成功后，“首次查询”就会显示已确认；提示词最后返回了工程信息，才说明 AI 客户端真正连到了 TIA Portal。"),
         ("Env.WizardCopyPrompt", "Copy prompt", "复制提示词"),
         ("Env.WizardStageConfig", "Configuration", "配置写入"),
         ("Env.WizardStageService", "Service", "服务可用"),
@@ -133,8 +137,19 @@ internal static partial class Strings
             "也可以用下面的按钮复制 .reg 内容，由管理员导入。"),
         ("Env.WizardAttachTia", "Connect to TIA Portal", "连接 TIA Portal"),
         ("Env.WizardAttachConnected",
-            "Connected. The Workbench now holds this TIA Portal; disconnect on the Project page before an AI client connects to it.",
-            "已连接。工作台正在占用这个 TIA Portal，让 AI 客户端连接前，请先在项目页断开。"),
+            "The connection worked, and the Workbench has disconnected again: TIA Portal is free for the AI client. If you chose “Yes” instead of " +
+            "“Yes to all”, click the button again and TIA Portal asks once more.",
+            "连接成功，工作台已自动断开，TIA Portal 可供 AI 客户端使用。如果刚才选择的是“是”而不是“全部是”，请再次点击按钮，TIA Portal 会重新询问。"),
+        ("Env.WizardAttachNotReleased",
+            "The connection worked, but the Workbench could not disconnect. Disconnect on the Project page, or restart the Workbench.",
+            "连接成功，但工作台未能断开。请在项目页断开，或重启工作台。"),
+        ("Env.WizardAttachAlready",
+            "The Workbench was already connected to TIA Portal, so this connection was left as it is. To make TIA Portal ask for permission again, " +
+            "disconnect on the Project page first.",
+            "工作台之前已经连接 TIA Portal，没有改动这个连接。要让 TIA Portal 重新询问访问许可，请先在项目页断开。"),
+        ("Env.WizardHoldsTia", "This Workbench is still connected to TIA Portal. The AI client cannot connect until you disconnect.",
+            "工作台仍连接着 TIA Portal，断开之前 AI 客户端无法连接。"),
+        ("Env.WizardDisconnect", "Disconnect", "断开"),
         ("Env.WizardAttachBusy", "Another operation is running. Wait for it to finish and try again.", "另一项操作正在进行，请等它完成后重试。"),
         ("Env.WizardAttachNoSession", "The Workbench could not start its connection service. The Logs page shows the reason.",
             "工作台无法启动连接服务，原因见日志页。"),
@@ -162,9 +177,9 @@ internal static partial class Strings
         ("Env.WizardPort", "Port", "端口"),
         ("Env.WizardOneAddress", "This is the only usable address of this virtual machine, so it is selected.", "这是此虚拟机唯一可用的地址，已自动选中。"),
         ("Env.WizardChooseAddress",
-            "There are several addresses. On the host, run ipconfig and find the adapter named VMnet1 or VMnet8 (or the one of your hypervisor). " +
-            "Choose the address here whose first three numbers match it.",
-            "有多个地址。请在宿主机运行 ipconfig，找到名为 VMnet1 或 VMnet8 的网卡（或您所用虚拟机软件的网卡），再在这里选择前三段数字与它相同的地址。"),
+            "There are several addresses. On the host, run ipconfig and compare: with a host-only or NAT network, look at the adapter VMnet1 or VMnet8; " +
+            "with a bridged network, look at the host’s own Ethernet or Wi-Fi adapter. Choose the address here whose first three numbers match.",
+            "有多个地址。请在宿主机运行 ipconfig 对照：仅主机或 NAT 网络看 VMnet1、VMnet8 网卡；桥接网络看宿主机自己的以太网或 Wi-Fi 网卡。在这里选择前三段数字相同的地址。"),
         ("Env.WizardNoAddress",
             "No usable address was found. Add a network adapter to this virtual machine (in VMware: VM › Settings › Add › Network Adapter › " +
             "Host-only), wait until Windows has an address, then check again.",
@@ -179,9 +194,14 @@ internal static partial class Strings
             "此服务没有密码，传输也不加密。同一网络中的其他电脑都能使用它，包括仅主机网络中的其他虚拟机。防火墙规则对域、专用和公用网络都生效，只允许本地子网访问。"),
         ("Env.WizardFinish", "Continue on the host", "转到宿主机"),
         ("Env.WizardFinishHelp",
-            "This virtual machine is ready. Now open the Workbench on the host computer, choose “This is the host computer” in its setup guide and " +
-            "enter the URL below.",
-            "虚拟机已配置好。请在宿主机上打开工作台，在配置向导中选择“这是宿主机”，并填写下面的服务地址。"),
+            "Now open the Workbench on the host computer, choose “This is the host computer” in its setup guide and enter the URL below.",
+            "请在宿主机上打开工作台，在配置向导中选择“这是宿主机”，并填写下面的服务地址。"),
+        ("Env.WizardFinishOpenHelp", "Finish the open steps first. Then continue on the host computer with the service URL shown here.",
+            "请先完成未完成的步骤，再用这里显示的服务地址到宿主机继续。"),
+        ("Env.WizardConfiguredVm", "This virtual machine is set up, and its service answers.", "这台虚拟机已配置好，服务有响应。"),
+        ("Env.WizardConfiguredHost", "This computer is set up, and the service in the virtual machine answered.", "这台电脑已配置好，虚拟机中的服务有响应。"),
+        ("Env.WizardConfigured", "Everything is set up: the AI client connected and its first query succeeded.", "已配置好：AI 客户端已连接，首次查询成功。"),
+        ("Env.WizardOpenSteps", "Not finished yet:", "还有未完成的步骤："),
         ("Env.WizardKeepOpen", "Keep the Workbench open in this virtual machine. Closing it stops the service; after a restart, start the service again.",
             "请保持虚拟机中的工作台打开。关闭工作台会停止服务，重新启动后需要再次启动服务。"),
         ("Env.WizardPathRules", "File paths you give to the AI client must be paths inside this virtual machine, not on the host.",
@@ -206,6 +226,14 @@ internal static partial class Strings
             "选择这台电脑上的 AI 客户端，配置中会使用上一步的虚拟机地址。写入前会显示目标文件，已有文件会先备份。"),
         ("Env.WizardClientWritten", "A client configuration was written. Restart the client and start a new session.", "已写入客户端配置。请重启客户端并新建会话。"),
         ("Env.WizardUndoNote", "Written. You can undo this until you close the Workbench; the backup files stay.", "已写入。关闭工作台前可以撤销，备份文件会保留。"),
+        ("Env.WizardUndoOlder", "This write was left as it is. Click undo again to go back to the write before it.", "这次写入保持不变。再次点击撤销，可撤销更早的一次写入。"),
+        ("Env.WizardClientNeedsTest", "Test the address of the virtual machine in the previous step first.", "请先在上一步测试虚拟机的地址。"),
+        ("Env.WizardEndpointTested", "The service at this address answered.", "此地址的服务有响应。"),
+        ("Env.WizardReleaseInstall",
+            "Select the installed release on the MCP page, or install this release with the TIA Portal setup program and include Openness.",
+            "请在 MCP 页选择已安装的版本，或用 TIA Portal 安装程序安装此版本，并勾选 Openness。"),
+        ("Env.NotNeeded", "Not needed on this computer", "这台电脑不需要"),
+        ("Env.NotNeededCount", "Not needed on this computer ({0})", "这台电脑不需要 ({0})"),
 
         ("Env.WizardFirstConnectionHelp",
             "Each configured client goes through five stages. A stage is confirmed only when the Workbench has evidence for it. This list updates by itself.",
@@ -235,7 +263,14 @@ internal static partial class Strings
         ("Config.GuidedStillRunning", "The service still runs on {0}. Stop it before using another address.", "服务仍在 {0} 运行，请先停止再使用其他地址。"),
         ("Config.GuidedCancelled", "Cancelled. The network was not changed and the service was not started.", "已取消。网络设置没有更改，服务没有启动。"),
         ("Config.GuidedUnreachable",
-            "{0}, port {1} does not answer. Check that the virtual machine is running, that its Workbench is open and that the service is started there.",
-            "{0} 的端口 {1} 没有响应。请检查虚拟机是否运行、其中的工作台是否打开、服务是否已启动。"),
+            "{0} does not answer on port {1}. Check that the virtual machine is running, that the address is right and " +
+            "that both computers are on the same network.",
+            "{0} 的端口 {1} 没有响应。请检查虚拟机是否正在运行、地址是否正确，以及两台电脑是否在同一网络。"),
+        ("Config.GuidedRefused",
+            "{0} refused the connection on port {1}. The computer is reachable, but the service is not running there or uses another port. Start it in " +
+            "the Workbench of the virtual machine.",
+            "{0} 的端口 {1} 拒绝了连接。能访问到这台电脑，但服务没有启动或使用了其他端口。请在虚拟机的工作台中启动服务。"),
+        ("Config.GuidedNotService", "Something answers on {0}, port {1}, but it is not this service (HTTP {2}). Check the port.",
+            "{0} 的端口 {1} 有程序响应，但不是本服务（HTTP {2}）。请检查端口。"),
     ];
 }

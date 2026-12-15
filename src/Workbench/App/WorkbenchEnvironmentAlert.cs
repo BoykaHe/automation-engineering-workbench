@@ -15,7 +15,7 @@ public partial class MainWindow
     private void UpdateEnvironmentAlert(bool findingsRefreshed = false)
     {
         var rows = Features.CheckPage.EnvironmentRows;
-        var issues = rows.Select(row => row.Check.Issue).OfType<EnvironmentIssue>().ToArray();
+        var issues = rows.Where(row => !row.NotNeeded).Select(row => row.Check.Issue).OfType<EnvironmentIssue>().ToArray();
         if (!rows.Any(row => row.Check.Status == CheckStatus.Checking))
             _dismissedIssues.RemoveWhere(key => !issues.Any(issue => (issue.Id, issue.Endpoint) == key));
         var issue = issues.FirstOrDefault(item => !_dismissedIssues.Contains((item.Id, item.Endpoint)));

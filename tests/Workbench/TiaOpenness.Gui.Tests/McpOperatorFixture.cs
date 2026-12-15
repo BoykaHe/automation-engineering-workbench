@@ -48,6 +48,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal string RefusalCondition = "fixture";
     // The host answers, but no TIA Portal process is visible to it.
     internal bool NoProcesses;
+    // Runs when a tool call arrives, before its answer.
+    internal Action<string>? Invoked;
     private readonly Dictionary<string, JsonObject> schemas = [];
     internal Action<ApprovalRequest>? ApprovalRequested;
     internal string? HandshakeError;
@@ -226,6 +228,7 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
             || (schema["required"] as JsonArray ?? new()).Any(field => !arguments.ContainsKey((string)field!)))
             throw new InvalidDataException("Fixture request does not satisfy the advertised schema for " + name);
         lock (Calls) Calls.Add((name, arguments));
+        Invoked?.Invoke(name);
         bool preview = (bool?)arguments["dryRun"] == true || (string?)arguments["mode"] == "preview",
             apply = (bool?)arguments["dryRun"] == false || (string?)arguments["mode"] == "apply";
         if (apply && schema["properties"]?["expectedPlanHash"] != null && (string?)arguments["expectedPlanHash"] != new string('a', 64))

@@ -69,7 +69,13 @@ public partial class MainWindow
         public bool SampleMode => window._model.SampleMode;
 
         public Task<FirstAttachResult> AttachProcessAsync() => window._model.Panel is { } panel
-            ? window._model.Session.AttachFirstAsync(panel.EnsureSessionAsync) : Task.FromResult(new FirstAttachResult(FirstAttachOutcome.NoSession));
+            ? window._model.Session.AttachFirstAsync(panel) : Task.FromResult(new FirstAttachResult(FirstAttachOutcome.NoSession));
+
+        public bool HoldsTia => window._model.Session.IsConnected;
+
+        public Task DisconnectTiaAsync() => window._model.Session.DisconnectFromGuideAsync();
+
+        public Task<GuidedSetupResult> ProbeServiceAsync() => Page().ProbeOwnService();
 
         public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port) => Page().RunGuidedRemoteSetup(address, port);
 
@@ -83,7 +89,8 @@ public partial class MainWindow
         public IReadOnlyList<ClientProfile> ClientCards =>
             window.Configuration?.Clients.ClientChoices.ItemsSource as IReadOnlyList<ClientProfile> ?? ClientProfiles.Catalogue();
 
-        public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, bool remote) => Page().WriteClients(profiles, remote);
+        public ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> profiles, (string Address, int Port)? remote) =>
+            Page().WriteClients(profiles, remote != null, remote?.Address ?? "", remote?.Port ?? 0);
 
         public void UndoClients(ClientConfigurationWriter writer) => Page().UndoClients(writer);
 

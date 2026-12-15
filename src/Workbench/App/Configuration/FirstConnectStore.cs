@@ -100,11 +100,17 @@ namespace TiaOpenness.Gui.Configuration
             {
                 var records = Read();
                 records.TryGetValue(key, out var previous);
+                // The evidence is read every few seconds while it is on screen; an unchanged result is not written again.
+                if (previous?.Result is { } last && Same(last, result)) return result;
                 records[key] = new Record(key, previous?.ConfigPath ?? profile.Path, previous?.WrittenSha256, previous?.WrittenUtc, result);
                 Save(records);
             }
             return result;
         }
+
+        private static bool Same(FirstConnectResult a, FirstConnectResult b) => a.AttributionVerified == b.AttributionVerified
+            && a.Stages.Select(s => (s.Stage, s.Status, s.Evidence, s.NextStep, s.BeforeWrite))
+                .SequenceEqual(b.Stages.Select(s => (s.Stage, s.Status, s.Evidence, s.NextStep, s.BeforeWrite)));
 
         private static string? Sha256(string path)
         {

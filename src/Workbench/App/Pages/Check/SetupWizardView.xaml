@@ -49,10 +49,31 @@
               KeyboardNavigation.IsTabStop="False"
               FocusVisualStyle="{StaticResource Primer.Focus}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Status}"/>
         </DockPanel>
-        <TextBlock x:Name="StepStatus" Text="{Binding Status}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <TextBlock x:Name="StepStatus" Text="{Binding Status}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+            ToolTip="{Binding StatusDetail}" AutomationProperties.HelpText="{Binding StatusDetail, TargetNullValue=''}"/>
         <TextBlock Text="{Binding Explanation}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"/>
         <TextBlock Text="{Binding Guidance}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
             Visibility="{Binding HasGuidance, Converter={StaticResource BoolToVisibility}}"/>
+        <!-- The last page: what is still open, and a TIA Portal this Workbench keeps from the AI client. -->
+        <StackPanel x:Name="OpenStepsPanel" Margin="0,10,0,0" Visibility="{Binding HasOpenSteps, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{l:Tr Env.WizardOpenSteps}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <ItemsControl x:Name="OpenStepList" ItemsSource="{Binding OpenSteps}" AutomationProperties.Name="{l:Tr Env.WizardOpenSteps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:SetupWizardStepRow}">
+                <Button Content="{Binding Title}" AutomationProperties.Name="{Binding AccessibleName}" Style="{StaticResource Primer.Link}"
+                    HorizontalAlignment="Left" Margin="0,2,0,0" Click="OnOpenStep"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <Border x:Name="HoldsTiaNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,10,0,0"
+            Visibility="{Binding HoldsTia, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <Button x:Name="DisconnectTia" DockPanel.Dock="Right" Content="{l:Tr Env.WizardDisconnect}" AutomationProperties.Name="{l:Tr Env.WizardDisconnect}"
+                Style="{StaticResource Primer.Button.Secondary.Small}" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnDisconnectTia"/>
+            <TextBlock Text="{l:Tr Env.WizardHoldsTia}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
         <!-- What this computer is. Nothing is selected before the user answers. -->
         <ItemsControl x:Name="RoleChoices" ItemsSource="{Binding Roles}" AutomationProperties.Name="{l:Tr Env.WizardPath}" Margin="0,10,0,0"
             Visibility="{Binding IsPath, Converter={StaticResource BoolToVisibility}}">
@@ -148,6 +169,7 @@
           <TextBlock Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0">
             <Run Text="{l:Tr Env.WizardPromptHint}"/><Run Text="{Binding Prompt, Mode=OneWay}" FontFamily="{DynamicResource Ui.FontMono}"/>
           </TextBlock>
+          <TextBlock Text="{l:Tr Env.WizardPromptExplain}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
         <TextBlock x:Name="ActionResult" Text="{Binding ActionResult}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"
             Visibility="{Binding HasActionResult, Converter={StaticResource BoolToVisibility}}"/>

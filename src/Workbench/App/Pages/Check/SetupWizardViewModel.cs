@@ -46,6 +46,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         {
             (_role, _step, _dismissed, _awaitingLogon) = state;
             BuildSteps();
+            _page.OnRoleChanged();
         }
         EnterStep();
         RefreshAll();
@@ -97,7 +98,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         SetupWizardStep.TiaUser => "Env.WizardTiaUserHelp",
         SetupWizardStep.AllowList => "Env.WizardAllowListHelp",
         SetupWizardStep.Deployment => "Env.WizardDeploymentHelp",
-        SetupWizardStep.Finish => "Env.WizardFinishHelp",
+        SetupWizardStep.Finish => Configured ? "Env.WizardFinishHelp" : "Env.WizardFinishOpenHelp",
         SetupWizardStep.Endpoint => "Env.WizardEndpointStepHelp",
         SetupWizardStep.Client => _role == SetupWizardRole.Host ? "Env.WizardClientHostHelp" : "Env.WizardClientHelp",
         _ => _role == SetupWizardRole.Host ? "Env.WizardFirstConnectionHostHelp" : "Env.WizardFirstConnectionHelp",
@@ -135,19 +136,48 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                         _ => Loc.Current.T("Env.WizardAccessStale", ReleaseName),
                     };
                 case SetupWizardStep.Deployment:
-                    return _setup?.Message ?? Loc.Current[ServiceUrl.Length > 0 ? "Env.WizardServiceRuns" : "Env.WizardVmPending"];
+                    return _setup?.Message ?? (ServiceUrl.Length > 0 ? ServiceStatus : Loc.Current["Env.WizardVmPending"]);
                 case SetupWizardStep.Finish:
-                    return Loc.Current[ServiceReady ? "Env.WizardServiceRuns" : "Env.WizardServiceStopped"];
+                    return Configured ? Loc.Current["Env.WizardConfiguredVm"] : ServiceStatus;
                 case SetupWizardStep.Endpoint:
                     return _probe?.Message ?? Loc.Current["Env.WizardEndpointPending"];
+                case SetupWizardStep.Client when NeedsTest:
+                    return Loc.Current["Env.WizardClientNeedsTest"];
                 case SetupWizardStep.Client:
                     return Loc.Current[_hasWrite ? "Env.WizardClientWritten" : "Env.WizardClientPending"];
                 case SetupWizardStep.FirstConnection:
+                    if (!_evidenceRead) return Loc.Current["Env.Checking"];
+                    if (Configured) return Loc.Current[_role == SetupWizardRole.Host ? "Env.WizardConfiguredHost" : "Env.WizardConfigured"];
                     return _clientRows.Count == 0 ? Loc.Current["Env.WizardNoClients"] : Loc.Current.T("Env.WizardClientCount", _clientRows.Count);
             }
             return CheckId(_step) is { } id && Row(id) is { } row ? row.Result : Loc.Current["Env.Unchecked"];
         }
     }
+
+    private string ServiceStatus => ServiceUrl.Length == 0 ? Loc.Current["Env.WizardServiceStopped"] : _answer == null ? Loc.Current["Env.Checking"]
+        : _answer.Ready ? Loc.Current["Env.WizardServiceRuns"] : _answer.Message;
+    /// <summary>The technical part of the status, for its tooltip; null when there is none.</summary>
+    public string? StatusDetail => _step switch
+    {
+        SetupWizardStep.Deployment => _setup?.Detail,
+        SetupWizardStep.Finish => _answer?.Detail,
+        SetupWizardStep.Endpoint => _probe?.Detail,
+        _ => null,
+    } is { Length: > 0 } detail ? detail : null;
+
+    /// <summary>On the last page, the steps without confirmation, in order; each is a link to its step.</summary>
+    public IReadOnlyList<SetupWizardStepRow> OpenSteps { get; private set; } = [];
+    public bool HasOpenSteps => OpenSteps.Count > 0;
+    private bool IsLastStep => ShowSteps && !CanNext;
+    /// <summary>Nothing is open and the service answers: the only state the guide calls configured.</summary>
+    public bool Configured => IsLastStep && !HasOpenSteps && _step switch
+    {
+        SetupWizardStep.Finish => ServiceReady,
+        SetupWizardStep.FirstConnection when _role == SetupWizardRole.Host => _probe is { Ready: true },
+        _ => Tone == FeatureTone.Success,
+    };
+    /// <summary>On the last page: this Workbench still holds TIA Portal, which keeps the AI client out.</summary>
+    public bool HoldsTia => IsLastStep && Shell?.HoldsTia == true;
 
     // The finding once its check has an answer; null before the first check, while it runs and when it could not tell.
     private EnvironmentFinding? Known(string id) => !Checking && Finding(id) is { } finding
@@ -162,7 +192,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             switch (_step)
             {
                 case SetupWizardStep.Release:
-                    return Known("installations") == null ? "" : Loc.Current["Env.FixInstall"];
+                    return Known("installations") == null ? "" : Loc.Current["Env.WizardReleaseInstall"];
                 case SetupWizardStep.Membership:
                     // A failed or declined repair explains itself in its evidence.
                     string reason = Finding("membership") is { Result: "FixFailed" } failed ? failed.Evidence + "\n" : "";
@@ -235,13 +265,15 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             case SetupWizardStep.TiaUser when Finding("tia-process-user")?.Result == "NotRunning":
                 return FeatureTone.Unchecked;
             case SetupWizardStep.Deployment:
-                return _setup is { Ready: false } ? FeatureTone.Warning : ServiceUrl.Length > 0 ? FeatureTone.Success : FeatureTone.Unchecked;
+                return _setup is { Ready: false } ? FeatureTone.Warning : ServiceTone;
             case SetupWizardStep.Finish:
-                return ServiceReady ? FeatureTone.Success : FeatureTone.Unchecked;
+                return Configured ? FeatureTone.Success : ServiceTone == FeatureTone.Success ? FeatureTone.Unchecked : ServiceTone;
             case SetupWizardStep.Endpoint:
                 return _probe == null ? FeatureTone.Unchecked : _probe.Ready ? FeatureTone.Success : FeatureTone.Warning;
             case SetupWizardStep.Client:
                 return _hasWrite ? FeatureTone.Success : FeatureTone.Unchecked;
+            case SetupWizardStep.FirstConnection when !_evidenceRead:
+                return step == _step ? FeatureTone.Accent : FeatureTone.Unchecked;
             case SetupWizardStep.FirstConnection:
                 return _clientRows.Any(row => row.Stages.All(stage => stage.Tone == FeatureTone.Success)) ? FeatureTone.Success
                     : _clientRows.Any(row => row.Stages.Any(stage => stage.Tone == FeatureTone.Warning)) ? FeatureTone.Warning : FeatureTone.Unchecked;
@@ -249,14 +281,30 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         return CheckId(step) is { } id && Row(id) is { } row ? row.Tone : FeatureTone.Unchecked;
     }
 
+    private FeatureTone ServiceTone => ServiceUrl.Length == 0 || _answer == null ? FeatureTone.Unchecked
+        : _answer.Ready ? FeatureTone.Success : FeatureTone.Warning;
+
+    /// <summary>The checks a role does not need. A host only runs the AI client; without TIA Portal nothing is set up at all.</summary>
+    internal static IReadOnlyCollection<string> ChecksNotNeeded(SetupWizardRole role) => role switch
+    {
+        SetupWizardRole.Host => ["installations", "membership", "openness-readiness", "tia-process-user", "openness-allowlist", "framework", "port", "url",
+            "firewall"],
+        SetupWizardRole.Sample => ["installations", "membership", "openness-readiness", "tia-process-user", "openness-allowlist", "framework", "port", "url",
+            "firewall", "proxy-remote"],
+        _ => [],
+    };
+
     /// <summary>Answers "what is this computer?". The steps follow the role; nothing on this computer changes.</summary>
     public void ChooseRole(SetupWizardRole role)
     {
         if (_role == role) return;
-        _role = role; _step = SetupWizardStep.Path; _awaitingLogon = false;
-        _actionResult = ""; _setup = null; _probe = null; _evaluated = [];
+        _role = role; _step = SetupWizardStep.Path;
+        // The group membership belongs to the Windows user, not to the role: a sign-out that is due stays due.
+        _awaitingLogon = Finding("membership") is { } membership ? membership.Result == "NewLogon" : _awaitingLogon;
+        _actionResult = ""; _setup = null; _answer = null; _probe = null; _tested = null; _evaluated = []; _evidenceRead = false;
         BuildSteps();
         Save();
+        _page.OnRoleChanged();
         RefreshAll();
     }
 
@@ -289,6 +337,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     {
         if (!Active) return;
         if (_step == SetupWizardStep.Deployment) ScanAddresses();
+        if (_step is SetupWizardStep.Deployment or SetupWizardStep.Finish) CheckService();
         if (_step == SetupWizardStep.Endpoint) LoadEndpoint();
         if (_step == SetupWizardStep.Client) LoadCards();
         if (_step == SetupWizardStep.FirstConnection) RefreshFirstConnection();
@@ -305,9 +354,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             if (membership == "NewLogon" && !_awaitingLogon && Steps.Any(row => row.Step == SetupWizardStep.Membership))
             { _awaitingLogon = true; _step = SetupWizardStep.Membership; Save(); }
             // Passed, or still no member after signing in again: the sign-out advice no longer applies.
-            else if (_awaitingLogon && (membership is "Fail" or "FixFailed" || Row("membership") is { Passed: true }))
+            else if (_awaitingLogon && (membership is "Fail" or "FixFailed" || Row("membership")?.Check.Status == CheckStatus.Pass))
             { _awaitingLogon = false; Save(); }
-            if (_step is SetupWizardStep.FirstConnection or SetupWizardStep.Deployment) EnterStep();
+            if (_step is SetupWizardStep.FirstConnection or SetupWizardStep.Deployment or SetupWizardStep.Finish) EnterStep();
         }
         RefreshAll();
     }
@@ -318,6 +367,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         if (Active) _hasWrite = FirstConnect.Load().Values.Any(record => record.WrittenSha256 != null);
         _clientRows = _evaluated.Select(row => ClientRow(row.Client, row.Result)).ToArray();
         foreach (var row in Roles) row.Update(row.Role == _role);
+        var open = IsLastStep ? Steps.Where(row => row.Step != _step && StepTone(row.Step) != FeatureTone.Success).ToArray() : [];
+        // The same list instance keeps the keyboard focus on a link while the evidence refreshes.
+        if (!open.SequenceEqual(OpenSteps)) OpenSteps = open;
         foreach (var row in Steps) row.Update(StepTitle(row.Step), StepTone(row.Step), row.Step == _step);
         Raise(string.Empty);
     }
@@ -325,7 +377,10 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     internal void OnLanguageChanged()
     {
         // Messages of finished actions were written in the old language.
-        _actionResult = ""; _setup = null; _probe = null;
+        // The host's tested address stays tested; only its text goes.
+        _actionResult = ""; _setup = null;
+        if (_probe != null) _probe = _probe.Ready ? new(true, Loc.Current["Env.WizardEndpointTested"]) : null;
+        if (_answer?.Ready == false) { _answer = null; CheckService(); }
         RefreshAll();
     }
 }

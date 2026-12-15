@@ -81,6 +81,15 @@
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
           </Border>
         </StackPanel>
+        <StackPanel x:Name="NotNeededGroup" Margin="0,0,0,16" Visibility="{Binding HasNotNeededChecks, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{Binding NotNeededHeader}" Style="{StaticResource Primer.Muted}" FontWeight="SemiBold" Margin="2,0,0,8"/>
+          <Border Style="{StaticResource Primer.Container}" Padding="0">
+            <ListBox x:Name="NotNeededList" AutomationProperties.Name="{Binding NotNeededHeader}" ItemsSource="{Binding NotNeededChecks}"
+                SelectedItem="{Binding SelectedEnvironment, Mode=TwoWay}" Style="{StaticResource Primer.List}"
+                ItemContainerStyle="{StaticResource Primer.DoctorRow}"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+          </Border>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
     <Border Grid.Column="1" x:Name="SnapshotPane" Style="{StaticResource Primer.ConfigurationSidebar}">

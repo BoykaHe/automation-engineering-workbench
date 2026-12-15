@@ -18,7 +18,7 @@ public sealed partial class SetupWizardViewModel
     private const int JournalPolls = 64;
     private IReadOnlyList<SetupWizardClientRow> _clientRows = [];
     private IReadOnlyList<(string Client, FirstConnectResult Result)> _evaluated = [];
-    private bool _refreshAgain, _disposed;
+    private bool _refreshAgain, _disposed, _evidenceRead;
     private volatile bool _journalIncomplete;
     private CallJournalReader? _reader;
 
@@ -63,7 +63,7 @@ public sealed partial class SetupWizardViewModel
             catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException) { _actionResult = error.Message; }
             if (_disposed) return;
             // The role can change while the files are read.
-            if (evaluated != null && host == (_role == SetupWizardRole.Host)) _evaluated = evaluated;
+            if (evaluated != null && host == (_role == SetupWizardRole.Host)) { _evaluated = evaluated; _evidenceRead = true; }
             RefreshAll();
         }
         while (_refreshAgain && EvidenceVisible);

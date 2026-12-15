@@ -291,9 +291,16 @@ namespace TiaOpenness.Gui.Configuration
         // Returns the applied writer for Undo, or null when the user cancelled the confirmation.
         internal ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> selected, bool remote)
         {
-            if (selected.Count == 0) throw new InvalidOperationException(Loc.Current["Config.SelectClientsFirst"]);
             string ip = ""; int port = 0;
-            if (remote) { ip = AddressText; ReadEndpoint(out port, bind: true); }
+            if (remote && selected.Count > 0) { ip = AddressText; ReadEndpoint(out port, bind: true); }
+            return WriteClients(selected, remote, ip, port);
+        }
+
+        // With the address the guide tested, whatever this page's own fields hold now.
+        internal ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> selected, bool remote, string ip, int port)
+        {
+            if (selected.Count == 0) throw new InvalidOperationException(Loc.Current["Config.SelectClientsFirst"]);
+            if (remote) ConfigCore.Prefix(ip, port);
             var writer = ClientConfigurationWriter.Prepare(selected, remote, ip, port, root, SelectedVersion, TiaPathText);
             if (!(ConfirmClientWrite ?? ShowClientWriteConfirmation)(writer)) return null;
             ClientConfigurationWriter.Result result;

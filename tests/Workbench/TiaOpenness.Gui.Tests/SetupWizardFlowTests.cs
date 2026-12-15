@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -78,14 +79,96 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
                 Assert.StartsWith(expected, wizard!.ActionResult);
                 // The guide stays open; nothing lands on another page without a word.
                 Assert.Equal(("Environment", SetupWizardStep.AllowList), (window!.CurrentPage, wizard.Step));
-                Assert.Equal(scenario == "connected", model!.Session.IsConnected);
+                // Whatever happened, the guide's own session is gone and nothing holds TIA Portal.
+                Assert.Equal((false, false), (model!.Session.IsConnected, model.Panel!.Attached));
                 Assert.Equal(scenario is "connected" or "cancelled" or "denied" or "refused" or "in-use" ? 1 : 0, dialogs.ProcessRequests.Count);
             });
             Assert.Contains(action, fixture.Actions);
             string[] calls; lock (fixture.Calls) calls = fixture.Calls.Select(call => call.Name).ToArray();
             Assert.Equal(scenario is "connected" or "denied" or "refused", calls.Contains("ConnectPortal"));
+            Assert.Equal(scenario == "connected", calls.Contains("DisconnectPortal"));
+            Assert.DoesNotContain("AttachOpenProject", calls);
+            Assert.True(fixture.Owner!.Disposed);
         }
         finally { wpf.Run(() => window!.Close()); await client!.DisposeAsync(); }
+    }
+
+    // The worker holds its lease file while it is connected and lets go when its host exits, as FoundationProcessLease does.
+    [Fact]
+    public async Task Each_click_connects_again_in_a_new_session_and_frees_TIA_before_a_client_connects()
+    {
+        await using var fixture = new McpOperatorFixture("21");
+        string leases = TiaMcp.Core.Protocol.Locations.DataLocations.Current.LeasesDirectory;
+        Directory.CreateDirectory(leases);
+        string started = "2026-10-10T12:00:00.0000000Z";
+        string file = Path.Combine(leases, FormattableString.Invariant($"123-{DateTimeOffset.Parse(started, CultureInfo.InvariantCulture).UtcTicks}.lease"));
+        int held = 0;
+        Task closed = Task.CompletedTask;
+        fixture.Invoked = tool =>
+        {
+            if (tool != "ConnectPortal") return;
+            var lease = new FileStream(file, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            Assert.Equal(ProjectLeaseState.Held, McpProjectClient.ObserveLease(leases, 123, started));
+            held++;
+            closed = fixture.Owner!.Exited.Task.ContinueWith(exited => lease.Dispose(), TaskScheduler.Default);
+        };
+        var client = fixture.Client();
+        MainViewModel? model = null; MainWindow? window = null; SetupWizardViewModel? wizard = null;
+        var environment = new FeaturePageFixtures.Environment();
+        wpf.Run(() =>
+        {
+            model = new MainViewModel(new McpProjectClient(client), new FakeDialogService { SelectedProcessId = 123 });
+            window = Window(model, environment);
+            model.SelectedReleaseKey = "21";
+            wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+        });
+        try
+        {
+            for (int click = 1; click <= 2; click++)
+            {
+                int checks = environment.RecheckCount;
+                Task run = Task.CompletedTask;
+                wpf.Run(() => { run = wizard!.Execute(wizard.PrimaryAction); });
+                await run.WaitAsync(TimeSpan.FromSeconds(60));
+                wpf.Run(() => Assert.Equal((Loc.Current["Env.WizardAttachConnected"], checks + 1), (wizard!.ActionResult, environment.RecheckCount)));
+                // A second click really connects again, in a session of its own.
+                Assert.Equal((click, click), (held, fixture.Actions.Count(action => action == "create")));
+                await closed.WaitAsync(TimeSpan.FromSeconds(30));
+                Assert.Equal(ProjectLeaseState.Available, McpProjectClient.ObserveLease(leases, 123, started));
+                Assert.Null(client.SessionKey);
+            }
+        }
+        finally { wpf.Run(() => window!.Close()); await client.DisposeAsync(); }
+    }
+
+    [Fact]
+    public async Task A_connection_made_before_the_guide_is_left_alone()
+    {
+        await using var fixture = new McpOperatorFixture("21");
+        var client = fixture.Client();
+        await client.CreateAsync("21");
+        MainViewModel? model = null; MainWindow? window = null; SetupWizardViewModel? wizard = null;
+        wpf.Run(() =>
+        {
+            model = new MainViewModel(new McpProjectClient(client), new FakeDialogService { SelectedProcessId = 123 });
+            window = Window(model, new FeaturePageFixtures.Environment());
+            WpfContext.Complete(model.Session.ApplySharedStateAsync(new() { ["releaseKey"] = "21", ["binding"] = new System.Text.Json.Nodes.JsonObject {
+                ["processId"] = 123, ["projectFile"] = null, ["bindingEpoch"] = 1 } }));
+            Assert.True(model.Session.IsConnected);
+            wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Assert.Equal(Loc.Current["Env.WizardAttachAlready"], wizard.ActionResult);
+            Assert.True(model.Session.IsConnected);
+            wizard.GoTo(SetupWizardStep.FirstConnection);
+            Assert.True(wizard.HoldsTia);
+            window.Close();
+        });
+        lock (fixture.Calls) Assert.DoesNotContain(fixture.Calls, call => call.Name is "ConnectPortal" or "DisconnectPortal");
+        await client.DisposeAsync();
     }
 
     [Fact]
@@ -181,6 +264,8 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             page.ProbeAttempts = 1; page.ProbeDelay = TimeSpan.Zero;
             page.ProbeService = (address, port) =>
             {
+                // Entering the step asks the service that runs now, on its own address.
+                if (address == "10.0.0.5") return "ready";
                 Assert.Equal(("192.168.56.10", 8765), (address, port)); log.Add("probe");
                 return scenario == "silent" ? throw new WebException("timeout") : "ready";
             };
@@ -189,19 +274,22 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             var wizard = window.Features.CheckPage.Wizard;
             wizard.ChooseRole(SetupWizardRole.VirtualMachine);
             wizard.GoTo(SetupWizardStep.Deployment);
+            WpfContext.Complete(wizard.ServiceCheck);
             Assert.True(wizard.CanPrimary);
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             string message = key switch
             {
                 "ready" => "ready",
-                "Config.GuidedPortUsed" => Loc.Current.T(key, 8765, "0.0.0.0:8765 PID=4321 nginx"),
+                "Config.GuidedPortUsed" => Loc.Current.T(key, 8765, "nginx"),
                 "Config.GuidedStillRunning" => Loc.Current.T(key, "http://10.0.0.5:8765/"),
-                "Config.GuidedProbeFailed" => Loc.Current.T(key, "timeout"),
+                "Config.GuidedProbeFailed" => Loc.Current.T(key, Loc.Current.T("Config.GuidedUnreachable", "192.168.56.10", 8765)),
                 _ => Loc.Current[key],
             };
             Assert.Equal((expected, message), (string.Join(",", log), wizard.Status));
             Assert.Equal(key == "ready" ? FeatureTone.Success : FeatureTone.Warning, wizard.Tone);
-            wizard.Next();
+            if (scenario == "port") Assert.Contains("PID=4321", wizard.StatusDetail);
+            page.ProbeService = (_, _) => scenario == "silent" ? throw new WebException("timeout") : "ready";
+            wizard.Next(); WpfContext.Complete(wizard.ServiceCheck);
             Assert.Equal(key == "ready", wizard.ShowServiceUrl);
             if (key == "ready") Assert.Equal("http://192.168.56.10:8765/mcp", wizard.ServiceUrl);
         }
@@ -218,14 +306,19 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             page.ConfirmNetwork = _ => throw new InvalidOperationException("The host role never asks for the network permission.");
             page.RunElevated = _ => throw new InvalidOperationException("The host role never elevates.");
             page.StartServiceOverride = () => throw new InvalidOperationException("The host role never starts the service.");
-            bool answers = false;
-            page.ProbeService = (_, _) => answers ? "ready" : throw new WebException("no route");
+            bool answers = false, refused = false;
+            page.ProbeService = (_, _) => answers ? "ready" : throw new WebException("no route",
+                refused ? new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.ConnectionRefused) : null);
             var wizard = window.Features.CheckPage.Wizard;
             wizard.ChooseRole(SetupWizardRole.Host);
             wizard.GoTo(SetupWizardStep.Endpoint);
             wizard.EndpointText = "http://192.168.56.10:9000/mcp";
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Assert.Equal((Loc.Current.T("Config.GuidedUnreachable", "192.168.56.10", "9000"), FeatureTone.Warning), (wizard.Status, wizard.Tone));
+            // A refused connection is another problem than no answer: the computer is there, the service is not.
+            refused = true;
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Assert.Equal(Loc.Current.T("Config.GuidedRefused", "192.168.56.10", "9000"), wizard.Status);
             answers = true;
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Assert.Equal(("ready", FeatureTone.Success), (wizard.Status, wizard.Tone));
@@ -310,7 +403,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             {
                 // A detached render host is never "visible"; the guide is on screen here.
                 wizard.PageVisible = true; wizard.RefreshAll();
-                WpfContext.Complete(wizard.FirstConnectionRefresh);
+                WpfContext.Complete(wizard.FirstConnectionRefresh); WpfContext.Complete(wizard.ServiceCheck);
                 host.UpdateLayout(); WpfContext.Drain(); host.UpdateLayout();
                 Assert.Equal(wizard.Title, view.StepTitle.Text);
                 Assert.True(view.ActualWidth > 0 && view.WizardPanel.ActualWidth <= view.ActualWidth);
@@ -340,6 +433,9 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             window.Features.CollaborationPage.Release = "21";
             foreach (var step in wizard.Steps.Select(row => row.Step).Skip(1).ToArray()) { wizard.GoTo(step); Capture("1-same-" + step); }
             wizard.GoTo(SetupWizardStep.AllowList);
+            shell.Attach = new(FirstAttachOutcome.Connected);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Capture("1-same-AllowList-released");
             shell.Attach = new(FirstAttachOutcome.AccessDenied);
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Capture("1-same-AllowList-denied");
@@ -350,7 +446,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             wizard.ChooseRole(SetupWizardRole.VirtualMachine);
             wizard.GoTo(SetupWizardStep.Deployment);
             Capture("2-vm-Deployment");
-            shell.Setup = new(false, Loc.Current.T("Config.GuidedPortUsed", 8765, "0.0.0.0:8765 PID=4321 nginx"));
+            shell.Setup = new(false, Loc.Current.T("Config.GuidedPortUsed", 8765, "nginx"), "0.0.0.0:8765 PID=4321 nginx");
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
             Capture("2-vm-Deployment-port-used");
             shell.Found = [new("VMware Network Adapter VMnet1", "VMware Virtual Ethernet Adapter for VMnet1", NetworkInterfaceType.Ethernet,
@@ -361,7 +457,19 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             Capture("2-vm-Deployment-looks-like-host");
             shell.ServiceEndpoint = "http://192.168.56.10:8765/mcp";
             wizard.GoTo(SetupWizardStep.Finish);
-            Capture("2-vm-Finish");
+            Capture("2-vm-Finish-open-steps");
+            shell.HoldsTia = true;
+            Capture("2-vm-Finish-holds-tia");
+            shell.HoldsTia = false;
+            var passed = environment.Groups.ToArray();
+            environment.Findings = [new("installations", EnvironmentFindingStatus.Pass, "Pass")
+                    { ReleaseStates = new Dictionary<string, string> { ["21"] = "installed" } },
+                new("openness-allowlist", EnvironmentFindingStatus.Pass, "Pass") { ReleaseStates = new Dictionary<string, string> { ["21"] = "match" } }];
+            environment.Replace([new(LocalizedText.Literal("TIA Portal"), new[] { "framework", "membership", "tia-process-user" }.Select(id =>
+                new EnvironmentCheck(id, CheckStatus.Pass, EnvironmentCheckCatalogue.Name(id), LocalizedText.Key("Env.Passed"), LocalizedText.Empty,
+                    LocalizedText.Empty)).ToArray())]); WpfContext.Drain();
+            Capture("2-vm-Finish-configured");
+            environment.Replace(passed); WpfContext.Drain();
 
             wizard.ChooseRole(SetupWizardRole.Host);
             wizard.GoTo(SetupWizardStep.Endpoint);

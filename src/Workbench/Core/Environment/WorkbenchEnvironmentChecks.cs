@@ -101,6 +101,7 @@ namespace TiaOpenness.Core.Environment
         // A tab separates the banner label from the diagnostic path. Windows filenames cannot contain tabs.
         public const char EvidenceSeparator = '\t';
         public int ProcessId { get; } = processId;
+        public string ProcessName => processName;
         public string? ExecutablePath { get; } = executablePath;
         public override string ToString() => FormattableString.Invariant(
             $"{endpoint} PID={ProcessId} {processName}{EvidenceSeparator}({ExecutablePath ?? "path unavailable"})");

@@ -51,6 +51,11 @@ public partial class SetupWizardView : UserControl
     {
         if (((FrameworkElement)sender).DataContext is SetupWizardRoleRow row) Model.ChooseRole(row.Role);
     }
+    private void OnOpenStep(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is SetupWizardStepRow row) Model.GoTo(row.Step);
+    }
+    private async void OnDisconnectTia(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, SetupWizardAction.DisconnectTia); }
     private async void OnPrimary(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, Model.PrimaryAction); }
     private async void OnSecondary(object sender, RoutedEventArgs e) { e.Handled = true; await Run((Button)sender, Model.SecondaryAction); }
 
