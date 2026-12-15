@@ -47636,6 +47636,18 @@
           "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderFeaturePagesTests/Final_feature_views_use_the_design_sizes_and_actual_request_fields( int width , int height , AppTheme theme , AppLanguage language )/Render:fd42d2b396ba50e26efd1497f215fa42c21dc9bb3e3d0b828fdcac38a61440f9-\u003E6417644c649f725d805ce18d3f8a47d0acfbb642e1774c1b571343a087253eab"
         }
       ]
+    },
+    {
+      "task": "HOTFIX-API-DIR",
+      "maintainerDate": "2026-12-15",
+      "reason": "The tests of the MCP page and the setup guide clean up with the shared helper, because the last folder check of a page can still read the simulated installation (LocalServiceTests; also RemoteConfigurationTests, SetupWizardFlowTests and SetupWizardTests, which this check does not report). All assertions are unchanged.",
+      "items": [
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/LocalServiceTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.LocalServiceTests/Dispose( ):5b8c37bde87e626b82412a74ca5a8d2da3480d929b6e6ac74702a81e04a8c80a-\u003E7c1c6fa1cfd0ebf1a62e5051300b0404c6555b4b50aa2e6862667d46b2dee68c"
+        }
+      ]
     }
   ]
 }
