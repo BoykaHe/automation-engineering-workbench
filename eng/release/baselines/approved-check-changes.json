@@ -44886,6 +44886,43 @@
           "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/EnsureAssets( ):221e18c66d26fce17e39f792a2c30c7342a2eef347618f110ec2435bf3dfdf34-\u003Eb1f24cdc2d874721f33de225b4fdb75a3442b728964da2b686d386934de0fd4c"
         }
       ]
+    },
+    {
+      "task": "BATCH-46D",
+      "maintainerDate": "2026-12-15",
+      "reason": "SBOM-1 gate build: the traversal test names its two engine variants and the single UseAppHost entry instead of counting two. RT-H03-1: attributes that TIA reports as unsupported no longer count as missing, while real read failures still fail. WIZ-3: two assertions follow the setup guide that replaced the first-connection help, and the operator fixture gained opt-in refusals with unchanged defaults.",
+      "items": [
+        {
+          "path": "eng/scripts/checks/Test-RealTasks.py",
+          "kind": "assertion-removed",
+          "identifier": "artifacts:312ecd35a59f4a93326373954e20184ff7e4f1528276841318007567875b700c:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/MergeCheckTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.MergeCheckTests/RunOverlappingPreSuiteChecks( bool updater , string ? failure = null ):dcb1ca5d70dd08048a6c05686013110b9fd108bf1f6397896e9ba822fe320754:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/MergeCheckTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.MergeCheckTests/RunOverlappingPreSuiteChecks( bool updater , string ? failure = null ):84ab39eb66fab5dcb65ec85a8d7da8a7412945f88da98acaa608f8151a640d57-\u003Efdec9985bc5a5fe32ebe2df74681cb84f8362d0fbcfcb13452dd6ca855da24db"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/EnvironmentServicesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.EnvironmentServicesTests/Healthy_environment_keeps_first_connection_help_and_clears_the_attention_badge( ):5e5928750dca1c1a7bb9c33b182cbae8bf9cab9bc1bed3d47b614c2e9febb6d0:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/EnvironmentServicesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.EnvironmentServicesTests/Healthy_environment_keeps_first_connection_help_and_clears_the_attention_badge( ):b9d0dd0f57e9fefa87cd967ed559b8bc7e6fd423434e29b13fb780de95262871:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/McpOperatorFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.McpOperatorFixture/Invoke( string name , CallToolRequestParams request , CancellationToken token ):df19e1daa66063217e6eb70a7cbbeb15184b92d40fbfe4d14c5675e4823679c4-\u003E3ae3a4346020ce75afe63fde8da7ab92f555728b8549b81e12e28202361a06cb"
+        }
+      ]
     }
   ]
 }
