@@ -29,6 +29,28 @@ public sealed class RuntimeChannelDiagnosticsTests
         Assert.Contains(nameof(IOException) + ": " + message, diagnostic);
     }
 
+    [Theory]
+    [InlineData(499, 501, 499, " (499 returned, raise maxAlarms for more).")]
+    [InlineData(500, 501, 500, " (500 returned, the maximum per call; narrow the request with filter or systemNames).")]
+    [InlineData(9999, 501, 500, " (500 returned, the maximum per call; narrow the request with filter or systemNames).")]
+    [InlineData(500, 500, 500, ".")]
+    public void Alarm_read_suggests_a_higher_maxAlarms_only_below_the_maximum(int maxAlarms, int active, int returned, string ending)
+    {
+        var tools = new Host.RuntimeChannelTools { Exchange = (_, _, cookie, _, _) => {
+            var alarms = new JsonArray(Enumerable.Range(0, active).Select(i => (JsonNode)new JsonObject { ["Name"] = "Alarm" + i }).ToArray());
+            var response = new JsonObject { ["Message"] = "NotifyReadAlarm", ["ClientCookie"] = cookie,
+                ["Params"] = new JsonObject { ["Alarms"] = alarms } };
+            return new() { Connected = true,
+                Response = TiaMcp.Logic.Runtime.RuntimeChannelsLogic.ParseResponseLine(response.ToJsonString(), cookie) };
+        } };
+        var report = tools.ReadUnifiedRuntimeAlarms(maxAlarms: maxAlarms);
+        Assert.True(report.Ok, report.Message);
+        Assert.Equal(active, (int?)report.Data?["totalCount"]);
+        Assert.Equal(returned, (int?)report.Data?["returnedCount"]);
+        Assert.Equal(active == returned, (bool?)report.Data?["dataComplete"]);
+        Assert.Equal(active + " active alarm(s) reported by the Runtime" + ending, report.Message);
+    }
+
     [Theory, MemberData(nameof(ReadFailures))]
     public void Runtime_read_failure_carries_the_redacted_native_line(string release, string tool, bool topLevel)
     {

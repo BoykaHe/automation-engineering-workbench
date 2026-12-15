@@ -20,6 +20,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
     internal sealed partial class RuntimeChannelTools
     {
+        // Also stated in the maxAlarms description.
+        private const int MaximumAlarms = 500;
+
         internal Func<string, string, string, string?, int, OpenPipeExchange> Exchange { get; set; } = UnifiedOpenPipeChannel.Exchange;
 
         private static JsonArray OpenPipeTags(OpenPipeResponse resp, bool includeValues)
@@ -283,7 +286,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 catch (ArgumentException bad) { return RuntimeRefusal(bad.Message); }
                 if (languageId <= 0) return RuntimeRefusal("languageId must be a positive Windows LCID, e.g. 1033.");
-                int cap = Math.Min(Math.Max(maxAlarms, 1), 500);
+                int cap = Math.Min(Math.Max(maxAlarms, 1), MaximumAlarms);
 
                 string cookie = RuntimeChannelsLogic.NewClientCookie("alarms");
                 var ex = Exchange(pipeName, RuntimeChannelsLogic.BuildReadAlarmRequest(systems, filter ?? "", languageId, cookie),
@@ -317,7 +320,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     ConnectionFailure = ex.ConnectionFailure,
                     Ok = ok,
                     Message = failure ?? $"{total} active alarm(s) reported by the Runtime"
-                        + (alarms.Count < total ? $" ({alarms.Count} returned, raise maxAlarms for more)." : "."),
+                        + (alarms.Count == total ? "." : $" ({alarms.Count} returned, " + (cap < MaximumAlarms ? "raise maxAlarms for more)."
+                            : "the maximum per call; narrow the request with filter or systemNames).")),
                     Data = data,
                     Meta = RuntimeMeta(ok)
                 };
