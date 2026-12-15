@@ -186,6 +186,8 @@
                   <views:ServiceConnectionLine x:Name="ConnectionStatus" Margin="0,6,0,0" DataContext="{Binding Connections}"/>
                   <TextBlock x:Name="NetworkNote" Text="{l:Tr Config.NetworkNote}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
                       TextTrimming="None" Margin="0,6,0,0"/>
+                  <TextBlock x:Name="OtherComputerNote" Text="{l:Tr Config.OtherComputerNote}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                      TextTrimming="None" Margin="0,6,0,0"/>
                   <Border x:Name="ApprovalOffNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,8,0,0">
                     <DockPanel>
                       <Button x:Name="ApprovalSettings" DockPanel.Dock="Right" Content="{l:Tr Config.OpenApprovalSettings}" Margin="8,0,0,0"

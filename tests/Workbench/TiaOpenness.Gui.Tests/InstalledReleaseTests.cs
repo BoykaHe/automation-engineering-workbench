@@ -211,11 +211,12 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
         Assert.Equal(path, new System.Windows.Automation.Peers.TextBlockAutomationPeer((TextBlock)text.Child).GetName());
     });
 
-    // 4.6.0 and older saved the service of V21 on a computer that only has V21.1 (#31). The address that the AI clients know stays.
+    // 4.6.0 and older saved the service of V21 on a computer that only has V21.1 (#31). The address that the AI clients know stays. Nothing
+    // is written before the user starts a service: the missing installation can be a drive that is not there yet.
     [Theory]
     [InlineData("21")]
     [InlineData("21.1")]
-    public void A_service_saved_for_a_missing_release_is_taken_over_once(string opened) => wpf.Run(() =>
+    public void A_service_saved_for_a_missing_release_keeps_its_address_and_nothing_is_written(string opened) => wpf.Run(() =>
     {
         string state = Directory.CreateDirectory(Path.Combine(scratch, "config")).FullName, install = Install("21.1");
         Bundle();
@@ -236,9 +237,11 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
                     using var view = new ConfigurationView(owner, scratch, loadExisting: true, preview: null, serverStateDirectory: state);
                     WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
                     Assert.Equal(("21.1", "http://127.0.0.1:9100/mcp", install), (view.SelectedReleaseKey, view.ServiceEndpoint, view.Model.TiaPath));
-                    Assert.Equal(first ? Loc.Current.T("Config.ReleaseCorrectedSingle", "V21", Label("21.1")) : "", view.Model.ReleaseNote);
-                    var saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(Path.Combine(state, "http-v21.1.json")))!;
-                    Assert.Equal(("21.1", "127.0.0.1", 9100, install), (saved.ReleaseKey, saved.Address, saved.Port, saved.TiaPath));
+                    Assert.Equal(Loc.Current.T("Config.ReleaseCorrectedSingle", "V21", Label("21.1")), view.Model.ReleaseNote);
+                    Assert.False(File.Exists(Path.Combine(state, "http-v21.1.json")));
+                    // A selection of the user ends the note; the address stays.
+                    view.Model.SetRelease("21"); view.UseInstalledRelease(); view.Model.SetRelease("20"); view.UseInstalledRelease();
+                    Assert.Equal("http://127.0.0.1:9100/mcp", view.ServiceEndpoint);
                 }
                 finally { owner.Close(); }
             }
@@ -247,22 +250,90 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
         finally { Environment.SetEnvironmentVariable("TiaPortalLocation", location); }
     });
 
-    [Theory]
-    [InlineData("127.0.0.1", "20")]
-    [InlineData("192.168.99.10", "21")]
-    public void The_start_with_the_Workbench_moves_to_the_installed_release(string address, string expected) => wpf.Run(() =>
+    // V21 is on a drive that is not there today. The service starts with V20 on the same port, and tomorrow V21 starts again.
+    [Fact]
+    public void The_start_with_the_Workbench_uses_the_installed_release_for_this_run_only() => wpf.Run(() =>
     {
-        App.Settings.StartServiceTarget = new("21", address, 9020); App.Settings.StartServiceWithWorkbench = true;
+        var target = new Settings.ServiceStartTarget("21", "127.0.0.1", 9020);
+        (App.Settings.StartServiceTarget, App.Settings.StartServiceWithWorkbench) = (target, true);
         Assert.Null(App.Settings.Save());
-        var window = Window("20", "20");
+        string gone = Install("21"), there = Install("20");
+        try
+        {
+            foreach (bool drive in new[] { false, true })
+            {
+                found.Clear(); found.Add("20"); if (drive) found.Add("21");
+                folders["20"] = there; folders["21"] = gone;
+                var window = Window("20", _ => new(null, "fixture"));
+                try
+                {
+                    var page = Scanned(window);
+                    page.DiscoverHosts = () => [];
+                    string started = "";
+                    page.StartServiceOverride = () =>
+                    {
+                        started = page.SelectedReleaseKey + " " + page.ServiceEndpoint;
+                        // What a start does with the switch: one by hand would move it.
+                        page.FollowAutoStart(new ServerSettings { ReleaseKey = page.SelectedReleaseKey, Address = "127.0.0.1", Port = 9020 });
+                    };
+                    WpfContext.Complete(page.StartWithWorkbench());
+                    Assert.Equal((drive ? "21" : "20") + " http://127.0.0.1:9020/mcp", started);
+                    Assert.Equal((target, target), (App.Settings.StartServiceTarget, Settings.UiSettings.Load().StartServiceTarget));
+                    Assert.Equal(drive ? "" : Loc.Current.T("Config.AutoStartInstead", "V21", "V20"), page.Model.ReleaseNote);
+                    // The user's own start is a choice, and that one is kept.
+                    if (drive) continue;
+                    page.FollowAutoStart(new ServerSettings { ReleaseKey = "20", Address = "127.0.0.1", Port = 9020 });
+                    Assert.Equal("20", App.Settings.StartServiceTarget!.Release);
+                    App.Settings.StartServiceTarget = target; Assert.Null(App.Settings.Save());
+                }
+                finally { window.Close(); }
+            }
+        }
+        finally { File.Delete(Settings.UiSettings.FilePath); }
+    });
+
+    [Fact]
+    public void The_note_stays_when_the_service_starts_by_itself_and_goes_with_the_users_choice() => wpf.Run(() =>
+    {
+        App.Settings.StartServiceTarget = new("20", "127.0.0.1", 9020); App.Settings.StartServiceWithWorkbench = true;
+        folders["19"] = Install("19"); folders["20"] = Install("20");
+        var window = Window("17", "19", "20");
         try
         {
             var page = Scanned(window);
-            Assert.Equal(new Settings.ServiceStartTarget(expected, address, 9020), App.Settings.StartServiceTarget);
-            Assert.Equal(App.Settings.StartServiceTarget, Settings.UiSettings.Load().StartServiceTarget);
-            Assert.Equal(expected == "20" ? Loc.Current.T("Config.ReleaseCorrectedSingle", "V21", "V20") : "", page.Model.ReleaseNote);
+            string note = Loc.Current.T("Config.ReleaseCorrected", "V17", "V20");
+            Assert.Equal(note, page.Model.ReleaseNote);
+            bool started = false;
+            page.DiscoverHosts = () => []; page.StartServiceOverride = () => started = true;
+            WpfContext.Complete(page.StartWithWorkbench());
+            Assert.Equal((true, note), (started, page.Model.ReleaseNote));
+            Tile(page, "19").IsChecked = true;
+            Assert.Equal("", page.Model.ReleaseNote);
         }
-        finally { window.Close(); File.Delete(Settings.UiSettings.FilePath); }
+        finally { window.Close(); }
+    });
+
+    // The Workbench on the host computer: V20 or nothing is installed here, V21 in the virtual machine.
+    [Theory]
+    [InlineData("20")]
+    [InlineData(null)]
+    public void For_another_computers_address_every_release_can_be_chosen_and_nothing_asks_for_an_installation(string? here) => wpf.Run(() =>
+    {
+        var window = here == null ? Window("21", _ => new(null, "fixture")) : Window(here, here);
+        try
+        {
+            var page = Scanned(window);
+            page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.99.10"; page.Model.Port = "9000";
+            Assert.Equal(9, Enabled(page).Length);
+            Assert.Equal((Loc.Current["Config.ReleaseHintElsewhere"], Visibility.Collapsed), (page.ReleaseSummary.Text, page.InstallDetails.Visibility));
+            Tile(page, "21").IsChecked = true;
+            Assert.Equal(("21", "21", "http://192.168.99.10:9000/mcp"), (page.SelectedReleaseKey, Model(window).SelectedReleaseKey, page.ServiceEndpoint));
+            // Back on this computer its installations decide again.
+            page.LocalNav.IsChecked = true;
+            Assert.Equal((here ?? "21", here == null ? 9 : 1, Visibility.Visible),
+                (page.SelectedReleaseKey, Enabled(page).Length, page.InstallDetails.Visibility));
+        }
+        finally { window.Close(); }
     });
 
     // TIA Portal runs where the service runs: the address of a virtual machine says nothing about the installations of this computer.
@@ -276,7 +347,8 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
             page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.99.10"; page.Model.Port = "9000";
             page.ReadAddresses = () => [new("Ethernet", "", NetworkInterfaceType.Ethernet, OperationalStatus.Up, IPAddress.Parse("192.168.56.10"))];
             found.Add("17"); Rescan(page);
-            Assert.Equal(("21", "http://192.168.99.10:9000/mcp", ""), (page.SelectedReleaseKey, page.ServiceEndpoint, page.Model.ReleaseNote));
+            Assert.Equal(("21", "http://192.168.99.10:9000/mcp", "", 9),
+                (page.SelectedReleaseKey, page.ServiceEndpoint, page.Model.ReleaseNote, Enabled(page).Length));
             // Back on this computer its installation counts again; the typed address and port stay.
             page.LocalNav.IsChecked = true;
             Assert.Equal(("17", "192.168.99.10", "9000"), (page.SelectedReleaseKey, page.Model.Address, page.Model.Port));
@@ -352,6 +424,7 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
     });
 
     private readonly HashSet<string> found = [];
+    private readonly Dictionary<string, string> folders = [];
 
     private MainWindow Window(string selected, params string[] installed)
     {
@@ -362,7 +435,8 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
     private MainWindow Window(string selected, Func<string, KeyValuePair<string?, string>> detect)
     {
         Bundle();
-        var scan = new InstallationScan(key => found.Contains(key) ? new(Path.Combine(scratch, "found", key), "fixture") : detect(key));
+        var scan = new InstallationScan(key => found.Contains(key)
+            ? new(folders.GetValueOrDefault(key) ?? Path.Combine(scratch, "found", key), "fixture") : detect(key));
         var preview = new ConfigurationPreview(selected, Path.Combine(scratch, "found", selected), "", true, false, true, "", "", scan);
         var window = new MainWindow(ProjectPageTestSupport.Model(connected: false, release: selected), false, FeaturePageFixtures.Approvals(false),
             preview: preview);

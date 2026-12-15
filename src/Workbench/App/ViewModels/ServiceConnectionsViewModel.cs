@@ -36,6 +36,9 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     internal static readonly TimeSpan WaitGrace = TimeSpan.FromMinutes(1);
     private DateTimeOffset _started;
     private DateTimeOffset? _waitingSince;
+    // A client that was closed without ending its session leaves the session in the host. After this long the line says when it was last
+    // heard of instead of calling it connected.
+    internal static readonly TimeSpan SilentAfter = TimeSpan.FromMinutes(10);
     private bool _answered, _incomplete;
     internal Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
 
@@ -83,38 +86,44 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     {
         bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
         ReadMayBeMissing = Running && connected && !read && _incomplete;
-        bool failed = !read && _connections.Any(c => c.FailedRead != null);
+        // How each session stands now: a failure that is there counts more than an earlier success.
+        var failures = _connections.Where(c => c.Failing).Select(c => c.LatestRead!).OrderBy(call => call.Time).ToArray();
+        bool failed = failures.Length > 0;
         ServiceStageCell[] stages = !Running ? [] : [
             _answers == null ? new(Loc.Current["Config.StageService"], Loc.Current["Config.StageStarting"], FeatureTone.Accent, "")
                 : Cell(Loc.Current["Config.StageService"], _answers == true, _answers == false, _answer),
             Cell(Loc.Current["Config.StageSession"], connected, false, ""), Cell(Loc.Current["Config.StageTools"], listed, false, ""),
-            Cell(Loc.Current["Config.StageReadTia"], read, failed, ReadEvidence(read))];
+            Cell(Loc.Current["Config.StageReadTia"], read, !read && failed, ReadEvidence(read))];
         var rows = _connections.Select(Row).ToArray();
         // The same list instances stop the page from being rebuilt and read out again every few seconds.
         if (!stages.SequenceEqual(Stages)) Stages = stages;
         if (!rows.SequenceEqual(Rows)) Rows = rows;
-        NextStep = !Running ? "" : _answers == null ? Loc.Current["Config.ServiceStarting"] : _answers == false ? Loc.Current["Config.ServiceSilent"] : read
-            ? ""
+        NextStep = !Running ? "" : _answers == null ? Loc.Current["Config.ServiceStarting"] : _answers == false ? Loc.Current["Config.ServiceSilent"]
+            : read && !failed ? ""
             : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Config.ListTools"]
             : Loc.Current[failed ? "Config.CheckFailedRead" : "Config.ReadSomething"];
-        (StatusText, StatusTone) = Status(connected, read, failed);
+        (StatusText, StatusTone) = Status(read, failures);
         bool waitedLong = _waitingSince is { } since && Now() - since >= WaitGrace;
         Advice = _answers == false || failed || waitedLong ? NextStep : ReadMayBeMissing ? Loc.Current["Config.CallsIncomplete"] : "";
         Raise(string.Empty);
     }
 
-    private (string Text, FeatureTone Tone) Status(bool connected, bool read, bool failed)
+    private (string Text, FeatureTone Tone) Status(bool read, JournalCall[] failures)
     {
         if (!Running) return ("", FeatureTone.Unchecked);
         if (_answers == null) return (Loc.Current["Config.ServiceStarting"], FeatureTone.Accent);
         if (_answers == false) return (Loc.Current["Config.StatusSilent"], FeatureTone.Warning);
-        if (read) return (Loc.Current["Config.StatusRead"], FeatureTone.Success);
-        if (!connected) return (Loc.Current["Config.StatusWaiting"], FeatureTone.Unchecked);
-        if (!failed)
-            return (_connections.Count == 1 ? Loc.Current.T("Config.StatusConnected", ClientName(_connections[0].Client))
-                : Loc.Current.T("Config.StatusConnectedMany", _connections.Count), FeatureTone.Success);
-        var call = _connections.Select(c => c.FailedRead).OfType<JournalCall>().OrderBy(c => c.Time).Last();
-        return (Loc.Current.T("Config.StatusReadFailed", call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome), FeatureTone.Warning);
+        if (_connections.Count == 0) return (Loc.Current["Config.StatusWaiting"], FeatureTone.Unchecked);
+        if (_connections.Count > 1)
+            return failures.Length > 0 ? (Loc.Current.T("Config.StatusManyFailed", _connections.Count, failures.Length), FeatureTone.Warning)
+                : (Loc.Current.T(read ? "Config.StatusManyRead" : "Config.StatusConnectedMany", _connections.Count), FeatureTone.Success);
+        if (failures is [.., var call])
+            return (Loc.Current.T("Config.StatusReadFailed", call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome), FeatureTone.Warning);
+        string client = ClientName(_connections[0].Client);
+        if (_connections[0].LastActivityUtc is { } last && Now() - last >= SilentAfter)
+            return (Loc.Current.T("Config.StatusSilentClient", client, last.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)),
+                FeatureTone.Unchecked);
+        return (read ? Loc.Current["Config.StatusRead"] : Loc.Current.T("Config.StatusConnected", client), FeatureTone.Success);
     }
 
     // The client chose this text, so it stays one short line inside the sentence that calls it unverified.
@@ -140,7 +149,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
         string.Join(" · ", new[] {
             connection.ConnectedUtc is { } connected ? Loc.Current.T("Config.ConnectedAt", Time(connected)) : "",
             connection.ToolsListedUtc is { } listed ? Loc.Current.T("Config.ToolsListedAt", Time(listed)) : "",
-            (connection.FirstRead ?? connection.FailedRead) is { } call ? Read(call) : "" }.Where(text => text.Length > 0)));
+            (connection.FirstRead ?? connection.FailedRead) is { } call ? Read(call) : "",
+            connection is { FirstRead: not null, LatestRead: { Outcome: not "succeeded" } latest } ? Read(latest) : "" }.Where(text => text.Length > 0)));
 
     private static string Read(JournalCall call) => call.Outcome == "succeeded" ? Loc.Current.T("Config.FirstReadAt", Time(call.Time), call.Tool)
         : Loc.Current.T("Config.FailedReadAt", Time(call.Time), call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome);

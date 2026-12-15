@@ -741,7 +741,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         public Task<GuidedSetupResult> StartLocalServiceAsync(string port) { Log.Add("local " + port); return Task.FromResult(Local); }
         public bool AutoStarts(string release, int port) => autoStart == (release, port);
         public void SetAutoStart(bool start, int port) { Log.Add("autostart " + start + " " + port); autoStart = start ? ("21", port) : null; }
-        public ServiceConnectionsViewModel Connections { get; } = new();
+        public ServiceConnectionsViewModel Connections { get; } = new() { Now = () => Now };
         public Task RefreshConnectionsAsync()
         {
             EvidenceReads++;
@@ -751,6 +751,39 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         public IReadOnlyList<AdapterAddress> Addresses() => Found;
         public void Copy(string text) => Copied = text;
     }
+}
+
+// Keyboard focus needs a shown window; registered in TimeSensitiveTests.
+[Collection(WpfCollection.Name)]
+public sealed class InstallFolderFocusTests(WpfContext wpf)
+{
+    [Fact]
+    public void Enter_in_the_folder_field_returns_the_focus_to_its_button() => wpf.Run(() =>
+    {
+        string scratch = Path.Combine(Path.GetTempPath(), "folder focus " + Guid.NewGuid().ToString("N"));
+        var window = new MainWindow(ProjectPageTestSupport.Model(connected: false, release: "20"), false);
+        try
+        {
+            SetupWizardTests.Bundle(scratch);
+            File.WriteAllText(Path.Combine(scratch, "manifest", "delivery.json"), "{\"release\":\"4.6.0\"}");
+            window.ShowConfiguration(false, scratch);
+            WpfContext.ShowWindow(window); WpfContext.Drain();
+            var page = window.Configuration!;
+            WpfContext.Complete(page.InstallationScanTask);
+            string install = Path.Combine(scratch, "Portal V18"), api = Directory.CreateDirectory(Path.Combine(install, "PublicAPI", "V18")).FullName;
+            File.WriteAllText(Path.Combine(api, "Siemens.Engineering.dll"), "fixture");
+            page.Model.EditingInstall = true; WpfContext.Drain();
+            page.TiaPath.Focus(); page.TiaPath.Text = install;
+            page.TiaPath.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(page.TiaPath)!, 0, Key.Enter)
+                { RoutedEvent = Keyboard.KeyDownEvent });
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (page.Model.EditingInstall && waited.Elapsed < TiaMcp.Tests.Shared.TestDeadlines.Hang) WpfContext.Drain();
+            WpfContext.Drain();
+            Assert.Equal("18", page.SelectedReleaseKey);
+            Assert.Same(page.ChangeInstall, FocusManager.GetFocusedElement(window));
+        }
+        finally { window.Close(); Directory.Delete(scratch, true); }
+    });
 }
 
 // Keyboard focus needs a shown window; registered in TimeSensitiveTests.

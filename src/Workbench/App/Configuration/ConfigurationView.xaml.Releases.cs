@@ -184,6 +184,9 @@ namespace TiaOpenness.Gui.Configuration
                 foreach (var gone in chosen.Where(entry => !saved.Folders.ContainsKey(entry.Key) && foldersByHand.GetValueOrDefault(entry.Key) == entry.Value))
                     foldersByHand.Remove(gone.Key);
                 UseSavedFacts(saved);
+                elsewhere = AddressOfAnotherComputer;
+                InstallDetails.Visibility = elsewhere ? Visibility.Collapsed : Visibility.Visible;
+                UpdateExposure();
                 RefreshReleaseDetections();
                 UpdateReleaseSelection();
                 if (explicitRequest || pendingTiaPathRelease == SelectedVersion)

@@ -52,6 +52,7 @@ namespace TiaMcp.Tests.Shared
             ["TiaOpenness.Gui.Tests.WorkbenchControlLoadTests"] = "Continuous dispatcher and control pressure; functional completion checks.",
             ["TiaOpenness.Gui.Tests.WorkbenchToastTests"] = "Keyboard focus and dismissal in the toast host.",
             ["TiaOpenness.Gui.Tests.WorkbenchControlOverlayTests"] = "Keyboard focus, traversal and preview input in workbench overlays.",
+            ["TiaOpenness.Gui.Tests.InstallFolderFocusTests"] = "Keyboard focus after Enter in the TIA folder field.",
             ["TiaOpenness.Gui.Tests.SetupWizardFocusTests"] = "Keyboard focus and stepper traversal in the setup guide.",
             ["TiaOpenness.Gui.Tests.LocalServiceTests"] = "Real host processes protected by hang guards, and focus on the port field.",
             ["TiaOpenness.Gui.Tests.ApprovalServiceTests"] = "Pipe connection and approval delivery protected by hang guards.",
@@ -355,6 +356,9 @@ namespace TiaMcp.Tests.Shared
                 "Resizing_over_a_docked_call_keeps_settings_modal_until_dismissed",
                 "Keyboard_focus_on_the_details_link_keeps_the_popover_open_and_Enter_expands_the_details",
                 "Focus_moving_from_the_details_link_to_a_toast_closes_the_popover_without_an_error"
+            },
+            ["TiaOpenness.Gui.Tests.InstallFolderFocusTests"] = new[] {
+                "Enter_in_the_folder_field_returns_the_focus_to_its_button"
             },
             ["TiaOpenness.Gui.Tests.SetupWizardFocusTests"] = new[] {
                 "Arrow_keys_keep_focus_in_the_stepper_and_a_recheck_moves_it_to_the_step_title",

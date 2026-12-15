@@ -115,6 +115,9 @@ public partial class MainWindow
         if (_sessionPopover != null) SetServiceHelp(_sessionPopover.SwitchVersion, service);
         string prefix = release.Label(Loc.Current.IsChinese) + " · " + release.OwnerApartment + "   ";
         string file = HasProject ? ProjectFileName : Loc.Current[ConnectionLost ? "Shell.SessionLost" : "Shell.NoProjectFile"];
+        // The first column of the bar is at most 350 wide: the note beside the release gives way before the project does.
+        string complete = prefix + file;
+        if (!release.RealMachineVerified) prefix = release.DisplayName + " · " + release.OwnerApartment + "   ";
         string fullText = prefix + file;
         if (SessionStatus.Text != fullText)
         {
@@ -140,7 +143,8 @@ public partial class MainWindow
             SessionStatus.Width = prefixWidth + (ConnectionLost ? fileWidth : Math.Min(170, fileWidth));
             SessionStatus.MaxWidth = prefixWidth + (ConnectionLost ? fileWidth : 170);
         }
-        SessionStatus.ToolTip = SessionStatus.Text;
+        SessionStatus.ToolTip = SessionStatusButton.ToolTip = complete;
+        System.Windows.Automation.AutomationProperties.SetName(SessionStatusButton, complete);
     }
 
     private double MeasureSessionRun(Run run)

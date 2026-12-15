@@ -51,11 +51,18 @@ namespace TiaOpenness.Core
         public JournalCall? FirstRead { get; }
         // The last of these calls that did not succeed; null once one succeeded.
         public JournalCall? FailedRead { get; }
+        // The newest of these calls, whatever its outcome: how the session stands now.
+        public JournalCall? LatestRead { get; }
+        public bool Failing => LatestRead != null && (LatestRead == FailedRead || LatestRead.Outcome != "succeeded");
+        // When the client was last heard of: it connected, listed the tools or called one.
+        public DateTimeOffset? LastActivityUtc { get; }
         public ServiceConnection(string sessionKey, string client, DateTimeOffset? connectedUtc, DateTimeOffset? toolsListedUtc, JournalCall? firstRead,
-            JournalCall? failedRead)
+            JournalCall? failedRead, JournalCall? latestRead = null, DateTimeOffset? lastActivityUtc = null)
         {
             SessionKey = sessionKey; Client = client; ConnectedUtc = connectedUtc; ToolsListedUtc = toolsListedUtc;
             FirstRead = firstRead; FailedRead = firstRead == null ? failedRead : null;
+            LatestRead = latestRead ?? FailedRead ?? FirstRead;
+            LastActivityUtc = new[] { connectedUtc, toolsListedUtc, LatestRead?.Time, lastActivityUtc }.Max();
         }
     }
 
@@ -73,8 +80,11 @@ namespace TiaOpenness.Core
                 // tool search or a catalogue answers without TIA Portal.
                 var reads = s.McpSessionHash == null ? Array.Empty<JournalCall>() : calls.Where(c => c.McpSession == s.McpSessionHash
                     && c.Actor == "mcp" && !c.IsWrite && c.Outcome.Length > 0 && readsTia(c.Tool)).OrderBy(c => c.Time).ToArray();
+                var last = calls.Where(c => s.McpSessionHash != null && c.McpSession == s.McpSessionHash && c.Actor == "mcp")
+                    .Select(c => (DateTimeOffset?)c.Time).Append(previous?.LastActivityUtc).Max();
                 return new ServiceConnection(s.SessionKey, s.McpClient ?? "", s.CreatedUtc, s.ToolsListedUtc,
-                    previous?.FirstRead ?? reads.FirstOrDefault(c => c.Outcome == "succeeded"), reads.LastOrDefault(c => c.Outcome != "succeeded"));
+                    previous?.FirstRead ?? reads.FirstOrDefault(c => c.Outcome == "succeeded"), reads.LastOrDefault(c => c.Outcome != "succeeded"),
+                    reads.LastOrDefault() ?? previous?.LatestRead, last);
             }).OrderBy(c => c.ConnectedUtc).ToArray();
         }
     }

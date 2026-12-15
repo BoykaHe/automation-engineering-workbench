@@ -351,6 +351,12 @@ namespace TiaOpenness.Gui.Configuration
                 Assert(settings.FindName("OpenProjectPage") != null && settings.FindName("VersionText") != null && settings.FindName("OpenReleases") != null,
                     "settings project home, about version and GitHub Releases remain reachable");
                 window.Navigate("Mcp");
+                // The service of these pictures is one of this computer, so its own network address has to be known.
+                form.ReadAddresses = () => new[] { new AdapterAddress("Ethernet", "", System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,
+                    System.Net.NetworkInformation.OperationalStatus.Up, IPAddress.Parse("192.168.2.10")) };
+                form.Model.DetectInstallation.Execute(null);
+                while (!form.InstallationScanTask.IsCompleted)
+                    window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Background);
                 ((System.Windows.Controls.TextBox)form.FindName("ServerAddress")).Text = "192.168.2.10";
                 form.CapturePage(Path.Combine(output, "remote.png"), 0);
                 Assert(((System.Windows.Documents.Run)form.FindName("EndpointAddress")).Text == "192.168.2.10:8765"

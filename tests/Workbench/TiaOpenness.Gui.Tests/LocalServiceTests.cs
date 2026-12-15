@@ -459,7 +459,13 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             var wizard = window.Features.CheckPage.Wizard;
             string prompt = "";
             page.ConfirmNetwork = message => { prompt = message; return false; };
-            if (network) { page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10"; }
+            if (network)
+            {
+                page.ReadAddresses = () => [new("Ethernet", "", System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,
+                    System.Net.NetworkInformation.OperationalStatus.Up, IPAddress.Parse("192.168.56.10"))];
+                Click(page.DetectTia); WpfContext.Complete(page.InstallationScanTask);
+                page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10";
+            }
             foreach (bool approval in new[] { true, false, true })
             {
                 window.Approvals.Enabled = approval; WpfContext.Drain();

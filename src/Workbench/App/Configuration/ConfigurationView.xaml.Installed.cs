@@ -72,29 +72,56 @@ public sealed partial class ConfigurationView
     private void UpdateInstalled()
     {
         // Before a scan has ended nothing is known, so nothing is refused.
-        Model.Installed = releaseDetections == null && preview is not { InstallationScan: null } ? InstalledReleases.Unknown
+        Model.Installed = elsewhere || releaseDetections == null && preview is not { InstallationScan: null } ? InstalledReleases.Unknown
             : new(TiaVersionCatalog.Runnable.Select(release => release.Key).Where(key => DetectedReleasePath(key) != null));
         InstalledChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // TIA Portal and its service run on the computer of this address, so the installations of this one say nothing about it.
-    private bool AddressOfAnotherComputer => Remote && AddressText.Length > 0 && !(IPAddress.TryParse(AddressText, out var ip)
-        && (IPAddress.IsLoopback(ip) || savedFacts?.Addresses.Contains(ip) == true));
+    // TIA Portal and its service run on the computer of this address, so neither the installations nor the approval setting of this one say
+    // anything about it. A service that runs here is this computer's whatever is typed, and nothing is claimed before the scan has read the
+    // own addresses.
+    private bool AddressOfAnotherComputer => Remote && RunningPrefix() == null && savedFacts != null && IPAddress.TryParse(AddressText, out var ip)
+        && !IPAddress.IsLoopback(ip) && !savedFacts.Addresses.Contains(ip);
+
+    // With the address of another computer every release can be chosen; back on this one, its installations decide again.
+    private bool elsewhere, loadingRelease;
+
+    // Another release brings its own saved service, except for a service on another computer: its address is the user's and stays.
+    private void LoadRelease()
+    {
+        var (address, port) = (Model.Address, Model.Port);
+        bool keep = elsewhere;
+        loadingRelease = true;
+        try
+        {
+            Guard(() => LoadServer(loadExistingServer, keepMode: true));
+            if (keep) { Model.Address = address; Model.Port = port; }
+        }
+        finally { loadingRelease = false; }
+        FollowAddress();
+    }
+
+    private void FollowAddress()
+    {
+        if (loadingRelease) return;
+        if (elsewhere != AddressOfAnotherComputer)
+        {
+            elsewhere = !elsewhere;
+            RefreshReleaseDetections();
+            UpdateReleaseSelection();
+            InstallDetails.Visibility = elsewhere ? Visibility.Collapsed : Visibility.Visible;
+        }
+        UseInstalledRelease();
+    }
 
     /// <summary>
-    /// Replaces a selection, a saved service and a start with the Workbench that belong to a release missing on this computer, and says so.
-    /// Does nothing while the release is in use; that is made up for when it is free again.
+    /// Replaces a selection and a saved service that belong to a release missing on this computer, for this run, and says so. Nothing is
+    /// saved: the installation can be on a drive that is only absent now. Does nothing while the release is in use; that is made up for
+    /// when it is free again.
     /// </summary>
     internal void UseInstalledRelease()
     {
         if (!Model.Installed.Known || closing || changingRelease || LocksRelease || CanUpdate?.Invoke() == false) return;
-        if (App.Settings is { StartServiceWithWorkbench: true, StartServiceTarget: { IsLocal: true } target } && !Model.Installed.CanSelect(target.Release))
-        {
-            string installed = Model.Installed.Resolve(target.Release);
-            SaveAutoStart(target with { Release = installed });
-            NoteRelease(target.Release, installed);
-        }
-        if (AddressOfAnotherComputer) return;
         string from = SelectedVersion, to = Model.Installed.Resolve(from);
         if (from != to)
         {
@@ -107,21 +134,28 @@ public sealed partial class ConfigurationView
         TakeOverSavedService();
     }
 
-    // Once: the installed release continues the service last saved for a release that is gone, on the same address and port.
+    // The installed release continues on the address and port last saved for a release that is gone, until the user saves a service of its own.
     private void TakeOverSavedService()
     {
         if (!loadExistingServer || savedFacts?.Services.FirstOrDefault() is not { Release: { } gone } saved || Model.Installed.CanSelect(gone)
-            || File.Exists(StatePath) || DetectedReleasePath(SelectedVersion) is not { } install) return;
+            || File.Exists(StatePath)) return;
         // Something else was entered meanwhile.
-        bool untouched = Model is { Address: "", Port: "8765" };
-        bool same = AddressText == saved.Settings.Address && PortText == saved.Settings.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (!untouched && !same) return;
+        if (Model is not { Address: "", Port: "8765" }) { if (Serves(saved.Settings)) NoteTakenOver(gone); return; }
         if (!ConfigCore.IsLoopback(saved.Settings.Address) && !savedFacts.Addresses.Contains(IPAddress.Parse(saved.Settings.Address))) return;
-        ApplyEndpoint(saved.Settings);
-        Guard(() => SaveServiceSettings(new ServerSettings { Version = TiaVersionCatalog.Get(SelectedVersion).MajorVersion, ReleaseKey = SelectedVersion,
-            Address = saved.Settings.Address, Port = saved.Settings.Port, TiaPath = install }));
-        NoteRelease(gone, SelectedVersion);
+        changingRelease = true;
+        try { ApplyEndpoint(saved.Settings); }
+        finally { changingRelease = false; }
+        NoteTakenOver(gone);
     }
+    // Said once; a release the user selects afterwards is no correction.
+    private bool tookOver;
+    private void NoteTakenOver(string gone)
+    {
+        if (!tookOver) NoteRelease(gone, SelectedVersion);
+        tookOver = true;
+    }
+    private bool Serves(ServerSettings settings) => AddressText == settings.Address
+        && PortText == settings.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The way out when the scan misses an installation: the folder the user chose makes the release it holds available and selects it.
@@ -142,7 +176,7 @@ public sealed partial class ConfigurationView
         {
             ChangeRelease(held);
             Model.TiaPath = path;
-            NoteRelease(from, held, fromFolder: true);
+            NoteRelease(from, held, ReleaseReason.Folder);
         }
         UpdateReleaseSelection();
         if (held == SelectedVersion) Model.EditingInstall = false;
@@ -158,7 +192,14 @@ public sealed partial class ConfigurationView
     {
         if (e.Key != System.Windows.Input.Key.Enter) return;
         e.Handled = true;
-        UseTypedFolder();
+        _ = UseTypedFolderAndReturn();
+    }
+
+    // The field closes after a valid folder, which would drop the keyboard focus somewhere on the page.
+    private async Task UseTypedFolderAndReturn()
+    {
+        await UseFolder(TiaPathText);
+        if (!Model.EditingInstall && !closing) ChangeInstall.Focus();
     }
 
     private void UseTypedFolder()
@@ -174,9 +215,15 @@ public sealed partial class ConfigurationView
         finally { changingRelease = false; }
     }
 
-    private void NoteRelease(string from, string to, bool fromFolder = false)
+    private enum ReleaseReason { Missing, Folder, AutoStart }
+    private void NoteRelease(string from, string to, ReleaseReason reason = ReleaseReason.Missing)
     {
-        string key = fromFolder ? "Config.ReleaseFromFolder" : Model.Installed.Single ? "Config.ReleaseCorrectedSingle" : "Config.ReleaseCorrected";
+        string key = reason switch
+        {
+            ReleaseReason.Folder => "Config.ReleaseFromFolder",
+            ReleaseReason.AutoStart => "Config.AutoStartInstead",
+            _ => Model.Installed.Single ? "Config.ReleaseCorrectedSingle" : "Config.ReleaseCorrected",
+        };
         if (releaseChanges.Contains((key, from, to))) return;
         releaseChanges.Add((key, from, to));
         Append(ReleaseChange((key, from, to)));

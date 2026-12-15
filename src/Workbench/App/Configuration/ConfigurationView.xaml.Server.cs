@@ -406,7 +406,7 @@ namespace TiaOpenness.Gui.Configuration
         }
         internal void FollowAutoStart(ServerSettings settings)
         {
-            if (App.Settings.StartServiceWithWorkbench && ConfigCore.IsLoopback(settings.Address))
+            if (App.Settings.StartServiceWithWorkbench && !startingWithWorkbench && ConfigCore.IsLoopback(settings.Address))
                 SaveAutoStart(new(settings.EffectiveReleaseKey, settings.Address, settings.Port));
         }
         private async Task OnStopServer()

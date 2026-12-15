@@ -133,6 +133,98 @@ public sealed class McpPageTests(WpfContext wpf) : IDisposable
         finally { window.Close(); }
     });
 
+    // The approval setting of this Workbench says nothing about the service of another computer.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_approval_text_speaks_only_for_the_service_of_this_computer(bool approval) => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            var page = Page(window);
+            page.ReadAddresses = () => [new("Ethernet", "", System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,
+                System.Net.NetworkInformation.OperationalStatus.Up, System.Net.IPAddress.Parse("192.168.56.10"))];
+            Click(page.DetectTia); WpfContext.Complete(page.InstallationScanTask);
+            window.Approvals.Enabled = approval;
+            page.RemoteNav.IsChecked = true;
+            foreach (var (address, running, own) in new[] { ("192.168.56.10", false, true), ("192.168.216.128", false, false),
+                ("192.168.216.128", true, true), ("", false, true) })
+            {
+                page.RunningPrefix = () => running ? "http://192.168.56.10:8765/" : null;
+                page.Model.Address = address; page.ShowServiceState(); WpfContext.Drain();
+                Assert.Equal((own && approval, own && !approval, !own),
+                    (page.NetworkNote.Visibility == Visibility.Visible, page.ApprovalOffNote.Visibility == Visibility.Visible,
+                    page.OtherComputerNote.Visibility == Visibility.Visible));
+                Assert.Equal(Loc.Current[own && !approval ? "Config.RemoteExposureOpen" : "Config.RemoteExposure"], page.Exposure.Text);
+            }
+        }
+        finally { window.Close(); }
+    });
+
+    // Each session counts with its newest read, and a failure that is there now is never hidden by an earlier success.
+    [Theory]
+    [InlineData("ok", "Config.StatusRead", FeatureTone.Success)]
+    [InlineData("ok-failed", "Config.StatusReadFailed", FeatureTone.Warning)]
+    [InlineData("ok,failed", "1 of 2", FeatureTone.Warning)]
+    [InlineData("ok,none", "read 2", FeatureTone.Success)]
+    [InlineData("none,none", "2", FeatureTone.Success)]
+    [InlineData("failed,failed,ok", "2 of 3", FeatureTone.Warning)]
+    public void The_status_line_shows_the_newest_result_of_every_client(string clients, string expected, FeatureTone tone) => wpf.Run(() =>
+    {
+        var now = DateTimeOffset.UtcNow;
+        var model = new ServiceConnectionsViewModel();
+        JournalCall ok = Call("succeeded", ""), failed = Call("failed", "TIA_NOT_RUNNING");
+        model.Start();
+        model.Show(true, "", clients.Split(',').Select((state, index) => new ServiceConnection("s" + index, "client", now, now,
+            state.StartsWith("ok", StringComparison.Ordinal) ? ok : null, state == "failed" ? failed : null,
+            state switch { "ok" => ok, "none" => null, _ => failed })).ToArray());
+        string text = expected switch
+        {
+            "Config.StatusReadFailed" => Loc.Current.T(expected, "GetProjectInfo", "TIA_NOT_RUNNING"),
+            "1 of 2" => Loc.Current.T("Config.StatusManyFailed", 2, 1), "2 of 3" => Loc.Current.T("Config.StatusManyFailed", 3, 2),
+            "read 2" => Loc.Current.T("Config.StatusManyRead", 2), "2" => Loc.Current.T("Config.StatusConnectedMany", 2),
+            _ => Loc.Current[expected],
+        };
+        Assert.Equal((text, tone), (model.StatusText, model.StatusTone));
+        Assert.Equal(tone == FeatureTone.Warning ? Loc.Current["Config.CheckFailedRead"] : "", model.Advice);
+    });
+
+    // A client that was closed without ending its session leaves the session behind. After a while the line says when it was last heard of.
+    [Fact]
+    public void A_silent_client_is_shown_with_its_last_activity() => wpf.Run(() =>
+    {
+        var now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+        var model = new ServiceConnectionsViewModel { Now = () => now };
+        var read = Call("succeeded", "", now);
+        ServiceConnection[] client = [new("a", "claude-code", now.AddMinutes(-5), now.AddMinutes(-5), read, null)];
+        model.Start(); model.Show(true, "", client);
+        Assert.Equal((Loc.Current["Config.StatusRead"], FeatureTone.Success), (model.StatusText, model.StatusTone));
+        now += ServiceConnectionsViewModel.SilentAfter;
+        model.Show(true, "", client);
+        Assert.Equal((Loc.Current.T("Config.StatusSilentClient", "claude-code", read.Time.ToLocalTime().ToString("HH:mm")), FeatureTone.Unchecked),
+            (model.StatusText, model.StatusTone));
+        Assert.True(model.Complete);
+    });
+
+    // With the long label of V21.1 the release part gives way, not the project.
+    [Fact]
+    public void The_status_bar_shortens_the_release_before_the_project() => wpf.RunWithLanguage(AppLanguage.English, () =>
+    {
+        var window = Window();
+        try
+        {
+            ((MainViewModel)window.DataContext).SelectedReleaseKey = "21.1";
+            WpfContext.ShowWindow(window); WpfContext.Drain(); window.UpdateLayout();
+            Assert.Equal("V21.1 · MTA   No project connected", window.SessionStatus.Text);
+            string full = "V21.1 (not verified on a real machine) · MTA   No project connected";
+            Assert.Equal((full, full), (window.SessionStatus.ToolTip, System.Windows.Automation.AutomationProperties.GetName(window.SessionStatusButton)));
+            Assert.True(window.SessionStatusButton.ActualWidth + 1 >= window.SessionStatusButton.DesiredSize.Width && window.SessionStatus.ActualWidth + 1
+                >= window.SessionStatus.Width, "The project is cut off.");
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void Advice_waits_a_minute_and_goes_with_the_first_client()
     {
@@ -247,13 +339,13 @@ public sealed class McpPageTests(WpfContext wpf) : IDisposable
         finally { window.Close(); }
     });
 
-    private JournalCall Call(string outcome, string error)
+    private JournalCall Call(string outcome, string error, DateTimeOffset? time = null)
     {
         string directory = Directory.CreateDirectory(Path.Combine(scratch, "journal")).FullName;
         File.WriteAllText(Path.Combine(directory, "calls-fixture.jsonl"), System.Text.Json.JsonSerializer.Serialize(new { callProjection = 1, phase = "AFTER",
             id = "fixture", requestId = "fixture", tool = "GetProjectInfo", mcpProcessId = 1, host = "foundation", releaseKey = "21", isWrite = false,
-            ok = outcome == "succeeded", outcome, errorCode = error, execution = "read-only", completeness = "complete", startedUtc = DateTimeOffset.UtcNow,
-            utc = DateTimeOffset.UtcNow, actor = "mcp", mcpSession = "a" }) + "\n");
+            ok = outcome == "succeeded", outcome, errorCode = error, execution = "read-only", completeness = "complete",
+            startedUtc = time ?? DateTimeOffset.UtcNow, utc = time ?? DateTimeOffset.UtcNow, actor = "mcp", mcpSession = "a" }) + "\n");
         using var reader = new CallJournalReader(directory, live: false);
         return Assert.Single(reader.Calls);
     }
