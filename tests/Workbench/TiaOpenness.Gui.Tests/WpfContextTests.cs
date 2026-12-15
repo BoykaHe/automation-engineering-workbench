@@ -121,6 +121,18 @@ public sealed class WpfContextTests(WpfContext wpf)
     }
 
     [Fact]
+    public void The_wpf_thread_runs_on_a_desktop_without_user_input()
+    {
+        wpf.Run(() =>
+        {
+            var name = new System.Text.StringBuilder(256);
+            Assert.True(GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()), 2 /* UOI_NAME */, name,
+                name.Capacity * sizeof(char), out _));
+            Assert.StartsWith(WpfContext.DesktopPrefix, name.ToString(), StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void Offscreen_window_honours_requested_dimensions_beyond_the_virtual_screen()
     {
         wpf.Run(() =>
@@ -495,6 +507,19 @@ public sealed class WpfContextTests(WpfContext wpf)
             finally { window.Close(); }
         });
     }
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr GetThreadDesktop(uint threadId);
+
+    [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetUserObjectInformation(IntPtr handle, int index, System.Text.StringBuilder value, int length, out int needed);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

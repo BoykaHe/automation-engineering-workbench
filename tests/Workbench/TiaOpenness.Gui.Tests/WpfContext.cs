@@ -30,6 +30,8 @@ public sealed class WpfContext : IDisposable
 {
     private readonly Thread _thread;
     private Dispatcher? _dispatcher;
+    private IntPtr _desktop;
+    private Exception? _desktopFailure;
     private static readonly ConditionalWeakTable<Window, WindowMouseState> WindowMouse = new();
 
     static WpfContext()
@@ -50,6 +52,8 @@ public sealed class WpfContext : IDisposable
 
         _thread = new Thread(() =>
         {
+            try { _desktop = EnterOwnDesktop(); }
+            catch (Exception error) { _desktopFailure = error; ready.Set(); return; }
             // A new input queue can inherit a held desktop button. Seed only this test thread's injected input state.
             SynchronizeMouse(MouseButtonState.Released);
             _dispatcher = Dispatcher.CurrentDispatcher;
@@ -75,6 +79,30 @@ public sealed class WpfContext : IDisposable
         {
             throw new InvalidOperationException("The WPF test thread did not start.");
         }
+        if (_desktopFailure != null) throw new InvalidOperationException("The WPF test thread has no desktop of its own.", _desktopFailure);
+    }
+
+    internal const string DesktopPrefix = "TiaOpenness.Gui.Tests.";
+
+    /// <summary>
+    /// Moves the new thread to a desktop that receives no user input. On the interactive desktop Windows replaces the keyboard
+    /// state a test has set (<see cref="WithControlPressed"/>) as soon as the user presses any key or mouse button.
+    /// </summary>
+    private static IntPtr EnterOwnDesktop()
+    {
+        // The STA runtime start created a hidden COM window, and a thread that owns a window cannot change its desktop.
+        CoUninitialize();
+        try
+        {
+            var desktop = CreateDesktop(DesktopPrefix + Environment.ProcessId + "." + Guid.NewGuid().ToString("N"), null, IntPtr.Zero, 0,
+                0x000F01FF /* DESKTOP_ALL_ACCESS */, IntPtr.Zero);
+            if (desktop == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (SetThreadDesktop(desktop)) return desktop;
+            int code = Marshal.GetLastWin32Error();
+            CloseDesktop(desktop);
+            throw new Win32Exception(code);
+        }
+        finally { Marshal.ThrowExceptionForHR(CoInitializeEx(IntPtr.Zero, 2 /* COINIT_APARTMENTTHREADED */)); }
     }
 
     /// <summary>
@@ -295,6 +323,28 @@ public sealed class WpfContext : IDisposable
         if (!restored) throw new Win32Exception(Marshal.GetLastWin32Error());
     }
 
+    [DllImport("ole32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern void CoUninitialize();
+
+    [DllImport("ole32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int CoInitializeEx(IntPtr reserved, uint apartment);
+
+    [DllImport("user32.dll", EntryPoint = "CreateDesktopW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr CreateDesktop(string name, string? device, IntPtr mode, uint flags, uint access, IntPtr security);
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetThreadDesktop(IntPtr desktop);
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseDesktop(IntPtr desktop);
+
     [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -392,7 +442,8 @@ public sealed class WpfContext : IDisposable
     {
         if (_dispatcher is null) return;
         _dispatcher.InvokeShutdown();
-        _thread.Join(TimeSpan.FromSeconds(30));
+        // Windows refuses to close a desktop that a thread still uses.
+        if (_thread.Join(TimeSpan.FromSeconds(30))) CloseDesktop(_desktop);
     }
 }
 
