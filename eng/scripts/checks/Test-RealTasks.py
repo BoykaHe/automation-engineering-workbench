@@ -666,6 +666,9 @@ def records(lines, release, catalog, seen, progress=None, only=None):
                 items.extend(data['items'])
             if paging.get('nextOffset') is None:
                 break
+            # A page with a successor may say so in its own meta.truncated; any other flag on it is a gap the last page would not show.
+            own = data.get('meta')
+            complete_evidence(dict(data, meta={k: v for k, v in own.items() if k != 'truncated'}) if isinstance(own, dict) else data)
             require(name in ('RunCapabilitySelfTest', 'SearchHardwareCatalog') and paging['nextOffset'] > offset,
                     'unsupported or stalled pagination')
             offset = paging['nextOffset']
@@ -733,7 +736,7 @@ def verify(root, release, version, expected, seen, progress=None, only=None, sta
                 if mode in ('apply', 'refuse'):
                     confirm(name, catalog[name]['properties'], args, preview, state)
                 observe(task, name, mode, args, data, state)
-            # A paged result is judged on its last page: an earlier page is truncated only because the next one follows.
+            # The last or only page; records() has checked the earlier ones.
             complete_evidence(data)
 
 
@@ -1041,10 +1044,10 @@ def self_test():
                 'session dataComplete=false': (flag(8, dataComplete=False), 'incomplete evidence'),
             })
 
-        def test_paged_search_is_judged_on_its_last_page(self):
-            def page(offset, following, truncated):
+        def test_paged_search_checks_every_page(self):
+            def page(offset, following, truncated, **data):
                 reply = sample()
-                reply['data'] = dict(items=[dict(typeIdentifier=str(offset))], meta=dict(truncated=truncated))
+                reply['data'] = dict(dict(items=[dict(typeIdentifier=str(offset))], meta=dict(truncated=truncated)), **data)
                 reply['meta'].update(tool='SearchHardwareCatalog', requestId='page%d' % offset,
                                      completeness='partial' if following else 'complete',
                                      paging=dict(offset=offset, nextOffset=following, complete=following is None))
@@ -1058,6 +1061,15 @@ def self_test():
                         complete_evidence(data)
                 else:
                     complete_evidence(data)
+            # Only the page's own meta.truncated is explained by its successor.
+            for case, data, reason in (
+                    ('row truncated', dict(items=[dict(typeIdentifier='0', truncated=True)]), 'truncated evidence'),
+                    ('row dataComplete=false', dict(items=[dict(typeIdentifier='0', dataComplete=False)]), 'incomplete evidence'),
+                    ('evidence truncated', dict(evidence=dict(truncated=True)), 'truncated evidence'),
+                    ('meta dataComplete=false', dict(meta=dict(truncated=True, dataComplete=False)), 'incomplete evidence'),
+                    ('nested meta truncated', dict(meta=dict(truncated=True, source=dict(truncated=True))), 'truncated evidence')):
+                with self.subTest(case=case), self.assertRaisesRegex(Blocked, reason):
+                    next(records(iter([page(0, 8, True, **data), page(8, None, False)]), '21', schemas('21'), set(), only=('H01',)))
 
         def v02_rejects(self, cases):
             for release in RELEASES:
