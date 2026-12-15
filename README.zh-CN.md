@@ -144,6 +144,8 @@ dotnet run --project eng/release -- prepare -Version 4.5.0 -BuildOnly -PublicApi
 
 `-BuildOnly` 仅编译并生成八版交付目录，不执行完整发布门禁，也不封存正式候选包。
 
+从 4.6 起，每个发布在 ZIP 和 `.sha256` 之外附 CycloneDX 格式的 SBOM（`.cdx.json`）。从源码到发布包的完整步骤见下方的发布流程，核对方法见[网络与隐私](docs/guides/network-and-privacy.zh-CN.md#发布完整性)。
+
 [构建与验证](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/manuals/validation.md) · [发布流程](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/manuals/release.md) · [开发进度](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/plan/progress.md) · [运行时布局](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/design.md#3-运行时布局)
 
 ## 星标趋势

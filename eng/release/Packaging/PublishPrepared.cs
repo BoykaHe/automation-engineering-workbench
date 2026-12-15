@@ -175,6 +175,8 @@ internal sealed record PreparedCandidate(string CandidatePath, JsonObject Candid
     long Size, string Commit, ProductReleaseVersion Version, long ReleaseId, long AssetId, string Branch)
 {
     internal string Sidecar => Path.ChangeExtension(Zip, ".sha256");
+    internal string Sbom => ReleaseTool.Sbom.PathFor(Zip);
+    internal string SbomDigest => Candidate["sbomSha256"]?.GetValue<string>() ?? "";
 
     internal static PreparedCandidate Read(string root, string path, string version)
     {
@@ -215,5 +217,6 @@ internal sealed record PreparedCandidate(string CandidatePath, JsonObject Candid
         var expected = Digest + "  " + Path.GetFileName(Zip);
         if (!File.Exists(Sidecar) || !string.Equals((await File.ReadAllTextAsync(Sidecar, cancellationToken)).Trim(), expected, StringComparison.OrdinalIgnoreCase))
             throw new ReleaseException("ZIP hash differs from .sha256 sidecar");
+        if (!File.Exists(Sbom) || FileHash.Sha256(Sbom) != SbomDigest) throw new ReleaseException("SBOM differs from candidate; run prepare again");
     }
 }

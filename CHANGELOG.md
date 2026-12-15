@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Releases include a CycloneDX 1.5 SBOM (`.cdx.json`) next to the ZIP and `.sha256`. It lists the shipped NuGet packages, the .NET and Python runtimes and the vendored sources with versions, licenses and file hashes. The release notes on GitHub state the SBOM hash and the result of the dependency vulnerability scan, and the README describes the build from source to release package (#33).
+- 发布在 ZIP 和 `.sha256` 之外附 CycloneDX 1.5 格式的 SBOM（`.cdx.json`），列出随包的 NuGet 包、.NET 与 Python 运行时和第三方源码的版本、许可证和文件哈希。GitHub 发布说明写明 SBOM 的哈希和依赖漏洞扫描结果，README 说明从源码到发布包的构建步骤（#33）。
+
 ### Changed
 
 - Write guard: `TIA_MCP_ALLOW_ONLINE_WRITE=1` now lifts only the built-in ONLINE-WRITE deny. Categories the operator denies with `TIA_MCP_GUARD_DENY_OPERATIONS` (for example WRITE, EXECUTE, UI or SESSION) stay denied, and those denies now also apply to previews (`dryRun=true`, `PreviewToolCall`, `PreviewToolBatch`). The deny message says to remove the category from `TIA_MCP_GUARD_DENY_OPERATIONS` to lift it.

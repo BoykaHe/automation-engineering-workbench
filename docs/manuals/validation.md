@@ -68,6 +68,7 @@ dotnet test tests/Channels/TiaMcp.WorkerChannel.Tests/TiaMcp.WorkerChannel.Tests
 | 57 条新增轻量安全规则 | 每次编译，由现有分析器棘轮判定 | 始终启用，保留原有 5 条安全规则 | 编译成本由主机测量 |
 | 38 条数据流规则 | `prepare` 构建，属性 `TiaSecurityAnalysisProfile=release` | 仅物理 `src/` 源文件，包含链接源文件 | 不增加合并门成本 |
 | `check-vulnerable-packages [-Output <file>]` | 完整 `prepare` 首步、独立 CI 工作流 | `-BuildOnly` 跳过；合并门不联网 | 不增加合并门成本 |
+| `check-sbom -Version <版本>` | 手动，在 `prepare` 之后 | 从保留的暂存包重新生成 SBOM 并逐字节比较，见[发布手册](release.md#核对-sbom) | 不增加合并门成本 |
 
 纯文档计划运行原来的三个检查和长行差异检查。复杂度报告按方法超过 60 行或估算圈复杂度超过 15、文件超过 600 行列出，新增超限项排在前面；它是 Roslyn 语法估算，包含条件编译分支和注释行，不是新门禁。不带 `-Base` 时扫描已跟踪的 C# 文件，排除 `third_party/`、`content/reference/`、`archive/`，供后续评分使用。
 

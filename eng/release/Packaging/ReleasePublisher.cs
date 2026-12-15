@@ -40,7 +40,7 @@ internal static class ReleasePublisher
         var package = PreparedCandidate.Read(root, candidatePath, options.Version);
         var version = package.Version;
         await package.VerifyAsync(cancellationToken);
-        var notes = await ReadNotesAsync(root, version, cancellationToken);
+        var notes = ReleaseEvidence.Insert(await ReadNotesAsync(root, version, cancellationToken), package);
         using var ownedClient = client is null ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan } : null;
         var api = PreparedApi(root, options, client ?? ownedClient!);
         var releases = "repos/" + api.Repository + "/releases";
@@ -61,12 +61,13 @@ internal static class ReleasePublisher
             releases + (existing is null ? "" : "/" + JsonLong(existing.Value, "id").ToString(CultureInfo.InvariantCulture)), body, cancellationToken);
         var id = JsonLong(draft.RootElement, "id");
         var assetsPath = releases + "/" + id.ToString(CultureInfo.InvariantCulture) + "/assets?per_page=100";
+        string[] expected = [Path.GetFileName(package.Zip), Path.GetFileName(package.Sidecar), Path.GetFileName(package.Sbom)];
         var unexpected = new List<long>();
         for (var page = 1; ; page++)
         {
             using var assets = await api.GetRequiredAsync(assetsPath + "&page=" + page.ToString(CultureInfo.InvariantCulture), cancellationToken);
             unexpected.AddRange(assets.RootElement.EnumerateArray()
-                .Where(asset => JsonString(asset, "name") != Path.GetFileName(package.Zip) && JsonString(asset, "name") != Path.GetFileName(package.Sidecar))
+                .Where(asset => !expected.Contains(JsonString(asset, "name")))
                 .Select(asset => JsonLong(asset, "id")));
             if (assets.RootElement.GetArrayLength() < 100) break;
         }
@@ -77,6 +78,8 @@ internal static class ReleasePublisher
                 cancellationToken);
         await UploadAndVerifyAsync(api, assetsPath, upload, package.Sidecar, FileHash.Sha256(package.Sidecar), "text/plain", options, TimeSpan.FromSeconds(60),
                 cancellationToken);
+        await UploadAndVerifyAsync(api, assetsPath, upload, package.Sbom, package.SbomDigest, "application/vnd.cyclonedx+json", options,
+                TimeSpan.FromSeconds(60), cancellationToken);
         using var finalAssets = await api.GetRequiredAsync(assetsPath, cancellationToken);
         var zipId = JsonLong(FindAssets(finalAssets.RootElement, Path.GetFileName(package.Zip)).Single(), "id");
         await ReadPreparedReleaseAsync(api, package with { ReleaseId = id, AssetId = zipId }, cancellationToken);
@@ -114,12 +117,14 @@ internal static class ReleasePublisher
         var assets = release.RootElement.GetProperty("assets");
         var zip = FindAssets(assets, Path.GetFileName(package.Zip)).ToArray();
         var sidecar = FindAssets(assets, Path.GetFileName(package.Sidecar)).ToArray();
+        var sbom = FindAssets(assets, Path.GetFileName(package.Sbom)).ToArray();
         var sidecarBytes = await File.ReadAllBytesAsync(package.Sidecar, cancellationToken);
         bool Matches(JsonElement asset, long size, string digest) => JsonString(asset, "state") == "uploaded" &&
             JsonLong(asset, "size") == size && JsonString(asset, "digest").Equals("sha256:" + digest, StringComparison.OrdinalIgnoreCase);
-        if (assets.GetArrayLength() != 2 || zip.Length != 1 || sidecar.Length != 1 || JsonLong(zip[0], "id") != package.AssetId ||
-            !Matches(zip[0], package.Size, package.Digest) || !Matches(sidecar[0], sidecarBytes.LongLength, Sha256Digest(sidecarBytes)))
-            throw new ReleaseException("release asset size or digest differs from prepared ZIP or .sha256");
+        if (assets.GetArrayLength() != 3 || zip.Length != 1 || sidecar.Length != 1 || sbom.Length != 1 || JsonLong(zip[0], "id") != package.AssetId ||
+            !Matches(zip[0], package.Size, package.Digest) || !Matches(sidecar[0], sidecarBytes.LongLength, Sha256Digest(sidecarBytes)) ||
+            !Matches(sbom[0], new FileInfo(package.Sbom).Length, package.SbomDigest))
+            throw new ReleaseException("release asset size or digest differs from prepared ZIP, .sha256 or SBOM");
         bool draft = JsonBool(release.RootElement, "draft");
         if (draft) RequireNotes(package.Version, JsonString(release.RootElement, "body"));
         else RequirePublishedVersion(release.RootElement, package.Version);

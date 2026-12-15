@@ -1,6 +1,6 @@
 # 准备和发布版本
 
-状态：现行 · 最后核对：2026-12-13
+状态：现行 · 最后核对：2026-12-14
 
 本文说明维护者如何提前构建、检查和上传候选，再在维护者确认后公开。4.0 正式版须满足任务合并、检查通过、无未决 blocker、已生成 rc 和维护者确认等放行条件。见 [ADR 0023](../standards/decisions/0023-release-4-0-final-criteria.md) 和 [ADR 0031](../standards/decisions/0031-release-path.md)。
 
@@ -38,9 +38,9 @@
 dotnet run --project eng/release -- prepare -Version 4.0.1
 ```
 
-完整准备核对完整门禁记录后运行依赖漏洞扫描，再按顺序完成构建、暂存校验、ZIP 和摘要生成，再对提取的 ZIP 运行交付检查，然后写候选记录并上传私有草稿，2026-11-04 实测约 6 分钟（未计入漏洞扫描）。注册套件、传输、配置页、原生安全、工具用法与活动输入检查由 `merge-check` 执行，范围及最低通过数、最大跳过数见[验证](validation.md)。只有全部通过、工作树仍干净且测试用运行文件与 ZIP 一致时才写入 `candidate.json`；各检查运行到底后统一报告失败。各阶段和检查输出耗时，供后续优化使用。`BehaviorParityTests` 在 `merge-check` 中随 `foundation-api` 执行；不再单独构建或运行 `host-behavior-parity` 作业。
+完整准备核对完整门禁记录后运行依赖漏洞扫描，再按顺序完成构建、暂存校验、ZIP、摘要和 SBOM 生成，再对提取的 ZIP 运行交付检查，然后写候选记录并上传私有草稿，2026-11-04 实测约 6 分钟（未计入漏洞扫描）。注册套件、传输、配置页、原生安全、工具用法与活动输入检查由 `merge-check` 执行，范围及最低通过数、最大跳过数见[验证](validation.md)。只有全部通过、工作树仍干净且测试用运行文件与 ZIP 一致时才写入 `candidate.json`；各检查运行到底后统一报告失败。各阶段和检查输出耗时，供后续优化使用。`BehaviorParityTests` 在 `merge-check` 中随 `foundation-api` 执行；不再单独构建或运行 `host-behavior-parity` 作业。
 
-扫描先于任何清理或构建，报告保存在 `bin-build/prepared/<版本>/logs/vulnerable-packages.json`。未批准的 High/Critical 阻止准备；网络或恢复失败、空源、无效报告显示 `not run`，停止并提示恢复网络后重跑，通常约 20 秒内失败，超时上限为 300 秒。离线 `-NuGetConfig` 只用于后续构建；扫描显式使用 nuget.org。`-NoDraftUpload` 也需要完成扫描；`-BuildOnly` 不生成候选，因而跳过扫描。`merge-check`、`upload-draft`、`publish-prepared` 不扫描，公开阶段的 300 秒预算保持不变；不要求 GitHub CI 扫描收据。
+扫描先于任何清理或构建，报告保存在 `bin-build/prepared/<版本>/logs/vulnerable-packages.json`。未批准的 High/Critical 阻止准备；网络或恢复失败、空源、无效报告显示 `not run`，停止并提示恢复网络后重跑，通常约 20 秒内失败，超时上限为 300 秒。离线 `-NuGetConfig` 只用于后续构建；扫描显式使用 nuget.org。`-NoDraftUpload` 也需要完成扫描；`-BuildOnly` 不生成候选，因而跳过扫描。报告记录扫描时间和来源；候选的 `vulnerabilityScan` 保存时间、来源、结果和各级公告数（同一包版本的同一公告只计一次），`upload-draft` 把它与 SBOM 的文件名和摘要写入草稿说明中、英文两节的 `generated:release-evidence` 块，并链接[阻断规则](validation.md#安全规则和漏洞扫描)。`merge-check`、`upload-draft`、`publish-prepared` 不扫描，公开阶段的 300 秒预算保持不变；不要求 GitHub CI 扫描收据。
 
 | 选项 | 用途与边界 |
 |---|---|
@@ -54,7 +54,8 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 成功产物位于 `bin-build/prepared/<版本>/`：
 
 - 4.0 起的正式版生成 `TIA_MCP_v<版本>_<YYYYMMDD>.zip`，预发布沿用 `TIA_MCP_Delivery_v<版本>_<YYYYMMDD>.zip`。两者均附同名 `.sha256` 文件，检查和上传使用同一份 ZIP。
-- `candidate.json`：版本、提交、分支（`branch`）、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、检查名称和完成时间；上传成功后还含草稿与资产 ID。
+- 同名 `.cdx.json`：CycloneDX 1.5 格式的 SBOM，`-BuildOnly` 也生成。内容来自暂存包的文件清单、八版宿主和工具的 `.deps.json`、八版 worker 本次还原的 `project.assets.json`、`eng/bundled-dotnet.json`、解码器的 `runtime.json` 和各第三方目录的 `UPSTREAM.json`；许可证取自本机 NuGet 缓存中的包声明，缺少时取[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)。生成不联网，唯一的时间是提交日期，相同输入得到相同字节。出现西门子 TIA Portal 程序集，或无法归属到组件的二进制文件时，准备失败。
+- `candidate.json`：版本、提交、分支（`branch`）、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、SBOM 的 SHA-256、漏洞扫描结果、检查名称和完成时间；上传成功后还含草稿与资产 ID。
 - 暂存包及 `logs/`。候选记录和日志留在本机，不提交 Git。
 - `version-audit/` 保存八版宿主的离线工具目录和生产 PLC worker 适配器的原生调用清单。`audit-version-tools` 用这些文件与同一套 SDK XML 复核覆盖表，命令见 [Openness 覆盖审计](../reference/openness-coverage.md)。
 
@@ -68,6 +69,14 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 
 交付文件按 `content/scripts/operations/delivery-files.json` 过滤，包括八版宿主、worker 和适配器、工作台、工具、用户文档、模板、插件及许可证。暂存阶段生成 `manifest/package-manifest.json`、`delivery.json`、`tools-list.json` 和文件清单 `multi-version-build.json`。旧构建收据不进入新包；`runtime/verification/`、源码、SDK 和私人数据不交付。
 
+## 核对 SBOM
+
+在候选提交上、清理 `artifacts/` 之前，可重新生成候选的 SBOM 并与已有文件逐字节比较：
+
+```powershell
+dotnet run --no-build --project eng/release -- check-sbom -Version 4.6.0
+```
+
 ## 重试草稿上传
 
 上传失败不会删除通过检查的本地候选。使用准备阶段已经构建的 Debug 发布工具重试：
@@ -76,7 +85,7 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 dotnet run --no-build --project eng/release -- upload-draft -Version 4.0.1
 ```
 
-命令创建或复用同版本草稿，核对并保留匹配的资产、替换不匹配的资产，草稿最终只有 ZIP 和 `.sha256` 两项资产。草稿说明来自对应版本的发布说明，包含候选提交和未验收边界。成功后回写候选中的 ID；无需重新构建或测试。
+命令创建或复用同版本草稿，核对并保留匹配的资产、替换不匹配的资产，草稿最终只有 ZIP、`.sha256` 和 `.cdx.json` 三项资产。草稿说明来自对应版本的发布说明，包含候选提交和未验收边界。成功后回写候选中的 ID；无需重新构建或测试。
 
 ## 确认后公开
 
@@ -86,7 +95,7 @@ dotnet run --no-build --project eng/release -- upload-draft -Version 4.0.1
 dotnet run --no-build --project eng/release -- publish-prepared -Version 4.0.1
 ```
 
-命令先核对候选、HEAD、当前分支、干净工作树、ZIP 与 sidecar、草稿资产的大小与摘要以及已有标签的目标。核对通过后将候选提交快进推送到 `origin` 的记录分支，按需创建指向候选提交的 `v<版本>` 标签，公开草稿，再确认公开资产可下载。`master` 上的正式版设置 `prerelease=false`、`make_latest=true`，成为 GitHub **Latest**。beta 和 rc 设置 `prerelease=true`、`make_latest=false`。核对草稿与标签期间，工具向 GitHub Actions 查询候选提交，逐个显示工作流最近一次运行的最新尝试及其结论或当前状态。推送 master 应触发 offline-checks、validate-bundle 和 vulnerability-scan，任一失败或缺失都会报警。若没有匹配的运行，工具另查远端是否已有该提交；提交尚未推送时会明确提示。CI 状态不可用或查询超时也只报警，继续公开。
+命令先核对候选、HEAD、当前分支、干净工作树、ZIP、`.sha256` 与 SBOM、草稿资产的大小与摘要以及已有标签的目标。核对通过后将候选提交快进推送到 `origin` 的记录分支，按需创建指向候选提交的 `v<版本>` 标签，公开草稿，再确认公开资产可下载。`master` 上的正式版设置 `prerelease=false`、`make_latest=true`，成为 GitHub **Latest**。beta 和 rc 设置 `prerelease=true`、`make_latest=false`。核对草稿与标签期间，工具向 GitHub Actions 查询候选提交，逐个显示工作流最近一次运行的最新尝试及其结论或当前状态。推送 master 应触发 offline-checks、validate-bundle 和 vulnerability-scan，任一失败或缺失都会报警。若没有匹配的运行，工具另查远端是否已有该提交；提交尚未推送时会明确提示。CI 状态不可用或查询超时也只报警，继续公开。
 
 300 秒是从发布工具进程启动起的硬性要求。超过 150 秒不再开始标签步骤；标签步骤后仍先尝试公开草稿，其余请求和重试受剩余预算约束。所有结果均打印总秒数。超时或网络故障不会变成成功；已创建标签或已公开的状态必须由重跑核实。
 
@@ -135,7 +144,7 @@ dotnet run --no-build --project eng/release -- publish-prepared -Version 4.5.1
 | 准备的前置条件、构建或检查失败 | 修复报告的问题，由维护者将源文件改动提交到待发布分支，重跑 `merge-check -All` 和同一条 `prepare`；不要改候选或清单中的哈希 |
 | 草稿上传失败，候选仍存在 | 确认远端已有候选分支，排除凭据或网络问题后重跑同一条 `upload-draft` |
 
-上传较大附件时，工具每隔至少 10 秒输出已发送字节数和平均速率。连续 60 秒没有发送进展或上传结束后仍未收到响应，本次尝试终止并按原次数重试。如果代理持续阻塞，可在绕开代理的网络上将同一候选目录中的 ZIP 和 `.sha256` 文件按原名上传到同一版本的 GitHub 草稿。保持草稿状态，随后运行上面的 `upload-draft` 命令；它按文件大小和 SHA-256 核对已有附件，补传缺失或不匹配的文件，并将核对后的附件 ID 写入本地候选记录。
+上传较大附件时，工具每隔至少 10 秒输出已发送字节数和平均速率。连续 60 秒没有发送进展或上传结束后仍未收到响应，本次尝试终止并按原次数重试。如果代理持续阻塞，可在绕开代理的网络上将同一候选目录中的 ZIP、`.sha256` 和 `.cdx.json` 文件按原名上传到同一版本的 GitHub 草稿。保持草稿状态，随后运行上面的 `upload-draft` 命令；它按文件大小和 SHA-256 核对已有附件，补传缺失或不匹配的文件，并将核对后的附件 ID 写入本地候选记录。
 | 公开前核对失败 | 按报错修复候选与环境不一致的问题；源代码变化必须重新准备。条件一致后重跑同一条 `publish-prepared` |
 | “标签存在或状态未知、草稿可能尚未公开” | 重跑同一条 `publish-prepared`，由命令读取已有标签和草稿状态；不要手工删除标签 |
 | “已公开、下载未确认” | 重跑同一条 `publish-prepared`；已有公开版本及资产匹配时只确认下载，不再次推送、建标签或公开 |
@@ -144,6 +153,6 @@ dotnet run --no-build --project eng/release -- publish-prepared -Version 4.5.1
 
 ## 发布后验证
 
-GitHub 发布后工作流只验证公开 ZIP 与 `.sha256` 相符；它不再把标签中的旧构建记录当作发布依据，也不证明原生功能正确。
+GitHub 发布后工作流只验证公开 ZIP 与 `.sha256` 相符，且 SBOM 记录的是同一个 ZIP；它不再把标签中的旧构建记录当作发布依据，也不证明原生功能正确。
 
 发布后由获授权的测试者和维护者进行 VM 回归。先复测对应修复，再按[预发布真机验证清单](../guides/beta-tester-checklist.md)检查真实行为；VMAUTO-1 已取消，改为发布后独立 AI 会话按书面测试说明回归，结果按固定格式保存在 `bin-build/vm-test/<run>/`，见[开发计划](../plan/plan.md)。结果写入[测试者反馈](../plan/progress.md)，复核后进入真机台账。离线检查或预发布公开都不替代真实 TIA 验收。

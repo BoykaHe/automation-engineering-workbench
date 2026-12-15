@@ -161,6 +161,29 @@ dotnet run --project eng/release -- prepare -Version 4.5.0 -BuildOnly -PublicApi
 
 `-BuildOnly` compiles and packages all eight releases without running the full validation gates or creating a publishable candidate.
 
+### From source to release package
+
+1. **Prerequisites:** Windows x64, Git, the .NET SDK selected by `global.json`, CPython 3.12.10 x64 for the bundled decoder, and the companion Python environment for PLC Tools
+   (`TiaMcp_Output/ecosystem-python`, or pass `-CompanionPython`). Run `dotnet run --project eng/release -- get-bundled-dotnet` once; it downloads the .NET runtime archives and checks their pinned SHA-512.
+   `prepare` restores packages only from the local NuGet cache; step 3 fills it.
+2. **Siemens PublicAPI:** the SDK assemblies are not distributed with this repository or its releases. Copy the `PublicAPI` folders from your own licensed TIA Portal installations
+   to `sdk/`, or pass their parent folder with `-PublicApiRoot`. All eight releases are required; `eng/msbuild/TiaReleases.props` lists the folder names.
+3. **Check:** `dotnet run --project eng/release -- merge-check -All` builds and tests everything. `prepare` accepts only a passing record for the same commit and Git tree.
+4. **Package:** `dotnet run --project eng/release -- prepare -Version <version> -NoDraftUpload` scans the dependencies for known vulnerabilities, rebuilds from the clean commit, checks the extracted ZIP and
+   writes the ZIP, its `.sha256` and the SBOM (`.cdx.json`) to `bin-build/prepared/<version>/`. It runs on `master` or the matching `release/<version>` branch. On any other clean branch use `-BuildOnly`, which needs no check record and skips the scan and the package checks.
+5. **Verify a download:** compare the ZIP with its `.sha256`, then with the SBOM. All three values must be equal:
+
+   ```powershell
+   $name = "<package name without extension>"
+   (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
+   (Get-Content "$name.sha256").Split(" ")[0]
+   (Get-Content "$name.cdx.json" -Raw | ConvertFrom-Json).metadata.component.hashes[0].content
+   ```
+
+   The SBOM is CycloneDX 1.5 JSON, available from 4.6 on, and works with any scanner that reads this format. It records the SHA-256 of each third-party file, and `manifest/multi-version-build.json` inside the ZIP records all files.
+
+The executables are unsigned, and your own build has a different ZIP hash because the package records its build time.
+
 [Build and validation](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/manuals/validation.md) · [Release workflow](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/manuals/release.md) · [Development progress](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/plan/progress.md) · [Runtime layout](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/design.md#3-运行时布局)
 
 ## Star history

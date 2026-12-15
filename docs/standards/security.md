@@ -25,7 +25,7 @@
 | 审批与审计记录 | `<数据根>/config/approval.settings`、`<数据根>/logs/audit/` | 写调用绕过人工审批，或事后无法追查 |
 | 调用日志与诊断 | `<数据根>/diagnostics/`、`<数据根>/logs/` | 凭据或项目内容泄露 |
 | Openness 用户组带来的本机权限 | Windows 组 “Siemens TIA Openness” | 组成员可经 Openness 操作本机全部 TIA 实例 |
-| 交付包与更新 | GitHub Releases 的 ZIP 与 `.sha256`、`runtime/tools/TiaMcp.Updater.exe` | 被替换的二进制在用户电脑上执行 |
+| 交付包与更新 | GitHub Releases 的 ZIP、`.sha256` 与 SBOM（`.cdx.json`，从 4.6 起）、`runtime/tools/TiaMcp.Updater.exe` | 被替换的二进制在用户电脑上执行 |
 
 ## 3 信任边界
 

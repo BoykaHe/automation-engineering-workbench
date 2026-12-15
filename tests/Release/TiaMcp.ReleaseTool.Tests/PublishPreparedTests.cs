@@ -24,11 +24,15 @@ public sealed class PublishPreparedTests
     [InlineData("dirty", "dirty tree")]
     [InlineData("hash", "ZIP hash differs")]
     [InlineData("local-sidecar", "sidecar")]
+    [InlineData("local-sbom", "SBOM differs from candidate")]
+    [InlineData("no-sbom", "SBOM differs from candidate")]
     [InlineData("no-draft", "no draft")]
     [InlineData("404", "no draft")]
     [InlineData("size", "asset size or digest differs")]
     [InlineData("digest", "asset size or digest differs")]
     [InlineData("sidecar", "asset size or digest differs")]
+    [InlineData("sbom", "asset size or digest differs")]
+    [InlineData("sbom-missing", "asset size or digest differs")]
     [InlineData("duplicate", "asset size or digest differs")]
     [InlineData("asset-id", "asset size or digest differs")]
     [InlineData("state", "asset size or digest differs")]
@@ -38,6 +42,8 @@ public sealed class PublishPreparedTests
         if (fault == "missing") File.Delete(f.CandidatePath);
         if (fault == "hash") { var bytes = File.ReadAllBytes(f.ZipPath); bytes[0] ^= 1; File.WriteAllBytes(f.ZipPath, bytes); }
         if (fault == "local-sidecar") File.WriteAllText(f.Sidecar, new string('0', 64) + "  " + f.ZipName + "\n");
+        if (fault == "local-sbom") File.AppendAllText(f.SbomPath, " ");
+        if (fault == "no-sbom") File.Delete(f.SbomPath);
         if (fault == "no-draft") f.SaveCandidate(false);
         var error = await Assert.ThrowsAsync<ReleaseException>(f.Publish);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
@@ -258,7 +264,7 @@ public sealed class PublishPreparedTests
         f.Assets.Add(f.Asset(11, f.ZipName, [2]));
         f.Assets.Add(f.Asset(12, "unrelated.txt", [3]));
         await f.Upload();
-        Assert.Equal(new[] { f.ZipName, Path.GetFileName(f.Sidecar) }, f.Assets.Select(a => a["name"]!.GetValue<string>()));
+        Assert.Equal(new[] { f.ZipName, Path.GetFileName(f.Sidecar), Path.GetFileName(f.SbomPath) }, f.Assets.Select(a => a["name"]!.GetValue<string>()));
         Assert.Equal("master", f.DraftBody!["target_commitish"]!.GetValue<string>());
         Assert.True(f.DraftBody["draft"]!.GetValue<bool>());
         Assert.True(f.DraftBody["prerelease"]!.GetValue<bool>());
@@ -277,6 +283,31 @@ public sealed class PublishPreparedTests
     }
 
     [Fact]
+    public async Task DraftBodyNamesTheSbomAndTheScanResultInBothLanguages()
+    {
+        using var f = new Fixture();
+        await f.Upload();
+        var body = f.DraftBody!["body"]!.GetValue<string>();
+        int split = PrereleaseNotes.RequireLanguages(body);
+        string sbom = "`" + Path.GetFileName(f.SbomPath) + "`", hash = Fixture.Hash(File.ReadAllBytes(f.SbomPath));
+        const string criteria = "](https://fixture.invalid/acme/project/blob/" + Fixture.Commit
+            + "/docs/releases/../manuals/validation.md#安全规则和漏洞扫描)";
+        foreach (var section in new[] { body[..split], body[split..] })
+        {
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(section, ReleaseEvidence.Begin));
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(section, ReleaseEvidence.End));
+            Assert.Contains(sbom, section, StringComparison.Ordinal);
+            Assert.Contains(hash, section, StringComparison.Ordinal);
+            Assert.Contains("2026-12-14", section, StringComparison.Ordinal);
+            Assert.Contains("`https://api.nuget.org/v3/index.json`", section, StringComparison.Ordinal);
+            Assert.Contains("Critical 0, High 1, Moderate 2, Low 0", section, StringComparison.Ordinal);
+            Assert.Contains(criteria, section, StringComparison.Ordinal);
+        }
+        Assert.Contains("依赖漏洞扫描", body[..split], StringComparison.Ordinal);
+        Assert.Contains("Dependency vulnerability scan", body[split..], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task FailedUploadRetriesAndVerifiedZipIsNotUploadedAgain()
     {
         using var f = new Fixture { Reuse = true, UploadFailures = 1 };
@@ -284,7 +315,7 @@ public sealed class PublishPreparedTests
         await f.Upload();
         Assert.DoesNotContain("upload:" + f.ZipName, f.Events);
         Assert.Equal(2, f.Events.Count(e => e == "upload:" + Path.GetFileName(f.Sidecar)));
-        Assert.Equal(2, f.Assets.Count);
+        Assert.Equal(3, f.Assets.Count);
         Assert.All(f.Assets, asset => Assert.Equal("uploaded", asset["state"]!.GetValue<string>()));
     }
 
@@ -295,7 +326,7 @@ public sealed class PublishPreparedTests
         await f.Upload();
         Assert.Equal(2, f.Events.Count(e => e == "upload:" + f.ZipName));
         Assert.Single(f.Events, e => e == "upload:" + Path.GetFileName(f.Sidecar));
-        Assert.Equal(2, f.Assets.Count);
+        Assert.Equal(3, f.Assets.Count);
         Assert.All(f.Assets, asset => Assert.Equal("uploaded", asset["state"]!.GetValue<string>()));
     }
 
@@ -306,8 +337,9 @@ public sealed class PublishPreparedTests
         f.Assets.Add(f.Asset(50, f.ZipName, File.ReadAllBytes(f.ZipPath)));
         f.Assets.Add(f.Asset(51, f.ZipName, File.ReadAllBytes(f.ZipPath)));
         f.Assets.Add(f.Asset(52, Path.GetFileName(f.Sidecar), File.ReadAllBytes(f.Sidecar)));
+        f.Assets.Add(f.Asset(53, Path.GetFileName(f.SbomPath), File.ReadAllBytes(f.SbomPath)));
         await f.Upload();
-        Assert.Equal(2, f.Assets.Count);
+        Assert.Equal(3, f.Assets.Count);
         Assert.DoesNotContain(f.Events, e => e.StartsWith("upload:", StringComparison.Ordinal));
         Assert.Equal(50, f.Assets[0]["id"]!.GetValue<long>());
     }
@@ -373,7 +405,7 @@ public sealed class PublishPreparedTests
         Assert.True(f.DraftBody!["draft"]!.GetValue<bool>());
         Assert.False(f.DraftBody["prerelease"]!.GetValue<bool>());
         Assert.Equal("false", f.DraftBody["make_latest"]!.GetValue<string>());
-        Assert.Equal(new[] { "TIA_MCP_v4.0.0_20261103.zip", "TIA_MCP_v4.0.0_20261103.sha256" },
+        Assert.Equal(new[] { "TIA_MCP_v4.0.0_20261103.zip", "TIA_MCP_v4.0.0_20261103.sha256", "TIA_MCP_v4.0.0_20261103.cdx.json" },
             f.Assets.Select(a => a["name"]!.GetValue<string>()));
         Assert.Equal(0, await f.Publish());
         Assert.Equal("refs/tags/v4.0.0", f.Tag!["ref"]!.GetValue<string>());
@@ -676,6 +708,7 @@ public sealed class PublishPreparedTests
         internal string ZipName { get; }
         internal string ZipPath => Path.Combine(Path.GetDirectoryName(CandidatePath)!, ZipName);
         internal string Sidecar => Path.ChangeExtension(ZipPath, ".sha256");
+        internal string SbomPath => Path.ChangeExtension(ZipPath, ".cdx.json");
         internal string Notes => Path.Combine(Root, PrereleaseNotes.NotesPath(Options.Version));
         internal PublishOptions Options { get; }
         internal int Requests { get; private set; }
@@ -724,6 +757,7 @@ public sealed class PublishPreparedTests
                     .Heading + "\n\n1. Not run.\n" + PrereleaseNotes.End + "\n");
             File.WriteAllBytes(ZipPath, [0x50, 0x4b, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             File.WriteAllText(Sidecar, Hash(File.ReadAllBytes(ZipPath)) + "  " + ZipName + "\n");
+            File.WriteAllText(SbomPath, "{\"bomFormat\":\"CycloneDX\"}\n");
             SaveCandidate(true);
             Client = new HttpClient(this);
         }
@@ -733,7 +767,9 @@ public sealed class PublishPreparedTests
             var candidate = JsonSerializer.SerializeToNode(new
             {
                 version = Options.Version, commit = Commit, zip = ZipName, zipSha256 = Hash(File.ReadAllBytes(ZipPath)), zipSize = new FileInfo(ZipPath).Length,
-                    fileCount = 123,
+                    fileCount = 123, sbomSha256 = Hash(File.ReadAllBytes(SbomPath)),
+                vulnerabilityScan = new { status = "passed", utc = "2026-12-14T10:00:00Z", source = "https://api.nuget.org/v3/index.json",
+                    critical = 0, high = 1, moderate = 2, low = 0 },
                 suites = new { unit = new { passed = 10, skipped = 0 } }, checks = new[] { "preflight" }, finishedUtc = "2026-11-03T00:00:00Z",
                 draftReleaseId = draft ? 42 : (int?)null, draftAssetId = draft ? 50 : (int?)null
             })!.AsObject();
@@ -784,6 +820,8 @@ public sealed class PublishPreparedTests
         {
             if (Assets.Count != 0 || uploading) return;
             Assets.Add(Asset(50, ZipName, File.ReadAllBytes(ZipPath))); Assets.Add(Asset(51, Path.GetFileName(Sidecar), File.ReadAllBytes(Sidecar)));
+            if (Fault != "sbom-missing") Assets.Add(Asset(52, Path.GetFileName(SbomPath), File.ReadAllBytes(SbomPath)));
+            if (Fault == "sbom") Assets[2]["digest"] = "sha256:bad";
             if (Fault == "size") Assets[0]["size"] = 999;
             if (Fault == "digest") Assets[0]["digest"] = "sha256:bad";
             if (Fault == "sidecar") Assets[1]["digest"] = "sha256:bad";

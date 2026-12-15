@@ -169,7 +169,8 @@ internal static class VulnerablePackages
         if (output != null)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
-            File.WriteAllText(output, JsonSerializer.Serialize(new { status, findings = rows, errors, coverage }, CheckChangeApprovals.Json) + "\n");
+            File.WriteAllText(output, JsonSerializer.Serialize(new { status, utc = DateTimeOffset.UtcNow, source = Source, findings = rows, errors, coverage },
+                CheckChangeApprovals.Json) + "\n");
         }
         return new(exitCode, $"check-vulnerable-packages: {status}; {rows.Length} advisories, {Blocking(rows).Count} High/Critical\n",
             string.Join('\n', errors));

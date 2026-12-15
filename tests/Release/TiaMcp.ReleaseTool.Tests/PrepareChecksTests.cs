@@ -142,6 +142,24 @@ public sealed class PrepareChecksTests
         Assert.False(File.Exists(Path.Combine(context.OutputDirectory, "candidate.json")));
     }
 
+    [Theory]
+    [InlineData("sbom", "SBOM changed")]
+    [InlineData("no-scan", "Missing vulnerability scan report")]
+    [InlineData("failed-scan", "did not pass")]
+    public void ChangedSbomOrMissingScanLeavesNoCandidate(string fault, string message)
+    {
+        using var tree = new StaticTree();
+        var context = GatedContext(tree.Root);
+        var package = Package(context);
+        var scan = Path.Combine(context.Logs, "vulnerable-packages.json");
+        if (fault == "sbom") File.AppendAllText(Sbom.PathFor(package.ZipPath), " ");
+        if (fault == "no-scan") File.Delete(scan);
+        if (fault == "failed-scan") File.WriteAllText(scan, """{"status":"failed","findings":[]}""");
+        var error = Assert.Throws<ReleaseException>(() => PrepareChecks.WriteCandidate(context, package, new([]), context.FullGate!.Commit));
+        Assert.Contains(message, error.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(context.OutputDirectory, "candidate.json")));
+    }
+
     [Fact]
     public void UpdaterComparisonUsesInstalledBytes()
     {
@@ -518,7 +536,12 @@ public sealed class PrepareChecksTests
         using (var writer = new StreamWriter(archive.CreateEntry(context.PackageName + "/runtime/test.dll").Open())) writer.Write("test");
         var hash = FileHash.Sha256(zip);
         File.WriteAllText(Path.ChangeExtension(zip, ".sha256"), hash + "  " + Path.GetFileName(zip));
-        return new(zip, hash, 1, new FileInfo(zip).Length, context.StageDirectory);
+        var sbom = Sbom.PathFor(zip);
+        File.WriteAllText(sbom, "{}\n");
+        Directory.CreateDirectory(context.Logs);
+        File.WriteAllText(Path.Combine(context.Logs, "vulnerable-packages.json"),
+            """{"status":"passed","utc":"2026-12-14T10:00:00Z","source":"https://api.nuget.org/v3/index.json","findings":[]}""");
+        return new(zip, hash, 1, new FileInfo(zip).Length, context.StageDirectory) { SbomSha256 = FileHash.Sha256(sbom) };
     }
     private static void WriteTrx(string path, int passed, int skipped)
     {

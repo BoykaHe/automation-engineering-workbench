@@ -108,6 +108,8 @@ internal static class PrepareChecks
         var digest = FileHash.Sha256(package.ZipPath);
         if (digest != package.Sha256 || new FileInfo(package.ZipPath).Length != package.Size)
             throw new ReleaseException("Prepared ZIP changed during checks");
+        var sbom = Sbom.PathFor(package.ZipPath);
+        if (!File.Exists(sbom) || FileHash.Sha256(sbom) != package.SbomSha256) throw new ReleaseException("Prepared SBOM changed during checks");
         if (commit is null)
         {
             var git = ProcessRunner.Run("git", ["rev-parse", "HEAD"], context.Root);
@@ -124,6 +126,8 @@ internal static class PrepareChecks
             ["version"] = context.Version, ["commit"] = commit, ["branch"] = context.Branch, ["zip"] = Path.GetFileName(package.ZipPath),
             ["mergeCheck"] = new JsonObject { ["utc"] = gate.Utc, ["tree"] = gate.Tree },
             ["zipSha256"] = digest, ["zipSize"] = package.Size, ["fileCount"] = package.FileCount,
+            ["sbomSha256"] = package.SbomSha256,
+            ["vulnerabilityScan"] = ReleaseEvidence.Scan(Path.Combine(context.Logs, "vulnerable-packages.json")),
             ["checks"] = JsonSerializer.SerializeToNode(results.Checks),
             ["finishedUtc"] = DateTimeOffset.UtcNow.ToString("o")
         };

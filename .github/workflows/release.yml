@@ -26,20 +26,21 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - name: Download the ZIP and its .sha256 from the release
+      - name: Download the ZIP, its .sha256 and the SBOM from the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p assets
-          gh release download "$tag" --repo "${{ github.repository }}" --dir assets --pattern '*.zip' --pattern '*.sha256'
-      - name: Verify the published ZIP against its SHA-256 sidecar
+          gh release download "$tag" --repo "${{ github.repository }}" --dir assets --pattern '*.zip' --pattern '*.sha256' --pattern '*.cdx.json'
+      - name: Verify the published ZIP against its SHA-256 sidecar and SBOM
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           import hashlib
+          import json
           import os
           import pathlib
           import re
@@ -57,6 +58,15 @@ jobs:
               digest = hashlib.file_digest(stream, 'sha256').hexdigest()
           if digest != match[1].lower():
               raise SystemExit('Published ZIP SHA-256 differs from sidecar')
+          sbom_path = archive.with_suffix('.cdx.json')
+          # Releases before 4.6 have no SBOM; a manual run can name one of them.
+          old = re.match(r'v(\d+)\.(\d+)\.', os.environ['tag'])
+          if sbom_path.exists():
+              sbom = json.loads(sbom_path.read_text(encoding='utf-8'))
+              if sbom['metadata']['component']['hashes'] != [{'alg': 'SHA-256', 'content': digest}]:
+                  raise SystemExit('Published SBOM describes another ZIP')
+          elif old is None or (int(old[1]), int(old[2])) >= (4, 6):
+              raise SystemExit('Release has no SBOM')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
               summary.write(f'## {os.environ["tag"]} verified\n\n{archive.name} — SHA-256 `{digest}` matches its published sidecar.\n')
           PY

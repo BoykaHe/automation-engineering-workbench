@@ -24,7 +24,10 @@ internal sealed record PrepareContext(string Root, string Version, string Public
     internal string Branch { get; init; } = Prepare.MasterBranch;
 }
 
-internal sealed record PreparedPackage(string ZipPath, string Sha256, int FileCount, long Size, string StageDirectory);
+internal sealed record PreparedPackage(string ZipPath, string Sha256, int FileCount, long Size, string StageDirectory)
+{
+    internal string SbomSha256 { get; init; } = "";
+}
 
 // Local preparation owns build outputs, checks and one immutable archive. Public
 // release publication remains a separate command; no check-all scheduler is used.
@@ -118,7 +121,9 @@ internal static class Prepare
             });
             CheckTree();
             var package = Timed("zip", () => Archive(context));
+            package = Timed("sbom", () => Sbom.Write(context, package));
             Console.WriteLine($"Package: {package.ZipPath}\nSHA-256: {package.Sha256}\nFiles: {package.FileCount}\nSize: {package.Size} bytes");
+            Console.WriteLine("SBOM: " + Sbom.PathFor(package.ZipPath));
             return Complete(context, package, options, environment, CheckTree);
         });
     }, root);
@@ -221,11 +226,13 @@ internal static class Prepare
             ["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false", ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
             ["MSBUILDDISABLENODEREUSE"] = "1",
             ["NuGetAudit"] = "false", ["UseSharedCompilation"] = "false",
-            ["NUGET_PACKAGES"] = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
-                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget/packages"),
+            ["NUGET_PACKAGES"] = NuGetPackages,
             ["RestoreConfigFile"] = context.NuGetConfig ?? Path.Combine(context.OutputDirectory, "offline.nuget.config")
         };
     }
+
+    internal static string NuGetPackages => Environment.GetEnvironmentVariable("NUGET_PACKAGES")
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget/packages");
 
     internal static void ResetOutput(PrepareContext context)
     {
