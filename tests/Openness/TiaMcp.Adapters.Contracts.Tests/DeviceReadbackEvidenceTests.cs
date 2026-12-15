@@ -54,6 +54,29 @@ public sealed class DeviceReadbackEvidenceTests
         Assert.Equal(1, device.PlugCalls.Count(call => call.StartsWith("PlugNew:")));
     }
 
+    // Position 65535: a Motor Module lands below the rack item, so the direct items of the station stay the same.
+    [Theory, InlineData("nested"), InlineData("items"), InlineData("slots"), InlineData("child-items"), InlineData("none")]
+    public void PlugNew_failure_stays_unknown_without_a_complete_unchanged_readback(string change)
+    {
+        var fixture = HardwareWriteFailureTests.NativeFixture();
+        var device = fixture.Project.Devices.Single();
+        var rack = new DeviceItem { Name = "Drive axis_1", PositionNumber = 200 };
+        device.DeviceItems.Add(rack);
+        if (change == "items") device.ItemsFailure = new InvalidOperationException("Items unavailable.");
+        if (change == "slots") device.PlugLocationsFailure = new InvalidOperationException("Slots unavailable.");
+        if (change == "child-items") rack.ItemsFailure = new InvalidOperationException("Items unavailable.");
+        device.Plugging = () => {
+            if (change == "nested") rack.DeviceItems.Add(new DeviceItem { Name = "Motor Module", PositionNumber = 1 });
+            throw new global::Siemens.Engineering.EngineeringException("Refused");
+        };
+        fixture.Engine.HardwareDevice.ResolveEngineeringDevice = _ => device;
+        var result = fixture.Engine.HardwareDevice.HardwarePlugModule("PLC", "OrderNumber:Module/V1", "", 65535, "Motor Module", false, plugOnDevice: true);
+        Assert.Equal("PlugFailed", result.Reason);
+        Assert.Equal(change != "none", result.OutcomeUnknown);
+        Assert.Equal(change != "none", result.MayHaveChanged);
+        Assert.Equal(change == "none", result.Message.Contains("No module was inserted"));
+    }
+
     [Theory, InlineData("deleteDevice"), InlineData("changeType"), InlineData("certificate"), InlineData("transferArea")]
     public void Readback_after_a_returned_hardware_write_preserves_prior_mutation(string action)
     {

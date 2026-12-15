@@ -82,9 +82,27 @@ namespace TiaMcp.Adapters
             return list.OrderBy(x => x.PositionNumber).ToList();
         }
 
-        private static IEnumerable<string> SlotKeys(IEnumerable<HardwarePlugLocation> free, IEnumerable<HardwarePluggedItem> occupied)
-            => free.Select(slot => "free:" + slot.PositionNumber)
-                .Concat(occupied.Select(item => item.PositionNumber + ":" + item.Name + ":" + item.TypeIdentifier + ":" + item.IsPlugged));
+        // The free slots and every item in the levels FindDescendantByName searches: a Motor Module lands one level below the rack item.
+        // Unlike the tolerant reads above, a failed read throws, because an incomplete list proves nothing about a refused insert.
+        private static List<string> PlugSnapshot(HardwareObject host)
+        {
+            var locations = host.GetPlugLocations() ?? throw new InvalidOperationException("Plug locations unavailable.");
+            var rows = locations.Select(slot => "free:" + slot.PositionNumber).OrderBy(row => row, StringComparer.Ordinal).ToList();
+            void Visit(HardwareObject parent, string path, int depth)
+            {
+                var children = new List<DeviceItem>();
+                foreach (DeviceItem child in parent.DeviceItems) children.Add(child);
+                foreach (var item in parent.Items) if (item is DeviceItem child && !children.Contains(child)) children.Add(child);
+                foreach (var child in children)
+                {
+                    string row = path + "/" + child.PositionNumber + ":" + child.Name;
+                    rows.Add(row);
+                    if (depth > 0) Visit(child, row, depth - 1);
+                }
+            }
+            Visit(host, "", 3);
+            return rows;
+        }
 
         private static DeviceItem? FindDescendantByName(HardwareObject host, string name, int depth)
         {
@@ -296,6 +314,9 @@ namespace TiaMcp.Adapters
                 return result;
             }
 
+            // Only a complete snapshot can prove later that a refused PlugNew inserted nothing.
+            List<string>? before = null;
+            try { before = PlugSnapshot(host); } catch (Exception) /* swallow(probe-optional): without a snapshot a failed insert stays unknown. */ { }
             DeviceItem? created;
             try
             {
@@ -305,18 +326,18 @@ namespace TiaMcp.Adapters
             }
             catch (Exception ex) /* swallow(probe-optional): Preserve the original optional catalog/module observation; the caller retains its existing fallback and readback. */
             {
-                var reason = EngineeringFailureDetail.ChainDiagnostic(ex);
+                var reason = NativeFailureText.WithoutAccounts(EngineeringFailureDetail.ChainDiagnostic(ex));
                 result.Reason = "PlugFailed";
                 result.Message = $"CanPlugNew accepted the operation, but PlugNew failed during execution: {reason}";
-                // TIA answered with a refusal and the slots read back as before: nothing was inserted.
-                if (NativeRefusalProbe.ProvesUnchanged(ex, () => {
+                // TIA answered with a refusal and the slots and items read back as before: nothing was inserted.
+                if (before != null && NativeRefusalProbe.ProvesUnchanged(ex, () => {
                     var current = ResolvePlugHost(deviceItemPath, plugOnDevice);
-                    return current != null && SlotKeys(ReadFreeSlots(current), ReadOccupiedSlots(current)).SequenceEqual(SlotKeys(free, occupied));
+                    return current != null && PlugSnapshot(current).SequenceEqual(before);
                 }))
                 {
                     result.MayHaveChanged = false;
                     result.OutcomeUnknown = false;
-                    result.Message += " No module was inserted (the slots read back unchanged)." + OpennessRefusals.LicenceHint(ex, reason);
+                    result.Message += " No module was inserted (the slots and items read back unchanged)." + OpennessRefusals.LicenceHint(ex, reason);
                 }
                 else result.Message += " (the project may be locked/read-only, or another operation may have occupied the slot at the moment of the write).";
                 return result;

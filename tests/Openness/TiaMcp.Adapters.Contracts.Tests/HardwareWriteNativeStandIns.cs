@@ -62,7 +62,9 @@ namespace Siemens.Engineering.HW
     public class HardwareObject : IEngineeringObject, IEngineeringInstance, IEngineeringServiceProvider
     {
         public List<DeviceItem> DeviceItems { get; } = new();
-        public List<DeviceItem> Items { get; } = new();
+        internal Exception? ItemsFailure, PlugLocationsFailure;
+        private readonly List<DeviceItem> items = new();
+        public List<DeviceItem> Items => ItemsFailure != null ? throw ItemsFailure : items;
         public List<HwIdentifier> HwIdentifiers { get; } = new();
         public string Name { get; set; } = "";
         public object? Parent { get; set; }
@@ -76,7 +78,7 @@ namespace Siemens.Engineering.HW
         internal int DeleteCalls;
         public virtual void Delete() { DeleteCalls++; Deleting?.Invoke(); }
         internal Func<DeviceItem>? Plugging;
-        public HardwarePlugLocation[] GetPlugLocations() => [];
+        public HardwarePlugLocation[] GetPlugLocations() => PlugLocationsFailure != null ? throw PlugLocationsFailure : [];
         internal List<string> PlugCalls { get; } = new();
         public bool CanPlugNew(string type, string name, int position) { PlugCalls.Add("CanPlugNew:" + type); return Plugging != null; }
         public DeviceItem PlugNew(string type, string name, int position) { PlugCalls.Add("PlugNew:" + type); return Plugging!(); }

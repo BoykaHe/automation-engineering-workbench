@@ -201,6 +201,28 @@ public sealed class NativeFailureTextTests
             NativeFailureText.Compose("Error when calling method", "ExclusiveAccess is not supported",
                 new[] { "", "Error when calling method", "Inner\r\nreason", null, "ExclusiveAccess is not supported" }));
 
+    [Theory]
+    [InlineData("   at Siemens.Engineering.HW.DeviceComposition.CreateWithItem(String a)", true)]
+    [InlineData("   在 Siemens.Engineering.HW.DeviceComposition.CreateWithItem(String a) 位置 X.cs:行号 5", true)]
+    [InlineData("   bei Siemens.Engineering.HW.DeviceImpl..ctor(String a)", true)]
+    [InlineData("--- 引发异常的上一位置中堆栈跟踪的末尾 ---", true)]
+    [InlineData("--- Ende der Stapelüberwachung vom vorhergehenden Ort, an dem die Ausnahme ausgelöst wurde ---", true)]
+    [InlineData("在 TIA Portal 中找不到所需的许可证。", false)]
+    [InlineData("在 V21.1.0(更新 1)中不支持该设备。", false)]
+    [InlineData("bei Version 21.1.0(Update 1) nicht verfügbar.", false)]
+    public void Stack_lines_are_recognised_in_the_languages_of_the_framework(string line, bool stack)
+    {
+        Assert.Equal(stack, NativeFailureText.IsStackBoundary(line));
+        Assert.Equal(stack, NativeFailureText.IsStackBoundary(line.Trim()));
+    }
+
+    [Theory]
+    [InlineData(@"Locked by PLANT\jane.doe.", "Locked by <user>.")]
+    [InlineData(@"用户 PLANT\jane 正在使用该工程。", "用户 <user> 正在使用该工程。")]
+    [InlineData(@"See C:\Users\jane\a.xml and \\server\share.", @"See C:\Users\jane\a.xml and \\server\share.")]
+    public void Windows_accounts_are_masked_in_a_refusal_reason(string text, string expected)
+        => Assert.Equal(expected, NativeFailureText.WithoutAccounts(text));
+
     [Fact]
     public void Compose_omits_empty_texts()
         => Assert.Equal("", NativeFailureText.Compose(null, " ", new string?[] { null, "" }));

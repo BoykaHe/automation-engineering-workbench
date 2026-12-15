@@ -219,7 +219,8 @@ namespace TiaMcp.Core.Protocol.V4
 
         private static string WithReason(string text) => string.Join(" ", text.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries)
             .TakeWhile(line => !TiaMcp.Adapters.Contracts.NativeFailureText.IsStackBoundary(line) && !line.Contains("-----BEGIN"))
-            .Select(line => line.Trim()).Where(line => line.Length > 0));
+            .Select(line => line.Trim()).Where(line => line.Length > 0)
+            .Select((line, index) => index == 0 ? line : TiaMcp.Adapters.Contracts.NativeFailureText.WithoutAccounts(line)));
 
         public static string? Text(string? text) => Text(text, 0, Array.Empty<string>());
 

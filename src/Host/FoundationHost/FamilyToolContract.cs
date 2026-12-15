@@ -110,7 +110,8 @@ internal static class FamilyToolContract
     }
 
     // Device creation refuses before a native create, or after a TIA refusal verified by an unchanged device
-    // inventory. The worker reports both as a typed precondition; keep it typed for the hardware contract.
+    // inventory. The worker sends both as a typed precondition; keep it typed for the hardware contract, which reports the second,
+    // marked phase=create and verifiedAbsent in its evidence, as a failed call (HostBehavior.CreationRefusal).
     private static readonly HashSet<string> DeviceCreationOperations = new(StringComparer.Ordinal) {
         "hardware-devices.HardwareCreateDevice", "hardware-devices.HardwareCreateDeviceFallback",
         "hardware-devices.HardwareCreateGsdDevice", "hardware-devices.HardwareCreateCatalogDevice" };

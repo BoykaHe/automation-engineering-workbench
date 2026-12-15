@@ -1659,6 +1659,16 @@
     },
     {
       "kind": "other-literal",
+      "fingerprint": "6bd48a9c39251c4f0d6047d0736d099764cc0b8adf885644d24d9801f5e4be2e",
+      "path": "src/Openness/Adapters.Contracts/Common/NativeFailureText.cs",
+      "line": 33,
+      "cjk": 5,
+      "literal": "@\"^\\s*(?:(?:bei|在)\\s+(?:[A-Za-z_<][^\\s(.]*\\.){2,}[.A-Za-z_<][^\\s(]*\\(|---\\s.*(?:堆栈跟踪|Stapel).*---\\s*$)\"",
+      "reason": "V211-FIX-1: marks of a Chinese .NET Framework stack line; matched against native text so that the stack is cut off, never shown.",
+      "dataCategory": "search-alias"
+    },
+    {
+      "kind": "other-literal",
       "fingerprint": "6d346d1177edf4a89b52edc2d254ac09b40eb3e63f3fa453b480a797ec3bfe9f",
       "path": "src/Host/Tools/Generation/OfflineReleaseValidationSuite.cs",
       "line": 67,

@@ -65,6 +65,8 @@ public sealed class NativeFailureDiagnosticsTests
         + "'Siemens.Engineering.Connection.ConnectionConfiguration'. The configuration provided is invalid.")]
     [InlineData("Import failed: Error when calling method 'Import'.\n\nRefused: password=fixtureSecret\n   at Siemens.Engineering.SW.Import(String x)",
         "Import failed: Error when calling method 'Import'. Refused: password=••••")]
+    [InlineData("Error when calling method 'Import'.\r\n\r\n在 TIA Portal 中被 PLANT\\jane 锁定。\r\n   在 Siemens.Engineering.SW.Import(String x)",
+        "Error when calling method 'Import'. 在 TIA Portal 中被 <user> 锁定。")]
     [InlineData("TIA refused the write.\n   token=fixtureSecret", "TIA refused the write.")]
     public void Openness_call_wrapper_keeps_the_reason_below_it(string message, string expected)
         => Assert.Equal(expected, NativeFailureDiagnostics.Text(message));
