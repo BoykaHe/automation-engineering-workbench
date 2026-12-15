@@ -209,7 +209,8 @@
           <StackPanel Margin="0,0,6,0">
             <Label x:Name="FileReleaseLabel" Visibility="Collapsed" Content="{l:Tr Config.Version}" Target="{Binding ElementName=FileRelease}" Style="{StaticResource Primer.FormLabel}"/>
             <ComboBox x:Name="FileRelease" ItemsSource="{Binding Releases}" TextSearch.TextPath="DisplayName" SelectedValuePath="Key"
-              SelectedValue="{Binding SelectedReleaseKey}" IsEnabled="{Binding CanSelectRelease}" Style="{StaticResource Primer.ProjectSelect}"
+              SelectedValue="{Binding SelectedReleaseKey}" IsEnabled="{Binding CanSelectRelease}" ItemContainerStyle="{StaticResource Primer.ReleaseOption}"
+              Style="{StaticResource Primer.ProjectSelect}"
               AutomationProperties.LabeledBy="{Binding ElementName=FileReleaseLabel}" AutomationProperties.Name="{l:Tr Config.Version}">
               <ComboBox.ItemTemplate><DataTemplate><TextBlock Style="{StaticResource Primer.Mono}">
                 <TextBlock.Text><MultiBinding Converter="{StaticResource Primer.AccessibleName}" ConverterParameter="Apartment">

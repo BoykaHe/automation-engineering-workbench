@@ -277,7 +277,7 @@ public sealed class WorkbenchFontStyleTests(WpfContext wpf)
                             if (page == "Mcp")
                             {
                                 FrameworkElement configuration = window.Configuration!;
-                                var headings = new[] { "Config.Installation", "Config.HostsTitle" };
+                                var headings = new[] { "Config.ReleaseTitle", "Config.HostsTitle" };
                                 foreach (string key in headings)
                                     AssertWholeWords(Descendants<TextBlock>(configuration).Single(text => text.Text == Loc.Current[key]
                                         && ReferenceEquals(text.Style, Application.Current.FindResource("Primer.ContainerTitle"))), context);

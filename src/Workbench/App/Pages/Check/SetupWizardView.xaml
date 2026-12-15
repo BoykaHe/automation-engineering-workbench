@@ -180,7 +180,7 @@
               Margin="0,8,0,0" Visibility="{Binding HostEvidence, Converter={StaticResource BoolToVisibility}}"/>
         </StackPanel>
         <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowConnections, Converter={StaticResource BoolToVisibility}}">
-          <views:ServiceConnectionsView x:Name="ConnectionEvidence" DataContext="{Binding Connections}"/>
+          <views:ServiceConnectionLine x:Name="ConnectionEvidence" DataContext="{Binding Connections}"/>
         </StackPanel>
         <TextBlock x:Name="ActionResult" Text="{Binding ActionResult}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"
             Visibility="{Binding HasActionResult, Converter={StaticResource BoolToVisibility}}"/>

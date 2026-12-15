@@ -135,7 +135,6 @@ public class StringsTests(WpfContext wpf)
             "Shell.McpStatus", "Audit.Size5", "Audit.Size10", "Audit.Size50", "Actor.AI",
             "Common.Id", // Standard abbreviation: identifier.
             "Common.PortalName", // Product name: Siemens TIA Portal.
-            "Common.McpPortal", // Standard abbreviation MCP and product name TIA Portal, with a version placeholder.
             "Common.IoFailed", // Fixed error identifier using the standard I/O abbreviation, not prose.
         ];
 
@@ -159,7 +158,6 @@ public class StringsTests(WpfContext wpf)
     [InlineData("Session.Unverified", "(unverified)", "（未验证）")]
     [InlineData("Common.Id", "ID", "ID")]
     [InlineData("Common.PortalName", "TIA Portal", "TIA Portal")]
-    [InlineData("Common.McpPortal", "MCP · TIA Portal {0}", "MCP · TIA Portal {0}")]
     [InlineData("Common.IoFailed", "IO_FAILED: {0}", "IO_FAILED: {0}")]
     public void Common_words_are_translated_without_changing_English(string key, string english, string chinese)
     {

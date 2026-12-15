@@ -207,9 +207,8 @@ internal static partial class Strings
             "服务正在网络地址上运行。在这里启动会改为使用本机地址。"),
         ("Env.WizardConnect", "Connect the AI client", "连接 AI 客户端"),
         ("Env.WizardConnectHelp",
-            "Enter this address in the settings of your AI client and connect it. The Workbench does not change the client’s files. Then send the " +
-            "prompt below.",
-            "请在 AI 客户端的设置中填写此地址并连接，工作台不会改动客户端的文件。连接后发送下面的提示词。"),
+            "Copy the address below. The Workbench does not change the client’s files. Once the client is connected, send it the prompt below.",
+            "请复制下面的地址。工作台不会改动客户端的文件。客户端连接后，向它发送下面的提示词。"),
         ("Env.WizardConnectNeedsTest", "Test the address of the virtual machine in the previous step first.", "请先在上一步测试虚拟机的地址。"),
         ("Env.WizardOldEntry",
             "Remove an older entry for this product from the client first. You recognise it by a command instead of an address: " +

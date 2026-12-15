@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -144,8 +145,7 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 string history = log.LogText;
                 int entries = history.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Length;
                 var brush = ((Border)page.FindName("InstallationCard")).Background;
-                bool detected = (bool)typeof(ConfigurationView).GetField("tiaDetected",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page)!;
+                bool detected = (bool)Assert.Single(page.ReleaseTiles.Children.Cast<RadioButton>(), tile => tile.IsChecked == true).Tag;
 
                 AssertAppearance(initialLanguage);
                 Loc.Current.Language = nextLanguage;
@@ -161,7 +161,7 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 FlushBindings();
                 Assert.Equal(Loc.Current.IsChinese ? "MCP 服务" : "MCP Server", ((TextBlock)window.FindName("CurrentPageTitle")).Text);
                 Assert.Equal(Loc.Current["Config.LocalTitle"], ((RadioButton)page.FindName("LocalNav")).ToolTip);
-                Assert.Equal(Loc.Current["Config.Idle"], Text("LinkState"));
+                Assert.Equal((Loc.Current["Config.HttpStopped"], Loc.Current["Config.Idle"]), (Text("TransportStatus"), (string)page.TransportStatus.ToolTip));
 
                 void FlushBindings() => window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
                 string Text(string name) => TextContent((TextBlock)page.FindName(name));
@@ -179,7 +179,12 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                     Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Mcp.TestNotRun"]),
                         System.Windows.Automation.AutomationProperties.GetHelpText(page.TestClient));
                     Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Config.TestNotRun"]), page.TestClient.ToolTip);
-                    Assert.Equal(Loc.Current[detected ? "Config.Detected" : "Config.NotDetected"], Text("DetectionSource"));
+                    // The folder is looked at in the background.
+                    string problem = detected ? "" : Loc.Current.T("Config.InstallMissing", page.InstallName.Text);
+                    var waited = System.Diagnostics.Stopwatch.StartNew();
+                    while ((page.Model.InstallReady, page.Model.InstallProblem) != (detected, problem)
+                        && waited.Elapsed < TiaMcp.Tests.Shared.TestDeadlines.Hang) WpfContext.Drain();
+                    Assert.Equal((detected, problem), (page.Model.InstallReady, page.Model.InstallProblem));
                     Assert.Equal("192.0.2.77", address.Text);
                     Assert.Equal(history, log.LogText);
                 }
@@ -208,7 +213,6 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 typeof(ConfigurationView).GetMethod("SetStatus", flags)!.Invoke(page, new object[] { "Config.ConnectionCopied", Array.Empty<object>() });
                 typeof(ConfigurationView).GetField("lastTestFailed", flags)!.SetValue(page, true);
-                typeof(ConfigurationView).GetField("tiaDetected", flags)!.SetValue(page, true);
                 Assert.Null(page.FindName("Status"));
                 Assert.Null(page.FindName("LastTest"));
                 Assert.Equal(Visibility.Visible, window.Toast.Visibility);
@@ -227,7 +231,8 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 Assert.Equal(Loc.Current["Config.ConnectionCopied"], window.ToastMessage.Text);
                 Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Config.TestFailed"]),
                     System.Windows.Automation.AutomationProperties.GetHelpText(page.TestClient));
-                Assert.Equal(Loc.Current["Config.Detected"], ((TextBlock)page.FindName("DetectionSource")).Text);
+                Assert.Equal("TIA Portal " + TiaMcp.Versioning.TiaVersionCatalog.Get(page.SelectedReleaseKey).Label(Loc.Current.IsChinese),
+                    page.InstallName.Text);
                 Assert.Equal(Loc.Current.T("Config.UpdateAvailable", "9.0", Loc.Current.T("Config.UpdateSize", "15.4 MB")),
                     ((TextBlock)((TiaOpenness.Gui.Views.SettingsView)window.FindName("SettingsContent")).FindName("UpdateStateItem")).Text);
                 var installed = (TextBlock)((TiaOpenness.Gui.Views.SettingsView)window.FindName("SettingsContent")).FindName("UpdateInstalledItem");

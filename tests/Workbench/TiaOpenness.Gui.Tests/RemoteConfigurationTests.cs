@@ -103,16 +103,15 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             WpfContext.Drain();
             var tiles = view.ReleaseTiles.Children.Cast<RadioButton>().ToArray();
             Assert.All(tiles, tile => Assert.Equal(false, tile.Tag));
-            Assert.Equal(Loc.Current["Config.AssembliesMissing"], view.AssemblyStatus.Text);
+            Assert.Equal((false, false, Visibility.Visible), (view.Model.InstallReady, view.Model.HasInstallProblem, view.InstallChecking.Visibility));
             Assert.Equal(@"C:\fixture\Portal V21", view.TiaPath.Text);
-            view.Version.SelectedValue = "20";
+            view.Model.ReleaseKey = "20";
             gate.Set();
             WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
             Assert.All(tiles, tile => Assert.Equal(((TiaVersionDescriptor)tile.Content).Key is "20" or "21", tile.Tag));
-            Assert.Equal(Loc.Current["Config.Detected"], view.DetectionSource.Text);
-            Assert.Equal(Loc.Current["Config.AssembliesReady"], view.AssemblyStatus.Text);
+            Assert.Equal((true, false), (view.Model.InstallReady, view.Model.HasInstallProblem));
             Assert.Equal(Path.Combine(root, "20"), view.TiaPath.Text);
-            view.Version.SelectedValue = "21";
+            view.Model.ReleaseKey = "21";
             Assert.Equal(Path.Combine(root, "21"), view.TiaPath.Text);
             Assert.Equal(TiaVersionCatalog.Runnable.Select(release => release.Key), releaseCalls);
         }
@@ -154,7 +153,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             if (!saved) view.TiaPath.Text = expected;
             Assert.Equal(expected, view.TiaPath.Text);
             WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
-            Assert.Equal(Loc.Current["Config.Detected"], view.DetectionSource.Text);
+            Assert.Equal(true, Assert.Single(view.ReleaseTiles.Children.Cast<RadioButton>(), tile => tile.IsChecked == true).Tag);
             Assert.Equal(expected, view.TiaPath.Text);
 
             Click(view.DetectTia);
@@ -210,8 +209,8 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             gate.Reset();
             Click(view.DetectTia);
             WpfContext.Drain();
-            Assert.Equal(Loc.Current["Config.Detecting"], view.DetectionSource.Text);
-            Assert.Equal(ViewModels.FeatureTone.Muted, view.DetectionChip.Tag);
+            Assert.Equal((false, Visibility.Visible, Loc.Current["Config.Detecting"]),
+                (view.Model.InstallReady, view.InstallChecking.Visibility, view.InstallChecking.Text));
             Assert.False(view.DetectTia.IsEnabled);
             gate.Set();
             WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
@@ -224,7 +223,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.True(view.DetectTia.IsEnabled);
             Assert.Equal("fixture installation probe failed", window.ToastMessage.Text);
             Assert.Contains("fixture installation probe failed", view.ActivityLogText);
-            Assert.Equal(Loc.Current["Config.Detected"], view.DetectionSource.Text);
+            Assert.True(view.Model.InstallReady);
         }
         finally { gate.Set(); window.Close(); }
     });
@@ -294,10 +293,14 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.Equal(9, tiles.Length);
             Assert.True((bool)Assert.Single(tiles, tile => tile.IsChecked == true).Tag);
             Assert.Single(tiles, tile => (bool)tile.Tag);
-            Assert.All(tiles, tile => Assert.True(tile.IsEnabled));
+            // Only the installed release can be chosen; without a known installation every one can.
+            Assert.All(tiles, tile => Assert.Equal((bool)tile.Tag, tile.IsEnabled));
             var undetected = tiles.First(tile => !(bool)tile.Tag);
             undetected.IsChecked = true;
-            Assert.Equal(mcp.Version.SelectedItem, undetected.Content);
+            Assert.Equal(("21", false), (mcp.SelectedReleaseKey, undetected.IsChecked));
+            mcp.Model.Installed = ((ViewModels.MainViewModel)window.DataContext).Session.Installed = InstalledReleases.Unknown;
+            undetected.IsChecked = true;
+            Assert.Equal(((TiaVersionDescriptor)undetected.Content).Key, mcp.SelectedReleaseKey);
             WpfContext.Drain();
             Assert.Equal("STA", mcp.ThreadText.Text);
             CheckCounts();
@@ -305,6 +308,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             mcp.SetReleaseEnabled(false);
             Assert.All(tiles, tile => Assert.False(tile.IsEnabled));
             mcp.SetReleaseEnabled(true);
+            Assert.Single(tiles, tile => tile.IsEnabled && tile.IsChecked == true);
             mcp.ServerAddress.Text = "127.0.0.1";
             mcp.ServerPort.Text = "8766";
             Assert.Equal("http://127.0.0.1:8766/mcp", mcp.LinkEndpoint.Text);
@@ -329,7 +333,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
             mcp.HostList.Items.Clear();
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
-            Assert.Equal(Loc.Current["Config.AssembliesMissing"], mcp.AssemblyStatus.Text);
+            Assert.Equal(Loc.Current.T("Config.InstallMissing", "TIA Portal V21"), mcp.InstallProblemText.Text);
             Assert.Same(mcp, window.Configuration);
             Assert.Same(mcp, window.ConfigurationHost.Content);
             Assert.True(host.IsAncestorOf(mcp));
@@ -350,13 +354,12 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.True(mcp.LocalNav.Focus());
             WpfContext.PressSpace(mcp.LocalNav);
             Assert.True(mcp.LocalNav.IsChecked);
-            Assert.False(mcp.InstallDetails.IsExpanded);
-            var toggle = WorkbenchRenderFeaturePagesTests.Descendants<ToggleButton>(mcp.InstallDetails)
-                .Single(button => ReferenceEquals(button.TemplatedParent, mcp.InstallDetails));
+            Assert.False(mcp.InstallEditor.IsVisible);
+            var toggle = mcp.ChangeInstall;
             Assert.True(toggle.Focus());
             WpfContext.PressSpace(toggle);
             WpfContext.Drain();
-            Assert.True(mcp.InstallDetails.IsExpanded);
+            Assert.True(mcp.InstallEditor.IsVisible);
             Assert.True(mcp.TiaPath.IsVisible);
             Assert.True(mcp.TiaPath.Focus());
             Assert.Equal("127.0.0.1", mcp.ServerAddress.Text);
@@ -451,13 +454,13 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                         (unverified.Text, unverified.Visibility));
                     Assert.Equal(verified ? 2 : 3, labels.Count(label => label.Visibility == Visibility.Visible));
                     var mark = Assert.Single(labels, label => label.Name == "InstalledLabel");
-                    Assert.Equal(installed ? Loc.Current["Config.Found"] : "—", mark.Text);
+                    Assert.Equal(Loc.Current[installed ? "Config.Found" : "Config.NotInstalled"], mark.Text);
                     Assert.Same(tile.FindResource(installed ? "Primer.ok" : "Primer.textFaint"), mark.Foreground);
                     var titleLabel = Assert.Single(labels, label => label.Name == "ReleaseName");
                     Assert.Same(installed ? tile.Foreground : tile.FindResource("Primer.textFaint"), titleLabel.Foreground);
                 }
                 Assert.Equal(mcp.McpColumn.ActualWidth, mcp.InstallationCard.ActualWidth);
-                Assert.Equal(28, mcp.DetectTia.ActualHeight);
+                Assert.Equal(28, mcp.ChangeInstall.ActualHeight);
                 Assert.Equal("MTA", mcp.ThreadText.Text);
             }
         }

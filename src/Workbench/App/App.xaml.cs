@@ -16,6 +16,10 @@ namespace TiaOpenness.Gui;
 
 public partial class App : Application
 {
+    // Text boxes then draw the selection behind the text and use SelectionTextBrush. By default WPF lays it over the text, where the opaque
+    // selection of the Primer input styles hides what is selected. Must be set before the first text box exists.
+    static App() => AppContext.SetSwitch("Switch.System.Windows.Controls.Text.UseAdornerForTextboxSelectionRendering", false);
+
     /// <summary>Where the crash log lands, so a field failure can be sent back as one file.</summary>
     public static string CrashLogPath => CrashLogOverride ?? TiaMcp.Core.Protocol.Locations.DataLocations.Current.LogFile("TiaOpenness.crash.log", "studio");
 

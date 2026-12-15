@@ -1,5 +1,6 @@
 using System.Linq;
 using TiaMcp.Versioning;
+using TiaOpenness.Core.Environment;
 using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.ViewModels;
 
@@ -14,6 +15,9 @@ namespace TiaOpenness.Gui.Configuration;
 public sealed class ConfigurationViewModel : ObservableObject
 {
     private string? releaseKey;
+    private InstalledReleases installed = InstalledReleases.Unknown;
+    private string releaseNote = "", installName = "", installProblem = "";
+    private bool installReady, editingInstall;
     private bool releaseEnabled = true;
     private bool remote = true;
     private string address = "";
@@ -22,17 +26,27 @@ public sealed class ConfigurationViewModel : ObservableObject
     private UpdateInfo? latestUpdate;
     private string serviceProblem = "";
     private string autoStartNote = "";
-    private bool portInUse, startWithWorkbench, canSwitchAutoStart = true, addressCopied;
+    private bool portInUse, startWithWorkbench, addressCopied;
 
-    /// <summary>Catalogue key of the selected release (the version picker's <c>SelectedValue</c>).</summary>
+    /// <summary>Catalogue key of the selected release (the checked release tile).</summary>
     public string? ReleaseKey
     {
         get => releaseKey;
         set
         {
-            if (Set(ref releaseKey, value)) Raise(nameof(SelectedRelease));
+            // A release that is not on this computer cannot be chosen; the controls show the current one again.
+            if (value != null && !Installed.CanSelect(value)) Raise(); else SetRelease(value);
         }
     }
+
+    /// <summary>Follows a release that was decided elsewhere: the session, the saved settings or the installations.</summary>
+    internal void SetRelease(string? key) { if (Set(ref releaseKey, key, nameof(ReleaseKey))) Raise(nameof(SelectedRelease)); }
+
+    /// <summary>The releases on this computer; unknown until a scan found one.</summary>
+    public InstalledReleases Installed { get => installed; internal set => Set(ref installed, value); }
+    /// <summary>Which release replaced which, and why; empty when nothing was corrected.</summary>
+    public string ReleaseNote { get => releaseNote; internal set { if (Set(ref releaseNote, value)) Raise(nameof(HasReleaseNote)); } }
+    public bool HasReleaseNote => releaseNote.Length > 0;
 
     /// <summary>Runnable catalogue entry for <see cref="ReleaseKey"/>, or null while nothing is selected.</summary>
     public TiaVersionDescriptor? SelectedRelease =>
@@ -53,6 +67,15 @@ public sealed class ConfigurationViewModel : ObservableObject
     public string Port { get => port; set => Set(ref port, value ?? ""); }
 
     public string TiaPath { get => tiaPath; set => Set(ref tiaPath, value ?? ""); }
+    /// <summary>"TIA Portal V21" for the selected release.</summary>
+    public string InstallName { get => installName; internal set => Set(ref installName, value); }
+    /// <summary>The folder holds the selected release. Neither ready nor a problem: it is still being looked at.</summary>
+    public bool InstallReady { get => installReady; internal set => Set(ref installReady, value); }
+    /// <summary>Why the folder cannot be used and what helps; empty otherwise.</summary>
+    public string InstallProblem { get => installProblem; internal set { if (Set(ref installProblem, value)) Raise(nameof(HasInstallProblem)); } }
+    public bool HasInstallProblem => installProblem.Length > 0;
+    /// <summary>The field for the folder is open: the user asked for it, or the folder has a problem.</summary>
+    public bool EditingInstall { get => editingInstall; set => Set(ref editingInstall, value); }
 
     /// <summary>Why the service did not start or ended by itself; empty otherwise.</summary>
     public string ServiceProblem { get => serviceProblem; internal set { if (Set(ref serviceProblem, value)) Raise(nameof(HasServiceProblem)); } }
@@ -63,7 +86,6 @@ public sealed class ConfigurationViewModel : ObservableObject
     public bool StartWithWorkbench { get => startWithWorkbench; set => Set(ref startWithWorkbench, value); }
     /// <summary>What the switch starts, or why it starts nothing.</summary>
     public string AutoStartNote { get => autoStartNote; internal set => Set(ref autoStartNote, value); }
-    public bool CanSwitchAutoStart { get => canSwitchAutoStart; internal set => Set(ref canSwitchAutoStart, value); }
     /// <summary>The address shown now is the one that was copied last.</summary>
     public bool AddressCopied { get => addressCopied; internal set => Set(ref addressCopied, value); }
     public ServiceConnectionsViewModel Connections { get; } = new();
@@ -75,6 +97,7 @@ public sealed class ConfigurationViewModel : ObservableObject
     public required AsyncCommand CopyEndpoint { get; init; }
     public required AsyncCommand CopyExample { get; init; }
     public required AsyncCommand OpenConnectionGuide { get; init; }
+    public required AsyncCommand OpenApprovalSettings { get; init; }
     public required AsyncCommand StartService { get; init; }
     public required AsyncCommand StopService { get; init; }
     public required AsyncCommand EditPort { get; init; }

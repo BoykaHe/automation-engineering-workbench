@@ -36,6 +36,21 @@
 - `InvokeService` 和 `InvokeObject` 在返回的结果为 `Failure` 或 `Error` 时报告失败；此前回复为 `ok=true`。
 - A folder given with `--tia-portal-location` is checked again at each worker start, so TIA Portal installed there later is found. For a wrong folder the fix says to correct or remove the option, and a configured folder that disappears while the server runs is reported as an environment problem. In Chinese the Workbench shows the cause together with the fix.
 - 每次启动工作进程时重新检查 `--tia-portal-location` 指定的目录，之后才装好的 TIA Portal 也能找到。目录有误时提示更正或删除该选项；服务运行期间配置的目录消失时按环境问题报告。工作台的中文界面同时显示原因和处理方法。
+### Changed
+
+- The **MCP** page shows only what matters beside a running service: the address, one line on how to enter it, one status line for the connection and the safety text that applies. The example, the note on older entries, the full text on who can reach the service and the four connection stages are under **More**. The confirmation before a network service is unchanged.
+- **MCP** 页在服务运行时只显示必要内容：地址、一行填写说明、一行连接状态和当前适用的安全提示。配置示例、旧条目说明、完整的访问范围和四个连接阶段移到 **更多说明**。启动网络服务前的确认不变。
+- The Workbench uses the TIA Portal release installed on this computer. Releases that are not installed cannot be selected. A selection, a saved service or a start with the Workbench that belongs to a missing release moves once to the installed one, keeps its address and port, and the page says so. If the detection misses an installation, choose its folder. Without any installation, every release stays selectable. An address of another computer is not corrected, and an explicit `--release-key` is still refused as before.
+- 工作台使用本机安装的 TIA Portal 版本，未安装的版本不能选择。当前选择、已保存的服务或“随工作台启动”的目标属于未安装的版本时，更正一次为已安装的版本，地址和端口不变，并在页面上说明。检测漏掉安装时，可手动选择它的文件夹。没有检测到任何安装时全部可选。填写其他电脑的地址时不更正，显式的 `--release-key` 仍按原样拒绝。
+- The TIA Portal folder on the **MCP** page is one line with a **Change** button. A folder that cannot be used shows the reason and what to do. The second release list and the connection summary are gone.
+- **MCP** 页的 TIA Portal 文件夹改为一行，旁边有 **更改** 按钮。文件夹不能使用时，写明原因和办法。重复的版本下拉框和连接摘要已取消。
+
+### Fixed
+
+- Selected text in text boxes is readable; a solid block covered it. Selected time stamps in the activity log keep enough contrast.
+- 文本框中选中的文字可以看清，此前被实心色块盖住。服务活动日志中选中的时间也保持足够的对比度。
+- The address field on the **MCP** page shows a whole IPv4 address.
+- **MCP** 页的地址输入框可完整显示 IPv4 地址。
 
 ## [4.6.1] - 2026-12-15
 

@@ -670,7 +670,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             Assert.Equal(Loc.Current["Config.LocalExposureOpen"], wizard.LocalExposure);
             Capture("1-same-Service-approval-off");
             shell.ApprovalEnabled = true;
-            Assert.NotEmpty(view.ConnectionEvidence.ConnectionNextStep.Text);
+            Assert.Equal(Loc.Current.T("Config.StatusConnected", "claude-code"), view.ConnectionEvidence.StatusLine.Text);
             shell.ServiceEndpoint = "";
 
             wizard.ChooseRole(SetupWizardRole.VirtualMachine);

@@ -37,7 +37,7 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateLastTest()
         {
             HealthResult.Text = Loc.Current[lastTestFailed ? "Config.TestFailed" : lastTestResult == null ? "Config.NoProbe" : "Config.ProbeOk"];
-            // Beside a running service the connection stages below say whether it answers; here only a test by hand counts then.
+            // Beside a running service the connection line below says whether it answers; here only a test by hand counts then.
             HealthResult.Visibility = lastTestResult == null && !lastTestFailed && DisplayRunning ? Visibility.Collapsed : Visibility.Visible;
             HealthResult.SetResourceReference(TextBlock.ForegroundProperty, lastTestFailed ? "Primer.destructiveText" :
                 lastTestResult == null ? "Primer.textFaint" : "Primer.ok");
@@ -77,6 +77,9 @@ namespace TiaOpenness.Gui.Configuration
             bool hasHosts = HostList.HasItems;
             NoHosts.Visibility = hasHosts ? Visibility.Collapsed : Visibility.Visible;
             HostList.Visibility = hasHosts ? Visibility.Visible : Visibility.Collapsed;
+            // Known from the host list that is refreshed anyway: an AI client started its own host, which competes for TIA Portal.
+            OldEntryNote.Visibility = HostList.Items.Cast<VisibleHost>().Any(host => host is { Transport: "stdio", WorkbenchStarted: false })
+                ? Visibility.Visible : Visibility.Collapsed;
         }
         private void Append(string message)
         {
@@ -126,17 +129,16 @@ namespace TiaOpenness.Gui.Configuration
         // A path edit or another settings load supersedes an automatic request waiting for the first scan.
         private void DetectTiaPath(bool explicitRequest)
         {
-            if (releaseDetections != null) PresentDetection(releaseDetections[SelectedVersion], explicitRequest);
+            if (releaseDetections != null) PresentDetection(Detection(SelectedVersion), explicitRequest);
             else if (!explicitRequest) pendingTiaPathRelease = SelectedVersion;
         }
 
         internal void PresentDetection(KeyValuePair<string?, string> found, bool explicitRequest)
         {
-            tiaDetected = found.Key != null;
-            SetTileDetection(SelectedReleaseTile, tiaDetected);
+            SetTileDetection(SelectedReleaseTile, found.Key != null);
             UpdateDetectionLabel();
-            DetectionSource.ToolTip = found.Value;
             if (found.Key != null) {
+                Model.EditingInstall = false;
                 Model.TiaPath = found.Key; Append(Loc.Current.T("Config.TiaDetected", SelectedVersion, found.Value, found.Key)); }
             if (explicitRequest)
             {

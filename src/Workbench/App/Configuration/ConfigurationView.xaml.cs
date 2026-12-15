@@ -68,9 +68,13 @@ namespace TiaOpenness.Gui.Configuration
         public string SelectedReleaseKey
         {
             get { return SelectedVersion; }
-            set { Model.ReleaseKey = TiaVersionCatalog.RequireRunnable(value).Key; }
+            set { Model.SetRelease(TiaVersionCatalog.RequireRunnable(value).Key); }
         }
-        public void SetReleaseEnabled(bool enabled) { Model.ReleaseEnabled = enabled && !LocksRelease; }
+        public void SetReleaseEnabled(bool enabled)
+        {
+            Model.ReleaseEnabled = enabled && !LocksRelease;
+            if (Model.ReleaseEnabled) UseInstalledRelease();
+        }
         public Func<bool>? CanUpdate { get; set; }
         private Process? server;
         private int listeningPort;
@@ -78,7 +82,6 @@ namespace TiaOpenness.Gui.Configuration
         private int logEntries;
         private readonly ConcurrentQueue<string> pendingLog = new();
         private int logQueued;
-        private bool tiaDetected;
         private string? lastTestResult;
         private bool lastTestFailed;
         private bool busy, closing;
@@ -126,6 +129,7 @@ namespace TiaOpenness.Gui.Configuration
                 CopyExample = Command(() => CopyConnection(ConnectionExample.Text)),
                 OpenConnectionGuide = Command(() => OpenPage("https://github.com/" + UpdateCheck.Repository
                     + "/blob/master/docs/getting-started/configuration.md")),
+                OpenApprovalSettings = Command(() => (Window as MainWindow)?.OpenSettings("AI")),
                 StartService = Command(OnStartServer),
                 StopService = Command(OnStopServer),
                 EditPort = Command(EditPort),
@@ -144,13 +148,13 @@ namespace TiaOpenness.Gui.Configuration
             // Set before the XAML loads, so its bindings attach to the model while the page is built.
             DataContext = Model;
             InitializeComponent();
-            var versions = Version;
-            versions.ItemsSource = TiaVersionCatalog.Runnable.ToList();
             ((INotifyCollectionChanged)HostList.Items).CollectionChanged += (_, _) => UpdateHostsCard();
             InitializeHosts(loadExistingServer);
             InitializeReleaseTiles();
             Model.PropertyChanged += OnModelChanged;
             Run(BrowseTia, Model.BrowseInstallation);
+            TiaPath.LostKeyboardFocus += OnTiaPathLeft;
+            TiaPath.KeyDown += OnTiaPathKey;
             Run(DetectTia, Model.DetectInstallation);
             Run(CopyEndpoint, Model.CopyEndpoint);
             Run(StartWithWorkbenchSwitch, Model.SaveStartWithWorkbench);
@@ -158,6 +162,7 @@ namespace TiaOpenness.Gui.Configuration
             IsVisibleChanged += (_, _) => _ = RefreshConnectionsAsync();
             Run(CopyExample, Model.CopyExample);
             Run(ConnectionGuide, Model.OpenConnectionGuide);
+            Run(ApprovalSettings, Model.OpenApprovalSettings);
             Run(StartServer, Model.StartService);
             Run(StopServer, Model.StopService);
             Run(Network, Model.ConfigureNetwork);
@@ -193,8 +198,9 @@ namespace TiaOpenness.Gui.Configuration
                 StopServer.IsEnabled = preview.Running;
                 Model.IsRemote = !preview.Local;
             }
-            InstallDetails.IsExpanded = false;
             UpdateLanguage();
+            // The folder was not known yet while the page was built.
+            Model.EditingInstall = Model.HasInstallProblem;
             Loc.Current.LanguageChanged += OnLanguageChanged;
             Append(Loc.Current["Config.Ready"]);
             Window.Closing += OnClosing;
@@ -220,6 +226,7 @@ namespace TiaOpenness.Gui.Configuration
                     UpdateHostsCard();
                     // Another mode is another address, so the last test says nothing about it.
                     OnEndpointChanged();
+                    UseInstalledRelease();
                     break;
                 case nameof(ConfigurationViewModel.Address) or nameof(ConfigurationViewModel.Port):
                     OnEndpointChanged();
@@ -229,6 +236,8 @@ namespace TiaOpenness.Gui.Configuration
                     UpdateAssemblyStatus();
                     break;
                 case nameof(ConfigurationViewModel.ReleaseKey):
+                    if (!changingRelease) { releaseChanges.Clear(); UpdateReleaseNote(); }
+                    Model.EditingInstall = false;
                     Guard(delegate { LoadServer(loadExistingServer, keepMode: true); });
                     UpdateReleaseSelection();
                     UpdateLink();
@@ -237,11 +246,11 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
 
-        private void BrowseInstallation()
+        private async Task BrowseInstallation()
         {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog {
                 Description = Loc.Current.T("Config.BrowseTiaDescription", SelectedVersion), SelectedPath = TiaPathText };
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) Model.TiaPath = dialog.SelectedPath;
+            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) await UseFolder(dialog.SelectedPath);
         }
 
         private void ClearActivityLog()
@@ -258,7 +267,7 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateLanguage()
         {
             Mode(Remote); UpdateDetectionLabel(); UpdateReleaseCounts(); UpdateLastTest(); UpdateLogCount();
-            SyncAutoStart(); Model.ServiceProblem = serviceProblem.Resolve(); Model.Connections.Refresh();
+            SyncAutoStart(); UpdateReleaseNote(); Model.ServiceProblem = serviceProblem.Resolve(); Model.Connections.Refresh();
             foreach (var update in localizedText.Values) update();
         }
 
@@ -283,16 +292,9 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateDetectionLabel()
         {
             int count = ReleaseTiles.Children.Cast<RadioButton>().Count(tile => Equals(tile.Tag, true));
-            ReleaseSummary.Text = Loc.Current["Config.ReleaseHint"];
+            ReleaseSummary.Text = Loc.Current[releaseDetections != null && !Model.Installed.Known ? "Config.ReleaseHintNone" : "Config.ReleaseHint"];
             ReleaseSummary.ToolTip = Loc.Current.T(count == 1 ? "Config.OneRelease" : "Config.ReleaseCount", count);
             UpdateAssemblyStatus();
-            UpdateDetectionChip();
-        }
-
-        private void UpdateDetectionChip()
-        {
-            DetectionSource.Text = Loc.Current[scanCancellation != null ? "Config.Detecting" : tiaDetected ? "Config.Detected" : "Config.NotDetected"];
-            DetectionChip.Tag = scanCancellation == null && tiaDetected ? FeatureTone.Accent : FeatureTone.Muted;
         }
 
         private static readonly ConcurrentDictionary<string, (int Lite, int Tools)> ReleaseCounts = new();

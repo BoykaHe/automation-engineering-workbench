@@ -58,27 +58,25 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                     Assert.Equal(!state.Local, ((RadioButton)window.Configuration!.FindName("RemoteNav")).IsChecked);
                     Assert.Equal(state.Local, ((RadioButton)window.Configuration.FindName("LocalNav")).IsChecked);
                     Assert.False(window.Configuration.HasRunningServer);
-                    var installationState = (ContentControl)window.Configuration.FindName("DetectionChip");
                     var serviceState = (ContentControl)window.Configuration.FindName("ServiceStateChip");
                     var mcp = window.Configuration;
                     Assert.Equal(Visibility.Visible, mcp.ServerPane.Visibility);
                     Assert.Equal(state.Local ? Visibility.Collapsed : Visibility.Visible, mcp.AddressField.Visibility);
                     Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
-                    Assert.False(mcp.InstallDetails.IsExpanded);
+                    Assert.Equal(Visibility.Collapsed, mcp.InstallEditor.Visibility);
                     Assert.True(mcp.ModeHead.TranslatePoint(new Point(0, mcp.ModeHead.ActualHeight), host).Y
                         < mcp.InstallationCard.TranslatePoint(new Point(), host).Y);
                     // Measure both detailed status chips in the mode that displays them, then restore the capture state.
                     mcp.RemoteNav.IsChecked = true;
-                    mcp.InstallDetails.IsExpanded = true;
                     WpfContext.Drain();
                     host.UpdateLayout();
                     Assert.True(serviceState.TranslatePoint(new Point(0, serviceState.ActualHeight), host).Y
-                        < installationState.TranslatePoint(new Point(), host).Y);
+                        < mcp.InstallLine.TranslatePoint(new Point(), host).Y);
                     var start = (Button)window.Configuration.FindName(state.Running ? "StopServer" : "StartServer");
                     Assert.True(mcp.RuntimeActions.IsAncestorOf(serviceState));
                     Assert.True(mcp.RuntimeActions.IsAncestorOf(start));
                     Assert.True(mcp.ServerPane.IsAncestorOf(serviceState));
-                    foreach (var chip in new[] { installationState, serviceState })
+                    foreach (var chip in new[] { serviceState })
                     {
                         var dot = WorkbenchRenderFeaturePagesTests.Descendants<System.Windows.Shapes.Ellipse>(chip).Single();
                         Assert.Equal(7, dot.ActualWidth); Assert.Equal(7, dot.ActualHeight);
@@ -86,13 +84,8 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                         Assert.Equal(12, label.FontSize);
                         Assert.Equal(FontWeights.Normal, label.FontWeight);
                     }
-                    foreach (string name in new[] { "LinkServer", "LinkEndpoint", "Transport" })
-                    {
-                        var value = (TextBlock)window.Configuration.FindName(name);
-                        Assert.Equal(FontWeights.Normal, value.FontWeight);
-                        Assert.Equal(TextAlignment.Right, value.TextAlignment);
-                    }
-                    mcp.InstallDetails.IsExpanded = false;
+                    Assert.Equal(FontWeights.Normal, mcp.LinkEndpoint.FontWeight);
+                    Assert.Equal(TextAlignment.Right, mcp.LinkEndpoint.TextAlignment);
                     if (state.Local) mcp.LocalNav.IsChecked = true;
                     window.Navigate("Calls"); host.UpdateLayout();
                     var callsCount = DesktopCapture.Descendants<Border>(window.CallsContent).Single(b => b.Name == "CallsCountBadge");
@@ -163,16 +156,7 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                         Assert.InRange(textHeight, 10, maximumTextHeight);
                         Assert.InRange(textHeight + verticalPadding, 10 + verticalPadding, maximumRowHeight);
                         metrics.Add($"First log message height: {textHeight}");
-                        var summary = Assert.IsType<Expander>(mcp.SummaryCard.Parent);
-                        summary.IsExpanded = true;
-                        host.UpdateLayout();
-                        foreach (string name in new[] { "LinkServer", "LinkEndpoint", "Transport" })
-                        {
-                            var row = (FrameworkElement)window.Configuration.FindName(name);
-                            var point = row.TransformToAncestor(host).Transform(new Point(0, row.ActualHeight / 2));
-                            metrics.Add($"{name} center: {point.Y}");
-                        }
-                        summary.IsExpanded = false;
+                        metrics.Add($"LinkEndpoint center: {mcp.LinkEndpoint.TransformToAncestor(host).Transform(new Point(0, mcp.LinkEndpoint.ActualHeight / 2)).Y}");
                         File.WriteAllLines(Path.Combine(output, "layout.txt"), metrics);
                     }
                     window.Navigate(state.Page); WpfContext.Drain(); host.UpdateLayout(); WpfContext.Drain(); host.UpdateLayout();

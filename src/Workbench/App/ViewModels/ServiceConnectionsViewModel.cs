@@ -32,7 +32,10 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     private IReadOnlyList<ServiceConnection> _connections = [];
     // How long a new process may stay silent before that is worth a warning. A cold start of the host takes a few seconds.
     internal static readonly TimeSpan StartGrace = TimeSpan.FromSeconds(20);
+    // How long the page waits without advice. Entering the address and restarting a client takes less.
+    internal static readonly TimeSpan WaitGrace = TimeSpan.FromMinutes(1);
     private DateTimeOffset _started;
+    private DateTimeOffset? _waitingSince;
     private bool _answered, _incomplete;
     internal Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
 
@@ -43,7 +46,16 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     public IReadOnlyList<ServiceStageCell> Stages { get; private set; } = [];
     public IReadOnlyList<ServiceConnectionRow> Rows { get; private set; } = [];
     public string NextStep { get; private set; } = "";
-    public bool HasNextStep => NextStep.Length > 0;
+    /// <summary>The diagnosis shows the next step unless it already stands below the status line.</summary>
+    public bool HasNextStep => NextStep.Length > 0 && Advice != NextStep;
+    /// <summary>One line for all four stages: waiting, connected, read from TIA Portal, or what failed.</summary>
+    public string StatusText { get; private set; } = "";
+    public FeatureTone StatusTone { get; private set; }
+    /// <summary>What to do, only after something failed or while nothing has connected for <see cref="WaitGrace"/>.</summary>
+    public string Advice { get; private set; } = "";
+    public bool HasAdvice => Advice.Length > 0;
+    /// <summary>The four stages as text, for the description of the status line.</summary>
+    public string StageSummary => string.Join("; ", Stages.Select(stage => stage.AccessibleName));
     /// <summary>No read was found, and not every call could be looked at.</summary>
     public bool ReadMayBeMissing { get; private set; }
     /// <summary>All four stages are confirmed.</summary>
@@ -52,7 +64,7 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     /// <summary>A service process started; nothing is known about it yet.</summary>
     internal void Start()
     {
-        Running = true; _answers = null; _answer = ""; _connections = []; _started = Now(); _answered = false;
+        Running = true; _answers = null; _answer = ""; _connections = []; _started = Now(); _answered = false; _waitingSince = null;
         Refresh();
     }
     internal void Stop() { if (!Running) return; Running = false; _answers = null; _answer = ""; _connections = []; Refresh(); }
@@ -62,6 +74,7 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
         Running = true; _answer = answer; _connections = connections; _answered |= answers;
         // Still starting: silence says nothing yet.
         _answers = answers ? true : !_answered && Now() - _started < StartGrace ? null : false;
+        _waitingSince = _answers == true && connections.Count == 0 ? _waitingSince ?? Now() : null;
         Refresh();
     }
 
@@ -84,7 +97,31 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
             ? ""
             : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Config.ListTools"]
             : Loc.Current[failed ? "Config.CheckFailedRead" : "Config.ReadSomething"];
+        (StatusText, StatusTone) = Status(connected, read, failed);
+        bool waitedLong = _waitingSince is { } since && Now() - since >= WaitGrace;
+        Advice = _answers == false || failed || waitedLong ? NextStep : ReadMayBeMissing ? Loc.Current["Config.CallsIncomplete"] : "";
         Raise(string.Empty);
+    }
+
+    private (string Text, FeatureTone Tone) Status(bool connected, bool read, bool failed)
+    {
+        if (!Running) return ("", FeatureTone.Unchecked);
+        if (_answers == null) return (Loc.Current["Config.ServiceStarting"], FeatureTone.Accent);
+        if (_answers == false) return (Loc.Current["Config.StatusSilent"], FeatureTone.Warning);
+        if (read) return (Loc.Current["Config.StatusRead"], FeatureTone.Success);
+        if (!connected) return (Loc.Current["Config.StatusWaiting"], FeatureTone.Unchecked);
+        if (!failed)
+            return (_connections.Count == 1 ? Loc.Current.T("Config.StatusConnected", ClientName(_connections[0].Client))
+                : Loc.Current.T("Config.StatusConnectedMany", _connections.Count), FeatureTone.Success);
+        var call = _connections.Select(c => c.FailedRead).OfType<JournalCall>().OrderBy(c => c.Time).Last();
+        return (Loc.Current.T("Config.StatusReadFailed", call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome), FeatureTone.Warning);
+    }
+
+    // The client chose this text, so it stays one short line inside the sentence that calls it unverified.
+    private static string ClientName(string name)
+    {
+        string line = string.Join(" ", name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length == 0 ? Loc.Current["Config.UnnamedClient"] : line.Length > 40 ? line[..40] + "…" : line;
     }
 
     private string ReadEvidence(bool read)

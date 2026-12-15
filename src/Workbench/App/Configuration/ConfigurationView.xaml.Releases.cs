@@ -50,28 +50,46 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateAssemblyStatus()
         {
             var release = TiaVersionCatalog.Get(SelectedVersion);
-            var path = TiaPathText;
+            string path = TiaPathText;
             int request = ++assemblyStatusRequest;
-            bool verified = path.Equals(DetectedReleasePath(release.Key), StringComparison.OrdinalIgnoreCase);
-            SetAssemblyStatus(verified);
-            if (preview == null && !verified && path.Length > 0) _ = VerifyAssemblyPath(release, path, request);
+            Model.InstallName = "TIA Portal " + release.Label(Loc.Current.IsChinese);
+            if (scanCancellation != null) ShowInstall(false, "");
+            else if (path.Length > 0 && path.Equals(DetectedReleasePath(release.Key), StringComparison.OrdinalIgnoreCase)) ShowInstall(true, "");
+            else if (preview is { InstallationScan: null }) ShowInstall(false, Loc.Current.T("Config.InstallMissing", Model.InstallName));
+            else _ = VerifyInstall(release, path, request);
         }
 
-        private async Task VerifyAssemblyPath(TiaVersionDescriptor release, string path, int request)
+        private async Task VerifyInstall(TiaVersionDescriptor release, string path, int request)
         {
             // Several updates follow each other closely; only the last one reads the folder, and none does once the page is closed.
-            bool verified = await Task.Run(() => !closing && request == Volatile.Read(ref assemblyStatusRequest)
-                && release.InstalledAs(path) == null && release.FindApiDirectory(path) != null).ConfigureAwait(false);
-            await Dispatcher.InvokeAsync(() =>
+            string? problem = await Task.Run(() => closing || request != Volatile.Read(ref assemblyStatusRequest) ? null : InstallProblemOf(release, path))
+                .ConfigureAwait(false);
+            if (problem != null) await Dispatcher.InvokeAsync(() =>
             {
-                if (!closing && request == assemblyStatusRequest) SetAssemblyStatus(verified);
+                if (!closing && request == assemblyStatusRequest) ShowInstall(problem.Length == 0, problem);
             });
         }
 
-        private void SetAssemblyStatus(bool verified)
+        // Why the service of this release cannot use the folder; the same checks as ConfigCore.ValidateTia, with what to do about it.
+        private static string InstallProblemOf(TiaVersionDescriptor release, string path)
         {
-            AssemblyStatus.Text = Loc.Current[verified ? "Config.AssembliesReady" : "Config.AssembliesMissing"];
-            AssemblyStatus.SetResourceReference(TextBlock.ForegroundProperty, verified ? "Primer.ok" : "Primer.textFaint");
+            string name = "TIA Portal " + release.Label(Loc.Current.IsChinese);
+            if (release.InstalledAs(path) is { } other) return Loc.Current.T("Config.InstallOther", "TIA Portal " + other.Label(Loc.Current.IsChinese), name);
+            if (release.FindApiDirectory(path) != null) return "";
+            return Loc.Current.T(Directory.Exists(path) ? "Config.InstallWithoutApi" : "Config.InstallMissing", name);
+        }
+
+        private void ShowInstall(bool ready, string problem)
+        {
+            Model.InstallReady = ready;
+            Model.InstallProblem = problem;
+            if (problem.Length > 0) Model.EditingInstall = true;
+        }
+
+        private void OnChangeInstall(object sender, RoutedEventArgs e)
+        {
+            // After the field is shown.
+            if (Model.EditingInstall) Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { TiaPath.Focus(); TiaPath.SelectAll(); });
         }
 
         private void InitializeReleaseTiles()
@@ -87,7 +105,11 @@ namespace TiaOpenness.Gui.Configuration
                 ContrastSelection.SetActive(tile, false);
                 tile.SetBinding(AutomationProperties.NameProperty, ReleaseLabel(release));
                 if (!release.RealMachineVerified) tile.SetBinding(ToolTipProperty, ReleaseLabel(release));
-                tile.Checked += (_, _) => Model.ReleaseKey = release.Key;
+                tile.Checked += (_, _) =>
+                {
+                    Model.ReleaseKey = release.Key;
+                    if (Model.ReleaseKey != release.Key) UpdateReleaseSelection();
+                };
                 ReleaseTiles.Children.Add(tile);
             }
             RefreshReleaseDetections();
@@ -102,16 +124,18 @@ namespace TiaOpenness.Gui.Configuration
 
         private void RefreshReleaseDetections()
         {
+            UpdateInstalled();
             foreach (RadioButton tile in ReleaseTiles.Children)
             {
                 var release = (TiaVersionDescriptor)tile.Content;
                 SetTileDetection(tile, DetectedReleasePath(release.Key) != null);
+                tile.IsEnabled = Model.Installed.CanSelect(release.Key);
             }
         }
 
         private string? DetectedReleasePath(string key) =>
             preview is { InstallationScan: null, Detected: true } && preview.ReleaseKey == key
-                ? preview.InstallPath : releaseDetections?.GetValueOrDefault(key).Key;
+                ? preview.InstallPath : releaseDetections == null ? null : Detection(key).Key;
 
         internal static Task<Dictionary<string, KeyValuePair<string?, string>>> ScanInstallations(
             Func<string, KeyValuePair<string?, string>> detectRelease, CancellationToken token) => Task.Run(() =>
@@ -132,6 +156,7 @@ namespace TiaOpenness.Gui.Configuration
             {
                 RefreshReleaseDetections();
                 UpdateReleaseSelection();
+                UseInstalledRelease();
                 return;
             }
             scanCancellation?.Cancel();
@@ -143,21 +168,28 @@ namespace TiaOpenness.Gui.Configuration
             using var stop = new CancellationTokenSource();
             scanCancellation = stop;
             DetectTia.IsEnabled = false;
-            UpdateDetectionChip();
+            UpdateAssemblyStatus();
             try
             {
                 var scan = ScanInstallations(preview?.InstallationScan?.DetectRelease ?? ConfigCore.DetectTia, stop.Token);
+                var chosen = new Dictionary<string, string>(foldersByHand);
+                var facts = Task.Run(() => ReadSavedFacts(chosen), stop.Token);
                 // Hosts opening without saved settings use the result as soon as construction returns.
                 // Only wait for the worker in that mode. Asynchronous completion needs the WPF dispatcher context.
                 if (!waitForResults) await Dispatcher.Yield(DispatcherPriority.Normal);
                 var found = waitForResults ? scan.GetAwaiter().GetResult() : await scan;
+                var saved = waitForResults ? facts.GetAwaiter().GetResult() : await facts;
                 if (stop.IsCancellationRequested || closing) return;
                 releaseDetections = found;
+                foreach (var gone in chosen.Where(entry => !saved.Folders.ContainsKey(entry.Key) && foldersByHand.GetValueOrDefault(entry.Key) == entry.Value))
+                    foldersByHand.Remove(gone.Key);
+                UseSavedFacts(saved);
                 RefreshReleaseDetections();
                 UpdateReleaseSelection();
                 if (explicitRequest || pendingTiaPathRelease == SelectedVersion)
-                    PresentDetection(found[SelectedVersion], explicitRequest);
+                    PresentDetection(Detection(SelectedVersion), explicitRequest);
                 pendingTiaPathRelease = null;
+                UseInstalledRelease();
             }
             catch (Exception ex)
             {
@@ -171,7 +203,7 @@ namespace TiaOpenness.Gui.Configuration
                     if (!closing)
                     {
                         DetectTia.IsEnabled = !busy;
-                        UpdateDetectionChip();
+                        UpdateAssemblyStatus();
                     }
                 }
             }
@@ -182,7 +214,7 @@ namespace TiaOpenness.Gui.Configuration
             tile.Tag = installed;
             UpdateReleaseTileSurface(tile);
             tile.SetResourceReference(StyleProperty, installed ? "Primer.Tile" : "Primer.Tile.Muted");
-            tile.SetBinding(AutomationProperties.HelpTextProperty, TrExtension.CreateBinding(installed ? "Config.Detected" : "Config.NotDetected"));
+            tile.SetBinding(AutomationProperties.HelpTextProperty, TrExtension.CreateBinding(installed ? "Config.Detected" : "Config.NotInstalledHere"));
         }
 
         private static void UpdateReleaseTileSurface(RadioButton tile)
@@ -201,7 +233,6 @@ namespace TiaOpenness.Gui.Configuration
             var tile = SelectedReleaseTile;
             tile.IsChecked = true;
             foreach (RadioButton item in ReleaseTiles.Children) UpdateReleaseTileSurface(item);
-            tiaDetected = (bool)tile.Tag;
             UpdateDetectionLabel();
             UpdateReleaseCounts();
         }

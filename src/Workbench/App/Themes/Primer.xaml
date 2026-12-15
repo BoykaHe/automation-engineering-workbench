@@ -16,6 +16,7 @@
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
   </Style>
   <ux:AccessibleNameConverter x:Key="Primer.AccessibleName"/>
+  <ux:ReleaseAvailableConverter x:Key="Primer.ReleaseAvailable"/>
   <!-- A TIA release in a list; an unverified release says so in the current language. -->
   <DataTemplate x:Key="Primer.ReleaseItem">
     <TextBlock><TextBlock.Text><MultiBinding Converter="{StaticResource Primer.AccessibleName}">
@@ -1441,12 +1442,14 @@
     <Setter Property="FocusVisualStyle" Value="{StaticResource Primer.Focus}"/>
     <Setter Property="Foreground" Value="{DynamicResource Primer.text}"/>
     <Setter Property="FontWeight" Value="Normal"/>
+    <!-- A header of text only sets Left, so that the hit area and the focus frame end with the text. -->
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Padding" Value="38,0,12,12"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Expander">
           <StackPanel>
-            <ToggleButton AutomationProperties.Name="{Binding Path=(AutomationProperties.Name),RelativeSource={RelativeSource TemplatedParent},TargetNullValue=''}" FocusVisualStyle="{StaticResource Primer.Focus}" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" HorizontalContentAlignment="Stretch" Background="Transparent" Foreground="{DynamicResource Primer.text}" FontWeight="Normal" Cursor="Hand">
+            <ToggleButton HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" AutomationProperties.Name="{Binding Path=(AutomationProperties.Name),RelativeSource={RelativeSource TemplatedParent},TargetNullValue=''}" FocusVisualStyle="{StaticResource Primer.Focus}" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" HorizontalContentAlignment="Stretch" Background="Transparent" Foreground="{DynamicResource Primer.text}" FontWeight="Normal" Cursor="Hand">
               <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
                   <Grid>
@@ -1463,7 +1466,7 @@
                 </ControlTemplate>
               </ToggleButton.Template>
             </ToggleButton>
-            <ContentPresenter x:Name="Detail" Visibility="Collapsed" Margin="38,0,12,12"/>
+            <ContentPresenter x:Name="Detail" Visibility="Collapsed" Margin="{TemplateBinding Padding}"/>
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsExpanded" Value="True">
@@ -1570,6 +1573,13 @@
   <Style x:Key="Primer.MonoInput" TargetType="TextBox" BasedOn="{StaticResource Primer.Input}">
     <Setter Property="FontFamily" Value="{DynamicResource Ui.FontMono}"/>
     <Setter Property="FontSize" Value="{DynamicResource Ui.FontSize.Caption}"/>
+  </Style>
+  <!-- Keeps a field as wide as its longest usual value in the same font, so that no address is cut off at any text size. -->
+  <Style x:Key="Primer.FieldWidth" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Ui.FontMono}"/>
+    <Setter Property="FontSize" Value="{DynamicResource Ui.FontSize.Caption}"/>
+    <Setter Property="Margin" Value="16,0"/>
+    <Setter Property="Visibility" Value="Hidden"/>
   </Style>
   <Style x:Key="Primer.PathInput" TargetType="TextBox" BasedOn="{StaticResource Primer.MonoInput}"/>
   <!-- Ant Alert, type info: colorInfoBg, colorInfoBorder, borderRadiusLG, 8x12 padding. -->
@@ -1857,6 +1867,23 @@
   </Style>
   <Style TargetType="ProgressBar" BasedOn="{StaticResource Primer.Progress}"/>
   <Style TargetType="Expander" BasedOn="{StaticResource Primer.Expander}"/>
+  <!-- An entry of a release list: a release that is not on this computer is shown as such and cannot be chosen. -->
+  <Style x:Key="Primer.ReleaseOption" TargetType="ComboBoxItem" BasedOn="{StaticResource Primer.SelectItem}">
+    <Setter Property="IsEnabled">
+      <Setter.Value>
+        <MultiBinding Converter="{StaticResource Primer.ReleaseAvailable}">
+          <Binding/><Binding Path="DataContext.Installed" RelativeSource="{RelativeSource AncestorType=ComboBox}"/>
+        </MultiBinding>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="ToolTip" Value="{l:Tr Config.NotInstalledHere}"/>
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+        <Setter Property="AutomationProperties.HelpText" Value="{l:Tr Config.NotInstalledHere}"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
 
   <!-- Ant Tree: 24px nodes, controlItemBgHover and controlItemBgActive, rotating switcher. -->
   <Style TargetType="TreeView">
@@ -2317,6 +2344,9 @@
   </Style>
   <Style x:Key="Primer.LogDocument" TargetType="controls:WorkbenchLogView">
     <Setter Property="Foreground" Value="{DynamicResource Primer.text}"/>
+    <!-- A document always has its selection drawn over the text. At this opacity the muted time stamps keep 4.5:1 in every palette. -->
+    <Setter Property="SelectionBrush" Value="{DynamicResource Primer.primaryBg}"/>
+    <Setter Property="SelectionOpacity" Value="0.25"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:WorkbenchLogView">

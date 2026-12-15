@@ -253,24 +253,19 @@ namespace TiaOpenness.Gui.Configuration
             {
                 using (var picker = new ConfigurationView(pickerOwner, pickerRoot, false, null))
                 {
-                    var versions = (System.Windows.Controls.ComboBox)picker.FindName("Version");
-                    Assert(versions.Items.Cast<TiaVersionDescriptor>().Select(x => x.Key).SequenceEqual(TiaVersionCatalog.Runnable.Select(x => x.Key))
-                        && versions.Items.Cast<TiaVersionDescriptor>().All(x => x.IsRunnable),
-                            "version picker is populated only from runnable catalog descriptors");
-                    Assert(versions.ItemTemplate != null
-                        && System.Windows.Controls.TextSearch.GetTextPath(versions) == "DisplayName" && versions.SelectedValuePath == "Key" && (string)versions
-                            .SelectedValue == "21",
-                        "version picker displays catalog names, selects stable keys and defaults to V21");
-                    versions.Items.SortDescriptions
-                        .Add(new System.ComponentModel.SortDescription("MajorVersion", System.ComponentModel.ListSortDirection.Ascending));
-                    versions.SelectedValue = "20";
-                    Assert(versions.SelectedIndex == versions.Items.Count - 3 && ((System.Windows.Controls.TextBlock)picker.FindName("LinkServer")).Text
-                            .EndsWith("V20"),
-                        "selecting the V20 catalog key uses its identity even when the display order is reversed");
-                    versions.Items.SortDescriptions.Clear();
-                    versions.SelectedValue = "21";
-                    Assert(((System.Windows.Controls.TextBlock)picker.FindName("LinkServer")).Text.EndsWith("V21"),
-                        "selecting the V21 catalog key restores the active engine version");
+                    var tiles = picker.ReleaseTiles.Children.Cast<System.Windows.Controls.RadioButton>().ToArray();
+                    System.Windows.Controls.RadioButton Tile(string key) => tiles.Single(tile => ((TiaVersionDescriptor)tile.Content).Key == key);
+                    Assert(tiles.Select(tile => ((TiaVersionDescriptor)tile.Content).Key).SequenceEqual(TiaVersionCatalog.All.Select(x => x.Key))
+                        && tiles.All(tile => ((TiaVersionDescriptor)tile.Content).IsRunnable),
+                            "the release tiles are populated only from runnable catalog descriptors");
+                    Assert(tiles.All(tile => tile.IsEnabled) && Tile("21").IsChecked == true && picker.SelectedReleaseKey == "21",
+                        "without an installation every release can be selected, and V21 is the default");
+                    Tile("20").IsChecked = true;
+                    Assert(picker.SelectedReleaseKey == "20" && Tile("21").IsChecked == false && picker.InstallName.Text == "TIA Portal V20",
+                        "selecting the V20 tile uses its identity");
+                    Tile("21").IsChecked = true;
+                    Assert(picker.SelectedReleaseKey == "21" && picker.InstallName.Text == "TIA Portal V21",
+                        "selecting the V21 tile restores the active engine version");
                     // A fixture under a Git worktree inherits its source-checkout status. Exercise the installed presentation explicitly.
                     pickerSettings.SetUpdateAvailability(hasInstalledVersion: true, sourceCheckout: false);
                     foreach (var language in new[] { AppLanguage.English, AppLanguage.Chinese, AppLanguage.English })
@@ -285,8 +280,7 @@ namespace TiaOpenness.Gui.Configuration
             using (var form = window.Configuration)
             {
                 // The remaining checks continue on the development bundle with V21 selected, as before.
-                var versions = (System.Windows.Controls.ComboBox)form.FindName("Version");
-                versions.SelectedValue = "21";
+                form.Model.ReleaseKey = "21";
                 var settings = (TiaOpenness.Gui.Views.SettingsView)window.FindName("SettingsContent");
                 var runUpdate = (System.Windows.Controls.Button)settings.FindName("RunUpdate");
                 var installedItem = (System.Windows.Controls.TextBlock)settings.FindName("UpdateInstalledItem");
@@ -345,8 +339,8 @@ namespace TiaOpenness.Gui.Configuration
                 Assert(form.FindName("MenuBar") == null, "configuration has no second menu");
                 // The picker view above shares this view's radio group while neither is in a window, which had left this one in the local mode.
                 form.RemoteNav.IsChecked = true;
-                Assert(form.ConnectPanel.Visibility == System.Windows.Visibility.Visible && !form.ExampleDetails.IsExpanded && !form.CopyEndpoint.IsEnabled,
-                    "the page explains how to connect, keeps the example collapsed and offers the address only while something answers");
+                Assert(form.ConnectPanel.Visibility == System.Windows.Visibility.Visible && !form.MoreDetails.IsExpanded && !form.CopyEndpoint.IsEnabled,
+                    "the page explains how to connect, keeps the details collapsed and offers the address only while something answers");
                 Loc.Current.Language = AppLanguage.Chinese;
                 window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Render);
                 Assert(installedItem.Text == ExpectedInstalled(), "Chinese settings name the installed engine version from the delivery manifest");
@@ -360,13 +354,13 @@ namespace TiaOpenness.Gui.Configuration
                 ((System.Windows.Controls.TextBox)form.FindName("ServerAddress")).Text = "192.168.2.10";
                 form.CapturePage(Path.Combine(output, "remote.png"), 0);
                 Assert(((System.Windows.Documents.Run)form.FindName("EndpointAddress")).Text == "192.168.2.10:8765"
-                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "idle",
+                    && (string)form.TransportStatus.ToolTip == "idle",
                         "remote mode shows the live endpoint and state");
                 Assert(form.AddressRow.IsVisible && form.AddressField.IsVisible, "remote mode shows the address row");
                 form.CapturePage(Path.Combine(output, "local.png"), 1);
                 // Local mode preserves configuration values and uses this computer's own address.
                 Assert(((System.Windows.Controls.TextBlock)form.FindName("LinkEndpoint")).Text == "http://127.0.0.1:8765/mcp"
-                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "idle", "local mode reports the loopback service");
+                    && (string)form.TransportStatus.ToolTip == "idle", "local mode reports the loopback service");
                 Assert(form.AddressField.Visibility == System.Windows.Visibility.Collapsed && form.Network.Visibility == System.Windows.Visibility.Collapsed
                     && form.ServerPort.IsVisible && form.StartServer.IsVisible,
                     "local mode hides the address and network actions and keeps the port and service actions");
@@ -410,14 +404,14 @@ namespace TiaOpenness.Gui.Configuration
                 Loc.Current.Language = AppLanguage.Chinese;
                 window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Render);
                 Assert(((System.Windows.Controls.TextBlock)window.FindName("CurrentPageTitle")).Text == "MCP 服务"
-                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "空闲", "Chinese page updates title, action and service state");
+                    && (string)form.TransportStatus.ToolTip == "空闲", "Chinese page updates title, action and service state");
                 Assert(port.Text == "8766" && ((System.Windows.Controls.TextBox)form.FindName("ServerAddress")).Text == "192.168.2.10"
-                    && (string)versions.SelectedValue == "21",
+                    && form.SelectedReleaseKey == "21",
                         "language switch preserves the port, address and version");
                 ((System.Windows.Controls.RadioButton)form.FindName("LocalNav")).IsChecked = true;
                 Assert(((System.Windows.Controls.TextBlock)window.FindName("CurrentPageTitle")).Text == "MCP 服务"
                     && (string)((System.Windows.Controls.RadioButton)form.FindName("LocalNav")).ToolTip == "同一台电脑，一次完成"
-                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "空闲", "Chinese local mode is localized");
+                    && (string)form.TransportStatus.ToolTip == "空闲", "Chinese local mode is localized");
                 Loc.Current.Language = AppLanguage.English;
                 window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Render);
                 Assert(((System.Windows.Controls.RadioButton)form.FindName("LocalNav")).IsChecked == true
@@ -430,8 +424,6 @@ namespace TiaOpenness.Gui.Configuration
                 {
                     Directory.CreateDirectory(capture);
                     port.Text = "8765";
-                    ((System.Windows.Controls.TextBlock)form.FindName("DetectionSource")).Text=Loc.Current["Config.Detected"];
-                    ((System.Windows.Controls.ContentControl)form.FindName("DetectionChip")).Tag=TiaOpenness.Gui.ViewModels.FeatureTone.Accent;
                     window.ShowToast(TiaOpenness.Gui.ViewModels.ToastKind.Success,
                         LocalizedText.Literal("Last test · HTTP reachable, MCP ready. Version 1.4.2. TIA project connection not yet verified."),
                         "connection-test");
@@ -444,8 +436,6 @@ namespace TiaOpenness.Gui.Configuration
                     form.CapturePage(Path.Combine(capture,"configurator-local-dark.png"),1);
                     Loc.Current.Language = AppLanguage.Chinese;
                     window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Render);
-                    ((System.Windows.Controls.TextBlock)form.FindName("DetectionSource")).Text=Loc.Current["Config.Detected"];
-                    ((System.Windows.Controls.ContentControl)form.FindName("DetectionChip")).Tag=TiaOpenness.Gui.ViewModels.FeatureTone.Accent;
                     window.ShowToast(TiaOpenness.Gui.ViewModels.ToastKind.Success,
                         LocalizedText.Literal("上次测试 · HTTP 可达，MCP 就绪。版本 1.4.2。尚未验证 TIA 工程连接。"), "connection-test");
                     ((TiaOpenness.Gui.Controls.WorkbenchLogView)form.FindName("ActivityLog")).LogText=
@@ -495,12 +485,12 @@ namespace TiaOpenness.Gui.Configuration
                     && double.IsNaN(serverPane.Height) && Inside(serverPane, connectionCard),
                     $"1044x780 {state}: connection ({connectionCard.ActualHeight:F1}), "
                     + $"release ({installation.ActualHeight:F1}) cards keep their minimum heights");
-                form.InstallDetails.IsExpanded = true;
+                form.Model.EditingInstall = true;
                 window.UpdateLayout();
                 Assert(Inside(form.StartServer, serverPane) && Inside(form.Network, serverPane)
                     && Inside(form.TiaPath, installation) && Inside(form.DetectTia, installation),
                     $"1044x780 {state}: HTTP controls stay in the service panel and the path and re-detect button stay in the release card");
-                form.InstallDetails.IsExpanded = false;
+                form.Model.EditingInstall = false;
                 Assert(head.IsWrapped ? segments.TransformToAncestor(head).Transform(new System.Windows.Point()).Y >= title.ActualHeight
                         : titleEnd <= segmentsStart + 0.5,
                     $"1044x780 {state}: the page title ends at {titleEnd:F1} before the mode control at {segmentsStart:F1}");

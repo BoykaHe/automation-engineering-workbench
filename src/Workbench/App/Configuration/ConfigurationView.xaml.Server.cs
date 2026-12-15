@@ -156,9 +156,10 @@ namespace TiaOpenness.Gui.Configuration
             bool keep = false;
             try
             {
-                Model.Port = port;
+                // The port last: leaving the address of another computer can bring in the installed release with its own saved port.
                 if (address == ConfigCore.LoopbackAddress) Model.IsRemote = false;
                 else { Model.IsRemote = true; Model.Address = address; }
+                Model.Port = port;
                 (var result, keep) = await step();
                 return result;
             }

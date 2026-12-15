@@ -21,10 +21,12 @@ public sealed partial class VersionCatalogWiring
         var source = SourceFamily.Read(Path.Combine(ROOT, "src/Workbench/App/Configuration/ConfigurationView.xaml.cs"));
         var selected = Split(Split(source, "private string SelectedVersion", 1)[1], "private string StatePath", 1)[0];
         Assert.Contains("selected.Key", selected); Assert.DoesNotContain("SelectedIndex", selected);
-        Assert.Contains("versions.ItemsSource = TiaVersionCatalog.Runnable", source);
-        var version = XDocument.Load(Path.Combine(ROOT, "src/Workbench/App/Configuration/ConfigurationView.xaml")).Descendants()
-            .Single(n => n.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value == "Version");
-        Assert.Equal("Key", version.Attribute("SelectedValuePath")?.Value); Assert.Empty(version.Elements());
+        // The release tiles are the only list of releases on the page. Code fills them from the catalogue; a tile selects its key.
+        Assert.Contains("foreach (var release in TiaVersionCatalog.All.Where(release => release.IsRunnable))", source);
+        Assert.Contains("Model.ReleaseKey = release.Key;", source);
+        var page = XDocument.Load(Path.Combine(ROOT, "src/Workbench/App/Configuration/ConfigurationView.xaml"));
+        var tiles = page.Descendants().Single(n => n.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value == "ReleaseTiles");
+        Assert.Empty(tiles.Elements()); Assert.DoesNotContain(page.Descendants(), n => n.Name.LocalName == "ComboBox");
     }
     [Fact]
     public void SharedSourceBuildAndPackageInputs()

@@ -473,6 +473,9 @@ namespace TiaMcp.Tests.Shared
                 "Keyboard_can_select_local_transport_and_reopen_the_install_path_editor",
                 "Service_and_client_design_states_keep_their_actions_and_confirm_the_actual_targets"
             },
+            ["TiaOpenness.Gui.Tests.SelectedTextTests"] = new[] {
+                "Selected_text_is_visible"
+            },
             ["TiaOpenness.Gui.Tests.WorkbenchApprovalConfirmationTests"] = new[] {
                 "Enter_is_inert_and_cancel_or_escape_preserves_approval_and_reopening_clears_input",
                 "Status_chip_allows_local_click_and_space_and_refuses_the_control_guard"

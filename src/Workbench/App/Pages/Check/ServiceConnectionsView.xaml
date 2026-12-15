@@ -1,7 +1,7 @@
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:TiaOpenness.Gui.ViewModels" xmlns:l="clr-namespace:TiaOpenness.Gui.Localization"
     x:Class="TiaOpenness.Gui.Views.ServiceConnectionsView" Focusable="False">
-  <!-- Who uses the service of this window; the MCP page and the setup guide show the same live values. -->
+  <!-- Who uses the service of this window; the diagnosis behind the status line. -->
   <StackPanel x:Name="Evidence" Visibility="{Binding Running, Converter={StaticResource BoolToVisibility}}">
     <TextBlock Text="{l:Tr Config.ConnectionsTitle}" FontWeight="SemiBold" Margin="0,0,0,6"/>
     <ItemsControl ItemsSource="{Binding Stages}" Focusable="False" AutomationProperties.Name="{l:Tr Config.ConnectionsTitle}">

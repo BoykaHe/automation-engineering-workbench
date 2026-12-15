@@ -100,8 +100,17 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     public string SelectedReleaseKey
     {
         get => _selectedReleaseKey;
-        set { if (CanSelectRelease && Set(ref _selectedReleaseKey, value)) { ProcessId = 0; ClearProcessList(); Raise(nameof(ProjectFilePlaceholder)); } }
+        set
+        {
+            // A release that is not on this computer cannot be chosen; the lists show the current one again.
+            if (!Installed.CanSelect(value)) { Raise(); return; }
+            if (CanSelectRelease && Set(ref _selectedReleaseKey, value)) { ProcessId = 0; ClearProcessList(); Raise(nameof(ProjectFilePlaceholder)); }
+        }
     }
+
+    private TiaOpenness.Core.Environment.InstalledReleases _installed = TiaOpenness.Core.Environment.InstalledReleases.Unknown;
+    /// <summary>The releases on this computer as the MCP page knows them; unknown until its scan found one.</summary>
+    public TiaOpenness.Core.Environment.InstalledReleases Installed { get => _installed; internal set => Set(ref _installed, value); }
 
     public AsyncCommand Connect { get; }
     public AsyncCommand PickProcess { get; }

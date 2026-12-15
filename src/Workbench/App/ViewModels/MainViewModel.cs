@@ -118,6 +118,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
 
     // Shared with the window chrome and the configuration page.
     public IEnumerable<TiaMcp.Versioning.TiaVersionDescriptor> Releases => Session.Releases;
+    public TiaOpenness.Core.Environment.InstalledReleases Installed => Session.Installed;
     public string SelectedReleaseKey { get => Session.SelectedReleaseKey; set => Session.SelectedReleaseKey = value; }
     public bool ServiceOwnsRelease { get => Session.ServiceOwnsRelease; set => Session.ServiceOwnsRelease = value; }
     public bool CanSelectRelease => Session.CanSelectRelease;
@@ -239,6 +240,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         }
         if (e.PropertyName == nameof(SessionViewModel.OpenProjectFile) && Session.OpenProjectFile != Engineering.Snapshot?.File
             || e.PropertyName == nameof(SessionViewModel.IsConnected) && Session.IsConnected) Engineering.ClearSnapshot();
+        if (e.PropertyName == nameof(Installed)) Raise(nameof(Installed));
         if (e.PropertyName is nameof(SelectedReleaseKey) or nameof(ServiceOwnsRelease) or nameof(CanSelectRelease))
         {
             Raise(e.PropertyName);

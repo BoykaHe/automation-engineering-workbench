@@ -1,0 +1,14 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ux="clr-namespace:TiaOpenness.Gui.Controls" x:Class="TiaOpenness.Gui.Views.ServiceConnectionLine" Focusable="False">
+  <!-- The four stages as one line, with advice only when something failed or nobody connects. The MCP page and the setup guide share it. -->
+  <StackPanel Visibility="{Binding Running, Converter={StaticResource BoolToVisibility}}">
+    <DockPanel>
+      <Ellipse Style="{StaticResource Primer.StatusDot}" Tag="{Binding StatusTone}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+      <TextBlock x:Name="StatusLine" Text="{Binding StatusText}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold" TextWrapping="Wrap"
+          TextTrimming="None" ToolTip="{Binding StageSummary}" AutomationProperties.Name="{Binding StatusText}"
+          AutomationProperties.HelpText="{Binding StageSummary}" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding StatusText}"/>
+    </DockPanel>
+    <TextBlock x:Name="AdviceLine" Text="{Binding Advice}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+        Margin="14,3,0,0" AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasAdvice, Converter={StaticResource BoolToVisibility}}"/>
+  </StackPanel>
+</UserControl>

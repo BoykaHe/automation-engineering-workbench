@@ -15,10 +15,12 @@ namespace TiaOpenness.Gui;
 
 public partial class MainWindow
 {
-    private void OnStorageSettings(object? sender, EventArgs e)
+    private void OnStorageSettings(object? sender, EventArgs e) => OpenSettings("Service");
+
+    internal void OpenSettings(string section)
     {
         OpenSettings();
-        if (SettingsOpen) SettingsContent.ShowSection("Service");
+        if (SettingsOpen) SettingsContent.ShowSection(section);
     }
 
     private void ShowSettings()

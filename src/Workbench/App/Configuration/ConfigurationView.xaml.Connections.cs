@@ -93,11 +93,12 @@ public sealed partial class ConfigurationView
     /// </summary>
     internal async Task StartWithWorkbench()
     {
-        if (App.Settings.StartServiceTarget is not { } target) return;
+        if (App.Settings.StartServiceTarget == null) return;
         try
         {
-            // The scan tells which releases are installed and where.
+            // The scan tells which releases are installed and where, and corrects a release that is gone.
             await InstallationScanTask;
+            if (App.Settings.StartServiceTarget is not { } target) return;
             if (closing || RunningPrefix() != null) return;
             if (!target.IsLocal) { ReportNotStarted(LocalizedText.Key("Config.AutoStartNetwork", Describe(target))); return; }
             if (busy) throw new InvalidOperationException(Loc.Current["Config.WaitForOperation"]);
@@ -172,7 +173,6 @@ public sealed partial class ConfigurationView
 
     private void UpdateLink()
     {
-        LinkServer.Text = Loc.Current.T("Common.McpPortal", TiaMcp.Versioning.TiaVersionCatalog.Get(SelectedVersion).Label(Loc.Current.IsChinese));
         bool running = DisplayRunning;
         string address = AddressText;
         string? serving = RunningPrefix();
@@ -180,14 +180,13 @@ public sealed partial class ConfigurationView
         EndpointScheme.Text = http ? "http://" : "";
         EndpointAddress.Text = serving != null ? new Uri(serving).Authority : http ? EndpointHost(address) + ":" + PortText : ServiceEndpoint;
         EndpointPath.Text = http ? "/mcp" : "";
-        LinkState.Text = Loc.Current[running ? "Config.Running" : "Config.Idle"];
         ServiceStateChip.Tag = running ? FeatureTone.Success : FeatureTone.Muted;
         SyncAutoStart(); UpdateLastTest(); UpdateConnectionHelp();
         StartServer.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         StopServer.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         TransportStatus.Text = running ? Loc.Current.T("Config.HttpRunning", serving != null ? new Uri(serving).Port : listeningPort)
             : Loc.Current["Config.HttpStopped"];
-        TransportStatus.ToolTip = LinkState.Text;
+        TransportStatus.ToolTip = Loc.Current[ServiceStateKey];
         ServiceStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -212,14 +211,18 @@ public sealed partial class ConfigurationView
         }
     }
 
-    /// <summary>Says who reaches the address and whether changes are asked for, with the approval setting as it is now.</summary>
+    /// <summary>
+    /// Says who reaches the address and whether changes are asked for, with the approval setting as it is now. The page itself only warns
+    /// about approval that is off and about a network address; the whole text stands under “More”.
+    /// </summary>
     internal void UpdateExposure()
     {
         bool approval = (Window as MainWindow)?.Approvals.Enabled != false;
         bool local = ConfigCore.IsLoopback(RunningPrefix() is { } serving ? new Uri(serving).Host.Trim('[', ']') : AddressText);
         Exposure.Text = local ? Loc.Current[approval ? "Config.LocalExposure" : "Config.LocalExposureOpen"]
             : Loc.Current[approval ? "Config.RemoteExposure" : "Config.RemoteExposureOpen"];
-        Exposure.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, approval ? "Primer.text" : "Primer.warn");
+        ApprovalOffNote.Visibility = approval ? Visibility.Collapsed : Visibility.Visible;
+        NetworkNote.Visibility = approval && !local ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // The address a test by hand reached last, when this computer runs no service itself.
@@ -273,12 +276,11 @@ public sealed partial class ConfigurationView
     /// <summary>Shows whether the service of this window runs and where.</summary>
     internal void ShowServiceState() => UpdateLink();
 
-    // Shows the saved choice beside the switch. A network service never starts by itself, so there the switch can only be turned off.
+    // Shows the saved choice beside the switch. A network service never starts by itself, so the network mode has no switch.
     private void SyncAutoStart()
     {
         var target = App.Settings.StartServiceWithWorkbench ? App.Settings.StartServiceTarget : null;
         Model.StartWithWorkbench = target != null;
-        Model.CanSwitchAutoStart = target != null || !Remote;
         Model.AutoStartNote = target == null ? Loc.Current["Config.StartWithWorkbenchHelp"]
             : Loc.Current.T(target.IsLocal ? "Config.AutoStartTarget" : "Config.AutoStartNetwork", Describe(target));
     }

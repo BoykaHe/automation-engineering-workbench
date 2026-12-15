@@ -49,10 +49,12 @@ public partial class MainWindow
                 new ConfigurationView(this, bundleRoot ?? FindBundleRoot(AppContext.BaseDirectory), loadExisting && _loadExistingConfiguration, _preview);
             Configuration = page;
             page.SelectedReleaseKey = _model.SelectedReleaseKey;
-            page.SetReleaseEnabled(_model.CanSelectRelease);
             page.CanUpdate = () => _model.CanSelectRelease;
             page.ServiceStateChanged += OnServiceStateChanged;
             page.ReleaseChanged += OnConfigurationReleaseChanged;
+            page.InstalledChanged += OnInstalledChanged;
+            _model.Session.Installed = page.Model.Installed;
+            page.SetReleaseEnabled(_model.CanSelectRelease);
             ConfigurationHost.Content = page;
             _model.PropertyChanged += OnDesktopModelChanged;
             UpdateMcpStatus();
@@ -79,6 +81,9 @@ public partial class MainWindow
         if (Configuration != null) _model.SelectedReleaseKey = Configuration.SelectedReleaseKey;
         UpdateShell();
     }
+
+    private void OnInstalledChanged(object? sender, EventArgs e)
+    { if (Configuration != null) _model.Session.Installed = Configuration.Model.Installed; }
 
     private void OnPageExecuted(object sender, ExecutedRoutedEventArgs e)
     {
@@ -159,6 +164,7 @@ public partial class MainWindow
         {
             Configuration.ServiceStateChanged -= OnServiceStateChanged;
             Configuration.ReleaseChanged -= OnConfigurationReleaseChanged;
+            Configuration.InstalledChanged -= OnInstalledChanged;
             Configuration.Dispose();
         }
     }

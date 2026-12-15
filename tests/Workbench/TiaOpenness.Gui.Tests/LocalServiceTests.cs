@@ -63,9 +63,10 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             page.ConfirmNetwork = _ => throw new InvalidOperationException("No network permission is asked for a loopback address.");
             page.RemoteNav.IsChecked = true;
             Assert.Equal((Visibility.Visible, Visibility.Visible), (page.AddressField.Visibility, page.Network.Visibility));
-            // Never hidden without a word; a network address cannot be started by the switch, so it cannot be turned on here.
-            Assert.Equal((Visibility.Visible, false), (page.StartWithWorkbenchRow.Visibility, page.StartWithWorkbenchSwitch.IsEnabled));
+            // A network address never starts with the Workbench, so the switch does not belong there.
+            Assert.Equal(Visibility.Collapsed, page.StartWithWorkbenchRow.Visibility);
             page.LocalNav.IsChecked = true;
+            Assert.Equal(Visibility.Visible, page.StartWithWorkbenchRow.Visibility);
             Assert.Equal((Visibility.Visible, Visibility.Visible), (page.ServerPane.Visibility, page.StartServer.Visibility));
             Assert.Equal((Visibility.Collapsed, Visibility.Collapsed, true),
                 (page.AddressField.Visibility, page.Network.Visibility, page.StartWithWorkbenchSwitch.IsEnabled));
@@ -257,7 +258,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     });
 
     [Fact]
-    public void In_the_network_mode_the_switch_says_why_it_starts_nothing_and_can_be_turned_off() => wpf.Run(() =>
+    public void A_network_address_saved_for_the_switch_is_explained_and_turned_off_in_the_local_mode() => wpf.Run(() =>
     {
         var window = Window();
         try
@@ -266,11 +267,13 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             App.Settings.StartServiceWithWorkbench = true;
             var page = Page(window);
             page.RemoteNav.IsChecked = true;
-            Assert.Equal((true, true), (page.StartWithWorkbenchSwitch.IsChecked, page.StartWithWorkbenchSwitch.IsEnabled));
+            Assert.Equal(Visibility.Collapsed, page.StartWithWorkbenchRow.Visibility);
+            page.LocalNav.IsChecked = true;
+            Assert.Equal((Visibility.Visible, true, true), (page.StartWithWorkbenchRow.Visibility, page.StartWithWorkbenchSwitch.IsChecked,
+                page.StartWithWorkbenchSwitch.IsEnabled));
             Assert.Equal(Loc.Current.T("Config.AutoStartNetwork", "V21 · 192.168.56.10:8765"), page.AutoStartNote.Text);
             page.StartWithWorkbenchSwitch.IsChecked = false; Click(page.StartWithWorkbenchSwitch);
-            Assert.Equal((false, false), (Settings.UiSettings.Load().StartServiceWithWorkbench, page.StartWithWorkbenchSwitch.IsEnabled));
-            page.LocalNav.IsChecked = true;
+            Assert.Equal((false, (bool?)false), (Settings.UiSettings.Load().StartServiceWithWorkbench, page.StartWithWorkbenchSwitch.IsChecked));
             Assert.True(page.StartWithWorkbenchSwitch.IsEnabled);
             // An unusable port is refused and the switch stays off.
             page.Model.Port = "none"; page.StartWithWorkbenchSwitch.IsChecked = true; Click(page.StartWithWorkbenchSwitch);
@@ -811,6 +814,16 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             string session = await Initialize(http, endpoint, "fixture client");
             await Until(() => page.Model.Connections.Rows.Count == 1);
             wpf.Run(() => Assert.Equal(new[] { true, true, false, false }, Confirmed(page)));
+            // Closing the window while a client is connected says that the service stops and the client loses its connection.
+            string question = "";
+            wpf.Run(() =>
+            {
+                Assert.Equal(Loc.Current.T("Config.StatusConnected", "fixture client"), page.ConnectionStatus.StatusLine.Text);
+                Answer(window, MessageBoxResult.Cancel, text => question = text);
+                window.Close();
+            });
+            Assert.Contains(wpf.Run(() => Loc.Current["Config.StopServicePrompt"]), question);
+            wpf.Run(() => Assert.Equal((true, true), (window.IsVisible, page.HasRunningServer)));
             await Post(http, endpoint, session, new() { ["jsonrpc"] = "2.0", ["id"] = 2, ["method"] = "tools/list" });
             // A refused call is no evidence of a working read.
             await Post(http, endpoint, session, Call(3, new() { ["unknown"] = 1 }));
@@ -830,6 +843,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             await Until(() => page.Model.Connections.Complete);
             wpf.Run(() =>
             {
+                Assert.Equal(Loc.Current["Config.StatusRead"], page.ConnectionStatus.StatusLine.Text);
                 var row = Assert.Single(page.Model.Connections.Rows);
                 Assert.Equal("fixture client", row.Client);
                 Assert.Contains("GetProjectInfo", row.Times);
@@ -1099,10 +1113,11 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     }
 
     // Answers the next question of the window as soon as it is on screen.
-    private static void Answer(MainWindow window, MessageBoxResult answer) => window.Dispatcher
+    private static void Answer(MainWindow window, MessageBoxResult answer, Action<string>? read = null) => window.Dispatcher
         .BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
     {
         var prompt = Assert.Single(window.OwnedWindows.OfType<WorkbenchMessageBox>());
+        read?.Invoke(string.Join("\n", DesktopCapture.Descendants<TextBlock>(prompt).Select(text => text.Text)));
         string label = new AccessText { Text = Loc.Current[answer == MessageBoxResult.OK ? "Dialog.OK" : "Dialog.Cancel"] }.Text;
         Click(DesktopCapture.Descendants<Button>(prompt).Single(button => Equals(button.Content, label)));
     });

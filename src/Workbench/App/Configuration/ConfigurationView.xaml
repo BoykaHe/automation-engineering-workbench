@@ -28,6 +28,13 @@
           <Setter TargetName="ReleaseName" Property="Foreground" Value="{DynamicResource Primer.textFaint}"/>
           <Setter TargetName="InstalledLabel" Property="Foreground" Value="{DynamicResource Primer.textFaint}"/>
         </DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding Tag,RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="False"/>
+            <Condition Binding="{Binding DataContext.Installed.Known,RelativeSource={RelativeSource AncestorType=UniformGrid}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter TargetName="InstalledLabel" Property="Text" Value="{l:Tr Config.NotInstalled}"/>
+        </MultiDataTrigger>
         <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
           <Setter TargetName="InstalledLabel" Property="Foreground" Value="{DynamicResource Primer.ok}"/>
           <Setter TargetName="InstalledLabel" Property="Text" Value="{l:Tr Config.Found}"/>
@@ -98,25 +105,31 @@
               <StackPanel>
                 <ux:PageHeadPanel Margin="12,8" Spacing="8">
                   <WrapPanel x:Name="AddressRow">
-                    <StackPanel x:Name="AddressField" Margin="0,0,8,0" Visibility="{Binding IsRemote,Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel x:Name="AddressField" Margin="0,0,12,0" Visibility="{Binding IsRemote,Converter={StaticResource BoolToVisibility}}">
                       <Label x:Name="AccessibleLabel3" Target="{Binding ElementName=ServerAddress}" Content="{l:Tr Access.FieldConfigIpv4}"
                           Style="{StaticResource Primer.FormLabel}"/>
                       <StackPanel Orientation="Horizontal">
-                        <TextBox Width="120" x:Name="ServerAddress" Text="{Binding Address,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource Primer.MonoInput}" AutomationProperties.Name="{l:Tr Config.Ipv4}"
-                            AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel3}"
-                            AutomationProperties.HelpText="{Binding Text, ElementName=EndpointError}"/>
-                        <Button x:Name="ScanAddresses" Content="{l:Tr Config.ScanAddresses}" Style="{StaticResource Primer.Button.Secondary.Small}"
-                            AutomationProperties.Name="{l:Tr Config.ScanAddresses}" Click="OnScanAddresses"/>
+                        <Grid>
+                          <TextBlock Text="255.255.255.255" Style="{StaticResource Primer.FieldWidth}"/>
+                          <TextBox x:Name="ServerAddress" Text="{Binding Address,UpdateSourceTrigger=PropertyChanged}"
+                              Style="{StaticResource Primer.MonoInput}" AutomationProperties.Name="{l:Tr Config.Ipv4}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel3}"
+                              AutomationProperties.HelpText="{Binding Text, ElementName=EndpointError}"/>
+                        </Grid>
+                        <Button x:Name="ScanAddresses" Content="{l:Tr Config.ScanAddresses}" Style="{StaticResource Primer.Button.Secondary.Medium}"
+                            Margin="6,0,0,0" AutomationProperties.Name="{l:Tr Config.ScanAddresses}" Click="OnScanAddresses"/>
                       </StackPanel>
                     </StackPanel>
-                    <StackPanel Width="76" Margin="0,0,8,0">
+                    <StackPanel Margin="0,0,8,0">
                       <Label x:Name="AccessibleLabel4" Target="{Binding ElementName=ServerPort}" Content="{l:Tr Access.FieldConfigPort}"
                           Style="{StaticResource Primer.FormLabel}"/>
-                      <TextBox x:Name="ServerPort" Text="{Binding Port,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Primer.MonoInput}"
-                          AutomationProperties.Name="{l:Tr Config.Port}"
-                          AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel4}"
-                          AutomationProperties.HelpText="{Binding Text, ElementName=EndpointError}"/>
+                      <Grid HorizontalAlignment="Left">
+                        <TextBlock Text="65535" Style="{StaticResource Primer.FieldWidth}"/>
+                        <TextBox x:Name="ServerPort" Text="{Binding Port,UpdateSourceTrigger=PropertyChanged}" MinWidth="76"
+                            Style="{StaticResource Primer.MonoInput}" AutomationProperties.Name="{l:Tr Config.Port}"
+                            AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel4}"
+                            AutomationProperties.HelpText="{Binding Text, ElementName=EndpointError}"/>
+                      </Grid>
                     </StackPanel>
                   </WrapPanel>
                   <WrapPanel x:Name="ServerActions" VerticalAlignment="Bottom">
@@ -163,36 +176,51 @@
                   <TextBlock x:Name="ServiceProblem" Text="{Binding ServiceProblem}" Foreground="{DynamicResource Ant.colorError}" TextWrapping="Wrap"
                       VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
-                <DockPanel x:Name="StartWithWorkbenchRow" Margin="12,8">
-                  <ToggleButton x:Name="StartWithWorkbenchSwitch" DockPanel.Dock="Right" IsChecked="{Binding StartWithWorkbench,Mode=TwoWay}"
-                      AutomationProperties.Name="{l:Tr Config.StartWithWorkbench}" ToolTip="{Binding AutoStartNote}"
-                      AutomationProperties.HelpText="{Binding AutoStartNote}" IsEnabled="{Binding CanSwitchAutoStart}" Style="{StaticResource Primer.Switch}" Margin="12,0,0,0"/>
-                  <StackPanel>
-                    <TextBlock Text="{l:Tr Config.StartWithWorkbench}" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="AutoStartNote" Text="{Binding AutoStartNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
-                        Margin="0,3,0,0"/>
-                  </StackPanel>
-                </DockPanel>
-                <StackPanel x:Name="ConnectPanel" Margin="12,4,12,8">
-                  <TextBlock Text="{l:Tr Config.ConnectTitle}" FontWeight="SemiBold"/>
-                  <TextBlock Text="{l:Tr Config.ConnectHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
-                      Margin="0,3,0,0"/>
-                  <TextBlock x:Name="Exposure" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0"/>
-                  <TextBlock Text="{l:Tr Config.KeepWorkbenchOpen}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
-                      Margin="0,3,0,0"/>
-                  <TextBlock x:Name="OldEntry" Text="{l:Tr Config.OldEntry}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
-                      TextTrimming="None" Margin="0,3,0,0"/>
-                  <Expander x:Name="ExampleDetails" AutomationProperties.Name="{l:Tr Config.ConnectExample}" Style="{StaticResource Primer.Expander}"
-                      Margin="0,6,0,0">
+                <StackPanel x:Name="ConnectPanel" Margin="12,8">
+                  <WrapPanel>
+                    <TextBlock Text="{l:Tr Config.ConnectHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+                        VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Button x:Name="ConnectionGuide" Content="{l:Tr Config.ConnectGuide}" AutomationProperties.Name="{l:Tr Config.ConnectGuideName}"
+                        ToolTip="{l:Tr Config.ConnectGuideName}" Style="{StaticResource Primer.Link}" Padding="0" MinHeight="24"/>
+                  </WrapPanel>
+                  <views:ServiceConnectionLine x:Name="ConnectionStatus" Margin="0,6,0,0" DataContext="{Binding Connections}"/>
+                  <TextBlock x:Name="NetworkNote" Text="{l:Tr Config.NetworkNote}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                      TextTrimming="None" Margin="0,6,0,0"/>
+                  <Border x:Name="ApprovalOffNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,8,0,0">
+                    <DockPanel>
+                      <Button x:Name="ApprovalSettings" DockPanel.Dock="Right" Content="{l:Tr Config.OpenApprovalSettings}" Margin="8,0,0,0"
+                          AutomationProperties.Name="{l:Tr Config.OpenApprovalSettings}" Style="{StaticResource Primer.Button.Secondary.Small}"/>
+                      <TextBlock x:Name="ApprovalOffText" Text="{l:Tr Config.ApprovalOff}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                          TextTrimming="None" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <Border x:Name="OldEntryNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,8,0,0" Visibility="Collapsed">
+                    <TextBlock Text="{l:Tr Config.OldEntryRunning}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"/>
+                  </Border>
+                  <DockPanel x:Name="StartWithWorkbenchRow" Margin="0,10,0,0" Visibility="{Binding IsRemote,Converter={StaticResource NotBoolToVisibility}}">
+                    <ToggleButton x:Name="StartWithWorkbenchSwitch" DockPanel.Dock="Right" IsChecked="{Binding StartWithWorkbench,Mode=TwoWay}"
+                        AutomationProperties.Name="{l:Tr Config.StartWithWorkbench}" ToolTip="{Binding AutoStartNote}"
+                        AutomationProperties.HelpText="{Binding AutoStartNote}" Style="{StaticResource Primer.Switch}" Margin="12,0,0,0"/>
+                    <StackPanel>
+                      <TextBlock Text="{l:Tr Config.StartWithWorkbench}" FontWeight="SemiBold"/>
+                      <TextBlock x:Name="AutoStartNote" Text="{Binding AutoStartNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+                          TextTrimming="None" Margin="0,3,0,0"/>
+                    </StackPanel>
+                  </DockPanel>
+                  <Expander x:Name="MoreDetails" AutomationProperties.Name="{l:Tr Config.More}" Style="{StaticResource Primer.Expander}"
+                      HorizontalContentAlignment="Left" Padding="0,4,0,4" Margin="0,8,0,0">
                     <Expander.Header>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{l:Tr Config.ConnectExample}" Style="{StaticResource Primer.Text}"/>
+                      <StackPanel Orientation="Horizontal" MinHeight="24">
+                        <TextBlock Text="{l:Tr Config.More}" Style="{StaticResource Primer.Text}" VerticalAlignment="Center"/>
                         <Path Style="{StaticResource Primer.ExpanderChevron}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Expander.Header>
                     <StackPanel>
-                      <TextBlock Text="{l:Tr Config.ConnectExampleHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
-                          Margin="0,0,0,4"/>
+                      <TextBlock x:Name="Exposure" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"/>
+                      <TextBlock x:Name="OldEntry" Text="{l:Tr Config.OldEntry}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                          TextTrimming="None" Margin="0,6,0,0"/>
+                      <TextBlock Text="{l:Tr Config.ConnectExampleHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+                          Margin="0,6,0,4"/>
                       <Border Style="{StaticResource Primer.CodeBlock}" Padding="12,8">
                         <DockPanel>
                           <Button x:Name="CopyExample" DockPanel.Dock="Right" Content="{l:Tr Config.CopyExample}" VerticalAlignment="Top"
@@ -200,12 +228,10 @@
                           <TextBlock x:Name="ConnectionExample" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" TextTrimming="None"/>
                         </DockPanel>
                       </Border>
+                      <views:ServiceConnectionsView x:Name="ConnectionsPanel" Margin="0,10,0,0" DataContext="{Binding Connections}"/>
                     </StackPanel>
                   </Expander>
-                  <Button x:Name="ConnectionGuide" Content="{l:Tr Config.ConnectGuide}" AutomationProperties.Name="{l:Tr Config.ConnectGuide}"
-                      Style="{StaticResource Primer.Link}" HorizontalAlignment="Left" Padding="0" Margin="0,6,0,0"/>
                 </StackPanel>
-                <views:ServiceConnectionsView x:Name="ConnectionsPanel" Margin="12,4,12,8" DataContext="{Binding Connections}"/>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -213,10 +239,8 @@
         <Border x:Name="InstallationCard" Style="{StaticResource Primer.Container}" Margin="0,16,0,0" Padding="20">
           <StackPanel>
             <DockPanel>
-              <Button DockPanel.Dock="Right" x:Name="DetectTia" Style="{StaticResource Primer.IdeToolButton}" Margin="0,0,6,0" Content="{l:Tr Config.Detect}"
-                  AutomationProperties.Name="{l:Tr Config.Detect}" ToolTip="{l:Tr Config.AutoDetect}"/>
               <Border DockPanel.Dock="Right" Style="{StaticResource Primer.Tag.Ok}" VerticalAlignment="Center">
-                <TextBlock x:Name="ThreadText" Text="{Binding SelectedItem.OwnerApartment,ElementName=Version}" FontFamily="{DynamicResource Ui.FontMono}"
+                <TextBlock x:Name="ThreadText" Text="{Binding SelectedRelease.OwnerApartment}" FontFamily="{DynamicResource Ui.FontMono}"
                     VerticalAlignment="Center" FontWeight="SemiBold"/>
               </Border>
               <Border DockPanel.Dock="Right" Style="{StaticResource Primer.Tag}" Margin="0,0,6,0" VerticalAlignment="Center">
@@ -231,57 +255,45 @@
                     TextWrapping="Wrap" TextTrimming="None" Margin="0,2,8,0"/>
               </StackPanel>
             </DockPanel>
-            <UniformGrid x:Name="ReleaseTiles" Columns="8" Margin="-4,14,-4,12" IsEnabled="{Binding IsEnabled,ElementName=Version}"
+            <Border x:Name="ReleaseNote" Style="{StaticResource Primer.Alert.Info}" Margin="0,12,0,0"
+                Visibility="{Binding HasReleaseNote,Converter={StaticResource BoolToVisibility}}">
+              <TextBlock x:Name="ReleaseNoteText" Text="{Binding ReleaseNote}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+                  AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding ReleaseNote}"/>
+            </Border>
+            <UniformGrid x:Name="ReleaseTiles" Columns="8" Margin="-4,14,-4,12" IsEnabled="{Binding ReleaseEnabled}" KeyboardNavigation.DirectionalNavigation="Cycle"
                 AutomationProperties.Name="{l:Tr Config.Version}"/>
-            <Expander x:Name="InstallDetails" Style="{StaticResource Primer.Expander}" AutomationProperties.Name="{l:Tr Config.InstallPath}">
-              <Expander.Header>
-                <Border Style="{StaticResource Primer.CodeBlock}" Padding="14,8" MinHeight="36">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="{l:Tr Config.Installation}" Style="{StaticResource Primer.ContainerTitle}"
-                        TextOptions.TextFormattingMode="Display" Margin="0,0,8,0"/>
-                    <TextBlock x:Name="AssemblyStatus" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0"
-                        FontSize="{DynamicResource Ui.FontSize.11}" FontFamily="{DynamicResource Ui.FontMono}"/>
-                    <TextBlock Text="{Binding Text,ElementName=TiaPath}" ToolTip="{Binding Text,ElementName=TiaPath}" Style="{StaticResource Primer.Mono}"
-                        TextTrimming="CharacterEllipsis" FontSize="{DynamicResource Ui.FontSize.12}"/>
-                  </DockPanel>
-                </Border>
-              </Expander.Header>
-              <StackPanel Margin="0,8,0,0">
+            <StackPanel x:Name="InstallDetails">
+              <DockPanel x:Name="InstallLine" MinHeight="32" Visibility="{Binding HasInstallProblem,Converter={StaticResource NotBoolToVisibility}}">
+                <ToggleButton x:Name="ChangeInstall" DockPanel.Dock="Right" Content="{l:Tr Config.ChangeInstall}" IsChecked="{Binding EditingInstall,Mode=TwoWay}"
+                    AutomationProperties.Name="{l:Tr Config.ChangeInstallName}" Style="{StaticResource Primer.Button.Ghost.Small}" Margin="12,0,0,0"
+                    Click="OnChangeInstall"/>
+                <views:DecorativeGlyph Text="✓" Foreground="{DynamicResource Primer.ok}" VerticalAlignment="Center" Margin="0,0,6,0"
+                    Visibility="{Binding InstallReady,Converter={StaticResource BoolToVisibility}}"/>
+                <TextBlock x:Name="InstallName" Text="{Binding InstallName}" Style="{StaticResource Primer.Text}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock x:Name="InstallChecking" Text="{l:Tr Config.Detecting}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center"
+                    Visibility="{Binding InstallReady,Converter={StaticResource NotBoolToVisibility}}"/>
+                <ux:PathText x:Name="InstallFolder" Path="{Binding TiaPath}" VerticalAlignment="Center"
+                    Visibility="{Binding InstallReady,Converter={StaticResource BoolToVisibility}}"/>
+              </DockPanel>
+              <Border x:Name="InstallProblem" Style="{StaticResource Primer.Alert.Warning}"
+                  Visibility="{Binding HasInstallProblem,Converter={StaticResource BoolToVisibility}}">
+                <TextBlock x:Name="InstallProblemText" Text="{Binding InstallProblem}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                    TextTrimming="None" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding InstallProblem}"/>
+              </Border>
+              <StackPanel x:Name="InstallEditor" Margin="0,8,0,0" Visibility="{Binding EditingInstall,Converter={StaticResource BoolToVisibility}}">
+                <Label x:Name="InstallFolderLabel" Content="{l:Tr Access.FieldConfigInstallPath}" Target="{Binding ElementName=TiaPath}"
+                    Style="{StaticResource Primer.FormLabel}" Margin="0,0,0,4"/>
                 <DockPanel>
-                  <ContentControl x:Name="DetectionChip" DockPanel.Dock="Right" Style="{StaticResource Primer.StatusChip}">
-                    <TextBlock x:Name="DetectionSource" Style="{StaticResource Primer.StatusText}"/>
-                  </ContentControl>
-                </DockPanel>
-                <DockPanel>
-                  <Label x:Name="AccessibleLabel1" Content="{l:Tr Access.FieldConfigVersion}" Target="{Binding ElementName=Version}"
-                      VerticalAlignment="Center" Style="{StaticResource Primer.FormLabel}"/>
-                  <ComboBox x:Name="Version" ItemTemplate="{StaticResource Primer.ReleaseItem}" TextSearch.TextPath="DisplayName" SelectedValuePath="Key"
-                      SelectedValue="{Binding ReleaseKey,Mode=TwoWay}" IsEnabled="{Binding ReleaseEnabled}"
-                      ItemContainerStyle="{StaticResource Primer.SelectItem}" AutomationProperties.Name="{l:Tr Config.Version}"
-                      AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel1}" Margin="6,0,12,0"/>
-                  <Label x:Name="AccessibleLabel2" Content="{l:Tr Access.FieldConfigInstallPath}" Target="{Binding ElementName=TiaPath}"
-                      VerticalAlignment="Center" Style="{StaticResource Primer.FormLabel}"/>
+                  <Button x:Name="DetectTia" DockPanel.Dock="Right" Content="{l:Tr Config.AutoDetect}" AutomationProperties.Name="{l:Tr Config.AutoDetect}"
+                      Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="8,0,0,0"/>
                   <Button x:Name="BrowseTia" DockPanel.Dock="Right" Content="{l:Tr Config.Browse}" AutomationProperties.Name="{l:Tr Config.Browse}"
-                      Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="6,0,0,0"/>
+                      Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="8,0,0,0"/>
                   <TextBox x:Name="TiaPath" Text="{Binding TiaPath,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Primer.MonoInput}"
-                      AutomationProperties.Name="{l:Tr Config.InstallPath}"
-                      AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel2}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                      AutomationProperties.Name="{l:Tr Config.InstallPath}" AutomationProperties.LabeledBy="{Binding ElementName=InstallFolderLabel}"
+                      ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
                 </DockPanel>
-                <Expander Header="{l:Tr Config.Summary}" AutomationProperties.Name="{l:Tr Config.Summary}"
-                    Style="{StaticResource Primer.Expander}" Margin="0,8,0,0">
-                  <Border x:Name="SummaryCard" Style="{StaticResource Primer.CodeBlock}" Padding="12,8">
-                    <StackPanel>
-                      <TextBlock x:Name="LinkState" Style="{StaticResource Primer.ListValue}"/>
-                      <DockPanel>
-                        <TextBlock Text="{l:Tr Config.Service}" Style="{StaticResource Primer.Muted}"/>
-                        <TextBlock x:Name="LinkServer" Style="{StaticResource Primer.ListValue}"/>
-                      </DockPanel>
-                      <TextBlock x:Name="Transport" Text="HTTP" Style="{StaticResource Primer.ListValue}"/>
-                    </StackPanel>
-                  </Border>
-                </Expander>
               </StackPanel>
-            </Expander>
+            </StackPanel>
           </StackPanel>
         </Border>
         <ContentControl x:Name="HostsCard" Style="{StaticResource Primer.Box}" Margin="0,16,0,0">

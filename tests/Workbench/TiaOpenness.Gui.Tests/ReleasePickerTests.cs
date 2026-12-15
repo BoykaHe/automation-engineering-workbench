@@ -35,8 +35,9 @@ public class ReleasePickerTests(WpfContext wpf)
                 }
                 window.ShowConfiguration(false);
                 var configuration = window.Configuration!;
-                var mcpPicker = (ComboBox)configuration.FindName("Version");
-                // Both lists and the release tile name an unverified release as such, in the current language.
+                RadioButton Tile(string key) => configuration.ReleaseTiles.Children.Cast<RadioButton>()
+                    .Single(tile => ((TiaMcp.Versioning.TiaVersionDescriptor)tile.Content).Key == key);
+                // The list and the release tile name an unverified release as such, in the current language.
                 foreach (var language in new[] { AppLanguage.Chinese, AppLanguage.English })
                 {
                     Loc.Current.Language = language;
@@ -44,22 +45,19 @@ public class ReleasePickerTests(WpfContext wpf)
                     {
                         string label = release.DisplayName + (release.Key != "21.1" ? ""
                             : language == AppLanguage.Chinese ? "（未经真机验证）" : " (not verified on a real machine)");
-                        foreach (var list in new[] { picker, mcpPicker })
-                        {
-                            var text = (TextBlock)list.ItemTemplate.LoadContent();
-                            text.DataContext = release;
-                            WpfContext.Drain();
-                            Assert.Equal(label, text.Text);
-                        }
-                        var tile = configuration.ReleaseTiles.Children.Cast<RadioButton>().Single(tile => tile.Content == release);
-                        Assert.Equal(label, System.Windows.Automation.AutomationProperties.GetName(tile));
+                        var text = (TextBlock)picker.ItemTemplate.LoadContent();
+                        text.DataContext = release;
+                        WpfContext.Drain();
+                        Assert.Equal(label, text.Text);
+                        Assert.Equal(label, System.Windows.Automation.AutomationProperties.GetName(Tile(release.Key)));
                     }
                 }
                 picker.SelectedValue = "15.1";
-                Assert.True(mcpPicker.IsEnabled);
-                Assert.True(mcpPicker.IsHitTestVisible);
+                Assert.True(Tile("15.1").IsEnabled);
+                Assert.True(Tile("15.1").IsHitTestVisible);
+                Assert.True(Tile("15.1").IsChecked);
                 Assert.Equal("15.1", configuration.SelectedReleaseKey);
-                mcpPicker.SelectedValue = "20";
+                Tile("20").IsChecked = true;
                 Assert.Equal("20", model.SelectedReleaseKey);
                 Assert.Equal("20", picker.SelectedValue);
                 picker.SelectedValue = "15.1";
