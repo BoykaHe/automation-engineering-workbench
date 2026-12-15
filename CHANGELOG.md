@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- `GetDeviceAddressing` now reports real completeness on all eight releases: `dataComplete` is `true` when the whole answer was read, counting attributes TIA itself declares unsupported as answered. Otherwise the new `incompleteReasons` names the cause. Unsupported address attributes are marked `unsupported: true` in `attributes.failures`, also in the other tools that return address rows. Before, every reply was `partial`.
+- `GetDeviceAddressing` 在八个版本上如实报告完整性：内容全部读到时 `dataComplete` 为 `true`，TIA 明确声明不支持的属性视为已有答复；否则新增的 `incompleteReasons` 给出原因。不支持的地址属性在 `attributes.failures` 中标记 `unsupported: true`，其他返回地址行的工具同样如此。此前每次回复都是 `partial`。
 - Workbench project page: block, tag table, software unit, HMI and inspection reads now stop with "the project was switched during the read" when the session, TIA process or project changes between two pages or rows. Earlier the page could show parts of two projects.
 - 工作台项目页：读取程序块、变量表、软件单元、HMI 和检查程序块时，若会话、TIA 进程或项目在两页或两行之间变化，读取立即停止并提示“读取期间工程已切换”。此前页面可能混合显示两个工程的内容。
 

@@ -87,6 +87,8 @@ namespace TiaMcp.Adapters
                 meta["ownerPath"] = HardwareOwnerPath(owner); meta["ownerType"] = owner.GetType().Name;
                 meta["hwIdentifiers"] = Items(owner.HwIdentifiers).Cast<HwIdentifier>().Select(HwIdentifierRow).ToArray();
                 var rows = new List<Dictionary<string, object?>>();
+                var registered = Array.Empty<Dictionary<string, object?>>();
+                var reads = new HardwareItemReads();
                 if (owner is DeviceItem item)
                 {
                     rows.AddRange(Items(item.Addresses).Cast<Address>().Select(AddressRow));
@@ -95,8 +97,7 @@ namespace TiaMcp.Adapters
                     meta["isAddressController"] = addressController != null; meta["isHwIdentifierController"] = hwController != null;
                     if (addressController != null)
                     {
-                        var reads = new HardwareItemReads();
-                        meta["registeredAddresses"] = Items(addressController.RegisteredAddresses).Cast<Address>()
+                        meta["registeredAddresses"] = registered = Items(addressController.RegisteredAddresses).Cast<Address>()
                             .Select(address => RegisteredAddressRow(address, reads)).ToArray();
                     }
                     if (hwController != null)
@@ -108,7 +109,16 @@ namespace TiaMcp.Adapters
                 meta["offset"] = offset; meta["limit"] = limit;
                 meta["nextOffset"] = offset + page.Length < rows.Count ? (int?)(offset + page.Length) : null;
                 meta["truncated"] = offset + page.Length < rows.Count;
-                meta["apiCallSuccess"] = true; meta["dataComplete"] = false;
+                // Attributes TIA itself declares unsupported are part of a complete answer; a page or any other failed read is not.
+                var incomplete = new List<string>();
+                if (offset != 0) incomplete.Add("offset");
+                if (offset + page.Length < rows.Count) incomplete.Add("limit");
+                if (page.Concat(registered).Any(row => ReadFailed((Dictionary<string, object?>)row["attributes"]!)))
+                    incomplete.Add("address-attributes-not-read");
+                if (reads.Failed) incomplete.Add("owner-or-slot-not-read");
+                if (reads.SlotSearchLimited) incomplete.Add("slot-search-limit");
+                if (incomplete.Count != 0) meta["incompleteReasons"] = incomplete.ToArray();
+                meta["apiCallSuccess"] = true; meta["dataComplete"] = incomplete.Count == 0;
                 meta["scope"] =
                     "Address StartAddress/Length/IoType, controller owner paths and official dynamic attributes; HwIdentifiers; " +
                     "AddressController/HwIdentifierController registrations when the item is a controller.";

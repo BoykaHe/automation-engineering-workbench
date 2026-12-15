@@ -102,6 +102,32 @@ public sealed class HardwareReadFlagsTests
         Assert.Equal("192.0.2.1", (string?)Assert.Single(body["data"]!["attributes"]!.AsArray())?["value"]);
     }
 
+    public static TheoryData<string, bool> ReleasesAndFailure()
+    {
+        var rows = new TheoryData<string, bool>();
+        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+            foreach (bool failing in new[] { false, true }) rows.Add(release, failing);
+        return rows;
+    }
+
+    [Theory, MemberData(nameof(ReleasesAndFailure))]
+    public void Device_addressing_is_complete_unless_a_read_really_failed(string release, bool failing)
+    {
+        using var selected = HardwareContract.UseRelease(release);
+        var service = new TiaMcp.ToolPipeline.ModelContextProtocol.HardwareAddressingService((_, _) =>
+            JsonSerializer.SerializeToNode(adaptertests::TiaMcp.Adapters.Contracts.Tests.HardwareSlotResolutionTests.ReadAddressingReply(failing)),
+            () => true, () => "fixture");
+        var body = new TiaMcp.ToolPipeline.ModelContextProtocol.AddressesTools(service).GetDeviceAddressingV4(["Station"], ["CPU"]).Structured()!;
+        Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
+        Assert.Equal(failing ? "partial" : "complete", (string?)body["meta"]?["completeness"]);
+        var evidence = body["data"]!["evidence"]!;
+        Assert.Equal(!failing, (bool?)evidence["dataComplete"]);
+        Assert.Equal(failing ? "[\"address-attributes-not-read\"]" : null, evidence["incompleteReasons"]?.ToJsonString());
+        var failures = Assert.Single(evidence["registeredAddresses"]!.AsArray())!["attributes"]!["failures"]!.AsArray();
+        Assert.Equal(new[] { "Context", "InterruptObNumber" }, failures.Select(failure => (string?)failure!["attribute"]));
+        Assert.Equal(new bool?[] { true, failing ? null : true }, failures.Select(failure => (bool?)failure!["unsupported"]));
+    }
+
     [Theory, MemberData(nameof(Releases))]
     public void Network_info_for_a_missing_item_is_not_found(string release)
     {

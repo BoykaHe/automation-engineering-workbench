@@ -50,6 +50,7 @@ TASKS = {
 }
 OBSERVATIONS = {'RunCapabilitySelfTest', 'GetSessionState', 'ListPortalProcessProjects', 'GetPortalConnectionReadiness',
                 'GetVersionControlStatus', 'ListVersionControlWorkspaces', 'ListHmiTagTables', 'ListHmiTags', 'AnalyzePlcIoList'}
+OWNER_ATTRIBUTES = ('PositionNumber', 'TypeIdentifier', 'OrderNumber', 'TypeName')
 TYPES = {'integer': int, 'string': str, 'boolean': bool, 'array': list, 'object': dict}
 BATCH = ['ListPlcBlocks', 'ListPlcTagTables', 'ListHmiScreens']
 
@@ -147,6 +148,54 @@ def complete_evidence(value):
         require(value.get('dataComplete', True) is True, 'incomplete evidence')
     for child in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
         complete_evidence(child)
+
+
+def utf16_length(text):
+    return len(text.encode('utf-16-le', 'surrogatepass')) // 2
+
+
+def reassembled(row, lines, release, catalog):
+    """Return a step's full reply and the meta of its continuation pages.
+
+    The host parks an oversized reply and returns its first characters. The rows after it must be every GetExportContent page of that
+    one export, in order; the joined text must have the announced length and SHA-256 and be the reply the first page announced.
+    """
+    first = envelope(row['reply'])
+    head = first['data']
+    if not first['ok'] or not isinstance(head, dict) or 'continuation' not in head:
+        return row['reply'], []
+    export, follow = head['export'], head['continuation']
+    require(follow['name'] == 'GetExportContent' and follow['arguments']['exportId'] == export['id'] and export['id']
+            and export['tool'] == first['meta']['tool'] and valid_hash(export['sha256']), 'invalid continuation')
+    text, body, pages, total = '', first, [], export['totalLength']
+    while True:
+        data, paging = body['data'], body['meta']['paging']
+        start = utf16_length(text)
+        require(data['export'] == export, 'continuation page of another export')
+        require(paging['offset'] == start and paging['unit'] == 'utf16' and paging['total'] == total
+                and data['text'] and data['returned'] == utf16_length(data['text']), 'continuation page missing or out of order')
+        text += data['text']
+        end = start + data['returned']
+        require(paging['complete'] is (end == total) and paging['nextOffset'] == (None if end == total else end), 'continuation page gap')
+        if end == total:
+            break
+        following = json.loads(next(lines, 'null'))
+        require(following and following['task'] == row['task'], 'missing continuation page')
+        args = following['arguments']
+        arguments(catalog['GetExportContent'], args)
+        body = envelope(following['reply'])
+        meta = body['meta']
+        require(args['exportId'] == export['id'] and args.get('offset', 0) == end, 'continuation request of another export or offset')
+        require(body['ok'] and meta['tool'] == 'GetExportContent' and meta['releaseKey'] == release and meta['outcome'] == 'succeeded'
+                and meta['execution'] == 'read-only' and 'continuation' not in body['data'], 'failed continuation page')
+        pages.append(meta)
+    # A page may end between the two halves of a surrogate pair.
+    raw = text.encode('utf-16-le', 'surrogatepass').decode('utf-16-le').encode('utf-8')
+    require(len(raw) == export['byteLength'] and hashlib.sha256(raw).hexdigest() == export['sha256'].lower(), 'continuation hash mismatch')
+    full = envelope(json.loads(raw))
+    require(all(full['meta'].get(key) == first['meta'].get(key) for key in (
+        'tool', 'releaseKey', 'requestId', 'timestamp', 'outcome', 'execution', 'completeness', 'warnings')), 'continuation of another reply')
+    return full, pages
 
 
 def below(path, root):
@@ -350,8 +399,17 @@ def artifacts(task, name, args, data, state):
                 and data['deviceItemName'] == args['deviceItemPath'].split('/')[-1], 'no network readback')
     elif name == 'GetDeviceAddressing':
         evidence = data['evidence']
-        require(evidence['isAddressController'] is True and evidence['registeredAddresses']
-                and all(row['ownerNotRead'] == [] for row in evidence['registeredAddresses']), 'incomplete hardware address owners')
+        rows = evidence['registeredAddresses']
+        require(evidence['isAddressController'] is True and rows and evidence['dataComplete'] is True, 'incomplete hardware addresses')
+        for row in rows:
+            # Maintainer approval 2026-12-15: an attribute TIA itself declares unsupported is not missing. Any other unread one is.
+            unread, unsupported = row['ownerNotRead'], row.get('ownerUnsupported', [])
+            require(set(unread) <= set(unsupported), 'incomplete hardware address owners')
+            require(set(unsupported) <= set(unread) <= set(OWNER_ATTRIBUTES) and len(set(unread)) == len(unread)
+                    and len(set(unsupported)) == len(unsupported)
+                    and all(row['owner' + attribute] is None for attribute in unread), 'inconsistent hardware address owners')
+        require(all(failure.get('unsupported') is True for row in rows + evidence['records'] for failure in row['attributes']['failures']),
+                'unread hardware address attributes')
         state['controller'] = args['devicePath'], args['itemPath']
     elif name == 'AnalyzePlcIoList':
         require(set(data['files']) == {'io-list.xlsx', 'address-conflicts.csv', 'tags-without-hardware.csv', 'hardware-without-tags.csv'}
@@ -642,14 +700,17 @@ def records(lines, release, catalog, seen, progress=None, only=None):
                 progress['step'] = f'V{release} RT-{task} {name} {mode} offset={offset}'
             row = json.loads(next(lines, 'null'))
             require(row and row['task'] == 'RT-' + task, 'missing or unordered task')
-            meta, data = checked(row['reply'], release, name, mode)
+            reply, pages = reassembled(row, lines, release, catalog)
+            meta, data = checked(reply, release, name, mode)
             args = row['arguments']
             arguments(catalog[name], args)
+            for identity in [meta, *pages]:
+                request = identity['requestId']
+                time = stamp(identity['timestamp'])
+                require(request not in seen and (previous is None or time >= previous), 'reused or unordered evidence')
+                seen.add(request)
+                previous = time
             request = meta['requestId']
-            time = stamp(meta['timestamp'])
-            require(request not in seen and (previous is None or time >= previous), 'reused or unordered evidence')
-            seen.add(request)
-            previous = time
             check_approval(mode, name, row)
             if meta['completeness'] == 'partial' and name in OBSERVATIONS:
                 require(row.get('observationReviewed') is True, 'missing limited observation review')
@@ -885,6 +946,121 @@ def self_test():
                     artifacts('H02', 'AttachDeviceNodeToSubnet', dict(args, interfaceIndex=index), dict(data, interfaceIndex=index), target)
             with self.assertRaises(Blocked):
                 artifacts('H02', 'AttachDeviceNodeToSubnet', args, dict(data, readback=[before]), target)
+
+        def test_recorded_device_addressing_needs_every_attribute_read_or_declared_unsupported(self):
+            def failures(full, change):
+                for row in full['data']['evidence']['registeredAddresses']:
+                    for failure in row['attributes']['failures']:
+                        change(failure)
+
+            def accept(full):
+                full['data']['evidence']['dataComplete'] = True
+                full['meta'].update(completeness='complete', warnings=full['meta']['warnings'][1:])
+                failures(full, lambda failure: failure.update(unsupported=True))
+
+            def first(full):
+                return full['data']['evidence']['registeredAddresses'][0]
+
+            def steps(change):
+                full = recorded_addressing()
+                change(full)
+                return list(parked(full))
+
+            def reading(change):
+                return lambda full: (accept(full), change(full))
+            # V21 4.5.0 candidate on a CPU 1511C-1 PN: 24 onboard addresses in two pages, reported as partial before this rule.
+            with self.assertRaisesRegex(Blocked, 'incomplete result'):
+                addressing(steps(lambda full: None))
+            self.assertEqual(addressing(steps(accept))['controller'], (['PLC_1'], ['PLC_1']))
+            for case, change, reason in (
+                    ('nothing unread', lambda full: first(full).update(ownerNotRead=[], ownerUnsupported=[]), None),
+                    ('reply without ownerUnsupported', lambda full: first(full).pop('ownerUnsupported'), 'incomplete hardware address owners'),
+                    ('genuine owner failure', lambda full: first(full)['ownerNotRead'].append('PositionNumber'), 'incomplete hardware address owners'),
+                    ('unsupported but read', lambda full: first(full).update(ownerNotRead=['TypeName']), 'inconsistent'),
+                    ('unsupported with a value', lambda full: first(full).update(ownerTypeName='DI'), 'inconsistent'),
+                    ('repeated name', lambda full: first(full).update(ownerNotRead=['TypeName'] * 2, ownerUnsupported=['TypeName']), 'inconsistent'),
+                    ('unknown name', lambda full: first(full).update(ownerNotRead=['Name'], ownerUnsupported=['Name']), 'inconsistent'),
+                    ('genuine address failure', lambda full: first(full)['attributes']['failures'][0].pop('unsupported'), 'unread hardware'),
+                    ('genuine record failure', lambda full: full['data']['evidence']['records'].append(
+                        dict(attributes=dict(failures=[dict(attribute='Context')]))), 'unread hardware'),
+                    ('flag missing', lambda full: full['data']['evidence'].pop('dataComplete'), 'KeyError'),
+                    ('not complete', lambda full: full['data']['evidence'].update(dataComplete=False, incompleteReasons=['limit']), 'incomplete hardware'),
+                    ('paged', lambda full: full['meta']['paging'].update(nextOffset=100, complete=False), 'unsupported or stalled'),
+                    ('limit reached', lambda full: full['data']['evidence'].update(truncated=True), 'truncated evidence')):
+                with self.subTest(case=case):
+                    if reason is None:
+                        addressing(steps(reading(change)))
+                    elif reason == 'KeyError':
+                        self.assertRaises(KeyError, addressing, steps(reading(change)))
+                    else:
+                        with self.assertRaisesRegex(Blocked, reason):
+                            addressing(steps(reading(change)))
+
+        def test_continuation_needs_every_page_of_one_export_in_order(self):
+            full = recorded_addressing()
+            full['meta'].update(completeness='complete')
+            catalog = schemas('21')
+
+            def join(rows):
+                lines = iter([json.dumps(row) for row in rows[1:]])
+                reply, pages = reassembled(json.loads(json.dumps(rows[0])), lines, '21', catalog)
+                return reply, len(pages), len(list(lines))
+            self.assertEqual(join(list(parked(full))), (full, 1, 0))
+            self.assertEqual(join(list(parked(full, 4000))), (full, 5, 0))
+            short = dict(task='RT-H03', arguments={}, reply=sample())
+            self.assertEqual(join([short, short]), (short['reply'], 0, 1))
+            # A page boundary inside a surrogate pair, as a UTF-16 slice allows.
+            full['data']['summary'] = '\U0001F600' * 5000
+            self.assertEqual(join(list(parked(full, 1999)))[0], full)
+            full['data']['summary'] = 'Addressing'
+
+            def page(index, change):
+                return lambda rows: change(rows[index]['reply'])
+
+            def swap(rows):
+                rows[2], rows[3] = rows[3], rows[2]
+
+            def foreign(rows):
+                other = recorded_addressing()
+                other['data']['summary'] = 'Addressing'
+                other['meta'].update(requestId='other', completeness='complete')
+                rows[2] = list(parked(other, 4000, 'ex_other'))[2]
+
+            def text(value):
+                return lambda reply: reply['data'].update(text=value(reply['data']['text']))
+            for case, change, reason in (
+                    ('missing middle page', lambda rows: rows.pop(2), 'another export or offset'),
+                    ('missing last page', lambda rows: rows.pop(), 'missing continuation page'),
+                    ('only the first page', lambda rows: rows.__delitem__(slice(1, None)), 'missing continuation page'),
+                    ('reordered pages', swap, 'another export or offset'),
+                    ('repeated page', lambda rows: rows.insert(2, rows[1]), 'another export or offset'),
+                    ('page of another export', foreign, 'another export'),
+                    ('foreign export under our arguments', page(2, lambda reply: reply['data']['export'].update(id='ex_other')), 'another export'),
+                    ('changed text', page(2, text(lambda value: value[:-1] + ('x' if value[-1] != 'x' else 'y'))), 'hash mismatch'),
+                    ('shortened text', page(2, text(lambda value: value[:-1])), 'out of order'),
+                    ('another task', lambda rows: rows[2].update(task='RT-P02'), 'missing continuation page'),
+                    ('another tool', page(2, lambda reply: reply['meta'].update(tool='GetDeviceAddressing')), 'failed continuation'),
+                    ('another release', page(2, lambda reply: reply['meta'].update(releaseKey='20')), 'failed continuation'),
+                    ('early end', page(2, lambda reply: reply['meta']['paging'].update(nextOffset=None, complete=True)), 'page gap'),
+                    ('header of another request', page(0, lambda reply: reply['meta'].update(requestId='other')), 'another reply'),
+                    ('header hides partial', lambda rows: [row['reply']['meta'].update(completeness='partial') for row in rows], 'another reply')):
+                with self.subTest(case=case):
+                    rows = json.loads(json.dumps(list(parked(full, 4000))))
+                    change(rows)
+                    with self.assertRaisesRegex(Blocked, reason):
+                        join(rows)
+
+        def test_continuation_requests_count_as_evidence(self):
+            full = recorded_addressing()
+            full['data']['evidence']['dataComplete'] = True
+            full['meta'].update(completeness='complete')
+            rows = list(parked(full))
+            for seen in ({'page1'}, {full['meta']['requestId']}):
+                with self.assertRaisesRegex(Blocked, 'reused'):
+                    next(records(iter([json.dumps(row) for row in rows]), '21', schemas('21'), seen, only=('H03',)))
+            rows[1]['reply']['meta']['timestamp'] = '2026-12-14T13:18:09Z'
+            with self.assertRaisesRegex(Blocked, 'unordered'):
+                next(records(iter([json.dumps(row) for row in rows]), '21', schemas('21'), set(), only=('H03',)))
 
         def test_unsafe_states(self):
             for change in [dict(outcome='partial'), dict(completeness='partial'), dict(execution='partial'),
@@ -1191,6 +1367,42 @@ def self_test():
             stubs = {name: lambda *_: None for name in ('observe', 'confirm', 'confirm_target', 'version_control', 'print')}
             with mock.patch.dict(globals(), stubs, records=rows):
                 verify(Path(temp), release, release + '.0', expected, set())
+
+    def recorded_addressing():
+        """A V21 reply of 2026-12-14 (bin-build/vm-test/adv450-r2) with its station and request renamed."""
+        return load(MANIFEST.parent / 'tests/TestFixtures/GetDeviceAddressing-V21.json')
+
+    def parked(full, size=11148, export_id='ex_fixture'):
+        """The rows of one reply the host parked: its first characters, then each GetExportContent page."""
+        raw = json.dumps(full, separators=(',', ':'), ensure_ascii=False)
+        units, meta = raw.encode('utf-16-le'), full['meta']
+        total = len(units) // 2
+        export = dict(id=export_id, mediaType='application/json', byteLength=len(raw.encode()), totalLength=total, tool=meta['tool'], target='',
+                      sha256=hashlib.sha256(raw.encode()).hexdigest())
+        for index, start in enumerate(range(0, total, size)):
+            text = units[start * 2:(start + size) * 2].decode('utf-16-le', 'surrogatepass')
+            end = min(start + size, total)
+            paging = dict(mode='offset', offset=start, limit=20000, nextOffset=None if end == total else end, cursor=None, nextCursor=None,
+                          total=total, complete=end == total, unit='utf16')
+            data = dict(export=export, returned=end - start, text=text)
+            follow = dict(exportId=export_id, offset=end, limit=20000)
+            if index == 0:
+                yield dict(task='RT-H03', arguments=dict(devicePath=['PLC_1'], itemPath=['PLC_1']), reply=dict(
+                    schemaVersion=4, ok=True, error=None, data=dict(data, continuation=dict(name='GetExportContent', arguments=follow)),
+                    meta=dict(meta, paging=paging)))
+            else:
+                yield dict(task='RT-H03', arguments=dict(follow, offset=start), reply=dict(
+                    schemaVersion=4, ok=True, error=None, data=data, meta=dict(meta, tool='GetExportContent', requestId='page%d' % index,
+                                                                               completeness='complete', warnings=[], paging=paging)))
+
+    def addressing(rows):
+        """Judge the GetDeviceAddressing step of RT-H03 as verify() does."""
+        lines = iter([json.dumps(row, ensure_ascii=False) for row in rows])
+        _, name, _, args, data, _ = next(records(lines, '21', schemas('21'), set(), only=('H03',)))
+        state = {}
+        artifacts('H03', name, args, data, state)
+        complete_evidence(data)
+        return state
 
     def sample():
         return dict(schemaVersion=4, ok=True, error=None, data={'ready': True},

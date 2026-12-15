@@ -109,8 +109,12 @@ namespace TiaMcp.Adapters.Hardware
         {
             StartAddress = address.StartAddress, Length = address.Length, IoType = address.IoType.ToString(),
             Controllers = Items(address.AddressControllers).Select(HardwareOwnerPath).ToArray(),
-            Attributes = DynamicAttributes(address, HardwareAddressingPolicy.AddressAttributes.ToArray())
+            Attributes = DynamicAttributes(address, HardwareAddressingPolicy.AddressAttributes.ToArray(), new HashSet<string>(StringComparer.Ordinal))
         }.ToEvidence();
+
+        /// <summary>Whether one evidence bag holds a failure other than an attribute the typed native refusal proves unsupported.</summary>
+        internal static bool ReadFailed(Dictionary<string, object?> attributes) =>
+            ((object[])attributes["failures"]!).Cast<Dictionary<string, object?>>().Any(failure => !failure.ContainsKey("unsupported"));
 
         private static readonly string[] OwnerAttributes = { "PositionNumber", "TypeIdentifier", "OrderNumber", "TypeName" };
         // Number of DeviceItem levels examined, including the address owner.
@@ -120,6 +124,12 @@ namespace TiaMcp.Adapters.Hardware
         {
             private readonly Dictionary<object, (Dictionary<string, object?> Evidence, HashSet<string> Unsupported)> attributes = new();
             private readonly Dictionary<object, string[]> paths = new();
+
+            /// <summary>An owner or one of the items its slot search examined could not be read.</summary>
+            internal bool Failed => MissingOwner || attributes.Values.Any(read => ReadFailed(read.Evidence));
+            internal bool MissingOwner { get; set; }
+            /// <summary>A slot search used all its levels without an answer.</summary>
+            internal bool SlotSearchLimited { get; set; }
 
             internal (Dictionary<string, object?> Evidence, HashSet<string> Unsupported) Attributes(IEngineeringObject item)
             {
@@ -146,6 +156,7 @@ namespace TiaMcp.Adapters.Hardware
             var owner = (address as IEngineeringInstance)?.Parent as IEngineeringObject;
             var attributes = owner == null ? null : reads.Attributes(owner).Evidence;
             AddItemValues(row, "owner", attributes?["values"] as Dictionary<string, object?>);
+            if (attributes == null) reads.MissingOwner = true;
             row["ownerNotRead"] = attributes == null ? OwnerAttributes.ToArray() : FailedAttributeNames(attributes);
             row["ownerUnsupported"] = attributes == null ? Array.Empty<string>() : FailedAttributeNames(attributes, unsupportedOnly: true);
             AddSlot(row, owner, reads);
@@ -161,6 +172,7 @@ namespace TiaMcp.Adapters.Hardware
             object? current = owner;
             for (int depth = 0; depth < MaxSlotWalkDepth && current is DeviceItem item; depth++)
             {
+                bool last = depth + 1 == MaxSlotWalkDepth;
                 var (attributes, unsupported) = reads.Attributes(item);
                 var values = (Dictionary<string, object?>)attributes["values"]!;
                 if (values.TryGetValue("OrderNumber", out var orderNumber))
@@ -190,7 +202,8 @@ namespace TiaMcp.Adapters.Hardware
                     slotDepth = depth;
                     break;
                 }
-                if (depth + 1 < MaxSlotWalkDepth) current = item.Parent;
+                if (last) reads.SlotSearchLimited = true;
+                else current = item.Parent;
             }
             row["slotSource"] = source;
             row["slotDepth"] = slotDepth;

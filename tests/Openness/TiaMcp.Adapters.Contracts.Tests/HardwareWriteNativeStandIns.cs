@@ -435,7 +435,8 @@ namespace Siemens.Engineering.HW
         public object[] AddressControllers { get; set; } = [];
         public Action<Siemens.Engineering.SW.Blocks.OB>? AssignProcessImage { get; set; }
         public void AssignProcessImageToOrganizationBlock(Siemens.Engineering.SW.Blocks.OB block) => AssignProcessImage?.Invoke(block);
-        public object GetAttribute(string name) => throw new NotSupportedException();
+        public Func<string, object?>? AttributeReader { get; set; }
+        public object GetAttribute(string name) => AttributeReader != null ? AttributeReader(name)! : throw new NotSupportedException();
         public void SetAttribute(string name, object? value) => throw new NotSupportedException();
     }
     public sealed class HwIdentifier { public int Identifier { get; set; } public object[] HwIdentifierControllers { get; set; } = []; }

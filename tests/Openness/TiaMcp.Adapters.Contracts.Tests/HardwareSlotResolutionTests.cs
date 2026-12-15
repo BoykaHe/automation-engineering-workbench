@@ -54,6 +54,79 @@ public sealed class HardwareSlotResolutionTests
         Assert.Empty(station.Calls);
     }
 
+    private void AssertCompleteness(Dictionary<string, object?> meta, params string[] reasons)
+    {
+        Assert.Equal(reasons.Length == 0, Assert.IsType<bool>(meta["dataComplete"]));
+        Assert.Equal(reasons, meta.TryGetValue("incompleteReasons", out var value) ? Assert.IsType<string[]>(value) : []);
+    }
+
+    private static Func<string, object?> AddressAttributes(string[]? unsupported = null, string? failing = null) => name =>
+        unsupported?.Contains(name) == true ? throw new EngineeringNotSupportedException(name)
+        : name == failing ? throw new InvalidOperationException("Read failed", new EngineeringNotSupportedException(name)) : 0;
+
+    // Context, IsochronousMode and InterruptObNumber fail on every onboard address of a recorded CPU 1511C reply.
+    [Theory]
+    [InlineData(null, null, null, "")]
+    [InlineData("Context,IsochronousMode,InterruptObNumber", null, null, "")]
+    [InlineData("Context", "InterruptObNumber", null, "address-attributes-not-read")]
+    [InlineData(null, null, "PositionNumber", "owner-or-slot-not-read")]
+    [InlineData(null, "Context", "TypeName", "address-attributes-not-read,owner-or-slot-not-read")]
+    public void Only_attributes_tia_declares_unsupported_leave_the_reply_complete(string? unsupported, string? failing, string? ownerFailing, string reasons)
+    {
+        var owner = Item(cpu, "AI 5/AQ 2_1", 8, "", unsupported: ["OrderNumber", "TypeName"], failing: ownerFailing);
+        if (ownerFailing == "TypeName") owner = Item(cpu, "AI 5/AQ 2_2", 8, "", unsupported: ["OrderNumber"], failing: ownerFailing);
+        controller.RegisteredAddresses.Add(new Address { Parent = owner, Length = 80, IoType = AddressIoType.Input,
+            AttributeReader = AddressAttributes(unsupported?.Split(','), failing) });
+        var meta = engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta;
+        AssertCompleteness(meta, reasons.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        var row = Assert.Single(Assert.IsType<Dictionary<string, object?>[]>(meta["registeredAddresses"]));
+        var failures = ((object[])((Dictionary<string, object?>)row["attributes"]!)["failures"]!).Cast<Dictionary<string, object?>>().ToArray();
+        Assert.Equal((unsupported?.Split(',') ?? []).Concat(failing == null ? [] : [failing]).Order(), failures.Select(f => (string)f["attribute"]!).Order());
+        Assert.All(failures, failure => Assert.Equal((string)failure["attribute"]! != failing, failure.ContainsKey("unsupported")));
+    }
+
+    /// <summary>The whole adapter reply for one onboard address whose InterruptObNumber is unsupported or, when asked, fails to read.</summary>
+    public static HardwareAddressingReply ReadAddressingReply(bool failing)
+    {
+        var fixture = new HardwareSlotResolutionTests();
+        fixture.controller.RegisteredAddresses.Add(new Address { Length = 8,
+            Parent = fixture.Item(fixture.cpu, "DI 14/DQ 10_1", 2, "", unsupported: ["OrderNumber", "TypeName"]),
+            AttributeReader = AddressAttributes(failing ? ["Context"] : ["Context", "InterruptObNumber"], failing ? "InterruptObNumber" : null) });
+        return fixture.engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]);
+    }
+
+    [Theory]
+    [InlineData(0, 3, "")]
+    [InlineData(0, 2, "limit")]
+    [InlineData(2, 2, "offset")]
+    [InlineData(1, 1, "offset,limit")]
+    public void A_page_of_the_item_addresses_is_not_the_complete_answer(int offset, int limit, string reasons)
+    {
+        for (int i = 0; i < 3; i++) cpu.Addresses.Add(new Address { Parent = cpu, StartAddress = i, Length = 8, AttributeReader = AddressAttributes() });
+        var meta = engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"], offset, limit).Meta;
+        AssertCompleteness(meta, reasons.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal(offset + limit < 3, Assert.IsType<bool>(meta["truncated"]));
+    }
+
+    // An unread order number the search passed, or a search that ran out of levels, may hide the real slot.
+    [Fact]
+    public void An_unresolved_slot_search_is_not_complete()
+    {
+        var item = Item(station, "Level 1", 1, "");
+        for (int level = 2; level <= 10; level++) item = Item(item, "Level " + level, 1, "");
+        controller.RegisteredAddresses.Add(new Address { Parent = item, Length = 8, AttributeReader = AddressAttributes() });
+        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, "slot-search-limit");
+
+        controller.RegisteredAddresses.Clear();
+        var module = Item(cpu, "Module", 2, "", failing: "TypeName");
+        controller.RegisteredAddresses.Add(new Address { Parent = Item(module, "Channel", 1, ""), Length = 8, AttributeReader = AddressAttributes() });
+        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, "owner-or-slot-not-read");
+
+        controller.RegisteredAddresses.Clear();
+        controller.RegisteredAddresses.Add(new Address { Length = 8, AttributeReader = AddressAttributes() });
+        AssertCompleteness(engine.HardwareDevice.ReadHardwareAddressing(["Station"], ["CPU"]).Meta, "owner-or-slot-not-read");
+    }
+
     [Fact]
     public void Owner_with_an_order_number_is_its_own_slot()
     {
