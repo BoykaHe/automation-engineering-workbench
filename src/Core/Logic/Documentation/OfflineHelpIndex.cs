@@ -22,7 +22,8 @@ namespace TiaMcp.Logic.Documentation
         public const string TimeBudget = "time-budget";
         public const string IndexSizeLimit = "index-size-limit";
         public const string IndexPageLimit = "index-page-limit";
-        // A help zip or index segment is locked, denied or damaged; a later call reads or rebuilds it.
+        // A help zip or index segment is locked, denied or damaged, or one segment could not be written while others were; a later
+        // call reads or rebuilds it.
         public const string FileUnavailable = "file-unavailable";
         public const string Busy = "busy";
         // The cache folder cannot be written or is refused, so no progress is kept.

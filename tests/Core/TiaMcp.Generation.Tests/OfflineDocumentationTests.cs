@@ -1264,6 +1264,27 @@ namespace TiaMcp.Generation.Tests
             Assert.True(progress.Help!.ZipsIndexed > 0);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void One_blocked_segment_among_written_ones_is_retryable_until_a_call_writes_nothing(bool permanent)
+        {
+            WriteCapHelp();
+            // The second zip's four attempts fail, in later calls every attempt.
+            int moves = 0;
+            var limits = new OfflineDocumentationLimits { MoveSegment = (temp, target) => {
+                if (moves++ is >= 1 and <= 4) throw new IOException("Segment blocked.");
+                File.Move(temp, target); } };
+            IndexOf(limits, out var first);
+            AssertReason("file-unavailable", true, first);
+            Assert.Equal(5, first.Help!.ZipsIndexed);
+            Assert.Contains(first.Warnings, w => w.Contains("SynthBenUS.zip") && w.Contains("could not be written now"));
+            if (permanent) limits.MoveSegment = (_, _) => throw new IOException("Segment blocked.");
+            IndexOf(limits, out var second);
+            if (permanent) AssertReason("cache-unavailable", false, second);
+            else Assert.True(second.Help!.IndexComplete);
+        }
+
         [Fact]
         public void A_briefly_locked_segment_is_written_in_the_same_call()
         {

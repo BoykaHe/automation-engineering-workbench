@@ -155,7 +155,7 @@ Foundation 的单项软件工具接受工程树中的精确 `softwarePath`，也
 | `reason` | `retryable` | 处理 |
 |---|---|---|
 | `time-budget` | `true` | 本次 20 秒已用完，再调用一次继续 |
-| `file-unavailable` | `true` | 有帮助文件或索引文件被占用、拒绝访问或损坏，稍后再调用一次 |
+| `file-unavailable` | `true` | 有帮助文件或索引文件被占用、拒绝访问、损坏或暂时无法写入，稍后再调用一次 |
 | `busy` | `true` | 另一个进程正在使用索引，稍后再调用一次 |
 | `index-size-limit` | `false` | 索引大小已到上限，按下文调高 |
 | `index-page-limit` | `false` | 页数已到固定上限 300000，不能调高 |

@@ -57,8 +57,9 @@ namespace TiaMcp.Logic.Documentation
                 entries.Add(entry);
             }
             if (!zips.Any(z => Pending(entries, z))) return Cap(entries, zips);
-            return notWritten && (!written || !unavailable) ? HelpIndexReason.CacheUnavailable
-                : unavailable ? HelpIndexReason.FileUnavailable : HelpIndexReason.TimeBudget;
+            // Other segments were written, so the cache works and one blocked file can recover; if not, the next call writes nothing.
+            return notWritten && !written ? HelpIndexReason.CacheUnavailable
+                : notWritten || unavailable ? HelpIndexReason.FileUnavailable : HelpIndexReason.TimeBudget;
 
             string OutOfTime() => notWritten && !written ? HelpIndexReason.CacheUnavailable : HelpIndexReason.TimeBudget;
         }
@@ -203,7 +204,7 @@ namespace TiaMcp.Logic.Documentation
         }
 
         // A virus scanner can hold the new file briefly, so the move is tried again for about 300 ms. What fails after that does not
-        // go away by itself (full disk, missing rights), which is why a failed write is not reported as retryable.
+        // go away by itself as a rule (full disk, missing rights), so a call that wrote no segment is not reported as retryable.
         private void MoveIntoPlace(string temp, string path)
         {
             for (int attempt = 1; ; attempt++)

@@ -117,7 +117,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             bool highest = help.IndexBytesLimit >= OfflineDocumentationLimits.HighestIndexMegabytes * megabyte;
             return help.IncompleteReason switch
             {
-                HelpIndexReason.FileUnavailable => "Some help files could not be read now; call again to search them.",
+                HelpIndexReason.FileUnavailable => "Some help files could not be read or indexed now; call again to search them.",
                 HelpIndexReason.Busy => "Another process is using the TIA help index; call again to search the remaining help files.",
                 HelpIndexReason.IndexSizeLimit => "The TIA help index reached its size limit of " + help.IndexBytesLimit + " bytes. " + searched
                     + "Repeating the search adds nothing. " + (highest ? "This is the highest limit." : "To index the rest, set the environment variable "
