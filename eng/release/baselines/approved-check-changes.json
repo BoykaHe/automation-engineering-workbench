@@ -46395,6 +46395,18 @@
           "identifier": "/configuration-page/minimumPassed:517-\u003E252"
         }
       ]
+    },
+    {
+      "task": "NO-CLIENTS-2",
+      "maintainerDate": "2026-12-15",
+      "reason": "The navigation has seven pages and settings after the client page was removed (ADR 0061): the expected Pages segments change from 9 to 8. Approved together with it, not reported by this check: Primer.ClientRow leaves the expected style list in PrimerVocabularyTests.",
+      "items": [
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/MainWindowTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.MainWindowTests/Every_picker_group_has_one_and_only_one_choice( string group , int expectedSegments ):8312c712fc4efed9f3079b2cd4a11409e6a563c6bc683f4cf5154419a508ce2b:1"
+        }
+      ]
     }
   ]
 }
