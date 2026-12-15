@@ -25,6 +25,7 @@ public sealed class OneClickSetupViewTests(WpfContext wpf)
     [InlineData(AppLanguage.Chinese, "Light", 1200, 780)]
     [InlineData(AppLanguage.Chinese, "Dark", 1200, 780)]
     [InlineData(AppLanguage.Chinese, "Light", 1024, 640)]
+    [InlineData(AppLanguage.Chinese, "Dark", 1024, 640)]
     [InlineData(AppLanguage.Chinese, "HighContrast", 1200, 780)]
     [InlineData(AppLanguage.English, "Light", 1024, 640)]
     [InlineData(AppLanguage.English, "Dark", 1200, 780)]
@@ -104,6 +105,14 @@ public sealed class OneClickSetupViewTests(WpfContext wpf)
             computer.Reached = part => { if (part == OneClickPart.Access) Capture("7-tia-question", Loc.Current["Env.OneClickDialog"]); };
             guide.OpenOneClick(); setup.Start(); Complete(setup);
             computer.Reached = null;
+            computer.Break(OneClickPart.Access, "change");
+            computer.Reached = part =>
+            {
+                if (part != OneClickPart.Access) return;
+                setup.Cancel(); Capture("7-tia-question-cancelled", Loc.Current["Env.OneClickDialogCancelled"]);
+            };
+            guide.OpenOneClick(); setup.Start(); Complete(setup);
+            computer.Reached = null;
             computer.Break(OneClickPart.Service, "failed");
             guide.OpenOneClick(); setup.Start(); Complete(setup);
             Capture("5-failed", Loc.Current["Env.OneClickStopped"]);
@@ -164,7 +173,9 @@ public sealed class OneClickSetupViewTests(WpfContext wpf)
         try
         {
             window.WizardStore = new SetupWizardStore(state);
-            window.WizardStore.Save(new(SetupWizardRole.SameComputer, SetupWizardStep.Membership, false, waiting, true));
+            window.WizardStore.Save(new(SetupWizardRole.SameComputer, SetupWizardStep.Membership, false, true, true, waiting
+                ? new(System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value, SetupWizardRole.SameComputer, "21", "", "8765", "access",
+                    DateTimeOffset.UtcNow.AddHours(1)) : null));
             string before = window.CurrentPage;
             window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), new FeaturePageFixtures.Environment());
             window.ShowSetupWizardNotice(); WpfContext.Drain();
@@ -236,6 +247,30 @@ public sealed class OneClickSetupFocusTests(WpfContext wpf)
             var setup = guide.OneClick;
             var view = window.EnvironmentContent.SetupWizard.OneClick;
             UnifiedDesktopTests.ClickControl(view.HereCard); WpfContext.Drain();
+            var announced = new List<string>();
+            void Announced(FrameworkElement element) => announced.Add(element.Name);
+            Controls.AccessibleStatus.Announced += Announced;
+            try
+            {
+                // "Yes" only: the note is read out and its button has the focus. A failure reads its reason out.
+                computer.TiaRuns = true; computer.Answers.Enqueue("yes"); computer.Answers.Enqueue("no");
+                UnifiedDesktopTests.ClickControl(view.StartButton);
+                OneClickSetupViewTests.Until(() => setup.YesOnly);
+                WpfContext.Drain();
+                Assert.Same(view.ConnectAgainButton, FocusManager.GetFocusedElement(window));
+                Assert.Contains(nameof(view.YesOnlyText), announced);
+                announced.Clear();
+                UnifiedDesktopTests.ClickControl(view.ConnectAgainButton);
+                OneClickSetupViewTests.Complete(setup); WpfContext.Drain();
+                Assert.Contains(nameof(view.RowList), announced);
+                Assert.Equal(setup.Rows[3].AccessibleName, AutomationProperties.GetName(view.RowList));
+                Assert.Contains(Loc.Current["Env.WizardAttachDenied"], AutomationProperties.GetHelpText(view.ScreenTitle));
+                // Windows can keep the window where it is; then the page says where to find it.
+                computer.TiaInFront = false; setup.ShowTia(); WpfContext.Drain();
+                Assert.Equal(Visibility.Visible, view.TiaRefusedNote.Visibility);
+                computer.TiaRuns = false; guide.OpenOneClick(); WpfContext.Drain();
+            }
+            finally { Controls.AccessibleStatus.Announced -= Announced; }
             view.StartButton.Focus();
             UnifiedDesktopTests.ClickControl(view.StartButton);
             OneClickSetupViewTests.Until(() => setup.IsStartTia);

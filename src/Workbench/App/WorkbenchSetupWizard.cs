@@ -32,7 +32,7 @@ public partial class MainWindow
     internal void ShowSetupWizardNotice()
     {
         // After the sign-out the setup asked for, its page reads the checks again and goes on.
-        if (Features.CheckPage.Wizard.OneClick.ResumePending) Navigate("Environment");
+        if (Features.CheckPage.Wizard.OneClick.Waiting != null) Navigate("Environment");
         if (!_wizardFirstLaunch) return;
         _wizardFirstLaunch = false;
         bool configured = SetupWizardStore.HasExistingSetup(WizardConfigDirectory);
@@ -112,7 +112,9 @@ public partial class MainWindow
 
         public void SelectRelease(string key) => window._model.SelectedReleaseKey = key;
 
-        public void ShowTiaWindow() => Services.TiaPortalWindow.BringToFront();
+        public bool ShowTiaWindow() => Services.TiaPortalWindow.BringToFront(window._model.Session.GuideProcessId);
+
+        public Task<NetworkPermission> ReadNetworkPermissionAsync(string address, string port) => Page().ReadNetworkPermission(address, port);
 
         public void OpenConnectionGuide() => Page().Model.OpenConnectionGuide.Execute(null);
 

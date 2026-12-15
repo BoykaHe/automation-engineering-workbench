@@ -12,7 +12,8 @@ namespace TiaOpenness.Gui.Views;
 public partial class OneClickSetupView : UserControl
 {
     private OneClickSetupViewModel? _model;
-    private OneClickPhase _shown;
+    private (OneClickPhase Phase, bool YesOnly, bool Cancelled) _shown;
+    private (OneClickPhase, bool, bool) Screen => (Model.Phase, Model.YesOnly, Model.Stopping);
 
     public OneClickSetupView()
     {
@@ -22,7 +23,7 @@ public partial class OneClickSetupView : UserControl
             if (_model != null) _model.Presented -= OnPresented;
             _model = e.NewValue as OneClickSetupViewModel;
             if (_model == null) return;
-            _shown = _model.Phase;
+            _shown = Screen;
             _model.Presented += OnPresented;
         };
     }
@@ -38,7 +39,11 @@ public partial class OneClickSetupView : UserControl
     private void OnStart(object sender, RoutedEventArgs e) => Model.Start();
     private void OnCancel(object sender, RoutedEventArgs e) => Model.Cancel();
     private void OnConnectAgain(object sender, RoutedEventArgs e) => Model.ConnectAgain();
-    private void OnShowTia(object sender, RoutedEventArgs e) => Model.Guide.Shell?.ShowTiaWindow();
+    private void OnShowTia(object sender, RoutedEventArgs e)
+    {
+        Model.ShowTia();
+        if (Model.TiaRefused) AccessibleStatus.Announce(TiaRefusedNote);
+    }
     private void OnManual(object sender, RoutedEventArgs e) => Model.Guide.LeaveOneClick();
     private void OnFixManually(object sender, RoutedEventArgs e) => Model.Guide.LeaveOneClick(Model.FallbackStep);
     private void OnHostPath(object sender, RoutedEventArgs e)
@@ -61,14 +66,18 @@ public partial class OneClickSetupView : UserControl
     // The focus goes to the title of a screen that needs the user or ends the setup. Somebody who works on another page is not disturbed.
     private void OnPresented(object? sender, EventArgs e)
     {
-        bool another = _shown != Model.Phase || Model.HasFailure;
-        _shown = Model.Phase;
+        bool another = _shown != Screen || Model.HasFailure;
+        _shown = Screen;
         if (!another || !IsVisible) return;
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
             if (!IsVisible) return;
+            if (Model.YesOnly && !Model.Stopping) { ConnectAgainButton.Focus(); AccessibleStatus.Announce(YesOnlyText); return; }
+            // With a failure, the help text of the title and the live rows carry the reason.
             ScreenTitle.Focus();
             AccessibleStatus.Announce(ScreenTitle);
+            if (Model.HasFailure) AccessibleStatus.Announce(RowList);
+            else if (Model.ShowResumed) AccessibleStatus.Announce(ResumedNote);
         });
     }
 }

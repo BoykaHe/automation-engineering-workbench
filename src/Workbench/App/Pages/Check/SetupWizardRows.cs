@@ -48,12 +48,17 @@ internal interface ISetupWizardShell
     public IReadOnlyList<AdapterAddress> Addresses();
     /// <summary>Uses another installed release; refused while a session or the service holds the present one.</summary>
     public void SelectRelease(string key);
-    /// <summary>Asks Windows to bring the TIA Portal window, or the question it waits with, to the front. Nothing in it is operated.</summary>
-    public void ShowTiaWindow();
+    /// <summary>Asks Windows to bring the window of the TIA Portal being connected, or the question it waits with, to the front. Nothing in
+    /// it is operated. False when Windows refused or no window was found.</summary>
+    public bool ShowTiaWindow();
+    /// <summary>Whether Windows lets other computers reach this address: the URL reservation and the firewall rule. Null: not readable.</summary>
+    public Task<NetworkPermission> ReadNetworkPermissionAsync(string address, string port);
     /// <summary>Opens the document with the entries for each AI client.</summary>
     public void OpenConnectionGuide();
     public void Copy(string text);
 }
+
+public readonly record struct NetworkPermission(bool? Url, bool? Firewall);
 
 public enum SetupWizardAction
 {

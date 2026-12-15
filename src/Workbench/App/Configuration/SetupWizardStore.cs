@@ -17,7 +17,13 @@ namespace TiaOpenness.Gui.Configuration
     public enum SetupWizardRole { None, SameComputer, VirtualMachine, Host, Sample }
 
     // OneClick: the one-button setup was on screen instead of the steps. Files of 4.6.0 and 4.6.1 do not say.
-    public sealed record SetupWizardState(SetupWizardRole Role, SetupWizardStep Step, bool Dismissed, bool AwaitingLogon, bool OneClick = false);
+    // Waiting: a click on the one-button setup that waits for the next sign-in.
+    public sealed record SetupWizardState(SetupWizardRole Role, SetupWizardStep Step, bool Dismissed, bool AwaitingLogon, bool OneClick = false,
+        OneClickWait? Waiting = null);
+
+    // What the user agreed to with the click: who, for which answer, release and address, the changes the page had listed, and until when.
+    // Changes is compared with the list of the new sign-in, so the setup never does more than was shown.
+    public sealed record OneClickWait(string User, SetupWizardRole Role, string Release, string Address, string Port, string Changes, DateTimeOffset Until);
 
     // The setup guide's place in data\config\setup-wizard.json under the data root: the computer's role,
     // the current step, whether the user put the guide away and whether the group step waits for a new Windows logon.
@@ -63,7 +69,7 @@ namespace TiaOpenness.Gui.Configuration
                 if (!Enum.TryParse<SetupWizardStep>(name, out var step) || !StepsOf(role).Contains(step))
                     return new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, dismissed, false);
                 return new SetupWizardState(role, step, dismissed, (bool?)root["awaitingLogon"] == true,
-                    (bool?)root["oneClick"] == true);
+                    (bool?)root["oneClick"] == true, Waiting(root["waiting"] as JsonObject, role));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
                 or FormatException)
@@ -71,6 +77,14 @@ namespace TiaOpenness.Gui.Configuration
                 /* swallow(probe-optional): the guide's state is advisory; a damaged file starts the guide again and is replaced on save */
                 return null;
             }
+        }
+
+        private static OneClickWait? Waiting(JsonObject? mark, SetupWizardRole role)
+        {
+            string Text(string name) => (string?)mark?[name] ?? "";
+            return mark != null && DateTimeOffset.TryParse(Text("until"), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.RoundtripKind, out var until)
+                ? new(Text("user"), role, Text("release"), Text("address"), Text("port"), Text("changes"), until) : null;
         }
 
         // False when the file could not be written.
@@ -81,6 +95,9 @@ namespace TiaOpenness.Gui.Configuration
             var root = new JsonObject {
                 ["version"] = FormatVersion, ["role"] = state.Role.ToString(), ["step"] = state.Step.ToString(), ["dismissed"] = state.Dismissed,
                 ["awaitingLogon"] = state.AwaitingLogon, ["oneClick"] = state.OneClick };
+            if (state.Waiting is { } waiting) root["waiting"] = new JsonObject {
+                ["user"] = waiting.User, ["release"] = waiting.Release, ["address"] = waiting.Address, ["port"] = waiting.Port,
+                ["changes"] = waiting.Changes, ["until"] = waiting.Until.ToString("O") };
             try
             {
                 ConfigCore.AtomicBytes(FilePath, ConfigCore.TextBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })), null);

@@ -127,6 +127,21 @@ namespace TiaOpenness.Gui.Configuration
             return process.ExitCode;
         }
 
+        // The two permissions a network address needs, for exactly this address: the same readers as the environment check, which looks at the
+        // address saved last.
+        internal Func<string, NetworkPermission> ReadPermission { get; set; } = prefix =>
+        {
+            var sources = WindowsEnvironmentSources.Create();
+            return new(sources.UrlReserved(prefix), sources.FirewallAllowed(prefix));
+        };
+        internal async Task<NetworkPermission> ReadNetworkPermission(string address, string port)
+        {
+            try { return await Task.Run(() => ReadPermission(ConfigCore.EndpointPrefix(address,
+                int.Parse(port, System.Globalization.CultureInfo.InvariantCulture)))); }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            { /* swallow(env-probe): what cannot be read counts as missing, and the setup then asks for it */ Append(error.Message); return default; }
+        }
+
         // Tests replace only the dialogs, the elevated helper and the process and socket layer below.
         internal Func<string, bool>? ConfirmNetwork { get; set; }
         internal Func<ProcessStartInfo, Task<int>>? RunElevated { get; set; }

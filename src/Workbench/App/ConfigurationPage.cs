@@ -98,7 +98,7 @@ public partial class MainWindow
     private void OnServiceStateChanged(object? sender, EventArgs e)
     {
         _model.ServiceOwnsRelease = Configuration?.LocksRelease == true;
-        if (!_featuresDisposed) Features.CheckPage.Wizard.RefreshRoleChecks();
+        if (!_featuresDisposed) Features.CheckPage.Wizard.OnServiceChanged();
         UpdateMcpStatus();
     }
     private void OnMcpLanguageChanged(object? sender, EventArgs e) => UpdateMcpStatus();

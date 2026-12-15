@@ -343,6 +343,8 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     });
 
     private bool _guideAttaching;
+    /// <summary>The TIA Portal the guide connects to; it may be waiting with its question.</summary>
+    internal int? GuideProcessId { get; private set; }
 
     /// <summary>
     /// The setup guide's first connection: it makes TIA Portal ask for the Openness permission and then lets go of TIA Portal, whatever
@@ -372,7 +374,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
                 // Another session already works with this TIA process; a second attach would be refused.
                 if (observed.FirstOrDefault(row => row.Process.ProcessId == pid)?.Lease == ProjectLeaseState.Held)
                 { result = new(FirstAttachOutcome.ProcessInUse); return; }
-                attempted = pid;
+                attempted = GuideProcessId = pid;
                 await client.ConnectProcessAsync(pid.Value);
                 connected = true;
                 result = new(FirstAttachOutcome.Connected);
@@ -389,6 +391,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             {
                 result = result with { Released = await ReleaseGuideSession(client, panel, attempted, connected) };
                 _guideAttaching = false;
+                GuideProcessId = null;
                 _activity.SetStatus("Status.NotConnected", kind: null);
             }
         });

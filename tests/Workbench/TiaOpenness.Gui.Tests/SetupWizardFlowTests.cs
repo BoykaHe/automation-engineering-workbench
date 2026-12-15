@@ -253,6 +253,44 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         await client.DisposeAsync();
     }
 
+    // The real MCP page runs a service on the network address, started there without the firewall rule. The button must get the rule made, with
+    // the page's own preview and one elevation, must not restart the service, and is done only when the rule is there.
+    [Theory]
+    [InlineData("made")]
+    [InlineData("not made")]
+    [InlineData("refused")]
+    public void One_click_completes_a_service_that_the_MCP_page_started_without_its_rule(string helper) => wpf.Run(() =>
+    {
+        var computer = new OneClickSetupTests.Computer(SetupWizardRole.VirtualMachine);
+        var window = Window(ProjectPageTestSupport.Model(connected: false, release: "21"), computer);
+        try
+        {
+            window.Features.CollaborationPage.Release = "21";
+            var page = Configuration(window);
+            bool rule = false; int elevated = 0; string preview = "";
+            page.ReadAddresses = () => [new("Ethernet0", "Intel(R) 82574L", NetworkInterfaceType.Ethernet, OperationalStatus.Up,
+                IPAddress.Parse("192.168.56.10"))];
+            page.RunningPrefix = () => "http://192.168.56.10:8765/";
+            page.ReadPermission = prefix => prefix == "http://192.168.56.10:8765/" ? new(true, rule) : throw new InvalidOperationException(prefix);
+            page.ProbeService = (_, _) => "answered";
+            page.ConfirmNetwork = text => { preview = text; return helper != "refused"; };
+            page.RunElevated = _ => { elevated++; rule = helper == "made"; return Task.FromResult(0); };
+            page.StartServiceOverride = () => throw new InvalidOperationException("The service already runs.");
+            computer.Recheck(); WpfContext.Drain();
+            var setup = window.Features.CheckPage.Wizard.OneClick;
+            setup.Choose(SetupWizardRole.VirtualMachine);
+            WpfContext.Complete(setup.PermissionRead); WpfContext.Drain();
+            Assert.Equal([Loc.Current["Env.OneClickChangeFirewall"]], setup.Changes);
+            setup.Start(); WpfContext.Complete(setup.Run); WpfContext.Drain();
+            Assert.Contains(Loc.Current["Config.NetworkExposure"], preview);
+            Assert.Equal(helper == "refused" ? 0 : 1, elevated);
+            Assert.Equal(helper == "made" ? OneClickPhase.Done : OneClickPhase.Running, setup.Phase);
+            if (helper == "made") { Assert.Equal("http://192.168.56.10:8765/mcp", setup.Address); return; }
+            Assert.Equal(helper == "refused" ? Loc.Current["Config.GuidedCancelled"] : Loc.Current.T("Env.FirewallPortMissing", "8765"), setup.FailureReason);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void An_open_sample_blocks_the_connection() => wpf.Run(() =>
     {

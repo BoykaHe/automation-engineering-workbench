@@ -81,7 +81,11 @@ public partial class SetupWizardView : UserControl
     private void OnNext(object sender, RoutedEventArgs e) => Model.Next();
     private void OnDismiss(object sender, RoutedEventArgs e) { Model.Dismiss(); ReopenButton.Focus(); }
     private void OnOneClick(object sender, RoutedEventArgs e) => Model.OpenOneClick();
-    private void OnShowTia(object sender, RoutedEventArgs e) => Model.Shell?.ShowTiaWindow();
+    private void OnShowTia(object sender, RoutedEventArgs e)
+    {
+        Model.ShowTia();
+        if (Model.HasActionResult) AccessibleStatus.Announce(ActionResult);
+    }
     private void OnReopen(object sender, RoutedEventArgs e) => Model.Reopen();
     private void OnRecheck(object sender, RoutedEventArgs e)
     {

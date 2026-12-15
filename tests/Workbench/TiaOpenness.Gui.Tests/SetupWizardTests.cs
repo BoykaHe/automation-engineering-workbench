@@ -752,7 +752,8 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         public void Copy(string text) => Copied = text;
         internal Action<string>? OnSelectRelease;
         public void SelectRelease(string key) { Log.Add("release " + key); OnSelectRelease?.Invoke(key); }
-        public void ShowTiaWindow() => Log.Add("show tia");
+        public bool ShowTiaWindow() { Log.Add("show tia"); return true; }
+        public Task<NetworkPermission> ReadNetworkPermissionAsync(string address, string port) => Task.FromResult<NetworkPermission>(new(true, true));
         public void OpenConnectionGuide() => Log.Add("connection guide");
     }
 }

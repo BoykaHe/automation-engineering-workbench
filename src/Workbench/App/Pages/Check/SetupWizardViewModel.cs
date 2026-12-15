@@ -53,10 +53,10 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         var state = Store.Load();
         if (state != null)
         {
-            (_role, _step, _dismissed, _awaitingLogon, _) = state;
+            (_role, _step, _dismissed, _awaitingLogon, _, _) = state;
             // A guide in the middle of its steps goes on there. One that was put away or never answered starts with the button.
             _oneClick = state.OneClick || state.Dismissed || state.Role == SetupWizardRole.None;
-            OneClick.Load(resume: state is { OneClick: true, AwaitingLogon: true });
+            OneClick.Load(_oneClick && !_dismissed ? state.Waiting : null);
             BuildSteps();
             _page.OnRoleChanged();
         }
@@ -66,10 +66,10 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     }
 
     /// <summary>Stores the current place, so the next start is no longer a first launch. False when it could not be stored.</summary>
-    internal bool MarkSeen(bool putAway = false) { _dismissed |= putAway; RefreshAll(); return Save(); }
+    internal bool MarkSeen(bool putAway = false) { _dismissed |= putAway; if (putAway) OneClick.Forget(); RefreshAll(); return Save(); }
 
     internal void SaveOneClick() => Save();
-    private bool Save() => Store.Save(new SetupWizardState(_role, _step, _dismissed, _awaitingLogon, _oneClick));
+    private bool Save() => Store.Save(new SetupWizardState(_role, _step, _dismissed, _awaitingLogon, _oneClick, OneClick.Waiting));
 
     /// <summary>The page shows this guide. While it is hidden or put away, nothing is read or evaluated.</summary>
     internal bool PageVisible
@@ -341,7 +341,17 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public bool HasRoleConflict => RoleConflict.Length > 0;
 
     /// <summary>Opens the guide at its first question; the current role stays until another one is chosen.</summary>
-    internal void AskRoleAgain() { _step = SetupWizardStep.Path; _oneClick = false; Reopen(); }
+    internal void AskRoleAgain() { _step = SetupWizardStep.Path; LeaveButton(); Reopen(); }
+
+    private string _serviceUrl = "";
+    /// <summary>The service of this window may have started, stopped or moved.</summary>
+    internal void OnServiceChanged()
+    {
+        RefreshRoleChecks();
+        if (_serviceUrl == ServiceUrl) return;
+        _serviceUrl = ServiceUrl;
+        RefreshAll();
+    }
 
     private string _roleConflict = "";
     /// <summary>The service of this window started or stopped: the checks that count can change.</summary>
@@ -360,11 +370,13 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public bool ShowJoinedSession => _step == SetupWizardStep.AllowList && Shell?.SessionJoined == true;
 
     /// <summary>Answers "what is this computer?". The steps follow the role; nothing on this computer changes.</summary>
-    public void ChooseRole(SetupWizardRole role) { _oneClick = false; SetRole(role); }
+    public void ChooseRole(SetupWizardRole role) { LeaveButton(); SetRole(role); }
+    // The steps ask for every change themselves, so a click that still waits for a sign-in no longer counts.
+    private void LeaveButton() { _oneClick = false; OneClick.Forget(); }
     internal void SetRole(SetupWizardRole role)
     {
         if (_role == role) return;
-        _role = role; _step = SetupWizardStep.Path;
+        _role = role; _step = SetupWizardStep.Path; LostAddress = "";
         // The group membership belongs to the Windows user, not to the role: a sign-out that is due stays due.
         _awaitingLogon = Finding("membership") is { } membership ? membership.Result == "NewLogon" : _awaitingLogon;
         _results.Clear(); _setup = null; _answer = null; _probe = null; _tested = null; _portEdited = false;
@@ -377,7 +389,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
 
     public void Back() { if (CanBack) GoTo(Steps[Index - 1].Step); }
     public void Next() { if (CanNext) GoTo(Steps[Index + 1].Step); }
-    public void Dismiss() { _dismissed = true; Save(); RefreshAll(); }
+    public void Dismiss() { _dismissed = true; OneClick.Forget(); OneClick.Reset(); Save(); RefreshAll(); }
 
     /// <summary>Opens the guide again (Settings › About and updates, or the first-launch notice) at its saved step.</summary>
     public void Reopen()
@@ -392,7 +404,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public void GoTo(SetupWizardStep step)
     {
         if (!Steps.Any(row => row.Step == step)) return;
-        _oneClick = false;
+        LeaveButton();
         // A result that is still on its way stays with the step it belongs to.
         if (step != _step) _results.Remove(_step);
         _step = step;
@@ -493,20 +505,28 @@ public sealed partial class SetupWizardViewModel : ObservableObject
 
     /// <summary>The checks that the one-button setup repairs while its card is open.</summary>
     internal IReadOnlyCollection<string> ChecksInHand => Shell == null || !ShowOneClick || !FixesAvailable || OneClick.Release == null ? []
-        : _role == SetupWizardRole.VirtualMachine ? ["membership", "openness-allowlist", "url", "firewall"] : ["membership", "openness-allowlist"];
-    private int _inHand;
+        : [ "membership",
+            // The access of a release that is not selected is not asked for here.
+            .. ReleaseState("openness-allowlist") == "match" ? Array.Empty<string>() : ["openness-allowlist"],
+            .. _role == SetupWizardRole.VirtualMachine ? ["url", "firewall"] : Array.Empty<string>()];
+    private string _inHand = "";
+    /// <summary>A check the one-button setup took over that still fails, with its own words; null when there is none.</summary>
+    internal (string Id, string Text)? StillFailing => _page.Environment.Groups.SelectMany(g => g.Rows)
+        .FirstOrDefault(row => ChecksInHand.Contains(row.Id) && row.Status == CheckStatus.Fail) is { } failed
+        ? (failed.Id, string.Join("\n", new[] { failed.Result.Resolve(), failed.FixAction.Resolve() }.Where(text => text.Length > 0))) : null;
 
     internal void RefreshAll()
     {
         _joined = Shell?.SessionJoined == true;
+        _serviceUrl = ServiceUrl;
         foreach (var row in Roles) row.Update(row.Role == _role);
         var open = IsLastStep ? Steps.Where(row => row.Step != _step && StepTone(row.Step) != FeatureTone.Success).ToArray() : [];
         // The same list instance keeps the keyboard focus on a link while the evidence refreshes.
         if (!open.SequenceEqual(OpenSteps)) OpenSteps = open;
         foreach (var row in Steps) row.Update(StepTitle(row.Step), StepTone(row.Step), row.Step == _step);
         OneClick.Refresh();
-        // Each role has its own number of checks, so the count tells when the list has to change.
-        if (_inHand != ChecksInHand.Count) { _inHand = ChecksInHand.Count; _page.OnRoleChanged(); }
+        string inHand = string.Join(",", ChecksInHand);
+        if (_inHand != inHand) { _inHand = inHand; _page.OnRoleChanged(); }
         Raise(string.Empty);
     }
 

@@ -29,6 +29,9 @@ public sealed partial class SetupWizardViewModel
 
     /// <summary>Whether a TIA Portal process runs at all, to tell "not running" from "running but not reachable".</summary>
     internal Func<bool> PortalRunning { get; set; } = () => WindowsEnvironmentSources.Create().PortalOwners().Processes.Count > 0;
+    /// <summary>Whether one of them belongs to this user in this Windows session, so that another user's does not matter.</summary>
+    internal Func<bool> PortalUsable { get; set; } = () => WindowsEnvironmentSources.Create().PortalOwners() is var owners
+        && owners.Processes.Any(process => !owners.OtherUser(process) && !owners.OtherSession(process) && !owners.LikelyElevated(process));
 
     public string ActionResult => _results.GetValueOrDefault(_step, "");
     public bool HasActionResult => ActionResult.Length > 0;
@@ -105,7 +108,8 @@ public sealed partial class SetupWizardViewModel
         {
             if (value == null || value == _address) return;
             // The last result answered for the previous address.
-            _address = value; _setup = null;
+            _address = value; _setup = null; LostAddress = "";
+            OneClick.ReadPermission();
             RefreshAll();
         }
     }
@@ -345,6 +349,14 @@ public sealed partial class SetupWizardViewModel
         return string.Join("\n", new[] { message, result.Detail, held }.Where(line => line.Length > 0));
     }
 
+    /// <summary>On the access step: brings TIA Portal to the front, or says in the step that Windows did not allow it.</summary>
+    public void ShowTia()
+    {
+        _results.Remove(SetupWizardStep.AllowList);
+        if (Shell?.ShowTiaWindow() == false) _results[SetupWizardStep.AllowList] = Loc.Current["Env.OneClickTiaRefused"];
+        RefreshAll();
+    }
+
     private string Copy(string text)
     {
         if (Shell != null) Shell.Copy(text); else _page.CopyText(text);
@@ -367,7 +379,10 @@ public sealed partial class SetupWizardViewModel
 
     // Inside a virtual machine the network cards have ordinary names, so a name cannot recommend one: a single address is selected,
     // and with several the user compares them with the host's.
-    internal void ScanAddresses()
+    /// <summary>The address that was chosen and no longer exists; empty once another one is chosen.</summary>
+    internal string LostAddress { get; private set; } = "";
+    internal void ScanAddresses() { FindAddresses(); if (ShowOneClick) OneClick.ReadPermission(); }
+    private void FindAddresses()
     {
         var all = Shell?.Addresses() ?? [];
         _hypervisorHost = all.Any(a => a.HypervisorHost);
@@ -384,6 +399,9 @@ public sealed partial class SetupWizardViewModel
         // A service that was set up before keeps its address and port, so clients that use them keep working.
         var saved = Shell?.SavedService;
         if (!_portEdited && saved is { } service) _port = service.Port;
+        if (!_portEdited && Uri.TryCreate(RoleUrl, UriKind.Absolute, out var running)) _port = running.Port.ToString(CultureInfo.InvariantCulture);
+        // The card the user chose is gone. Another one may be in another network, so only the user takes it.
+        if (_oneClick && kept == null && (_address?.Address ?? LostAddress) is { Length: > 0 } lost) { _address = null; LostAddress = lost; return; }
         kept ??= _addresses.FirstOrDefault(a => a.Address == saved?.Address);
         _address = kept ?? (_addresses.Count == 1 ? _addresses[0] : _addresses.FirstOrDefault(a => a.Suggested));
     }

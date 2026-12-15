@@ -9,11 +9,18 @@
             Style="{StaticResource Primer.Button.Ghost.Small}" Margin="12,0,0,0" VerticalAlignment="Top" Click="OnClose"
             Visibility="{Binding CanClose, Converter={StaticResource BoolToVisibility}}"/>
         <TextBlock x:Name="ScreenTitle" Text="{Binding Title}" Style="{StaticResource Primer.ContainerTitle}" FontSize="{DynamicResource Ui.FontSize.18}"
-            TextWrapping="Wrap" TextTrimming="None" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{StaticResource Primer.Focus}"/>
+            TextWrapping="Wrap" TextTrimming="None" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{StaticResource Primer.Focus}"
+            AutomationProperties.HelpText="{Binding FailureReason}"/>
       </DockPanel>
+      <TextBlock x:Name="ResumedNote" Text="{l:Tr Env.OneClickResumed}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+          Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" Visibility="{Binding ShowResumed, Converter={StaticResource BoolToVisibility}}"/>
 
       <!-- 1. The question. -->
       <StackPanel x:Name="StartPage" Visibility="{Binding IsStart, Converter={StaticResource BoolToVisibility}}">
+        <Border x:Name="NoticeBox" Style="{StaticResource Primer.Alert.Info}" Margin="0,10,0,6"
+            Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{Binding Notice}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"/>
+        </Border>
         <WrapPanel Margin="0,4,0,0">
           <TextBlock x:Name="Found" Text="{Binding Subtitle}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
               VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Subtitle}"/>
@@ -114,7 +121,8 @@
 
       <!-- 2. The four rows; a failed one says why and what to do. -->
       <StackPanel x:Name="RunningPage" Margin="0,14,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
-        <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{Binding Title}"
+        <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{Binding Progress}"
+            AutomationProperties.HelpText="{Binding Title}"
             AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Progress}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:OneClickRow}">
@@ -150,6 +158,9 @@
       <TextBlock x:Name="StartTiaPage" Text="{l:Tr Env.OneClickStartTiaHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
           Margin="0,8,0,0" Visibility="{Binding IsStartTia, Converter={StaticResource BoolToVisibility}}"/>
       <StackPanel x:Name="TiaDialogPage" Visibility="{Binding IsTiaDialog, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="CancelledHelp" Text="{l:Tr Env.OneClickDialogCancelledHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+            TextTrimming="None" Margin="0,8,0,0" Visibility="{Binding IsDialogCancelled, Converter={StaticResource BoolToVisibility}}"/>
+        <StackPanel x:Name="QuestionPage" Visibility="{Binding IsQuestion, Converter={StaticResource BoolToVisibility}}">
         <TextBlock Text="{l:Tr Env.OneClickDialogHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0"
             Visibility="{Binding YesOnly, Converter={StaticResource NotBoolToVisibility}}"/>
         <Border x:Name="YesOnlyNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,12,0,0"
@@ -157,15 +168,18 @@
           <DockPanel>
             <Button x:Name="ConnectAgainButton" DockPanel.Dock="Right" Content="{l:Tr Env.OneClickConnectAgain}" Margin="12,0,0,0" VerticalAlignment="Center"
                 AutomationProperties.Name="{l:Tr Env.OneClickConnectAgain}" Style="{StaticResource Primer.Button.Primary.Small}" Click="OnConnectAgain"/>
-            <TextBlock Text="{l:Tr Env.OneClickYesOnly}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" VerticalAlignment="Center"/>
+            <TextBlock x:Name="YesOnlyText" Text="{l:Tr Env.OneClickYesOnly}" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" VerticalAlignment="Center"/>
           </DockPanel>
         </Border>
         <views:TiaQuestionPicture Margin="0,16,0,0" HorizontalAlignment="Left"/>
+        </StackPanel>
         <WrapPanel Margin="0,14,0,0">
           <TextBlock Text="{l:Tr Env.OneClickNoWindow}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
           <Button x:Name="ShowTiaButton" Content="{l:Tr Env.OneClickShowTia}" AutomationProperties.Name="{l:Tr Env.OneClickShowTia}"
               Style="{StaticResource Primer.Link}" Padding="0" MinHeight="24" Click="OnShowTia"/>
         </WrapPanel>
+        <TextBlock x:Name="TiaRefusedNote" Text="{l:Tr Env.OneClickTiaRefused}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+            Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" Visibility="{Binding TiaRefused, Converter={StaticResource BoolToVisibility}}"/>
       </StackPanel>
       <Button x:Name="CancelButton" Content="{l:Tr Env.OneClickCancel}" AutomationProperties.Name="{l:Tr Env.OneClickCancel}" IsEnabled="{Binding CanCancel}"
           Style="{StaticResource Primer.Button.Secondary.Medium}" HorizontalAlignment="Right" Margin="0,12,0,0" Click="OnCancel"
