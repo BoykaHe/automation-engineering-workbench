@@ -44776,6 +44776,33 @@
           "identifier": "TiaMcp.ShippedTools.Tests.PluginLauncherTests.LauncherFixture/Dispose( ):39fbe32f123f614d51bc8515a7580ecfc3427919c0c52b40a220d188a5f3a09b-\u003E0401d605f29a44b8ce55e6df5eafa07156a31b97cdffa759d572eb377099d06f"
         }
       ]
+    },
+    {
+      "task": "WIZ-1",
+      "maintainerDate": "2026-12-14",
+      "reason": "The new tia-process-user environment check adds one row: exact counts rise by one (20 to 21 findings, 12 to 13 passed, twice), and the fail matrix excludes only the new check, which has no Fail state and is covered by its own cases. No existing assertion was removed or weakened.",
+      "items": [
+        {
+          "path": "tests/Workbench/TiaOpenness.Core.Tests/WorkbenchEnvironmentChecksTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Core.Tests.WorkbenchEnvironmentChecksTests/Every_check_fails_with_missing_or_conflicting_facts( string id ):f5c7ab656d599fcb774f2fb74d1bd4af37c9562bf5d4702e96554170f452c991:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/EnvironmentServicesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.EnvironmentServicesTests/Healthy_environment_keeps_first_connection_help_and_clears_the_attention_badge( ):1e0a97751d71a97750e14c38ad4003ad9ab4a7f7db926be5c243ce1ea22f0262:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/EnvironmentServicesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.EnvironmentServicesTests/Healthy_environment_keeps_first_connection_help_and_clears_the_attention_badge( ):6a044300eaf9c9185cff29f88327a6eb86ab66a61df8eff3b6b71326a26413f4:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/EnvironmentServicesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.EnvironmentServicesTests/Recheck_is_read_only_and_only_a_membership_click_invokes_the_existing_doctor( ):7eadd830dd6b00cfaa83820cb9ddd0930db1265556abef22943dbddb7eb61716:1"
+        }
+      ]
     }
   ]
 }
