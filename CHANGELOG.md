@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- V21.1 can bind a V21 project (`.ap21`, `.als21`) that is already open in TIA Portal V21.1, for reading: reads, exports and previews work. Saving, changing, compiling and downloading are refused before they start with `project-version-required`, because TIA could keep the changes only by upgrading the project. `GetSessionState`, `GetProjectInfo` and `AttachOpenProject` state this in a warning, and the Workbench shows it and disables saving. `OpenProject` still refuses a V21 project. Not verified on a real V21.1 yet.
+- V21.1 可以绑定已在 TIA Portal V21.1 中打开的 V21 工程（`.ap21`、`.als21`），只供读取：可以读取、导出和预览。保存、修改、编译和下载在开始前以 `project-version-required` 拒绝，因为 TIA 只有升级工程才能保留修改。`GetSessionState`、`GetProjectInfo` 和 `AttachOpenProject` 用警告说明这一点，工作台显示原因并禁用保存。`OpenProject` 仍拒绝 V21 工程。尚未在 V21.1 真机上验证。
+
 ### Changed
 
 - The offline help index may use up to 1024 MiB by default instead of 256, so that the help of a usual installation fits (estimated 400 to 720 MiB for one language of V21 or V21.1). The first searches take more calls until the index is complete. An index that stopped at 256 MiB grows to the new limit during later searches; set `TIA_MCP_HELP_INDEX_MB=256` to keep the old size. The fixed limit of 300,000 pages is unchanged and may still cut off the English help.
@@ -17,6 +22,10 @@
 - TIA Portal 拒绝创建设备或插入模块时，回复包含 TIA 给出的原因；其他以 “Error when calling method …” 开头的原生错误也保留首行之后的原因。TIA 指明许可问题时回复会说明，否则提示缺少许可是设备或模块被拒绝的可能原因之一。
 - `PlugDeviceItem` reports a known failure instead of `OUTCOME_UNKNOWN` when TIA refused the module and the slots are unchanged.
 - TIA 拒绝模块且插槽没有变化时，`PlugDeviceItem` 返回明确的失败，不再是 `OUTCOME_UNKNOWN`。
+- `GetUnifiedRuntimeSettings` without `fields` reads `StartScreen` and `ScreenResolution`, as its description says. Before, it failed with a JSON parser error.
+- 不给 `fields` 时，`GetUnifiedRuntimeSettings` 按工具说明读取 `StartScreen` 和 `ScreenResolution`；此前返回 JSON 解析错误。
+- `CreatePlcInstanceDb` says that `fbPath` must name an FB when it points to a function or data block. Other PLC tools with the same reply also give the reason of a refused argument instead of "Input does not satisfy the declared contract."
+- `fbPath` 指向函数或数据块时，`CreatePlcInstanceDb` 说明必须指定 FB。使用同一种回复的其他 PLC 工具也给出参数被拒绝的原因，不再只返回 “Input does not satisfy the declared contract.”
 - `DecodePlcSimaticMl` reads exports from V21.1.
 - `DecodePlcSimaticMl` 可读取 V21.1 的导出文件。
 - `BuildDeviceAmlDocument` writes the document references and the rack role that TIA V20 and V21 export. V21.1 refused its built-in header and skipped the rack. The example uses the rack number and firmware form of TIA's own exports. The import into V21.1 has not been repeated yet, and the form is not verified on V14 SP1 to V19. The warning that a reference file has no role class library is gone, because TIA exports do not carry one.

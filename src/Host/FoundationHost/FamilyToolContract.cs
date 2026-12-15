@@ -531,6 +531,8 @@ internal sealed partial class FoundationTool
             else if (parameter.DefaultValue != null && property.PropertyType.IsInstanceOfType(parameter.DefaultValue))
                 property.SetValue(request, parameter.DefaultValue);
         }
+        if (operation == "GetUnifiedRuntimeSettings" && request.FieldsJson.Length == 0)
+            request.FieldsJson = UnifiedRuntimeSettingsFields.DefaultFieldsJson;
         return request;
     }
 

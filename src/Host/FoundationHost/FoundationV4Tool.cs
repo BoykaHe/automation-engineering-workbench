@@ -321,6 +321,7 @@ internal sealed class FoundationV4Tool : McpServerTool
                         WriteDigest.ForOutcome(tool.Name, arguments, sessionTool.BoundProjectFile), DateTimeOffset.UtcNow, arguments, body);
                 if (UnsettledCalls.HasUnknownOutcome(body)) body = await sessionTool.SettleUnknown(body).ConfigureAwait(false);
                 body = sessionTool.Unsettled.WarnOnSave(tool.Name, body, unsettledBeforeSave);
+                body = PresetProjectGuard.WithOlderProject(tool.Name, body, release, sessionTool.BoundProjectFile);
                 result = new CallToolResult { IsError = result.IsError, StructuredContent = StructuredContentBoundary.ToElement(body),
                     Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
             }

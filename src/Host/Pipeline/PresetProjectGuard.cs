@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json.Nodes;
+using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.Generation;
 using TiaMcp.Logic.V4;
 using TiaMcp.Core.Protocol.V4;
@@ -13,9 +14,9 @@ internal static class PresetProjectGuard
     internal static Error? Check(string tool, JsonObject arguments, string? boundProject = null, bool requireBound = false)
     {
         var context = HostConfiguration.CurrentOrNull;
+        if (context != null && OlderProjectRefusal(context, tool, arguments, boundProject) is { } older) return older;
         if (context == null || !context.Presets.TryGetValue("expectedProjectFile", out var preset)) return null;
-        boundProject ??= (string?)context.Worker.Binding?["identity"]?["projectPath"]
-            ?? (string?)context.Worker.Binding?["projectPath"];
+        boundProject ??= BoundProject(context);
         Error Refuse() => new Error("The target or bound project differs from --preset-project-file (" + preset + "). The server preset requires this project.",
             new PreconditionFailedDetails("server-project-preset", preset));
         string StringValue(JsonNode? node) => node is JsonValue scalar && scalar.TryGetValue<string>(out var text) ? text : "";
@@ -66,6 +67,37 @@ internal static class PresetProjectGuard
         }
         if (target != null) return PresetProjectPath.Same(preset, target) ? null : Refuse();
         return null;
+    }
+
+    private static string? BoundProject(HostSessionContext context) => (string?)context.Worker.Binding?["identity"]?["projectPath"]
+        ?? (string?)context.Worker.Binding?["projectPath"];
+
+    // The same refusal as in the worker, before an approval is requested. The worker decides everything that is not clear from the call.
+    private static Error? OlderProjectRefusal(HostSessionContext context, string tool, JsonObject arguments, string? boundProject)
+    {
+        if (OlderProjectRules.Older(HostConfiguration.ReleaseKey, boundProject ?? BoundProject(context)) is not { } older) return null;
+        if (!OlderProjectRules.Saves(tool))
+        {
+            var metadata = ToolMetadata.Find(tool);
+            string? operation = context.Catalog?.Find(tool)?.Classification?.Operation ?? metadata?.Operation;
+            bool changes = ToolTaxonomy.IsWriteOperation(operation) || tool.StartsWith("Compile", StringComparison.Ordinal);
+            if (!changes || tool is "CloseProject" or "CreateProject" or "RetrieveProjectArchive" or "ManageMultiuserSession"
+                || metadata?.Domain is "Simulation" or "Online-Monitoring" or "Meta" or "Exports" or "Diagnostics") return null;
+            if (HostBehavior.IsPreview(arguments, true)) return null;
+            if (arguments["action"] is JsonValue value && value.TryGetValue<string>(out var action)
+                && (OlderProjectRules.ExportAction(action) || WriteStages.IsReadAction(tool, action) || action == "showInEditor")) return null;
+        }
+        return new Error(OlderProjectRules.Refusal(older, HostConfiguration.ReleaseKey, tool),
+            new PreconditionFailedDetails(OpennessRefusals.ProjectVersionRequired, null));
+    }
+
+    // The session and project replies name the limit while such a project is bound.
+    internal static JsonNode WithOlderProject(string tool, JsonNode body, string release, string? boundProject)
+    {
+        if (tool is not ("GetSessionState" or "GetProjectInfo" or "AttachOpenProject") || (bool?)body["ok"] != true
+            || OlderProjectRules.Older(release, boundProject) is not { } older) return body;
+        return EnvelopeMutation.AddWarning(body, new Warning(WarningCode.NativeCapabilityLimit, OlderProjectRules.State(older, release),
+            new System.Collections.Generic.Dictionary<string, System.Text.Json.JsonElement>()));
     }
 
     internal static Error? AfterBinding(string tool)

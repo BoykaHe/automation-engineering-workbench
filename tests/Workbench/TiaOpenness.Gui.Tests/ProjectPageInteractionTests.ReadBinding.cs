@@ -140,6 +140,34 @@ public sealed partial class ProjectPageInteractionTests
         Assert.Equal(Loc.Current["Project.ReadBindingChanged"], error.Message);
     }
 
+    // ADR 0060 D3: a V21 project in TIA Portal V21.1 can be read; the page says why it offers no change, compile or save.
+    [Theory]
+    [InlineData("21.1", @"D:\Fixture\Line.ap21", true)]
+    [InlineData("21.1", @"D:\Fixture\Line.ap21_1", false)]
+    [InlineData("21", @"D:\Fixture\Line.ap21", false)]
+    public void An_older_file_version_disables_saving_and_says_why(string release, string file, bool older) => wpf.Run(() =>
+    {
+        var session = new DocumentSession((_, _) => """{"items":[]}""") { Release = release, BoundFile = file };
+        var model = new MainViewModel(new McpProjectClient(session), new FakeDialogService());
+        var window = new MainWindow(model, false);
+        try
+        {
+            window.Navigate("Engineering");
+            WpfContext.ShowWindow(window);
+            var applied = model.Session.ApplySharedStateAsync(session.State);
+            WpfContext.Drain();
+            Assert.True(applied.IsCompletedSuccessfully);
+            model.Engineering.SelectedDevice = new() { Id = "Line/PLC", Name = "PLC", Category = "Plc" };
+            WpfContext.Drain();
+            Assert.Equal(!older, model.Engineering.Save.CanExecute(null));
+            Assert.Equal(!older, model.Engineering.Compile.CanExecute(null));
+            Assert.Equal(!older, model.Engineering.Import.CanExecute(null));
+            Assert.Equal(older, window.OperationsContent.OlderProjectBanner.IsVisible);
+            Assert.Equal(older ? Loc.Current.T("Project.OlderVersion", "V21", "V21.1") : "", window.OperationsContent.OlderProjectText.Text);
+        }
+        finally { window.Close(); }
+    });
+
     // The workspaces and their status are two reads, and the compare may run much later than the list.
     [Theory]
     [InlineData("ListVersionControlWorkspaces", false)]

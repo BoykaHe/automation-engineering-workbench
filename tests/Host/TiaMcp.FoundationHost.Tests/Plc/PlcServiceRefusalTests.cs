@@ -89,6 +89,19 @@ public sealed class PlcServiceRefusalTests
         Assert.Equal("OUTCOME_UNKNOWN", (string?)HostResult()["error"]!["code"]);
     }
 
+    [Fact]
+    public void Instance_db_on_a_function_says_that_an_fb_is_needed()
+    {
+        using var release = Host.HardwareContract.UseRelease("21.1");
+        const string reason = "fbPath must identify an FB, not an FC or DB: an instance DB belongs to a function block.";
+        var body = Host.PlcExchangeContract.Map("CreatePlcInstanceDb", new Host.ResponseMessage { Meta = new JsonObject {
+            ["mayHaveChanged"] = false, ["operationSuccess"] = false, ["apiCallSuccess"] = false, ["status"] = "InvalidParams",
+            ["parameter"] = "fbPath", ["nativeMessage"] = reason } }, false, true).Structured()!;
+        Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
+        Assert.Equal(reason, (string?)body["error"]!["message"]);
+        Assert.Equal("not-started", (string?)body["meta"]!["execution"]);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

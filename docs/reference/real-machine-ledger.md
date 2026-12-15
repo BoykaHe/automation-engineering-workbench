@@ -114,7 +114,9 @@ V21 的记录不适用于 V21.1。维护者 2026-12-15 在真机上读到：安�
 | 离线帮助检索 | 通过；当时的默认索引上限只容纳 889 个帮助包中的 551 个 |
 | `DecodePlcSimaticMl` 读取 V21.1 导出文件 | **失败**：4.6.0 只接受 `V21` |
 | `BuildDeviceAmlDocument` 内置文件头，再用 `ImportDeviceAml` 导入 | **失败**：缺少 `AR APC` 引用；用参考文件时只建立了空站，机架被跳过 |
-| 绑定在 V21.1 中打开的 V21 工程（`.ap21`） | **被本工具拒绝**（`INVALID_ARGUMENT`）：只接受 `.ap21_1` 和 `.als21_1` |
+| `GetUnifiedRuntimeSettings` 不给 `fields` | **失败**：4.6.0 返回 JSON 解析错误，没有再试 |
+| 数据类型文档导出 | **没成功**：目标目录须事先存在，没有再试 |
+| 绑定在 V21.1 中打开的 V21 工程（`.ap21`） | **被 4.6.0 拒绝**（`INVALID_ARGUMENT`）：只接受 `.ap21_1` 和 `.als21_1` |
 
 509 个工具中有 138 个在真机上成功执行过，这不代表测过每种用法。许可拒绝的回复、`PlugDeviceItem` 的结果、`DecodePlcSimaticMl`、`BuildDeviceAmlDocument` 和 `InvokeService` 已修改，但只有离线测试，真机复测 **NOT RUN**。仍待验证：
 
@@ -125,7 +127,8 @@ V21 的记录不适用于 V21.1。维护者 2026-12-15 在真机上读到：安�
 | 库类型和版本；下载和在线功能 | NOT RUN |
 | 解开 `.zap21_1` 工程归档 | NOT RUN |
 | `TIAP21.1\TIA_Opns` 和 `Global` 的 `Path` 值 | NOT RUN |
-| 打开 V21 工程后保存，返回 `project-version-required` 且文件不变；全局库同样检查 | NOT RUN（工程绑定已被拒绝，走不到保存） |
+| V21 工程在 V21.1 中：`AttachOpenProject` 绑定、读取、导出和预览成功；`SaveProject`、`SaveProjectCopy`、归档、编译和任何写入返回 `project-version-required`，工程文件和 TIA 中的工程不变 | NOT RUN（已支持绑定，须用 V21 工程副本复测） |
+| 以新版本打开的 V21 全局库保存时返回 `project-version-required` 且文件不变 | NOT RUN |
 | 下载和上传遇到 V21.1 新增提示时停止 | NOT RUN |
 | 打开 V21 工程后保存被拒绝：确认 TIA 中修改仍在、磁盘文件未变，与返回的 “Nothing was saved” 一致；本地会话保存同样检查 | NOT RUN |
 | V21 与 V21.1 并存时各用各的目录 | NOT RUN |

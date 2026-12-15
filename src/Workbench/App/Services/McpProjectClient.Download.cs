@@ -17,7 +17,9 @@ public sealed partial class McpProjectClient
     private string? BoundProject => (string?)Session.State?["binding"]?["projectFile"];
     private string BindingEpoch => Session.State?["binding"]?["bindingEpoch"]?.ToString() ?? "";
     internal (string? Session, string? Project, string Epoch) DownloadBinding => (Session.SessionKey, BoundProject, BindingEpoch);
-    internal bool CanPreviewDownload => Session.SessionKey != null && !string.IsNullOrWhiteSpace(BoundProject)
+    /// <summary>The release that wrote the bound project when the running TIA Portal could keep changes only by upgrading it.</summary>
+    internal TiaRelease? OlderProject => OlderProjectRules.Older((string?)Session.State?["releaseKey"], BoundProject);
+    internal bool CanPreviewDownload => Session.SessionKey != null && OlderProject == null && !string.IsNullOrWhiteSpace(BoundProject)
         && Supports("ListTransferRoutes", "softwarePath") && Supports("CheckDownloadReadiness", "softwarePath")
         && Supports("DownloadPlc", "confirmPhysicalTarget")
         && Supports("DownloadPlc", "expectedPlanHash") && Supports("DownloadPlc", "expectedProjectFile");

@@ -113,12 +113,13 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
 
         RetrySource = new AsyncCommand(ReadFocusedBlockAsync, () => SourceFailed && !_activity.Busy);
         Refresh = new AsyncCommand(RefreshBlocksAsync, () => !_activity.Busy && SelectedDevice is not null);
-        // The read-only sample never offers a write, transfer or compile; SampleProjectClient refuses them as well.
+        // The read-only sample never offers a write, transfer or compile; SampleProjectClient refuses them as well. A project in an older
+        // file version offers no write, compile or save; the host refuses them as well.
         Export = Command(ExportAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc" && OutputDirectory.Length > 0);
-        Import = Command(ImportAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc");
-        Compile = new AsyncCommand(CompileAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc");
+        Import = Command(ImportAsync, () => !_activity.Busy && !IsReadOnlyProject && SelectedDevice?.Category == "Plc");
+        Compile = new AsyncCommand(CompileAsync, () => !_activity.Busy && !IsReadOnlyProject && SelectedDevice?.Category == "Plc");
         Inspect = new AsyncCommand(InspectAsync, () => !_activity.Busy && !IsSample && SelectedDevice?.Category == "Plc");
-        Save = new AsyncCommand(SaveAsync, () => !_activity.Busy && !IsSample && SelectedDevice is not null);
+        Save = new AsyncCommand(SaveAsync, () => !_activity.Busy && !IsReadOnlyProject && SelectedDevice is not null);
     }
 
     public ObservableCollection<DeviceInfo> Devices { get; } = [];
@@ -180,6 +181,7 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
         }
     }
 
+    private bool IsReadOnlyProject => IsSample || Client is McpProjectClient { OlderProject: not null };
     public AsyncCommand Compile { get; }
     public AsyncCommand Inspect { get; }
     public AsyncCommand Save { get; }

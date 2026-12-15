@@ -78,9 +78,13 @@ namespace TiaMcp.Adapters
         }
         // TIA names project files by release: V14 SP1 keeps .ap14, V15.1 uses .ap15_1 (.ap15 is the older V15 format).
         internal static string FileSuffix(string release) => TiaRelease.Get(release).ProjectSuffix;
-        internal static bool IsSessionFile(string release,string path)
+        internal static bool IsSessionFile(string release,string path) => IsSessionFile(release,path,FileSuffix(release));
+        // A project that TIA Portal has open already can be bound in the older file version of the same major version, for reading (ADR 0060).
+        internal static bool IsOpenSessionFile(string release,string path)
+            => IsSessionFile(release,path,OlderProjectRules.Older(release,path)?.ProjectSuffix ?? FileSuffix(release));
+        private static bool IsSessionFile(string release,string path,string major)
         {
-            var major=FileSuffix(release); var extension=Path.GetExtension(path);
+            var extension=Path.GetExtension(path);
             if(extension.Equals(".ap"+major,StringComparison.OrdinalIgnoreCase)) return false;
             if(extension.Equals(".als"+major,StringComparison.OrdinalIgnoreCase))
             {
@@ -91,7 +95,9 @@ namespace TiaMcp.Adapters
                 return true;
             }
             throw new AdapterPreconditionException("Use this release's exact .ap"+major+" or supported .als"+major
-                    +" file; archive, upgrade and server-open operations are unavailable.","path");
+                    +" file; archive, upgrade and server-open operations are unavailable."
+                    +(OlderProjectRules.Older(release,path) is { } older ? " This "+older.DisplayName+" project would have to be upgraded. Open it in TIA"
+                    +" Portal yourself and bind it with AttachOpenProject to read it, or work with TIA Portal "+older.DisplayName+"." : ""),"path");
         }
         internal static string CreationFile(string release,string directory,string name)
         {

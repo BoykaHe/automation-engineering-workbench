@@ -11,13 +11,15 @@ namespace TiaMcp.Adapters.Native.Plc
         public HardwareAddressingReply CreatePlcInstanceDb(string softwarePath, string fbPath, string name, string groupPath = "", bool autoNumber = true,
                 int number = 0, bool dryRun = true)
             => _session.RunHmiStepTool("CreatePlcInstanceDb", meta => {
-                if (PlcGroupOperations.Parts(name).Length != 1) throw new ArgumentException("Single DB name and nonnegative number required.");
+                if (PlcGroupOperations.Parts(name).Length != 1) throw ArgumentRefusal
+                    .WithParameter("name must be one DB name without a group path.", "name");
                 var numberRefusal = PlcInstanceDbPolicy.Refusal(autoNumber, number);
-                if (numberRefusal != null) throw new ArgumentException(numberRefusal);
+                if (numberRefusal != null) throw ArgumentRefusal.WithParameter(numberRefusal, "number");
                 using var access = dryRun ? null : _session.AcquireHmiEditAccess();
                 var plc = _session.ExactPlcForEngineering(softwarePath, !dryRun);
                 var fb = _session.ExactMasterCopyPlcSource(softwarePath, fbPath, true) as FB
-                    ?? throw new ArgumentException("fbPath must identify an FB, not an FC or DB.");
+                    ?? throw ArgumentRefusal.WithParameter("fbPath must identify an FB, not an FC or DB: an instance DB belongs to a function block.",
+                        "fbPath");
                 var sourceRefusal = PlcInstanceDbPolicy.SourceRefusal(_session.ReleaseKey, fb.ProgrammingLanguage.ToString());
                 if (sourceRefusal != null) throw new NotSupportedException(sourceRefusal);
                 var group = (PlcBlockGroup)PlcGroupOperations.Group(plc.BlockGroup, groupPath, pathParts: value => PlcObjectPath.Parts(value, true));

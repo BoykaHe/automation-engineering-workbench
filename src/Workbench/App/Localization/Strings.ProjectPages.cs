@@ -312,6 +312,10 @@ internal static partial class Strings
         ("Project.LibraryPublishBlocked", "This package cannot be published: interface cards without pins or index errors are listed "
             + "below. Export the blocks again with their interface or select other blocks.",
             "该组件包无法发布：下面列出了无引脚的接口卡或索引错误。请重新导出带接口的块，或选择其他块。"),
+        ("Project.OlderVersion", "This is a {0} project open in TIA Portal {1}. The Workbench can read and export it, but not change, compile or save it: "
+            + "{1} could keep changes only by upgrading the project. To change it, use {0}, or save it as a {1} project in TIA Portal and connect again.",
+            "这是在 TIA Portal {1} 中打开的 {0} 工程。工作台可以读取和导出，但不能修改、编译或保存：{1} 只有升级工程才能保留修改。"
+            + "需要修改时，请使用 {0}，或在 TIA Portal 中另存为 {1} 工程后重新连接。"),
         ("Sample.Open", "Open sample project", "打开示例工程"),
         ("Sample.OpenHint", "No TIA Portal needed: browse a read-only sample PLC program and trace a tag to the network that writes it.",
             "无需 TIA Portal：浏览只读的示例 PLC 程序，并把变量追溯到写入它的网络。"),

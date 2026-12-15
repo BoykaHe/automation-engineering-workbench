@@ -197,6 +197,24 @@ public sealed class UnifiedPortAdmissionTests(Xunit.Abstractions.ITestOutputHelp
         Assert.Equal(0, worker.Calls);
     }
 
+    // The description names the default of fields, so a call without it must not fail on parsing an empty text.
+    [Theory]
+    [InlineData("19")]
+    [InlineData("20")]
+    [InlineData("21")]
+    [InlineData("21.1")]
+    public async Task Omitted_runtime_fields_use_the_documented_default(string release)
+    {
+        using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
+        using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, release);
+        var tool = LegacyHostToolRegistry.Create(worker, release, false).Single(t => t.ProtocolTool.Name == "GetUnifiedRuntimeSettings");
+        var arguments = Arguments("GetUnifiedRuntimeSettings");
+        arguments.Remove("fields");
+        var error = (await tool.InvokeAsync(Request("GetUnifiedRuntimeSettings", arguments))).Structured()?["error"];
+        // Admission is passed: only the connection is missing.
+        Assert.Equal("PRECONDITION_FAILED", (string?)error?["code"]);
+    }
+
     [Theory]
     [InlineData("19")]
     [InlineData("20")]

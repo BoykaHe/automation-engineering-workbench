@@ -266,8 +266,20 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     public string OpenProjectFile
     {
         get => _openProjectFile;
-        private set { if (Set(ref _openProjectFile, value)) { Raise(nameof(LostConnection)); Raise(nameof(ShowConnectionForm)); } }
+        private set { if (Set(ref _openProjectFile, value)) { Raise(nameof(LostConnection)); Raise(nameof(ShowConnectionForm)); RaiseOlderProject(); } }
     }
+    /// <summary>Why an open project in an older file version can only be read; empty for every other project.</summary>
+    public string OlderProjectNote
+    {
+        get
+        {
+            string release = (string?)(_client as McpProjectClient)?.Session.State?["releaseKey"] ?? SelectedReleaseKey;
+            return IsConnected && TiaMcp.Adapters.Contracts.OlderProjectRules.Older(release, OpenProjectFile) is { } older
+                ? Loc.Current.T("Project.OlderVersion", older.DisplayName, TiaMcp.Adapters.Contracts.TiaRelease.Get(release).DisplayName) : "";
+        }
+    }
+    public bool HasOlderProject => OlderProjectNote.Length != 0;
+    private void RaiseOlderProject() { Raise(nameof(OlderProjectNote)); Raise(nameof(HasOlderProject)); }
     public string BoundProjectFile => (_client as McpProjectClient)?.ExpectedProjectFile ?? ProjectPath;
 
     public bool IsConnected
@@ -276,6 +288,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
         private set { if (Set(ref _isConnected, value))
             {
                 Raise(nameof(ConnectionLabel)); Raise(nameof(LostConnection)); Raise(nameof(ShowConnectionForm)); Disconnect.RaiseCanExecuteChanged();
+                RaiseOlderProject();
             } }
     }
 
@@ -577,6 +590,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     private void OnLanguageChanged(object? sender, EventArgs e)
     {
         Raise(nameof(OpennessBadge));
+        RaiseOlderProject();
         Raise(nameof(ProjectFilePlaceholder)); Raise(nameof(ModeLabel)); Raise(nameof(ConnectionLabel)); Raise(nameof(ProcessListHint));
         foreach (var process in Processes) process.RefreshLanguage();
     }

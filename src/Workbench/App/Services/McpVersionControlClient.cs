@@ -22,7 +22,8 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
     internal bool ToolsMissing => !McpReads && project.Session.SessionKey != null && (int?)project.Session.State?["binding"]?["processId"] > 0;
     public bool CanRead => project.Session.SessionKey != null && McpReads
         && (int?)project.Session.State?["binding"]?["processId"] > 0;
-    public bool CanWrite => CanRead && McpReads && new[] { "CreateVersionControlWorkspace", "ConnectProjectToWorkspace", "SynchronizeVersionControlWorkspace" }
+    public bool CanWrite => CanRead && McpReads && project.OlderProject == null
+        && new[] { "CreateVersionControlWorkspace", "ConnectProjectToWorkspace", "SynchronizeVersionControlWorkspace" }
         .All(tool => project.Session.ToolSchema(tool) != null);
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter() } };

@@ -8,6 +8,9 @@ public static class UnifiedRuntimeSettingsFields
 {
     public const int MaxFieldsPerCall = 12;
 
+    // What GetUnifiedRuntimeSettings reads when fields is omitted, as its description says.
+    public const string DefaultFieldsJson = "[\"StartScreen\",\"ScreenResolution\"]";
+
     public static IReadOnlyList<string> Root { get; } = Array.AsReadOnly(new[] {
         "StartScreen", "ScreenResolution", "CentralInputHint", "CentralPanning", "CentralZooming",
         "BitSelection", "BitSelectionStrategyForResourceLists", "BitSelectionStrategyForTagDynamization",

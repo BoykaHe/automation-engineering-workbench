@@ -192,6 +192,8 @@ public sealed class BundleRootTests : IDisposable
     [InlineData("19", ".als19")]
     [InlineData("20", ".ap20")]
     [InlineData("21", ".als21")]
+    [InlineData("21.1", ".ap21_1")]
+    [InlineData("21.1", ".ap21")]
     public void Host_presets_validate_the_exact_release_file_and_PLC_path(string release, string extension)
     {
         Put("manifest/package-manifest.json", "fixture"); Put("Project" + extension, "fixture");

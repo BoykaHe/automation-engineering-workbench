@@ -105,6 +105,22 @@ namespace TiaMcp.PlcWorker
                 return WorkerObservations.Read(engine, operation!, value["arguments"]!.AsObject(), ProcessStartTicks);
             });
         }
+        // Managed state only: a project in the older file version is bound for reading (OlderProjectRules).
+        private void RequireChangeable(string name, bool readOnly, Dictionary<string, JsonElement> values)
+        {
+            if (OlderProjectRules.Older(releaseKey, State.ProjectFile) is not { } older) return;
+            var request = WorkerJson.Get(values, "request");
+            string Text(string key) => request.ValueKind == JsonValueKind.Object && request.TryGetProperty(key, out var value)
+                && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
+            string action = WorkerJson.IsString(WorkerJson.Get(values, "action")) ? WorkerJson.Get(values, "action").GetString()! : Text("Action");
+            bool preview = request.ValueKind == JsonValueKind.Object && request.TryGetProperty("DryRun", out var dryRun)
+                && dryRun.ValueKind == JsonValueKind.True && WorkerJson.Get(values, "dryRun").ValueKind != JsonValueKind.False;
+            if (OlderProjectRules.WorkerAllows(name, readOnly, Text("Operation"), action, preview)) return;
+            var refusal = AdapterPreconditionException.Failed(OlderProjectRules.Refusal(older, releaseKey,
+                Text("Operation") is { Length: > 0 } operation ? operation : name), OpennessRefusals.ProjectVersionRequired, null);
+            refusal.Data["foundationKnownNoMutation"] = true;
+            throw refusal;
+        }
         internal ChannelResponse Dispatch(ChannelRequest request)
         {
             // The engine retains its own fixture boundary. Only explicitly marked
@@ -162,6 +178,7 @@ namespace TiaMcp.PlcWorker
                 readOnly=readOnly || (WorkerJson.Get(values,"dryRun").ValueKind==JsonValueKind.True);
                 if (WorkerOperations.RequiresPortal(name) && !State.IsAttached)
                     throw new AdapterPreconditionException(TiaMcp.Shared.SessionBehavior.PortalRequired, "session", false);
+                RequireChangeable(name, readOnly, values);
                 var confirm=WorkerJson.Get(values,"confirm");
                 var expected=WorkerJson.Get(values,"expectedProjectFile");
                 if(!method.GetParameters().Any(p=>p.Name=="confirm")) values.Remove("confirm");

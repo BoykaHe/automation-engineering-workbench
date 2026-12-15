@@ -400,6 +400,64 @@ public sealed class EnforcedParameterPresetTests
         Assert.Empty(fixture.Worker.Dispatched);
     }
 
+    private static bool VersionRefused(CallToolResult result)
+        => (string?)result.Structured()!["error"]?["details"]?["condition"] == "project-version-required";
+
+    // ADR 0060 D3: with a V21 project bound in V21.1, the host refuses every applied change of the project before an approval or the worker.
+    [Fact]
+    public async Task V21_1_refuses_every_applied_write_to_a_bound_V21_project()
+    {
+        using var fixture = new ProjectFixture("21.1");
+        fixture.Worker.Project = "C:/Other/Line1.ap21";
+        var writes = Context.Current.Catalog!.All.Values.Where(tool => tool.Classification?.Operation is "WRITE" or "ONLINE-WRITE"
+            || tool.Name.StartsWith("Compile", StringComparison.Ordinal)).Select(tool => tool.Name).ToArray();
+        var passed = new List<string>();
+        foreach (string name in writes)
+            if (!VersionRefused(await fixture.Call(name, new JsonObject { ["dryRun"] = false }, bridge: true))) passed.Add(name);
+        // They do not change the bound project, refuse a bound project themselves, or leave the decision to the worker.
+        Assert.Equal(new[] { "ApplyToolBatch", "ClearExportHandles", "CreateProject", "DeleteExportHandle", "InvokeUnifiedOpenPipe",
+            "ManageMultiuserSession", "ManagePlcSimAdvancedInstance", "RestartOpennessWorker", "RetrieveProjectArchive", "RunPlcCompanionTool",
+            "RunPlcSimAdvancedTestScenario", "RunPlcTestLibrary", "SetPlcWebOperatingMode", "WritePlcSimAdvancedTags", "WritePlcWebVars",
+            "WriteUnifiedRuntimeTags" }, passed.OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Empty(fixture.Worker.Dispatched);
+    }
+
+    [Theory]
+    [InlineData("21.1", "ap21", true)]
+    [InlineData("21.1", "ap21_1", false)]
+    [InlineData("21", "ap21", false)]
+    [InlineData("20", "ap20", false)]
+    public async Task Saves_are_refused_also_as_a_preview_and_only_for_the_older_file_version(string release, string extension, bool refused)
+    {
+        using var fixture = new ProjectFixture(release);
+        fixture.Worker.Project = "C:/Other/Line1." + extension;
+        foreach (bool bridge in new[] { false, true })
+        {
+            var result = await fixture.Call("SaveProject", new JsonObject { ["dryRun"] = true }, bridge);
+            Assert.Equal(refused, VersionRefused(result));
+            Assert.False(VersionRefused(await fixture.Call(fixture.WriteTool, new JsonObject { ["dryRun"] = true }, bridge)));
+            if (!refused) continue;
+            Assert.Equal("not-started", (string?)result.Structured()!["meta"]!["execution"]);
+            Assert.Contains("work with TIA Portal V21, or save it as a new version", (string?)result.Structured()!["error"]!["message"]);
+        }
+    }
+
+    [Theory]
+    [InlineData("GetSessionState", "21.1", "C:/Line1.ap21", true)]
+    [InlineData("GetProjectInfo", "21.1", "C:/Line1.als21", true)]
+    [InlineData("AttachOpenProject", "21.1", "C:/Line1.ap21", true)]
+    [InlineData("ListPlcBlocks", "21.1", "C:/Line1.ap21", false)]
+    [InlineData("GetSessionState", "21.1", "C:/Line1.ap21_1", false)]
+    [InlineData("GetSessionState", "21", "C:/Line1.ap21", false)]
+    [InlineData("GetSessionState", "21.1", null, false)]
+    public void Session_and_project_replies_say_that_the_project_is_bound_for_reading(string tool, string release, string? project, bool stated)
+    {
+        var body = JsonNode.Parse(V4Json.Serialize(Envelope.Create(new JsonObject(), null, new Meta(DateTimeOffset.UtcNow, release, tool, "id",
+            Outcome.Succeeded, Execution.ReadOnly, BehaviorPolicy.NotApplicable, Completeness.Complete, null, Array.Empty<Warning>()))))!;
+        var warnings = PresetProjectGuard.WithOlderProject(tool, body, release, project)["meta"]!["warnings"]!.AsArray();
+        Assert.Equal(stated, warnings.Any(row => ((string)row!["message"]!).Contains("it is bound for reading")));
+    }
+
     private static void ProjectRefused(CallToolResult result)
     {
         Assert.True(result.IsError, result.Structured()?.ToJsonString());

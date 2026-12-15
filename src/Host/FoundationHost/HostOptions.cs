@@ -110,7 +110,9 @@ internal sealed class HostOptions
                 throw new ArgumentException("--preset-project-file requires an absolute existing project file for the selected release.");
             string canonicalProject = TiaMcp.Logic.V4.PresetProjectPath.Canonical(project);
             string extension = Path.GetExtension(canonicalProject);
-            string major = TiaMcp.Adapters.Contracts.TiaRelease.Get(release).ProjectSuffix;
+            // A V21 project that TIA Portal V21.1 has open can be bound for reading, so it can be pinned as well.
+            string major = (TiaMcp.Adapters.Contracts.OlderProjectRules.Older(release, canonicalProject)
+                ?? TiaMcp.Adapters.Contracts.TiaRelease.Get(release)).ProjectSuffix;
             if (!string.Equals(extension, ".ap" + major, StringComparison.OrdinalIgnoreCase)
                     && !(version.MajorVersion >= 17 && string.Equals(extension, ".als" + major, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("--preset-project-file requires an absolute existing project file for the selected release.");

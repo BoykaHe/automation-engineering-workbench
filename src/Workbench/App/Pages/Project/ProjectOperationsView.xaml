@@ -33,6 +33,11 @@
         </StackPanel>
       </DockPanel>
     </Border>
+    <Border x:Name="OlderProjectBanner" DockPanel.Dock="Top" Style="{StaticResource Primer.IdeBar}"
+      Visibility="{Binding Session.HasOlderProject,Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="OlderProjectText" Text="{Binding Session.OlderProjectNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" VerticalAlignment="Center"
+        AutomationProperties.LiveSetting="Polite"/>
+    </Border>
     <Border DockPanel.Dock="Top" x:Name="ProjectToolbar" Style="{StaticResource Primer.IdeBar}">
       <DockPanel VerticalAlignment="Center">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

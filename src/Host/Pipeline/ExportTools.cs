@@ -320,7 +320,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             switch ((string?)data["status"])
             {
                 case "InvalidState": return new Error("No project is bound.", new ProjectNotBoundDetails());
-                case "InvalidParams": return new Error(InvalidInput("").Message, ArgumentDetails(tool, null, data));
+                case "InvalidParams": return new Error(HostBehavior.SafeDiagnostic((string?)data["nativeMessage"]) ?? InvalidInput("").Message,
+                    ArgumentDetails(tool, null, data));
                 case "NotFound": return new Error("The exact target was not found.", MissingTargetDetails(tool, evidence: data));
                 case "NotSupportedOnVersion": return UnsupportedCapabilityDetails.ErrorFor(ReleaseKey, tool, (string?)data["action"],
                     HostBehavior.SafeDiagnostic((string?)data["nativeMessage"]), (string?)data["unsupportedBy"]);
@@ -367,7 +368,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     error = StatusError(tool, evidence);
                 }
                 if (cause is ArgumentException argument)
-                    error = new Error(InvalidInput("").Message, ArgumentDetails(tool, argument.ParamName));
+                    error = new Error(HostBehavior.SafeDiagnostic(TiaMcp.Adapters.Contracts.ArgumentRefusal.Message(argument)) ?? InvalidInput("").Message,
+                        ArgumentDetails(tool, argument.ParamName));
                 if (cause is global::ModelContextProtocol.McpProtocolException mcp && mcp.ErrorCode == global::ModelContextProtocol.McpErrorCode.InvalidParams)
                     error =
                     InvalidInput("");

@@ -24,15 +24,23 @@ internal static class ProjectClosedFixture
             case "read-sub-object": facade.Failure = Disposed(); break;
             case "identity-closed": engine.ProjectPathFailure = Disposed(); break;
             case "identity-other": engine.ProjectPathFailure = new IOException("Synthetic transport failure."); break;
+            case "older-save" or "older-save-preview" or "older-write" or "older-read" or "older-export" or "older-own-save": break;
             case "write-closed": facade.Failure = Disposed(); facade.ClosesProject = engine; break;
             default: throw new ArgumentException("Unknown project-closed scenario.");
         }
-        var dispatcher = new FoundationWorkerDispatcher(engine, facade);
-        bool write = scenario.StartsWith("identity-", StringComparison.Ordinal) || scenario == "write-closed";
+        // "older-own-save" keeps the release that wrote the .ap21 file; the other scenarios run as the release after it.
+        bool older = scenario.StartsWith("older-", StringComparison.Ordinal);
+        var dispatcher = new FoundationWorkerDispatcher(engine, facade, older && scenario != "older-own-save" ? "21.1" : null);
+        bool write = scenario.StartsWith("identity-", StringComparison.Ordinal) || scenario == "write-closed"
+            || older && scenario != "older-read";
         string arguments = write
-            ? new JsonObject { ["dryRun"] = false, ["confirm"] = true, ["expectedProjectFile"] = AdapterRoot.ProjectPath }.ToJsonString()
+            ? new JsonObject { ["dryRun"] = scenario == "older-save-preview", ["confirm"] = true,
+                ["expectedProjectFile"] = AdapterRoot.ProjectPath }.ToJsonString()
             : new JsonObject { ["softwarePath"] = "CPU" }.ToJsonString();
-        var response = dispatcher.Dispatch(new ChannelRequest(1, write ? "adapter.SaveProject" : "adapter.ReadBlocks", arguments, (_, _) => { }));
+        var response = dispatcher.Dispatch(new ChannelRequest(1, scenario switch
+        {
+            "older-write" => "adapter.CompileSoftware", "older-export" => "adapter.ExportBlock", _ => write ? "adapter.SaveProject" : "adapter.ReadBlocks"
+        }, arguments, (_, _) => { }));
         var row = new JsonObject { ["framework"] = AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName,
             ["operationCalls"] = facade.Calls, ["projectClosed"] = engine.ProjectClosedForTest, ["probes"] = engine.ProjectPathReads };
         if (response.Failure is { } failure)
@@ -56,9 +64,13 @@ namespace TiaMcp.Adapters
         internal Exception? Failure;
         internal AdapterRoot? ClosesProject;
         internal int Calls;
-        public string[] ReadBlocks(string softwarePath) { Calls++; throw Failure!; }
+        private string[] Answer() { Calls++; return Failure == null ? new[] { "ok" } : throw Failure; }
+        public string[] ReadBlocks(string softwarePath) => Answer();
+        public string[] CompileSoftware(bool dryRun) => Answer();
+        public string[] ExportBlock(bool dryRun) => Answer();
         public object SaveProject(bool dryRun)
         {
+            if (Failure == null) return Answer();
             Calls++;
             // The user closes the project while the write runs: from now on the bound handle is disposed as well.
             if (ClosesProject != null) ClosesProject.ProjectPathFailure = Failure;
@@ -97,13 +109,13 @@ namespace TiaMcp.PlcWorker
 {
     internal sealed partial class FoundationWorkerDispatcher
     {
-        internal FoundationWorkerDispatcher(AdapterRoot engine, ProjectClosedFacade facade)
+        internal FoundationWorkerDispatcher(AdapterRoot engine, ProjectClosedFacade facade, string? release)
         {
             this.engine = engine;
-            releaseKey = engine.ReleaseKey;
+            releaseKey = release ?? engine.ReleaseKey;
             policyAssembly = typeof(SafetyLoginFailure).Assembly;
             methods = WorkerOperationModule.Register(new[] { new WorkerOperationModule("", typeof(ProjectClosedFacade), () => facade,
-                new[] { "ReadBlocks", "SaveProject" }) });
+                new[] { "ReadBlocks", "CompileSoftware", "ExportBlock", "SaveProject" }) });
         }
     }
 }

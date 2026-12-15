@@ -29,7 +29,7 @@ namespace TiaMcp.Adapters
 #if PROJECT_MULTIUSER
             Siemens.Engineering.Multiuser.LocalSession? selectedSession = null;
 #endif
-            bool session=PlcLifecyclePolicy.IsSessionFile(ReleaseKey,full);
+            bool session=PlcLifecyclePolicy.IsOpenSessionFile(ReleaseKey,full);
 #if PROJECT_MULTIUSER
             if(session)
             {
