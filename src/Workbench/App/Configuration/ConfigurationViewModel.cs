@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TiaMcp.Versioning;
 using TiaOpenness.Core.Environment;
@@ -17,7 +18,8 @@ public sealed class ConfigurationViewModel : ObservableObject
     private string? releaseKey;
     private InstalledReleases installed = InstalledReleases.Unknown;
     private string releaseNote = "", installName = "", installProblem = "";
-    private bool installReady, editingInstall;
+    private bool installReady, editingInstall, markMissing;
+    private IReadOnlyList<TiaVersionDescriptor> installedChoices = [];
     private bool releaseEnabled = true;
     private bool remote = true;
     private string address = "";
@@ -42,8 +44,12 @@ public sealed class ConfigurationViewModel : ObservableObject
     /// <summary>Follows a release that was decided elsewhere: the session, the saved settings or the installations.</summary>
     internal void SetRelease(string? key) { if (Set(ref releaseKey, key, nameof(ReleaseKey))) Raise(nameof(SelectedRelease)); }
 
-    /// <summary>The releases on this computer; unknown until a scan found one.</summary>
+    /// <summary>The releases that can be selected; unknown, and then all, until a scan found one and always in the remote mode.</summary>
     public InstalledReleases Installed { get => installed; internal set => Set(ref installed, value); }
+    /// <summary>Releases that are not on this computer are marked as such.</summary>
+    public bool MarkMissing { get => markMissing; internal set => Set(ref markMissing, value); }
+    /// <summary>The releases to choose from after a start was refused because the selected one is not installed here.</summary>
+    public IReadOnlyList<TiaVersionDescriptor> InstalledChoices { get => installedChoices; internal set => Set(ref installedChoices, value); }
     /// <summary>Which release replaced which, and why; empty when nothing was corrected.</summary>
     public string ReleaseNote { get => releaseNote; internal set { if (Set(ref releaseNote, value)) Raise(nameof(HasReleaseNote)); } }
     public bool HasReleaseNote => releaseNote.Length > 0;

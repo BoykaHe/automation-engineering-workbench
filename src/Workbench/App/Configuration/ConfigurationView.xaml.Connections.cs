@@ -18,7 +18,7 @@ public sealed partial class ConfigurationView
 {
     private LocalizedText serviceProblem = LocalizedText.Empty;
     private (int Pid, long StartTicks)? serverIdentity;
-    private bool refreshingConnections, startingWithWorkbench;
+    private bool refreshingConnections;
 
     // Tests replace only the process and file layer.
     internal Func<(int Pid, long StartTicks)?> RunningService { get; set; }
@@ -32,6 +32,7 @@ public sealed partial class ConfigurationView
         serviceProblem = text;
         Model.ServiceProblem = text.Resolve();
         Model.PortInUse = portInUse;
+        Model.InstalledChoices = [];
     }
 
     private static LocalizedText ProblemText(Exception error) => error switch
@@ -110,10 +111,8 @@ public sealed partial class ConfigurationView
                 ReportNotStarted(LocalizedText.Key("Config.AutoStartAlreadyRuns", running.HttpPrefix ?? "HTTP", running.Pid));
                 return;
             }
-            // The installation can be missing for this run only, on a drive that is not there yet: the installed release takes its place
-            // now, and the saved choice stays.
-            var chosen = target;
-            if (Model.Installed.Resolve(target.Release) is var present && present != target.Release) target = target with { Release = present };
+            string chosen = target.Release;
+            target = target with { Release = here.Resolve(chosen) };
             string? install = InstallPath(target.Release, out var other);
             if (install == null)
             {
@@ -127,13 +126,11 @@ public sealed partial class ConfigurationView
                 { ReportNotStarted(LocalizedText.Key("Config.AutoStartReleaseLocked", ReleaseName(target.Release))); return; }
                 ChangeRelease(target.Release);
             }
-            if (chosen != target) NoteRelease(chosen.Release, target.Release, ReleaseReason.AutoStart);
+            if (chosen != target.Release) StandIn(chosen, target.Release, ReleaseReason.AutoStart);
             Model.IsRemote = false;
             Model.Port = target.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Model.TiaPath = install;
-            startingWithWorkbench = true;
-            try { (StartServiceOverride ?? OnStartServer)(); }
-            finally { startingWithWorkbench = false; }
+            (StartServiceOverride ?? OnStartServer)();
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -224,15 +221,16 @@ public sealed partial class ConfigurationView
     /// </summary>
     internal void UpdateExposure()
     {
-        // Only the Workbench beside a service decides about its approval. Another computer's setting is not known here.
-        bool elsewhere = AddressOfAnotherComputer;
-        bool approval = elsewhere || (Window as MainWindow)?.Approvals.Enabled != false;
-        bool local = ConfigCore.IsLoopback(RunningPrefix() is { } serving ? new Uri(serving).Host.Trim('[', ']') : AddressText);
-        Exposure.Text = local ? Loc.Current[approval ? "Config.LocalExposure" : "Config.LocalExposureOpen"]
-            : Loc.Current[approval ? "Config.RemoteExposure" : "Config.RemoteExposureOpen"];
+        // The Workbench beside the service decides about its approval. In the remote mode that is this one only while it runs the service.
+        string? serving = RunningPrefix();
+        bool unknown = Remote && serving == null, approval = (Window as MainWindow)?.Approvals.Enabled != false;
+        bool local = serving == null ? !Remote : new Uri(serving).IsLoopback;
+        Exposure.Text = Loc.Current[unknown ? "Config.RemoteExposure" : local ? approval ? "Config.LocalExposure" : "Config.LocalExposureOpen"
+            : approval ? "Config.RemoteExposure" : "Config.RemoteExposureOpen"];
+        NetworkNote.Visibility = approval && !local && !unknown ? Visibility.Visible : Visibility.Collapsed;
+        OtherComputerNote.Visibility = unknown ? Visibility.Visible : Visibility.Collapsed;
         ApprovalOffNote.Visibility = approval ? Visibility.Collapsed : Visibility.Visible;
-        NetworkNote.Visibility = approval && !local && !elsewhere ? Visibility.Visible : Visibility.Collapsed;
-        OtherComputerNote.Visibility = elsewhere ? Visibility.Visible : Visibility.Collapsed;
+        ApprovalOffText.Text = Loc.Current[unknown ? "Config.ApprovalOffHere" : "Config.ApprovalOff"];
     }
 
     // The address a test by hand reached last, when this computer runs no service itself.

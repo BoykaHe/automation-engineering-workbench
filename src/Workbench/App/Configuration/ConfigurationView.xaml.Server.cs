@@ -40,12 +40,14 @@ namespace TiaOpenness.Gui.Configuration
             Model.TiaPath = Path
                 .Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Siemens", "Automation", TiaVersionCatalog.Get(SelectedVersion)
                     .InstallFolder);
-            Model.Address = ""; Model.Port = "8765";
+            // In the remote mode a release without a saved service keeps the address the user typed.
+            if (!(keepMode && Remote)) { Model.Address = ""; Model.Port = "8765"; }
             if (!loadExisting || !File.Exists(StatePath)) { DetectTiaPath(false); return; }
             var settings = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(StatePath)) ?? new ServerSettings();
             ConfigCore.EndpointPrefix(settings.Address, settings.Port);
             if (settings.EffectiveReleaseKey != SelectedVersion) throw new InvalidDataException(Loc.Current["Config.SavedReleaseMismatch"]);
-            Model.TiaPath = settings.TiaPath ?? ""; ApplyEndpoint(settings, keepMode);
+            Model.TiaPath = settings.TiaPath ?? "";
+            if (!(keepMode && Remote && ConfigCore.IsLoopback(settings.Address))) ApplyEndpoint(settings, keepMode);
             Append(Loc.Current.T("Config.ServerLoaded", SelectedVersion));
         }
         // A saved service on this computer's own address belongs to the local mode, which has no address to type.
@@ -58,6 +60,7 @@ namespace TiaOpenness.Gui.Configuration
         private ServerSettings Settings()
         {
             ReadEndpoint(out int port, bind: true);
+            RequireInstalled();
             ConfigCore.Engine(root, SelectedVersion); ConfigCore.ValidateTia(TiaPathText, SelectedVersion);
             return EndpointSettings(port);
         }
@@ -87,6 +90,7 @@ namespace TiaOpenness.Gui.Configuration
         {
             string ip = AddressText; ReadEndpoint(out int port, bind: true);
             if (ConfigCore.IsLoopback(ip)) { SetStatus("Env.LoopbackNoPermission"); return true; }
+            RequireInstalled();
             string preview = Loc.Current["Config.NetworkPrompt"] + "\n\n" + change
                 + Loc.Current.T("Config.NetworkDetail", ConfigCore.Prefix(ip, port), ConfigCore.FirewallRuleName(ip, port), port)
                 + "\n\n" + Loc.Current["Config.NetworkExposure"]
@@ -156,7 +160,7 @@ namespace TiaOpenness.Gui.Configuration
             bool keep = false;
             try
             {
-                // The port last: leaving the address of another computer can bring in the installed release with its own saved port.
+                // The port last: the local mode can bring in the installed release with its own saved port.
                 if (address == ConfigCore.LoopbackAddress) Model.IsRemote = false;
                 else { Model.IsRemote = true; Model.Address = address; }
                 Model.Port = port;
@@ -236,7 +240,7 @@ namespace TiaOpenness.Gui.Configuration
                 Append(ex.GetBaseException().Message);
                 return new(false, ex.Message, ex.InnerException?.GetBaseException().Message ?? "");
             }
-            finally { if (changed) Guard(() => RestoreServiceSettings(path, before, refused)); }
+            finally { if (changed && !standsIn) Guard(() => RestoreServiceSettings(path, before, refused)); }
         }
 
         // Whether the service this window runs answers now.
@@ -328,6 +332,7 @@ namespace TiaOpenness.Gui.Configuration
             catch (Exception error) when (error is not OutOfMemoryException)
             {
                 ShowServiceProblem(ProblemText(error), NeedsAnotherPort(error));
+                if (error is ReleaseNotInstalledException) Model.InstalledChoices = InstalledHere;
                 throw;
             }
         }
@@ -336,6 +341,7 @@ namespace TiaOpenness.Gui.Configuration
         // otherwise leave another backup file every time.
         private void SaveServiceSettings(ServerSettings settings)
         {
+            if (standsIn) return;
             if (File.Exists(StatePath) && File.ReadAllText(StatePath) == ConfigCore.Json().Serialize(settings))
                 File.SetLastWriteTimeUtc(StatePath, DateTime.UtcNow);
             else ConfigCore.AtomicJson(StatePath, settings);
@@ -406,7 +412,7 @@ namespace TiaOpenness.Gui.Configuration
         }
         internal void FollowAutoStart(ServerSettings settings)
         {
-            if (App.Settings.StartServiceWithWorkbench && !startingWithWorkbench && ConfigCore.IsLoopback(settings.Address))
+            if (App.Settings.StartServiceWithWorkbench && !standsIn && ConfigCore.IsLoopback(settings.Address))
                 SaveAutoStart(new(settings.EffectiveReleaseKey, settings.Address, settings.Port));
         }
         private async Task OnStopServer()

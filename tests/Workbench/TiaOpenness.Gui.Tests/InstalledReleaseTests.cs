@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Net.NetworkInformation;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -237,59 +235,18 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
                     using var view = new ConfigurationView(owner, scratch, loadExisting: true, preview: null, serverStateDirectory: state);
                     WpfContext.Complete(view.InstallationScanTask.WaitAsync(TestDeadlines.Hang));
                     Assert.Equal(("21.1", "http://127.0.0.1:9100/mcp", install), (view.SelectedReleaseKey, view.ServiceEndpoint, view.Model.TiaPath));
-                    Assert.Equal(Loc.Current.T("Config.ReleaseCorrectedSingle", "V21", Label("21.1")), view.Model.ReleaseNote);
+                    Assert.Equal(Loc.Current.T("Config.ReleaseCorrectedSingle", "V21", Label("21.1")) + "\n"
+                        + Loc.Current.T("Config.ReleaseThisRun", Label("21.1")), view.Model.ReleaseNote);
                     Assert.False(File.Exists(Path.Combine(state, "http-v21.1.json")));
-                    // A selection of the user ends the note; the address stays.
-                    view.Model.SetRelease("21"); view.UseInstalledRelease(); view.Model.SetRelease("20"); view.UseInstalledRelease();
-                    Assert.Equal("http://127.0.0.1:9100/mcp", view.ServiceEndpoint);
+                    // A click on the release, although it is selected already, makes it the user's.
+                    Tile(view, "21.1").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                    Assert.Equal(("", "http://127.0.0.1:9100/mcp"), (view.Model.ReleaseNote, view.ServiceEndpoint));
                 }
                 finally { owner.Close(); }
             }
             Assert.Equal(before, File.ReadAllText(Path.Combine(state, "http-v21.json")));
         }
         finally { Environment.SetEnvironmentVariable("TiaPortalLocation", location); }
-    });
-
-    // V21 is on a drive that is not there today. The service starts with V20 on the same port, and tomorrow V21 starts again.
-    [Fact]
-    public void The_start_with_the_Workbench_uses_the_installed_release_for_this_run_only() => wpf.Run(() =>
-    {
-        var target = new Settings.ServiceStartTarget("21", "127.0.0.1", 9020);
-        (App.Settings.StartServiceTarget, App.Settings.StartServiceWithWorkbench) = (target, true);
-        Assert.Null(App.Settings.Save());
-        string gone = Install("21"), there = Install("20");
-        try
-        {
-            foreach (bool drive in new[] { false, true })
-            {
-                found.Clear(); found.Add("20"); if (drive) found.Add("21");
-                folders["20"] = there; folders["21"] = gone;
-                var window = Window("20", _ => new(null, "fixture"));
-                try
-                {
-                    var page = Scanned(window);
-                    page.DiscoverHosts = () => [];
-                    string started = "";
-                    page.StartServiceOverride = () =>
-                    {
-                        started = page.SelectedReleaseKey + " " + page.ServiceEndpoint;
-                        // What a start does with the switch: one by hand would move it.
-                        page.FollowAutoStart(new ServerSettings { ReleaseKey = page.SelectedReleaseKey, Address = "127.0.0.1", Port = 9020 });
-                    };
-                    WpfContext.Complete(page.StartWithWorkbench());
-                    Assert.Equal((drive ? "21" : "20") + " http://127.0.0.1:9020/mcp", started);
-                    Assert.Equal((target, target), (App.Settings.StartServiceTarget, Settings.UiSettings.Load().StartServiceTarget));
-                    Assert.Equal(drive ? "" : Loc.Current.T("Config.AutoStartInstead", "V21", "V20"), page.Model.ReleaseNote);
-                    // The user's own start is a choice, and that one is kept.
-                    if (drive) continue;
-                    page.FollowAutoStart(new ServerSettings { ReleaseKey = "20", Address = "127.0.0.1", Port = 9020 });
-                    Assert.Equal("20", App.Settings.StartServiceTarget!.Release);
-                    App.Settings.StartServiceTarget = target; Assert.Null(App.Settings.Save());
-                }
-                finally { window.Close(); }
-            }
-        }
-        finally { File.Delete(Settings.UiSettings.FilePath); }
     });
 
     [Fact]
@@ -313,49 +270,96 @@ public sealed class InstalledReleaseTests(WpfContext wpf) : IDisposable
         finally { window.Close(); }
     });
 
-    // The Workbench on the host computer: V20 or nothing is installed here, V21 in the virtual machine.
-    [Theory]
-    [InlineData("20")]
-    [InlineData(null)]
-    public void For_another_computers_address_every_release_can_be_chosen_and_nothing_asks_for_an_installation(string? here) => wpf.Run(() =>
+    // Two facts decide: the mode, and whether the service runs in this Workbench. The typed address never does.
+    public static TheoryData<bool, bool, bool, bool> Facts()
     {
-        var window = here == null ? Window("21", _ => new(null, "fixture")) : Window(here, here);
+        var data = new TheoryData<bool, bool, bool, bool>();
+        foreach (bool remote in new[] { false, true })
+            foreach (bool running in new[] { false, true })
+                foreach (bool approval in new[] { false, true })
+                    foreach (bool installed in new[] { false, true }) data.Add(remote, running, approval, installed);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Facts))]
+    public void The_mode_and_the_running_service_decide_and_typing_changes_nothing(bool remote, bool running, bool approval, bool installed) => wpf.Run(() =>
+    {
+        // V20 is installed here. V21 is the other computer's, or installed here too.
+        var window = installed ? Window("21", "20", "21") : Window("20", "20");
         try
         {
             var page = Scanned(window);
-            page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.99.10"; page.Model.Port = "9000";
-            Assert.Equal(9, Enabled(page).Length);
-            Assert.Equal((Loc.Current["Config.ReleaseHintElsewhere"], Visibility.Collapsed), (page.ReleaseSummary.Text, page.InstallDetails.Visibility));
-            Tile(page, "21").IsChecked = true;
-            Assert.Equal(("21", "21", "http://192.168.99.10:9000/mcp"), (page.SelectedReleaseKey, Model(window).SelectedReleaseKey, page.ServiceEndpoint));
-            // Back on this computer its installations decide again.
-            page.LocalNav.IsChecked = true;
-            Assert.Equal((here ?? "21", here == null ? 9 : 1, Visibility.Visible),
-                (page.SelectedReleaseKey, Enabled(page).Length, page.InstallDetails.Visibility));
+            window.Approvals.Enabled = approval;
+            page.RemoteNav.IsChecked = remote; page.LocalNav.IsChecked = !remote;
+            if (remote) Tile(page, "21").IsChecked = true;
+            page.RunningPrefix = () => running ? (remote ? "http://192.168.56.10:8765/" : "http://127.0.0.1:8765/") : null;
+            string release = remote || installed ? "21" : "20";
+            page.Model.Port = "9000";
+            foreach (string typed in remote ? ["", .. Enumerable.Range(1, "192.168.99.10".Length).Select(length => "192.168.99.10"[..length]), "192.168.56.10"]
+                : new[] { "" })
+            {
+                page.Model.Address = typed; page.ShowServiceState(); WpfContext.Drain();
+                Assert.Equal((remote, release, "9000", typed, ""), (page.Model.IsRemote, page.SelectedReleaseKey, page.Model.Port, page.Model.Address,
+                    page.Model.ReleaseNote));
+                Assert.Equal(remote ? 9 : installed ? 2 : 1, Enabled(page).Length);
+                bool unknown = remote && !running;
+                Assert.Equal((unknown, remote && running && approval, !approval), (Shown(page.OtherComputerNote), Shown(page.NetworkNote),
+                    Shown(page.ApprovalOffNote)));
+                if (!approval) Assert.Equal(Loc.Current[unknown ? "Config.ApprovalOffHere" : "Config.ApprovalOff"], page.ApprovalOffText.Text);
+                Assert.Equal(Loc.Current[unknown ? "Config.RemoteExposure" : remote ? approval ? "Config.RemoteExposure" : "Config.RemoteExposureOpen"
+                    : approval ? "Config.LocalExposure" : "Config.LocalExposureOpen"], page.Exposure.Text);
+                // A release of another computer is marked and no reason for a warning; the folder and its detection stay within reach.
+                Assert.Equal((installed, false, Visibility.Visible),
+                    (Equals(Tile(page, "21").Tag, true), page.Model.HasInstallProblem, page.InstallDetails.Visibility));
+                Assert.True(page.DetectTia.IsEnabled);
+            }
+        }
+        finally { window.Close(); }
+        static bool Shown(UIElement part) => part.Visibility == Visibility.Visible;
+    });
+
+    // A service of this computer needs an installation of this computer. Nothing is written or asked before that is clear.
+    [Fact]
+    public void A_start_with_a_release_that_is_not_installed_is_refused_with_the_installed_ones_to_choose() => wpf.Run(() =>
+    {
+        folders["20"] = Install("20");
+        var window = Window("20", "20");
+        try
+        {
+            var page = Scanned(window);
+            page.ConfirmNetwork = _ => throw new InvalidOperationException("Nothing may be asked.");
+            page.RunElevated = _ => throw new InvalidOperationException("Nothing may elevate.");
+            page.RemoteNav.IsChecked = true; Tile(page, "21").IsChecked = true;
+            page.Model.Address = "192.168.56.10"; page.Model.Port = "9000";
+            string expected = Loc.Current.T("Config.StartNotInstalled", "V21", "V20");
+            page.StartServer.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Assert.Equal((expected, "20"), (page.ServiceProblem.Text, Assert.Single(page.Model.InstalledChoices).Key));
+            page.Network.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); WpfContext.Drain();
+            var guided = page.RunGuidedRemoteSetup("192.168.56.10", "9000"); WpfContext.Complete(guided);
+            Assert.Equal((false, expected), (guided.Result.Ready, guided.Result.Message));
+            Assert.False(File.Exists(Path.Combine(ConfigCore.StateDirectory, "http-v21.json")));
+            WpfContext.ShowWindow(window); WpfContext.Drain();
+            UnifiedDesktopTests.ClickControl(DesktopCapture.Descendants<Button>(page.InstalledChoices).Single()); WpfContext.Drain();
+            Assert.Equal(("20", "192.168.56.10", "9000", ""), (page.SelectedReleaseKey, page.Model.Address, page.Model.Port, page.ServiceProblem.Text));
         }
         finally { window.Close(); }
     });
 
-    // TIA Portal runs where the service runs: the address of a virtual machine says nothing about the installations of this computer.
+    // Back on this computer its installations count again; what was typed stays.
     [Fact]
-    public void The_address_of_another_computer_is_not_corrected() => wpf.Run(() =>
+    public void The_local_mode_corrects_the_release_and_keeps_the_endpoint() => wpf.Run(() =>
     {
         var window = Window("21", _ => new(null, "fixture"));
         try
         {
             var page = Scanned(window);
             page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.99.10"; page.Model.Port = "9000";
-            page.ReadAddresses = () => [new("Ethernet", "", NetworkInterfaceType.Ethernet, OperationalStatus.Up, IPAddress.Parse("192.168.56.10"))];
             found.Add("17"); Rescan(page);
             Assert.Equal(("21", "http://192.168.99.10:9000/mcp", "", 9),
                 (page.SelectedReleaseKey, page.ServiceEndpoint, page.Model.ReleaseNote, Enabled(page).Length));
-            // Back on this computer its installation counts again; the typed address and port stay.
             page.LocalNav.IsChecked = true;
             Assert.Equal(("17", "192.168.99.10", "9000"), (page.SelectedReleaseKey, page.Model.Address, page.Model.Port));
-            // The network address of this computer is no other computer.
-            page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10";
-            found.Clear(); found.Add("18"); Rescan(page);
-            Assert.Equal(("18", "192.168.56.10"), (page.SelectedReleaseKey, page.Model.Address));
         }
         finally { window.Close(); }
     });

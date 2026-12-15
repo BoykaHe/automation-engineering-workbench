@@ -157,6 +157,7 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 AssertAppearance(initialLanguage);
 
                 ((RadioButton)page.FindName("LocalNav")).IsChecked = true;
+                AssertInstall();
                 Loc.Current.Language = nextLanguage;
                 FlushBindings();
                 Assert.Equal(Loc.Current.IsChinese ? "MCP 服务" : "MCP Server", ((TextBlock)window.FindName("CurrentPageTitle")).Text);
@@ -179,14 +180,18 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                     Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Mcp.TestNotRun"]),
                         System.Windows.Automation.AutomationProperties.GetHelpText(page.TestClient));
                     Assert.Equal(Loc.Current.T("Config.LastTest", Loc.Current["Config.TestNotRun"]), page.TestClient.ToolTip);
-                    // The folder is looked at in the background.
-                    string problem = detected ? "" : Loc.Current.T("Config.InstallMissing", page.InstallName.Text);
+                    AssertInstall();
+                    Assert.Equal("192.0.2.77", address.Text);
+                    Assert.Equal(history, log.LogText);
+                }
+                void AssertInstall()
+                {
+                    // The folder is looked at in the background. A service on another computer needs no installation here.
+                    string problem = detected || page.Model.IsRemote ? "" : Loc.Current.T("Config.InstallMissing", page.InstallName.Text);
                     var waited = System.Diagnostics.Stopwatch.StartNew();
                     while ((page.Model.InstallReady, page.Model.InstallProblem) != (detected, problem)
                         && waited.Elapsed < TiaMcp.Tests.Shared.TestDeadlines.Hang) WpfContext.Drain();
                     Assert.Equal((detected, problem), (page.Model.InstallReady, page.Model.InstallProblem));
-                    Assert.Equal("192.0.2.77", address.Text);
-                    Assert.Equal(history, log.LogText);
                 }
             }
             finally { window.Close(); ThemeManager.Current.Theme = previousTheme; }

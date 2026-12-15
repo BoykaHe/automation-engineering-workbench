@@ -82,7 +82,8 @@ namespace TiaOpenness.Gui.Configuration
         private void ShowInstall(bool ready, string problem)
         {
             Model.InstallReady = ready;
-            Model.InstallProblem = problem;
+            // In the remote mode the release may be installed on the other computer, so nothing is missing here.
+            Model.InstallProblem = Remote ? "" : problem;
             if (problem.Length > 0) Model.EditingInstall = true;
         }
 
@@ -110,6 +111,7 @@ namespace TiaOpenness.Gui.Configuration
                     Model.ReleaseKey = release.Key;
                     if (Model.ReleaseKey != release.Key) UpdateReleaseSelection();
                 };
+                tile.Click += (_, _) => ChooseRelease();
                 ReleaseTiles.Children.Add(tile);
             }
             RefreshReleaseDetections();
@@ -184,15 +186,13 @@ namespace TiaOpenness.Gui.Configuration
                 foreach (var gone in chosen.Where(entry => !saved.Folders.ContainsKey(entry.Key) && foldersByHand.GetValueOrDefault(entry.Key) == entry.Value))
                     foldersByHand.Remove(gone.Key);
                 UseSavedFacts(saved);
-                elsewhere = AddressOfAnotherComputer;
-                InstallDetails.Visibility = elsewhere ? Visibility.Collapsed : Visibility.Visible;
-                UpdateExposure();
                 RefreshReleaseDetections();
                 UpdateReleaseSelection();
                 if (explicitRequest || pendingTiaPathRelease == SelectedVersion)
                     PresentDetection(Detection(SelectedVersion), explicitRequest);
                 pendingTiaPathRelease = null;
                 UseInstalledRelease();
+                TakeOverSavedService();
             }
             catch (Exception ex)
             {

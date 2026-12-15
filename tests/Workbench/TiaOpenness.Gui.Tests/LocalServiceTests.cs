@@ -282,6 +282,68 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
         finally { window.Close(); File.Delete(Settings.UiSettings.FilePath); }
     });
 
+    // V21 is on a drive that is not there today. The real service starts with V20 on the same port, by itself and then by hand, and nothing that
+    // was saved for V21 changes: tomorrow V21 starts again.
+    [Fact]
+    public void A_release_that_stands_in_for_this_run_writes_nothing_until_the_user_chooses_it() => wpf.Run(() =>
+    {
+        string state = ConfigCore.StateDirectory;
+        int port = FreePort();
+        var target = new Settings.ServiceStartTarget("21", "127.0.0.1", port);
+        var window = Window();
+        string? location = Environment.GetEnvironmentVariable("TiaPortalLocation");
+        try
+        {
+            SetupWizardTests.Bundle(scratch);
+            File.WriteAllText(Path.Combine(scratch, "manifest", "delivery.json"), "{\"release\":\"4.6.0\"}");
+            UseRealHost("v20");
+            Environment.SetEnvironmentVariable("TiaPortalLocation", Install("20"));
+            ConfigCore.AtomicJson(Path.Combine(state, "http-v21.json"), new ServerSettings { ReleaseKey = "21", Version = 21, Address = "127.0.0.1",
+                Port = port, TiaPath = Path.Combine(scratch, "absent drive", "Portal V21") });
+            (App.Settings.StartServiceTarget, App.Settings.StartServiceWithWorkbench) = (target, true);
+            Assert.Null(App.Settings.Save());
+            string Saved() => string.Join("\n", Directory.GetFiles(state, "http-v*.json").Order().Select(file => Path.GetFileName(file) + File.ReadAllText(file)
+                + File.GetLastWriteTimeUtc(file).Ticks)) + Settings.UiSettings.Load().StartServiceTarget;
+            string before = Saved();
+            window.EnsureConfiguration(true, scratch);
+            var page = window.Configuration!;
+            page.RunElevated = _ => throw new InvalidOperationException("This test must not elevate.");
+            page.DiscoverHosts = () => [];
+            WpfContext.Complete(page.StartWithWorkbench()); Track(page);
+            Assert.Equal((true, "20", $"http://127.0.0.1:{port}/"), (page.HasRunningServer, page.SelectedReleaseKey, page.RunningPrefix()));
+            Assert.Contains(Loc.Current.T("Config.AutoStartInstead", "V21", "V20"), page.Model.ReleaseNote);
+            Assert.EndsWith(Loc.Current.T("Config.ReleaseThisRun", "V20"), page.Model.ReleaseNote);
+            Assert.Equal(before, Saved());
+            Stop(page);
+            int other = FreePort();
+            page.Model.Port = other.ToString(); Click(page.StartServer); Track(page);
+            Assert.Equal($"http://127.0.0.1:{other}/", page.RunningPrefix());
+            Assert.Equal(before, Saved());
+            Stop(page);
+            // The click on V20 is the user's choice; from then on its service and the start with the Workbench are saved.
+            Click(Tile(page, "20")); Click(page.StartServer); Track(page);
+            Assert.Equal((true, new Settings.ServiceStartTarget("20", "127.0.0.1", other)), (File.Exists(Path.Combine(state, "http-v20.json")),
+                Settings.UiSettings.Load().StartServiceTarget));
+            Stop(page);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TiaPortalLocation", location);
+            window.Close(); File.Delete(Settings.UiSettings.FilePath);
+        }
+        static System.Windows.Controls.RadioButton Tile(ConfigurationView page, string key) => page.ReleaseTiles.Children
+            .Cast<System.Windows.Controls.RadioButton>().Single(tile => ((TiaVersionDescriptor)tile.Content).Key == key);
+        // The end of the process is what a stop leaves; its question is not answered here.
+        void Stop(ConfigurationView page)
+        {
+            started[^1].Kill();
+            var waited = Stopwatch.StartNew();
+            while (page.HasRunningServer && waited.Elapsed < TestDeadlines.Hang) WpfContext.Drain();
+            WpfContext.Drain();
+            Assert.False(page.HasRunningServer);
+        }
+    });
+
     [Fact]
     public void A_missing_service_file_stops_a_start_by_hand_with_its_reason() => wpf.Run(() =>
     {
@@ -461,10 +523,8 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             page.ConfirmNetwork = message => { prompt = message; return false; };
             if (network)
             {
-                page.ReadAddresses = () => [new("Ethernet", "", System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,
-                    System.Net.NetworkInformation.OperationalStatus.Up, IPAddress.Parse("192.168.56.10"))];
-                Click(page.DetectTia); WpfContext.Complete(page.InstallationScanTask);
                 page.RemoteNav.IsChecked = true; page.Model.Address = "192.168.56.10";
+                page.RunningPrefix = () => "http://192.168.56.10:8765/";
             }
             foreach (bool approval in new[] { true, false, true })
             {
@@ -1035,9 +1095,9 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     }
 
     private static string BuiltHost => Path.Combine(AppContext.BaseDirectory, "host-lifecycle");
-    private void UseRealHost()
+    private void UseRealHost(string release = "v21")
     {
-        string target = Path.Combine(scratch, "runtime", "v21");
+        string target = Path.Combine(scratch, "runtime", release);
         foreach (string file in Directory.GetFiles(BuiltHost, "*", SearchOption.AllDirectories))
         {
             string copy = Path.Combine(target, Path.GetRelativePath(BuiltHost, file));

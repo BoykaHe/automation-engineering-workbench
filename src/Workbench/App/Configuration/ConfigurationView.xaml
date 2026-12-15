@@ -31,7 +31,7 @@
         <MultiDataTrigger>
           <MultiDataTrigger.Conditions>
             <Condition Binding="{Binding Tag,RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="False"/>
-            <Condition Binding="{Binding DataContext.Installed.Known,RelativeSource={RelativeSource AncestorType=UniformGrid}}" Value="True"/>
+            <Condition Binding="{Binding DataContext.MarkMissing,RelativeSource={RelativeSource AncestorType=UniformGrid}}" Value="True"/>
           </MultiDataTrigger.Conditions>
           <Setter TargetName="InstalledLabel" Property="Text" Value="{l:Tr Config.NotInstalled}"/>
         </MultiDataTrigger>
@@ -169,13 +169,25 @@
                     </WrapPanel>
                   </ux:PageHeadPanel>
                 </Border>
-                <DockPanel Margin="12,8" Visibility="{Binding HasServiceProblem,Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Margin="12,8" Visibility="{Binding HasServiceProblem,Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
                   <Button x:Name="ChangePort" DockPanel.Dock="Right" Content="{l:Tr Config.ChangePort}" Margin="8,0,0,0"
                       AutomationProperties.Name="{l:Tr Config.ChangePort}" Style="{StaticResource Primer.Button.Secondary.Small}"
                       Visibility="{Binding PortInUse,Converter={StaticResource BoolToVisibility}}"/>
                   <TextBlock x:Name="ServiceProblem" Text="{Binding ServiceProblem}" Foreground="{DynamicResource Ant.colorError}" TextWrapping="Wrap"
                       VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
+                <ItemsControl x:Name="InstalledChoices" ItemsSource="{Binding InstalledChoices}" Focusable="False"
+                    AutomationProperties.Name="{l:Tr Env.WizardRelease}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Content="{Binding DisplayName}" AutomationProperties.Name="{Binding DisplayName}" Margin="0,6,8,0"
+                          Style="{StaticResource Primer.Button.Secondary.Small}" Click="OnInstalledChoice"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </StackPanel>
                 <StackPanel x:Name="ConnectPanel" Margin="12,8">
                   <WrapPanel>
                     <TextBlock Text="{l:Tr Config.ConnectHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
@@ -192,7 +204,7 @@
                     <DockPanel>
                       <Button x:Name="ApprovalSettings" DockPanel.Dock="Right" Content="{l:Tr Config.OpenApprovalSettings}" Margin="8,0,0,0"
                           AutomationProperties.Name="{l:Tr Config.OpenApprovalSettings}" Style="{StaticResource Primer.Button.Secondary.Small}"/>
-                      <TextBlock x:Name="ApprovalOffText" Text="{l:Tr Config.ApprovalOff}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                      <TextBlock x:Name="ApprovalOffText" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
                           TextTrimming="None" VerticalAlignment="Center"/>
                     </DockPanel>
                   </Border>

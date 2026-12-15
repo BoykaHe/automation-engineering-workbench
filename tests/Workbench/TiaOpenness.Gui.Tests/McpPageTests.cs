@@ -133,35 +133,6 @@ public sealed class McpPageTests(WpfContext wpf) : IDisposable
         finally { window.Close(); }
     });
 
-    // The approval setting of this Workbench says nothing about the service of another computer.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void The_approval_text_speaks_only_for_the_service_of_this_computer(bool approval) => wpf.Run(() =>
-    {
-        var window = Window();
-        try
-        {
-            var page = Page(window);
-            page.ReadAddresses = () => [new("Ethernet", "", System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,
-                System.Net.NetworkInformation.OperationalStatus.Up, System.Net.IPAddress.Parse("192.168.56.10"))];
-            Click(page.DetectTia); WpfContext.Complete(page.InstallationScanTask);
-            window.Approvals.Enabled = approval;
-            page.RemoteNav.IsChecked = true;
-            foreach (var (address, running, own) in new[] { ("192.168.56.10", false, true), ("192.168.216.128", false, false),
-                ("192.168.216.128", true, true), ("", false, true) })
-            {
-                page.RunningPrefix = () => running ? "http://192.168.56.10:8765/" : null;
-                page.Model.Address = address; page.ShowServiceState(); WpfContext.Drain();
-                Assert.Equal((own && approval, own && !approval, !own),
-                    (page.NetworkNote.Visibility == Visibility.Visible, page.ApprovalOffNote.Visibility == Visibility.Visible,
-                    page.OtherComputerNote.Visibility == Visibility.Visible));
-                Assert.Equal(Loc.Current[own && !approval ? "Config.RemoteExposureOpen" : "Config.RemoteExposure"], page.Exposure.Text);
-            }
-        }
-        finally { window.Close(); }
-    });
-
     // Each session counts with its newest read, and a failure that is there now is never hidden by an earlier success.
     [Theory]
     [InlineData("ok", "Config.StatusRead", FeatureTone.Success)]
@@ -205,6 +176,17 @@ public sealed class McpPageTests(WpfContext wpf) : IDisposable
         Assert.Equal((Loc.Current.T("Config.StatusSilentClient", "claude-code", read.Time.ToLocalTime().ToString("HH:mm")), FeatureTone.Unchecked),
             (model.StatusText, model.StatusTone));
         Assert.True(model.Complete);
+        // Two silent clients are no connected ones either, and one that works counts alone.
+        ServiceConnection silent = client[0], failed = new("b", "codex", now.AddHours(-1), null, null, Call("failed", "TIA_NOT_RUNNING", now.AddMinutes(-30)));
+        model.Show(true, "", [silent, failed]);
+        Assert.Equal(FeatureTone.Unchecked, model.StatusTone);
+        Assert.StartsWith("claude-code", model.StatusText);
+        model.Show(true, "", [failed, new("c", "codex", now, now, Call("succeeded", "", now), null)]);
+        Assert.Equal((Loc.Current["Config.StatusRead"], FeatureTone.Success, ""), (model.StatusText, model.StatusTone, model.Advice));
+        // The same client connected again after a failure: the session it left behind says nothing more.
+        failed = new("b", "codex", now.AddMinutes(-3), null, null, Call("failed", "TIA_NOT_RUNNING", now.AddMinutes(-2)));
+        model.Show(true, "", [failed, new("c", "codex", now.AddMinutes(-1), now, null, null)]);
+        Assert.Equal((Loc.Current.T("Config.StatusConnected", "codex"), FeatureTone.Success), (model.StatusText, model.StatusTone));
     });
 
     // With the long label of V21.1 the release part gives way, not the project.

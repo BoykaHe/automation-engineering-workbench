@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 using System.Windows;
 using TiaMcp.Versioning;
@@ -14,12 +13,17 @@ namespace TiaOpenness.Gui.Configuration;
 // The installed TIA release decides: what this page offers, and what it corrects that was saved for a release no longer on this computer.
 public sealed partial class ConfigurationView
 {
-    // What the scan reads besides the installations: folders chosen by hand that still hold their release, the services saved for this
-    // computer and its own addresses.
-    private sealed record SavedFacts(Dictionary<string, string> Folders, (string Release, ServerSettings Settings)[] Services, IPAddress[] Addresses);
+    // What the scan reads besides the installations: folders chosen by hand that still hold their release and the services saved for this
+    // computer, the last one first.
+    private sealed record SavedFacts(Dictionary<string, string> Folders, (string Release, ServerSettings Settings)[] Services);
 
     private Dictionary<string, string> foldersByHand = new(StringComparer.Ordinal);
-    private SavedFacts? savedFacts;
+    private SavedFacts savedFacts = new([], []);
+    // What this computer has; in the remote mode every release can be selected all the same.
+    private InstalledReleases here = InstalledReleases.Unknown;
+    // The release stands in for this run only for one that was saved and is not installed now, for example on a drive that is absent.
+    // Nothing is saved until the user selects a release.
+    private bool standsIn;
     private readonly List<(string Key, string From, string To)> releaseChanges = [];
     private bool changingRelease;
     internal event EventHandler? InstalledChanged;
@@ -44,15 +48,7 @@ public sealed partial class ConfigurationView
                 or FormatException)
             { /* swallow(probe-optional): a damaged file is reported when its release is loaded */ }
         }
-        return new(folders, services.OrderByDescending(entry => entry.Time).Select(entry => (entry.Release, entry.Settings)).ToArray(),
-            OwnAddresses());
-    }
-
-    private IPAddress[] OwnAddresses()
-    {
-        try { return ReadAddresses().Select(adapter => adapter.Address).ToArray(); }
-        catch (System.Net.NetworkInformation.NetworkInformationException)
-        { /* swallow(env-probe): without the adapters a network address counts as another computer's and is not corrected */ return []; }
+        return new(folders, services.OrderByDescending(entry => entry.Time).Select(entry => (entry.Release, entry.Settings)).ToArray());
     }
 
     private void UseSavedFacts(SavedFacts facts)
@@ -72,90 +68,79 @@ public sealed partial class ConfigurationView
     private void UpdateInstalled()
     {
         // Before a scan has ended nothing is known, so nothing is refused.
-        Model.Installed = elsewhere || releaseDetections == null && preview is not { InstallationScan: null } ? InstalledReleases.Unknown
+        here = releaseDetections == null && preview is not { InstallationScan: null } ? InstalledReleases.Unknown
             : new(TiaVersionCatalog.Runnable.Select(release => release.Key).Where(key => DetectedReleasePath(key) != null));
+        // The service of the remote mode can run on another computer, whose installations are not known here.
+        Model.Installed = Remote ? InstalledReleases.Unknown : here;
+        Model.MarkMissing = here.Known || Remote && releaseDetections != null;
         InstalledChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // TIA Portal and its service run on the computer of this address, so neither the installations nor the approval setting of this one say
-    // anything about it. A service that runs here is this computer's whatever is typed, and nothing is claimed before the scan has read the
-    // own addresses.
-    private bool AddressOfAnotherComputer => Remote && RunningPrefix() == null && savedFacts != null && IPAddress.TryParse(AddressText, out var ip)
-        && !IPAddress.IsLoopback(ip) && !savedFacts.Addresses.Contains(ip);
-
-    // With the address of another computer every release can be chosen; back on this one, its installations decide again.
-    private bool elsewhere, loadingRelease;
-
-    // Another release brings its own saved service, except for a service on another computer: its address is the user's and stays.
-    private void LoadRelease()
+    // The mode decides which releases can be selected; the typed address never does.
+    private void FollowMode()
     {
-        var (address, port) = (Model.Address, Model.Port);
-        bool keep = elsewhere;
-        loadingRelease = true;
-        try
-        {
-            Guard(() => LoadServer(loadExistingServer, keepMode: true));
-            if (keep) { Model.Address = address; Model.Port = port; }
-        }
-        finally { loadingRelease = false; }
-        FollowAddress();
-    }
-
-    private void FollowAddress()
-    {
-        if (loadingRelease) return;
-        if (elsewhere != AddressOfAnotherComputer)
-        {
-            elsewhere = !elsewhere;
-            RefreshReleaseDetections();
-            UpdateReleaseSelection();
-            InstallDetails.Visibility = elsewhere ? Visibility.Collapsed : Visibility.Visible;
-        }
+        RefreshReleaseDetections();
+        UpdateDetectionLabel();
         UseInstalledRelease();
     }
 
     /// <summary>
-    /// Replaces a selection and a saved service that belong to a release missing on this computer, for this run, and says so. Nothing is
-    /// saved: the installation can be on a drive that is only absent now. Does nothing while the release is in use; that is made up for
-    /// when it is free again.
+    /// On this computer a release that is not installed gives way to an installed one, and the page says so. Does nothing while the release
+    /// is in use; that is made up for when it is free again.
     /// </summary>
     internal void UseInstalledRelease()
     {
         if (!Model.Installed.Known || closing || changingRelease || LocksRelease || CanUpdate?.Invoke() == false) return;
         string from = SelectedVersion, to = Model.Installed.Resolve(from);
-        if (from != to)
-        {
-            var (address, port) = (Model.Address, Model.Port);
-            ChangeRelease(to);
-            // AI clients know the address, not the release: it stays unless the installed release has a service of its own.
-            if (!loadExistingServer || !File.Exists(StatePath)) { Model.Address = address; Model.Port = port; }
-            NoteRelease(from, to);
-        }
-        TakeOverSavedService();
+        if (from == to) return;
+        var (address, port) = (Model.Address, Model.Port);
+        StandIn(from, to, ReleaseReason.Missing);
+        // AI clients know the address, not the release: it stays unless the installed release has a service of its own.
+        if (!loadExistingServer || !File.Exists(StatePath)) { Model.Address = address; Model.Port = port; }
     }
 
-    // The installed release continues on the address and port last saved for a release that is gone, until the user saves a service of its own.
+    private void StandIn(string from, string to, ReleaseReason reason)
+    {
+        standsIn |= reason == ReleaseReason.AutoStart || savedFacts.Services.Any(service => service.Release == from);
+        if (SelectedVersion != to) ChangeRelease(to);
+        NoteRelease(from, to, reason);
+    }
+
+    // After the first scan: without a service of its own, the installed release continues on the address and port of the one that is gone.
+    private bool tookOver;
     private void TakeOverSavedService()
     {
-        if (!loadExistingServer || savedFacts?.Services.FirstOrDefault() is not { Release: { } gone } saved || Model.Installed.CanSelect(gone)
-            || File.Exists(StatePath)) return;
-        // Something else was entered meanwhile.
-        if (Model is not { Address: "", Port: "8765" }) { if (Serves(saved.Settings)) NoteTakenOver(gone); return; }
-        if (!ConfigCore.IsLoopback(saved.Settings.Address) && !savedFacts.Addresses.Contains(IPAddress.Parse(saved.Settings.Address))) return;
-        changingRelease = true;
-        try { ApplyEndpoint(saved.Settings); }
-        finally { changingRelease = false; }
-        NoteTakenOver(gone);
-    }
-    // Said once; a release the user selects afterwards is no correction.
-    private bool tookOver;
-    private void NoteTakenOver(string gone)
-    {
-        if (!tookOver) NoteRelease(gone, SelectedVersion);
+        if (tookOver) return;
         tookOver = true;
+        if (savedFacts.Services.FirstOrDefault() is not { Release: { } gone } saved || here.CanSelect(gone) || !here.CanSelect(SelectedVersion)
+            || File.Exists(StatePath) || Model is not { Address: "", Port: "8765" }) return;
+        ApplyEndpoint(saved.Settings);
+        StandIn(gone, SelectedVersion, ReleaseReason.Missing);
     }
-    private bool Serves(ServerSettings settings) => AddressText == settings.Address
-        && PortText == settings.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // The service runs here, so its release has to be installed here. Refused before anything is written.
+    private void RequireInstalled()
+    {
+        if (!here.CanSelect(SelectedVersion)) throw new ReleaseNotInstalledException(Loc.Current.T("Config.StartNotInstalled", ReleaseName(SelectedVersion),
+            string.Join(Loc.Current["Config.ListSeparator"], InstalledHere.Select(release => release.Label(Loc.Current.IsChinese)))));
+    }
+    private TiaVersionDescriptor[] InstalledHere => here.Known ? TiaVersionCatalog.Runnable.Where(release => here.CanSelect(release.Key)).ToArray() : [];
+    private sealed class ReleaseNotInstalledException(string message) : InvalidOperationException(message);
+
+    private void OnInstalledChoice(object sender, RoutedEventArgs e)
+    {
+        Model.ReleaseKey = ((TiaVersionDescriptor)((FrameworkElement)sender).DataContext).Key;
+        ShowServiceProblem(LocalizedText.Empty);
+        StartServer.Focus();
+    }
+
+    // The selected tile was clicked, also when it was selected already: from now on the release is the user's and is saved with its service.
+    private void ChooseRelease()
+    {
+        standsIn = false;
+        releaseChanges.Clear();
+        UpdateReleaseNote();
+    }
 
     /// <summary>
     /// The way out when the scan misses an installation: the folder the user chose makes the release it holds available and selects it.
@@ -234,5 +219,6 @@ public sealed partial class ConfigurationView
         => Loc.Current.T(change.Key, ReleaseName(change.From), ReleaseName(change.To));
 
     // Stays until the user selects a release.
-    private void UpdateReleaseNote() => Model.ReleaseNote = string.Join("\n", releaseChanges.Select(ReleaseChange));
+    private void UpdateReleaseNote() => Model.ReleaseNote = string.Join("\n", releaseChanges.Select(ReleaseChange)
+        .Concat(standsIn ? [Loc.Current.T("Config.ReleaseThisRun", ReleaseName(SelectedVersion))] : []));
 }

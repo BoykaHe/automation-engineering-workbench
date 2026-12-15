@@ -84,10 +84,12 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     /// <summary>Builds the texts in the current language.</summary>
     internal void Refresh()
     {
+        // Only a session that is in use says how things stand now. One that its client left behind, for a new session or for good, does not.
+        var live = _connections.Where(c => !Silent(c) && !_connections.Any(next => next.Client == c.Client && next.ConnectedUtc > c.LastActivityUtc)).ToArray();
         bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
         ReadMayBeMissing = Running && connected && !read && _incomplete;
-        // How each session stands now: a failure that is there counts more than an earlier success.
-        var failures = _connections.Where(c => c.Failing).Select(c => c.LatestRead!).OrderBy(call => call.Time).ToArray();
+        // A failure that is there counts more than an earlier success.
+        var failures = live.Where(c => c.Failing).Select(c => c.LatestRead!).OrderBy(call => call.Time).ToArray();
         bool failed = failures.Length > 0;
         ServiceStageCell[] stages = !Running ? [] : [
             _answers == null ? new(Loc.Current["Config.StageService"], Loc.Current["Config.StageStarting"], FeatureTone.Accent, "")
@@ -102,28 +104,30 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
             : read && !failed ? ""
             : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Config.ListTools"]
             : Loc.Current[failed ? "Config.CheckFailedRead" : "Config.ReadSomething"];
-        (StatusText, StatusTone) = Status(read, failures);
+        (StatusText, StatusTone) = Status(live, failures);
         bool waitedLong = _waitingSince is { } since && Now() - since >= WaitGrace;
         Advice = _answers == false || failed || waitedLong ? NextStep : ReadMayBeMissing ? Loc.Current["Config.CallsIncomplete"] : "";
         Raise(string.Empty);
     }
 
-    private (string Text, FeatureTone Tone) Status(bool read, JournalCall[] failures)
+    private bool Silent(ServiceConnection connection) => Now() - connection.LastActivityUtc >= SilentAfter;
+
+    private (string Text, FeatureTone Tone) Status(ServiceConnection[] live, JournalCall[] failures)
     {
         if (!Running) return ("", FeatureTone.Unchecked);
         if (_answers == null) return (Loc.Current["Config.ServiceStarting"], FeatureTone.Accent);
         if (_answers == false) return (Loc.Current["Config.StatusSilent"], FeatureTone.Warning);
         if (_connections.Count == 0) return (Loc.Current["Config.StatusWaiting"], FeatureTone.Unchecked);
-        if (_connections.Count > 1)
-            return failures.Length > 0 ? (Loc.Current.T("Config.StatusManyFailed", _connections.Count, failures.Length), FeatureTone.Warning)
-                : (Loc.Current.T(read ? "Config.StatusManyRead" : "Config.StatusConnectedMany", _connections.Count), FeatureTone.Success);
-        if (failures is [.., var call])
-            return (Loc.Current.T("Config.StatusReadFailed", call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome), FeatureTone.Warning);
-        string client = ClientName(_connections[0].Client);
-        if (_connections[0].LastActivityUtc is { } last && Now() - last >= SilentAfter)
-            return (Loc.Current.T("Config.StatusSilentClient", client, last.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)),
+        if (live.Length == 0 && _connections.MaxBy(c => c.LastActivityUtc) is { LastActivityUtc: { } last } silent)
+            return (Loc.Current.T("Config.StatusSilentClient", ClientName(silent.Client), last.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)),
                 FeatureTone.Unchecked);
-        return (read ? Loc.Current["Config.StatusRead"] : Loc.Current.T("Config.StatusConnected", client), FeatureTone.Success);
+        bool read = live.Any(c => c.FirstRead != null);
+        if (live.Length > 1)
+            return failures.Length > 0 ? (Loc.Current.T("Config.StatusManyFailed", live.Length, failures.Length), FeatureTone.Warning)
+                : (Loc.Current.T(read ? "Config.StatusManyRead" : "Config.StatusConnectedMany", live.Length), FeatureTone.Success);
+        if (failures is [var call])
+            return (Loc.Current.T("Config.StatusReadFailed", call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome), FeatureTone.Warning);
+        return (read ? Loc.Current["Config.StatusRead"] : Loc.Current.T("Config.StatusConnected", ClientName(live[0].Client)), FeatureTone.Success);
     }
 
     // The client chose this text, so it stays one short line inside the sentence that calls it unverified.

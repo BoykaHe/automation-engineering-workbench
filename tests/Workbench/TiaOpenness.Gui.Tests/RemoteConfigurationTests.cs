@@ -287,6 +287,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                 Assert.Equal(Loc.Current.T("Config.LiteCount", lite), mcp.LiteCount.ToolTip);
             }
             var tiles = mcp.ReleaseTiles.Children.Cast<RadioButton>().ToArray();
+            mcp.LocalNav.IsChecked = true;
             CheckCounts();
             Assert.Equal(Loc.Current["Config.HttpStopped"], mcp.TransportStatus.Text);
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
@@ -309,6 +310,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.All(tiles, tile => Assert.False(tile.IsEnabled));
             mcp.SetReleaseEnabled(true);
             Assert.Single(tiles, tile => tile.IsEnabled && tile.IsChecked == true);
+            mcp.RemoteNav.IsChecked = true;
             mcp.ServerAddress.Text = "127.0.0.1";
             mcp.ServerPort.Text = "8766";
             Assert.Equal("http://127.0.0.1:8766/mcp", mcp.LinkEndpoint.Text);

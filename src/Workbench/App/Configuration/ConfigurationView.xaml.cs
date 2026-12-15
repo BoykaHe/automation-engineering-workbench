@@ -226,20 +226,19 @@ namespace TiaOpenness.Gui.Configuration
                     UpdateHostsCard();
                     // Another mode is another address, so the last test says nothing about it.
                     OnEndpointChanged();
-                    FollowAddress();
+                    FollowMode();
                     break;
                 case nameof(ConfigurationViewModel.Address) or nameof(ConfigurationViewModel.Port):
                     OnEndpointChanged();
-                    FollowAddress();
                     break;
                 case nameof(ConfigurationViewModel.TiaPath):
                     pendingTiaPathRelease = null;
                     UpdateAssemblyStatus();
                     break;
                 case nameof(ConfigurationViewModel.ReleaseKey):
-                    if (!changingRelease) { releaseChanges.Clear(); UpdateReleaseNote(); }
+                    if (!changingRelease) ChooseRelease();
                     Model.EditingInstall = false;
-                    LoadRelease();
+                    Guard(delegate { LoadServer(loadExistingServer, keepMode: true); });
                     UpdateReleaseSelection();
                     UpdateLink();
                     ReleaseChanged?.Invoke(this, EventArgs.Empty);
@@ -293,7 +292,7 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateDetectionLabel()
         {
             int count = ReleaseTiles.Children.Cast<RadioButton>().Count(tile => Equals(tile.Tag, true));
-            ReleaseSummary.Text = Loc.Current[elsewhere ? "Config.ReleaseHintElsewhere"
+            ReleaseSummary.Text = Loc.Current[Remote ? "Config.ReleaseHintElsewhere"
                 : releaseDetections != null && !Model.Installed.Known ? "Config.ReleaseHintNone" : "Config.ReleaseHint"];
             ReleaseSummary.ToolTip = Loc.Current.T(count == 1 ? "Config.OneRelease" : "Config.ReleaseCount", count);
             UpdateAssemblyStatus();

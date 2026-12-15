@@ -64,7 +64,6 @@ namespace TiaOpenness.Gui.Configuration
             // The service that answered the last test by hand is gone.
             if (!active) { lastTestResult = null; lastTestFailed = false; ProbeMetrics.Text = ""; }
             UpdateLink();
-            FollowAddress();
             if (ServiceStateChanged != null) ServiceStateChanged(this, EventArgs.Empty);
         }
         // Mode changes only presentation; existing configuration values stay in place.
