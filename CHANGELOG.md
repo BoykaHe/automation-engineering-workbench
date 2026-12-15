@@ -14,6 +14,18 @@
 - 发布在 ZIP 和 `.sha256` 之外附 CycloneDX 1.5 格式的 SBOM（`.cdx.json`），列出随包的 NuGet 包、.NET 与 Python 运行时和第三方源码的版本、许可证和文件哈希。GitHub 发布说明写明 SBOM 的哈希和 NuGet 依赖扫描结果（不覆盖随包的 .NET 与 Python 运行时和第三方源码），README 说明从源码到发布包的构建步骤（#33）。
 - `PRECONDITION_FAILED` details have an optional `reasonCategory` (`worker-start`, `process-discovery`, `release-mismatch`, `project-state`, `environment`, `internal`), present only with `condition` `before-operation` or `release-mismatch`. `before-operation` replaces the default condition `native-admission`; the error code is unchanged. The host log writes one `call-refused` line per such failure with the failed start stage, exception type and numeric codes, without exception text or paths.
 - `PRECONDITION_FAILED` 的详情新增可选字段 `reasonCategory`（`worker-start`、`process-discovery`、`release-mismatch`、`project-state`、`environment`、`internal`），仅在 `condition` 为 `before-operation` 或 `release-mismatch` 时出现。`before-operation` 取代默认条件 `native-admission`，错误码不变。宿主日志为每次这类失败写一行 `call-refused`，含失败的启动阶段、异常类型和数字代码，不含异常文本和路径。
+- The package contains a read-only sample project: a synthetic V21 PLC program with ladder networks, without an HMI part. **Open sample project** on the disconnected Project page, the setup guide or `TiaOpenness.exe --sample` opens it without TIA Portal. **Trace a tag** lists the networks that write a tag and opens them. Write, compile, download, export and import are refused while the sample is open.
+- 交付包内附只读示例工程：一个合成的 V21 PLC 程序，含梯形图网络，不含 HMI 部分。在未连接的项目页选择 **打开示例工程**，或通过配置向导、`TiaOpenness.exe --sample` 打开，不需要 TIA Portal。**追溯变量** 列出写入某个变量的网络并可打开。示例打开期间，写入、编译、下载、导出和导入都会被拒绝。
+- The **Doctor** page has a setup guide. It asks what the computer is for (everything on one computer, virtual machine, host computer or no TIA Portal yet) and shows only the steps that apply: TIA release, .NET Framework 4.8, Openness user group, TIA Windows user, Openness access, network and service, and the address for the AI client. Changes to Windows are shown and confirmed first, and the guide continues at the same step after you sign out. Reopen it under **Settings** > **About & updates**.
+- **检查** 页新增配置向导。先选择这台电脑的用途（本机、虚拟机、宿主机或还没有 TIA Portal），只显示需要的步骤：TIA 版本、.NET Framework 4.8、Openness 用户组、TIA 运行用户、Openness 访问许可、网络与服务，以及供 AI 客户端使用的地址。更改 Windows 设置前先说明并确认，注销后从原步骤继续。可在 **设置** > **关于与更新** 中重新打开。
+- The environment check reports a running TIA Portal that belongs to another Windows user or session, or that was probably started with "Run as administrator", because the Workbench cannot attach to it.
+- 环境检查会指出属于其他 Windows 用户或会话、或很可能以管理员身份启动的 TIA Portal，因为工作台无法附着到它。
+- Ladder drawings on the Project page can be zoomed from 50 % to 300 % (Ctrl++, Ctrl+-, or Ctrl+wheel at the pointer), fitted to the window width (Ctrl+Shift+W) and reset to 100 % (Ctrl+0), and each network can be collapsed. The HTML atlas has no such controls.
+- 项目页的梯形图可在 50 % 到 300 % 之间缩放（Ctrl++、Ctrl+-，或在指针处按 Ctrl+滚轮）、适应窗口宽度（Ctrl+Shift+W）和恢复 100 %（Ctrl+0），每个网络可以折叠。HTML 图集没有这些控件。
+- **Settings** > **About & updates** has the switch **Check for updates automatically** (on by default). When it is off, the Workbench contacts GitHub only when you select **Check updates**.
+- **设置** > **关于与更新** 新增开关 **自动检查更新**（默认开启）。关闭后，只有选择 **检查更新** 时工作台才访问 GitHub。
+- A [network and privacy guide](docs/guides/network-and-privacy.zh-CN.md) (Chinese, with an English summary in the README) lists every outbound connection and the data that reaches the AI client, and describes fully offline use and evaluation without changing a project (#33).
+- 新增[网络与隐私说明](docs/guides/network-and-privacy.zh-CN.md)（中文，README 有英文概要），列出全部对外连接和到达 AI 客户端的数据，并说明完全离线运行和不改动工程的试用方法（#33）。
 
 ### Changed
 
@@ -40,6 +52,10 @@
 - LAD drawings no longer draw a wrong connection after an instruction or call with certain name lengths (for example `FB_ConveyorCtrl12`): its ENO line ran through the following elements to the right rail, or boxes overlapped. Only the drawing was affected, not the LAD text or the exported block.
 - 项目页和 HTML 图集中的 LAD 图把所有标签保持在左右母线之间：位于梯级末端的指令按输出标签的宽度停在右母线左侧，竖直分支避开标签，放不下的梯级加宽图形并横向滚动。未外接变量的引脚显示浅色 `×`，项目页的工具提示如“NDR：未外接变量”，图集中为 “NDR: not connected”，不再显示像被截断文字的 `...`；导出中缺少操作数的引脚显示 `?`，出现这些标记时有一行图例说明。长名称在 `.`、`_` 之后或 `%`、左引号之前换行，不再从单词中间断开（#34）。
 - LAD 图不再在某些名称长度的指令或调用（例如 `FB_ConveyorCtrl12`）之后画错连接：此前其 ENO 线会穿过后面的元件一直画到右母线，或使方框重叠。只影响图形，不影响 LAD 文本和导出的块。
+- A call that looks for running TIA Portal processes or projects and is refused because the environment is not ready now names the cause and the fix in its message and in `data.environment`, instead of a general refusal. If one environment probe fails, `GetEnvironmentDiagnostics` reports one failed check instead of failing as a whole. Diagnostics and tool descriptions say that a verification status is not a gate and does not change write approval.
+- 查找正在运行的 TIA Portal 进程或工程的调用因环境未就绪被拒绝时，消息和 `data.environment` 现在写明原因和处理方法，不再只给笼统的拒绝。某项环境探测失败时，`GetEnvironmentDiagnostics` 报告一项检查未通过，不再整体失败。诊断结果和工具说明写明验证状态不是门槛，不影响写操作审批。
+- Workbench version control: the Git comparison takes exactly the files of the selected object (`Motor` no longer includes `Motor2.xml`) and keeps the `.s7res` file of a SIMATIC SD block. If the comparison cannot be read, the page says so instead of showing no change. A mapping or synchronization that fails after it may have written is reported as an unknown result, for a mapping with the files written so far, and an incomplete mapping is marked as incomplete.
+- 工作台版本控制：Git 对比只取所选对象自己的文件（`Motor` 不再带上 `Motor2.xml`），并保留 SIMATIC SD 块的 `.s7res` 文件。无法读取对比时页面会说明，不再显示为没有改动。映射或同步在可能已写入后失败时，报告为结果未知，映射还会列出已写入的文件；未检查完的映射标为不完整。
 
 ## [4.5.0] - 2026-12-13
 
