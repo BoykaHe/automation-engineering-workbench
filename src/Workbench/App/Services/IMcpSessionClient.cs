@@ -30,6 +30,8 @@ public interface IMcpSessionClient : IAsyncDisposable
     public string? SessionKey { get; }
     public string? Transport => null;
     public JsonObject? State { get; }
+    /// <summary>The session runs in a host this Workbench started for itself; false for an AI client's session the panel joined.</summary>
+    public bool OwnsSession => false;
     public JsonObject? ToolSchema(string tool);
     public event EventHandler<JsonObject>? StateChanged;
     public event EventHandler? Detached;

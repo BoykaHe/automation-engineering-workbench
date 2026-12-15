@@ -31,6 +31,7 @@ public partial class EnvironmentView : UserControl
         model.Run(model.Environment.Recheck);
     }
     private void OnCopySummary(object sender, RoutedEventArgs e) => Model.CopyEnvironmentSummary();
+    private void OnChangeRole(object sender, RoutedEventArgs e) => Model.Wizard.AskRoleAgain();
     private void OnRecheck(object sender, RoutedEventArgs e) => Recheck();
     private async void OnFix(object sender, RoutedEventArgs e)
     {

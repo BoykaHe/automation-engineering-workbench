@@ -16,7 +16,11 @@ internal interface ISetupWizardShell
     public bool SampleMode { get; }
     /// <summary>Connects to a TIA process the user picks, so TIA Portal asks for permission, and releases it again.</summary>
     public Task<FirstAttachResult> AttachProcessAsync();
-    /// <summary>This Workbench is connected to a TIA Portal, so no AI client can connect to it.</summary>
+    /// <summary>The panel is joined to a session, an AI client's or the user's own. The guide does nothing in it.</summary>
+    public bool SessionJoined { get; }
+    /// <summary>The session popover's "Detach panel only".</summary>
+    public void DetachSession();
+    /// <summary>This Workbench is connected to a TIA Portal in its own session, so no AI client can connect to it.</summary>
     public bool HoldsTia { get; }
     public Task DisconnectTiaAsync();
     /// <summary>Whether the service this window runs answers now.</summary>
@@ -40,7 +44,7 @@ internal interface ISetupWizardShell
 public enum SetupWizardAction
 {
     None, Continue, OpenSample, Later, OpenMcp, JoinGroup, AttachTia, CopyReg, RunRemoteSetup, CopyEndpoint, ProbeEndpoint, WriteClient, UndoClient,
-    CopyPrompt, DisconnectTia
+    CopyPrompt, DisconnectTia, DetachSession
 }
 
 /// <summary>One answer to "what is this computer?".</summary>

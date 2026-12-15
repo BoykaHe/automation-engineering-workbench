@@ -66,6 +66,14 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
+        <Border x:Name="JoinedNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,10,0,0"
+            Visibility="{Binding ShowJoinedSession, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <Button x:Name="DetachSession" DockPanel.Dock="Right" Content="{l:Tr Overlay.Detach}" AutomationProperties.Name="{l:Tr Overlay.Detach}"
+                Style="{StaticResource Primer.Button.Secondary.Small}" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnDetachSession"/>
+            <TextBlock Text="{l:Tr Env.WizardSessionJoined}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
         <Border x:Name="HoldsTiaNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,10,0,0"
             Visibility="{Binding HoldsTia, Converter={StaticResource BoolToVisibility}}">
           <DockPanel>

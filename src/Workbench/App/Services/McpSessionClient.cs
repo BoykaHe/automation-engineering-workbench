@@ -43,6 +43,7 @@ public sealed class McpSessionClient : IMcpSessionClient
     private int disposed;
     public string? Transport => attachedHost?.Transport;
     public string? SessionKey { get; private set; }
+    public bool OwnsSession => SessionKey != null && ownedHost != null;
     public JsonObject? State { get { lock (sync) return (JsonObject?)state?.DeepClone(); } }
     public JsonObject? ToolSchema(string tool)
     { lock (sync) return schemas.TryGetValue(tool, out var schema) ? (JsonObject)schema.DeepClone() : null; }

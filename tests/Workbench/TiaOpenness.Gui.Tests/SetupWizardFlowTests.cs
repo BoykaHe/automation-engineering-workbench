@@ -39,6 +39,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
     [InlineData("denied", "Env.WizardAttachDenied", "create")]
     [InlineData("refused", "Env.WizardAttachFailed", "create")]
     [InlineData("in-use", "Env.WizardAttachInUse", "create")]
+    [InlineData("failed-after-attach", "Env.WizardAttachFailed", "create")]
     public async Task The_first_connection_creates_the_session_and_explains_each_outcome(string scenario, string key, string action)
     {
         await using var fixture = new McpOperatorFixture("21");
@@ -50,9 +51,16 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         string leases = TiaMcp.Core.Protocol.Locations.DataLocations.Current.LeasesDirectory;
         Directory.CreateDirectory(leases);
         long started = new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero).UtcTicks;
-        using var held = scenario != "in-use" ? null
-            : new FileStream(Path.Combine(leases, FormattableString.Invariant($"123-{started}.lease")), FileMode.Create, FileAccess.ReadWrite, FileShare.None,
-                1, FileOptions.DeleteOnClose);
+        FileStream Hold() => new(Path.Combine(leases, FormattableString.Invariant($"123-{started}.lease")), FileMode.Create, FileAccess.ReadWrite,
+            FileShare.None, 1, FileOptions.DeleteOnClose);
+        using var held = scenario == "in-use" ? Hold() : null;
+        // The call attaches, its reply is a failure, and the worker stays behind with the lease.
+        FileStream? leftBehind = null;
+        if (scenario == "failed-after-attach")
+        {
+            fixture.Refused.Add("ConnectPortal");
+            fixture.Invoked = tool => { if (tool == "ConnectPortal") leftBehind = Hold(); };
+        }
         var dialogs = new FakeDialogService { SelectedProcessId = scenario == "cancelled" ? null : 123 };
         McpSessionClient? client = null; MainViewModel? model = null; MainWindow? window = null; SetupWizardViewModel? wizard = null;
         Task run = Task.CompletedTask;
@@ -61,6 +69,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             model = new MainViewModel(new McpProjectClient(client = fixture.Client()), dialogs);
             window = Window(model, new FeaturePageFixtures.Environment());
             model.SelectedReleaseKey = "21";
+            model.Session.ReleaseWait = TimeSpan.FromMilliseconds(300);
             wizard = window.Features.CheckPage.Wizard;
             wizard.PortalRunning = () => scenario == "invisible";
             // A first setup: no session exists and no AI client runs.
@@ -77,20 +86,22 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
                 string name = TiaVersionCatalog.Get("21").DisplayName;
                 string expected = scenario is "not-running" or "invisible" ? Loc.Current.T(key, name) : Loc.Current[key];
                 Assert.StartsWith(expected, wizard!.ActionResult);
+                Assert.Equal(scenario == "failed-after-attach", wizard.ActionResult.Contains(Loc.Current["Env.WizardStillHeld"], StringComparison.Ordinal));
                 // The guide stays open; nothing lands on another page without a word.
                 Assert.Equal(("Environment", SetupWizardStep.AllowList), (window!.CurrentPage, wizard.Step));
                 // Whatever happened, the guide's own session is gone and nothing holds TIA Portal.
                 Assert.Equal((false, false), (model!.Session.IsConnected, model.Panel!.Attached));
-                Assert.Equal(scenario is "connected" or "cancelled" or "denied" or "refused" or "in-use" ? 1 : 0, dialogs.ProcessRequests.Count);
+                Assert.Equal(scenario is "connected" or "cancelled" or "denied" or "refused" or "in-use" or "failed-after-attach" ? 1 : 0,
+                    dialogs.ProcessRequests.Count);
             });
             Assert.Contains(action, fixture.Actions);
             string[] calls; lock (fixture.Calls) calls = fixture.Calls.Select(call => call.Name).ToArray();
-            Assert.Equal(scenario is "connected" or "denied" or "refused", calls.Contains("ConnectPortal"));
+            Assert.Equal(scenario is "connected" or "denied" or "refused" or "failed-after-attach", calls.Contains("ConnectPortal"));
             Assert.Equal(scenario == "connected", calls.Contains("DisconnectPortal"));
             Assert.DoesNotContain("AttachOpenProject", calls);
             Assert.True(fixture.Owner!.Disposed);
         }
-        finally { wpf.Run(() => window!.Close()); await client!.DisposeAsync(); }
+        finally { leftBehind?.Dispose(); wpf.Run(() => window!.Close()); await client!.DisposeAsync(); }
     }
 
     // The worker holds its lease file while it is connected and lets go when its host exits, as FoundationProcessLease does.
@@ -143,31 +154,58 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         finally { wpf.Run(() => window!.Close()); await client.DisposeAsync(); }
     }
 
-    [Fact]
-    public async Task A_connection_made_before_the_guide_is_left_alone()
+    // A session joined from the popover, without and with a TIA Portal: an AI client's, or the Workbench's own.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task The_guide_does_nothing_in_a_session_it_did_not_create(bool own, bool bound)
     {
         await using var fixture = new McpOperatorFixture("21");
         var client = fixture.Client();
-        await client.CreateAsync("21");
+        if (own) await client.CreateAsync("21");
+        else await client.AttachAsync(new OperatorSession(fixture.Host, fixture.Key, fixture.Snapshot()));
+        Assert.Equal(own, client.OwnsSession);
+        string[] actions = [.. fixture.Actions];
         MainViewModel? model = null; MainWindow? window = null; SetupWizardViewModel? wizard = null;
         wpf.Run(() =>
         {
             model = new MainViewModel(new McpProjectClient(client), new FakeDialogService { SelectedProcessId = 123 });
             window = Window(model, new FeaturePageFixtures.Environment());
-            WpfContext.Complete(model.Session.ApplySharedStateAsync(new() { ["releaseKey"] = "21", ["binding"] = new System.Text.Json.Nodes.JsonObject {
-                ["processId"] = 123, ["projectFile"] = null, ["bindingEpoch"] = 1 } }));
-            Assert.True(model.Session.IsConnected);
+            if (bound) WpfContext.Complete(model.Session.ApplySharedStateAsync(new() { ["releaseKey"] = "21",
+                ["binding"] = new System.Text.Json.Nodes.JsonObject { ["processId"] = 123, ["projectFile"] = null, ["bindingEpoch"] = 1 } }));
+            Assert.Equal(bound, model.Session.IsConnected);
             wizard = window.Features.CheckPage.Wizard;
             wizard.ChooseRole(SetupWizardRole.SameComputer);
             wizard.GoTo(SetupWizardStep.AllowList);
+            Assert.Equal((true, false), (wizard.ShowJoinedSession, wizard.CanPrimary));
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
-            Assert.Equal(Loc.Current["Env.WizardAttachAlready"], wizard.ActionResult);
-            Assert.True(model.Session.IsConnected);
+            // The flow itself refuses too, whatever the button shows.
+            var result = model.Session.AttachFirstAsync(model.Panel!);
+            WpfContext.Complete(result);
+            Assert.Equal(FirstAttachOutcome.SessionJoined, result.Result.Outcome);
+            Assert.True(model.Panel!.Attached);
+            // Only a TIA Portal in the Workbench's own session is the Workbench's to disconnect.
             wizard.GoTo(SetupWizardStep.FirstConnection);
-            Assert.True(wizard.HoldsTia);
-            window.Close();
+            Assert.Equal(own, wizard.HoldsTia);
         });
-        lock (fixture.Calls) Assert.DoesNotContain(fixture.Calls, call => call.Name is "ConnectPortal" or "DisconnectPortal");
+        lock (fixture.Calls) Assert.Empty(fixture.Calls);
+        Assert.Equal(actions, fixture.Actions);
+
+        // The existing detach control frees the panel; the AI client's session and its TIA Portal are not touched.
+        wpf.Run(() =>
+        {
+            wizard!.GoTo(SetupWizardStep.AllowList);
+            WpfContext.Complete(wizard.Execute(SetupWizardAction.DetachSession));
+        });
+        bool detached = false;
+        for (int i = 0; i < 100 && !detached; i++)
+        {
+            await Task.Delay(50);
+            wpf.Run(() => detached = !model!.Panel!.Attached && !wizard!.ShowJoinedSession && !model.Busy);
+        }
+        wpf.Run(() => { Assert.True(detached); Assert.True(wizard!.CanPrimary); window!.Close(); });
+        lock (fixture.Calls) Assert.Empty(fixture.Calls);
         await client.DisposeAsync();
     }
 
@@ -455,6 +493,14 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
                 IPAddress.Parse("192.168.1.20"))];
             wizard.GoTo(SetupWizardStep.Path); wizard.GoTo(SetupWizardStep.Deployment);
             Capture("2-vm-Deployment-looks-like-host");
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            shell.SessionJoined = true;
+            Capture("1-same-AllowList-joined-session");
+            shell.SessionJoined = false;
+            wizard.ChooseRole(SetupWizardRole.Sample);
+            Capture("4-sample-but-tia-installed");
+            wizard.ChooseRole(SetupWizardRole.VirtualMachine);
             shell.ServiceEndpoint = "http://192.168.56.10:8765/mcp";
             wizard.GoTo(SetupWizardStep.Finish);
             Capture("2-vm-Finish-open-steps");

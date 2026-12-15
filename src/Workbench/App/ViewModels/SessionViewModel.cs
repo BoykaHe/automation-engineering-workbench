@@ -39,11 +39,11 @@ public sealed class ProjectProcessRow(ProjectProcessObservation observation) : O
 }
 
 /// <summary>How a first connection from the setup guide ended.</summary>
-internal enum FirstAttachOutcome { Connected, AlreadyConnected, Busy, NoSession, NoProcess, Cancelled, AccessDenied, ProcessInUse, Failed }
+internal enum FirstAttachOutcome { Connected, SessionJoined, Busy, NoSession, NoProcess, Cancelled, AccessDenied, ProcessInUse, Failed }
 
 /// <param name="Detail">A localized reason for <see cref="FirstAttachOutcome.Failed"/>; otherwise empty.</param>
-/// <param name="Released">The Workbench no longer holds the TIA process, so an AI client can connect to it.</param>
-internal sealed record FirstAttachResult(FirstAttachOutcome Outcome, string Detail = "", bool Released = true);
+/// <param name="Released">True: nothing holds the TIA process, so an AI client can connect. False: it is still held. Null: unconfirmed.</param>
+internal sealed record FirstAttachResult(FirstAttachOutcome Outcome, string Detail = "", bool? Released = true);
 
 /// <summary>Owns the selected release and the shared session's project presentation.</summary>
 public sealed class SessionViewModel : ObservableObject, IDisposable
@@ -327,19 +327,18 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
     /// the outcome, because a TIA process has one owner at a time (ADR 0011) and the AI client needs it next. Without a session it
     /// creates the Workbench's own ("Create own session"), lists the processes, lets the user pick one and connects without opening a
     /// project; then it disconnects and ends that session, so the next attempt runs in a new worker and TIA Portal asks again.
-    /// A connection that existed before is left alone.
+    /// The guide acts only in a session it created: while any other session is joined, an AI client's or the user's own, it does nothing.
     /// </summary>
     internal async Task<FirstAttachResult> AttachFirstAsync(McpSessionPanel panel)
     {
-        if (IsConnected) return new(FirstAttachOutcome.AlreadyConnected, Released: false);
+        if (panel.Attached || IsConnected) return new(FirstAttachOutcome.SessionJoined);
         if (_activity.Busy || _client is not McpProjectClient client) return new(FirstAttachOutcome.Busy);
-        bool own = !panel.Attached;
-        if (!await panel.EnsureSessionAsync()) return new(FirstAttachOutcome.NoSession);
-        // The session joined may already be bound to a TIA process.
-        if (!own && IsConnected) return new(FirstAttachOutcome.AlreadyConnected, Released: false);
+        if (!await panel.CreateOwnSessionAsync()) return new(FirstAttachOutcome.NoSession);
         var result = new FirstAttachResult(FirstAttachOutcome.Failed);
         await _activity.Guarded("Status.Connecting", async () =>
         {
+            // Set before the call: a call that fails can still have reached TIA Portal.
+            int? attempted = null;
             bool connected = false;
             _guideAttaching = true;
             try
@@ -351,6 +350,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
                 // Another session already works with this TIA process; a second attach would be refused.
                 if (observed.FirstOrDefault(row => row.Process.ProcessId == pid)?.Lease == ProjectLeaseState.Held)
                 { result = new(FirstAttachOutcome.ProcessInUse); return; }
+                attempted = pid;
                 await client.ConnectProcessAsync(pid.Value);
                 connected = true;
                 result = new(FirstAttachOutcome.Connected);
@@ -365,7 +365,7 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             }
             finally
             {
-                result = result with { Released = await ReleaseGuideSession(client, panel, own, connected) };
+                result = result with { Released = await ReleaseGuideSession(client, panel, attempted, connected) };
                 _guideAttaching = false;
                 _activity.SetStatus("Status.NotConnected", kind: null);
             }
@@ -373,21 +373,25 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
         return result;
     }
 
-    // Disconnects what the guide connected. Its own session also ends: the host exits and the worker's lease file with it.
-    private async Task<bool> ReleaseGuideSession(McpProjectClient client, McpSessionPanel panel, bool own, bool connected)
+    internal TimeSpan ReleaseWait { get; set; } = TimeSpan.FromSeconds(5);
+
+    // Disconnects what the guide connected and ends the session it created. The lease file of the TIA process then tells whether it is
+    // really free: the replies alone do not, because a call that failed or timed out can have attached.
+    private async Task<bool?> ReleaseGuideSession(McpProjectClient client, McpSessionPanel panel, int? attempted, bool connected)
     {
-        bool released = !connected;
         if (connected)
         {
-            try { await client.DisconnectAsync(); released = true; }
+            try { await client.DisconnectAsync(); }
             catch (Exception error) when (error is not OutOfMemoryException) { _activity.AppendLocalized("Log.Error", error.Message); }
         }
-        if (own)
-        {
-            try { await panel.LeaveAsync(); released = !panel.Attached; }
-            catch (Exception error) when (error is not OutOfMemoryException) { _activity.AppendLocalized("Log.Error", error.Message); released = false; }
-        }
-        return released;
+        try { await panel.LeaveAsync(); }
+        catch (Exception error) when (error is not OutOfMemoryException) { _activity.AppendLocalized("Log.Error", error.Message); }
+        if (attempted is not { } pid) return true;
+        // The worker process ends shortly after its host.
+        var deadline = System.Diagnostics.Stopwatch.StartNew();
+        var lease = client.LeaseOf(pid);
+        while (lease == ProjectLeaseState.Held && deadline.Elapsed < ReleaseWait) { await Task.Delay(100); lease = client.LeaseOf(pid); }
+        return lease switch { ProjectLeaseState.Available => true, ProjectLeaseState.Held => false, _ => null };
     }
 
     /// <summary>Disconnects TIA Portal from the guide's last page, with the Project page's own confirmation.</summary>

@@ -382,6 +382,78 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         Assert.True(wizard.HasPrimary);
     });
 
+    // A slow connection: the user opens another step, comes back, or chooses another role before it ends.
+    [Fact]
+    public void A_late_result_shows_only_on_its_own_step_and_not_after_a_role_change() => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
+        var shell = new Shell();
+        var wizard = Wizard(pages, shell);
+        foreach (bool changeRole in new[] { false, true })
+        {
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            shell.Pending = new();
+            var run = wizard.Execute(wizard.PrimaryAction);
+            if (changeRole) wizard.ChooseRole(SetupWizardRole.VirtualMachine); else wizard.GoTo(SetupWizardStep.Client);
+            shell.Pending.SetResult(new(FirstAttachOutcome.AccessDenied));
+            WpfContext.Complete(run);
+            Assert.False(wizard.HasActionResult);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            Assert.Equal(changeRole ? "" : Loc.Current["Env.WizardAttachDenied"], wizard.ActionResult);
+        }
+    });
+
+    [Theory]
+    [InlineData(null, "Env.WizardReleaseUnknown")]
+    [InlineData(false, "Env.WizardStillHeld")]
+    public void An_unconfirmed_release_is_never_called_free(bool? released, string key) => wpf.Run(() =>
+    {
+        using var pages = Pages(new());
+        var shell = new Shell();
+        var wizard = Wizard(pages, shell);
+        wizard.ChooseRole(SetupWizardRole.SameComputer);
+        wizard.GoTo(SetupWizardStep.AllowList);
+        foreach (var outcome in new[] { FirstAttachOutcome.Connected, FirstAttachOutcome.Failed })
+        {
+            shell.Attach = new(outcome, Released: released);
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            Assert.EndsWith(Loc.Current[key], wizard.ActionResult);
+            Assert.DoesNotContain(Loc.Current["Env.WizardAttachConnected"], wizard.ActionResult);
+        }
+    });
+
+    // What is found on the computer counts more than the answer to the first question.
+    [Theory]
+    [InlineData(SetupWizardRole.Sample, true, false, "membership,framework", "Env.WizardConflictTia")]
+    [InlineData(SetupWizardRole.Host, true, false, "membership,framework", "Env.WizardConflictTia")]
+    [InlineData(SetupWizardRole.Host, false, true, "port,url,firewall", "Env.WizardConflictService")]
+    [InlineData(SetupWizardRole.Host, true, true, "membership,framework,port,url,firewall", "Env.WizardConflictBoth")]
+    [InlineData(SetupWizardRole.Sample, false, true, "", "")]
+    public void Hidden_checks_come_back_when_the_computer_contradicts_the_role(SetupWizardRole role, bool tia, bool service, string shown, string reason)
+        => wpf.Run(() =>
+    {
+        var environment = new FeaturePageFixtures.Environment();
+        using var pages = Pages(environment);
+        var page = pages.CheckPage;
+        Wizard(pages, new Shell());
+        page.Wizard.ChooseRole(role);
+        Assert.Equal((5, false), (page.NotNeededChecks.Count, page.Wizard.HasRoleConflict));
+        environment.Findings = [new("installations", tia ? EnvironmentFindingStatus.Pass : EnvironmentFindingStatus.Fail, tia ? "Pass" : "Fail"),
+            new("port", EnvironmentFindingStatus.Pass, service ? "OwnService" : "Pass")];
+        environment.Complete(environment.Groups); WpfContext.Drain();
+        string[] expected = shown.Split(',', StringSplitOptions.RemoveEmptyEntries), ids = ["membership", "framework", "port", "url", "firewall"];
+        Assert.Equal(ids.Except(expected), page.NotNeededChecks.Select(row => row.Check.Id));
+        Assert.Equal(expected.Count(id => id is "membership" or "url" or "firewall"), page.EnvironmentAttentionCount);
+        Assert.Equal(reason.Length == 0 ? "" : Loc.Current[reason], page.Wizard.RoleConflict);
+        if (reason.Length == 0) return;
+        page.Wizard.Dismiss();
+        page.Wizard.AskRoleAgain();
+        Assert.Equal((true, SetupWizardStep.Path, role), (page.Wizard.Visible, page.Wizard.Step, page.Wizard.Role));
+        page.Wizard.ChooseRole(SetupWizardRole.SameComputer);
+        Assert.Equal((false, 3), (page.Wizard.HasRoleConflict, page.EnvironmentAttentionCount));
+    });
+
     // The host runs only the AI client: the TIA, group and network checks stay readable but are no task and no count.
     [Theory]
     [InlineData(SetupWizardRole.None, true)]
@@ -812,13 +884,17 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         public string ServiceEndpoint { get; set; } = "";
         internal GuidedSetupResult Answer = new(true, "answered");
         public bool HoldsTia { get; set; }
+        public bool SessionJoined { get; set; }
+        public void DetachSession() { Log.Add("detach"); SessionJoined = false; }
+        internal TaskCompletionSource<FirstAttachResult>? Pending;
         public Task DisconnectTiaAsync() { Log.Add("disconnect"); HoldsTia = false; return Task.CompletedTask; }
         public Task<GuidedSetupResult> ProbeServiceAsync() => Task.FromResult(Answer);
         public (string Address, string Port) SavedEndpoint => ("", "");
         public bool Confirm(string message, string title) { OnConfirm?.Invoke(); Message = message; return Accept; }
         public Task OpenSampleAsync() { Log.Add("sample"); return Task.CompletedTask; }
         public void Navigate(string page) => Log.Add("page " + page);
-        public Task<FirstAttachResult> AttachProcessAsync() { Log.Add("attach"); return Task.FromResult(Attach); }
+        public Task<FirstAttachResult> AttachProcessAsync() 
+        { Log.Add("attach"); return Pending?.Task ?? Task.FromResult(Attach); }
         public Task<GuidedSetupResult> RunRemoteSetupAsync(string address, string port)
         { Log.Add("remote " + address + ":" + port); return Task.FromResult(Setup); }
         public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port)

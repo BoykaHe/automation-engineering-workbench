@@ -40,7 +40,7 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     /// <summary>Rebuilds the check groups from the service and keeps the selected check (or picks the first that needs action).</summary>
     internal void LoadEnvironment()
     {
-        var notNeeded = SetupWizardViewModel.ChecksNotNeeded(Wizard.Role);
+        var notNeeded = Wizard.ChecksNotNeeded;
         _groups = Environment.Groups.Select(g => new EnvironmentGroupRow(g) { NotNeeded = notNeeded }).ToArray();
         RefreshEnvironmentSelection();
     }
@@ -52,7 +52,7 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     }
     private EnvironmentCheck[] NeededChecks()
     {
-        var notNeeded = SetupWizardViewModel.ChecksNotNeeded(Wizard.Role);
+        var notNeeded = Wizard.ChecksNotNeeded;
         return Environment.Groups.SelectMany(g => g.Rows).Where(r => !notNeeded.Contains(r.Id)).ToArray();
     }
     private void NotifyEnvironment() => Notify(nameof(EnvironmentGroups), nameof(EnvironmentSummary), nameof(EnvironmentTone), nameof(EnvironmentNeedsAction),

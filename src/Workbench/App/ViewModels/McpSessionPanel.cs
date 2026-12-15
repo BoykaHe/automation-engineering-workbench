@@ -32,6 +32,8 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
     }
     public bool Attached => client.SessionKey != null;
     public string? SessionKey => client.SessionKey;
+    /// <summary>The joined session is the Workbench's own, not an AI client's.</summary>
+    internal bool OwnsSession => client.OwnsSession;
     public string ClientStatus => state?["participants"]?["mcpClient"] is JsonValue name
         ? name + (client.Transport is { Length: > 0 } transport ? " (" + transport + ")" : "") + " " + Loc.Current["Session.Unverified"]
         : "";
@@ -139,14 +141,15 @@ public sealed class McpSessionPanel : ObservableObject, IDisposable
         if (args.PropertyName != nameof(WorkbenchActivity.Busy)) return;
         Refresh.RaiseCanExecuteChanged(); Attach.RaiseCanExecuteChanged(); Create.RaiseCanExecuteChanged();
     }
-    // Joins a session for a person's first connection: the one already attached, or a session of the Workbench's own ("Create own
-    // session"), which needs no AI client. False when no session could be created; Failure then holds the reason.
-    internal async Task<bool> EnsureSessionAsync()
+    // Creates a session of the Workbench's own ("Create own session"), which needs no AI client. Never replaces a joined session.
+    // False when no session could be created; Failure then holds the reason.
+    internal async Task<bool> CreateOwnSessionAsync()
     {
-        if (!Attached) await Join(async () => { await client.CreateAsync(release(), lifetime.Token); await apply(client.State); });
+        if (Attached) return false;
+        await Join(async () => { await client.CreateAsync(release(), lifetime.Token); await apply(client.State); });
         return Attached;
     }
-    // Ends the session EnsureSessionAsync created and waits until its host has exited.
+    // Ends the session CreateOwnSessionAsync created and waits until its host has exited.
     internal async Task LeaveAsync() { await client.DetachAsync(); await apply(null); Raise(null); Detach.RaiseCanExecuteChanged(); }
     public void Dispose()
     {

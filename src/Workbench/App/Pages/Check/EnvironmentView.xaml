@@ -50,6 +50,14 @@
         HorizontalScrollBarVisibility="Disabled">
       <StackPanel x:Name="EnvironmentColumn" Margin="20">
         <views:SetupWizardView x:Name="SetupWizard" DataContext="{Binding Wizard}"/>
+        <Border x:Name="RoleConflict" DataContext="{Binding Wizard}" Style="{StaticResource Primer.Alert.Warning}" Margin="0,0,0,16"
+            Visibility="{Binding HasRoleConflict, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <Button x:Name="ChangeRole" DockPanel.Dock="Right" Content="{l:Tr Env.WizardChangeRole}" AutomationProperties.Name="{l:Tr Env.WizardChangeRole}"
+                Style="{StaticResource Primer.Button.Secondary.Small}" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnChangeRole"/>
+            <TextBlock Text="{Binding RoleConflict}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
         <StackPanel Margin="0,0,0,16" Style="{StaticResource Primer.DoctorPendingGroup}">
           <TextBlock Text="{Binding PendingHeader}" Style="{StaticResource Primer.Muted}" FontWeight="SemiBold" Margin="2,0,0,8"/>
           <Border Style="{StaticResource Primer.Container}" Padding="0">

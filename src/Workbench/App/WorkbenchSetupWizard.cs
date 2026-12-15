@@ -71,7 +71,12 @@ public partial class MainWindow
         public Task<FirstAttachResult> AttachProcessAsync() => window._model.Panel is { } panel
             ? window._model.Session.AttachFirstAsync(panel) : Task.FromResult(new FirstAttachResult(FirstAttachOutcome.NoSession));
 
-        public bool HoldsTia => window._model.Session.IsConnected;
+        // Only in the Workbench's own session: a TIA Portal bound in an AI client's shared session belongs to that client.
+        public bool HoldsTia => window._model.Session.IsConnected && window._model.Panel?.OwnsSession == true;
+
+        public bool SessionJoined => window._model.Panel?.Attached == true;
+
+        public void DetachSession() { if (window._model.Panel is { } panel && panel.Detach.CanExecute(null)) panel.Detach.Execute(null); }
 
         public Task DisconnectTiaAsync() => window._model.Session.DisconnectFromGuideAsync();
 

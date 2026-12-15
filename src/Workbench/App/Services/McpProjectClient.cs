@@ -228,9 +228,16 @@ public sealed partial class McpProjectClient : IProjectClient
         var data = await Read("ListPortalProcessProjects");
         var records = ProcessRecords(data);
         var rows = await ProcessRowsAsync(data, records);
+        foreach (var record in records) _processStarts[(int)record["processId"]!] = (string?)record["osStartTimeUtc"];
         return rows.Select((row, i) => new ProjectProcessObservation(row, ObserveLease(TiaMcp.Core.Protocol.Locations.DataLocations.Current.LeasesDirectory,
             row.ProcessId, (string?)records[i]["osStartTimeUtc"]))).ToArray();
     }
+
+    // OS start times of the processes listed last: a lease file is named after the process ID and its start time.
+    private readonly Dictionary<int, string?> _processStarts = [];
+    /// <summary>Who holds a listed TIA process now, read from its lease file; needs no session.</summary>
+    internal ProjectLeaseState LeaseOf(int processId) => ObserveLease(TiaMcp.Core.Protocol.Locations.DataLocations.Current.LeasesDirectory, processId,
+        _processStarts.GetValueOrDefault(processId));
 
     internal static ProjectLeaseState ObserveLease(string directory, int pid, string? startTime)
     {

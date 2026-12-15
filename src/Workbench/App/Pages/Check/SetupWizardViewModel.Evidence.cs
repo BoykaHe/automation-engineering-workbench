@@ -60,7 +60,8 @@ public sealed partial class SetupWizardViewModel
             var port = host ? null : Finding("port");
             IReadOnlyList<(string, FirstConnectResult)>? evaluated = null;
             try { evaluated = await Task.Run(() => Evaluate(port, host)); }
-            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException) { _actionResult = error.Message; }
+            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+            { _results[SetupWizardStep.FirstConnection] = error.Message; }
             if (_disposed) return;
             // The role can change while the files are read.
             if (evaluated != null && host == (_role == SetupWizardRole.Host)) { _evaluated = evaluated; _evidenceRead = true; }

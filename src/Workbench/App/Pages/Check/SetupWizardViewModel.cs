@@ -284,15 +284,43 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     private FeatureTone ServiceTone => ServiceUrl.Length == 0 || _answer == null ? FeatureTone.Unchecked
         : _answer.Ready ? FeatureTone.Success : FeatureTone.Warning;
 
-    /// <summary>The checks a role does not need. A host only runs the AI client; without TIA Portal nothing is set up at all.</summary>
-    internal static IReadOnlyCollection<string> ChecksNotNeeded(SetupWizardRole role) => role switch
+    private static readonly string[] TiaChecks = ["installations", "membership", "openness-readiness", "tia-process-user", "openness-allowlist", "framework"],
+        ServiceChecks = ["port", "url", "firewall"];
+    // The role says there is no TIA Portal here, but one is installed.
+    private bool TiaContradictsRole => _role is SetupWizardRole.Host or SetupWizardRole.Sample
+        && Finding("installations") is { Status: EnvironmentFindingStatus.Pass };
+    // The role says the service runs in the virtual machine, but this product's service runs here.
+    private bool ServiceContradictsRole => _role == SetupWizardRole.Host && (ServiceUrl.Length > 0 || Finding("port")?.Result == "OwnService");
+
+    /// <summary>
+    /// The checks this computer does not need in its role. A host only runs the AI client; without TIA Portal nothing is set up at all.
+    /// What is found on the computer counts more than the answer: checks of an installed TIA Portal or a running service come back.
+    /// </summary>
+    internal IReadOnlyCollection<string> ChecksNotNeeded => _role is not (SetupWizardRole.Host or SetupWizardRole.Sample) ? []
+        : [.. TiaContradictsRole ? [] : TiaChecks, .. ServiceContradictsRole ? [] : ServiceChecks,
+            .. _role == SetupWizardRole.Sample ? ["proxy-remote"] : Array.Empty<string>()];
+    public string RoleConflict => TiaContradictsRole && ServiceContradictsRole ? Loc.Current["Env.WizardConflictBoth"]
+        : TiaContradictsRole ? Loc.Current["Env.WizardConflictTia"] : ServiceContradictsRole ? Loc.Current["Env.WizardConflictService"] : "";
+    public bool HasRoleConflict => RoleConflict.Length > 0;
+
+    /// <summary>Opens the guide at its first question; the current role stays until another one is chosen.</summary>
+    internal void AskRoleAgain() { _step = SetupWizardStep.Path; Reopen(); }
+
+    private string _roleConflict = "";
+    /// <summary>The service of this window started or stopped: the checks that count can change.</summary>
+    internal void RefreshRoleChecks()
     {
-        SetupWizardRole.Host => ["installations", "membership", "openness-readiness", "tia-process-user", "openness-allowlist", "framework", "port", "url",
-            "firewall"],
-        SetupWizardRole.Sample => ["installations", "membership", "openness-readiness", "tia-process-user", "openness-allowlist", "framework", "port", "url",
-            "firewall", "proxy-remote"],
-        _ => [],
-    };
+        if (_roleConflict == RoleConflict) return;
+        _roleConflict = RoleConflict;
+        _page.OnRoleChanged();
+        RefreshAll();
+    }
+
+    private bool _joined;
+    /// <summary>The panel joined or left a session.</summary>
+    internal void RefreshSession() { if (_joined != (Shell?.SessionJoined == true)) RefreshAll(); }
+    /// <summary>On the access step: a session is joined, so the guide leaves TIA Portal alone and offers to detach the panel.</summary>
+    public bool ShowJoinedSession => _step == SetupWizardStep.AllowList && Shell?.SessionJoined == true;
 
     /// <summary>Answers "what is this computer?". The steps follow the role; nothing on this computer changes.</summary>
     public void ChooseRole(SetupWizardRole role)
@@ -301,9 +329,10 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _role = role; _step = SetupWizardStep.Path;
         // The group membership belongs to the Windows user, not to the role: a sign-out that is due stays due.
         _awaitingLogon = Finding("membership") is { } membership ? membership.Result == "NewLogon" : _awaitingLogon;
-        _actionResult = ""; _setup = null; _answer = null; _probe = null; _tested = null; _evaluated = []; _evidenceRead = false;
+        _results.Clear(); _setup = null; _answer = null; _probe = null; _tested = null; _evaluated = []; _evidenceRead = false;
         BuildSteps();
         Save();
+        _roleConflict = RoleConflict;
         _page.OnRoleChanged();
         RefreshAll();
     }
@@ -325,7 +354,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public void GoTo(SetupWizardStep step)
     {
         if (!Steps.Any(row => row.Step == step)) return;
-        _step = step; _actionResult = "";
+        // A result that is still on its way stays with the step it belongs to.
+        if (step != _step) _results.Remove(_step);
+        _step = step;
         Save();
         EnterStep();
         RefreshAll();
@@ -348,8 +379,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     {
         if (!Checking)
         {
+            RefreshRoleChecks();
             // The repair that was running has finished; its outcome is in the finding now.
-            if (_fixRunning) { _fixRunning = false; _actionResult = ""; }
+            if (_fixRunning) { _fixRunning = false; _results.Remove(SetupWizardStep.Membership); }
             string? membership = Finding("membership")?.Result;
             if (membership == "NewLogon" && !_awaitingLogon && Steps.Any(row => row.Step == SetupWizardStep.Membership))
             { _awaitingLogon = true; _step = SetupWizardStep.Membership; Save(); }
@@ -363,6 +395,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
 
     internal void RefreshAll()
     {
+        _joined = Shell?.SessionJoined == true;
         // Put away or on another page: keep the last values and read nothing. Presenting the guide refreshes it.
         if (Active) _hasWrite = FirstConnect.Load().Values.Any(record => record.WrittenSha256 != null);
         _clientRows = _evaluated.Select(row => ClientRow(row.Client, row.Result)).ToArray();
@@ -378,7 +411,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     {
         // Messages of finished actions were written in the old language.
         // The host's tested address stays tested; only its text goes.
-        _actionResult = ""; _setup = null;
+        _results.Clear(); _setup = null;
         if (_probe != null) _probe = _probe.Ready ? new(true, Loc.Current["Env.WizardEndpointTested"]) : null;
         if (_answer?.Ready == false) { _answer = null; CheckService(); }
         RefreshAll();
