@@ -46407,6 +46407,133 @@
           "identifier": "TiaOpenness.Gui.Tests.MainWindowTests/Every_picker_group_has_one_and_only_one_choice( string group , int expectedSegments ):8312c712fc4efed9f3079b2cd4a11409e6a563c6bc683f4cf5154419a508ce2b:1"
         }
       ]
+    },
+    {
+      "task": "LAD-LAYOUT-1, HELP-CAP-1",
+      "maintainerDate": "2026-12-15",
+      "reason": "Ladder labels stay between the rails, unconnected pins are marked and wires meet odd box widths (#34): 12 regenerated drawings, their README and 8 replaced layout assertions. The help search description says when a retry helps (#35): 3 tool list samples. Reviewed independently; none weaker.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "584e1809626775741e15eba0cacb985622903626511fe3fa339a8f1e7c803a94-\u003Ea103b27221cf020a9f6ea0db44a136459cf102f5f5683ddc6ea34e1c7b3209c1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "ef97f5a1106afd21488056bde2bf2a9e5d2b681ff04cca00b3c1fd0b8a5c279b-\u003E4320acf4671720f7c0b80c7a1814efd2ec276b54d701933e3341ab1a8ee1fea1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "50b37b13b8c01d10b1beaafc3ca2d83c2a3e780c0237c3ea6698cd326b6cb73e-\u003E3ef32ce9d90c3c4fd25c4c653c8a803dc6a8351cf97b12baa8ebf50f3ba46b26"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Catalog/Primer.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "9492349534956317bf6d6156efcd5d065fc122fbcae2199f965baad9ad987569-\u003Ece17e1d64904a9acd465004c114661668a69663ad4756397b722fceee1dfc78e"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Catalog/cookbook.html",
+          "kind": "fixture-changed",
+          "identifier": "c656266216b5e10699a396d437bf59dc81b1c6f4804312f24217a1ec2eb2bd35-\u003E8bd40ed0262219254457ca04fa1c49cde8d708238120efb39610eb1403729d9d"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "9a836edc6af3f998dce4bdea1e5fafafbeffa3be1509e8376c60a89c6d96d214-\u003E0cb01ed87122690067b2cb678b6247ae7812189e01ab8be0932cd2dabdefe855"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BranchShapes.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "9106471af5e07dd899d12a0a758ecea2714b536c06fafec0fb3c65cef74994e9-\u003E471d4b3d0167262465c955d8a0d68fecd82bce41bd78a6d0ad99f42f23993bd6"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/EdgeParts.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "cc4f6b36dd8b37a717d4ed72feb6dfd40756a3b1071166d3cc7e48ae22b5ffbb-\u003Eb4c04ccdda5fcc7bedad318c6cab2cbdb717ed0bbf1bb7abc00e153883c599df"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/RoutingParts.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "594c24ecbd93417a3942014c11454258a451f2c106d388ef68c8edb3536419c2-\u003Ecfa92cb970380bf52166865db194905ee1e80abc0ab57e2d2792eba88b454e50"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/README.md",
+          "kind": "fixture-changed",
+          "identifier": "90e24bd920eea0371e6c1a07e216ced79043d033c1ebf949a1e59f5583bdd0c5-\u003E992d3da9c7f77fbae4f88720efd2f2173002f4d2e96c8b3bdcbd88311890374f"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_mcp-full-e2e-verify_plc_blocks_MCPVerify_FB_LAD_v3.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "6cbc7d659afe6c7d45d4af406d8449685f9f84c0419e7c617c8bcc7617242c06-\u003E60a1ea9b87608359558d85f79ac6dfce0165fdbc0b7b507c826b89b968dc0b03"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_mcp-full-e2e-verify_plc_blocks_MCPVerify_FC_LAD.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "be0695111cdb360590396a7920de17187bee7c0372e611e130e52cf0eaba19a7-\u003E98076b801a45af5133655de803abf225e0de75f6a8aab678588709247487e8d5"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_mcp-full-e2e-verify_plc_blocks_MCPVerify_FC_LAD_v2.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "88dd169161e72d5dd9b4bbf68e5373f27ff01fcedc296b6303034fea01e27324-\u003E0d35426ae382d58d798a7f42b0c319985d30b8ec0b6d9b942eb36161a3ab49ff"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_mcp-full-e2e-verify_plc_blocks_MCPVerify_FC_LAD_v3.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "307b6ec82faf5f1147cccf949fd350413727db287d19d44ab60042d795abe3f6-\u003Ea19aa3633c922262bc81c6478bf6ba19e180a0187322fb17b8088aa57146f2c3"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_mcp-full-e2e-verify_plc_blocks_MCPVerify_FC_SCL_E2E.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "39725d64ed7904225f5cf44722a29979625ff6cac4ab1088abcef45562a26bd7-\u003E3af1735e7f0cfec5fc278002a1beb8a8b867a523fce8d118a87f85423cf21151"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/templates_plc_block-xml_DB_HMI_Interface.xml.html",
+          "kind": "fixture-changed",
+          "identifier": "da98e39f954225f14817462777ea301d9442a89c92c93ff7dd8289515636912b-\u003E53a3a34207d6e5444a8fa0dab936cd7de577dfd06a69ecd4e15feb4349f76f71"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/PlcProgramRendererTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.PlcProgramRendererTests/Boxes_keep_types_parameters_instances_and_unknown_part_notes( ):1efd56485a914b53203ae22f453eb8e820b8d1795aed89b9df1fdc4d23f95645:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/PlcProgramRendererTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.PlcProgramRendererTests/Review_samples_keep_endpoint_owners_label_bounds_and_branch_connections( string relative ):797263e4feded6bbc5ae9830a8008cfecbe6121ce390873e8b5bee21ae5baf0c:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/PlcProgramRendererTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.PlcProgramRendererTests/Review_samples_keep_endpoint_owners_label_bounds_and_branch_connections( string relative ):8e40eeb69e18713fc185280dcb22b824560077ce15a4951bd5e284ea98d122de:1"
+        },
+        {
+          "path": "tests/Openness/TiaMcp.Offline.Tests/PlcProgramRendererTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Offline.Tests.PlcProgramRendererTests/Terminal_coils_and_boolean_box_outputs_reach_the_right_rail_on_a_640_unit_canvas( ):9a39cdf0ca4e53ab88f450dbac42427b3f9ce40b424f7b33a8b56447f724e975:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectPageInteractionTests.Ladder.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectPageInteractionTests/Compact_cookbook_drawings_keep_every_label_inside_the_panel( ):e056bd1fa91e3d9329eb113ede4c1be298ef7cefc37db55a4657b9c46d939d33:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectPageInteractionTests.LadderView.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectPageInteractionTests/Ctrl_wheel_zooms_around_the_pointer_and_a_plain_wheel_leaves_the_zoom_alone( ):d11ddbf70a8ff9eb3fc5ba95f8ce6687a252aebc7e6875ef2c7ee67262b8a066:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectPageInteractionTests.LadderView.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectPageInteractionTests/Fit_width_scales_each_network_by_its_own_canvas_and_keeps_the_label_beside_the_right_rail_reachable( string window , double dpi , AppLanguage language ):157de4b331a5eeeb95b0cb70fe803c1d17b1100026b32501b7aa444bf22e39c8:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectPageInteractionTests.LadderView.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectPageInteractionTests/Fit_width_scales_each_network_by_its_own_canvas_and_keeps_the_label_beside_the_right_rail_reachable( string window , double dpi , AppLanguage language ):a923088f230908b11e014bc5320448012b14aac451a19327a6d2bfee3268766d:1"
+        }
+      ]
     }
   ]
 }
