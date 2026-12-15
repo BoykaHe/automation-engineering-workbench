@@ -276,7 +276,8 @@ public sealed class SbomTests
               "Esprima/3.0.5":{"type":"package","serviceable":true,"sha512":"sha512-<EsprimaSha>","path":"esprima/3.0.5"}}}
             """));
         foreach (var release in TiaReleaseMatrix.Releases(tree.Root))
-            tree.Write($"artifacts/obj/TiaMcp.PlcWorker.{release.Key}/project.assets.json", Hashes("""
+            tree.Write($"{ProjectOutputs.ArtifactsFolder}/{ProjectOutputs.IntermediateFolder}/"
+                + $"{ProjectOutputs.ReleaseProjectName("TiaMcp.PlcWorker", release.Key)}/project.assets.json", Hashes("""
                 {"version":3,"targets":{"net48":{
                   "Esprima/3.0.5":{"type":"package","runtime":{"lib/net462/Esprima.dll":{"related":".xml"}}},
                   "System.Runtime.CompilerServices.Unsafe/6.1.2":{"type":"package","runtime":{"lib/net462/System.Runtime.CompilerServices.Unsafe.dll":{}}}},
