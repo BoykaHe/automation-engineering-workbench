@@ -1118,14 +1118,15 @@ namespace TiaMcp.Generation.Tests
         private void WriteVariedHelp()
         {
             Directory.CreateDirectory(Culture("en-US"));
-            var random = new Random(35);
+            uint state = 35;
+            int Next(int from, int to) => from + (int)((state = state * 1664525 + 1013904223) / 65536 % (uint)(to - from));
             for (int zip = 0; zip < 51; zip++)
             {
                 var entries = new Dictionary<string, byte[]>();
-                int pages = random.Next(1, 31);
+                int pages = Next(1, 31);
                 for (int i = 0; i < pages; i++)
                 {
-                    string body = string.Join(" ", Enumerable.Range(0, random.Next(40, 600)).Select(_ => "word" + random.Next(0, 3000)));
+                    string body = string.Join(" ", Enumerable.Range(0, Next(40, 600)).Select(_ => "word" + Next(0, 3000)));
                     entries["9000000001" + zip.ToString("00") + "/9000000001" + i.ToString("00") + ".htm"] = Page("none", "Varied " + zip + " " + i, body);
                 }
                 WriteZip(Culture("en-US"), "Varied" + zip.ToString("00") + "enUS.zip", entries);
