@@ -46,6 +46,28 @@ internal static partial class MergeCheck
             new XElement("MSBuild", new XAttribute("Projects", "@(MergeProject)"), new XAttribute("Targets", target),
                 new XAttribute("BuildInParallel", target == "Build" ? "true" : "false"), new XAttribute("StopOnFirstFailure", "false"))))));
 
+    // The engine variants of the plan and their output folders.
+    internal static Dictionary<string, string> VariantOutputs(Plan plan, string suiteOutput) =>
+        plan.Builds.Keys.Where(key => key.StartsWith("variant:", StringComparison.Ordinal))
+            .Select(key => key[8..]).Where(name => name.StartsWith("plc-exchange-worker-", StringComparison.Ordinal))
+            .ToDictionary(name => name, name => Path.Combine(suiteOutput, "compiled", name), StringComparer.Ordinal);
+
+    // MSBuild joins two builds of a project only when their global properties are equal; otherwise both compile into one obj folder at once.
+    // These projects take the properties that their test references and prepare's publish pass (BuildGraphTests).
+    private static readonly Dictionary<string, string> TraversalProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["src/Tooling/PluginLauncher/TiaMcp.PluginLauncher.csproj"] = "UseAppHost=true"
+    };
+
+    // Every project the gate's build traversal names.
+    internal static BuildProject[] TraversalProjects(string root, Plan plan, JsonObject catalog, IReadOnlyDictionary<string, string> variants)
+    {
+        var projects = plan.Builds.Keys.Where(key => key.EndsWith(".csproj", StringComparison.Ordinal)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (plan.Table) projects.UnionWith(PrepareBuild.SharedProjects);
+        return [.. projects.Select(project => new BuildProject(Path.Combine(root, project), TraversalProperties.GetValueOrDefault(project))),
+            .. variants.Select(pair => VariantProject(root, catalog[pair.Key]!.AsObject(), pair.Value))];
+    }
+
     // An engine variant compiles beside the default build: its own output folder and its own artifacts root, so neither its
     // intermediate files nor its restore assets meet the default build's artifacts/ (an explicit OutputPath still wins there).
     internal static BuildProject VariantProject(string root, JsonObject suite, string output)
@@ -201,9 +223,7 @@ internal static partial class MergeCheck
         CommandResult Exec(string name, string exe, IEnumerable<string> args, IDictionary<string, string?>? env = null) =>
             Timed(name, () => process(exe, args, root, env ?? environment));
         var suiteOutput = Path.Combine(output, "suites");
-        var variants = plan.Builds.Keys.Where(key => key.StartsWith("variant:", StringComparison.Ordinal))
-            .Select(key => key[8..]).Where(name => name.StartsWith("plc-exchange-worker-", StringComparison.Ordinal))
-            .ToDictionary(name => name, name => Path.Combine(suiteOutput, "compiled", name), StringComparer.Ordinal);
+        var variants = VariantOutputs(plan, suiteOutput);
         // Checks that need no build output run beside restore and build; a failure there or in the build stops the gate early.
         // At most four of them run at once: they share the host with msbuild.
         var early = plan.Checks.Where(BuildFree).ToArray();
@@ -214,13 +234,11 @@ internal static partial class MergeCheck
             }))).ToArray(), Path.Combine(suiteOutput, "pipeline"), Math.Min(parallelism, 4), continueOnFailure: true));
         void BuildStage()
         {
-            var projects = plan.Builds.Keys.Where(key => key.EndsWith(".csproj", StringComparison.Ordinal)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (plan.Table) projects.UnionWith(PrepareBuild.SharedProjects);
-            if (projects.Count != 0 || variants.Count != 0)
+            var projects = TraversalProjects(root, plan, catalog, variants);
+            if (projects.Length != 0)
             {
                 var traversal = Path.Combine(output, "build.proj");
-                Traversal(projects.Select(project => new BuildProject(Path.Combine(root, project)))
-                    .Concat(variants.Select(pair => VariantProject(root, catalog[pair.Key]!.AsObject(), pair.Value)))).Save(traversal);
+                Traversal(projects).Save(traversal);
                 Exec("restore", dotnet, ["msbuild", traversal, "-t:Restore", "-m:1", "-nodeReuse:false", .. properties]);
                 Exec("build", dotnet, ["msbuild", traversal, "-t:Build", "-m:" + parallelism, "-nodeReuse:false", .. properties]);
             }

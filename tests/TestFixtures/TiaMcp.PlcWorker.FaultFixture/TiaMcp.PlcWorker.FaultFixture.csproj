@@ -5,6 +5,10 @@
     <AppConfig>../../../src/Openness/PlcWorker/App.config</AppConfig>
     <DefineConstants>$(DefineConstants);PLC_SAFETY;SAFETY_GLOBAL;SAFETY_PROGRAM;PLC_SOURCE_RESULTS;PLC_SOFTWARE_PROTECTION</DefineConstants>
   </PropertyGroup>
+  <!-- The property is this fixture's own: every reference, also the ones the SDK adds for references of references, builds as elsewhere. -->
+  <ItemDefinitionGroup>
+    <ProjectReference><GlobalPropertiesToRemove>TiaMcpPlcWorkerSdkFixture</GlobalPropertiesToRemove></ProjectReference>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ProjectReference Include="../TiaMcp.NativeWrites.Fixture/TiaMcp.NativeWrites.Fixture.csproj" Aliases="nativewrites" />
     <ProjectReference Include="../../../src/Channels/WorkerChannel/TiaMcp.WorkerChannel.csproj" GlobalPropertiesToRemove="TiaMcpPlcWorkerSdkFixture" />

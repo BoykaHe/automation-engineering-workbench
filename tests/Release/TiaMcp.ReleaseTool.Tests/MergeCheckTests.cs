@@ -601,7 +601,9 @@ public sealed partial class MergeCheckTests
             && Path.GetFullPath(args[1]) == Path.GetFullPath(Path.Combine(tree.Root, TiaReleaseMatrix.TraversalPath)) && args.Contains("-t:Restore"));
         Assert.DoesNotContain(snapshot, args => args[0] == "build" && args[1].EndsWith("plc.csproj", StringComparison.Ordinal));
         var traversal = XDocument.Load(Path.Combine(tree.Root, "bin-build/merge-check/build.proj"));
-        Assert.Equal(2, traversal.Descendants("AdditionalProperties").Count());
+        var properties = traversal.Descendants("AdditionalProperties").Select(node => node.Value).ToArray();
+        Assert.Equal(2, properties.Count(value => value.StartsWith("EngineRelease=", StringComparison.Ordinal)));
+        Assert.Equal("UseAppHost=true", Assert.Single(properties, value => !value.StartsWith("EngineRelease=", StringComparison.Ordinal)));
     }
 
     [Theory]
