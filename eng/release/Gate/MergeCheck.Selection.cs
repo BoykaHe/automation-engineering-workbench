@@ -87,7 +87,7 @@ internal static partial class MergeCheck
     private static bool CatalogDocument(string path) => path is "docs/reference/version-tool-catalog.md" or "docs/reference/tool-matrix.md"
         or "docs/reference/real-machine-ledger.md" or "docs/releases/v4.0.0-tool-migration.md";
     internal static bool Documentation(string path) => (Under(path, "docs") || !path.Contains('/') && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-        && !CatalogDocument(path);
+        && !CatalogDocument(path) && path != Sbom.NoticesPath;
     // content/<x>/ holds the package folder <x>/ (eng/release/package-map.json); every package folder there is a rule-six folder.
     private static bool RuleSixPath(string path) => CatalogDocument(path) || new[] { "reference", "manifest", "schemas", "templates", "hooks", "plugin", "content",
             ".claude-plugin", "third_party", "scripts/ecosystem", "scripts/operations" }
@@ -221,7 +221,8 @@ internal static partial class MergeCheck
                 Suite("release-tool", SuiteRegistry);
                 continue;
             }
-            bool mapped = false;
+            // Only check-notices reads the notices; AddChecks selects it with the builds it compares them with.
+            bool mapped = path == Sbom.NoticesPath;
             foreach (var name in closures.Where(pair => pair.Value.Contains(path)).Select(pair => pair.Key))
             {
                 mapped = true;

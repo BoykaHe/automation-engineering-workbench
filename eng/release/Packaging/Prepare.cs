@@ -114,6 +114,7 @@ internal static class Prepare
             new PrepareBuild(context, environment).Run();
             CheckTree();
             Timed("stage", () => Stage(context, tracked, environment));
+            Timed("notices", () => Sbom.RequireNotices(root, context.StageDirectory));
             Timed("delivery-check", () =>
             {
                 var errors = DeliveryErrors(context.StageDirectory, DeliveryRules.Load(root));

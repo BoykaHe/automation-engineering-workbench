@@ -26,11 +26,11 @@ TIA Portal, SIMATIC, STEP 7, WinCC and Openness are trademarks of Siemens AG; th
 
 独立化前的完整 Git 历史已在维护者本地备份。独立仓库的旧版本标签采用保留原文件树的无父提交快照：导入者记录为当前维护者，原文件中的版权与许可证保持不变。旧 Release 附件保留为原始发布记录，其中的旧提交编号是构建时的来源记录。
 
-后续交付包应同时包含本文件、LICENSE 和依赖许可证。独立化后继续按 `vX.Y.Z` 发布完整的 V20/V21 交付包。
+后续交付包应同时包含本文件、LICENSE 和依赖许可证。独立化后继续按 `vX.Y.Z` 发布完整交付包，涵盖全部受支持的 TIA Portal 版本（V14 SP1、V15.1、V16–V21）。
 
 2026-09-29 未发布的生态扩展另包含 Siemens 官方指南、Siemens OPC UA 接口生成源代码、Czarnak 的 TiaGitAddIn.Core 和 core-engineering 的 PLC Tools。固定提交、版权、许可及本地改动逐项记录在[第三方组件清单](docs/licenses/THIRD-PARTY-NOTICES.md)。上述作者不因此成为本项目的维护者或背书方。
 
-2026-10-03: TIA Openness Studio desktop, mock and inspection sources are integrated under `src/Studio`, from asckye/tia-openness-studio commit `87099c576fbc06e6b6ac523ddbf763fe0aa2ce02`, MIT, copyright 2026 asckye. The upstream license and file hashes are retained in the [provenance record](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/tia-openness-studio/UPSTREAM.json); the full source snapshot and Git history are available in the [upstream repository](https://github.com/asckye/tia-openness-studio/tree/87099c576fbc06e6b6ac523ddbf763fe0aa2ce02). The integrated desktop uses its own direct Openness bridge; the MCP dependency has been removed. Since ARCH-2B (2026-12) the bridge and client parts of that integration have been removed; the desktop uses the MCP operator session.
+2026-10-03: TIA Openness Studio desktop, mock and inspection sources were integrated from asckye/tia-openness-studio commit `87099c576fbc06e6b6ac523ddbf763fe0aa2ce02`, MIT, copyright 2026 asckye. The upstream license and file hashes are retained in the [provenance record](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/tia-openness-studio/UPSTREAM.json); the full source snapshot and Git history are available in the [upstream repository](https://github.com/asckye/tia-openness-studio/tree/87099c576fbc06e6b6ac523ddbf763fe0aa2ce02). The sources that remain are under `src/Workbench`. The original bridge and client parts were removed in 2026-12; the desktop works through the MCP operator session.
 
 Earlier Workbench versions bundled Maple Mono CN under the SIL Open Font License 1.1. The [original font directory](https://github.com/asckye/automation-engineering-workbench/tree/dbf51538f6269b417704ddf2bba19826466783f5/src/Studio/Gui/Fonts) preserves the font files, license and source records. See the [third-party notices](docs/licenses/THIRD-PARTY-NOTICES.md).
 

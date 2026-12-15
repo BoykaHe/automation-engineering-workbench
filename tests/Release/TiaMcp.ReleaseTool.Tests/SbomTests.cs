@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using TiaMcp.BuildCommon;
 using Xunit;
 
 namespace TiaMcp.ReleaseTool.Tests;
@@ -101,7 +102,7 @@ public sealed class SbomTests
     }
 
     [Theory]
-    [InlineData("| Sharp7 1.1.84 | MIT |", "", "No licence recorded for Sharp7 1.1.84")]
+    [InlineData("| Sharp7 1.1.84 | MIT |", "", "Sharp7 1.1.84: no licence in the package or the notices")]
     [InlineData("| Esprima 3.0.5 | BSD-3-Clause |", "", "Esprima 3.0.5: shipped under BSD-3-Clause, recorded as nothing")]
     [InlineData("| Esprima 3.0.5 | BSD-3-Clause |", "| Esprima 3.0.5 | MIT |", "Esprima 3.0.5: shipped under BSD-3-Clause, recorded as MIT")]
     [InlineData("| Esprima 3.0.5 | BSD-3-Clause |", "| Esprima 3.0.4 | BSD-3-Clause |", "Esprima 3.0.4: recorded but not shipped")]
@@ -109,12 +110,51 @@ public sealed class SbomTests
     public void NoticesMustNameEveryShippedComponentWithItsVersionAndLicence(string row, string replacement, string message)
     {
         using var tree = Tree();
-        var path = Path.Combine(tree.Root, Notices);
-        var lines = File.ReadAllLines(path);
-        var index = Assert.Single(Enumerable.Range(0, lines.Length), i => lines[i].Contains(row, StringComparison.Ordinal));
-        File.WriteAllLines(path, replacement.Length == 0 ? lines.Where((_, i) => i != index)
-            : lines.Select((line, i) => i == index ? line.Replace(row, replacement, StringComparison.Ordinal) : line));
+        EditNotices(tree, row, replacement);
         Assert.Contains(message, Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message);
+    }
+
+    [Fact]
+    public void EveryNoticesDifferenceIsReportedAtOnce()
+    {
+        using var tree = Tree();
+        EditNotices(tree, "| Sharp7 1.1.84 | MIT |", "| Sharp7 1.1.83 | MIT |");
+        EditNotices(tree, "| Esprima 3.0.5 | BSD-3-Clause |", "| Esprima 3.0.5 | MIT |");
+        var message = Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message;
+        Assert.Contains("Sharp7 1.1.84: no licence in the package or the notices", message);
+        Assert.Contains("Esprima 3.0.5: shipped under BSD-3-Clause, recorded as MIT", message);
+        Assert.Contains("Sharp7 1.1.83: recorded but not shipped", message);
+        // prepare reports the same before it makes the ZIP.
+        Assert.Equal(message, Assert.Throws<ReleaseException>(() => Sbom.RequireNotices(tree.Root, Stage(tree), Input(tree).PackagesFolder)).Message);
+    }
+
+    [Fact]
+    public void BuildOutputsAreComparedWithTheNoticesWithoutAPackage()
+    {
+        using var tree = Tree();
+        void Copy(string packaged, string output)
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(Stage(tree), packaged)))
+                tree.Write(output + "/" + Path.GetFileName(file), File.ReadAllText(file));
+        }
+        Copy("runtime/v21", ProjectOutputs.FoundationHost);
+        foreach (var release in TiaReleaseMatrix.Releases(tree.Root)) Copy("runtime/v21/worker", ProjectOutputs.PlcWorker(release.Key));
+        foreach (var project in new[] { "TiaOpenness.Gui", "TiaMcp.WriteGuard", "TiaMcp.PluginLauncher" })
+            tree.Write(ProjectOutputs.Directory(project, "Release") + "/" + project + ".dll", project);
+        Copy("runtime/decoder-python", "runtime/decoder-python");
+        Directory.Delete(Stage(tree), true);
+        var packages = Path.Combine(tree.Root, "packages");
+        Assert.Equal(0, Sbom.CheckNotices(tree.Root, packages));
+
+        // A package only the Workbench ships, or a missing output, is found here and not first in prepare.
+        var gui = ProjectOutputs.Directory("TiaOpenness.Gui", "Release");
+        var original = File.ReadAllText(Path.Combine(tree.Root, ProjectOutputs.FoundationHost, "TiaMcp.FoundationHost.deps.json"));
+        tree.Write(gui + "/TiaOpenness.deps.json", original.Replace("Sharp7/1.1.84", "Sharp7/1.1.85", StringComparison.Ordinal));
+        tree.Write(gui + "/Sharp7.dll", "new version");
+        Package(tree, "Sharp7", "1.1.85", Sharp7PackageSha, "");
+        Assert.Contains("Sharp7 1.1.85: no licence", Assert.Throws<ReleaseException>(() => Sbom.CheckNotices(tree.Root, packages)).Message);
+        Directory.Delete(Path.Combine(tree.Root, gui), true);
+        Assert.Contains("Build output is missing: " + gui, Assert.Throws<ReleaseException>(() => Sbom.CheckNotices(tree.Root, packages)).Message);
     }
 
     [Theory]
@@ -187,6 +227,16 @@ public sealed class SbomTests
         var scan = ReleaseEvidence.Scan(output);
         Assert.Equal(VulnerablePackages.Source, (string?)scan["source"]);
         Assert.InRange(DateTimeOffset.Parse((string)scan["utc"]!, System.Globalization.CultureInfo.InvariantCulture), before, DateTimeOffset.UtcNow);
+    }
+
+    // Replaces part of one row; an empty replacement removes the row.
+    private static void EditNotices(StaticTree tree, string row, string replacement)
+    {
+        var path = Path.Combine(tree.Root, Notices);
+        var lines = File.ReadAllLines(path);
+        var index = Assert.Single(Enumerable.Range(0, lines.Length), i => lines[i].Contains(row, StringComparison.Ordinal));
+        File.WriteAllLines(path, replacement.Length == 0 ? lines.Where((_, i) => i != index)
+            : lines.Select((line, i) => i == index ? line.Replace(row, replacement, StringComparison.Ordinal) : line));
     }
 
     private static string Stage(StaticTree tree) => Path.Combine(tree.Root, "stage");

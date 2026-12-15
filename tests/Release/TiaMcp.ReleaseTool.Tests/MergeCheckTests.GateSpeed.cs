@@ -80,6 +80,79 @@ public sealed partial class MergeCheckTests
     }
 
     [Theory]
+    [InlineData("docs/licenses/THIRD-PARTY-NOTICES.md", false, true)]
+    [InlineData("src/Workbench/App/TiaOpenness.Gui.csproj", false, true)]
+    [InlineData("src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj", false, true)]
+    [InlineData("src/Host/FoundationHost/packages.lock.json", false, true)]
+    [InlineData("eng/release/Packaging/Sbom.cs", false, true)]
+    [InlineData("Directory.Packages.props", true, true)]
+    [InlineData("third_party/simaticml-decoder/UPSTREAM.json", true, true)]
+    [InlineData("eng/release/Packaging/CleanLocal.cs", false, false)]
+    [InlineData("tests/Release/TiaMcp.ReleaseTool.Tests/TiaMcp.ReleaseTool.Tests.csproj", false, false)]
+    public void NoticesInputsSelectTheComparisonAndEveryBuildItReads(string path, bool wide, bool selected)
+    {
+        // The closure maps every path, so only a wide rule can make the plan wide.
+        var plan = Select([path], closures: new Dictionary<string, HashSet<string>> { ["release-tool"] = [path] });
+        Assert.False(plan.DocsOnly);
+        Assert.Equal(wide, plan.Wide);
+        Assert.Equal(selected, plan.Checks.Any(job => job.Name == "check-notices"));
+        if (!selected) return;
+        Assert.Contains("eight-release-table", plan.Builds.Keys);
+        Assert.Contains(MergeCheck.SourceHostProject, plan.Builds.Keys);
+        foreach (var (project, _) in Sbom.BuiltPrograms)
+        {
+            Assert.Contains(project, plan.Builds.Keys);
+            Assert.True(File.Exists(Path.Combine(StaticCheckVectorTests.Root, project)), project);
+        }
+    }
+
+    [Theory]
+    [InlineData("none", false)]
+    [InlineData("check-notices", false)]
+    [InlineData("check-notices", true)]
+    [InlineData("build-Worker", false)]
+    public void NoticesAreComparedAfterTheBuildsAndAMismatchStopsBeforeTheSuites(string failure, bool quick)
+    {
+        using var tree = new StaticTree();
+        foreach (var folder in new[] { "src", "eng" }) Directory.CreateDirectory(Path.Combine(tree.Root, folder));
+        var sdk = WriteSdk(tree);
+        var python = tree.Write("python.exe", "fixture");
+        tree.Write("tests/test-suites.json", new JsonObject { ["source-contracts"] = Suite("tests/two.csproj") }.ToJsonString());
+        tree.Write("tests/two.csproj", FixtureProject);
+        var calls = new ConcurrentQueue<string[]>();
+        CommandResult Process(string exe, IEnumerable<string> arguments, string root, IDictionary<string, string?>? env)
+        {
+            var args = arguments.ToArray(); calls.Enqueue(args);
+            if (args.Any(arg => arg.StartsWith("-getItem:", StringComparison.Ordinal)))
+                return new(0, """{"Items":{},"Properties":{"MSBuildAllProjects":""}}""", "");
+            if (args[0] == "test")
+            {
+                var directory = args[Array.IndexOf(args, "--results-directory") + 1];
+                WriteTrx(Path.Combine(directory, args.Single(arg => arg.StartsWith("trx;LogFileName=", StringComparison.Ordinal))[16..]), ["Fixture"]);
+            }
+            bool failed = failure == "build-Worker" ? args.Contains("-t:BuildWorkers") : args.Length > 1 && args[1] == failure;
+            return new(failed ? 1 : 0, "", failed ? "fixture failure" : "");
+        }
+        CommandResult Git(string[] args) => new(0, args[0] == "merge-base" ? "abc"
+            : args.Contains("--git-common-dir") ? Path.Combine(tree.Root, ".git")
+            : args[0] == "rev-parse" ? "revision"
+            : args[0] == "diff" && args[^1] == "HEAD" ? Sbom.NoticesPath + "\0" : "", "");
+        string[] options = ["-PublicApiRoot", sdk, "-Python", python, .. quick ? new[] { "-Quick" } : []];
+        var result = MergeCheck.Run(tree.Root, Options.Parse(options, Program.BooleanOptions), Process, Git, (_, _) => 0);
+        var snapshot = calls.ToArray();
+        Assert.Equal(failure == "none" ? 0 : 1, result);
+        int notices = Array.FindIndex(snapshot, args => args.Length > 1 && args[1] == "check-notices");
+        if (failure == "build-Worker") Assert.Equal(-1, notices);
+        else
+        {
+            Assert.Single(snapshot, args => args.Length > 1 && args[1] == "check-notices");
+            Assert.True(notices > Array.FindLastIndex(snapshot, args => args[0] == "msbuild"));
+        }
+        Assert.Equal(failure == "none", snapshot.Any(args => args[0] == "test"));
+        if (failure == "none") Assert.True(notices < Array.FindIndex(snapshot, args => args[0] == "test"));
+    }
+
+    [Theory]
     [InlineData("none")]
     [InlineData("minimum")]
     [InlineData("shard")]

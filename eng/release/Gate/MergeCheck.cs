@@ -260,6 +260,9 @@ internal static partial class MergeCheck
                 return new("file-group-" + index, rows.Any(row => row.ExitCode != 0) ? 1 : 0, "", "");
             }))).ToArray(), Path.Combine(output, "file-builds"), parallelism, continueOnFailure: true);
             Timed("decoder-python", () => new((prepareDecoder ?? ReleaseCommands.PrepareDecoderPython)(Options.Parse(["-Python=" + python, "-Reuse=true"], new HashSet<string>()), root), "", ""));
+            // The notices must name what was just built; a failed build has nothing to compare.
+            if (plan.Checks.SingleOrDefault(job => job.Name == NoticesCheck) is { } notices
+                && !timings.Any(row => BuildStep(row.Name) && row.Result.ExitCode != 0)) Check(notices);
         }
         // A build-stage exception still waits for the early checks, then stops the gate with both reported and recorded.
         try { if (!plan.DocsOnly) BuildStage(); }
@@ -270,7 +273,8 @@ internal static partial class MergeCheck
             File.WriteAllText(Path.Combine(output, "build-stage.log"), error + "\nExit code: 1\n");
         }
         finally { earlyRun.GetAwaiter().GetResult(); }
-        var stopped = timings.Where(row => row.Result.ExitCode != 0 && (early.Any(job => job.Name == row.Name) || BuildStep(row.Name)))
+        var stopped = timings.Where(row => row.Result.ExitCode != 0 && (early.Any(job => job.Name == row.Name)
+                || BuildStep(row.Name) || row.Name == NoticesCheck))
             .OrderBy(row => row.Name, StringComparer.Ordinal).ToArray();
         if (stopped.Length != 0)
         {
@@ -325,7 +329,8 @@ internal static partial class MergeCheck
         }));
         if (preSuite.Count != 0) ParallelPipeline.Run(preSuite, Path.Combine(output, "pre-suites"), parallelism, continueOnFailure: true);
         foreach (var job in plan.Checks.Where(job => job.Serial && job.Name == "native-diagnostics")) Check(job);
-        var additional = plan.Checks.Where(job => !job.Serial && !job.PostSuite && !BuildFree(job)).Select(job => (job.Name, (Func<PipelineResult>)(() =>
+        var additional = plan.Checks.Where(job => !job.Serial && !job.PostSuite && !BuildFree(job) && job.Name != NoticesCheck)
+            .Select(job => (job.Name, (Func<PipelineResult>)(() =>
         {
             var result = Check(job); return new(job.Name, result.ExitCode, result.StandardOutput, result.StandardError);
         }))).ToList();

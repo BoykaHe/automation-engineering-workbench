@@ -40,6 +40,7 @@ internal static partial class ReleaseCommands
         "build-file-programs" => BuildFilePrograms(options),
         "prepare-decoder-python" => PrepareDecoderPython(DecoderPythonOptions(options)),
         "publish-prepared" => PublishPrepared.RunAsync(Root, PreparedPublishOptions(options)).GetAwaiter().GetResult(),
+        "check-notices" => Sbom.CheckNotices(Root),
         "check-sbom" => Sbom.Check(Root, options),
         "upload-draft" => UploadPreparedDraft(options),
         _ => throw new ReleaseException($"Unknown release command '{command}'.", 64)

@@ -29,6 +29,14 @@ internal static partial class MergeCheck
 
     private static bool CampaignInput(string path) => ResourceDiscoveryInput(path) || path is "eng/scripts/checks/Test-CampaignInputs.py" or CampaignProgram;
 
+    internal const string NoticesCheck = "check-notices";
+
+    // Shipped components change only through these: project files, the decoder runtime, the notices and the comparison itself.
+    // Package versions, third_party/ and content/ are wide already.
+    internal static bool NoticesInput(string path) => path is Sbom.NoticesPath or "eng/release/Packaging/Sbom.cs"
+            or "eng/release/Packaging/DecoderPython.cs" or "src/Core/Logic/ModelContextProtocol/DecoderRuntime.cs"
+        || Under(path, "src") && (Path.GetExtension(path) is ".csproj" or ".props" or ".targets" || Path.GetFileName(path) == "packages.lock.json");
+
     private static void AddChecks(Plan plan, string[] changes, string dotnet, string python, string api, string output)
     {
         void Tool(string name, params string[] args) => plan.Checks.Add(new(name, dotnet, [typeof(Program).Assembly.Location, name, .. args]));
@@ -69,6 +77,14 @@ internal static partial class MergeCheck
             if (plan.Wide) Reason(plan.Builds, "file:" + CampaignProgram, "wide change");
             Py("campaign-self-test", "Test-CampaignInputs.py", "--self-test");
             Py("campaign-validator-self-test", "Test-CampaignInputs.py", "--validator-self-test");
+        }
+        var notices = plan.Wide ? ["wide change"] : changes.Where(NoticesInput).ToArray();
+        if (notices.Length != 0)
+        {
+            Tool(NoticesCheck);
+            foreach (var path in notices)
+                foreach (var build in new[] { "eight-release-table", SourceHostProject }.Concat(Sbom.BuiltPrograms.Select(row => row.Project)))
+                    Reason(plan.Builds, build, path);
         }
         if (plan.Wide || changes.Any(path => new[] { "src/Openness/Adapters", "src/Openness/Adapters.Contracts",
             "src/Openness/PlcWorker" }.Any(dir => Under(path, dir))
