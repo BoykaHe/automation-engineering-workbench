@@ -74,6 +74,7 @@ public partial class ProjectOperationsView : UserControl
         else if (engineering.Refresh.CanExecute(null)) engineering.Refresh.Execute(null);
     }
     private void OnBrowseProject(object sender, RoutedEventArgs e) => Model.Session.BrowseProject();
+    private async void OnOpenSample(object sender, RoutedEventArgs e) => await Model.OpenSampleAsync();
     private void OnConnect(object sender, RoutedEventArgs e)
     {
         var command = string.IsNullOrWhiteSpace(Model.Session.ProjectPath) ? Model.Session.Connect : Model.Session.OpenProject;

@@ -1,0 +1,198 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <DocumentInfo>
+    <Created>2026-12-03T18:40:14.9458419Z</Created>
+    <ExportSetting>None</ExportSetting>
+    <InstalledProducts>
+      <Product>
+        <DisplayName>Totally Integrated Automation Portal</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>TIA Portal Test Suite Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>SINAMICS Startdrive Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SINAMICS DCC</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>SINAMICS Startdrive G110M, G120, G120C, G120D, G120P, G115D</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>SINAMICS Startdrive G130, G150, S120, S150, G200, G220, S200, S210, S220, Innomotics MVD</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>STEP 7 Professional</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>STEP 7 CFC</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>STEP 7 Safety</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>Tech WebApplication</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Basic/Comfort/Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SIMATIC Visualization Architect</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Unified</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SIMATIC Visualization Architect</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+    </InstalledProducts>
+  </DocumentInfo>
+  <SW.Blocks.GlobalDB ID="0">
+    <AttributeList>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Static">
+            <Member Name="Run" Datatype="Bool">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">run flag</MultiLanguageText>
+              </Comment>
+              <StartValue>TRUE</StartValue>
+            </Member>
+            <Member Name="Ready" Datatype="Bool">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">ready flag</MultiLanguageText>
+              </Comment>
+              <StartValue>TRUE</StartValue>
+            </Member>
+            <Member Name="Mode" Datatype="Byte">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">mode byte</MultiLanguageText>
+              </Comment>
+              <StartValue>16#5A</StartValue>
+            </Member>
+            <Member Name="Count" Datatype="Int">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">counter</MultiLanguageText>
+              </Comment>
+              <StartValue>1234</StartValue>
+            </Member>
+            <Member Name="Speed" Datatype="Real">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">speed</MultiLanguageText>
+              </Comment>
+              <StartValue>12.5</StartValue>
+            </Member>
+            <Member Name="Label" Datatype="String[10]">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">label text</MultiLanguageText>
+              </Comment>
+              <StartValue>'ABC'</StartValue>
+            </Member>
+            <Member Name="Odd" Datatype="Byte">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">byte after the string</MultiLanguageText>
+              </Comment>
+              <StartValue>16#33</StartValue>
+            </Member>
+            <Member Name="Arr" Datatype="Array[0..2] of Int">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">int array</MultiLanguageText>
+              </Comment>
+              <Subelement Path="0">
+                <StartValue>11</StartValue>
+              </Subelement>
+              <Subelement Path="1">
+                <StartValue>22</StartValue>
+              </Subelement>
+              <Subelement Path="2">
+                <StartValue>33</StartValue>
+              </Subelement>
+            </Member>
+            <Member Name="Pos" Datatype="&quot;UDT_B2_Point&quot;">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">UDT member</MultiLanguageText>
+              </Comment>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="X" Datatype="Real">
+                    <StartValue>1.5</StartValue>
+                  </Member>
+                  <Member Name="Y" Datatype="Real">
+                    <StartValue>-2.25</StartValue>
+                  </Member>
+                  <Member Name="Valid" Datatype="Bool">
+                    <StartValue>TRUE</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Tail" Datatype="Int">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">last member</MultiLanguageText>
+              </Comment>
+              <StartValue>777</StartValue>
+            </Member>
+          </Section>
+        </Sections>
+      </Interface>
+      <MemoryLayout>Standard</MemoryLayout>
+      <Name>DB_B2_Std</Name>
+      <Namespace />
+      <Number>1</Number>
+      <ProgrammingLanguage>DB</ProgrammingLanguage>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="3" CompositionName="Items">
+            <AttributeList>
+              <Culture>zh-CN</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <MultilingualText ID="4" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="5" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="6" CompositionName="Items">
+            <AttributeList>
+              <Culture>zh-CN</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.Blocks.GlobalDB>
+</Document>

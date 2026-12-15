@@ -94,7 +94,7 @@ public sealed partial class EngineeringViewModel
         int request = _sourceRequest;
         await ReadDocumentAsync("Project.Interface", SourcePath, async token =>
         {
-            var members = await _client.ReadInterfaceAsync(SelectedDevice.Id ?? "", row.Path, token);
+            var members = await Client.ReadInterfaceAsync(SelectedDevice.Id ?? "", row.Path, token);
             if (_sourceRequest != request) return;
             Members = members; _interfaceBlock = row;
             _activity.SetStatus("Project.InterfaceRead", kind: null, members.Count);
@@ -132,10 +132,10 @@ public sealed partial class EngineeringViewModel
         });
     }
 
-    public bool CanExportXml => SelectedDevice?.Category == "Plc" && _client is McpProjectClient;
+    public bool CanExportXml => SelectedDevice?.Category == "Plc" && Client is McpProjectClient;
     private async Task<string?> SelectXmlAsync(bool export, string? plc, string? unit, string blockPath, CancellationToken token)
     {
-        if (!export || _client is not McpProjectClient host || plc == null)
+        if (!export || Client is not McpProjectClient host || plc == null)
             return _dialogs.OpenFiles(Loc.Current["Project.OpenXml"], Loc.Current["Project.XmlFilter"])?.FirstOrDefault();
         var folder = _dialogs.OpenFolder(Loc.Current["Project.ExportLocation"]);
         if (folder == null) return null;
@@ -164,7 +164,7 @@ public sealed partial class EngineeringViewModel
         var plc = SelectedDevice;
         await ReadDocumentAsync("Project.OpenXml", $"{plc?.Name}/{unit.Name}/{name}", async token =>
         {
-            string? path = _client is McpProjectClient { SupportsUnitExport: true }
+            string? path = Client is McpProjectClient { SupportsUnitExport: true }
                 ? await SelectXmlAsync(true, plc?.Id, unit.Name, Uri.EscapeDataString(name), token)
                 : _dialogs.OpenFiles(Loc.Current.T("Project.UnitExport", unit.Name, name), Loc.Current["Project.XmlFilter"])?.FirstOrDefault();
             if (path == null || SelectedUnit != unit) return;
@@ -243,7 +243,7 @@ public sealed partial class EngineeringViewModel
         {
             var targets = Blocks.Where(b => string.Equals(b.Name, call, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
             if (targets.Length != 1 || targets[0].Info.IsKnowHowProtected) continue;
-            try { interfaces[call] = await _client.ReadInterfaceAsync(plc, targets[0].Path, token); }
+            try { interfaces[call] = await Client.ReadInterfaceAsync(plc, targets[0].Path, token); }
             catch (Exception error) when (!token.IsCancellationRequested) { _activity.Append(error.Message); }
             if (token.IsCancellationRequested || request != _sourceRequest) return;
         }
@@ -252,7 +252,7 @@ public sealed partial class EngineeringViewModel
         if (networks.Any(n => n.NeedsTagMetadata))
         {
             // Only PLC-root tags can resolve symbols in these PLC-root blocks.
-            try { tags = await _client.ListPlcTagsAsync(plc, "", includeUnits: false, token); }
+            try { tags = await Client.ListPlcTagsAsync(plc, "", includeUnits: false, token); }
             catch (Exception error) when (!token.IsCancellationRequested) { _activity.Append(error.Message); }
             if (request != _sourceRequest) return;
         }
@@ -278,7 +278,7 @@ public sealed partial class EngineeringViewModel
         {
             try
             {
-                var logic = await _client.ReadBlockLogicAsync(plc.Id ?? "", row.Path, token);
+                var logic = await Client.ReadBlockLogicAsync(plc.Id ?? "", row.Path, token);
                 if (request != _sourceRequest) return;
                 string source = logic.Readable;
                 if (string.IsNullOrWhiteSpace(source))

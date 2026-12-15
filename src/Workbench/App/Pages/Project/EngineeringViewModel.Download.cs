@@ -11,7 +11,7 @@ namespace TiaOpenness.Gui.ViewModels;
 
 public sealed partial class EngineeringViewModel
 {
-    private McpProjectClient? DownloadHost => _client as McpProjectClient;
+    private McpProjectClient? DownloadHost => Client as McpProjectClient;
     public bool DownloadAvailable => SelectedDevice?.Category == "Plc" && DownloadHost?.CanPreviewDownload == true;
     public bool ChangesSupported => DownloadAvailable && DownloadHost!.SupportsScope("softwareOnlyChanges");
     private bool _allSoftware;
@@ -73,11 +73,11 @@ public sealed partial class EngineeringViewModel
         await _activity.Guarded("Project.Preflight", async () =>
         {
             if (!Current()) return;
-            var compiled = await _client.CompileAsync(device.Id ?? "");
+            var compiled = await Client.CompileAsync(device.Id ?? "");
             if (!Current()) return;
             PresentCompileResult(compiled);
             if (!TiaMcp.Logic.V4.NativeResultState.CompileSucceeded(compiled.State, compiled.ErrorCount)) return;
-            await _client.SaveProjectAsync();
+            await Client.SaveProjectAsync();
             if (!Current()) return;
             var plan = await host.PreviewDownloadAsync(device.Id ?? "", DownloadAddress, DownloadAdapter, AllSoftware ? "software" : "softwareOnlyChanges");
             if (!Current()) return;

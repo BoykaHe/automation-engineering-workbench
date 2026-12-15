@@ -19,7 +19,7 @@ public sealed partial class EngineeringViewModel
 {
     public async Task LoadDevicesAsync(string projectName)
     {
-        var devices = await _client.ListDevicesAsync();
+        var devices = await Client.ListDevicesAsync();
         EmptyDeviceList = devices.Count == 0;
         Devices.Clear();
         foreach (var device in devices) Devices.Add(device);
@@ -65,10 +65,10 @@ public sealed partial class EngineeringViewModel
             Document = ProjectDocument.Hmi;
             await _activity.Guarded("Project.HmiScreens", async () =>
             {
-                var screens = await _client.ListScreensAsync(deviceId);
+                var screens = await Client.ListScreensAsync(deviceId);
                 if (generation != _readGeneration) return;
                 Screens = screens ?? []; HmiScreens = screens?.Count; Raise(nameof(Screens)); Raise(nameof(HmiScreens));
-                var counts = await _client.HmiCountsAsync(device);
+                var counts = await Client.HmiCountsAsync(device);
                 if (generation != _readGeneration) return;
                 (HmiTags, HmiAlarms) = counts; Raise(nameof(HmiTags)); Raise(nameof(HmiAlarms));
             });
@@ -78,7 +78,7 @@ public sealed partial class EngineeringViewModel
         LoadedDeviceId = null;
         await _activity.Guarded("Status.ReadingBlocks", async () =>
         {
-            var blocks = await _client.ListBlocksAsync(deviceId);
+            var blocks = await Client.ListBlocksAsync(deviceId);
             if (request != _readGeneration) return;
             string? focusedPath = FocusedBlock?.Path;
             foreach (var row in Blocks) row.PropertyChanged -= OnRowChanged;
@@ -93,7 +93,7 @@ public sealed partial class EngineeringViewModel
             LoadedDeviceId = deviceId;
             RebuildTree();
             _activity.SetStatus("Status.BlocksIn", kind: null, blocks.Count, deviceId);
-            var units = await _client.ListUnitsAsync(deviceId);
+            var units = await Client.ListUnitsAsync(deviceId);
             if (request == _readGeneration) { _units = units; FilterUnits(); }
         }, deviceId);
     }

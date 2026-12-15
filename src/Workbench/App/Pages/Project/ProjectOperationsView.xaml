@@ -7,7 +7,7 @@
     </Canvas>
     <DockPanel x:Name="ProjectBackdrop">
     <Border DockPanel.Dock="Top" Style="{StaticResource Primer.IdeBar}"
-      Visibility="{Binding Session.ShowConnectionForm,Converter={StaticResource BoolToVisibility}}">
+      Visibility="{Binding ShowConnectionForm,Converter={StaticResource BoolToVisibility}}">
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="{l:Tr Project.Advanced}" AutomationProperties.Name="{l:Tr Project.Advanced}"
           Style="{StaticResource Primer.Button.Secondary.Small}" Click="OnProjectOptions"/>
@@ -18,6 +18,14 @@
           <Border Style="{StaticResource Primer.Tag}" Margin="12,0"><TextBlock Text="{Binding Session.ConnectionLabel}"/></Border>
         </StackPanel>
       </DockPanel>
+    </Border>
+    <Border x:Name="SampleBanner" DockPanel.Dock="Top" Style="{StaticResource Primer.IdeBar}"
+      Visibility="{Binding SampleMode,Converter={StaticResource BoolToVisibility}}">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Border Style="{StaticResource Primer.Tag.Accent}" Margin="0,0,12,0"><TextBlock Text="{Binding Engineering.SampleName}"/></Border>
+        <TextBlock x:Name="SampleBannerText" Text="{l:Tr Sample.Banner}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+          VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
     </Border>
     <Border DockPanel.Dock="Top" x:Name="ProjectToolbar" Style="{StaticResource Primer.IdeBar}">
       <DockPanel VerticalAlignment="Center">
@@ -69,7 +77,7 @@
           </Button>
         </StackPanel>
         <Border x:Name="DocumentTabs" DockPanel.Dock="Left" Style="{StaticResource Primer.SegmentGroup}" VerticalAlignment="Center"
-          IsEnabled="{Binding Session.IsConnected}">
+          IsEnabled="{Binding CanReadProject}">
           <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="RenderTab" GroupName="ProjectDocument" Content="{l:Tr Project.NetworkTab}"
               AutomationProperties.Name="{l:Tr Project.NetworkTab}" Style="{StaticResource Primer.ProjectRenderTab}" Click="OnRender"/>
@@ -134,8 +142,18 @@
       </StackPanel>
     </Grid>
   </StackPanel>
-  <Grid Visibility="{Binding Session.ShowConnectionForm,Converter={StaticResource BoolToVisibility}}">
-  <StackPanel x:Name="ConnectionForms" Style="{StaticResource Primer.PageColumn}" AutomationProperties.Name="{l:Tr Blocks.Empty.Title}" MaxWidth="820" Margin="24" Visibility="{Binding Session.ShowConnectionForm,Converter={StaticResource BoolToVisibility}}">
+  <Grid Visibility="{Binding ShowConnectionForm,Converter={StaticResource BoolToVisibility}}">
+  <StackPanel x:Name="ConnectionForms" Style="{StaticResource Primer.PageColumn}" AutomationProperties.Name="{l:Tr Blocks.Empty.Title}" MaxWidth="820" Margin="24" Visibility="{Binding ShowConnectionForm,Converter={StaticResource BoolToVisibility}}">
+    <Border x:Name="SampleEntry" Style="{StaticResource Primer.Container}" Padding="20" Margin="0,0,0,20"
+      Visibility="{Binding Session.IsConnected,Converter={StaticResource NotBoolToVisibility}}">
+      <DockPanel>
+        <Button x:Name="OpenSampleButton" DockPanel.Dock="Right" Content="{l:Tr Sample.Open}" AutomationProperties.Name="{l:Tr Sample.Open}"
+          Click="OnOpenSample" Style="{StaticResource Primer.Button.Secondary.Small}" VerticalAlignment="Center"/>
+        <StackPanel><TextBlock Text="{l:Tr Sample.Open}" Style="{StaticResource Primer.ContainerTitle}"/>
+          <TextBlock Text="{l:Tr Sample.OpenHint}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
     <Border Style="{StaticResource Primer.Container}" Padding="20" Margin="0,0,0,20">
       <StackPanel>
         <DockPanel>

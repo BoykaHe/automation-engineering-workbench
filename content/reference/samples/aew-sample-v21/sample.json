@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "aew-sample-v21",
+  "name": "S42_B2_V21",
+  "release": "21",
+  "readOnly": true,
+  "licence": "MIT",
+  "device": {
+    "id": "PLC_1",
+    "name": "PLC_1",
+    "category": "Plc",
+    "note": "The exports carry no device configuration; PLC_1 is a placeholder name."
+  },
+  "blocks": [
+    { "file": "blocks/OB_B2_Cyclic.xml", "name": "OB_B2_Cyclic", "type": "SW.Blocks.OB", "number": 123, "language": "SCL" },
+    { "file": "blocks/FB_B2_Fbd.xml", "name": "FB_B2_Fbd", "type": "SW.Blocks.FB", "number": 4222, "language": "FBD" },
+    { "file": "blocks/FB_B2_Scl.xml", "name": "FB_B2_Scl", "type": "SW.Blocks.FB", "number": 1, "language": "SCL" },
+    { "file": "blocks/FC_B2_Calc.xml", "name": "FC_B2_Calc", "type": "SW.Blocks.FC", "number": 1, "language": "SCL" },
+    { "file": "blocks/FC_CoilA.xml", "name": "FC_CoilA", "type": "SW.Blocks.FC", "number": 4201, "language": "LAD" },
+    { "file": "blocks/FC_CoilB.xml", "name": "FC_CoilB", "type": "SW.Blocks.FC", "number": 4201, "language": "LAD" },
+    { "file": "blocks/FC_Latch.xml", "name": "FC_Latch", "type": "SW.Blocks.FC", "number": 4201, "language": "LAD" },
+    { "file": "blocks/DB_B2_Std.xml", "name": "DB_B2_Std", "type": "SW.Blocks.GlobalDB", "number": 1, "language": "DB" },
+    { "file": "blocks/DB_B2_Io.xml", "name": "DB_B2_Io", "type": "SW.Blocks.GlobalDB", "number": 2, "language": "DB" },
+    { "file": "blocks/FB_B2_Fbd_DB.xml", "name": "FB_B2_Fbd_DB", "type": "SW.Blocks.InstanceDB", "number": 3, "language": "DB" },
+    { "file": "blocks/UDT_B2_Point.xml", "name": "UDT_B2_Point", "type": "SW.Types.PlcStruct", "number": null, "language": null }
+  ],
+  "tags": {
+    "source": "Derived from the global symbols the blocks access; the sample has no tag table export, so data types and addresses are unknown.",
+    "names": [ "B2_Start", "B2_Lamp", "B2_Out" ]
+  },
+  "traceTargets": [
+    { "symbol": "B2_Lamp", "writers": [ { "block": "FB_B2_Fbd", "network": 1 } ] },
+    { "symbol": "B2_Out", "writers": [ { "block": "FB_B2_Scl", "network": 1 } ] },
+    { "symbol": "DB_B2_Io.Lamp", "writers": [ { "block": "FB_B2_Fbd", "network": 2 } ] },
+    { "symbol": "DB_Out.Lamp", "writers": [ { "block": "FC_CoilA", "network": 1 }, { "block": "FC_CoilB", "network": 1 } ] },
+    { "symbol": "DB_Out.Latched", "writers": [ { "block": "FC_Latch", "network": 1 }, { "block": "FC_Latch", "network": 2 } ] }
+  ]
+}

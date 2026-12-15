@@ -22,9 +22,9 @@ public sealed partial class EngineeringViewModel
         var selected = Blocks.Where(b => b.Selected).Select(b => b.Path).ToList();
         var format = SourceFormat ? ExportFormat.Source : ExportFormat.SimaticMl;
 
-        var result = StripVolatile && CanStripVolatile && _client is McpProjectClient host
+        var result = StripVolatile && CanStripVolatile && Client is McpProjectClient host
             ? await host.ExportAsync(SelectedDevice!.Id ?? "", selected, OutputDirectory, format, System.Threading.CancellationToken.None, stripVolatile: true)
-            : await _client.ExportBlocksAsync(SelectedDevice!.Id ?? "", selected, OutputDirectory, format);
+            : await Client.ExportBlocksAsync(SelectedDevice!.Id ?? "", selected, OutputDirectory, format);
 
         foreach (var item in result.Items.Where(i => !i.Succeeded))
         {
@@ -58,7 +58,7 @@ public sealed partial class EngineeringViewModel
 
         if (VerifyImport)
         {
-            if (!CanVerifyImport || overwrite != DialogResult.Yes || FocusedBlock is not { } block || _client is not McpProjectClient host
+            if (!CanVerifyImport || overwrite != DialogResult.Yes || FocusedBlock is not { } block || Client is not McpProjectClient host
                 || files.Length != 1 || !string.Equals(System.IO.Path.GetExtension(files[0]), ".xml", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(Loc.Current["Project.ImportOneXml"]);
             var device = SelectedDevice!;
@@ -75,8 +75,8 @@ public sealed partial class EngineeringViewModel
             return;
         }
 
-        var batch = _client is McpProjectClient mcp ? await mcp.ImportAsync(SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes)
-            : ImportBatch.From(await _client.ImportBlocksAsync(SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes));
+        var batch = Client is McpProjectClient mcp ? await mcp.ImportAsync(SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes)
+            : ImportBatch.From(await Client.ImportBlocksAsync(SelectedDevice!.Id ?? "", files, overwrite == DialogResult.Yes));
         var result = batch.Result;
 
         // An unknown result is neither a failure nor a success, and a file the batch never sent is not a failure either.
@@ -100,7 +100,7 @@ public sealed partial class EngineeringViewModel
 
     private async Task CompileAsync() => await _activity.Guarded("Status.Compiling", async () =>
     {
-        var result = await _client.CompileAsync(SelectedDevice!.Id ?? "");
+        var result = await Client.CompileAsync(SelectedDevice!.Id ?? "");
         PresentCompileResult(result);
         await RefreshBlocksAsync();
     });
@@ -126,7 +126,7 @@ public sealed partial class EngineeringViewModel
 
     private async Task InspectAsync() => await _activity.Guarded("Status.Inspecting", async () =>
     {
-        var report = await _client.InspectAsync(SelectedDevice!.Id ?? "",
+        var report = await Client.InspectAsync(SelectedDevice!.Id ?? "",
             string.IsNullOrWhiteSpace(NamePattern) ? null : NamePattern);
         _activity.AppendLocalized("Log.InspectionHeader", report.DeviceId);
         foreach (var group in report.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal))
@@ -150,7 +150,7 @@ public sealed partial class EngineeringViewModel
             return;
         }
 
-        await _client.SaveProjectAsync();
+        await Client.SaveProjectAsync();
         _activity.SetStatus("Status.ProjectSaved", ToastKind.Success);
         _activity.AppendStatus();
     });

@@ -311,5 +311,20 @@ internal static partial class Strings
         ("Project.LibraryPublishBlocked", "This package cannot be published: interface cards without pins or index errors are listed "
             + "below. Export the blocks again with their interface or select other blocks.",
             "该组件包无法发布：下面列出了无引脚的接口卡或索引错误。请重新导出带接口的块，或选择其他块。"),
+        ("Sample.Open", "Open sample project", "打开示例工程"),
+        ("Sample.OpenHint", "No TIA Portal needed: browse a read-only sample PLC program and trace a tag to the network that writes it.",
+            "无需 TIA Portal：浏览只读的示例 PLC 程序，并把变量追溯到写入它的网络。"),
+        ("Sample.Banner", "Read-only sample project. This is not your TIA project; nothing here can be written, compiled or downloaded.",
+            "示例工程（只读）。这不是你的 TIA 项目，不能写入、编译或下载。"),
+        ("Sample.ReadOnly", "The sample project is read-only.", "示例工程只读"),
+        ("Sample.Opened", "Opened the read-only sample project {0}.", "已打开只读示例工程 {0}。"),
+        ("Sample.Closed", "Closed the sample project.", "已关闭示例工程。"),
+        ("Sample.Missing", "The sample project is not in this installation.", "此安装中没有示例工程。"),
+        ("Sample.DisconnectFirst", "Disconnect from TIA Portal before opening the sample project.", "请先断开 TIA Portal 连接，再打开示例工程。"),
+        ("Sample.Trace", "Trace a tag", "追溯变量"),
+        ("Sample.TraceSymbol", "Tag or DB member", "变量或数据块成员"),
+        ("Sample.TraceWriters", "Networks that write it", "写入它的网络"),
+        ("Sample.TraceNone", "No network in the sample writes this tag.", "示例中没有网络写入此变量。"),
+        ("Sample.TraceWriter", "{0} · Network {1} · {2}", "{0} · 网络 {1} · {2}"),
     ];
 }

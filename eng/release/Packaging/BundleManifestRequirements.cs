@@ -16,7 +16,8 @@ internal static class BundleManifestRequirements
         "runtime/tools/TiaMcp.WriteGuard.exe",
         "runtime/tools/TiaMcp.PluginLauncher.exe",
         "runtime/tools/TiaMcp.Updater.exe",
-        "templates"
+        "templates",
+        "reference/samples/aew-sample-v21/sample.json"
     ];
 
     private static readonly HashSet<string> GeneratedBundleResources = new(StringComparer.Ordinal)

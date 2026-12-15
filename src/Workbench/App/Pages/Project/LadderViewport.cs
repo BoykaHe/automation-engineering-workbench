@@ -212,6 +212,15 @@ public sealed class LadderViewport : IDisposable
         return element as T;
     }
 
+    /// <summary>Brings the network with this one-based number to the top of the viewport; false when it is not drawn.</summary>
+    public bool ScrollToNetwork(int number)
+    {
+        var network = Networks().FirstOrDefault(element => element.DataContext is ProjectLadderNetwork { Number: var n } && n == number);
+        if (network == null) return false;
+        KeepAt(network, new Point(), 0);
+        return true;
+    }
+
     private static string NetworkKey(ProjectLadderNetwork network) => network.Number > 0 ? "#" + network.Number : network.Title;
     public bool IsCollapsed(ProjectLadderNetwork network) => _collapsed.Contains(NetworkKey(network));
 

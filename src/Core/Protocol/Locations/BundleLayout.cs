@@ -24,7 +24,8 @@ namespace TiaMcp.Core.Protocol.Locations
         WriteGuardExecutable,
         PluginLauncherExecutable,
         Updater,
-        Templates
+        Templates,
+        SampleProject
     }
 
 #if TIA_CORE_PROTOCOL
@@ -176,7 +177,8 @@ namespace TiaMcp.Core.Protocol.Locations
             { BundleResource.WriteGuardExecutable, "runtime/tools/TiaMcp.WriteGuard.exe" },
                 { BundleResource.PluginLauncherExecutable, "runtime/tools/TiaMcp.PluginLauncher.exe" },
                 { BundleResource.Updater, "runtime/tools/TiaMcp.Updater.exe" },
-                { BundleResource.Templates, "templates" }
+                { BundleResource.Templates, "templates" },
+                { BundleResource.SampleProject, "reference/samples/aew-sample-v21/sample.json" }
             };
 
         public static string RelativePath(BundleResource resource)

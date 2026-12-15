@@ -237,6 +237,23 @@ namespace TiaMcp.Core.Protocol.Tests
         }
 
         [Fact]
+        public void Sample_project_resolves_from_the_checkout_and_the_package()
+        {
+            const string manifest = "reference/samples/aew-sample-v21/sample.json";
+            // Also linked into projects without the shared test paths: the checkout is the first development root above the output.
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!BundleLayout.IsDevelopmentRoot(root.FullName)) root = root.Parent!;
+            Assert.True(File.Exists(At(root.FullName, "content/" + manifest)));
+            Assert.Equal(At(root.FullName, "content/" + manifest),
+                BundleLayout.RequirePath(root.FullName, BundleLayout.RelativePath(BundleResource.SampleProject)));
+            Bundle(scratch);
+            string output = Output(scratch, "runtime/studio");
+            Put(scratch, manifest);
+            Assert.False(BundleLayout.IsDevelopmentRoot(scratch));
+            Assert.Equal(At(scratch, manifest), BundleLayout.FindResourceForWorkbench(BundleResource.SampleProject, output, scratch));
+        }
+
+        [Fact]
         public void Installed_root_reads_the_shipped_scripts_at_the_root()
         {
             Bundle(scratch);

@@ -44,6 +44,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
             project.ResultChanged += OnMcpResult;
         }
         Session.PropertyChanged += OnSessionChanged;
+        Engineering.PropertyChanged += OnEngineeringChanged;
         Activity.PropertyChanged += OnActivityChanged;
         _client.Log += OnClientLog;
         _client.Progress += OnBridgeProgress;
@@ -55,6 +56,40 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
     internal static bool OfflineDemoRequested(string[] args) => args
         .Any(a => a.Equals("--mock", StringComparison.OrdinalIgnoreCase) || a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
     public bool HasMcpPanel => Panel != null && !OfflineDemo;
+    internal static bool SampleRequested(string[] args) => args.Any(a => a.Equals("--sample", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The read-only sample project is open; the session stays disconnected.</summary>
+    public bool SampleMode => Engineering.IsSample;
+    public bool ShowConnectionForm => Session.ShowConnectionForm && !SampleMode;
+    /// <summary>Project documents can be read: from a connected session or from the sample.</summary>
+    public bool CanReadProject => Session.IsConnected || SampleMode;
+    /// <summary>Where the sample comes from; the installed package by default.</summary>
+    internal Func<SampleProjectClient?> SampleSource { get; set; } = () => SampleProjectClient.FromBundle(AppContext.BaseDirectory);
+
+    /// <summary>Opens the shipped read-only sample in place of a TIA project. Only while disconnected; the demo has no project page.</summary>
+    public async Task OpenSampleAsync()
+    {
+        if (OfflineDemo || SampleMode) return;
+        if (Session.IsConnected)
+        {
+            Activity.Notify(ToastKind.Warning, Localization.LocalizedText.Key("Sample.DisconnectFirst"), "sample");
+            return;
+        }
+        SampleProjectClient? sample;
+        try { sample = SampleSource(); }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+            or ArgumentException or InvalidOperationException)
+        {
+            Activity.Notify(ToastKind.Error, Localization.LocalizedText.Literal(error.Message), "sample");
+            return;
+        }
+        if (sample == null)
+        {
+            Activity.Notify(ToastKind.Error, Localization.LocalizedText.Key("Sample.Missing"), "sample");
+            return;
+        }
+        await Engineering.OpenSampleAsync(sample);
+    }
     public IEnumerable<McpProjectClient.Receipt> Receipts => (_client as McpProjectClient)?.Receipts ?? [];
     private McpProjectClient.Receipt? _selectedReceipt;
     public McpProjectClient.Receipt? SelectedReceipt
@@ -180,8 +215,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SessionViewModel.IsConnected) && !Session.IsConnected
-            || e.PropertyName == nameof(SessionViewModel.ProjectName) && Session.ProjectName.Length == 0)
+        // A connection ends the sample before the session's project loads; a disconnected sample keeps its pages.
+        if (e.PropertyName == nameof(SessionViewModel.IsConnected) && Session.IsConnected) Engineering.CloseSample();
+        if (e.PropertyName is nameof(SessionViewModel.IsConnected) or nameof(SessionViewModel.ShowConnectionForm))
+        { Raise(nameof(ShowConnectionForm)); Raise(nameof(CanReadProject)); }
+        if (!SampleMode && (e.PropertyName == nameof(SessionViewModel.IsConnected) && !Session.IsConnected
+            || e.PropertyName == nameof(SessionViewModel.ProjectName) && Session.ProjectName.Length == 0))
         {
             if (Session.LostConnection) Engineering.CaptureSnapshot(Session.OpenProjectFile);
             Engineering.ClearPresentation();
@@ -203,6 +242,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         }
     }
 
+    private void OnEngineeringChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(EngineeringViewModel.IsSample)) return;
+        Raise(nameof(SampleMode)); Raise(nameof(ShowConnectionForm)); Raise(nameof(CanReadProject));
+    }
+
     private void OnActivityChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(WorkbenchActivity.Busy)) { Raise(nameof(Busy)); VersionControl.RefreshCommands(); }
@@ -215,6 +260,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
     public async Task ApplyStartupAsync(string[] args)
     {
         if (OfflineDemo) { Activity.AppendLocalized("Session.OfflineDemo"); return; }
+        if (SampleRequested(args)) { await OpenSampleAsync(); return; }
         var tab = Array.FindIndex(args, a => string.Equals(a, "--tab", StringComparison.OrdinalIgnoreCase));
         if (tab >= 0 && tab + 1 < args.Length)
         {
@@ -231,6 +277,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
     private void PrepareDispose()
     {
         Session.PropertyChanged -= OnSessionChanged;
+        Engineering.PropertyChanged -= OnEngineeringChanged;
         Activity.PropertyChanged -= OnActivityChanged;
         _client.Log -= OnClientLog;
         _client.Progress -= OnBridgeProgress;

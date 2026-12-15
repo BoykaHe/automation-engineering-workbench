@@ -99,6 +99,35 @@ internal static class RepositoryChecks
                 if (!Skip.Contains(Path.GetFileName(child))) directories.Push(child);
         }
     }
+    internal const string SamplesFolder = "content/reference/samples";
+    internal const long MaxSampleBytes = 512 * 1024;
+
+    /// <summary>Shipped samples are plain exports and their notes: no project archives, no absolute paths, no author names.</summary>
+    internal static List<string> SampleContentErrors(string root)
+    {
+        var errors = new List<string>();
+        var folder = Path.Combine(root, SamplesFolder);
+        if (!Directory.Exists(folder)) return errors;
+        long total = 0;
+        foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            var extension = Path.GetExtension(file).ToLowerInvariant();
+            total += new FileInfo(file).Length;
+            if (Regex.IsMatch(extension, @"\A\.(al|ap|zap)"))
+                errors.Add("Sample contains a TIA project or archive file: " + relative);
+            else if (extension is not (".xml" or ".json" or ".md"))
+                errors.Add("Sample file type is not .xml, .json or .md: " + relative);
+            if (extension != ".xml") continue;
+            var text = File.ReadAllText(file);
+            if (Regex.IsMatch(text, @"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9]|/(?:Users|home)/"))
+                errors.Add("Sample XML contains an absolute path: " + relative);
+            if (Regex.IsMatch(text, @"<(?:Header)?Author>\s*[^<\s]"))
+                errors.Add("Sample XML names an author: " + relative);
+        }
+        if (total > MaxSampleBytes) errors.Add($"Samples total {total} bytes, above the {MaxSampleBytes}-byte cap");
+        return errors;
+    }
     internal static List<string> ForbiddenScripts(IEnumerable<string> names) => names.Distinct().Order(StringComparer.Ordinal).Where(p => Path.GetExtension(p).ToLowerInvariant() is ".ps1" or ".psm1" or ".bat" or ".cmd").Select(p => "Forbidden tracked script file: " + p).ToList();
     internal const string FormerRepositoryName = "TIA_Portal_" + "Openness_MCP";
 
@@ -330,6 +359,7 @@ internal static class RepositoryChecks
         var errors = ArchiveErrors(root).Concat(ChangelogErrors(root)).ToList();
         errors.AddRange(PluginWriteGuardErrors(root));
         errors.AddRange(PluginPathErrors(root, rules, map));
+        errors.AddRange(SampleContentErrors(root));
         string[] Enumerate() => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Select(p => Path.GetRelativePath(root, p).Replace('\\', '/')).ToArray();
         var git = File.Exists(Path.Combine(root, ".git")) || Directory.Exists(Path.Combine(root, ".git"));
         var names = git ? ProcessRunner.Run("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], root).StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries) : Enumerate();

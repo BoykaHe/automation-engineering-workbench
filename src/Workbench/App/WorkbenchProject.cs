@@ -92,7 +92,8 @@ public partial class MainWindow
         _model.Engineering.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName is nameof(EngineeringViewModel.Document) or nameof(EngineeringViewModel.FocusedBlock)
-                or nameof(EngineeringViewModel.EmptyBlockList) or nameof(EngineeringViewModel.EmptyDeviceList)) ShowDocument();
+                or nameof(EngineeringViewModel.EmptyBlockList) or nameof(EngineeringViewModel.EmptyDeviceList)
+                or nameof(EngineeringViewModel.IsSample)) ShowDocument();
         };
         _model.Session.PropertyChanged += (_, change) =>
         {
@@ -113,13 +114,13 @@ public partial class MainWindow
         BlockDocument.Visibility = tags || compile ? Visibility.Collapsed : Visibility.Visible;
         CompileDocument.Visibility = compile ? Visibility.Visible : Visibility.Collapsed;
         PlcTagsContent.Visibility = tags ? Visibility.Visible : Visibility.Collapsed;
-        bool empty = HasProject && document == ProjectDocument.Render && (_model.Engineering.EmptyBlockList || _model.Engineering.EmptyDeviceList);
+        bool empty = ShowsProject && document == ProjectDocument.Render && (_model.Engineering.EmptyBlockList || _model.Engineering.EmptyDeviceList);
         OperationsContent.EmptyToolbar.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         OperationsContent.ProjectToolbar.Visibility = _model.Session.LostConnection ||
-            HasProject && !empty && !tags && document is not (ProjectDocument.Hmi or ProjectDocument.SoftwareUnit)
+            ShowsProject && !empty && !tags && document is not (ProjectDocument.Hmi or ProjectDocument.SoftwareUnit)
             ? Visibility.Visible : Visibility.Collapsed;
         bool lost = _model.Session.LostConnection;
-        if (HasProject || lost) ProjectTree.ClearValue(VisibilityProperty);
+        if (ShowsProject || lost) ProjectTree.ClearValue(VisibilityProperty);
         else ProjectTree.Visibility = Visibility.Collapsed;
         OperationsContent.BlockIdentity.Visibility = Root.ActualWidth >= 1280 && _model.Engineering.FocusedBlock != null
             ? Visibility.Visible : Visibility.Collapsed;

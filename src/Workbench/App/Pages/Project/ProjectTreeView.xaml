@@ -37,6 +37,25 @@
         </ItemsControl>
       </ScrollViewer>
     </StackPanel>
+    <Border x:Name="SampleTrace" DockPanel.Dock="Bottom" Style="{StaticResource Primer.ProjectHeaderLine}" Padding="12,10"
+      Visibility="{Binding Engineering.IsSample,Converter={StaticResource BoolToVisibility}}">
+      <StackPanel>
+        <TextBlock Text="{l:Tr Sample.Trace}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3"/>
+        <Label x:Name="TraceSymbolLabel" Content="{l:Tr Sample.TraceSymbol}" Target="{Binding ElementName=TraceSymbolPicker}" Visibility="Collapsed"/>
+        <ComboBox x:Name="TraceSymbolPicker" ItemsSource="{Binding Engineering.TraceSymbols}" SelectedItem="{Binding Engineering.TraceSymbol}"
+          AutomationProperties.Name="{l:Tr Sample.TraceSymbol}" AutomationProperties.LabeledBy="{Binding ElementName=TraceSymbolLabel}"
+          Style="{StaticResource Primer.ProjectSelect}" Margin="0,6"/>
+        <TextBlock Text="{l:Tr Sample.TraceWriters}" Style="{StaticResource Project.Caption}"/>
+        <TextBlock Text="{l:Tr Sample.TraceNone}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+          Visibility="{Binding Engineering.TraceEmpty,Converter={StaticResource BoolToVisibility}}"/>
+        <ItemsControl x:Name="TraceWriters" ItemsSource="{Binding Engineering.TraceWriters}" AutomationProperties.Name="{l:Tr Sample.TraceWriters}">
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Button Content="{Binding Label}" ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Label}" Click="OnOpenWriter"
+              Style="{StaticResource Primer.Link}" HorizontalAlignment="Left" Margin="0,2"/>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
     <TreeView x:Name="Nodes" Visibility="{Binding Session.LostConnection,Converter={StaticResource NotBoolToVisibility}}"
       ItemsSource="{Binding Engineering.ProjectDevices}" AutomationProperties.Name="{l:Tr Access.Software}"
       PreviewMouseLeftButtonDown="OnNodeClick" PreviewKeyDown="OnNodeKey" ItemContainerStyleSelector="{StaticResource Primer.ProjectNodeSelector}"

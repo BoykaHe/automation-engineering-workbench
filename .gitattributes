@@ -69,3 +69,6 @@ docs/getting-started/beginners.zh-CN.md text eol=lf
 docs/reference/version-tools.md text eol=lf
 docs/releases/v4.0.0.md text eol=lf
 docs/standards/design.md text eol=lf
+
+# The read-only sample keeps the original SimaticML export bytes of its fixtures.
+content/reference/samples/** -text

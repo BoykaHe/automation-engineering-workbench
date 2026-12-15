@@ -57,7 +57,7 @@ public sealed partial class EngineeringViewModel
     {
         get
         {
-            if (_client is not McpProjectClient { CanSaveToLibrary: true }) return Loc.Current["Project.LibraryNeedsSession"];
+            if (Client is not McpProjectClient { CanSaveToLibrary: true }) return Loc.Current["Project.LibraryNeedsSession"];
             if (SelectedDevice?.Category != "Plc") return Loc.Current["Project.LibraryNeedsPlc"];
             var other = LibrarySelection.Where(row => row.Info.Kind is not (BlockKind.FB or BlockKind.FC)).ToArray();
             if (LibrarySelection.Count != 0 && other.Length == 0) return null;
@@ -88,7 +88,7 @@ public sealed partial class EngineeringViewModel
     private async Task SaveToLibraryAsync() => await _activity.Guarded("Project.SavingToLibrary", async () =>
     {
         if (SaveToLibraryBlocker is { } blocker) throw new InvalidOperationException(blocker);
-        var host = (McpProjectClient)_client;
+        var host = (McpProjectClient)Client;
         var device = SelectedDevice!;
         var selection = LibrarySelection.ToArray();
         string staging = Path.Combine(LibraryStagingRoot ?? TiaMcp.Core.Protocol.Locations.DataLocations.Current.ReportsDirectory,

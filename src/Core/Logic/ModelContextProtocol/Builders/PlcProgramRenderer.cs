@@ -24,6 +24,18 @@ namespace TiaMcp.Logic.ModelContextProtocol
         /// <summary>UTF-16 characters of one block's exported networks that the Workbench draws (the export pool's total budget).</summary>
         public const int MaxNetworkSourceChars = 8_000_000;
         private const long MaxBytes = 64 * 1024 * 1024;
+
+        /// <summary>
+        /// The block's compile units alone, in a bare Document, as the Workbench draws them: the block interface and other
+        /// project metadata stay out. Null when the source exceeds what the Workbench draws. The host and the offline sample
+        /// share this one function so both hand the diagram the same bytes.
+        /// </summary>
+        public static string? NetworkSource(string xml)
+        {
+            var units = SafeXml.ParseDocument(xml).Descendants().Where(node => node.Name.LocalName == "SW.Blocks.CompileUnit");
+            string source = new XElement("Document", units).ToString(SaveOptions.DisableFormatting);
+            return source.Length > MaxNetworkSourceChars ? null : source;
+        }
         private const int LadderWidth = 640, ContactHeight = 24, ContactGap = 16, TimerWidth = 150, TimerHeight = 100;
 
         private sealed class RejectedException : Exception

@@ -529,6 +529,33 @@ public sealed class StaticPolicyTests
     }
 
     [Fact]
+    public void SampleContentAllowsOnlyPlainExportsWithinTheCap()
+    {
+        Assert.Empty(RepositoryChecks.SampleContentErrors(Root));
+        using var tree = new StaticTree();
+        string sample = RepositoryChecks.SamplesFolder + "/demo/";
+        tree.Write(sample + "sample.json", "{}");
+        tree.Write(sample + "README.md", "# Demo");
+        tree.Write(sample + "blocks/FC_1.xml", "<Document xmlns=\"http://www.siemens.com/automation\"><Author></Author></Document>");
+        Assert.Empty(RepositoryChecks.SampleContentErrors(tree.Root));
+        tree.Write(sample + "Demo.al20", "archive");
+        Assert.Single(RepositoryChecks.SampleContentErrors(tree.Root), e => e.Contains("TIA project or archive file", StringComparison.Ordinal));
+        File.Delete(Path.Combine(tree.Root, sample + "Demo.al20"));
+        foreach (var (name, text, error) in new[] {
+            ("Demo.zap21", "x", "TIA project or archive file"), ("notes.txt", "x", "is not .xml, .json or .md"),
+            ("blocks/FC_2.xml", "<Path>C:\\Users\\me\\Project</Path>", "absolute path"),
+            ("blocks/FC_3.xml", "<Path>\\\\server\\share</Path>", "absolute path"),
+            ("blocks/FC_4.xml", "<HeaderAuthor>Someone</HeaderAuthor>", "names an author") })
+        {
+            tree.Write(sample + name, text);
+            Assert.Single(RepositoryChecks.SampleContentErrors(tree.Root), e => e.Contains(error, StringComparison.Ordinal));
+            File.Delete(Path.Combine(tree.Root, sample + name));
+        }
+        tree.Write(sample + "large.json", new string(' ', (int)RepositoryChecks.MaxSampleBytes));
+        Assert.Single(RepositoryChecks.SampleContentErrors(tree.Root), e => e.Contains("above the", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void RepositoryProductArchiveChangelogAndLinkSentinels()
     {
         using var tree = new StaticTree();

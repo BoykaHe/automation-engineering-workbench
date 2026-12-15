@@ -31,12 +31,17 @@ public sealed partial class BlocksView : UserControl, IDisposable
         Bind(LadderViewport.ActualSizeCommand, () => LadderView.ActualSize(), () => !LadderView.IsActualSize);
         DataContextChanged += (_, change) =>
         {
-            if (change.OldValue is MainViewModel old) old.Engineering.PropertyChanged -= OnDocumentChanged;
+            if (change.OldValue is MainViewModel old)
+            {
+                old.Engineering.PropertyChanged -= OnDocumentChanged;
+                old.Engineering.NetworkRequested -= ShowNetwork;
+            }
             Atlas?.Dispose();
             Atlas = DataContext is MainViewModel model ? CreateAtlas(model, model.AtlasService) : null;
             if (DataContext is MainViewModel current)
             {
                 current.Engineering.PropertyChanged += OnDocumentChanged;
+                current.Engineering.NetworkRequested += ShowNetwork;
                 UpdateEditor();
             }
         };
@@ -97,6 +102,16 @@ public sealed partial class BlocksView : UserControl, IDisposable
         if (((Button)sender).DataContext is Services.UnitBlockInfo member) await Model.Engineering.OpenUnitBlockAsync(member.Unit, member.Name);
     }
     private void OnLadderMode(object sender, RoutedEventArgs e) => UpdateEditor();
+
+    /// <summary>A traced writer opens its block in the graphic mode, scrolled to the writing network.</summary>
+    private void ShowNetwork(int number)
+    {
+        if (Model.Engineering.FocusedBlock?.HasLadderOrFbd != true) return;
+        VisualTab.IsChecked = true;
+        UpdateEditor();
+        UpdateLayout();
+        LadderView.ScrollToNetwork(number);
+    }
 
     private void OnDocumentChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -200,7 +215,11 @@ public sealed partial class BlocksView : UserControl, IDisposable
     }
     public void Dispose()
     {
-        if (DataContext is MainViewModel model) model.Engineering.PropertyChanged -= OnDocumentChanged;
+        if (DataContext is MainViewModel model)
+        {
+            model.Engineering.PropertyChanged -= OnDocumentChanged;
+            model.Engineering.NetworkRequested -= ShowNetwork;
+        }
         Localization.Loc.Current.PropertyChanged -= OnLanguage;
         LadderView.Dispose();
         Atlas?.Dispose();

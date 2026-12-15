@@ -1,0 +1,330 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <DocumentInfo>
+    <Created>2026-12-03T18:40:18.4146181Z</Created>
+    <ExportSetting>None</ExportSetting>
+    <InstalledProducts>
+      <Product>
+        <DisplayName>Totally Integrated Automation Portal</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>TIA Portal Test Suite Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>SINAMICS Startdrive Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SINAMICS DCC</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>SINAMICS Startdrive G110M, G120, G120C, G120D, G120P, G115D</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>SINAMICS Startdrive G130, G150, S120, S150, G200, G220, S200, S210, S220, Innomotics MVD</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>STEP 7 Professional</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>STEP 7 CFC</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>STEP 7 Safety</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>Tech WebApplication</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Basic/Comfort/Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SIMATIC Visualization Architect</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Unified</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SIMATIC Visualization Architect</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+    </InstalledProducts>
+  </DocumentInfo>
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Input">
+            <Member Name="Enable" Datatype="Bool">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">enable</MultiLanguageText>
+              </Comment>
+            </Member>
+          </Section>
+          <Section Name="Output">
+            <Member Name="Busy" Datatype="Bool">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">busy</MultiLanguageText>
+              </Comment>
+            </Member>
+          </Section>
+          <Section Name="InOut" />
+          <Section Name="Static">
+            <Member Name="Cnt" Datatype="Int">
+              <Comment>
+                <MultiLanguageText Lang="zh-CN">counter</MultiLanguageText>
+              </Comment>
+            </Member>
+          </Section>
+          <Section Name="Temp" />
+          <Section Name="Constant" />
+        </Sections>
+      </Interface>
+      <MemoryLayout>Optimized</MemoryLayout>
+      <MemoryReserve>100</MemoryReserve>
+      <Name>FB_B2_Scl</Name>
+      <Namespace />
+      <Number>1</Number>
+      <ProgrammingLanguage>SCL</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="3" CompositionName="Items">
+            <AttributeList>
+              <Culture>zh-CN</Culture>
+              <Text>B2 sample: calls FC_B2_Calc, reads DB_B2_Std and B2_Start, writes DB_B2_Io and B2_Out</Text>
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <SW.Blocks.CompileUnit ID="4" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource>
+            <StructuredText xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/StructuredText/v4">
+              <NewLine UId="21" />
+              <Blank Num="4" UId="22" />
+              <LineComment UId="23">
+                <Text UId="24"> read DB member and PLC tag, call the FC</Text>
+              </LineComment>
+              <NewLine UId="25" />
+              <Blank Num="4" UId="26" />
+              <Token Text="IF" UId="27" />
+              <Blank UId="28" />
+              <Access Scope="LocalVariable" UId="29">
+                <Symbol UId="30">
+                  <Component Name="Enable" UId="31" />
+                </Symbol>
+              </Access>
+              <Blank UId="32" />
+              <Token Text="AND" UId="33" />
+              <Blank UId="34" />
+              <Access Scope="GlobalVariable" UId="35">
+                <Symbol UId="36">
+                  <Component Name="B2_Start" UId="37">
+                    <BooleanAttribute Name="HasQuotes" UId="38">true</BooleanAttribute>
+                  </Component>
+                </Symbol>
+              </Access>
+              <Blank UId="39" />
+              <Token Text="THEN" UId="40" />
+              <NewLine UId="41" />
+              <Blank Num="8" UId="42" />
+              <Access Scope="LocalVariable" UId="43">
+                <Symbol UId="44">
+                  <Component Name="Cnt" UId="45" />
+                </Symbol>
+              </Access>
+              <Blank UId="46" />
+              <Token Text=":=" UId="47" />
+              <Blank UId="48" />
+              <Access Scope="Call" UId="49">
+                <CallInfo UId="50" BlockType="FC">
+                  <Instance Scope="GlobalVariable" UId="52">
+                    <Component Name="FC_B2_Calc" UId="51" />
+                  </Instance>
+                  <Token Text="(" UId="53" />
+                  <Parameter Name="A" UId="54">
+                    <Blank UId="55" />
+                    <Token Text=":=" UId="56" />
+                    <Blank UId="57" />
+                    <Access Scope="LocalVariable" UId="58">
+                      <Symbol UId="59">
+                        <Component Name="Cnt" UId="60" />
+                      </Symbol>
+                    </Access>
+                  </Parameter>
+                  <Token Text="," UId="61" />
+                  <Blank UId="62" />
+                  <Parameter Name="B" UId="63">
+                    <Blank UId="64" />
+                    <Token Text=":=" UId="65" />
+                    <Blank UId="66" />
+                    <Access Scope="GlobalVariable" UId="67">
+                      <Symbol UId="68">
+                        <Component Name="DB_B2_Std" UId="69">
+                          <BooleanAttribute Name="HasQuotes" UId="70">true</BooleanAttribute>
+                        </Component>
+                        <Token Text="." UId="71" />
+                        <Component Name="Count" UId="72" />
+                      </Symbol>
+                    </Access>
+                  </Parameter>
+                  <Token Text=")" UId="74" />
+                </CallInfo>
+              </Access>
+              <Token Text=";" UId="75" />
+              <NewLine UId="76" />
+              <Blank Num="8" UId="77" />
+              <LineComment UId="78">
+                <Text UId="79"> write PLC tag and DB member</Text>
+              </LineComment>
+              <NewLine UId="80" />
+              <Blank Num="8" UId="81" />
+              <Access Scope="GlobalVariable" UId="82">
+                <Symbol UId="83">
+                  <Component Name="B2_Out" UId="84">
+                    <BooleanAttribute Name="HasQuotes" UId="85">true</BooleanAttribute>
+                  </Component>
+                </Symbol>
+              </Access>
+              <Blank UId="86" />
+              <Token Text=":=" UId="87" />
+              <Blank UId="88" />
+              <Access Scope="LocalVariable" UId="89">
+                <Symbol UId="90">
+                  <Component Name="Cnt" UId="91" />
+                </Symbol>
+              </Access>
+              <Token Text=";" UId="92" />
+              <NewLine UId="93" />
+              <Blank Num="8" UId="94" />
+              <Access Scope="GlobalVariable" UId="95">
+                <Symbol UId="96">
+                  <Component Name="DB_B2_Io" UId="97">
+                    <BooleanAttribute Name="HasQuotes" UId="98">true</BooleanAttribute>
+                  </Component>
+                  <Token Text="." UId="99" />
+                  <Component Name="Result" UId="100" />
+                </Symbol>
+              </Access>
+              <Blank UId="101" />
+              <Token Text=":=" UId="102" />
+              <Blank UId="103" />
+              <Access Scope="GlobalVariable" UId="104">
+                <Symbol UId="105">
+                  <Component Name="DB_B2_Std" UId="106">
+                    <BooleanAttribute Name="HasQuotes" UId="107">true</BooleanAttribute>
+                  </Component>
+                  <Token Text="." UId="108" />
+                  <Component Name="Speed" UId="109" />
+                </Symbol>
+              </Access>
+              <Blank UId="110" />
+              <Token Text="*" UId="111" />
+              <Blank UId="112" />
+              <Access Scope="LiteralConstant" UId="113">
+                <Constant UId="114">
+                  <ConstantValue UId="116">2.0</ConstantValue>
+                </Constant>
+              </Access>
+              <Token Text=";" UId="117" />
+              <NewLine UId="118" />
+              <Blank Num="4" UId="119" />
+              <Token Text="END_IF" UId="120" />
+              <Token Text=";" UId="121" />
+              <NewLine UId="122" />
+              <Blank Num="4" UId="123" />
+              <Access Scope="LocalVariable" UId="124">
+                <Symbol UId="125">
+                  <Component Name="Busy" UId="126" />
+                </Symbol>
+              </Access>
+              <Blank UId="127" />
+              <Token Text=":=" UId="128" />
+              <Blank UId="129" />
+              <Access Scope="LocalVariable" UId="130">
+                <Symbol UId="131">
+                  <Component Name="Enable" UId="132" />
+                </Symbol>
+              </Access>
+              <Token Text=";" UId="133" />
+              <NewLine UId="134" />
+            </StructuredText>
+          </NetworkSource>
+          <ProgrammingLanguage>SCL</ProgrammingLanguage>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="5" CompositionName="Comment">
+            <ObjectList>
+              <MultilingualTextItem ID="6" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-US</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="7" CompositionName="Items">
+                <AttributeList>
+                  <Culture>zh-CN</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+          <MultilingualText ID="8" CompositionName="Title">
+            <ObjectList>
+              <MultilingualTextItem ID="9" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-US</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="A" CompositionName="Items">
+                <AttributeList>
+                  <Culture>zh-CN</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+        </ObjectList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="B" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="C" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="D" CompositionName="Items">
+            <AttributeList>
+              <Culture>zh-CN</Culture>
+              <Text>B2 SCL function block</Text>
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

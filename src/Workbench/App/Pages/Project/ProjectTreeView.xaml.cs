@@ -30,6 +30,10 @@ public sealed class ProjectNodeStyleSelector : StyleSelector
 public partial class ProjectTreeView : UserControl
 {
     private async void OnReloadTree(object sender, RoutedEventArgs e) => await ((MainViewModel)DataContext).RefreshDeviceTreeAsync();
+    private async void OnOpenWriter(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is SampleWriterRow row) await ((MainViewModel)DataContext).Engineering.OpenWriterAsync(row);
+    }
     internal event EventHandler? OptionsRequested;
     private void OnProjectOptions(object sender, RoutedEventArgs e) => OptionsRequested?.Invoke(this, EventArgs.Empty);
     private bool _updateQueued;

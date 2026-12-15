@@ -36,6 +36,8 @@ public partial class MainWindow
     private bool _snapshotAlertShown;
     private bool _snapshotUpdateQueued;
     private bool HasProject => _model.Session.IsConnected && !string.IsNullOrEmpty(_model.Session.ProjectName);
+    // The read-only sample shows the project pages without a session; session-bound features keep HasProject.
+    private bool ShowsProject => HasProject || _model.SampleMode;
 
     private void InitializeShell(IApprovalService? approvals, IDiagnosticBundleService? diagnostics)
     {
@@ -210,7 +212,8 @@ public partial class MainWindow
 
     private void OnShellSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender == _model.Engineering && e.PropertyName is not (null or "" or nameof(EngineeringViewModel.LastCompile))) return;
+        if (sender == _model.Engineering && e.PropertyName is not (null or "" or nameof(EngineeringViewModel.LastCompile)
+            or nameof(EngineeringViewModel.IsSample))) return;
         if (!HasProject && _page == "VersionControl") Navigate("Engineering", userNavigation: false);
         UpdateShell();
         CommandManager.InvalidateRequerySuggested();
@@ -280,9 +283,10 @@ public partial class MainWindow
         TiaProcessStatus.Visibility = _model.Session.IsConnected && _model.Session.ProcessId > 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateAuditHead();
         UpdateLeftPane();
-        BlocksContent.Visibility = _page == "Engineering" && HasProject ? Visibility.Visible : Visibility.Collapsed;
+        BlocksContent.Visibility = _page == "Engineering" && ShowsProject ? Visibility.Visible : Visibility.Collapsed;
         string crumb = Loc.Current[WorkbenchPages.ForView(_page)?.TitleKey ?? "Shell.Engineering"];
-        CurrentPageTitle.Text = HasProject && _page is ("Engineering" or "VersionControl") ? crumb + " · " + ProjectFileName
+        CurrentPageTitle.Text = _model.SampleMode && _page == "Engineering" ? crumb + " · " + _model.Engineering.SampleName
+            : HasProject && _page is ("Engineering" or "VersionControl") ? crumb + " · " + ProjectFileName
             : _page == "Engineering" && !_model.Session.IsConnected ? crumb + " · " + Loc.Current["Shell.Disconnected"] : crumb;
         Title = CurrentPageTitle.Text + " – " + Loc.Current["App.Title"];
         UpdateEnvironmentAlert();
@@ -359,7 +363,7 @@ public partial class MainWindow
         if (WorkbenchPages.ForView(page)?.Id == WorkbenchPages.Agent) _lastAgentPage = page;
         Features.SetVisibility(page == "Calls", page == "Audit", page == "Approvals");
         OperationsContent.Visibility = page == "Engineering" ? Visibility.Visible : Visibility.Collapsed;
-        BlocksContent.Visibility = page == "Engineering" && HasProject ? Visibility.Visible : Visibility.Collapsed;
+        BlocksContent.Visibility = page == "Engineering" && ShowsProject ? Visibility.Visible : Visibility.Collapsed;
         EngineeringSideContent.Visibility = page == "Engineering" ? Visibility.Visible : Visibility.Collapsed;
         VersionControlContent.Visibility = page == "VersionControl" ? Visibility.Visible : Visibility.Collapsed;
         LogContent.Visibility = page == "Log" ? Visibility.Visible : Visibility.Collapsed;

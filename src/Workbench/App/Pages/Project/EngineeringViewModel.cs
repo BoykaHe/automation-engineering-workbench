@@ -20,7 +20,10 @@ public enum ProjectDocument { Render, Compile, Tags, Interface, Hmi, SoftwareUni
 /// <summary>Owns devices, block selection and engineering operations.</summary>
 public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
 {
-    private readonly IProjectClient _client;
+    private readonly IProjectClient _host;
+    // The read-only sample replaces the host for every read while it is open; the session keeps the host.
+    private SampleProjectClient? _sample;
+    private IProjectClient Client => _sample ?? _host;
     private readonly IDialogService _dialogs;
     private readonly WorkbenchActivity _activity;
     private string _outputDirectory = string.Empty;
@@ -72,7 +75,7 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
             Set(ref _tagStatus, LocalizedText.Working("Project.LoadingTags"), nameof(TagStatus));
             try
             {
-                var tags = await _client.ListPlcTagsAsync(device.Id ?? "", TagTable, includeUnits: true, token);
+                var tags = await Client.ListPlcTagsAsync(device.Id ?? "", TagTable, includeUnits: true, token);
                 token.ThrowIfCancellationRequested();
                 if (generation != _tagGeneration) return;
                 PlcTags = tags;
@@ -96,7 +99,7 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
 
     public EngineeringViewModel(IProjectClient client, IDialogService dialogs, WorkbenchActivity activity)
     {
-        _client = client;
+        _host = client;
         _dialogs = dialogs;
         _activity = activity;
         Blocks = new ObservableCollection<BlockRow>();
@@ -146,7 +149,7 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
 
     public AsyncCommand RetrySource { get; }
     public AsyncCommand Refresh { get; }
-    private AsyncCommand Command(Func<Task> execute, Func<bool> enabled) => _client is McpProjectClient
+    private AsyncCommand Command(Func<Task> execute, Func<bool> enabled) => _host is McpProjectClient
         ? new McpPanelCommand(execute, enabled) : new AsyncCommand(execute, enabled);
     [PrefillTarget(Executes = "mcp")]
     public AsyncCommand Export { get; }
@@ -162,7 +165,7 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
     }
     private bool _verifyImport;
     public bool VerifyImport { get => _verifyImport; set => Set(ref _verifyImport, value); }
-    public bool CanVerifyImport => ImportOverwrite && FocusedBlock != null && _client is McpProjectClient { SupportsVerifiedImport: true };
+    public bool CanVerifyImport => ImportOverwrite && FocusedBlock != null && Client is McpProjectClient { SupportsVerifiedImport: true };
     private CompileResult? _lastCompile;
     public CompileResult? LastCompile
     {
@@ -222,7 +225,7 @@ public sealed partial class EngineeringViewModel : ObservableObject, IDisposable
     public bool SourceFormat { get => _sourceFormat; set { if (Set(ref _sourceFormat, value)) Raise(nameof(CanStripVolatile)); } }
     private bool _stripVolatile;
     public bool StripVolatile { get => _stripVolatile; set => Set(ref _stripVolatile, value); }
-    public bool CanStripVolatile => !SourceFormat && _client is McpProjectClient { SupportsVolatileFilter: true };
+    public bool CanStripVolatile => !SourceFormat && Client is McpProjectClient { SupportsVolatileFilter: true };
 
     public bool HasDevices => Devices.Count > 0;
 

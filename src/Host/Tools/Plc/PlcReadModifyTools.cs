@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.ComponentModel;
 using System.Text.Json.Nodes;
-using System.Xml.Linq;
 using TiaMcp.Core.Security;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -523,10 +522,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             try
             {
-                var units = TiaMcp.Adapters.Contracts.SafeXml.ParseDocument(xml).Descendants().Where(node => node.Name.LocalName == "SW.Blocks.CompileUnit");
-                string source = new XElement("Document", units).ToString(SaveOptions.DisableFormatting);
                 // The Workbench does not draw a source above its limit; do not hold one for it.
-                if (source.Length > PlcProgramRenderer.MaxNetworkSourceChars) return null;
+                if (PlcProgramRenderer.NetworkSource(xml) is not { } source) return null;
                 return ResponseExports.PutReadOnce("DescribePlcBlockLogic", blockPath, source, 1).entry.Id;
             }
             catch (Exception error) when (error is not OutOfMemoryException)

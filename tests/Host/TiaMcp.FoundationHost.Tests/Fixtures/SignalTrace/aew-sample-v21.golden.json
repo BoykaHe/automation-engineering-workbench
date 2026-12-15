@@ -1,0 +1,122 @@
+{
+  "B2_Lamp": {
+    "path": [
+      {
+        "kind": "plcSymbol",
+        "name": "\"B2_Lamp\""
+      }
+    ],
+    "writers": [
+      {
+        "file": "FB_B2_Fbd.xml",
+        "block": "FB_B2_Fbd",
+        "network": 1,
+        "networkTitle": "Lamp | 指示灯",
+        "language": "FBD",
+        "symbol": "\"B2_Lamp\"",
+        "accessKind": "Write",
+        "element": "assign"
+      }
+    ]
+  },
+  "B2_Out": {
+    "path": [
+      {
+        "kind": "plcSymbol",
+        "name": "\"B2_Out\""
+      }
+    ],
+    "writers": [
+      {
+        "file": "FB_B2_Scl.xml",
+        "block": "FB_B2_Scl",
+        "network": 1,
+        "networkTitle": "",
+        "language": "SCL",
+        "symbol": "\"B2_Out\"",
+        "accessKind": "Write",
+        "element": "stAssign"
+      }
+    ]
+  },
+  "DB_B2_Io.Lamp": {
+    "path": [
+      {
+        "kind": "plcSymbol",
+        "name": "\"DB_B2_Io\".\"Lamp\""
+      }
+    ],
+    "writers": [
+      {
+        "file": "FB_B2_Fbd.xml",
+        "block": "FB_B2_Fbd",
+        "network": 2,
+        "networkTitle": "Call SCL | 调用 SCL",
+        "language": "FBD",
+        "symbol": "\"DB_B2_Io\".\"Lamp\"",
+        "accessKind": "Write",
+        "element": "callOutput"
+      }
+    ]
+  },
+  "DB_Out.Lamp": {
+    "path": [
+      {
+        "kind": "plcSymbol",
+        "name": "\"DB_Out\".\"Lamp\""
+      }
+    ],
+    "writers": [
+      {
+        "file": "FC_CoilA.xml",
+        "block": "FC_CoilA",
+        "network": 1,
+        "networkTitle": "AND logic | 与逻辑",
+        "language": "LAD",
+        "symbol": "\"DB_Out\".\"Lamp\"",
+        "accessKind": "Write",
+        "element": "assign"
+      },
+      {
+        "file": "FC_CoilB.xml",
+        "block": "FC_CoilB",
+        "network": 1,
+        "networkTitle": "AND logic | 与逻辑",
+        "language": "LAD",
+        "symbol": "\"DB_Out\".\"Lamp\"",
+        "accessKind": "Write",
+        "element": "assign"
+      }
+    ]
+  },
+  "DB_Out.Latched": {
+    "path": [
+      {
+        "kind": "plcSymbol",
+        "name": "\"DB_Out\".\"Latched\""
+      }
+    ],
+    "writers": [
+      {
+        "file": "FC_Latch.xml",
+        "block": "FC_Latch",
+        "network": 1,
+        "networkTitle": "AND logic | 与逻辑",
+        "language": "LAD",
+        "symbol": "\"DB_Out\".\"Latched\"",
+        "accessKind": "Write",
+        "element": "set"
+      },
+      {
+        "file": "FC_Latch.xml",
+        "block": "FC_Latch",
+        "network": 2,
+        "networkTitle": "Pass-through | 直通",
+        "language": "LAD",
+        "symbol": "\"DB_Out\".\"Latched\"",
+        "accessKind": "Write",
+        "element": "reset"
+      }
+    ]
+  }
+}
