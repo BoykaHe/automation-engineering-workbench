@@ -281,8 +281,10 @@ public sealed class SearchOfflineHelpToolTests : IDisposable
         Assert.True((bool)index["retryable"]!);
         Assert.Contains("call again", message);
 
+        long size = (long)(await Search(new OfflineDocumentationLimits()))["data"]!["helpIndex"]!["indexBytes"]!;
+        Directory.Delete(Path.Combine(Data, "cache"), true);
         foreach (var (limits, reason, raise) in new[] {
-            (new OfflineDocumentationLimits { MaximumIndexBytes = 1 }, "index-size-limit", true),
+            (new OfflineDocumentationLimits { MaximumIndexBytes = size - 1 }, "index-size-limit", true),
             (new OfflineDocumentationLimits { MaximumPages = 1 }, "index-page-limit", false) })
         {
             var reply = await Search(limits);

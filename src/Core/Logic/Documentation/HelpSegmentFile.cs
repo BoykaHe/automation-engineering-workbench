@@ -26,6 +26,8 @@ namespace TiaMcp.Logic.Documentation
         private const int Version = 3;
         private const int Sections = 7, HeaderBytes = 8 + Sections * 16 + 16;
         private const int TermRecord = 20, PostingRecord = 9, IndexRecord = 12;
+        // A segment with one page without words; with less room no zip can be indexed.
+        internal const int SmallestBytes = HeaderBytes + IndexRecord + 4;
         private const int MaximumTermBytes = 1024, MaximumNodeBytes = 1024 * 1024, MaximumPageBytes = 8 * 1024 * 1024;
         private readonly FileStream stream;
         private readonly BinaryReader reader;
@@ -144,6 +146,46 @@ namespace TiaMcp.Logic.Documentation
         {
             reader.Dispose();
             stream.Dispose();
+        }
+
+        // The exact length that Write gives the segment, page by page.
+        internal sealed class SizeMeter
+        {
+            private readonly HashSet<string> terms = new HashSet<string>(StringComparer.Ordinal);
+
+            internal long Bytes { get; private set; } = HeaderBytes;
+
+            internal SizeMeter(IEnumerable<OfflineHelpIndex.TocNode> nodes)
+            {
+                foreach (var node in nodes.Where(n => n.Id.Length != 0).GroupBy(n => n.Id, StringComparer.Ordinal).Select(g => g.First()))
+                    Bytes += IndexRecord + Text(node.Id) + Text(node.ParentId) + Text(node.Title);
+            }
+
+            // Bytes the page adds: its record, one posting per word, and the words that no earlier page has.
+            internal long Cost(DocumentationPage page)
+            {
+                long cost = IndexRecord + Text(page.PageId) + Text(page.Title) + Text(page.TocId) + Text(page.Text);
+                foreach (string term in Words(page))
+                    cost += PostingRecord + (terms.Contains(term) ? 0 : TermRecord + Encoding.UTF8.GetByteCount(term));
+                return cost;
+            }
+
+            internal void Add(DocumentationPage page, long cost)
+            {
+                Bytes += cost;
+                terms.UnionWith(Words(page));
+            }
+
+            private static IEnumerable<string> Words(DocumentationPage page) =>
+                page.Terms.Keys.Concat(page.TitleTerms.Where(t => !page.Terms.ContainsKey(t)));
+
+            // BinaryWriter string: the byte count in groups of seven bits, then UTF-8.
+            private static long Text(string value)
+            {
+                int bytes = Encoding.UTF8.GetByteCount(value), prefix = 1;
+                for (int rest = bytes >> 7; rest != 0; rest >>= 7) prefix++;
+                return prefix + bytes;
+            }
         }
 
         // Writes a segment to a new file (flushed to disk) and returns its length.

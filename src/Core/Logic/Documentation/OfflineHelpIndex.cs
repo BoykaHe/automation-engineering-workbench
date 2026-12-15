@@ -145,10 +145,12 @@ namespace TiaMcp.Logic.Documentation
                     else
                     {
                         // Waiting for the other process does not help an index that is already at its cap.
-                        unfinished = zips.Any(z => Pending(entries, z)) ? ReachedCap(entries) : entries.Find(e => e.Cut.Length != 0)?.Cut ?? string.Empty;
+                        unfinished = zips.Any(z => Pending(entries, z)) ? string.Empty : Cap(entries, zips);
                         if (unfinished.Length == 0) unfinished = HelpIndexReason.Busy;
                     }
-                    result.ZipsIndexed = entries.Count;
+                    // A zip that the cap kept out entirely is in the manifest only with the room it needs.
+                    var keptOut = entries.Where(e => e.CutBytes != 0 && e.Segment.Length == 0).ToList();
+                    result.ZipsIndexed = entries.Count - keptOut.Count;
                     result.Pages = entries.Sum(e => e.Pages);
                     result.IndexBytes = entries.Sum(e => e.Bytes);
                     // Without a saved manifest nothing indexed now is kept, so that reason comes before all others.
@@ -156,7 +158,7 @@ namespace TiaMcp.Logic.Documentation
                     if (unfinished == HelpIndexReason.IndexPageLimit) result.Warnings.Add("Help index page cap " + limits.MaximumPages + " reached.");
                     if (unfinished == HelpIndexReason.IndexSizeLimit)
                         result.Warnings.Add("Help index size cap of " + limits.MaximumIndexBytes + " bytes reached.");
-                    foreach (var entry in entries) result.Warnings.AddRange(entry.Skipped);
+                    foreach (var entry in entries.Except(keptOut)) result.Warnings.AddRange(entry.Skipped);
                 }
                 catch (HelpLocationException ex)
                 {
@@ -244,7 +246,9 @@ namespace TiaMcp.Logic.Documentation
 
             void Unreadable(Exception ex)
             {
-                result.IncompleteReason = ex is HelpLocationException ? HelpIndexReason.CacheUnavailable : HelpIndexReason.FileUnavailable;
+                // An unusable cache found by the build stays the reason: another call meets it again.
+                if (result.IncompleteReason != HelpIndexReason.CacheUnavailable)
+                    result.IncompleteReason = ex is HelpLocationException ? HelpIndexReason.CacheUnavailable : HelpIndexReason.FileUnavailable;
                 result.Warnings.Add("The help index could not be read now (" + ex.GetType().Name + "): " + ex.Message);
             }
         }
@@ -433,7 +437,7 @@ namespace TiaMcp.Logic.Documentation
             }
         }
 
-        private enum ZipOutcome { Done, OutOfTime, ZipUnavailable, SegmentNotWritten, PageCap, SizeCap }
+        private enum ZipOutcome { Done, OutOfTime, ZipUnavailable, SegmentNotWritten }
 
         internal sealed class ZipBudget
         {
@@ -460,10 +464,8 @@ namespace TiaMcp.Logic.Documentation
             internal int Pages;
             internal long Bytes;
             internal List<string> Skipped = new List<string>();
-            // Set when a cap cut this zip off: the cap (HelpIndexReason), its value then, and the index total (bytes or pages) it left.
-            internal string Cut = string.Empty;
-            internal long CutLimit;
-            internal long CutTotal;
+            // Not 0 when a cap cut this zip off: the size its segment needs to take in at least one more page.
+            internal long CutBytes;
             // Toc nodes whose parent is outside this zip (the package's top level), for chapter paths across zips.
             internal List<TocNode> Tops = new List<TocNode>();
         }

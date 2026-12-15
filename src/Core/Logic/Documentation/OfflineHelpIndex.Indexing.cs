@@ -18,72 +18,70 @@ namespace TiaMcp.Logic.Documentation
 {
     public sealed partial class OfflineHelpIndex
     {
-        // Indexes missing zips in name order, and again those cut off by a cap that has been raised since (the cut-off segment stays in use
-        // until its replacement is written). The budget is wall time for the whole call (zip reads, Toc reads, page indexing, segment
-        // writes); the caller saves the manifest once at the end. Returns why the index is incomplete, or an empty string.
-        // Order of the reasons: every later call meets the cap check before it reads a zip, so a reached cap leaves no work that a retry
-        // could do, not even for a zip that was locked earlier in this call; the cap is therefore returned first. Below the cap the
-        // spent budget ends the loop. A zip that was passed over is reported at the end of the loop: locked before unwritable, because
-        // only the former is worth a retry.
+        // Indexes missing zips in name order, and again those cut off by a cap that have room for more now (the cut-off segment stays in
+        // use until its replacement is written). The budget is wall time for the whole call (zip reads, Toc reads, page indexing,
+        // segment writes); the caller saves the manifest once at the end. Returns why the index is incomplete, or an empty string.
+        // At a cap every remaining zip is read once to learn how much room it needs; that is recorded, so later calls read it again
+        // only when it can gain at least one page. Each such read adds pages, so repeated calls settle and then read nothing.
+        // Order of the reasons: while a zip is pending a retry can do something, so the spent budget or a locked zip is returned and the
+        // cap only when nothing is pending. Failed segment writes come first when this call wrote nothing: a retry would fail again.
         private string Extend(List<ManifestEntry> entries, List<ZipFile> zips, OfflineHelpBuildResult result, CancellationToken cancellation)
         {
             var now = limits.StartClock();
-            bool started = false;
-            string passedOver = string.Empty;
+            bool started = false, written = false, notWritten = false, unavailable = false;
             foreach (var zip in zips)
             {
                 if (!Pending(entries, zip)) continue;
                 // A cancelled call stops between zips; the zips indexed so far are kept by the manifest save in Build.
                 cancellation.ThrowIfCancellationRequested();
-                string cap = ReachedCap(entries);
-                if (cap.Length != 0) return cap;
-                if (now() >= limits.BuildBudget) return HelpIndexReason.TimeBudget;
+                if (now() >= limits.BuildBudget) return OutOfTime();
                 var cutOff = entries.Find(e => Same(e, zip));
                 int pages = entries.Sum(e => e.Pages) - (cutOff?.Pages ?? 0);
                 long bytes = entries.Sum(e => e.Bytes) - (cutOff?.Bytes ?? 0);
                 var entry = new ManifestEntry { Path = zip.Path, Name = zip.Name, Size = zip.Size, Modified = zip.Modified };
-                var outcome = IndexZip(zip, entry, limits.MaximumPages - pages, limits.MaximumIndexBytes - bytes, now, !started, result);
-                if (outcome == ZipOutcome.OutOfTime) return HelpIndexReason.TimeBudget;
-                if (outcome == ZipOutcome.ZipUnavailable) { passedOver = HelpIndexReason.FileUnavailable; continue; }
-                if (outcome == ZipOutcome.SegmentNotWritten)
-                {
-                    if (passedOver.Length == 0) passedOver = HelpIndexReason.CacheUnavailable;
-                    continue;
-                }
+                var outcome = IndexZip(zip, entry, limits.MaximumPages - pages, limits.MaximumIndexBytes - bytes, now, !started && !notWritten, result);
+                if (outcome == ZipOutcome.OutOfTime) return OutOfTime();
+                if (outcome == ZipOutcome.ZipUnavailable) { unavailable = true; continue; }
+                if (outcome == ZipOutcome.SegmentNotWritten) { notWritten = true; continue; }
                 started = true;
-                if (cutOff != null) entries.Remove(cutOff);
+                written |= entry.Segment.Length != 0;
+                if (cutOff != null)
+                {
+                    // Too slow for one call: keep the part that is indexed already.
+                    if (entry.Segment.Length == 0)
+                    {
+                        entry.Segment = cutOff.Segment; entry.Pages = cutOff.Pages; entry.Bytes = cutOff.Bytes; entry.Tops = cutOff.Tops;
+                    }
+                    entries.Remove(cutOff);
+                }
                 entries.Add(entry);
-                if (outcome == ZipOutcome.Done) continue;
-                bool size = outcome == ZipOutcome.SizeCap;
-                entry.Cut = size ? HelpIndexReason.IndexSizeLimit : HelpIndexReason.IndexPageLimit;
-                entry.CutLimit = size ? limits.MaximumIndexBytes : limits.MaximumPages;
-                entry.CutTotal = size ? bytes + entry.Bytes : pages + entry.Pages;
-                return entry.Cut;
             }
-            return passedOver.Length != 0 ? passedOver : entries.Find(e => e.Cut.Length != 0)?.Cut ?? string.Empty;
+            if (!zips.Any(z => Pending(entries, z))) return Cap(entries, zips);
+            return notWritten && (!written || !unavailable) ? HelpIndexReason.CacheUnavailable
+                : unavailable ? HelpIndexReason.FileUnavailable : HelpIndexReason.TimeBudget;
+
+            string OutOfTime() => notWritten && !written ? HelpIndexReason.CacheUnavailable : HelpIndexReason.TimeBudget;
         }
 
-        // Missing, or cut off by a cap that is higher now.
-        private bool Pending(List<ManifestEntry> entries, ZipFile zip) => !entries.Any(e => Same(e, zip) && !CapRaised(e));
-
-        private bool CapRaised(ManifestEntry entry) => entry.Cut.Length != 0
-            && (entry.Cut == HelpIndexReason.IndexSizeLimit ? limits.MaximumIndexBytes : limits.MaximumPages) > entry.CutLimit;
-
-        // The cap that stops further zips, or an empty string. A cut-off zip can leave the total just below the cap; the cap still holds
-        // until the limit is raised or the total has shrunk (a zip was changed or removed), so repeated calls do not read more zips.
-        private string ReachedCap(List<ManifestEntry> entries)
+        // A zip that another call could index, or index further, within the caps.
+        private bool Pending(List<ManifestEntry> entries, ZipFile zip)
         {
-            int pages = entries.Sum(e => e.Pages);
-            long bytes = entries.Sum(e => e.Bytes);
-            if (pages >= limits.MaximumPages) return HelpIndexReason.IndexPageLimit;
-            if (bytes >= limits.MaximumIndexBytes) return HelpIndexReason.IndexSizeLimit;
-            return entries.Find(e => e.Cut.Length != 0 && !CapRaised(e) && (e.Cut == HelpIndexReason.IndexSizeLimit ? bytes : pages) >= e.CutTotal)
-                ?.Cut ?? string.Empty;
+            var entry = entries.Find(e => Same(e, zip));
+            if (entry != null && entry.CutBytes == 0) return false;
+            long room = limits.MaximumIndexBytes - entries.Sum(e => e.Bytes) + (entry?.Bytes ?? 0);
+            return entries.Sum(e => e.Pages) < limits.MaximumPages && room >= (entry?.CutBytes ?? HelpSegmentFile.SmallestBytes);
+        }
+
+        // The cap that keeps zips or parts of zips out when none is pending, or an empty string when nothing is missing.
+        private string Cap(List<ManifestEntry> entries, List<ZipFile> zips)
+        {
+            if (zips.All(z => entries.Any(e => Same(e, z) && e.CutBytes == 0))) return string.Empty;
+            return entries.Sum(e => e.Pages) >= limits.MaximumPages ? HelpIndexReason.IndexPageLimit : HelpIndexReason.IndexSizeLimit;
         }
 
         // Indexes one zip. OutOfTime, ZipUnavailable and SegmentNotWritten are not recorded: the call's wall budget ran out in a zip that
-        // did not start the call (locked attempts before it do not count), the zip is locked or denied, or its segment could not be
-        // written. A zip that started the call and alone uses the whole budget is recorded as too large.
+        // did not start the call (locked attempts before it do not count, failed segment writes do), the zip is locked or denied, or its
+        // segment could not be written. A zip that started the call and alone uses the whole budget is recorded as too large.
         private ZipOutcome IndexZip(ZipFile zip, ManifestEntry entry, int pageRoom, long byteRoom, Func<TimeSpan> now, bool startsCall,
             OfflineHelpBuildResult result)
         {
@@ -106,7 +104,6 @@ namespace TiaMcp.Logic.Documentation
             if (bytes.Length > limits.MaximumZipBytes) { entry.Skipped.Add(tooLarge); return ZipOutcome.Done; }
             var pages = new List<DocumentationPage>();
             var nodes = new List<(TocNode Node, List<string> Values)>();
-            var outcome = ZipOutcome.Done;
             var budget = new ZipBudget { Remaining = limits.MaximumZipDecompressedBytes };
             try
             {
@@ -123,7 +120,7 @@ namespace TiaMcp.Logic.Documentation
                 }
                 var byId = new Dictionary<string, TocNode>(StringComparer.Ordinal);
                 foreach (var (node, _) in nodes) if (node.Id.Length != 0 && !byId.ContainsKey(node.Id)) byId.Add(node.Id, node);
-                long segmentBytes = nodes.Sum(n => Size(n.Node.Id) + Size(n.Node.ParentId) + Size(n.Node.Title));
+                var size = new HelpSegmentFile.SizeMeter(nodes.Select(n => n.Node));
                 foreach (var item in archive.Entries.Where(IsPage).OrderBy(PageId, StringComparer.Ordinal))
                 {
                     if (now() >= limits.BuildBudget)
@@ -143,7 +140,7 @@ namespace TiaMcp.Logic.Documentation
                     if (pages.Count >= pageRoom)
                     {
                         entry.Skipped.Add("Help index page cap " + limits.MaximumPages + " reached in " + zip.Name + ".");
-                        outcome = ZipOutcome.PageCap;
+                        entry.CutBytes = size.Bytes + 1;
                         break;
                     }
                     try
@@ -151,15 +148,15 @@ namespace TiaMcp.Logic.Documentation
                         byte[]? content = ReadEntry(item, zip.Name, entry, budget);
                         if (content == null) continue;
                         var page = MakePage(PageId(item), HelpPageText.Decode(content), byId, nodes);
-                        long size = Size(page);
-                        if (segmentBytes + size > byteRoom)
+                        long added = size.Cost(page);
+                        if (size.Bytes + added > byteRoom)
                         {
                             entry.Skipped.Add("Help index size cap of " + limits.MaximumIndexBytes + " bytes reached in " + zip.Name + ".");
-                            outcome = ZipOutcome.SizeCap;
+                            entry.CutBytes = size.Bytes + added;
                             break;
                         }
                         pages.Add(page);
-                        segmentBytes += size;
+                        size.Add(page, added);
                     }
                     catch (Exception ex) when (ex is RegexMatchTimeoutException or ArgumentException)
                     {
@@ -170,31 +167,50 @@ namespace TiaMcp.Logic.Documentation
                         limits.AfterPage?.Invoke();
                     }
                 }
+                if (pages.Count == 0 && nodes.Count != 0 && entry.CutBytes == 0 && size.Bytes > byteRoom)
+                {
+                    entry.Skipped.Add("Help index size cap of " + limits.MaximumIndexBytes + " bytes reached in " + zip.Name + ".");
+                    entry.CutBytes = size.Bytes;
+                }
             }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentException or NotSupportedException)
             {
+                entry.CutBytes = 0;
                 entry.Skipped.Add("Skipped help zip " + zip.Name + ": " + ex.Message);
                 return ZipOutcome.Done;
             }
-            if (pages.Count == 0 && nodes.Count == 0) return outcome;
+            if (pages.Count == 0 && nodes.Count == 0) return ZipOutcome.Done;
             var ids = new HashSet<string>(nodes.Select(n => n.Node.Id), StringComparer.Ordinal);
             entry.Tops.AddRange(nodes.Select(n => n.Node).Where(n => n.Id.Length != 0 && !ids.Contains(n.ParentId)));
+            // Nothing but chapter names fits: leave the room to zips whose pages fit.
+            if (pages.Count == 0 && entry.CutBytes != 0) return ZipOutcome.Done;
             string name = SegmentName(zip.Path), path = Path.Combine(CacheDirectory, name), temp = path + ".tmp";
             try
             {
                 Guard(path);
                 entry.Bytes = HelpSegmentFile.Write(temp, pages, nodes.Select(n => n.Node).ToList());
-                File.Move(temp, path);
+                MoveIntoPlace(temp, path);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 TryDelete(temp);
-                result.Warnings.Add("Help index segment for " + zip.Name + " could not be written now and is retried later (" + ex.GetType().Name + ").");
+                result.Warnings.Add("Help index segment for " + zip.Name + " could not be written now (" + ex.GetType().Name + ").");
                 return ZipOutcome.SegmentNotWritten;
             }
             entry.Segment = name;
             entry.Pages = pages.Count;
-            return outcome;
+            return ZipOutcome.Done;
+        }
+
+        // A virus scanner can hold the new file briefly, so the move is tried again for about 300 ms. What fails after that does not
+        // go away by itself (full disk, missing rights), which is why a failed write is not reported as retryable.
+        private void MoveIntoPlace(string temp, string path)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try { limits.MoveSegment(temp, path); return; }
+                catch (Exception ex) when (attempt < 4 && (ex is IOException || ex is UnauthorizedAccessException)) { Thread.Sleep(50 * attempt); }
+            }
         }
 
         private DocumentationPage MakePage(string fileId, string html, Dictionary<string, TocNode> byId, List<(TocNode Node, List<string> Values)> nodes)
@@ -335,12 +351,6 @@ namespace TiaMcp.Logic.Documentation
             }
             return memory.ToArray();
         }
-
-        private static long Size(string text) => Encoding.UTF8.GetByteCount(text) + 5;
-
-        // Approximate bytes the page takes in a segment file (strings, postings, index records).
-        private static long Size(DocumentationPage page) => Size(page.PageId) + Size(page.TocId) + Size(page.Title) + Size(page.Text) + 12
-            + page.TitleTerms.Sum(t => Size(t) + 29) + page.Terms.Keys.Sum(t => Size(t) + 29);
 
         private static bool Same(ManifestEntry entry, ZipFile zip) =>
             entry.Path.Equals(zip.Path, StringComparison.OrdinalIgnoreCase) && entry.Size == zip.Size && entry.Modified == zip.Modified;
