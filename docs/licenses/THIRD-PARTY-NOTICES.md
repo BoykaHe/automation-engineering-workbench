@@ -19,7 +19,7 @@ Siemens PublicAPI（`Siemens.Engineering*.dll`）由用户本机已安装并取�
 | `Sharp7.dll` | Sharp7 1.1.84 | MIT | © 2018 Federico Barresi | [Sharp7-1.1.84.txt](Sharp7-1.1.84.txt) |
 | `Workstation.UaClient.dll` | Workstation.UaClient 3.2.3 | MIT | © 2023 Converter Systems LLC | [Workstation.UaClient-3.2.3.txt](Workstation.UaClient-3.2.3.txt) |
 | `YamlDotNet.dll` | YamlDotNet 13.7.1 | MIT | © 2008–2014 Antoine Aubry and contributors | [YamlDotNet-13.7.1.txt](YamlDotNet-13.7.1.txt) |
-| `BouncyCastle.Crypto.dll` | Portable.BouncyCastle 1.9.0（Workstation.UaClient 依赖） | Bouncy Castle Licence（MIT X11 改编） | © 2000–2021 Legion of the Bouncy Castle Inc. | 包内没有许可证原文，见下文 |
+| `BouncyCastle.Crypto.dll` | Portable.BouncyCastle 1.9.0（Workstation.UaClient 依赖） | The Bouncy Castle License（MIT X11 改编） | © 2000–2021 Legion of the Bouncy Castle Inc. | [Portable.BouncyCastle-1.9.0.html](Portable.BouncyCastle-1.9.0.html) |
 | `ModelContextProtocol.dll` | ModelContextProtocol 2.4.0 | Apache-2.0（部分贡献仍为 MIT，见下文） | © Model Context Protocol a Series of LF Projects, LLC. | [ModelContextProtocol-2.4.0.txt](ModelContextProtocol-2.4.0.txt) |
 | `ModelContextProtocol.Core.dll` | ModelContextProtocol.Core 2.4.0 | Apache-2.0（部分贡献仍为 MIT，见下文） | © Model Context Protocol a Series of LF Projects, LLC. | [ModelContextProtocol-2.4.0.txt](ModelContextProtocol-2.4.0.txt) |
 | `ModelContextProtocol.AspNetCore.dll` | ModelContextProtocol.AspNetCore 2.4.0 | Apache-2.0（部分贡献仍为 MIT，见下文） | © Model Context Protocol a Series of LF Projects, LLC. | [ModelContextProtocol-2.4.0.txt](ModelContextProtocol-2.4.0.txt) |
@@ -43,7 +43,7 @@ Siemens PublicAPI（`Siemens.Engineering*.dll`）由用户本机已安装并取�
 
 ModelContextProtocol 三个包的 NuGet 元数据声明 Apache-2.0。上游 v2.4.0 的 LICENSE 说明项目正从 MIT 转为 Apache-2.0：尚未取得重新许可同意的贡献仍按 MIT 提供。该文件同时包含两份许可证原文，随包保存为上表所列文件。
 
-Portable.BouncyCastle 1.9.0 的 NuGet 包不含许可证文件，程序集和文档中也没有许可证原文，只在元数据中给出版权和[许可证网址](https://www.bouncycastle.org/csharp/licence.html)。因此交付包中没有该许可证的原文，也不以其他版本的文本代替。
+Portable.BouncyCastle 1.9.0 的 NuGet 包不含许可证文件。随包的原文是该包元数据所记源提交 [novotnyllc/bc-csharp `0f827cc3`](https://github.com/novotnyllc/bc-csharp/tree/0f827cc3e74a8f45669fba5c525adacd6b897503) 中的 `License.html`，未作改动；原文的版权年份为 2000–2011，表中年份取自包元数据。
 
 `Siemens.Simatic.Simulation.Runtime.Api.x64.dll`（S7-PLCSIM Advanced API，2.7.19 起的 `Simulation` 域工具）同样不随包分发：引擎在运行时从本机 PLCSIM Advanced 安装目录定位并经反射调用，未安装时工具返回 `ApiNotFound`。
 

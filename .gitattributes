@@ -3,6 +3,9 @@ runtime/** -text
 
 # The Workbench font payload and its licence copy keep the upstream bytes recorded in Fonts/SOURCES.txt.
 docs/licenses/MapleMono-CN-OFL.txt -text
+# Verbatim upstream licence texts whose SHA-256 is pinned in SbomTests.
+docs/licenses/ModelContextProtocol-2.4.0.txt -text
+docs/licenses/Portable.BouncyCastle-1.9.0.html -text
 
 # Preserve generated release metadata bytes across browser uploads and checkout.
 manifest/** -text whitespace=cr-at-eol

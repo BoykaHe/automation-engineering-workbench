@@ -138,6 +138,20 @@ public sealed class SbomTests
         Assert.Contains("MIT License", text);
     }
 
+    // The package has no licence file; this is License.html of novotnyllc/bc-csharp at the commit its metadata names, unchanged.
+    [Fact]
+    public void BouncyCastleLicenceShipsUnderTheNameTheSbomRecords()
+    {
+        const string licence = "docs/licenses/Portable.BouncyCastle-1.9.0.html";
+        Assert.Contains(licence, DeliveryRules.Strings(DeliveryRules.Load(StaticCheckVectorTests.Root).Data["include"]!["files"]));
+        var path = Path.Combine(StaticCheckVectorTests.Root, licence);
+        Assert.Equal("d01ba381d6f143a725cca710d84747e7d6a30d3552701c4ad1a6bfbbd15ee0ce", FileHash.Sha256(path));
+        // The package declares no licence expression, so the SBOM takes the name from this notices row.
+        var name = Sbom.NoticeLicenses(File.ReadAllText(Path.Combine(StaticCheckVectorTests.Root, Notices)))["Portable.BouncyCastle 1.9.0"];
+        Assert.Equal("The Bouncy Castle License", name);
+        Assert.Contains(name, File.ReadAllText(path));
+    }
+
     [Fact]
     public void RefusesShippedBinariesWithoutAComponent()
     {
