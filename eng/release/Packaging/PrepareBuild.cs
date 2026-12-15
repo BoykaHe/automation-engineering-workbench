@@ -45,7 +45,7 @@ internal sealed class PrepareBuild
             CopyTree(Path.Combine(context.Root, ProjectOutputs.NativeCallWeaverDirectory), Path.Combine(context.Root, "runtime/verification"));
         });
         Prepare.Timed("bundled-dotnet", BundledDotnet);
-        Prepare.Timed("eight-workers-and-adapters", () =>
+        Prepare.Timed("workers-and-adapters", () =>
         {
             // The release traversal restores serially (TiaReleaseKey flows through references which
             // share obj directories). Shared projects are compiled once above and never written
@@ -238,7 +238,7 @@ internal sealed class PrepareBuild
     {
         Build("tests/Host/TiaMcp.Harness/TiaMcp.Harness.csproj", "harness");
         var fixtures = new List<Project>();
-        foreach (var unit in PlcWorkerFixtures.Builds(["20", "21"]))
+        foreach (var unit in PlcWorkerFixtures.Builds(CatalogJson.EngineKeys))
         {
             var props = string.Join(';', new[] { "TiaReleaseKey=" + unit.Release,
                 "SiemensEngineeringDirectory=" + Path.Combine(context.PublicApiRoot, ReleaseCommands.PlcWorkerApi(unit.Release).Directory) }
@@ -248,7 +248,7 @@ internal sealed class PrepareBuild
             fixtures.Add(project);
         }
         BuildTable("plc-fixtures", fixtures);
-        foreach (var unit in PlcWorkerFixtures.Builds(["20", "21"]))
+        foreach (var unit in PlcWorkerFixtures.Builds(CatalogJson.EngineKeys))
         {
             var worker = unit.Worker(Path.Combine(context.Logs, "plc-fixtures"));
             RequireWorkerMetadata(WorkerAssemblyMetadata.Read(worker), unit.Release, fixture: true, policy: null, worker);

@@ -43,7 +43,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         }
 
         public static JsonObject RebuildFromSuiteJson(string offlineReleaseSuiteJsonPath, string outputDirectory)
-            => RebuildFromSuiteJson(offlineReleaseSuiteJsonPath, outputDirectory, TiaMcp.Versioning.TiaVersionCatalog.Runnable.First().Key);
+            => RebuildFromSuiteJson(offlineReleaseSuiteJsonPath, outputDirectory, TiaMcp.Adapters.Contracts.TiaRelease.Default.Key);
 
         public static JsonObject RebuildFromSuiteJson(string offlineReleaseSuiteJsonPath, string outputDirectory, string release)
         {

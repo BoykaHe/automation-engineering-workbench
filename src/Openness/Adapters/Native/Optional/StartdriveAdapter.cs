@@ -210,7 +210,11 @@ namespace TiaMcp.Adapters.Native.Optional
                         : new HmiArray(EngineeringGroupOperations.Items(c.TechnologyExtensions).Cast<TechnologyExtension>()
                             .Select(e => (object)TechnologyExtensionRow(e, false)).ToArray());
                 });
+#if OPTIONAL_DCC
             if (dcc) Safe(row, "dcc", () => OptionalSession.DccContainerSummary(d));
+#else
+            if (dcc) row["dcc"] = new HmiObject { ["available"] = false, ["reason"] = "The supplied PublicAPI of this release has no DCC module." };
+#endif
             return row;
         }
 

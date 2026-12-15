@@ -42,19 +42,29 @@ internal static class FoundationPassiveDiagnostics
         else installation = installationProbe(releaseKey);
         string? installPath = installation.Path;
         bool installed = !string.IsNullOrWhiteSpace(installPath);
+        // ADR 0060 D2: the machine (or the explicit folder) holds another release of this major, e.g. V21.1 while 21 is selected.
+        var other = installed ? null : !string.IsNullOrWhiteSpace(hostApiDirectory) ? release.InstalledAs(hostApiDirectory)
+            : TiaVersionCatalog.All.FirstOrDefault(row => row.MajorVersion == release.MajorVersion && row.Key != release.Key
+                && !string.IsNullOrWhiteSpace(installationProbe(row.Key).Path));
         bool groupOk = groupProbe();
         bool ready = installed && groupOk;
-        string cause = !installed
-            ? $"TIA Portal {release.DisplayName} or its Openness API files were not found."
+        string cause = other != null
+            ? $"TIA Portal {other.Label(false)} is installed; release key {release.Key} does not use it."
+            : !installed
+            ? $"TIA Portal {release.Label(false)} or its Openness API files were not found."
             : groupOk ? "" : "Current user is not in the required Siemens TIA Openness group.";
-        string fix = !installed
-            ? $"Install TIA Portal {release.DisplayName} with the Openness option, or set TiaPortalLocation to its installation folder; run `tia doctor` for details."
+        string fix = other != null ? other.SelectInsteadOf(release, false)
+            : !installed
+            ? $"Install TIA Portal {release.Label(false)} with the Openness option, or set TiaPortalLocation to its installation folder; run `tia doctor` for details."
             : groupOk ? "" : "Add the current Windows user to the local 'Siemens TIA Openness' group, sign out and back in, then restart the MCP client.";
-        string fixZh = !installed
-            ? $"请安装 TIA Portal {release.DisplayName} 并选择 Openness 选项，或将 TiaPortalLocation 设置为安装目录；运行 `tia doctor` 查看详情。"
+        string fixZh = other != null ? other.SelectInsteadOf(release, true)
+            : !installed
+            ? $"请安装 TIA Portal {release.Label(true)} 并选择 Openness 选项，或将 TiaPortalLocation 设置为安装目录；运行 `tia doctor` 查看详情。"
             : groupOk ? "" : "请将当前 Windows 用户添加到本机“Siemens TIA Openness”组，注销并重新登录，然后重启 MCP 客户端。";
-        string next = !installed ? "(install TIA Portal)" : !groupOk ? "EnsureOpennessUserGroup" : "ConnectPortal";
-        string reason = ready ? "TIA Portal and Openness group are ready. Call ConnectPortal to connect to a TIA Portal process." : cause + " " + fix;
+        string next = other != null ? $"(select release key {other.Key})" : !installed ? "(install TIA Portal)" : !groupOk ? "EnsureOpennessUserGroup"
+            : "ConnectPortal";
+        string reason = ready ? "TIA Portal" + (release.RealMachineVerified ? "" : " " + release.Label(false))
+            + " and Openness group are ready. Call ConnectPortal to connect to a TIA Portal process." : cause + " " + fix;
         var environment = new JsonObject
         {
             ["tiaVersionInUse"] = release.MajorVersion, ["tiaVersionDetected"] = installed ? release.MajorVersion : null,
@@ -90,7 +100,7 @@ internal static class FoundationPassiveDiagnostics
     internal static InstallationLocation FindTiaInstallation(string releaseKey)
     {
         var release = TiaVersionCatalog.Get(releaseKey);
-        return TiaInstallRoot.Find(release, (root, source) => TiaMcp.Shared.OpennessEnvironment.NamesRelease(root, source, release.MajorVersion)
+        return TiaInstallRoot.Find(release, (root, source) => TiaMcp.Shared.OpennessEnvironment.NamesRelease(root, source, release.Key)
             ? ExactApiPath(release, root) : null);
     }
 
@@ -215,7 +225,7 @@ internal static class FoundationPassiveDiagnostics
             ["contract"] = Contract, ["scope"] = "managed host registration and structural schema checks only",
             ["upstreamResponseCompatible"] = false, ["nativeCertified"] = false, ["notAGate"] = ScopeMarkers,
             ["selectedRelease"] = new JsonObject {
-                ["key"] = release.Key, ["displayName"] = release.DisplayName, ["catalogState"] = "plc-foundation", ["catalogMeaning"] =
+                ["key"] = release.Key, ["displayName"] = release.Label(false), ["catalogState"] = "plc-foundation", ["catalogMeaning"] =
                     "Build-target metadata only; not installed or accepted capability.", ["notAGate"] = NotAGate
             },
             ["host"] = new JsonObject {

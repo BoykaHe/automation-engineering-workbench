@@ -334,7 +334,7 @@ namespace TiaMcp.Adapters
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                 "Siemens",
                 "Automation",
-                $"Portal V{HardwareMajorVersion}",
+                "Portal V" + TiaRelease.Get(ReleaseKey).VersionNumber(),
                 "data",
                 "xdd",
                 "gsd");

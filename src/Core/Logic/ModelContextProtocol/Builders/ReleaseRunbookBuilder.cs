@@ -12,7 +12,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
     public static class ReleaseRunbookBuilder
     {
         public static JsonObject Build(JsonObject suiteRoot, JsonObject diagnostics)
-            => Build(suiteRoot, diagnostics, TiaMcp.Versioning.TiaVersionCatalog.Runnable.First().Key);
+            => Build(suiteRoot, diagnostics, TiaMcp.Adapters.Contracts.TiaRelease.Default.Key);
 
         public static JsonObject Build(JsonObject suiteRoot, JsonObject diagnostics, string release)
         {

@@ -1,6 +1,6 @@
 # 网络与隐私
 
-本页适用于八个版本（`14sp1`、`15.1`、`16`–`21`）的工作台和 MCP 宿主。说明本产品会发起哪些网络连接、哪些数据会到达 AI 客户端、怎样完全离线运行，以及怎样在不改动工程和设备的情况下试用。英文概要见[项目首页的 Network and privacy 一节](../../README.md#network-and-privacy)。
+本页适用于九个版本（`14sp1`、`15.1`、`16`–`21`、`21.1`）的工作台和 MCP 宿主。说明本产品会发起哪些网络连接、哪些数据会到达 AI 客户端、怎样完全离线运行，以及怎样在不改动工程和设备的情况下试用。英文概要见[项目首页的 Network and privacy 一节](../../README.md#network-and-privacy)。
 
 ## 要点
 
@@ -19,10 +19,10 @@
 | 工作台更新检查 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 第一次显示 MCP 页或第一次打开 **设置** 时（正常启动即触发），以及在 **设置** > **关于与更新** 中选择 **检查更新** 时 | 自动，或你 | 在 **设置** > **关于与更新** 中关闭 **自动检查更新**：自动触发都不再联网，只有选择 **检查更新** 才会联网。也可用防火墙阻止工作台的出站 HTTPS，工作台会显示“无法检查”并继续运行。 |
 | `CheckProductUpdate` 工具 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 只在 AI 客户端调用该工具时 | AI 客户端 | 不调用该工具；它不能从工具目录中移除。 |
 | 更新器（`runtime/tools/TiaMcp.Updater.exe`） | `api.github.com`、`github.com` 和 GitHub 发布附件下载 | 你运行它，或在 **设置** 中选择 **更新服务…** 时 | 你 | 不运行更新器，改为自行下载并解压发布包。 |
-| S7 协议 | 工具参数中的 PLC 地址，TCP 端口 102 | AI 客户端调用 `ProbeS7CpuIdentity`、`GetPlcRunStateS7`、`GetPlcLiveValuesS7`、`SamplePlcLiveValuesS7`、`MonitorPlcWatchTableS7`（`15.1` 至 `21`）或 `TraceTagCauseLive`（默认的 s7 通道）时 | AI 客户端 | 使用在线目标白名单。 |
+| S7 协议 | 工具参数中的 PLC 地址，TCP 端口 102 | AI 客户端调用 `ProbeS7CpuIdentity`、`GetPlcRunStateS7`、`GetPlcLiveValuesS7`、`SamplePlcLiveValuesS7`、`MonitorPlcWatchTableS7`（`15.1` 至 `21.1`）或 `TraceTagCauseLive`（默认的 s7 通道）时 | AI 客户端 | 使用在线目标白名单。 |
 | OPC UA | 工具参数中的 `opc.tcp` 端点（默认端口 4840），匿名且不启用安全策略 | AI 客户端调用 `GetPlcLiveValuesOpcUa` 时 | AI 客户端 | 使用在线目标白名单。 |
 | S7 Web 服务器 API | 通过 HTTPS 连接工具参数中的 PLC 地址；校验 CPU 证书，除非调用传入 `ignoreCertificateErrors=true` | AI 客户端调用 `GetPlcWebVars`、`GetPlcWebDiagnostics`、`WritePlcWebVars` 或 `SetPlcWebOperatingMode` 时 | AI 客户端 | 使用在线目标白名单。 |
-| TIA Portal 在线功能 | 工具参数中的 PLC 地址，经 TIA Portal 的 PG/PC 接口 | AI 客户端调用在线工具时：`ConnectOnlinePlc`、`DownloadPlc`（`15.1` 至 `21`），`CompareSoftwareToOnline`、`DisconnectOnlinePlc`（八个版本），以及 `ScanAccessibleDevices`（`19` 至 `21`，扫描所选 PG/PC 接口，不受白名单限制） | AI 客户端 | 使用在线目标白名单（只限带目标地址的调用）；不让 TIA Portal 保持在线连接。 |
+| TIA Portal 在线功能 | 工具参数中的 PLC 地址，经 TIA Portal 的 PG/PC 接口 | AI 客户端调用在线工具时：`ConnectOnlinePlc`、`DownloadPlc`（`15.1` 至 `21.1`），`CompareSoftwareToOnline`、`DisconnectOnlinePlc`（九个版本），以及 `ScanAccessibleDevices`（`19` 至 `21.1`，扫描所选 PG/PC 接口，不受白名单限制） | AI 客户端 | 使用在线目标白名单（只限带目标地址的调用）；不让 TIA Portal 保持在线连接。 |
 | PLC 伴随工具 | 取决于伴随命令，可能连接设备 | AI 客户端以 `mode=run` 调用 `RunPlcCompanionTool` 时 | AI 客户端 | 配置任意在线目标列表；配置列表后 `mode=run` 会被拒绝。 |
 | `tia install-plc-tools` | pip 使用的 Python 包索引（未另行配置时为 PyPI） | 你运行该命令时 | 你 | 不运行该命令；伴随工具是可选功能。 |
 | 远程 MCP 中继 | 客户端配置中 `--relay <url>` 的端点 | AI 客户端用该配置启动服务时 | 你 | 不使用带 `--relay` 的配置；工作台现在只给出服务地址。 |
@@ -83,7 +83,7 @@
 3. 不调用 `CheckProductUpdate`，不运行更新器，也不运行 `tia install-plc-tools`。
 4. 要让服务不连接任何设备，打开 **设置** > **安全与审批** > **在线目标 IPv4 白名单**，保持列表为空并选择 **保存在线目标**。此后带目标地址的在线调用都会被拒绝，包括 S7、OPC UA、Web API，以及 `ConnectOnlinePlc`、`DownloadPlc` 等 TIA Portal 在线功能。白名单不限制 `ScanAccessibleDevices`（扫描所选 PG/PC 接口），也不拦截使用 TIA Portal 已有在线连接的工具（例如 `CompareSoftwareToOnline`、`GetOnlineDriveParameters`、`ManageOnlineDriveFunctions`），它们在 TIA Portal 在线时仍会运行；要完全不接触设备，请保持 TIA Portal 离线。
 
-离线时仍可使用：全部离线工程工具（读取和编辑块、变量、硬件和 HMI 对象，导入导出，编译）；交叉引用（`GetPlcCrossReferences` 适用于 `18`–`21`，`AnalyzePlcCrossReferences` 适用于全部八个版本）；`SearchOfflineHelp`，它检索本机安装的 TIA Portal 帮助和你放在 `data/manuals` 中的文本手册。没有 TIA Portal 时，可在交付包根目录运行 `TiaOpenness.exe --mock` 查看工作台；该模式显示模拟数据，不做更新检查（**环境检查** 页的端点检查仍会运行）。
+离线时仍可使用：全部离线工程工具（读取和编辑块、变量、硬件和 HMI 对象，导入导出，编译）；交叉引用（`GetPlcCrossReferences` 适用于 `18`–`21.1`，`AnalyzePlcCrossReferences` 适用于全部九个版本）；`SearchOfflineHelp`，它检索本机安装的 TIA Portal 帮助和你放在 `data/manuals` 中的文本手册。没有 TIA Portal 时，可在交付包根目录运行 `TiaOpenness.exe --mock` 查看工作台；该模式显示模拟数据，不做更新检查（**环境检查** 页的端点检查仍会运行）。
 
 ## 不改动任何内容地试用
 

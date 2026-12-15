@@ -30,7 +30,8 @@ namespace TiaMcp.Adapters
             if (dryRun == request.AllowWrite) throw new ArgumentException("Conflicting reflection write mode.");
             if (OpennessReflectionReply.RefuseUnavailableService(ReleaseKey, request) is { } refusal) return refusal;
             var service = new OpennessReflection(new ReflectionSession(ResolveReflectionObject,
-                () => EngineeringReflectionLookupPaths != null ? EngineeringReflectionLookupPaths() : reflectionLookupPaths, ResolveReflectionReadback));
+                () => EngineeringReflectionLookupPaths != null ? EngineeringReflectionLookupPaths() : reflectionLookupPaths, ReleaseKey,
+                ResolveReflectionReadback));
             var reply = new OpennessReflectionReply();
             try
             {

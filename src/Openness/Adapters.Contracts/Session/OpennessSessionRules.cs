@@ -14,6 +14,7 @@ namespace TiaMcp.Adapters.Contracts
         public const string LicenseNotFound = "license-not-found";            // LicenseNotFoundException, V17-V21
         public const string MultiuserRefused = "multiuser-refused";           // Multiuser.MultiuserException, V17-V21
         public const string UmacCredentialsRequired = "umac-credentials-required";
+        public const string ProjectVersionRequired = "project-version-required"; // EngineeringProjectVersionException, V21.1
         public const string ProjectNotVisible = "project-not-visible";       // process names a project, the composition is empty
 
         public const string FirewallGuidance = "Allow this application in the TIA Portal Openness access dialog (Yes, or Yes to all), "
@@ -57,6 +58,12 @@ namespace TiaMcp.Adapters.Contracts
                         "The project is protected by UMAC user management and TIA Portal asked for credentials. Pass umacUserName and umacPassword " +
                         "(umacUserType Project or Global); the password is converted to SecureString and never logged or echoed.";
                     break;
+                case ProjectVersionRequired:
+                    text =
+                        "TIA Portal would have to save this project or library as a new version, and this server never upgrades it (" +
+                        "EngineeringProjectVersionException). To keep the original version, work with the TIA Portal release that wrote it. To upgrade, " +
+                        "save it as the new version in TIA Portal yourself; the older release cannot open it afterwards.";
+                    break;
                 case ProjectNotVisible:
                     text =
                         "The selected TIA Portal process reports this project path, but its Projects composition is empty. TIA Portal hides a project from " +
@@ -65,6 +72,7 @@ namespace TiaMcp.Adapters.Contracts
                 default: throw new ArgumentException("Unknown Openness refusal code: " + code, nameof(code));
             }
             string suffix = code == ProjectNotVisible ? ""
+                : code == ProjectVersionRequired ? " Nothing was saved; unsaved changes stay open and this session stays usable."
                 : operation == "retrieve"
                     ? " TIA Portal reported the refusal: no project was opened and this session stays usable; the new destination directory may hold files " +
                     "written before the refusal."

@@ -11,7 +11,9 @@ internal static class CatalogGenerator
     internal static void WriteHostCli(JsonObject cli)
     {
         cli["exe"] = "runtime/v21/TiaMcp.FoundationHost.exe";
-        cli["description"] = "Call runtime/<release-directory>/TiaMcp.FoundationHost.exe <verb> --release-key <key> on all eight releases. Project changes use MCP tools and the project generation framework. install-plc-tools preserves pip's exit status.";
+        cli["description"] =
+            "Call runtime/<release-directory>/TiaMcp.FoundationHost.exe <verb> --release-key <key> on all nine releases. Project changes use MCP tools and " +
+            "the project generation framework. install-plc-tools preserves pip's exit status.";
         cli["verbs"] = new JsonArray("doctor", "audit verify", "test report", "schema", "version", "config", "install-plc-tools", "help");
         cli["exitCodes"] = new JsonObject { ["0"] = "success", ["2"] = "rejected, doctor not ready or no successful config writes",
             ["3"] = "failed", ["4"] = "partial", ["5"] = "outcome unknown", ["64"] = "syntax error", ["70"] = "runtime resources unavailable" };
@@ -29,7 +31,7 @@ internal static class CatalogGenerator
         foreach (var (name, entry) in data.Additions)
             if (!data.HostOnly.ContainsKey(name)) foreach (var key in Strings(entry!["releases"])) tools[key][name] = new JsonObject { ["name"] = name, ["inputSchema"] = new JsonObject { ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("inputPath", "outputPath"), ["properties"] = new JsonObject { ["inputPath"] = new JsonObject { ["type"] = "string" }, ["outputPath"] = new JsonObject { ["type"] = "string" } } } };
         // Host-only additions are emitted from their current declarations below; they have no frozen 3.x source row.
-        foreach (var key in Keys.Take(6)) foreach (var current in data.Reviewed[key].Except(data.HostOnly.Keys))
+        foreach (var key in EarlierKeys) foreach (var current in data.Reviewed[key].Except(data.HostOnly.Keys))
         {
             var old = tools["21"].Select(p => p.Key).First(n => data.Renames[n] == current);
             tools[key][old] = Copy(tools["21"][old]!);
@@ -43,7 +45,7 @@ internal static class CatalogGenerator
         }
         var currentNames = data.Mapping;
         // A tool without any supported action on a release is not listed there, even if the 3.x archive had it
-        // (maintainer 2026-10-11: one registration rule for all eight releases).
+        // (maintainer 2026-10-11: one registration rule for every release).
         foreach (var key in Keys)
         {
             var withheld = ReleaseToolFamilies.Withheld(data.Families, key);
@@ -70,9 +72,9 @@ internal static class CatalogGenerator
                 + key);
         var foundation = string
             .Join('\n', Directory.GetFiles(Path.Combine(root, "src/Host/FoundationHost"), "*.cs").Order(StringComparer.Ordinal).Select(Repository.ReadSource));
-        var foundationCurrent = Keys.Take(6)
+        var foundationCurrent = EarlierKeys
             .ToDictionary(k => k, k => CatalogData.Resolve(tools[k].Select(p => p.Key), Set(data.Rosters[k].Except(data.HostOnly.Keys)), data.Renames));
-        foreach (var key in Keys.Take(6)) foreach (var (old, row) in tools[key])
+        foreach (var key in EarlierKeys) foreach (var (old, row) in tools[key])
         {
             if (data.FamilyTools[key].Contains(foundationCurrent[key][old])) continue;
             Require(foundation.Contains('"' + foundationCurrent[key][old] + '"', StringComparison.Ordinal), "Missing Foundation registration: " + old);
@@ -108,7 +110,7 @@ internal static class CatalogGenerator
         if (foundation.Contains("new FoundationV4Tool(", StringComparison.Ordinal))
         {
             var adapter = Source(root, "src/Host/FoundationHost/FoundationV4Tool.cs");
-            foreach (var key in Keys.Take(6)) foreach (var (old, row) in tools[key])
+            foreach (var key in EarlierKeys) foreach (var (old, row) in tools[key])
             {
                 if (data.FamilyTools[key].Contains(foundationCurrent[key][old])) continue;
                 Require(foundationCurrent[key][old] == data.Renames[old], "Foundation target mismatch: " + old);
@@ -123,14 +125,14 @@ internal static class CatalogGenerator
         var proposal = Set(liteGroups.SelectMany(group => Text(group.Value).Split(' ')));
         Require(proposal.Count == liteGroups.Sum(group => Text(group.Value).Split(' ').Length), "Duplicate lite proposal");
         ValidateLiteProposal(proposal, data);
-        var proposalByRelease = Keys.Skip(6).ToDictionary(key => key,
+        var proposalByRelease = EngineKeys.ToDictionary(key => key,
             key => Set(proposal.Where(name => data.Rosters[key].Contains(name) || data.Removed.Contains(name))));
-        foreach (var key in Keys.Skip(6))
+        foreach (var key in EngineKeys)
         {
             var availableProposal = proposalByRelease[key];
             Require(availableProposal.Count is >= 50 and <= 65, "Lite proposal count differs");
         }
-        Require(proposalByRelease["20"].SetEquals(proposalByRelease["21"]), "Engine lite proposals differ");
+        Require(EngineKeys.All(key => proposalByRelease[key].SetEquals(proposalByRelease["20"])), "Engine lite proposals differ");
         // Preserve the existing shared Foundation, F00, bridge and host-only additions, and
         // apply the reviewed proposal as one list before intersecting each release's roster.
         var unifiedLite = Set(proposal.Concat(data.Rosters["19"].Except(data.FamilyTools["19"]).Except(data.HostOnly.Keys))
@@ -160,27 +162,27 @@ internal static class CatalogGenerator
                     ["example"] = Copy(calls["plc-foundation"]?[name]?["arguments"] ?? calls["full-engine"]![name]!["arguments"]!) });
         }
         var releases = new JsonObject(); var engineReleases = new JsonObject();
-        foreach (var key in Keys.Skip(6).Concat(Keys.Take(6)))
+        foreach (var key in EngineKeys.Concat(EarlierKeys))
         {
             var rows = new List<JsonNode>();
-            foreach (var old in key is "20" or "21" ? tools[key].Select(p => p.Key) : Sorted(tools[key].Select(p => p.Key)))
+            foreach (var old in IsEngine(key) ? tools[key].Select(p => p.Key) : Sorted(tools[key].Select(p => p.Key)))
             {
                 if (CatalogData.Merged.Contains(old)) continue;
-                var current = key is "20" or "21" ? currentNames[old] : foundationCurrent[key][old]; var target = data.Renames[old];
+                var current = IsEngine(key) ? currentNames[old] : foundationCurrent[key][old]; var target = data.Renames[old];
                 rows
                     .Add(new JsonObject {
                         ["name"] = target, ["currentName"] = current, ["sourceName"] = old, ["profiles"] = new JsonArray("full"), ["arguments"] =
-                            Copy(key is "20" or "21" ? sourceExamples[current]!["arguments"]! : calls["plc-foundation"]![current]!["arguments"]!),
+                            Copy(IsEngine(key) ? sourceExamples[current]!["arguments"]! : calls["plc-foundation"]![current]!["arguments"]!),
                             ["envelopeVersion"] = 4
                     });
             }
-            releases[key] = new JsonArray((key is "20" or "21" ? rows.OrderBy(r => Text(r["name"]), PythonStringComparer.Instance) : rows.AsEnumerable()).ToArray());
-            if (key is "20" or "21") engineReleases[key] = Copy(releases[key]!);
+            releases[key] = new JsonArray((IsEngine(key) ? rows.OrderBy(r => Text(r["name"]), PythonStringComparer.Instance) : rows.AsEnumerable()).ToArray());
+            if (IsEngine(key)) engineReleases[key] = Copy(releases[key]!);
         }
         var shared = Set(tools["19"].Select(p => data.Renames[p.Key]).Except(data.FamilyTools["19"]));
         // These names share a Foundation schema, including F00 tools withheld on some releases.
         shared.UnionWith(data.Families["F00"].Tools);
-        foreach (var key in Keys.Skip(6))
+        foreach (var key in EngineKeys)
         {
             var rows = releases[key]!.AsArray().Where(r => !data.Removed.Contains(Text(r!["currentName"])))
                 .ToDictionary(r => Text(r!["currentName"]), r => r!.DeepClone());
@@ -249,7 +251,7 @@ internal static class CatalogGenerator
                     ["example"] = Copy(row["arguments"]!) });
         }
         var runtime = new JsonObject { ["schemaVersion"] = 1, ["contractVersion"] = 4, ["foundationLite"] = true, ["behaviorPolicies"] = policies, ["behaviorEntries"] = entries, ["releases"] = releases, ["engineSourceReleases"] = servedEngineReleases };
-        foreach (var key in Keys.Skip(6))
+        foreach (var key in EngineKeys)
         {
             var typedCount = engineReleases[key]!.AsArray().Sum(row => typed.GetValueOrDefault(Text(row!["sourceName"]), []).Count(p => p.Value.Contains(key)));
             Require(typedCount == typed.Where(p => tools[key].ContainsKey(p.Key)).Sum(p => p.Value.Count(p => p.Value.Contains(key))), "Typed rejection coverage differs");
@@ -356,7 +358,7 @@ internal static class CatalogGenerator
     {
         var groups = new JsonArray(); var counts = new JsonObject(); var releases = new JsonObject();
         foreach (var name in Sorted(data.Rosters.Values.SelectMany(r => r).Distinct())) {
-            var keys = Keys.Where(k => data.Rosters[k].Contains(name)).ToArray(); var group = keys.Length == 8 ? "all-releases" : keys.Length == 1
+            var keys = Keys.Where(k => data.Rosters[k].Contains(name)).ToArray(); var group = keys.Length == Keys.Count ? "all-releases" : keys.Length == 1
                 ? "release-only" : "shared-subset"; counts[group] = (counts[group]?.GetValue<int>() ?? 0) + 1; groups
                 .Add(new JsonObject {
                     ["name"] = name, ["releases"] = new JsonArray(keys.Select(s => (JsonNode?)JsonValue.Create(s)).ToArray()), ["group"] = group,
@@ -369,18 +371,20 @@ internal static class CatalogGenerator
                 new JsonArray(Sorted(data.Rosters[key]).Select(s => (JsonNode?)JsonValue.Create(s)).ToArray())
         };
         var record = new JsonObject {
-            ["schemaVersion"] = 1, ["basis"] = "registered Foundation definitions and full-engine ToolCatalog; verified by eight exact contract captures",
+            ["schemaVersion"] = 1, ["basis"] = "registered Foundation definitions and full-engine ToolCatalog; verified by nine exact contract captures",
                 ["nativeAcceptance"] = "NOT RUN for the newly enabled targets", ["releases"] = releases, ["groupCounts"] = counts, ["tools"] = groups
         };
         var lines = new List<string> {
             "# Generated release tool catalog", "", "Generated by `" + (legacyNames ? "Generate-Phase6Plan.py" : "generate-catalogs")
                 + "` from registered host catalogs. See [scope and contracts](version-tools.md).",
-                "Groups compare current V4 tool names. Read the selected host schema; V20/V21 share the existing Foundation tools and the explicitly ported " +
+                "Groups compare current V4 tool names. Read the selected host schema; V20/V21/V21.1 share the existing Foundation tools and the explicitly " +
+                    "ported "
+                    +
                 "families. Ported declarations are reflected from shared source; native acceptance remains separate.",
                 ""
         };
         foreach (var (group, title) in new[] {
-                ("all-releases", "All eight releases"), ("shared-subset", "Shared by some releases"), ("release-only", "One release only") })
+                ("all-releases", "All nine releases"), ("shared-subset", "Shared by some releases"), ("release-only", "One release only") })
             {
             var selected = groups.Where(t => Text(t!["group"]) == group).ToArray(); lines
                 .AddRange([$"## {title} ({selected.Length})", "", "| Tool | Release keys |", "|---|---|"]); lines

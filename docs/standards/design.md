@@ -45,7 +45,7 @@
 
 | 规则 | 依据 |
 |---|---|
-| MUST：八个发布键使用同一个宿主程序、同一条调用路径和同一种 worker；除注册的工具集合和官方 API 要求的差异外，不按版本区分逻辑、默认值、文字或包装 | [ADR 0005](decisions/0005-v20-v21-on-foundation-host.md)、[ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md) |
+| MUST：九个发布键使用同一个宿主程序、同一条调用路径和同一种 worker；除注册的工具集合和官方 API 要求的差异外，不按版本区分逻辑、默认值、文字或包装 | [ADR 0005](decisions/0005-v20-v21-on-foundation-host.md)、[ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md) |
 | MUST：每个 MCP 会话一个 worker：stdio 是一个会话一个 worker，HTTP 的 N 个存活会话对应 N 个 worker | [ADR 0007](decisions/0007-one-worker-per-mcp-session.md) |
 | MUST：只有 worker 接触 Siemens 对象；宿主与 worker 之间只用 worker 协议 2（第 5 节）；Siemens 对象不跨请求持有、不跨进程传递 | 1.1 VND-01 |
 | MUST：worker 在所属线程上串行原生调用，V14 SP1–V19 为 STA，V20/V21 为 MTA（`src/Openness/Adapters/Policy/PlcLifecyclePolicy.cs`）；不得通过替换某个工具的名称或线程原语改变一个版本的所属单元 | 1.1 VND-02 |
@@ -91,7 +91,7 @@
 | 连接已移交 | 另一会话完成持有者的确认分离 | 原生调用返回 `taken-over`，旧会话显式 `ConnectPortal` 后重新连接 |
 
 - 没有连接 TIA 时，需要 TIA 的工具在派发前返回带 `ConnectPortal` 提示的 `PRECONDITION_FAILED`（`connect-portal`），会话保持可用，不锁会话。
-- 八版的 answered-unknown 回复只影响本次调用。worker 退出、坏帧、探测故障或回复中的 `portalLost` 触发下一次原生调用上的自动恢复。恢复前保留未答复调用的 `worker-call-running` 保护，仍存活且自启 TIA 的 worker 返回 `worker-owns-portal`。
+- 九版的 answered-unknown 回复只影响本次调用。worker 退出、坏帧、探测故障或回复中的 `portalLost` 触发下一次原生调用上的自动恢复。恢复前保留未答复调用的 `worker-call-running` 保护，仍存活且自启 TIA 的 worker 返回 `worker-owns-portal`。
 - 恢复记录 PID、进程启动时间、项目绝对路径与项目名。相同 PID 与启动时间可以重绑。变更 PID 时，只有该版本恰好一个进程打开同一项目且 `AttachedSessions` 为空才重绑。读取进程事实、Attach 与 BindProject 都在 worker 所属线程执行。
 - 自动恢复增加 generation 并更换 HostSessionKey，旧预览、批次计划和审批身份失效。`WORKER_RESTARTED` 携带代次、原因、丢失状态和重绑结果，`sessionState.workerRecovery` 保留最后一次记录。导出句柄、暂存、生成记录、未确认清单和迟到结果继续属于当前会话。自动恢复在工作台中保持会话活动状态。
 - 恢复失败返回 `tia-process-gone`、`tia-not-responding` 或 `project-not-open`，后续调用继续尝试。host-only 状态工具读取缓存；显式 `ConnectPortal` 可以重新选择进程。
@@ -100,7 +100,7 @@
 
 #### TIA 进程租约
 
-八版 PLC worker 在附着前、在所属线程上取得租约（`src/Core/Logic/Siemens/PortalProcessLease.cs`）。租约文件为 `<数据根>/leases/<PID>-<进程启动 UTC ticks>.lease`，独占文件句柄覆盖整个连接期，内容是一行 UTF-8 状态：
+九版 PLC worker 在附着前、在所属线程上取得租约（`src/Core/Logic/Siemens/PortalProcessLease.cs`）。租约文件为 `<数据根>/leases/<PID>-<进程启动 UTC ticks>.lease`，独占文件句柄覆盖整个连接期，内容是一行 UTF-8 状态：
 
 | 状态 | 含义 | 另一会话附着时 |
 |---|---|---|
@@ -130,7 +130,7 @@
 
 #### 工作台控制通道
 
-- 8 个工具属于 `Workbench` 域，八版相同，每版的 full 与 lite 档都包含：`ShowWorkbenchPage`、`ShowWorkbenchBlock`、`ShowWorkbenchCall`、`ShowWorkbenchLadder`、`ShowWorkbenchAtlas`、`PrefillWorkbenchForm` 为 `UI`，`GetWorkbenchState`、`GetWorkbenchSelection` 为 `READ`。全部登记 `WithoutTia`，可在 `--offline` 宿主上调用。
+- 8 个工具属于 `Workbench` 域，九版相同，每版的 full 与 lite 档都包含：`ShowWorkbenchPage`、`ShowWorkbenchBlock`、`ShowWorkbenchCall`、`ShowWorkbenchLadder`、`ShowWorkbenchAtlas`、`PrefillWorkbenchForm` 为 `UI`，`GetWorkbenchState`、`GetWorkbenchSelection` 为 `READ`。全部登记 `WithoutTia`，可在 `--offline` 宿主上调用。
 - 控制调用不进入 worker、Openness 通道、审批或审计链，只写调用日志和工作台控制日志；结果映射为 V4 信封，`behaviorPolicy=not-applicable`，超时和失败都不锁会话。
 - 协议操作是封闭枚举（`display.page`、`display.block`、`display.call`、`display.ladder`、`display.atlas`、`read.state`、`read.selection`、`prefill.form`），没有审批、审批开关、服务启停或项目执行的消息；工作台端处理器只能拿到窄接口 `IWorkbenchControlSurface`。
 - 可显示的页面只有 `overview`、`blocks`、`versionControl`、`calls`、`audit`、`environment`、`log`，不含 MCP 配置页、设置和审批抽屉。预填表单是工作台源码中的封闭注册表（`inspectionRules`、`blockFilter`、`blockSelection`、`connectProject`、`exportBlocks`、`importBlocks`），每个表单的执行去向只能是“只影响界面”或“经 MCP 工具”；预填成功后仍等待人保留或清除。
@@ -178,11 +178,11 @@
 |---|---|---|
 | 引擎残留 | 引擎程序已删除，宿主以退出码 64 拒绝 `--engine-*`；Q2/Q3 已删除 `src/Engine` 残余源码、宿主引擎客户端和死条件分支；worker 协议的 `ChannelProfile.Engine` 仍在；共享工具流程工程已改为 `src/Host/TiaMcp.ToolPipeline.csproj`（源码在 `src/Host/Pipeline` 与 `src/Host/Tools`） | 后续精简（[开发计划](../plan/plan.md)） |
 | Studio 桥接与 Studio 适配器 | 已删除：桥接、客户端与 8 个 Studio Openness 工程（ARCH-2B-1），交付包不再含 `runtime/studio/bridge/`，更新时由更新器清除；Studio Core 内桥接残留、`TiaSharedAdapterPaths` 开关和 `BundleLayout` 桥接路径（ARCH-2B-2）；Foundation 适配器中的 Studio 原生源码随 ARCH-4（P8-21f） | ARCH-4（P8-21f） |
-| 八版对外呈现 | 八版默认精简目录、共用服务器说明，公开档案名统一为 `plc-foundation`；工具集合按各版能力提供 | P8-04n1 已合并（N1-PORT）；行为路由统一仍见 UNIFY-1 |
+| 九版对外呈现 | 九版默认精简目录、共用服务器说明，公开档案名统一为 `plc-foundation`；工具集合按各版能力提供 | P8-04n1 已合并（N1-PORT）；行为路由统一仍见 UNIFY-1 |
 | 一项功能一个实现 | V21 上部分重复的旧工具失败 | DES-2 |
 | 工作台控制端到端 | 真实宿主加真实工作台的验收未完成 | P8-20e |
 | Foundation 绑定快照 | 观测原语已有，worker 生命周期未接入，附着仍只凭 PID（第 7 节） | 未排期 |
-| 真机验收 | 八版 D1 行为族与已移植族为 `NOT RUN`；预发布由测试者使用，我们按真机核对清单做 VM 回归 | [ADR 0020](decisions/0020-prereleases-tested-by-users.md)、[真机台账](../reference/real-machine-ledger.md) |
+| 真机验收 | 九版 D1 行为族与已移植族为 `NOT RUN`；预发布由测试者使用，我们按真机核对清单做 VM 回归 | [ADR 0020](decisions/0020-prereleases-tested-by-users.md)、[真机台账](../reference/real-machine-ledger.md) |
 
 ## 3 运行时布局
 
@@ -197,7 +197,7 @@
 | 工作台 | 包根 `TiaOpenness.exe` 启动 `runtime/studio/TiaOpenness.exe` | 一个窗口中的项目操作与 MCP 配置；共享 MCP 会话 |
 
 ```text
-runtime/v<发布键>/        （八个发布键相同）
+runtime/v<发布键>/        （九个发布键相同）
   TiaMcp.FoundationHost.exe + .dll/.deps.json/.runtimeconfig.json
   release-key.txt
   net10 依赖
@@ -209,9 +209,9 @@ runtime/v<发布键>/        （八个发布键相同）
 - 每个运行目录的依赖和 `worker/` 必须放在一起；net10 与 net48 依赖分目录，不能混放。V14 SP1 与 V15.1 保留准确的发布键；原版 V14、V15 不在支持范围。
 - `runtime/dotnet` 是随包的 .NET 10 运行时（基础、ASP.NET Core 与 Windows Desktop），FoundationHost 和工作台优先加载；PLC worker 需要 .NET Framework 4.8。只运行 AI 的电脑也保留完整交付包。对应版本的 Siemens PublicAPI 程序集来自已安装的 TIA Portal，不随包分发。
 - 宿主用 EXE 旁的 `release-key.txt` 选择并核对发布键（`--release-key <发布键>` 须与之一致），从 `BundleLayout` 定位 `worker/TiaMcp.PlcWorker.<发布键>.exe`；显式 `--worker-exe` 选择开发 worker。宿主自己生成工具目录，交付包不含引擎程序与 `tool-catalog.json`。
-- 宿主支持 stdio 与带鉴权的 HTTP、`--catalog`、`--public-api`、`--release-key` 和 `--profile`（默认 `lite`，也可用 `TIA_MCP_PROFILE`；八版均有 lite 档，展示名称统一为 `plc-foundation`）。`--offline` 显式禁用原生 worker 调用；正常启动不附着 TIA，worker 在第一次调用原生工具时启动。
-- `CallTool` 是 MCP 工具，不是命令行动词。八版宿主的命令行动词为 `doctor`、`audit verify`、`schema`、`version`、`config`、`install-plc-tools` 和 `help`。
-- 审批请求、审计和调用日志的 host 标记沿用原值：`FoundationV4Tool` 执行的工具为 `foundation`，`TiaMcp.ToolPipeline`（`src/Host/TiaMcp.ToolPipeline.csproj`）的宿主流程（桥接、批次及其审批路径）为 `engine`，八版相同（`src/Host/Pipeline/ReleaseCatalogData.cs`）。
+- 宿主支持 stdio 与带鉴权的 HTTP、`--catalog`、`--public-api`、`--release-key` 和 `--profile`（默认 `lite`，也可用 `TIA_MCP_PROFILE`；九版均有 lite 档，展示名称统一为 `plc-foundation`）。`--offline` 显式禁用原生 worker 调用；正常启动不附着 TIA，worker 在第一次调用原生工具时启动。
+- `CallTool` 是 MCP 工具，不是命令行动词。九版宿主的命令行动词为 `doctor`、`audit verify`、`schema`、`version`、`config`、`install-plc-tools` 和 `help`。
+- 审批请求、审计和调用日志的 host 标记沿用原值：`FoundationV4Tool` 执行的工具为 `foundation`，`TiaMcp.ToolPipeline`（`src/Host/TiaMcp.ToolPipeline.csproj`）的宿主流程（桥接、批次及其审批路径）为 `engine`，九版相同（`src/Host/Pipeline/ReleaseCatalogData.cs`）。
 
 工具数量由以下目录块生成。
 
@@ -228,6 +228,7 @@ runtime/v<发布键>/        （八个发布键相同）
 | V19 | 482 | 100 |
 | V20 | 503 | 103 |
 | V21 | 522 | 106 |
+| V21.1（未经真机验证） | 509 | 106 |
 <!-- generated:tool-counts:end -->
 
 交付包由 `prepare` 按 [`delivery-files.json`](../../content/scripts/operations/delivery-files.json) 过滤 Git 文件集，再加入清单中的运行文件，排除 `runtime/verification/`；开发源码、检查脚本和开发文档不分发，不能只复制 EXE。文件清单 `manifest/multi-version-build.json` 只在暂存目录生成，不入 Git；工具范围见[版本工具矩阵](../reference/version-tools.md)。已发布的归档保留各自记录的范围。
@@ -403,7 +404,7 @@ V4 协议是全部 MCP 工具结果的形状，也被 CLI、批次、worker 通�
 1. `outcome == partial` 当且仅当 `error.code == PARTIAL_FAILURE`；`outcome == unknown` 当且仅当 `error.code == OUTCOME_UNKNOWN`。
 2. `NOT_EXECUTED` 只伴随 `rejected-before-operation`；`TIMEOUT` 只伴随 `read-failed` 或 `rejected-before-operation`。
 3. `succeeded` 且 `completeness == partial` 时 `warnings` 不为空；`behaviorPolicy == current` 时含 `UNVERIFIED_BEHAVIOR`。
-4. `releaseKey` 只取八个发布键之一或 null；`tool`、`requestId` 和警告的 `message` 不得为空串。
+4. `releaseKey` 只取九个发布键之一或 null；`tool`、`requestId` 和警告的 `message` 不得为空串。
 
 ### 4.4 meta
 
@@ -492,7 +493,7 @@ V4 协议是全部 MCP 工具结果的形状，也被 CLI、批次、worker 通�
 | `OUTCOME_UNKNOWN` | 写入、传输或通道中断，结果未知；禁止自动重放 | `stage`、`evidence`、`reason`（只能是 `awaiting-openness-confirmation` 或 null） | unknown |
 | `INTERNAL_ERROR` | 非原生、未分类的故障；堆栈只写日志 | `diagnosticId` | read-failed |
 
-`condition`、`stage`、`reason`、`resource`、`operation` 是开放词表，生产者 MUST 用 kebab-case 短语，消费者只作诊断、不据此分支，并容忍未知值（API-23）。已知取值例如 `PRECONDITION_FAILED.condition` 的 `batch-identity`、`generation-run-active`、`connect-portal`、`save-explicitly-before-close`、`before-operation`（没有类型化条件的调用在操作开始前停止，工程未改动；这是技术故障，不是审批或认证拒绝，也不改变工作台写入审批）、`release-mismatch`（读取 TIA Portal 进程失败，且所有运行中的 TIA Portal 都是其他版本，这是可能原因），`OUTCOME_UNKNOWN.stage` 的 `worker`、`tool-call`、`native-result-state`。`reasonCategory` 是封闭词表 `worker-start`、`process-discovery`、`release-mismatch`、`project-state`、`environment`、`internal`，只由异常类型、标记和工具名得出，不含异常文本；消息给出对应的下一步。宿主日志 `TiaMcpServer*.log` 对带 `reasonCategory`、环境未就绪原因或启动阶段的派发前拒绝、条件为 `openness-access-denied`、`missing-products`、`license-not-found`、`worker-faulted` 或 `tia-not-responding` 的拒绝以及 `INTERNAL_ERROR` 写一行 `call-refused`（参数、计划和审批拒绝不写），含工具、`requestId`、条件、类别，以及不含文本的 `startStage`（`data-root`、`worker-file`、`api-directory`、`adapter-file`、`hash`、`launch`、`handshake`）、`exceptionType`、`hResult`、`win32`、`exitCode`（另有十六进制 `exitCodeHex`），worker 崩溃时还有 `workerExceptionType` 和 `workerHResult`。原 `native-admission` 默认值已由 `before-operation` 取代。
+`condition`、`stage`、`reason`、`resource`、`operation` 是开放词表，生产者 MUST 用 kebab-case 短语，消费者只作诊断、不据此分支，并容忍未知值（API-23）。已知取值例如 `PRECONDITION_FAILED.condition` 的 `batch-identity`、`generation-run-active`、`connect-portal`、`save-explicitly-before-close`、`before-operation`（没有类型化条件的调用在操作开始前停止，工程未改动；这是技术故障，不是审批或认证拒绝，也不改变工作台写入审批）、`release-mismatch`（读取 TIA Portal 进程失败，且所有运行中的 TIA Portal 都是其他版本，这是可能原因；或所选安装目录、要连接的 TIA Portal 进程属于同一主版本的另一版本键，例如 `21` 与 `21.1`，消息写明应选的版本键）、`project-version-required`（保存需要新工程版本，未保存），`OUTCOME_UNKNOWN.stage` 的 `worker`、`tool-call`、`native-result-state`。`reasonCategory` 是封闭词表 `worker-start`、`process-discovery`、`release-mismatch`、`project-state`、`environment`、`internal`，只由异常类型、标记和工具名得出，不含异常文本；消息给出对应的下一步。宿主日志 `TiaMcpServer*.log` 对带 `reasonCategory`、环境未就绪原因或启动阶段的派发前拒绝、条件为 `openness-access-denied`、`missing-products`、`license-not-found`、`worker-faulted` 或 `tia-not-responding` 的拒绝以及 `INTERNAL_ERROR` 写一行 `call-refused`（参数、计划和审批拒绝不写），含工具、`requestId`、条件、类别，以及不含文本的 `startStage`（`data-root`、`worker-file`、`api-directory`、`adapter-file`、`hash`、`launch`、`handshake`）、`exceptionType`、`hResult`、`win32`、`exitCode`（另有十六进制 `exitCodeHex`），worker 崩溃时还有 `workerExceptionType` 和 `workerHResult`。原 `native-admission` 默认值已由 `before-operation` 取代。
 
 PLC 块、UDT 和变量表的单文件 XML 导入在 `data.evidence.targetState` 中列出覆盖目标。`overwrite=true` 且 `dryRun=false` 时必须传入同一调用 `dryRun` 预览的 `data.evidence.planHash` 作为 `expectedPlanHash`，审批开启或关闭都一样；缺少时在输入文件校验之后、任何原生写入之前返回 `INVALID_ARGUMENT`（`expectedPlanHash`）。输入或定位参数变化返回 `PLAN_STALE`（`arguments-or-target`），目标状态变化返回 `PLAN_STALE`（`target-changed`）。启用审批时使用审批预检的哈希。`BuildAndImportPlcArtifact` 的 `overwrite=true` 遵循同一规则：带 `softwarePath` 的预览返回将被替换对象的 `data.evidence.targetState` 和 `data.evidence.planHash`，替换已有对象的执行需要该哈希，新对象不需要；被替换对象按不区分大小写的名称在目标组中查找，与覆盖判断一致。worker 拒绝没有计划的 PLC 块、UDT 和变量表单文件覆盖导入，只有 `SeedProjectFromReference` 覆盖 UDT 例外。
 
@@ -618,14 +619,14 @@ paging = {mode: "offset"|"cursor", unit: "items"|"utf16", offset: int32|null, li
 - 实际尝试的恢复读回若使 worker 通道失效或仍未答复，当前待派发请求按尚未开始拒绝，原未知调用继续保留；不向失效或忙碌的通道发送该请求。后续原生调用沿用既有忙碌和自动恢复规则。
 - 检查未知调用的目标及保留证据后，再决定是否发起新的操作。禁止自动重放。生成运行和批次仍在未知步骤停止，重新规划须经过原有预览、审批和 stale-plan 检查。
 - 调用超过等待预算时返回 `in-progress` 和 `OPERATION_IN_PROGRESS`，`ok=false`，`execution` 和 `completeness` 都为 `unknown`。原调用继续完成绑定更新、日志、审计、审批和后续步骤。`GetSessionState` 返回 `running` 和 `lateResults`，`GetOpennessWorkerStatus.worker.state` 为 `Busy`。其他原生请求得到暂时的 `worker-call-running`，其中包括工具、请求编号和开始时间。已排队的请求在响应分离时也得到该拒绝。
-- `GetCallResult(requestId)` 是八版 lite 目录中的 host-only 读取工具，支持 `activeRequestId` 及最终信封自己的请求编号。会话内存保留最近 16 个已完成结果和运行中的结果。未知编号返回 `NOT_FOUND`。相同写入在运行或结果未读取时返回 `same-call-unsettled`，读取完成结果后解除保护。预览不触发相同写入保护。
+- `GetCallResult(requestId)` 是九版 lite 目录中的 host-only 读取工具，支持 `activeRequestId` 及最终信封自己的请求编号。会话内存保留最近 16 个已完成结果和运行中的结果。未知编号返回 `NOT_FOUND`。相同写入在运行或结果未读取时返回 `same-call-unsettled`，读取完成结果后解除保护。预览不触发相同写入保护。
 - `DisconnectPortal` 和 `RestartOpennessWorker` 在原生调用仍未答复时拒绝。会话关闭延迟到原调用完成后释放资源。响应分离时停止进度通知并断开客户端取消令牌与原调用的关联。真正的传输故障在 Part 4 前返回 `worker-faulted`。Part 3 前保留租约及终止式断开语义。
 - host-only 的 `ReadState`、`HostObserve` 和握手探测仍按预算报告故障。只读回复丢失返回 `read-failed` 和 `NATIVE_OPERATION_FAILED`。写入结果不确定返回 `OUTCOME_UNKNOWN`。派发前取消返回 `CANCELLED`，派发后的真实结果通过原响应或 `GetCallResult` 交付。
 - 最终设计、各部分的实施边界和标准偏差见 [ADR 0034](decisions/0034-no-session-lock.md)。进度通知只描述执行进展。
 
 ### 4.12 批次与桥接
 
-- 八个发布键使用同一份 `ToolMetadata` 准入表：只读批次 MUST 要求目标 `BatchRead: true`，预览批次 MUST 要求 `BatchWrite: true` 且有布尔 `dryRun` 参数；MUST NOT 按 `READ`、`OFFLINE`、`WRITE` 或 `FILE` 类别推断准入。新开放只读批次的工具不改变绑定、会话、项目、库或在线状态，不写文件，执行成本有界；原生交叉引用查询和 `GetExportContent` 不进只读批次。版本工具目录不列出批次标志，不能用工具出现在目录中判断准入。
+- 九个发布键使用同一份 `ToolMetadata` 准入表：只读批次 MUST 要求目标 `BatchRead: true`，预览批次 MUST 要求 `BatchWrite: true` 且有布尔 `dryRun` 参数；MUST NOT 按 `READ`、`OFFLINE`、`WRITE` 或 `FILE` 类别推断准入。新开放只读批次的工具不改变绑定、会话、项目、库或在线状态，不写文件，执行成本有界；原生交叉引用查询和 `GetExportContent` 不进只读批次。版本工具目录不列出批次标志，不能用工具出现在目录中判断准入。
 - `CallTool(name, arguments)` 在完整目录中精确匹配工具名（区分大小写）；目标是 `CallTool` 本身返回 `INVALID_ARGUMENT`；目标属于其他版本返回 `UNSUPPORTED_CAPABILITY`（`capability` 为工具名）；完全未知返回 `TOOL_NOT_FOUND`（MCP-11）。`PreviewToolCall` 只校验不执行，参数错误时仍返回 `ok: true`，错误放在 `data.validationError(s)`。
 - `RunReadOnlyToolBatch(operations[1..50])` 按输入顺序执行，不嵌套编排，不提供一致的原生快照。
 - `PreviewToolBatch(operations[1..50], expectedProject)` 强制 `dryRun: true` 逐项预览，失败即停，余下项为 `NOT_EXECUTED`；全部成功时签发 64 位十六进制令牌（10 分钟，只能用一次）。`ApplyToolBatch(previewToken)` 取出令牌即作废；批次含 `UI` 工具返回 `UNSUPPORTED_CAPABILITY`；复核绑定身份和全部预览，有变化返回 `PLAN_STALE`（令牌放在 `details.previewToken`）；然后按顺序以 `dryRun: false` 执行，遇失败或未知停止，不回滚（`data.rollbackPerformed: false`）。
@@ -658,7 +659,7 @@ paging = {mode: "offset"|"cursor", unit: "items"|"utf16", offset: int32|null, li
 
 ### 4.14 V4 D1 行为能力披露
 
-- 发布行为与 V4 名称、输入类型和信封版本无关。`ToolProfiles.resx` 的 `behaviorPolicies` 由[真机台账](../reference/real-machine-ledger.md)的逐发布键 L5 记录生成；八版的 DEVICE、IMPORT、EXPORT、SESSION、CLOSE、SOURCE、COMPILE、FALLBACK 行为族目前都是 `current / NOT RUN`，没有启用的 safe-v4 族。只有明确的逐版 L5 证据能把一个族切换到 safe-v4（[ADR 0002](decisions/0002-native-behavior-by-family-acceptance.md)）。
+- 发布行为与 V4 名称、输入类型和信封版本无关。`ToolProfiles.resx` 的 `behaviorPolicies` 由[真机台账](../reference/real-machine-ledger.md)的逐发布键 L5 记录生成；九版的 DEVICE、IMPORT、EXPORT、SESSION、CLOSE、SOURCE、COMPILE、FALLBACK 行为族目前都是 `current / NOT RUN`，没有启用的 safe-v4 族。只有明确的逐版 L5 证据能把一个族切换到 safe-v4（[ADR 0002](decisions/0002-native-behavior-by-family-acceptance.md)）。
 - `InitializeEnvironment` 和 `RunCapabilitySelfTest` 通过 `data.behaviorCapabilities` 返回所选发布键的行为能力表，每项含 `family`、`state`、`l5` 和 `entries`。空 `entries` 表示该宿主没有此族入口。离线 `--catalog` 报告同一张表，`GetToolUsage()` 通过 `data.behaviorCapabilitiesSource` 指明查询入口。适用的目标信封无论成败都保留 `meta.behaviorPolicy=current` 与 `UNVERIFIED_BEHAVIOR`；桥接或批次派发前的拒绝保留桥接身份，同时披露已选定的目标族。
 - 当前 schema 保留已实现的参数和真实缺省（如 `confirm`、`expectedProjectFile`、计划哈希），不能只凭参数名删除现行能力；候选专用参数不在现行目录中广告，Strict 验包与 Release 构建拒绝 `TiaMcpTestPolicy` 标记。契约快照记录每个工具的 `outputSchema` 和实际查询的行为能力表。
 
@@ -678,7 +679,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 
 ## 5 worker 协议
 
-宿主与 worker 之间是 WorkerChannel 协议 2，线格式以 `src/Channels/WorkerChannel` 的帧、状态机和 profile 为准；MCP 对外信封与内部通道信封分开，内部 outcome 不暴露为 MCP 枚举。八版 PLC worker 使用 `adapter.*` 方法。
+宿主与 worker 之间是 WorkerChannel 协议 2，线格式以 `src/Channels/WorkerChannel` 的帧、状态机和 profile 为准；MCP 对外信封与内部通道信封分开，内部 outcome 不暴露为 MCP 枚举。九版 PLC worker 使用 `adapter.*` 方法。
 
 | 方面 | 规则 |
 |---|---|
@@ -691,7 +692,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 | 进度 | 无 id 通知，含 `requestId`、从 1 递增的 `sequence` 和 0–100 的 `percent`；每个请求最多 1,024 条，只能针对当前调用。跨线程、回调结束后、空闲期间、旧或未知 id 的进度，以及重复回复、再次 hello 都使通道失效；进度不延长调用预算 |
 | 绑定纪元 | 来自 worker 每次派发前后的托管状态缓存，不为核对身份额外调用 Openness；PID、项目路径、所有权或本地会话状态改变时递增。回复的 before 必须等于宿主保存的纪元；附着、打开、创建、关闭和断开按状态机验证变化，异常变化使会话失效 |
 | 取消与故障 | 派发前取消不发送、不消耗 id、不使后续调用失效。已返回的未知回复保留该调用的 `unknown`，后续独立调用继续。真实传输故障仍使当前通道失效，写入缺少可信结果为 `unknown`，读取为 `read-failed`。Part 1 保留现有预算和只读排空，失效 worker 在 `RestartOpennessWorker` 后恢复。通道级终止不能证明 TIA 已取消；释放通道只关闭自己的管道，不结束 TIA |
-| 对话框 | 八版确认默认依次选 Cancel、Abort、No、NoToAll；仅含 Ok 的确认在记录后确认，Notification 在记录后设为已处理。未回答的确认即时返回 `in-progress`，`running.dialog` 保留去敏文字与报告时间；`running.window` 只读观察主窗口是否禁用及可见顶层窗口标题，忙碌答复和工作台显示这些信息 |
+| 对话框 | 九版确认默认依次选 Cancel、Abort、No、NoToAll；仅含 Ok 的确认在记录后确认，Notification 在记录后设为已处理。未回答的确认即时返回 `in-progress`，`running.dialog` 保留去敏文字与报告时间；`running.window` 只读观察主窗口是否禁用及可见顶层窗口标题，忙碌答复和工作台显示这些信息 |
 | 超时 | 默认 120 秒，worker 代次首次附着 300 秒，编译、下载上传、导入导出、归档和库更新 300 秒；可用 `--worker-timeout-config` 或 `TIA_MCP_WORKER_TIMEOUTS` 覆盖（`WorkerTimeoutPolicy`，[ADR 0008](decisions/0008-worker-timeouts-and-faults.md)） |
 
 [worker-channel 套件](../../tests/Channels/TiaMcp.WorkerChannel.Tests/README.md)覆盖双端状态机与独立进程故障，`TiaMcp.WorkerChannel.TransportFixture` 提供协议替身；这些证据不替代原生行为验收。
@@ -707,7 +708,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 | MUST：只为官方 Openness API 支持的能力注册工具；一个工具在某个发布键上至少有一个动作能在该版 API 上运行才注册，不支持的动作在原生调用前返回 `UNSUPPORTED_CAPABILITY`，不靠名称推断可用性 | [ADR 0012](decisions/0012-old-release-tool-registration.md)、[ADR 0014](decisions/0014-tool-counts-follow-official-api.md) |
 | MUST：各版本的工具数量随 API 支持而定，不为一致而拉平；数量只由生成目录给出，文档不手写 | [版本工具目录](../reference/version-tool-catalog.md) |
 | SHOULD：先考虑给现有工具加动作或可选参数；新增可选参数是增量变化，新工具会增加模型的上下文负担 | 1.1 MCP-34 |
-| MUST：同一能力只保留一个实现，八个发布键共用一份声明与逻辑，版本 API 差异放在按发布键编译的适配器中 | [ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md) |
+| MUST：同一能力只保留一个实现，九个发布键共用一份声明与逻辑，版本 API 差异放在按发布键编译的适配器中 | [ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md) |
 | MUST：新工具或契约变化先按[开发流程](../manuals/workflow.md#附录-工具规格模板)附录的模板把工具规格写进任务说明，审查后再实现 | 1.1 [新增工具清单](https://github.com/asckye/engineering-standards/blob/ec8e722f332cf4ca2091501896037f350bbeb53f/handbook/domains/a-mcp.md#mcp-checklist) |
 
 ### 6.2 命名与描述
@@ -775,7 +776,7 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 - MUST：工具参数、调用序列、结果解释和官方出处只在 `content/reference/tool-examples` 中维护，由 `GetToolUsage` 按发布键返回；兼容入口复用同一数据，不另写规则文档（[真机测试](../manuals/real-machine-testing.md#工具示例库)）。
 - MUST：每个注册工具和动作都有示例；示例使用所选发布键的真实 schema，并通过运行时参数别名与互斥校验；项目相关的值（项目、PLC、组、路径）放在绑定和参数来源中，不写成看似通用的常量；`validation` 文字如实写明验证范围，例如“离线预览，原生执行 NOT RUN”。
 - MUST：示例带在真实 TIA Portal 上正确的参数，让 AI 客户端第一次调用就能成功（维护者 2026-11-01）；核对结果记入[真机台账](../reference/real-machine-ledger.md)。示例数据中如何标记“已真机核对”尚未决定。
-- 修改示例后依次运行 `generate-catalogs`、`generate-tool-usage`，再构建并执行八版检索和功能检查。
+- 修改示例后依次运行 `generate-catalogs`、`generate-tool-usage`，再构建并执行九版检索和功能检查。
 
 ### 6.7 吞异常的记录
 
@@ -806,14 +807,14 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 
 ## 7 版本差异处理
 
-八个发布键由 `TiaVersionCatalog` 统一解释；原版 V14、V15 不视为 V14 SP1 或 V15.1 的别名，服务包与小版本键也不是主版本号的别名。1.1 [领域 C](https://github.com/asckye/engineering-standards/blob/ec8e722f332cf4ca2091501896037f350bbeb53f/handbook/domains/c-vendor-api.md) 的版本规则（VND-06–VND-08）在此适用。
+九个发布键由 `TiaVersionCatalog` 统一解释；原版 V14、V15 不视为 V14 SP1 或 V15.1 的别名，服务包与小版本键也不是主版本号的别名。1.1 [领域 C](https://github.com/asckye/engineering-standards/blob/ec8e722f332cf4ca2091501896037f350bbeb53f/handbook/domains/c-vendor-api.md) 的版本规则（VND-06–VND-08）在此适用。
 
 | 规则 | 位置 |
 |---|---|
 | MUST：一个进程只使用一个准确的 API 身份；解析器核对所选目录和程序集身份（包括 V21 拆分的程序集）。选择发布键不转换 XML、不升级项目，也不让该版不可用的工具变得可用 | `src/Core/Protocol/Locations/TiaVersionCatalog.cs`、`eng/msbuild/TiaPublicApi.props` |
 | MUST：注册、发现、用法、桥接和被动诊断共用逐工具、逐发布键的支持表；部分动作缺 API 的工具保留，并在原生调用前对该动作返回 `UNSUPPORTED_CAPABILITY`；已知但本版不可用的名称与完全未知的名称可区分 | `src/Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs` |
 | MUST：编译期差异只用 `eng/msbuild/TiaFeatures.props` 的特性符号表达（如过程映像服务只在 V21），适配器按精确 PublicAPI 编译八次；运行期不靠工具名或相邻版本推断能力。`TiaFeatureProfile` 选择消费方：`Adapter` 启用 `PLC_*`、`OPENNESS_VCI*` 等，`Worker` 启用 worker 的符号；`Studio` 档（同样启用 `OPENNESS_VCI*`）目前没有工程使用 | `eng/msbuild/TiaFeatures.props` |
-| MUST：特性符号表的任何变化都要显式审查期望差异：`check-tia-features` 在 Release 配置下求值八版 `DefineConstants`，与提交的期望比较，不还原、不编译、不加载 Siemens API；捕获只写候选文件，从不自动更新期望 | `eng/release/baselines/tia-feature-expectations.json` |
+| MUST：特性符号表的任何变化都要显式审查期望差异：`check-tia-features` 在 Release 配置下求值九版 `DefineConstants`，与提交的期望比较，不还原、不编译、不加载 Siemens API；捕获只写候选文件，从不自动更新期望 | `eng/release/baselines/tia-feature-expectations.json` |
 | MUST：产品选件、许可证和对象级支持是独立于版本可用性的检查；被动的 `InitializeEnvironment` 与 `RunCapabilitySelfTest` 只检查配置、注册表形态和操作映射，不探测原生就绪，也不调用 worker；缓存的 `GetSessionState` 不能证明原生连接存活 | 宿主被动诊断 |
 | MUST：工具名不是 API 契约；参数名、预览与确认输入、信封和错误以所选宿主的 schema 和 `GetToolUsage` 为准；各版工具数量与排除项见[版本工具矩阵](../reference/version-tools.md)，工作流缺口见[功能矩阵](../../content/reference/version-feature-matrix.json) | 生成目录 |
 | MUST：新增能力同时更新类型化路由、准入、统一示例和有意义的功能检查 | 第 6.8 节 |
@@ -846,11 +847,11 @@ stdout 只输出一份信封 JSON，诊断写 stderr；用户要求的人类可�
 | MUST：机器描述 `tiamcp.machine/1` 是唯一的生成输入；由包导出的 xlsx/CSV 模板和工作台表单都只是同一份 JSON 的来源或编辑器；`type` 必须是所选包的设备类型，`params` 按该类型的 schema 校验，IO 与 IP 可写 `auto` 由包的分配规则确定 | [ADR 0049](decisions/0049-standard-packages-and-machine-description.md) |
 | MUST：内置包放在 `content/templates/standards/<id>/`（包内 `templates/standards/<id>/`），用户导入的包放在 `<数据根>/standards/<id>/<版本>/`。仓库只放自有内容和开放许可内容；SAF、LGF、LPMLV30、VASS、SICAR 等专有标准不入库，只能由用户自备后作为外部引用或私有包；ISA、IEC、VDI 和 OPC 规范只按公开信息自写实现，不转载原文 | ADR 待补写 B23 |
 
-首批包是中性的 `tiamcp.basic`（八版通用的 SCL 源）和按 ISA-88/PackML 公开状态模型自写的状态模型包（不声明认证）。维护者自用编程规范是否作为第一个企业包试点尚未决定（ADR 待补写 B27）。
+首批包是中性的 `tiamcp.basic`（九版通用的 SCL 源）和按 ISA-88/PackML 公开状态模型自写的状态模型包（不声明认证）。维护者自用编程规范是否作为第一个企业包试点尚未决定（ADR 待补写 B27）。
 
 ### 8.2 规划与执行
 
-流程是：`PlanProjectGeneration`（只读）→ 预览 → `ApplyGenerationPlan`（一次审批）→ `GetGenerationRun` → `PublishGenerationRecord`。编排器在宿主内，八版相同，步骤是否可用取决于该版目录（`src/Host/Tools/Generation/GenerationExecutionTools.cs`）。
+流程是：`PlanProjectGeneration`（只读）→ 预览 → `ApplyGenerationPlan`（一次审批）→ `GetGenerationRun` → `PublishGenerationRecord`。编排器在宿主内，九版相同，步骤是否可用取决于该版目录（`src/Host/Tools/Generation/GenerationExecutionTools.cs`）。
 
 | 编号 | 必须保持的安全性质 |
 |---|---|

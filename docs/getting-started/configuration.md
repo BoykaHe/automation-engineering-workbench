@@ -11,7 +11,7 @@
 ## 同一台电脑
 
 1. 选择 **本机直连**。
-2. 选择准确 TIA 版本：V14 SP1、V15.1、V16、V17、V18、V19、V20 或 V21。
+2. 选择准确 TIA 版本：V14 SP1、V15.1、V16、V17、V18、V19、V20、V21 或 V21.1（未经真机验证）。
 3. 选择 **自动检测**，或 **浏览** 选择安装根目录，例如 `C:\Program Files\Siemens\Automation\Portal V21`，不带 `Bin`。
 4. 选择 **启动 HTTP 服务**。服务只监听 `127.0.0.1`，不需要管理员权限、网络权限和防火墙规则。默认端口是 `8765`；端口被占用时，页面写明占用它的程序，请换一个端口。
 5. 选择 **复制地址**（例如 `http://127.0.0.1:8765/mcp`），按[在 AI 客户端中填写地址](#在-ai-客户端中填写地址)操作。
@@ -20,8 +20,17 @@
 
 这台电脑上的所有程序和用户都能访问该地址，并读取已打开的工程。写入仍须在工作台审批，除非已关闭审批；读取不需要审批。关闭审批后，能访问该地址的任何程序都能直接修改工程。多人共用的电脑请在用完后停止服务。
 
-4.0 的八版启动命令由统一产品表生成：`runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`。
-八个版本都自动发现 `worker/TiaMcp.PlcWorker.<发布键>.exe`；无需配置 worker 路径。参数包含 `--bundle-root <绝对包根>`、准确版本和 TIA 安装路径；缺少所选版本的宿主或 worker 时拒绝启动，不切换版本。工作台本身也接受 `--bundle-root <绝对包根>` 或 `TIA_MCP_BUNDLE_ROOT`：命令行优先，然后是环境变量，最后是正式安装/开发输出位置。根必须包含 `manifest/package-manifest.json`；显式根无效立即报错。
+4.0 的九版启动命令由统一产品表生成：`runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`。
+九个版本都自动发现 `worker/TiaMcp.PlcWorker.<发布键>.exe`；无需配置 worker 路径。参数包含 `--bundle-root <绝对包根>`、准确版本和 TIA 安装路径；缺少所选版本的宿主或 worker 时拒绝启动，不切换版本。工作台本身也接受 `--bundle-root <绝对包根>` 或 `TIA_MCP_BUNDLE_ROOT`：命令行优先，然后是环境变量，最后是正式安装/开发输出位置。根必须包含 `manifest/package-manifest.json`；显式根无效立即报错。
+
+### TIA Portal V21.1
+
+V21.1 使用自己的版本键 `21.1`，**未经真机验证**。
+
+- 只装 V21.1 时选择 `21.1`。版本键 `21` 不使用 V21.1 的安装，显式指定路径也一样；环境检查会指向 `21.1`。
+- V21 与 V21.1 并存时，各用各的安装目录；自动选择仍为 `21`。
+- `21.1` 不含 CFC、DCC 和 Test Suite 工具。
+- 保存需要新工程版本时会被拒绝，不会自动升级工程或全局库。要升级，请在 TIA Portal 中自行另存为新版本。
 
 ## 虚拟机与宿主机，或两台电脑
 
@@ -100,7 +109,7 @@ HTTP 服务检查所有请求的 Host 和 Origin（包括健康检查）。允�
 
 本机连接记录默认位于可写交付包的 `data\config`；可用绝对路径环境变量 `TIA_MCP_DATA_DIRECTORY` 指定数据根。无法定位交付包或其 `data` 不可写时，沿用 `%LOCALAPPDATA%\TiaPortalMcp`。首次使用新目录只复制缺失的旧记录，保留旧文件且不覆盖已有文件；HTTP 服务配置按所选版本保存为 `http-v<版本>.json`，测试成功的远程地址保存为 `client.json`，只含地址和端口。
 
-八个版本的 net48 PLC worker 均要求所选数据根的绝对路径最多为 **148 个 UTF-16 代码单元**，末尾的目录分隔符不计入长度。Windows 的 260 个代码单元中，结束符和根后的分隔符各占一个。最长的固定相对路径是 `logs\studio` 下的原生导出日志，含进程号、启动时间和 GUID，最多占 110 个代码单元。若使用 `%LOCALAPPDATA%\TiaMcp` 回退目录，临时文件和原生导出日志写到系统临时目录，回退目录下最长的是 `diagnostics` 中轮换后的调用日志（95 个代码单元），因此回退目录的上限为 **163 个代码单元**。
+九个版本的 net48 PLC worker 均要求所选数据根的绝对路径最多为 **148 个 UTF-16 代码单元**，末尾的目录分隔符不计入长度。Windows 的 260 个代码单元中，结束符和根后的分隔符各占一个。最长的固定相对路径是 `logs\studio` 下的原生导出日志，含进程号、启动时间和 GUID，最多占 110 个代码单元。若使用 `%LOCALAPPDATA%\TiaMcp` 回退目录，临时文件和原生导出日志写到系统临时目录，回退目录下最长的是 `diagnostics` 中轮换后的调用日志（95 个代码单元），因此回退目录的上限为 **163 个代码单元**。
 
 对于含用户所选块名或脚本名的导出路径，上限只计入固定的目录、分隔符和扩展名。同一数据根下，名称越长，可用的路径余量越少。路径超限时，宿主会在启动 worker 前报告所选路径和上限。MCP 错误消息保留上限，并将本地路径显示为 `<path>`。将 `TIA_MCP_DATA_DIRECTORY` 设为较短的绝对路径后重新启动服务。
 
@@ -114,11 +123,11 @@ HTTP 服务检查所有请求的 Host 和 Origin（包括健康检查）。允�
 
 ### MCP 会话与 worker
 
-八个版本都由 FoundationHost 提供 MCP，每个 MCP 会话使用一个 PLC worker（`runtime/v<发布键>/worker/TiaMcp.PlcWorker.<发布键>.exe`）；交付包不再包含 V20/V21 引擎。隔离开关 `--isolate-openness` 和 `--no-isolate-openness` 已删除。使用工作台生成的宿主命令，无需选择隔离模式。
+九个版本都由 FoundationHost 提供 MCP，每个 MCP 会话使用一个 PLC worker（`runtime/v<发布键>/worker/TiaMcp.PlcWorker.<发布键>.exe`）；交付包不再包含 V20/V21 引擎。隔离开关 `--isolate-openness` 和 `--no-isolate-openness` 已删除。使用工作台生成的宿主命令，无需选择隔离模式。
 
 worker 超时预算默认为 120 秒，每个代次的首次附着为 300 秒，编译、传输、导入导出、归档和库更新为 300 秒。可用 `--worker-timeout-config` 或 `TIA_MCP_WORKER_TIMEOUTS` 设置分类预算，`--worker-timeout-seconds` 设置默认预算。派发前可以取消。调用超过等待预算时返回 `in-progress` 和 `OPERATION_IN_PROGRESS`，原调用继续执行。用返回的 `activeRequestId` 调用 `GetCallResult(requestId)` 读取最终结果。
 
-用 `GetOpennessWorkerStatus` 查看 worker 代次、活动调用和故障（八个版本都提供，返回字段按版本略有不同）。运行中的调用列在 `GetSessionState.data.sessionState.running`，其他原生请求得到 `worker-call-running`。`DisconnectPortal` 和 `RestartOpennessWorker` 等待该调用完成后才可执行。结果未知时先读 `GetCallResult` 并检查 TIA 工程及调用日志。也可显式使用 `RestartOpennessWorker` 重启当前会话的 worker；重新连接后必须再次绑定工程。详见[worker 与恢复](../guides/openness-worker-isolation.md)。
+用 `GetOpennessWorkerStatus` 查看 worker 代次、活动调用和故障（九个版本都提供，返回字段按版本略有不同）。运行中的调用列在 `GetSessionState.data.sessionState.running`，其他原生请求得到 `worker-call-running`。`DisconnectPortal` 和 `RestartOpennessWorker` 等待该调用完成后才可执行。结果未知时先读 `GetCallResult` 并检查 TIA 工程及调用日志。也可显式使用 `RestartOpennessWorker` 重启当前会话的 worker；重新连接后必须再次绑定工程。详见[worker 与恢复](../guides/openness-worker-isolation.md)。
 
 ## 工具显示与示例
 
@@ -135,9 +144,10 @@ worker 超时预算默认为 120 秒，每个代次的首次附着为 300 秒，
 | V19 | 482 | 100 |
 | V20 | 503 | 103 |
 | V21 | 522 | 106 |
+| V21.1（未经真机验证） | 509 | 106 |
 <!-- generated:tool-counts:end -->
 
-八个版本默认使用 lite 档，可用 `FindTools` / `CallTool` 访问其余工具，或向宿主传入 `--profile full`。八版共用 `plc-foundation` 展示名称，提供发现、桥接和批处理入口。所有版本都用 `GetToolUsage` 读取自己的参数、语言示例和调用序列。修改配置后重启服务与客户端，刷新目录缓存。
+九个版本默认使用 lite 档，可用 `FindTools` / `CallTool` 访问其余工具，或向宿主传入 `--profile full`。九版共用 `plc-foundation` 展示名称，提供发现、桥接和批处理入口。所有版本都用 `GetToolUsage` 读取自己的参数、语言示例和调用序列。修改配置后重启服务与客户端，刷新目录缓存。
 
 Foundation 的单项软件工具接受工程树中的精确 `softwarePath`，也接受唯一的 PLC/device 别名；`plc` 参数使用同一规则。`table` 可传 `ListPlcTagTables` 返回的精确转义路径，或唯一的单段原始 `Name`（包含中文名称）。批量块/类型导出和目录导入保留精确软件路径及组路径要求。`ExportPlcBlock`、`ExportPlcBlocks` 与 `ExportPlcTypes` 接受已有目标目录；`ExportPlcBlock` 的实际输出文件从 `data.outputFile` 读取。变量表等单项 XML 导出的路径类型不同，按当前版本的 `GetToolUsage` 核对。
 
@@ -236,9 +246,9 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 | 工具不存在 | 检查当前版本目录，V20/V21 再使用 FindTools |
 | AI 说会话是只读的，不肯写入 | `GetSessionState` 中的 `sessionState.switches.approval.readOnly=true` 只表示 AI 客户端不能远程关闭人工审批开关，并非工程或会话只读。离线写操作先用 `dryRun=true` 预览，再传 `dryRun=false`，在工作台批准即可执行 |
 | AI 看到 `UNVERIFIED_BEHAVIOR`、`behaviorPolicy=current` 或“native unverified”便不调用 | 这些只是内部 V4 契约的分档标记，不表示工具不可用；已注册的工具都可以调用。真正不支持的能力由服务端返回 `UNSUPPORTED_CAPABILITY` 或 `PRECONDITION_FAILED`，写入安全由 `dryRun` 预览和工作台人工审批保证 |
-| AI 要求“联系管理员启用原生准入”或“完成原生验收认证” | 本产品没有这类准入或认证（工作台的写入审批是另一回事，照常生效）。`InitializeEnvironment` 中的 `nativeCertified=false`、`productionAccepted=false`、`plc-foundation` 只是固定的范围标记（见 `notAGate`）。`PRECONDITION_FAILED` 的 `condition=before-operation` 表示调用在操作开始前停止、工程没有改动；写入仍按工作台审批设置处理，按 `reasonCategory` 处理：`environment` 运行 `InitializeEnvironment` 并按 `recommendedFix` 修复，`worker-start` 重试一次，仍失败时不再重试，导出并反馈诊断包（宿主日志的 `call-refused` 行写明失败阶段），`process-discovery` 用同一 Windows 用户启动本版本的 TIA Portal，`release-mismatch` 启动本服务对应版本的 TIA Portal（可能原因是只运行了其他版本），`project-state` 先连接或打开工程，`internal` 在工作台导出诊断包并反馈 |
+| AI 要求“联系管理员启用原生准入”或“完成原生验收认证” | 本产品没有这类准入或认证（工作台的写入审批是另一回事，照常生效）。`InitializeEnvironment` 中的 `nativeCertified=false`、`productionAccepted=false`、`plc-foundation` 只是固定的范围标记（见 `notAGate`）。`PRECONDITION_FAILED` 的 `condition=before-operation` 表示调用在操作开始前停止、工程没有改动；写入仍按工作台审批设置处理，按 `reasonCategory` 处理：`environment` 运行 `InitializeEnvironment` 并按 `recommendedFix` 修复，`worker-start` 重试一次，仍失败时不再重试，导出并反馈诊断包（宿主日志的 `call-refused` 行写明失败阶段），`process-discovery` 用同一 Windows 用户启动本版本的 TIA Portal，`release-mismatch` 启动本服务对应版本的 TIA Portal，或改用消息中指明的版本键（可能原因是只运行了其他版本；V21.1 使用版本键 `21.1`），`project-state` 先连接或打开工程，`internal` 在工作台导出诊断包并反馈 |
 
-需要命令行诊断时使用 [CLI 指南](cli.md)。八个版本都固定使用每会话一个 worker，不提供隔离开关；状态查询与故障恢复见[worker 与恢复](../guides/openness-worker-isolation.md)。
+需要命令行诊断时使用 [CLI 指南](cli.md)。九个版本都固定使用每会话一个 worker，不提供隔离开关；状态查询与故障恢复见[worker 与恢复](../guides/openness-worker-isolation.md)。
 
 作为 Claude Code 插件使用时，还会运行随包的 `runtime/tools/TiaMcp.WriteGuard.exe`；它记录审计并按环境设置控制在线写入。普通 GUI/MCP 连接不等于加载了该插件。具体工具执行参数与结果解释仍以 `GetToolUsage` 为准。
 
@@ -268,7 +278,7 @@ MCP 工具不能修改此文件，包含短文件名和硬链接等别名。在 
 
 在 **设置** > **安全与审批** > **下载安全** 设置在线写入计划有效期（1–86400 秒，默认 900 秒），选择 **保存计划有效期** 生效。过期的在线写入返回 `PLAN_STALE`，须重新预览。下载前先编译并显式保存项目；真实目标还需 `confirmPhysicalTarget=true`。关闭普通审批后，执行 `CloseProject` 且 `discardChanges=true` 或向真实设备在线写入，仍须工作台人工确认。`ManagePlcDataBlockSnapshot` 的 `read`、`exportSnapshot` 及 `InvokeUnifiedOpenPipe` 的读取、浏览消息可直接执行。`createSnapshot`、已验证的 PLCSIM 下载和三个 PLCSIM 专用工具沿用普通审批开关。
 
-八版的 `GetApprovalStatus` 无参数，无需连接 TIA，也不会等待 Openness 执行通道。它返回普通审批开关、等待秒数、在线计划有效期、始终确认规则与工具列表、本会话的 `pending[]` 和最近 16 个 `recent[]`，以及白名单的 `configured` / `valid` / `entries[]`。审批记录只含请求 ID、工具、风险、时间与决定，不含参数或项目路径。关闭普通审批后直接执行的写入不进入最近审批记录，不会挤出人工决定。最近记录是审批决定，不代表工具已执行完成；执行结果使用 `GetCallResult`。其他会话看不到这些审批记录。该工具不能批准、拒绝或修改设置，审批只由工作台中的人决定。
+九版的 `GetApprovalStatus` 无参数，无需连接 TIA，也不会等待 Openness 执行通道。它返回普通审批开关、等待秒数、在线计划有效期、始终确认规则与工具列表、本会话的 `pending[]` 和最近 16 个 `recent[]`，以及白名单的 `configured` / `valid` / `entries[]`。审批记录只含请求 ID、工具、风险、时间与决定，不含参数或项目路径。关闭普通审批后直接执行的写入不进入最近审批记录，不会挤出人工决定。最近记录是审批决定，不代表工具已执行完成；执行结果使用 `GetCallResult`。其他会话看不到这些审批记录。该工具不能批准、拒绝或修改设置，审批只由工作台中的人决定。
 
 ## 工作台外观与历史记录
 

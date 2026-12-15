@@ -26,7 +26,7 @@ internal static class OfflineCompositionTests
             check(schema.GetProperty("required").GetArrayLength() == 2 && !schema.GetProperty("additionalProperties").GetBoolean(), spec.Name
                     + " closed explicit schema");
             check(schema.GetProperty("properties").GetProperty("outputReleaseKey").GetProperty("enum")
-                    .GetArrayLength() == (spec.Name == "BuildPlcGlobalDb" ? 8 : 1), spec.Name + " explicit supported output versions");
+                    .GetArrayLength() == (spec.Name == "BuildPlcGlobalDb" ? 9 : 1), spec.Name + " explicit supported output versions");
             RequestContext<CallToolRequestParams> Request(Dictionary<string, JsonElement> arguments) =>
                 new(server, SdkRequests.JsonRpc("tools/call"), new() { Name = spec.Name, Arguments = arguments });
             Dictionary<string, JsonElement> Args(string json) => new() {

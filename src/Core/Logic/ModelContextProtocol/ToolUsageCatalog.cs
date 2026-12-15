@@ -298,6 +298,11 @@ namespace TiaMcp.Logic
         {
             if (exampleKind != "all" && exampleKind != "sequence" && exampleKind != "language")
                 throw new ArgumentException("exampleKind must be all/sequence/language.");
+            // PLC patterns are served only with real-machine evidence for the release; an unverified release has none.
+            if ((new[] { "plc-pattern", "pattern", "patterns", "classic-patterns" }.Contains(language, StringComparer.OrdinalIgnoreCase)
+                    || exampleId.StartsWith("pattern/", StringComparison.Ordinal))
+                && TiaMcp.Adapters.Contracts.TiaRelease.Find(release) is { RealMachineVerified: false } unverified)
+                throw new ArgumentException("PLC patterns are not available on " + unverified.Label(false) + ".");
             var available = new HashSet<string>(roster, StringComparer.OrdinalIgnoreCase);
             var languages = (JsonArray)Data.Value["languages"]!;
             if (language.Length > 0)

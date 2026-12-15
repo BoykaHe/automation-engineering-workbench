@@ -34,19 +34,19 @@ public sealed class HostDoctorFixTests : IDisposable
     public void Probe_and_repair_use_the_selected_PublicAPI_folder_and_assembly(string release)
     {
         var descriptor = TiaVersionCatalog.Get(release);
-        var oldMajor = Engineering.TiaMajorVersion;
+        var oldRelease = Engineering.ReleaseKey;
         var oldLocation = Engineering.TiaPortalLocationOverride;
         try
         {
-            Engineering.TiaMajorVersion = descriptor.MajorVersion;
+            Engineering.ReleaseKey = release;
             Engineering.TiaPortalLocationOverride = scratch;
             string folder = Path.Combine("PublicAPI", descriptor.ApiFolder);
             string assembly = descriptor.ApiAssembly;
-            Put(Path.Combine(folder, release == "21" ? "Siemens.Engineering.dll" : "Siemens.Engineering.Base.dll"), "other layout");
+            Put(Path.Combine(folder, release is "21" or "21.1" ? "Siemens.Engineering.dll" : "Siemens.Engineering.Base.dll"), "other layout");
             Put(Path.Combine("PublicAPI", release == "21" ? "V20" : "V21", assembly), "other release");
             var probe = Engineering.ProbeOpennessAssemblies();
             Assert.False(probe.Ok);
-            var check = EnvironmentDoctor.RunHost(release, descriptor.MajorVersion, probe, new[] { scratch }, null).Single(row => row.Id == "openness-dll");
+            var check = EnvironmentDoctor.RunHost(release, release, probe, new[] { scratch }, null).Single(row => row.Id == "openness-dll");
             Assert.Contains(folder, check.FixEn);
             Assert.Contains(assembly, check.FixEn);
             Assert.Contains(folder, check.FixZh);
@@ -56,7 +56,7 @@ public sealed class HostDoctorFixTests : IDisposable
         }
         finally
         {
-            Engineering.TiaMajorVersion = oldMajor;
+            Engineering.ReleaseKey = oldRelease;
             Engineering.TiaPortalLocationOverride = oldLocation;
         }
     }
@@ -69,11 +69,11 @@ public sealed class HostDoctorFixTests : IDisposable
         string api = Path.Combine(installation, "PublicAPI", "V" + release);
         Put(Path.GetRelativePath(scratch, Path.Combine(api, TiaVersionCatalog.Get(release).ApiAssembly)), "fixture API marker");
         Put(Path.GetRelativePath(scratch, Path.Combine(installation, "Bin", "Siemens.Automation.Portal.exe")), "fixture portal marker");
-        var previousMajor = Engineering.TiaMajorVersion;
+        var previousRelease = Engineering.ReleaseKey;
         var previousLocation = Engineering.TiaPortalLocationOverride;
         try
         {
-            Engineering.TiaMajorVersion = 19;
+            Engineering.ReleaseKey = "19";
             Engineering.TiaPortalLocationOverride = null;
             var options = new TiaMcp.FoundationHost.HostOptions { ReleaseKey = release, WorkerExe = "missing-worker",
                 ApiDirectory = api, BundleRoot = Root(), TiaPortalLocation = installation, NativeEnabled = false, BundledWorker = false };
@@ -81,6 +81,7 @@ public sealed class HostDoctorFixTests : IDisposable
             var report = TiaMcp.ToolPipeline.ModelContextProtocol.ClassicHmiTemporaryImportPreflightSuite
                 .Run(Root(), Path.Combine(scratch, "reports"));
             Assert.Equal(major, Engineering.TiaMajorVersion);
+            Assert.Equal(release, Engineering.ReleaseKey);
             Assert.Equal(api, (string?)report["environment"]?["publicApiPath"]);
             Assert.True((bool?)report["environment"]?["publicApiExists"]);
             Assert.True((bool?)report["environment"]?["portalExeExists"]);
@@ -93,7 +94,7 @@ public sealed class HostDoctorFixTests : IDisposable
         }
         finally
         {
-            Engineering.TiaMajorVersion = previousMajor;
+            Engineering.ReleaseKey = previousRelease;
             Engineering.TiaPortalLocationOverride = previousLocation;
         }
     }
@@ -330,6 +331,22 @@ public sealed class HostDoctorFixTests : IDisposable
         finally { CultureInfo.CurrentUICulture = previous; }
     }
 
+    [Theory]
+    [InlineData("19", true, "Selected V19; detected V19")]
+    [InlineData("14sp1", true, "Selected V19; detected V14")]
+    [InlineData("15.1", true, "Selected V19; detected V15")]
+    [InlineData("21", true, "Selected V19; detected V21")]
+    [InlineData("13", false, "Selected V19; detected V13")]
+    [InlineData(null, true, "Selected V19; detected unknown")]
+    public void Doctor_names_the_detected_release_and_refuses_an_unregistered_one(string? detected, bool supported, string detail)
+    {
+        using var output = new StringWriter();
+        HostCliCommands.Doctor(new[] { "doctor", "--json" }, new FakeProbe(_ => true, detected), output, TextWriter.Null);
+        var row = JsonNode.Parse(output.ToString())!["checks"]!.AsArray().Single(check => (string?)check!["id"] == "release-support")!;
+        Assert.Equal(supported, (bool?)row["ok"]);
+        Assert.Equal(detail, (string?)row["detail"]);
+    }
+
     private static FakeProbe Probe(string scenario) => scenario switch
     {
         "worker-refusal" => new FakeProbe(_ => throw new ArgumentException("HostObserve only accepts read-only observations.")),
@@ -338,10 +355,10 @@ public sealed class HostDoctorFixTests : IDisposable
             : false),
     };
 
-    private sealed class FakeProbe(Func<bool, bool> group) : IHostDoctorProbe
+    private sealed class FakeProbe(Func<bool, bool> group, string? detected = "19") : IHostDoctorProbe
     {
         public string ReleaseKey => "19";
-        public int? DetectedMajor => 19;
+        public string? DetectedRelease => detected;
         public string LogDirectory() => @"C:\fixture\data\logs\19";
         public string DiagnosticsDirectory() => @"C:\fixture\data\diagnostics";
         public List<EnvironmentDoctor.Check> Checks() => new()

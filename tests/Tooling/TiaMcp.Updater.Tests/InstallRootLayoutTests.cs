@@ -23,7 +23,7 @@ namespace TiaMcp.Updater.Tests
 
         public static IEnumerable<object[]> Releases()
         {
-            foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+            foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" })
                 yield return new object[] { release };
         }
 

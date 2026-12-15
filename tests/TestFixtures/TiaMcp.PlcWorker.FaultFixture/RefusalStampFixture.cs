@@ -33,7 +33,7 @@ internal static class RefusalStampFixture
         string scenario = (string)script["scenario"]!;
         if (method.EndsWith(".ExecuteOpennessReflection", StringComparison.Ordinal))
         {
-            var reflection = new OpennessReflection(new ReflectionSession((_, _, _, _) => new Methods(), () => null));
+            var reflection = new OpennessReflection(new ReflectionSession((_, _, _, _) => new Methods(), () => null, "21"));
             var observation = reflection.InvokeObject("device", "PLC", scenario, new[] { new HardwareScalar { Kind = "int", Text = "1" } }, allowWrite: true);
             return WorkerJson.Serialize(new OpennessReflectionReply { Observation = observation });
         }

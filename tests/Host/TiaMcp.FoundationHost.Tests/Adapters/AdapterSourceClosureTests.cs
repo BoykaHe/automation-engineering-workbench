@@ -88,7 +88,7 @@ internal static class AdapterSourceClosureTests
         var project=Path.Combine(adapters,"TiaMcp.Adapter.csproj");
         var keys=XDocument.Load(Path.Combine(src,"../eng/msbuild/TiaReleases.props")).Descendants("TiaRelease")
             .Select(row=>(string)row.Attribute("Include")!).ToArray();
-        check(keys.Length==8 && keys.Distinct(StringComparer.Ordinal).Count()==8,"Evaluate all eight exact adapter projects");
+        check(keys.Length==9 && keys.Distinct(StringComparer.Ordinal).Count()==9,"Evaluate all nine exact adapter projects");
         var others=Directory.GetFiles(adapters,"*.csproj",SearchOption.AllDirectories)
             .Where(path=>!Path.GetRelativePath(adapters,path).Split('\\','/').Any(TiaMcp.Tests.Shared.TestPaths.IsOutputFolder))
             .Where(path=>!string.Equals(Path.GetFullPath(path),Path.GetFullPath(project),StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -132,7 +132,7 @@ internal static class AdapterSourceClosureTests
             var defines=result.RootElement.GetProperty("Properties").GetProperty("DefineConstants").GetString()!.Split(';');
             check(defines.Contains("OPENNESS_VCI")==!new[]{"14sp1","15.1"}.Contains(key),"Studio VCI release support: "+release);
             check(defines.Contains("OPENNESS_VCI_INITIAL")==new[]{"16","17"}.Contains(key),"Studio initial VCI support: "+release);
-            check(defines.Contains("OPENNESS_VCI_MODERN")==new[]{"20","21"}.Contains(key),"Studio modern VCI support: "+release);
+            check(defines.Contains("OPENNESS_VCI_MODERN")==new[]{"20","21","21.1"}.Contains(key),"Studio modern VCI support: "+release);
             check(expected.SetEquals(sources),"Evaluated adapter inventory matches explicit allowlist: "+release);
             check(sources.Length==sources.Distinct(comparer).Count(),"Evaluated adapter inventory has no duplicates: "+release);
             foreach(var source in expected)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "basis": "registered Foundation definitions and full-engine ToolCatalog; verified by eight exact contract captures",
+  "basis": "registered Foundation definitions and full-engine ToolCatalog; verified by nine exact contract captures",
   "nativeAcceptance": "NOT RUN for the newly enabled targets",
   "releases": {
     "14sp1": {
@@ -3325,12 +3325,526 @@
         "WritePlcWebVars",
         "WriteUnifiedRuntimeTags"
       ]
+    },
+    "21.1": {
+      "profile": "plc-foundation",
+      "toolCount": 509,
+      "tools": [
+        "AnalyzeGlobalLibraryPackage",
+        "AnalyzeHmiTemplateReference",
+        "AnalyzePlcCrossReferences",
+        "AnalyzePlcIoList",
+        "AnalyzePlcReferences",
+        "AnalyzePlcSclSource",
+        "AnalyzeUnifiedHmiTemplateLayout",
+        "ApplyGenerationPlan",
+        "ApplyToolBatch",
+        "ApplyUnifiedHmiLayout",
+        "ApplyUnifiedHmiScreenDesign",
+        "ApplyUnifiedHmiTheme",
+        "ArchiveSavedProject",
+        "AttachDeviceNodeToSubnet",
+        "AttachOpenProject",
+        "AuditEngineeringExports",
+        "BindUnifiedHmiButtonPressedTag",
+        "BindUnifiedHmiTagDynamization",
+        "BuildAndImportPlcArtifact",
+        "BuildClassicHmiMinimalPackage",
+        "BuildClassicHmiScreen",
+        "BuildClassicHmiTagTable",
+        "BuildDeviceAmlDocument",
+        "BuildFlgNetCall",
+        "BuildPlcAliasAlarmLad",
+        "BuildPlcFbBlock",
+        "BuildPlcFcBlock",
+        "BuildPlcGlobalDb",
+        "BuildPlcLadFcBlock",
+        "BuildPlcSymbolManifestFromPath",
+        "BuildPlcTagTable",
+        "BuildPlcUdt",
+        "BuildProjectScaffold",
+        "BuildReleaseDiagnosticReport",
+        "BuildReleaseHandoffArtifacts",
+        "BuildReleaseManifest",
+        "BuildReleaseRunbook",
+        "BuildStructuredText",
+        "BuildUnifiedHmiButtonActionScript",
+        "BuildUnifiedHmiLayoutDesign",
+        "BuildUnifiedHmiTemplateApplyDesign",
+        "BuildUnifiedHmiTemplateApplyDesignManifest",
+        "BuildUnifiedHmiThemeDesign",
+        "CallTool",
+        "CheckDownloadReadiness",
+        "CheckLibraryUpdates",
+        "CheckProductUpdate",
+        "CleanupStagedImportFiles",
+        "ClearExportHandles",
+        "CloseProject",
+        "CompareLibraries",
+        "CompareLibraryObjects",
+        "ComparePlcBlockDocuments",
+        "ComparePlcBlockWithLibrary",
+        "CompareProjects",
+        "CompareSoftwareToOnline",
+        "CompareUnifiedGraphicSelections",
+        "CompileDevice",
+        "CompileHmiDiagnostics",
+        "CompilePlcDiagnostics",
+        "CompilePlcSoftware",
+        "ConfigureMotionHardwareConnection",
+        "ConnectDeviceNodesToProfinetSubnet",
+        "ConnectIsolatedPortal",
+        "ConnectOnlinePlc",
+        "ConnectPortal",
+        "ConnectProjectToWorkspace",
+        "ConvertEngineeringTable",
+        "CreateDevice",
+        "CreateGsdDevice",
+        "CreateHardwareCatalogDevice",
+        "CreateHardwareDevice",
+        "CreateLibraryMasterCopy",
+        "CreatePlcBlockGroup",
+        "CreatePlcInstanceDb",
+        "CreatePlcTag",
+        "CreatePlcTagTable",
+        "CreatePlcTypeGroup",
+        "CreatePlcUserConstant",
+        "CreateProject",
+        "CreateVersionControlWorkspace",
+        "DecodePlcSimaticMl",
+        "DeleteEmptyPlcBlockGroup",
+        "DeleteEmptyUnifiedHmiScreenGroup",
+        "DeleteExportHandle",
+        "DeleteHmiTag",
+        "DeletePlcBlock",
+        "DeletePlcExternalSource",
+        "DeletePlcTagTable",
+        "DeletePlcType",
+        "DeleteUnifiedHmiButtonEvent",
+        "DeleteUnifiedHmiDynamization",
+        "DescribeHmiScreen",
+        "DescribeHmiScreenItem",
+        "DescribeHmiSoftware",
+        "DescribeHmiTag",
+        "DescribeHmiTagTable",
+        "DescribeObject",
+        "DescribeObjectProperty",
+        "DescribePlcBlockLogic",
+        "DescribeService",
+        "DescribeStandardPackage",
+        "DescribeUnifiedHmiButtonEventScript",
+        "DescribeUnifiedScreenItemType",
+        "DisconnectOnlinePlc",
+        "DisconnectOnlinePlcs",
+        "DisconnectPortal",
+        "DownloadPlc",
+        "DownloadPlcToFolder",
+        "EnsureOpennessUserGroup",
+        "EnsureSubnet",
+        "EnsureUnifiedHmiButtonAction",
+        "EnsureUnifiedHmiButtonEventHandler",
+        "EnsureUnifiedHmiConnection",
+        "EnsureUnifiedHmiDynamization",
+        "EnsureUnifiedHmiScreen",
+        "EnsureUnifiedHmiScreenItem",
+        "EnsureUnifiedHmiTag",
+        "EnsureUnifiedHmiTagTable",
+        "ExchangeMotionCamData",
+        "ExchangePlcAlarmTextLists",
+        "ExchangePlcSupervisions",
+        "ExchangeSystemDiagnosticsSettings",
+        "ExchangeUnifiedScriptModules",
+        "ExchangeUnifiedTags",
+        "ExportAlarmClasses",
+        "ExportAlarmInstanceTexts",
+        "ExportAlarmTextLists",
+        "ExportDeviceAml",
+        "ExportHmiConnection",
+        "ExportHmiProgram",
+        "ExportHmiScreen",
+        "ExportHmiTagTable",
+        "ExportOpcUaInterface",
+        "ExportPlcBlock",
+        "ExportPlcBlockDocuments",
+        "ExportPlcBlocks",
+        "ExportPlcBlocksDocuments",
+        "ExportPlcProDiagInfo",
+        "ExportPlcTagTable",
+        "ExportPlcTagTables",
+        "ExportPlcTestReport",
+        "ExportPlcType",
+        "ExportPlcTypes",
+        "ExportPlcWatchTable",
+        "ExportPlcWatchTablesToDirectory",
+        "ExportProjectTexts",
+        "ExportSafetyPrintout",
+        "ExportTechnologyObject",
+        "ExportTechnologyObjectsToDirectory",
+        "ExportUnifiedEngineeringList",
+        "ExtractComponentLibrary",
+        "ExtractPlcBlockMetrics",
+        "FindTools",
+        "GenerateAcceptanceReport",
+        "GenerateBlocksFromExternalSource",
+        "GenerateErrorReport",
+        "GenerateOpcUaModelledInterface",
+        "GeneratePlcDocumentation",
+        "GeneratePlcLoadableFile",
+        "GeneratePlcSourceFromBlocks",
+        "GenerateSivarc",
+        "GetApprovalStatus",
+        "GetCallResult",
+        "GetClassicHmiGlobalization",
+        "GetClassicHmiScreenTree",
+        "GetDeviceAddressing",
+        "GetDeviceAttributes",
+        "GetDeviceInfo",
+        "GetDeviceIpAddress",
+        "GetDeviceItemInfo",
+        "GetDeviceItemIoAddresses",
+        "GetDeviceItemNetworkInfo",
+        "GetDeviceItemTree",
+        "GetDevicePlugLocations",
+        "GetDriveParameters",
+        "GetEnvironmentDiagnostics",
+        "GetExportContent",
+        "GetGenerationRun",
+        "GetHardwareFeatures",
+        "GetHmiProgramInfo",
+        "GetHmiScreenSnapshot",
+        "GetLibraryOverview",
+        "GetLibraryType",
+        "GetMotionAxisConfiguration",
+        "GetNativeInvocationLog",
+        "GetObjectIdentifier",
+        "GetObjectProperty",
+        "GetOnlineDriveParameters",
+        "GetOnlineState",
+        "GetOpcUaAccessControl",
+        "GetOpennessCompatibility",
+        "GetOpennessGuidance",
+        "GetOpennessWorkerStatus",
+        "GetPlcBlockEditCapabilities",
+        "GetPlcBlockFingerprints",
+        "GetPlcBlockHierarchy",
+        "GetPlcBlockInfo",
+        "GetPlcBlockScopes",
+        "GetPlcChecksums",
+        "GetPlcCrossReferences",
+        "GetPlcLiveValuesOpcUa",
+        "GetPlcLiveValuesS7",
+        "GetPlcObjectFingerprints",
+        "GetPlcOpcUaConfiguration",
+        "GetPlcPutGetAccess",
+        "GetPlcRunStateS7",
+        "GetPlcSimAdvancedTags",
+        "GetPlcTagTableConstants",
+        "GetPlcTypeInfo",
+        "GetPlcWatchTableCurrentValuesReadOnly",
+        "GetPlcWebDiagnostics",
+        "GetPlcWebVars",
+        "GetPortalConnectionReadiness",
+        "GetPortalInfo",
+        "GetProjectInfo",
+        "GetProjectProtection",
+        "GetProjectSettings",
+        "GetProjectTopology",
+        "GetProjectTree",
+        "GetProjectUserManagement",
+        "GetSafetyBlockSignatures",
+        "GetSessionState",
+        "GetSivarcRuleTree",
+        "GetSoftwareInfo",
+        "GetSoftwareTree",
+        "GetTechnologyObjectTree",
+        "GetToolUsage",
+        "GetUnifiedAlarmCommon",
+        "GetUnifiedAuditSettings",
+        "GetUnifiedCrossReferences",
+        "GetUnifiedFaceplateInstance",
+        "GetUnifiedGlobalScript",
+        "GetUnifiedGraphicSelection",
+        "GetUnifiedHmiButtonEvent",
+        "GetUnifiedHmiDynamization",
+        "GetUnifiedHmiTexts",
+        "GetUnifiedLibraryType",
+        "GetUnifiedObjectEvents",
+        "GetUnifiedObjectProperties",
+        "GetUnifiedPlantObject",
+        "GetUnifiedRuntimeAlarms",
+        "GetUnifiedRuntimeSettings",
+        "GetUnifiedRuntimeTags",
+        "GetUnifiedScreenBranch",
+        "GetV21EcosystemCatalog",
+        "GetVersionControlStatus",
+        "GetWorkbenchSelection",
+        "GetWorkbenchState",
+        "ImportAlarmClasses",
+        "ImportAlarmTextLists",
+        "ImportDeviceAml",
+        "ImportHmiConnection",
+        "ImportHmiScreen",
+        "ImportHmiScreensFromDirectory",
+        "ImportHmiTagTable",
+        "ImportHmiTagTablesFromDirectory",
+        "ImportLibraryTypeDocuments",
+        "ImportMasterCopyFromGlobalLibrary",
+        "ImportOpcUaInterface",
+        "ImportPlcAlarmInstanceTexts",
+        "ImportPlcBlock",
+        "ImportPlcBlockDocuments",
+        "ImportPlcBlockVerified",
+        "ImportPlcBlocksDocuments",
+        "ImportPlcBlocksFromDirectory",
+        "ImportPlcExternalSource",
+        "ImportPlcProgramFromDirectory",
+        "ImportPlcTagTable",
+        "ImportPlcTagTablesFromDirectory",
+        "ImportPlcType",
+        "ImportPlcWatchTableOffline",
+        "ImportProjectTexts",
+        "ImportTechnologyObject",
+        "ImportTechnologyObjectsFromDirectory",
+        "ImportUnifiedEngineeringList",
+        "ImportUnifiedOpcUaAlarms",
+        "InitializeEnvironment",
+        "InspectSimaticSdCompatibility",
+        "InstantiatePlcTemplates",
+        "InvokeObject",
+        "InvokeService",
+        "InvokeUnifiedOpenPipe",
+        "ListClassicHmiFaceplates",
+        "ListClassicHmiScripts",
+        "ListCommunicationConnections",
+        "ListDeviceItemChannels",
+        "ListDevices",
+        "ListDriveObjects",
+        "ListExportHandles",
+        "ListHmiConnections",
+        "ListHmiScreenPaths",
+        "ListHmiScreens",
+        "ListHmiTagTables",
+        "ListHmiTags",
+        "ListIoSystems",
+        "ListNetworkDomains",
+        "ListObjectChildren",
+        "ListPlcBlocks",
+        "ListPlcExternalSources",
+        "ListPlcForceTables",
+        "ListPlcSimAdvancedInstances",
+        "ListPlcSoftwareUnits",
+        "ListPlcSystemConstants",
+        "ListPlcSystemGroups",
+        "ListPlcTagTables",
+        "ListPlcTags",
+        "ListPlcTypes",
+        "ListPlcUserConstants",
+        "ListPlcWatchTables",
+        "ListPortalProcessProjects",
+        "ListSafetyActivationTests",
+        "ListSivarcBlockDefinitions",
+        "ListSivarcRules",
+        "ListStagedImportFiles",
+        "ListStandardPackages",
+        "ListTechnologyObjects",
+        "ListToolCategories",
+        "ListTransferAreas",
+        "ListTransferRoutes",
+        "ListUnifiedEngineeringObjects",
+        "ListUnifiedGlobalScripts",
+        "ListUnifiedHmiApiTypes",
+        "ListUnifiedLibraryFolderEntries",
+        "ListUnifiedTagDefinitions",
+        "ListVersionControlWorkspaces",
+        "ManageClassicHmiCycle",
+        "ManageClassicHmiFolder",
+        "ManageClassicHmiGraphic",
+        "ManageClassicHmiScreenObject",
+        "ManageClassicHmiScript",
+        "ManageClassicHmiTextGraphicList",
+        "ManageCommunicationConnection",
+        "ManageDeviceServiceObjects",
+        "ManageDeviceUserGroup",
+        "ManageDeviceUsers",
+        "ManageDriveFunctions",
+        "ManageDriveHardwareModule",
+        "ManageDriveSafetyAcceptanceTest",
+        "ManageDriveSecurity",
+        "ManageDriveTelegrams",
+        "ManageGenerationArtifacts",
+        "ManageGlobalLibrary",
+        "ManageHardwareObject",
+        "ManageHardwareUtilities",
+        "ManageIoSystem",
+        "ManageLibraryFolder",
+        "ManageLibraryMasterCopy",
+        "ManageLibraryType",
+        "ManageLibraryTypeVersion",
+        "ManageMachineDescription",
+        "ManageMotionAxis",
+        "ManageMultiuserSession",
+        "ManageNetworkDomain",
+        "ManageOnlineDriveFunctions",
+        "ManageOpcUaAccessControl",
+        "ManageOpcUaInterface",
+        "ManagePasswordPolicy",
+        "ManagePlcAlarmTextList",
+        "ManagePlcBlockDocuments",
+        "ManagePlcBlockProtection",
+        "ManagePlcBlockWriteProtection",
+        "ManagePlcCertificate",
+        "ManagePlcDataBlockSnapshot",
+        "ManagePlcDocuments",
+        "ManagePlcExternalSources",
+        "ManagePlcGitRepository",
+        "ManagePlcProtection",
+        "ManagePlcSafety",
+        "ManagePlcSimAdvancedInstance",
+        "ManagePlcSoftwareUnit",
+        "ManagePlcSupervision",
+        "ManagePlcTableEntries",
+        "ManagePlcTagDefinition",
+        "ManagePlcTestLibrary",
+        "ManagePlcUserGroup",
+        "ManagePortInterconnection",
+        "ManageProjectCompilationSettings",
+        "ManageProjectLanguage",
+        "ManageProjectUserManagement",
+        "ManageSafetyActivationTest",
+        "ManageSafetyActivationTestGroup",
+        "ManageSafetyFunction",
+        "ManageSafetyFunctionCondition",
+        "ManageSafetyGlobalSettings",
+        "ManageSivarcBlockDefinition",
+        "ManageSivarcRule",
+        "ManageSivarcRuleContainer",
+        "ManageSivarcScreenLayout",
+        "ManageSivarcTableRule",
+        "ManageStandardPackage",
+        "ManageStartdriveParameter",
+        "ManageSyslogServers",
+        "ManageTeamcenterConnection",
+        "ManageTeamcenterDataset",
+        "ManageTeamcenterWorkflow",
+        "ManageTechnologyExtensions",
+        "ManageTechnologyObject",
+        "ManageTransferArea",
+        "ManageUmcUsers",
+        "ManageUnifiedCwcPackage",
+        "ManageUnifiedDynamization",
+        "ManageUnifiedEngineeringObject",
+        "ManageUnifiedEvent",
+        "ManageUnifiedHmiGroup",
+        "ManageUnifiedListEntries",
+        "ManageUnifiedLoggingTag",
+        "ManageUnifiedObjectParts",
+        "ManageUnifiedOpcUaAlarmType",
+        "ManageUnifiedPlantNode",
+        "ManageUnifiedScreenItem",
+        "ManageUnifiedScreenLayout",
+        "ManageWatchForceTableWebAccess",
+        "MonitorPlcWatchTableS7",
+        "MovePlcBlockToGroup",
+        "OpenProject",
+        "PatchPlcBlockDocument",
+        "PlanArtifactImportOrder",
+        "PlanGlobalLibraryTemplateReuse",
+        "PlanHardwareNetworkConfiguration",
+        "PlanOnlineReadOnlyDataProvider",
+        "PlanOnlineReadOnlyMonitoring",
+        "PlanPlcExternalSourceImport",
+        "PlanProjectGeneration",
+        "PlugDeviceItem",
+        "PrefillWorkbenchForm",
+        "PreviewToolBatch",
+        "PreviewToolCall",
+        "ProbeGlobalLibrary",
+        "ProbeHardwareHmiConnectionOwnerCandidates",
+        "ProbeHardwareHmiConnectionWhitelistedServices",
+        "ProbePlcMonitorOnlineCapabilities",
+        "ProbeS7CpuIdentity",
+        "PublishGenerationRecord",
+        "ReleaseUnifiedReadCursor",
+        "RenderPlcBlock",
+        "RenderPlcBlockDocument",
+        "RenderPlcProgramAtlas",
+        "RenderPlcVisualDiff",
+        "RepairAndReimportPlcBlock",
+        "ResolveSivarcExpression",
+        "RestartOpennessWorker",
+        "RetrieveProjectArchive",
+        "RunCapabilitySelfTest",
+        "RunClassicHmiOfflineValidationSuite",
+        "RunClassicHmiTemporaryImportPreflight",
+        "RunHmiActionScriptRecipeSafetySelfTest",
+        "RunHmiTemplatePlcSyncPrecheckSuite",
+        "RunOfflineReleaseValidationSuite",
+        "RunOnlineMonitoringSafetySelfTest",
+        "RunPlcCompanionTool",
+        "RunPlcSimAdvancedTestScenario",
+        "RunPlcTestLibrary",
+        "RunReadOnlyToolBatch",
+        "RunToolTransaction",
+        "SamplePlcLiveValuesS7",
+        "SaveExportContent",
+        "SaveProject",
+        "SaveProjectCopy",
+        "ScanAccessibleDevices",
+        "ScanPlcSourceAnnotations",
+        "SearchHardwareCatalog",
+        "SearchInstalledGsdDevices",
+        "SearchOfflineHelp",
+        "SeedProjectFromReference",
+        "SetDeviceAddress",
+        "SetDeviceItemAttribute",
+        "SetDeviceItemChannel",
+        "SetDeviceItemIoAddress",
+        "SetOpcUaInterfaceEnabled",
+        "SetPlcCpuSettings",
+        "SetPlcProgram",
+        "SetPlcPutGetAccess",
+        "SetPlcUnitObjectAccess",
+        "SetPlcWatchTableModifyValue",
+        "SetPlcWebOperatingMode",
+        "SetUnifiedGlobalScript",
+        "SetUnifiedHmiButtonEventScriptCode",
+        "SetUnifiedHmiRuntimeState",
+        "SetUnifiedLogDuration",
+        "SetUnifiedMultilingualProperty",
+        "SetUnifiedObjectProperties",
+        "SetUnifiedPlantObject",
+        "SetUnifiedRuntimeSettings",
+        "ShowObjectInEditor",
+        "ShowWorkbenchAtlas",
+        "ShowWorkbenchBlock",
+        "ShowWorkbenchCall",
+        "ShowWorkbenchLadder",
+        "ShowWorkbenchPage",
+        "StageImportFiles",
+        "SynchronizeLibrary",
+        "SynchronizeVersionControlWorkspace",
+        "TraceTagCause",
+        "TraceTagCauseLive",
+        "UpgradeSivarcDefinitions",
+        "UploadDeviceParameters",
+        "UploadStationFromPlc",
+        "ValidateAutomationContext",
+        "ValidateClassicHmiMinimalPackageFiles",
+        "ValidateClassicHmiMinimalPackagePlcSync",
+        "ValidatePlcDocumentSchemas",
+        "ValidateStandardPackage",
+        "ValidateUnifiedObject",
+        "WriteClassicHmiMinimalPackageFiles",
+        "WritePlcSclSourceFile",
+        "WritePlcSimAdvancedTags",
+        "WritePlcWebVars",
+        "WriteUnifiedRuntimeTags"
+      ]
     }
   },
   "groupCounts": {
     "all-releases": 290,
-    "shared-subset": 213,
-    "release-only": 24
+    "shared-subset": 237
   },
   "tools": [
     {
@@ -3343,7 +3857,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3358,7 +3873,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3373,7 +3889,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3388,7 +3905,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3403,7 +3921,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3418,7 +3937,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3428,7 +3948,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3443,7 +3964,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3458,7 +3980,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3468,7 +3991,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3478,7 +4002,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3488,7 +4013,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3502,7 +4028,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3517,7 +4044,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3532,7 +4060,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3547,7 +4076,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3555,9 +4085,10 @@
     {
       "name": "BindUnifiedHmiButtonPressedTag",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -3565,7 +4096,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3580,7 +4112,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3588,9 +4121,10 @@
     {
       "name": "BuildClassicHmiMinimalPackage",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -3599,7 +4133,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3607,9 +4142,10 @@
     {
       "name": "BuildClassicHmiTagTable",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -3622,7 +4158,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3631,7 +4168,8 @@
       "name": "BuildFlgNetCall",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3639,25 +4177,28 @@
     {
       "name": "BuildPlcAliasAlarmLad",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "BuildPlcFbBlock",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "BuildPlcFcBlock",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -3670,7 +4211,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3678,9 +4220,10 @@
     {
       "name": "BuildPlcLadFcBlock",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -3693,7 +4236,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3702,7 +4246,8 @@
       "name": "BuildPlcTagTable",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3717,7 +4262,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3732,7 +4278,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3747,7 +4294,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3762,7 +4310,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3777,7 +4326,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3792,7 +4342,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3801,7 +4352,8 @@
       "name": "BuildStructuredText",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3811,7 +4363,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3821,7 +4374,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3831,7 +4385,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3841,7 +4396,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3851,7 +4407,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3866,7 +4423,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3880,7 +4438,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3895,7 +4454,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3910,7 +4470,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3925,7 +4486,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3940,7 +4502,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3955,7 +4518,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3966,7 +4530,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3977,7 +4542,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -3992,7 +4558,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4007,7 +4574,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4022,7 +4590,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4037,7 +4606,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4047,7 +4617,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4062,7 +4633,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4077,7 +4649,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4092,7 +4665,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4107,7 +4681,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4122,7 +4697,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4137,7 +4713,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4152,7 +4729,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4166,7 +4744,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4181,7 +4760,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4194,7 +4774,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4209,7 +4790,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4224,7 +4806,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4235,7 +4818,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4246,7 +4830,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4257,7 +4842,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4272,7 +4858,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4287,7 +4874,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4301,7 +4889,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4316,7 +4905,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4331,7 +4921,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4346,7 +4937,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4361,7 +4953,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4376,7 +4969,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4389,7 +4983,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4398,7 +4993,8 @@
       "name": "DecodePlcSimaticMl",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4413,7 +5009,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4423,7 +5020,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4438,7 +5036,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4453,7 +5052,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4468,7 +5068,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4483,7 +5084,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4498,7 +5100,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4513,7 +5116,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4523,7 +5127,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4533,7 +5138,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4548,7 +5154,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4558,7 +5165,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4573,7 +5181,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4588,7 +5197,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4603,7 +5213,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4618,7 +5229,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4633,7 +5245,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4648,7 +5261,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4663,7 +5277,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4678,7 +5293,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4688,7 +5304,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4698,7 +5315,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4713,7 +5331,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4728,7 +5347,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4743,7 +5363,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4757,7 +5378,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4767,7 +5389,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4782,7 +5405,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4797,7 +5421,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4807,7 +5432,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4817,7 +5443,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4827,7 +5454,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4837,7 +5465,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4847,7 +5476,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4857,7 +5487,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4867,7 +5498,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4877,7 +5509,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4902,7 +5535,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4915,7 +5549,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4927,7 +5562,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4939,7 +5575,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4961,7 +5598,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4971,7 +5609,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4983,7 +5622,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -4995,7 +5635,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5007,7 +5648,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5022,7 +5664,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5037,7 +5680,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5052,7 +5696,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5067,7 +5712,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5082,7 +5728,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5096,7 +5743,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5111,7 +5759,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5120,7 +5769,8 @@
       "name": "ExportPlcBlockDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5135,7 +5785,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5144,7 +5795,8 @@
       "name": "ExportPlcBlocksDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5156,7 +5808,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5171,7 +5824,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5186,7 +5840,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5201,7 +5856,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5216,7 +5872,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5231,7 +5888,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5245,7 +5903,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5259,7 +5918,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5274,7 +5934,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5286,7 +5947,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5312,7 +5974,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5327,7 +5990,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5336,7 +6000,8 @@
       "name": "ExportUnifiedEngineeringList",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5351,7 +6016,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5366,7 +6032,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5381,7 +6048,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5396,7 +6064,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5411,7 +6080,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5426,7 +6096,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5440,7 +6111,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5455,7 +6127,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5466,7 +6139,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5481,7 +6155,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5495,7 +6170,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5510,7 +6186,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5525,7 +6202,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5540,7 +6218,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5555,7 +6234,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5583,7 +6263,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5598,7 +6279,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5613,7 +6295,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5628,7 +6311,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5643,7 +6327,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5658,7 +6343,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5673,7 +6359,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5688,7 +6375,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5703,7 +6391,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5718,7 +6407,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5733,7 +6423,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5748,7 +6439,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5763,7 +6455,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5778,7 +6471,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5793,7 +6487,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5808,7 +6503,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5823,7 +6519,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5838,7 +6535,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5853,7 +6551,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5868,7 +6567,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5877,7 +6577,8 @@
       "name": "GetObjectIdentifier",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5892,7 +6593,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5906,7 +6608,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5921,7 +6624,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5929,9 +6633,10 @@
     {
       "name": "GetOpcUaAccessControl",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -5944,7 +6649,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5959,7 +6665,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5974,7 +6681,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -5989,7 +6697,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6002,7 +6711,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6017,7 +6727,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6032,7 +6743,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6047,7 +6759,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6061,7 +6774,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6072,7 +6786,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6087,7 +6802,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6102,7 +6818,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6116,7 +6833,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6130,7 +6848,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6144,7 +6863,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6159,7 +6879,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6174,7 +6895,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6189,7 +6911,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6204,7 +6927,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6218,7 +6942,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6233,7 +6958,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6248,7 +6974,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6263,7 +6990,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6278,7 +7006,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6293,7 +7022,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6307,7 +7037,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6322,7 +7053,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6337,7 +7069,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6352,7 +7085,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6364,7 +7098,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6376,7 +7111,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6391,7 +7127,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6405,7 +7142,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6420,7 +7158,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6435,7 +7174,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6450,7 +7190,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6465,7 +7206,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6475,7 +7217,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6485,7 +7228,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6495,7 +7239,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6505,7 +7250,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6515,7 +7261,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6525,7 +7272,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6535,7 +7283,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6545,7 +7294,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6555,7 +7305,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6565,7 +7316,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6575,7 +7327,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6585,7 +7338,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6595,7 +7349,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6610,7 +7365,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6620,7 +7376,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6635,7 +7392,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6645,7 +7403,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6660,7 +7419,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6673,7 +7433,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6688,7 +7449,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6703,7 +7465,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6715,7 +7478,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6728,7 +7492,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6743,7 +7508,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6758,7 +7524,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6773,7 +7540,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6788,7 +7556,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6803,7 +7572,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6818,7 +7588,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6827,7 +7598,8 @@
       "name": "ImportLibraryTypeDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6837,7 +7609,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6851,7 +7624,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6864,7 +7638,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6879,7 +7654,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6888,7 +7664,8 @@
       "name": "ImportPlcBlockDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6903,7 +7680,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6912,7 +7690,8 @@
       "name": "ImportPlcBlocksDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6927,7 +7706,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6942,7 +7722,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6957,7 +7738,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6972,7 +7754,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -6987,7 +7770,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7002,7 +7786,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7016,7 +7801,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7031,7 +7817,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7054,7 +7841,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7067,7 +7855,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7076,7 +7865,8 @@
       "name": "ImportUnifiedEngineeringList",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7086,7 +7876,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7101,7 +7892,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7123,7 +7915,8 @@
       "name": "InspectSimaticSdCompatibility",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7138,7 +7931,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7153,7 +7947,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7168,7 +7963,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7183,7 +7979,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7198,7 +7995,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7213,7 +8011,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7221,9 +8020,10 @@
     {
       "name": "ListCommunicationConnections",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -7249,7 +8049,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7264,7 +8065,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7279,7 +8081,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7294,7 +8097,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7309,7 +8113,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7324,7 +8129,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7339,7 +8145,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7354,7 +8161,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7369,7 +8177,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7384,7 +8193,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7397,7 +8207,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7412,7 +8223,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7427,7 +8239,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7442,7 +8255,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7456,7 +8270,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7471,7 +8286,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7484,7 +8300,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7499,7 +8316,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7514,7 +8332,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7529,7 +8348,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7544,7 +8364,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7559,7 +8380,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7574,7 +8396,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7588,7 +8411,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7603,7 +8427,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7611,17 +8436,19 @@
     {
       "name": "ListSafetyActivationTests",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "ListSivarcBlockDefinitions",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -7633,7 +8460,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7648,7 +8476,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7663,7 +8492,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7678,7 +8508,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7705,7 +8536,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7719,7 +8551,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7734,7 +8567,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7744,7 +8578,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7754,7 +8589,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7764,7 +8600,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7774,7 +8611,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7784,7 +8622,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7797,7 +8636,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7812,7 +8652,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7827,7 +8668,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7842,7 +8684,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7857,7 +8700,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7872,7 +8716,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7887,7 +8732,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7895,9 +8741,10 @@
     {
       "name": "ManageCommunicationConnection",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -7976,7 +8823,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -7991,7 +8839,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8004,7 +8853,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8018,7 +8868,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8028,7 +8879,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8036,9 +8888,10 @@
     {
       "name": "ManageDriveSafetyAcceptanceTest",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -8046,7 +8899,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8061,7 +8915,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8076,7 +8931,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8091,7 +8947,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8106,7 +8963,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8121,7 +8979,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8136,7 +8995,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8151,7 +9011,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8166,7 +9027,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8181,7 +9043,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8196,7 +9059,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8211,7 +9075,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8226,7 +9091,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8238,7 +9104,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8251,7 +9118,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8265,7 +9133,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8273,9 +9142,10 @@
     {
       "name": "ManageOpcUaAccessControl",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -8287,7 +9157,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8298,7 +9169,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8309,7 +9181,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8318,7 +9191,8 @@
       "name": "ManagePlcBlockDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8332,7 +9206,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8340,9 +9215,10 @@
     {
       "name": "ManagePlcBlockWriteProtection",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -8353,7 +9229,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8367,7 +9244,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8376,7 +9254,8 @@
       "name": "ManagePlcDocuments",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8391,7 +9270,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8406,7 +9286,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8420,7 +9301,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8432,7 +9314,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8447,7 +9330,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8460,7 +9344,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8472,7 +9357,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8486,7 +9372,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8501,7 +9388,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8516,7 +9404,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8531,7 +9420,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8546,7 +9436,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8559,7 +9450,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8574,7 +9466,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8586,7 +9479,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8594,33 +9488,37 @@
     {
       "name": "ManageSafetyActivationTest",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "ManageSafetyActivationTestGroup",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "ManageSafetyFunction",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "ManageSafetyFunctionCondition",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -8631,7 +9529,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8663,9 +9562,10 @@
     {
       "name": "ManageSivarcBlockDefinition",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -8677,7 +9577,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8688,7 +9589,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8696,9 +9598,10 @@
     {
       "name": "ManageSivarcScreenLayout",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -8707,7 +9610,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8722,7 +9626,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8737,7 +9642,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8747,7 +9653,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8758,7 +9665,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8769,7 +9677,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8780,7 +9689,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8791,7 +9701,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8806,7 +9717,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8832,7 +9744,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8844,7 +9757,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8856,7 +9770,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8866,7 +9781,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8876,7 +9792,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8886,7 +9803,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8896,7 +9814,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8905,7 +9824,8 @@
       "name": "ManageUnifiedListEntries",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8915,7 +9835,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8925,7 +9846,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8935,7 +9857,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8945,7 +9868,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8955,7 +9879,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8965,7 +9890,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8978,7 +9904,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -8992,7 +9919,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9007,7 +9935,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9022,7 +9951,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9037,7 +9967,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9052,7 +9983,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9067,7 +9999,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9082,7 +10015,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9097,7 +10031,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9112,7 +10047,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9127,7 +10063,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9142,7 +10079,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9157,7 +10095,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9172,7 +10111,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9187,7 +10127,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9202,7 +10143,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9217,7 +10159,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9232,7 +10175,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9247,7 +10191,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9261,7 +10206,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9276,7 +10222,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9291,7 +10238,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9301,7 +10249,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9316,7 +10265,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9331,7 +10281,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9346,7 +10297,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9361,7 +10313,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9376,7 +10329,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9384,9 +10338,10 @@
     {
       "name": "ResolveSivarcExpression",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -9399,7 +10354,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9413,7 +10369,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9428,7 +10385,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9437,7 +10395,8 @@
       "name": "RunClassicHmiOfflineValidationSuite",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9446,7 +10405,8 @@
       "name": "RunClassicHmiTemporaryImportPreflight",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9456,7 +10416,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9466,7 +10427,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9481,7 +10443,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9496,7 +10459,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9511,7 +10475,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9526,7 +10491,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9541,7 +10507,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9556,7 +10523,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9583,7 +10551,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9598,7 +10567,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9613,7 +10583,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9628,7 +10599,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9642,7 +10614,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9652,7 +10625,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9667,7 +10641,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9678,7 +10653,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9693,7 +10669,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9708,7 +10685,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9723,7 +10701,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9738,7 +10717,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9753,7 +10733,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9768,7 +10749,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9783,7 +10765,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9797,7 +10780,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9812,7 +10796,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9823,7 +10808,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9837,7 +10823,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9850,7 +10837,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9862,7 +10850,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9877,7 +10866,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9887,7 +10877,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9897,7 +10888,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9907,7 +10899,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9917,7 +10910,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9927,7 +10921,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9937,7 +10932,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9947,7 +10943,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9957,7 +10954,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9972,7 +10970,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -9987,7 +10986,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10002,7 +11002,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10017,7 +11018,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10032,7 +11034,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10047,7 +11050,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10062,7 +11066,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10077,7 +11082,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10090,7 +11096,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10105,7 +11112,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10120,7 +11128,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10128,17 +11137,19 @@
     {
       "name": "UpgradeSivarcDefinitions",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
       "name": "UploadDeviceParameters",
       "releases": [
-        "21"
+        "21",
+        "21.1"
       ],
-      "group": "release-only",
+      "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {
@@ -10150,7 +11161,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10165,7 +11177,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10174,7 +11187,8 @@
       "name": "ValidateClassicHmiMinimalPackageFiles",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10183,7 +11197,8 @@
       "name": "ValidateClassicHmiMinimalPackagePlcSync",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10198,7 +11213,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10213,7 +11229,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10223,7 +11240,8 @@
       "releases": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10232,7 +11250,8 @@
       "name": "WriteClassicHmiMinimalPackageFiles",
       "releases": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "shared-subset",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10247,7 +11266,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10262,7 +11282,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10277,7 +11298,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
@@ -10292,7 +11314,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"

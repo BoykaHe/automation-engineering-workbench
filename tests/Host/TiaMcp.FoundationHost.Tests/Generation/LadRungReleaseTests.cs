@@ -209,7 +209,7 @@ public sealed class LadRungReleaseTests(ITestOutputHelper output)
         var sequence = await Call("""{"exampleId":"sequence/plc-lad-rung-build-import"}""");
         var example = sequence["data"]!["examples"]!.AsArray().Single()!;
         Assert.Equal(release == "21", (bool?)example["available"]);
-        Assert.Equal(new[] { "21" }, example["releaseKeys"]!.AsArray().Select(v => (string?)v));
+        Assert.Equal(new[] { "21", "21.1" }, example["releaseKeys"]!.AsArray().Select(v => (string?)v));
         var usage = await Call("""{"toolName":"BuildPlcLadFcBlock"}""");
         if (release == "21")
         {

@@ -2,14 +2,14 @@
 
 [文档目录](../README.md) · [NOTICE](../../NOTICE.md)
 
-本清单登记随八版 MCP 宿主、PLC worker 和工作台交付的第三方组件及源码来源，版本于 2026-12-14 按 4.5.0 交付包中的文件逐个核对。“组件与版本”和“许可证”两列由 `prepare` 与同一交付包的 SBOM 逐行核对，缺行、多行或许可证不一致时准备失败。括号中的内容是说明，不参与核对。各文件的哈希见包内 `manifest/multi-version-build.json`。
+本清单登记随九版 MCP 宿主、PLC worker 和工作台交付的第三方组件及源码来源，版本于 2026-12-14 按 4.5.0 交付包中的文件逐个核对。“组件与版本”和“许可证”两列由 `prepare` 与同一交付包的 SBOM 逐行核对，缺行、多行或许可证不一致时准备失败。括号中的内容是说明，不参与核对。各文件的哈希见包内 `manifest/multi-version-build.json`。
 
 Siemens PublicAPI（`Siemens.Engineering*.dll`）由用户本机已安装并取得许可的 TIA Portal 提供，**不随本包分发**，不在此列。
 
 ## NuGet 组件
 
-- 八版宿主（`runtime/v<版本>/`）包含 Esprima、Sharp7、Workstation.UaClient、Portable.BouncyCastle、ModelContextProtocol 三个包、Microsoft.Extensions.AI.Abstractions、Microsoft.IO.RecyclableMemoryStream、System.Reactive、Siemens.Simatic.S7.Webserver.API、Newtonsoft.Json 和 MimeMapping。
-- 八版 PLC worker（`runtime/v<版本>/worker/`）包含 Microsoft.Bcl.AsyncInterfaces 和表中除 System.Reactive 外的 `System.*` 包；V19、V20、V21 另含 Esprima 和 YamlDotNet。
+- 九版宿主（`runtime/v<版本>/`）包含 Esprima、Sharp7、Workstation.UaClient、Portable.BouncyCastle、ModelContextProtocol 三个包、Microsoft.Extensions.AI.Abstractions、Microsoft.IO.RecyclableMemoryStream、System.Reactive、Siemens.Simatic.S7.Webserver.API、Newtonsoft.Json 和 MimeMapping。
+- 九版 PLC worker（`runtime/v<版本>/worker/`）包含 Microsoft.Bcl.AsyncInterfaces 和表中除 System.Reactive 外的 `System.*` 包；V19、V20、V21、V21.1 另含 Esprima 和 YamlDotNet。
 - 工作台（`runtime/studio/`）包含 Esprima、ModelContextProtocol.Core 和三个 Microsoft.Extensions.* 包。
 - 写入守卫、插件启动器和更新器（`runtime/tools/`）没有 NuGet 组件。
 
@@ -85,7 +85,7 @@ Portable.BouncyCastle 1.9.0 的 NuGet 包不含许可证文件。随包的原文
 
 ## 关于 Siemens.Collaboration.Net 条款的说明
 
-`Siemens.Collaboration.Net.dll`、`.CoreExtensions.dll`、`.Logging.dll`、`.OperatingSystem.Windows.dll`、`.Windows.Authentication.dll`（3.0.1725521661）和 `.TiaPortal.Openness.Resolver.dll`（1.1.1725480302）这 6 个 Siemens 程序集只在 3.x 及 4.0 早期的交付包中由 V20/V21 引擎以**目标码**形式随包分发（`runtime/v20/worker/`、`runtime/v21/worker/`）。4.0 交付包不再包含它们：P8-76 已从全部八版 PlcWorker 删除包引用、嵌入资源及解析分支，FoundationHost 不携带它们，P8-04j2 起交付包不含引擎，`scripts/operations/delivery-files.json` 对八个发布键的宿主与 worker 目录都排除这六个文件。其包内许可证（[Siemens.Collaboration.Net.md](Siemens.Collaboration.Net.md)）的结构是：
+`Siemens.Collaboration.Net.dll`、`.CoreExtensions.dll`、`.Logging.dll`、`.OperatingSystem.Windows.dll`、`.Windows.Authentication.dll`（3.0.1725521661）和 `.TiaPortal.Openness.Resolver.dll`（1.1.1725480302）这 6 个 Siemens 程序集只在 3.x 及 4.0 早期的交付包中由 V20/V21 引擎以**目标码**形式随包分发（`runtime/v20/worker/`、`runtime/v21/worker/`）。4.0 交付包不再包含它们：P8-76 已从全部 PlcWorker 删除包引用、嵌入资源及解析分支，FoundationHost 不携带它们，P8-04j2 起交付包不含引擎，`scripts/operations/delivery-files.json` 对九个发布键的宿主与 worker 目录都排除这六个文件。其包内许可证（[Siemens.Collaboration.Net.md](Siemens.Collaboration.Net.md)）的结构是：
 
 - 第 2 条：MIT 许可**仅适用于源码及生成的源码**。
 - 第 3 条：对目标码适用"Royalty-Free Siemens Software Conditions"——授予**免版税、非独占、不可再许可、不可转让**的使用权，限于"开发和测试可与 Siemens 产品配合使用的软件"这一预期用途。
@@ -93,7 +93,7 @@ Portable.BouncyCastle 1.9.0 的 NuGet 包不含许可证文件。随包的原文
 
 维护者于 2026-10-18 决定不得再分发这六个目标码程序集，改用自有 Windows 用户组代码（P8-76）。自有实现依据公开 Windows API 与 Siemens Openness 用户组要求，不从这些程序集反编译、反汇编、提取或反射获得实现。PlcWorker 的有效成员资格仍以登录令牌为准；本机组的直接 SID 成员记录作为诊断，加入后必须注销并重新登录。
 
-引擎程序已在 P8-04l 第 1 阶段删除（`287bbac2`），4.0 交付包不再携带这六个 DLL，这一项不再阻塞 4.0 发布。本节与许可原文保留，供 3.x 交付包参考。交付规则排除八版宿主和 PlcWorker 目录中的六个 DLL；二进制门禁还拒绝任意八版 PlcWorker/宿主的引用、资源及同目录残留文件。受跟踪的历史构建记录由正式发布工具重新生成，不手改哈希。
+引擎程序已在 P8-04l 第 1 阶段删除（`287bbac2`），4.0 交付包不再携带这六个 DLL，这一项不再阻塞 4.0 发布。本节与许可原文保留，供 3.x 交付包参考。交付规则排除九版宿主和 PlcWorker 目录中的六个 DLL；二进制门禁还拒绝任意九版 PlcWorker/宿主的引用、资源及同目录残留文件。受跟踪的历史构建记录由正式发布工具重新生成，不手改哈希。
 
 ## 维护规则
 

@@ -9,6 +9,16 @@ namespace TiaMcp.ReleaseTool;
 internal static class CatalogJson
 {
     internal static readonly IReadOnlyList<string> Keys = TiaMcp.Versioning.TiaVersionCatalog.All.Select(release => release.Key).ToArray();
+    // Two generation groups since 3.x: V14 SP1-V19 (Foundation contracts) and V20 onward (engine contracts).
+    internal static readonly IReadOnlyList<string> EngineKeys = Keys.Where(key => TiaMcp.Versioning.TiaVersionCatalog.Get(key).MajorVersion >= 20).ToArray();
+    internal static readonly IReadOnlyList<string> EarlierKeys = Keys.Except(EngineKeys).ToArray();
+    internal static bool IsEngine(string key) => EngineKeys.Contains(key);
+    // The frozen 3.x archive a release starts from. A release added after 3.x (V21.1) has none and starts from its major's first release.
+    internal static string ArchiveKey(string key)
+    {
+        int major = TiaMcp.Versioning.TiaVersionCatalog.Get(key).MajorVersion;
+        return Keys.First(candidate => TiaMcp.Versioning.TiaVersionCatalog.Get(candidate).MajorVersion == major);
+    }
     internal static readonly string KeyPattern = string.Join("|", Keys.Select(Regex.Escape));
     internal static JsonNode Read(string root, string path) => JsonNode.Parse(Repository.ReadSource(Path.Combine(root, path))) ?? throw new ReleaseException("Empty JSON: " + path);
     internal static string Text(JsonNode? node) => node?.GetValue<string>() ?? "";
@@ -70,7 +80,8 @@ internal sealed class CatalogData
         Reviewed = CatalogJson.Keys.ToDictionary(k => k, k => ReleaseToolFamilies.Additions(Families, k));
         FamilyTools = Reviewed.ToDictionary(p => p.Key, p => CatalogJson.Set(p.Value.Except(Families["F00"].Tools)));
         foreach (var key in CatalogJson.Keys)
-            Archives[key] = CatalogJson.Read(root, $"manifest/history/contracts-v3/baseline/{key}.json")["tools"]!.AsArray().ToDictionary(t => CatalogJson.Text(t!["name"]), t => t!.AsObject()).ToJsonObject();
+            Archives[key] = CatalogJson.Read(root, $"manifest/history/contracts-v3/baseline/{CatalogJson.ArchiveKey(key)}.json")["tools"]!.AsArray()
+                .ToDictionary(t => CatalogJson.Text(t!["name"]), t => t!.AsObject()).ToJsonObject();
         ValidateReviewedData(Additions, Renames, CatalogJson.Set(Archives.Values.SelectMany(v => v.Select(p => p.Key))));
         foreach (var name in Additions.Select(p => p.Key)) Renames.Add(name, name);
         var metadata = CatalogJson.Source(root, "src/Core/Logic/ModelContextProtocol/ToolMetadata.Classifications.cs");
@@ -86,7 +97,7 @@ internal sealed class CatalogData
         var classifications = Regex.Matches(metadata, "\\[\"([^\"\\n]+)\"\\] = new Classification\\(\"L1\", \"Project\", \"(READ|FILE|OFFLINE|WRITE)\",").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
         CatalogJson.Require(packages.All(p => classifications.GetValueOrDefault(p.Key) == p.Value), "Package classification differs");
         foreach (var p in packages) HostOnly.Add(p.Key, p.Value);
-        // XREF (beta.3): the export-based cross-reference analysis is served by the Foundation host on all eight releases.
+        // XREF (beta.3): the export-based cross-reference analysis is served by the Foundation host on every release.
         var xref = Additions.Where(p => CatalogJson.Text(p.Value!["owner"]) == "XREF").ToDictionary(p => p.Key, p => CatalogJson.Text(p.Value!["operation"]));
         CatalogJson.Require(xref.Keys.SequenceEqual(new[] { "AnalyzePlcCrossReferences" }) &&
             CatalogJson.Source(root, "src/Host/FoundationHost/PlcCrossReferenceAnalysis.cs").Contains("new(\"AnalyzePlcCrossReferences\"",
@@ -98,7 +109,7 @@ internal sealed class CatalogData
             CatalogJson.Source(root, "src/Host/FoundationHost/PlcIoListAnalysis.cs").Contains("new(\"AnalyzePlcIoList\"", StringComparison.Ordinal),
             "Closed IOLIST roster differs");
         foreach (var p in ioList) HostOnly.Add(p.Key, p.Value);
-        // FEAT-PROD-d (4.5): the offline help and manuals search is served by the Foundation host on all eight releases.
+        // FEAT-PROD-d (4.5): the offline help and manuals search is served by the Foundation host on every release.
         var help = Additions.Where(p => CatalogJson.Text(p.Value!["owner"]) == "FEAT-PROD-d")
             .ToDictionary(p => p.Key, p => CatalogJson.Text(p.Value!["operation"]));
         CatalogJson.Require(help.Keys.SequenceEqual(new[] { "SearchOfflineHelp" }) && help["SearchOfflineHelp"] == "READ"
@@ -141,7 +152,7 @@ internal sealed class CatalogData
                 historical[key].Add(name);
             }
         Mapping = Resolve(historical["21"], full, Renames, true);
-        foreach (var key in new[] { "20", "21" }) Rosters[key] = CatalogJson.Set(historical[key].Select(n => Mapping[n]));
+        foreach (var key in CatalogJson.EngineKeys) Rosters[key] = CatalogJson.Set(historical[key].Select(n => Mapping[n]));
         var sources = Directory.GetFiles(Path.Combine(root, "src/Host/FoundationHost"),
             "*.cs").Order(StringComparer.Ordinal).ToDictionary(p => Path.GetFileName(p)!, Repository.ReadSource);
         foreach (var line in sources["FoundationTools.cs"].Split('\n'))
@@ -152,7 +163,7 @@ internal sealed class CatalogData
         var helpers = CatalogJson.Set(sources.Where(p => p.Key != "FoundationTools.cs").SelectMany(p => Regex.Matches(p.Value, "new (?:Offline\\w+Tool|PassiveDiagnosticTool|GenerationTool)\\(\"([^\"]+)\"|\\bName\\s*=\\s*\"([^\"]+)\"").Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)));
         helpers.IntersectWith(Renames.Keys.Concat(Renames.Values)); helpers.ExceptWith(HostOnly.Keys);
         CatalogJson.Require(Definitions.Keys.Concat(helpers).All(name => !Renames.TryGetValue(name, out var target) || name == target), "Foundation names differ from reviewed rename data");
-        foreach (var key in CatalogJson.Keys.Take(6))
+        foreach (var key in CatalogJson.EarlierKeys)
         {
             var major = TiaMcp.Adapters.Contracts.TiaRelease.Find(key)?.MajorVersion
                 ?? int.Parse(key.Split('.')[0], System.Globalization.CultureInfo.InvariantCulture);
@@ -171,7 +182,7 @@ internal sealed class CatalogData
         Removed = CatalogJson.Set(CatalogJson.Matches(policy.Split("Removed =", 2)[1].Split("};", 2)[0], "\"(\\w+)\""));
         Bridge = CatalogJson.Set(CatalogJson.Matches(policy.Split("Bridge =", 2)[1].Split("};", 2)[0], "\"(\\w+)\""));
         var extras = Definitions.Where(p => p.Value is "DocumentExport" or "BatchDocumentExport" or "DocumentImport" or "BatchDocumentImport").Select(p => p.Key);
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in CatalogJson.EngineKeys)
         {
             Rosters[key].ExceptWith(Removed); Rosters[key].UnionWith(Rosters["19"]); Rosters[key].UnionWith(extras);
             Rosters[key].ExceptWith(ReleaseToolFamilies.Withheld(Families, key));

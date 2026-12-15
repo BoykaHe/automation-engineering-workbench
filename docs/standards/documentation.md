@@ -180,7 +180,7 @@
 | 工作台 | 工作台 | Workbench | 包根 `TiaOpenness.exe` 启动 `runtime/studio/TiaOpenness.exe` | 配置器、统一工作台、统一桌面、Studio（指整个程序时） | “配置器”只用于 3.x 历史 |
 | 工作台页面 | **项目**、**协作**、**MCP**、**检查**、**审计**、**日志**、**组件库** | **Project**、**Agent**、**MCP**、**Doctor**、**Audit**、**Logs**、**Libraries** | 不适用 | 配置页、Studio 页 | 按界面实际文字，加粗 |
 | Studio | Studio（只作源码名） | Studio | `src/Workbench` | 用来称呼用户界面 | 用户文档写“工作台”或“项目页” |
-| MCP 宿主 | 宿主；指程序时写 FoundationHost | MCP host、FoundationHost | `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>` | 主机、Foundation 主机、基础宿主、基础引擎、LegacyHost（只作代码名） | 八个版本同一个宿主程序 |
+| MCP 宿主 | 宿主；指程序时写 FoundationHost | MCP host、FoundationHost | `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>` | 主机、Foundation 主机、基础宿主、基础引擎、LegacyHost（只作代码名） | 九个版本同一个宿主程序 |
 | 宿主机 | 宿主机 | host computer | 不适用 | 宿主、主机（指虚拟机外的电脑时） | 只指运行虚拟机的物理电脑 |
 | 服务（界面用语） | 服务、MCP 服务 | service、MCP service | 不适用 | 引擎、MCP 引擎、引擎设置 | 界面和用户文档对宿主及其 worker 的总称；开发文档按对象写宿主、FoundationHost 或 worker |
 | worker | worker（总称） | worker | 不适用 | 工作进程、子进程（作术语时） | 宿主为每个 MCP 会话启动的 net48 进程 |
@@ -190,7 +190,7 @@
 | Foundation 适配器 | Foundation 适配器 | Foundation adapters | `TiaMcp.Adapter.<发布键>.dll`、`src/Openness/Adapters` | 共享适配器、Foundation 代码（混用） | 按发布键编译八次 |
 | 能力族 | 能力族（F01–F35） | capability family | `ReleaseToolFamilies` | 族、工具族（混用） | 已移入适配器的称“已移植族” |
 | 工具目录 | 工具目录 | tool catalog | `tools/list` | 工具清单（指运行时目录时） | 分 lite 档和 full 档 |
-| lite 档、full 档 | lite 档、full 档 | lite profile、full profile | `--profile full`、`TIA_MCP_PROFILE` | 精简模式、完整模式 | 八版默认 lite，`--profile full` 列出完整目录；工作台操作员会话始终使用完整目录 |
+| lite 档、full 档 | lite 档、full 档 | lite profile、full profile | `--profile full`、`TIA_MCP_PROFILE` | 精简模式、完整模式 | 九版默认 lite，`--profile full` 列出完整目录；工作台操作员会话始终使用完整目录 |
 | MCP 会话 | MCP 会话 | MCP session | 不适用 | 连接、会话（与 TIA 会话混用时） | 每个 MCP 会话一个 worker |
 | V4 会话 | V4 会话；上下文清楚时简称会话 | V4 session | 不适用 | 连接（指会话状态时） | 宿主为一个 MCP 会话维护的全部状态：worker、租约、绑定、会话锁、计划、句柄 |
 | worker 代次 | worker 代次 | worker generation | 不适用 | worker 代 | 一次 worker 进程的生命周期；故障后经 `RestartOpennessWorker` 或 `DisconnectPortal` 开始新代次 |

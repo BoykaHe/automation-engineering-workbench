@@ -145,7 +145,7 @@ namespace TiaMcp.Shared.Runtime
         /// <summary>The supported TIA majors. Messages must not promise more than the product delivers.</summary>
         private const string SupportedVersions = "V20 / V21";
 
-        public static List<Check> Run(int compiledTiaMajorVersion, int? detectedTiaMajorVersion)
+        public static List<Check> Run(string compiledRelease, string? detectedRelease)
         {
 #if TOOL_PIPELINE_HOST
             return System.Text.Json.JsonSerializer
@@ -156,9 +156,9 @@ namespace TiaMcp.Shared.Runtime
 
             var checks = new List<Check>
             {
-                TiaInstall(detectedTiaMajorVersion),
-                OpennessAssemblies(compiledTiaMajorVersion),
-                ReleaseVersionMatch(compiledTiaMajorVersion, detectedTiaMajorVersion),
+                TiaInstall(detectedRelease),
+                OpennessAssemblies(compiledRelease),
+                ReleaseVersionMatch(compiledRelease, detectedRelease),
                 DotNetFramework48(),
                 FilesNotBlocked(),
             };
@@ -179,20 +179,29 @@ namespace TiaMcp.Shared.Runtime
 #if TOOL_PIPELINE_HOST
         // The CLI must diagnose an installation even when a worker cannot be started. File,
         // registry and token checks stay managed; startup facts come from HostObserve/status.
-        public static List<Check> RunHost(string releaseKey, int? detected,
+        public static List<Check> RunHost(string releaseKey, string? detected,
             (bool Ok, string? InstallPath, string? ResolvedDll, string? Problem) assemblies,
             IEnumerable<string> binaryDirectories, System.Text.Json.Nodes.JsonObject? startup)
         {
             var release = TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey);
             var install = TiaInstall(detected);
-            string supported = string.Join(" / ", TiaMcp.Versioning.TiaVersionCatalog.All.Select(v => v.DisplayName));
+            string supported = string.Join(" / ", TiaMcp.Versioning.TiaVersionCatalog.All.Select(v => v.Label(false)));
             if (!install.Ok)
             {
                 install.FixEn = install.FixEn!.Replace(SupportedVersions, supported);
                 install.FixZh = install.FixZh!.Replace(SupportedVersions, supported);
             }
-            var version = ReleaseVersionMatch(release.MajorVersion, detected, _ => "host");
-            var checks = new List<Check> { install, OpennessAssemblies(assemblies, release), version, DotNetFramework48(), FilesNotBlocked(binaryDirectories) };
+            var version = ReleaseVersionMatch(release.Key, detected, _ => "host");
+            var api = OpennessAssemblies(assemblies, release);
+            // ADR 0060 D2: V21.1 does not serve release 21, so installing another Openness component is not the repair.
+            var other = TiaMcp.Versioning.TiaVersionCatalog.All.FirstOrDefault(v => v.Key == detected && v.Key != release.Key
+                && v.MajorVersion == release.MajorVersion);
+            if (!api.Ok && other != null)
+            {
+                api.FixEn = other.SelectInsteadOf(release, false);
+                api.FixZh = other.SelectInsteadOf(release, true);
+            }
+            var checks = new List<Check> { install, api, version, DotNetFramework48(), FilesNotBlocked(binaryDirectories) };
             if (startup != null && (bool?)startup["ready"] != true)
                 checks.Add(new Check {
                     Id = "openness-startup", Ok = false, NameEn = "TIA Openness startup", NameZh = "TIA Openness startup",
@@ -205,33 +214,30 @@ namespace TiaMcp.Shared.Runtime
         }
 #endif
 
-        private static string ReleaseNumber(int major)
-            => TiaMcp.Versioning.TiaVersionCatalog.All.FirstOrDefault(release => release.MajorVersion == major)?.DisplayName.TrimStart('V')
-                ?? major.ToString(CultureInfo.InvariantCulture);
+        private static string ReleaseNumber(string key, IEnumerable<TiaMcp.Versioning.TiaVersionDescriptor> releases)
+            => releases.FirstOrDefault(release => release.Key == key)?.DisplayName.TrimStart('V') ?? key;
 
-        private static Check TiaInstall(int? detected)
+        private static Check TiaInstall(string? detected)
         {
             bool ok = detected != null;
-            string? number = detected.HasValue ? ReleaseNumber(detected.Value) : null;
+            var release = TiaMcp.Versioning.TiaVersionCatalog.All.FirstOrDefault(row => row.Key == detected);
             return new Check
             {
                 Id = "tia-install",
                 Ok = ok,
                 NameEn = "TIA Portal installation",
                 NameZh = "TIA Portal 安装",
-                DetailEn = ok ? $"detected V{number}" : "no TIA Portal detected (registry / TiaPortalLocation / default folder)",
-                DetailZh = ok ? $"检测到 V{number}" : "未检测到 TIA Portal（注册表 / TiaPortalLocation 环境变量 / 默认安装目录都查过了）",
+                DetailEn = ok ? "detected " + (release?.Label(false) ?? "V" + detected)
+                    : "no TIA Portal detected (registry / TiaPortalLocation / default folder)",
+                DetailZh = ok ? "检测到 " + (release?.Label(true) ?? "V" + detected) : "未检测到 TIA Portal（注册表 / TiaPortalLocation 环境变量 / 默认安装目录都查过了）",
                 FixEn = ok ? null
                     : $"Install TIA Portal {SupportedVersions} including the Openness option, or set the TiaPortalLocation environment variable to the install folder (e.g. D:\\TIA21\\Portal V21).",
                 FixZh = ok ? null : $"安装 TIA Portal {SupportedVersions}（安装时要勾选 Openness 组件），或把用户环境变量 TiaPortalLocation 指向安装根目录（例如 D:\\TIA21\\Portal V21）。",
             };
         }
 
-        private static Check OpennessAssemblies(int major)
-        {
-            var release = TiaMcp.Versioning.TiaVersionCatalog.All.Single(v => v.MajorVersion == major);
-            return OpennessAssemblies(TiaMcp.Logic.Siemens.Engineering.ProbeOpennessAssemblies(), release);
-        }
+        private static Check OpennessAssemblies(string releaseKey)
+            => OpennessAssemblies(TiaMcp.Logic.Siemens.Engineering.ProbeOpennessAssemblies(), TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey));
 
         private static Check OpennessAssemblies((bool Ok, string? InstallPath, string? ResolvedDll, string? Problem) probe,
             TiaMcp.Versioning.TiaVersionDescriptor release)
@@ -246,12 +252,12 @@ namespace TiaMcp.Shared.Runtime
                 DetailEn = probe.Ok ? "resolvable: " + probe.ResolvedDll : (probe.Problem ?? "not resolvable"),
                 DetailZh = probe.Ok ? "可解析：" + probe.ResolvedDll : ("无法解析——" + (probe.Problem ?? "原因未知")),
                 FixEn = probe.Ok ? null
-                    : $"Add the Openness component in TIA Portal {release.DisplayName} setup. Check for {release.ApiAssembly} under {relative}.",
-                FixZh = probe.Ok ? null : ApiRepairZh + " " + release.DisplayName + ": " + Path.Combine(relative, release.ApiAssembly),
+                    : $"Add the Openness component in TIA Portal {release.Label(false)} setup. Check for {release.ApiAssembly} under {relative}.",
+                FixZh = probe.Ok ? null : ApiRepairZh + " " + release.Label(true) + ": " + Path.Combine(relative, release.ApiAssembly),
             };
         }
 
-        private static Check ReleaseVersionMatch(int compiled, int? detected)
+        private static Check ReleaseVersionMatch(string compiled, string? detected)
         {
             #if TOOL_PIPELINE_HOST || WORKER_SESSION_LIFECYCLE
             return ReleaseVersionMatch(compiled, detected, _ => null);
@@ -271,12 +277,14 @@ namespace TiaMcp.Shared.Runtime
 #endif
         }
 
-        internal static Check ReleaseVersionMatch(int compiled, int? detected, Func<string, string?> findSibling)
+        // compiled and detected are release keys; a detected version without a registered release is its major version.
+        internal static Check ReleaseVersionMatch(string compiled, string? detected, Func<string, string?> findSibling,
+            IReadOnlyCollection<TiaMcp.Versioning.TiaVersionDescriptor>? catalog = null)
         {
-            var releases = TiaMcp.Versioning.TiaVersionCatalog.Runnable;
-            var target = releases.FirstOrDefault(v => v.MajorVersion == detected);
-            string compiledNumber = ReleaseNumber(compiled);
-            string? detectedNumber = detected.HasValue ? ReleaseNumber(detected.Value) : null;
+            var releases = catalog ?? TiaMcp.Versioning.TiaVersionCatalog.Runnable.ToArray();
+            var target = releases.FirstOrDefault(v => v.Key == detected);
+            string compiledNumber = ReleaseNumber(compiled, releases);
+            string? detectedNumber = detected == null ? null : ReleaseNumber(detected, releases);
             var check = new Check
             {
                 Id = "engine-version",
@@ -286,13 +294,13 @@ namespace TiaMcp.Shared.Runtime
                 DetailEn = $"exe built for V{compiledNumber}" + (detected != null ? $", machine has V{detectedNumber}" : ", machine version unknown"),
                 DetailZh = $"该 exe 为 V{compiledNumber} 构建" + (detected != null ? $"，本机装的是 V{detectedNumber}" : "，本机版本未知"),
             };
-            if (!releases.Any(v => v.MajorVersion == compiled) || (detected.HasValue && target == null))
+            if (!releases.Any(v => v.Key == compiled) || (detected != null && target == null))
             {
                 check.Ok = false;
                 check.FixEn = "Select a supported release with TiaMcp.FoundationHost.exe doctor --release-key <key>.";
                 check.FixZh = "请使用 TiaMcp.FoundationHost.exe doctor --release-key <发布键> 选择受支持的版本。";
             }
-            else if (target != null && target.MajorVersion != compiled && findSibling(target.Key) == null)
+            else if (target != null && target.Key != compiled && findSibling(target.Key) == null)
             {
                 check.Ok = false;
                 string command = $"TiaMcp.FoundationHost.exe doctor --release-key {target.Key}";

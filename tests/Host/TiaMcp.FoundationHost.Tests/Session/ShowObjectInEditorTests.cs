@@ -40,8 +40,8 @@ public sealed class ShowObjectInEditorTests
         var watchResult = await fixture.Call("GetToolUsage", new { exampleId = "sequence/watch-table" });
         Assert.True((bool?)watchResult["ok"], watchResult.ToJsonString());
         var watch = Assert.Single(watchResult["data"]!["examples"]!.AsArray())!;
-        Assert.Equal(new[] { "20", "21" }, watch["releaseKeys"]!.AsArray().Select(k => (string)k!));
-        Assert.Equal(release is "20" or "21", (bool?)watch["available"]);
+        Assert.Equal(new[] { "20", "21", "21.1" }, watch["releaseKeys"]!.AsArray().Select(k => (string)k!));
+        Assert.Equal(release is "20" or "21" or "21.1", (bool?)watch["available"]);
         var watchShow = watch["steps"]!.AsArray()[^1]!;
         Assert.Equal("ShowObjectInEditor", (string?)watchShow["tool"]);
         Assert.Equal("plcWatchTable", (string?)watchShow["arguments"]!["kind"]);

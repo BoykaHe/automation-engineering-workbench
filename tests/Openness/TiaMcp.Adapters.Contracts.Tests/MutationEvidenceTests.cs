@@ -68,7 +68,7 @@ public sealed class MutationEvidenceTests
     public void Reflection_number_refusal_requires_matching_readback(bool changed)
     {
         var target = new Block(changed);
-        var session = new TiaMcp.Adapters.Reflection.ReflectionSession((_, _, _, _) => target, () => null);
+        var session = new TiaMcp.Adapters.Reflection.ReflectionSession((_, _, _, _) => target, () => null, "21");
         var reply = new TiaMcp.Adapters.Reflection.OpennessReflection(session).InvokeObject("Block", "FC_A", "SetAttribute",
             new[] { new HardwareScalar { Kind = "string", Text = "Number" }, new HardwareScalar { Kind = "int", Text = "9" } }, allowWrite: true);
         Assert.Equal(1, target.Attempts);

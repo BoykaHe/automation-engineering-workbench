@@ -4,19 +4,19 @@
        primitives); then Policy, Session and the other source roots. No glob, generated placeholder or Siemens copy; DTOs come
        from Contracts. Checked by AdapterSourceClosureTests, ReadOnlySourceContracts and AdapterProjectSources. -->
   <!-- Version symbols of the adapter only; eng/msbuild/TiaFeatures.props is imported by other projects as well. -->
-  <PropertyGroup Label="Plc documents" Condition="'$(TiaReleaseKey)' == '21'">
+  <PropertyGroup Label="Plc documents" Condition="'$(TiaReleaseKey)' == '21' or '$(TiaReleaseKey)' == '21.1'">
     <DefineConstants>$(DefineConstants);PLC_EXTERNAL_SOURCE_GROUP_RENAME</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' != '14sp1'">
     <DefineConstants>$(DefineConstants);PLC_SOFTWARE_PROTECTION;PLC_SOURCE_RESULTS</DefineConstants>
   </PropertyGroup>
-  <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' == '18' or '$(TiaReleaseKey)' == '19' or '$(TiaReleaseKey)' == '20' or '$(TiaReleaseKey)' == '21'">
+  <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' == '18' or '$(TiaReleaseKey)' == '19' or '$(TiaReleaseKey)' == '20' or '$(TiaReleaseKey)' == '21' or '$(TiaReleaseKey)' == '21.1'">
     <DefineConstants>$(DefineConstants);PLC_SOFTWARE_CROSS_REFERENCES</DefineConstants>
   </PropertyGroup>
-  <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' == '17' or '$(TiaReleaseKey)' == '18' or '$(TiaReleaseKey)' == '19' or '$(TiaReleaseKey)' == '20' or '$(TiaReleaseKey)' == '21'">
+  <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' == '17' or '$(TiaReleaseKey)' == '18' or '$(TiaReleaseKey)' == '19' or '$(TiaReleaseKey)' == '20' or '$(TiaReleaseKey)' == '21' or '$(TiaReleaseKey)' == '21.1'">
     <DefineConstants>$(DefineConstants);PLC_SOURCE_TARGET</DefineConstants>
   </PropertyGroup>
-  <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' == '19' or '$(TiaReleaseKey)' == '20' or '$(TiaReleaseKey)' == '21'">
+  <PropertyGroup Label="Plc organisation" Condition="'$(TiaReleaseKey)' == '19' or '$(TiaReleaseKey)' == '20' or '$(TiaReleaseKey)' == '21' or '$(TiaReleaseKey)' == '21.1'">
     <DefineConstants>$(DefineConstants);PLC_HMI_UNIFIED</DefineConstants>
   </PropertyGroup>
   <ItemGroup Label="Shared host policies">

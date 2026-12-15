@@ -27,7 +27,7 @@
 
   <rect x="1" y="1" width="1118" height="468" rx="12" class="canvas"/>
   <text x="28" y="38" class="title">自动化工程工作台 4.0</text>
-  <text x="28" y="64" class="subtitle">精确支持八个 TIA Portal 版本（V14 SP1–V21） · 每个 MCP 会话一个隔离 PLC worker · 真机验收独立记录</text>
+  <text x="28" y="64" class="subtitle">精确支持九个 TIA Portal 版本（V14 SP1–V21、V21.1） · 每个 MCP 会话一个隔离 PLC worker · 真机验收独立记录</text>
 
   <!-- 第 1 列：AI 客户端与工作台 -->
   <rect x="28" y="96" width="236" height="118" rx="8" class="box"/>
@@ -64,8 +64,8 @@
   <text x="612" y="156" class="body">每个 MCP 会话一个独立进程</text>
   <text x="612" y="182" class="body">唯一接触 TIA Openness 对象</text>
   <text x="612" y="216" class="body">V14 SP1–V19：STA 所属线程</text>
-  <text x="612" y="242" class="body">V20 / V21：MTA 所属线程</text>
-  <text x="612" y="276" class="body">按官方 SDK 编译的八版适配器</text>
+  <text x="612" y="242" class="body">V20 / V21 / V21.1：MTA 所属线程</text>
+  <text x="612" y="276" class="body">按官方 SDK 编译的九版适配器</text>
   <text x="612" y="302" class="muted">启动前校验程序集 SHA-256</text>
   <text x="612" y="328" class="muted">作业对象托管生命周期与恢复</text>
   <rect x="612" y="376" width="154" height="22" rx="11" class="pill"/>

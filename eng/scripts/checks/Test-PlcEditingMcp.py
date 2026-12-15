@@ -7,6 +7,8 @@ from pathlib import Path
 import uuid
 import xml.etree.ElementTree as ET
 
+from release_tool_families import ENGINE_RELEASES
+
 spec = importlib.util.spec_from_file_location('resources', Path(__file__).with_name('Test-ResourceDiscovery.py'))
 resources = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(resources)
@@ -25,7 +27,7 @@ def main():
     parser.add_argument('--exe', type=Path, required=True)
     parser.add_argument('--public-api', type=Path, required=True)
     parser.add_argument('--host-harness', type=Path, required=True)
-    parser.add_argument('--major', type=int, choices=(20, 21), required=True)
+    parser.add_argument('--major', choices=ENGINE_RELEASES, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--transport', choices=('both', 'stdio', 'http'), default='both')
     args = parser.parse_args()

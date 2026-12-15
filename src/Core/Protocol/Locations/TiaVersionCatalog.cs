@@ -23,6 +23,7 @@ namespace TiaMcp.Versioning
         public int MajorVersion => Release.MajorVersion;
         public ApartmentState OwnerApartment => Release.OwnerApartment;
         public bool IsRunnable => true;
+        public bool RealMachineVerified => Release.RealMachineVerified;
         public string RuntimeDirectory => Release.RuntimeDirectory;
         public string HostKind { get { return "foundation"; } }
         public string ApiVersion => Release.ApiVersion;
@@ -31,6 +32,7 @@ namespace TiaMcp.Versioning
         public string ApiAssembly => Release.CoreAssemblyName + ".dll";
         // The one Openness API identity rule (server readiness and doctor): assembly name and AssemblyVersion, never the file version.
         // A V21.1 installation ships the V21 compatibility API as 21.0.0.0 with file version 2101; its native V21.1 API is 21.1.0.0.
+        // That compatibility API is refused by InstalledAs, not by its identity (ADR 0060).
         public bool MatchesApiAssembly(AssemblyName identity)
         {
             return identity != null && identity.Version != null && identity.Version == new Version(ApiVersion)
@@ -40,12 +42,96 @@ namespace TiaMcp.Versioning
         // identity does not load the assembly; only a file whose identity cannot be read falls back to the release named by its folder.
         public bool MatchesApiDirectory(string apiDirectory)
         {
+            if (InstalledAs(apiDirectory) != null) return false;
             try { return MatchesApiAssembly(AssemblyName.GetAssemblyName(Path.Combine(apiDirectory, ApiAssembly))); }
             catch (Exception ex) when (ex is BadImageFormatException || ex is IOException)
             {
                 /* swallow(env-probe): an unreadable identity leaves the folder name as the only release evidence. */
                 string? folderRelease = ApiFolderRelease(apiDirectory);
                 return folderRelease == null || folderRelease == Key;
+            }
+        }
+
+        // The other registered release of this major that owns the path, or null (ADR 0060 D2). The path is an installation root, a folder
+        // inside an installation (its PublicAPI or Bin) or a copied API folder. The APIs found decide first: an installation that holds the
+        // native V21.1 API is V21.1 whatever its folder is called, although it also ships the V21 compatibility API. Only without such an
+        // API does the folder name ("Portal V21.1") decide. A copied API folder belongs to the release of its own assembly.
+        public TiaVersionDescriptor? InstalledAs(string? path)
+        {
+            // A network path is refused elsewhere; it is not probed here.
+            if (path == null || string.IsNullOrWhiteSpace(path) || path.StartsWith("\\\\", StringComparison.Ordinal)) return null;
+            var rows = TiaRelease.All.Where(row => row.MajorVersion == MajorVersion).OrderByDescending(row => new Version(row.ApiVersion)).ToArray();
+            if (rows.Length < 2) return null;
+            try
+            {
+                var folder = new DirectoryInfo(Path.GetFullPath(path));
+                var root = InstallationRoot(folder);
+                var owner = root == null
+                    ? rows.FirstOrDefault(row => IsApi(folder.FullName, row))
+                        ?? rows.OrderByDescending(row => row == Release).FirstOrDefault(row => HoldsApi(folder.FullName, row))
+                    : rows.FirstOrDefault(row => new Version(row.ApiVersion) > new Version(rows.Last().ApiVersion) && HoldsApi(root.FullName, row))
+                        ?? rows.FirstOrDefault(row => row.Key == NamedRelease(root.Name))
+                        ?? rows.FirstOrDefault(row => HoldsApi(root.FullName, row));
+                return owner == null || owner == Release ? null : new TiaVersionDescriptor(owner);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is IOException
+                || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+            { /* swallow(env-probe): an unusable path is no installation of another release. */ }
+            return null;
+        }
+
+        // The name with "not verified on a real machine" where that applies (TiaRelease.Label).
+        public string Label(bool chinese) => Release.Label(chinese);
+
+        // What to do when the machine or an explicit path holds this release and another one was selected.
+        public string SelectInsteadOf(TiaVersionDescriptor selected, bool chinese)
+        {
+            return chinese
+                ? "TIA Portal " + Label(true) + " 使用自己的版本键：请选择 " + Key + "（--release-key " + Key + "），不要选择 " + selected.Key + "。"
+                : "TIA Portal " + Label(false) + " has its own release key: select " + Key + " (--release-key " + Key + ") instead of " + selected.Key + ".";
+        }
+
+        // Why this release must not attach to a TIA Portal process: its image belongs to another release of the same major.
+        public string? ProcessProblem(int processId, string? imagePath)
+        {
+            var owner = string.IsNullOrWhiteSpace(imagePath) ? null : InstalledAs(Path.GetDirectoryName(imagePath));
+            return owner == null ? null : "TIA Portal process " + processId.ToString(CultureInfo.InvariantCulture) + " is " + owner.Label(false) + ", not "
+                + DisplayName + ". " + owner.SelectInsteadOf(this, false);
+        }
+
+        // "Portal V21.1", "Portal V21_1" and "Portal V21.1 new" name 21.1; null for a folder that names no release.
+        private static string? NamedRelease(string folder)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(folder, @"\APortal V([0-9]{2}(?:[._][0-9]+)?)(?![0-9])",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return match.Success ? TiaRelease.KeyForVersion(match.Groups[1].Value) : null;
+        }
+
+        // The nearest folder, from the path upwards, that contains PublicAPI or is named like an installation; null for a copied API folder.
+        private static DirectoryInfo? InstallationRoot(DirectoryInfo folder)
+        {
+            DirectoryInfo? level = folder;
+            for (int depth = 0; level != null && depth < 4; depth++, level = level.Parent)
+                if (Directory.Exists(Path.Combine(level.FullName, "PublicAPI")) || NamedRelease(level.Name) != null) return level;
+            return null;
+        }
+
+        private static bool HoldsApi(string root, TiaRelease row)
+        {
+            return new[] { Path.Combine(root, "PublicAPI", row.ApiFolder), Path.Combine(root, row.ApiFolder) }
+                .SelectMany(api => new[] { Path.Combine(api, "net48"), api }).Any(api => IsApi(api, row));
+        }
+
+        // The folder holds this release's core assembly. An assembly whose identity cannot be read counts for the release its folder names.
+        private static bool IsApi(string directory, TiaRelease row)
+        {
+            string assembly = Path.Combine(directory, row.CoreAssemblyName + ".dll");
+            if (!File.Exists(assembly)) return false;
+            try { return AssemblyName.GetAssemblyName(assembly).Version == new Version(row.ApiVersion); }
+            catch (Exception ex) when (ex is BadImageFormatException || ex is IOException)
+            {
+                /* swallow(env-probe): an unreadable identity leaves the folder name as the only release evidence. */
+                return ApiFolderRelease(directory) == row.Key;
             }
         }
 
@@ -116,6 +202,12 @@ namespace TiaMcp.Versioning
         public static IEnumerable<TiaVersionDescriptor> Runnable
         {
             get { return Entries.Where(v => v.IsRunnable).Reverse(); }
+        }
+
+        // The order in which an installed or bundled release is selected without a user choice (TiaRelease.SelectionOrder).
+        public static IEnumerable<TiaVersionDescriptor> SelectionOrder
+        {
+            get { return TiaRelease.SelectionOrder().Select(row => Get(row.Key)); }
         }
 
         // Only canonical keys are accepted; no float conversion or major-version collapse.

@@ -603,7 +603,7 @@ public sealed class OutputRootApprovalTests
         OutputCoverage.ToDictionary(pair => pair.Key, pair => pair.Value.Canonical);
 
     [Fact]
-    public void All_eight_file_catalogs_have_explicit_output_coverage()
+    public void All_nine_file_catalogs_have_explicit_output_coverage()
         => AssertOutputCoverage(CallerInputFiles.OutputTargets);
 
     [Theory]
@@ -652,7 +652,7 @@ public sealed class OutputRootApprovalTests
         var covered = new HashSet<string>(StringComparer.Ordinal);
         var schemaCovered = new HashSet<string>(StringComparer.Ordinal);
         var baselines = Directory.GetFiles(Path.Combine(repository, "manifest", "contracts", "v4", "baseline"), "*.json");
-        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" },
+        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" },
             baselines.Select(Path.GetFileNameWithoutExtension).OrderBy(name => name, StringComparer.Ordinal));
         Assert.Equal(59, ExpectedOutputs.Count);
         foreach (string file in baselines)

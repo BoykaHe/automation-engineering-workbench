@@ -46,4 +46,4 @@ VCI 对可映射对象逐项报告结果。块、变量表、数据类型等程�
 
 若提示块不一致，先编译该块；若提示访问保护，按工程的保护设置处理。V16、V17 的实机记录中，已建立映射的对象也可能报 `The file is deleted`。请核对工作区内的实际文件，并保留每个未导出对象的错误记录。
 
-自动导出和提交的可选工具见 [vci-watch](https://github.com/asckye/automation-engineering-workbench/blob/master/content/scripts/operations/vci-watch/README.md)。先完成一次手动基线，再配置自动化和提交范围。变更日志和提交说明只列出本轮实际同步的对象。本轮没有同步对象时，若 Git 工作区已有变更，工具以“工作区文件变更”提交。
+自动导出和提交的可选工具见 [vci-watch](https://github.com/asckye/automation-engineering-workbench/blob/master/content/scripts/operations/vci-watch/README.md)，仅支持 V20/V21，不支持 V21.1。先完成一次手动基线，再配置自动化和提交范围。变更日志和提交说明只列出本轮实际同步的对象。本轮没有同步对象时，若 Git 工作区已有变更，工具以“工作区文件变更”提交。

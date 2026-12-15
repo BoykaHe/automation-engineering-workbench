@@ -360,6 +360,8 @@ internal static partial class Strings
         ("Config.TiaRegistrySource", "Registry TIAP{0}\\TIA_Opns", "注册表 TIAP{0}\\TIA_Opns"),
         ("Config.TiaNotFound", "No V{0} Openness installation was found in the environment variable, registry, or default directories.",
                 "环境变量、注册表和默认目录都没有 V{0} 的 Openness 安装"),
+        ("Config.TiaOtherRelease", "This directory is a {0} installation and does not serve {1}. Select the {0} release.",
+                "该目录是 {0} 安装，不能用于 {1}。请改选 {0} 版本。"),
         ("Config.TiaApiNotFound",
                 "The {0} Openness API ({1}) was not found in this directory. Select the installation root or the corresponding PublicAPI directory.",
                 "该目录未找到 {0} Openness API（{1}）。请选择安装根目录或对应 PublicAPI 目录。"),
@@ -430,8 +432,8 @@ internal static partial class Strings
 
         // ---- project row -----------------------------------------------------------
         ("Project.Label",              "Project", "项目"),
-        ("Project.Placeholder",        "Path to an .ap15_1 … .ap21 project file",
-                                       ".ap15_1 / .ap21 项目文件的路径"),
+        ("Project.Placeholder",        "Path to an .ap15_1 … .ap21_1 project file",
+                                       ".ap15_1 … .ap21_1 项目文件的路径"),
         ("Common.Browse",              "Browse…", "浏览…"),
         ("Common.Open",                "Open", "打开"),
         ("Common.Reload",              "Refresh", "刷新"),
@@ -578,8 +580,8 @@ internal static partial class Strings
 
         // ---- dialogs ---------------------------------------------------------------
         ("Dialog.OpenProject.Title",   "Open a TIA Portal project", "打开 TIA Portal 项目"),
-        ("Dialog.OpenProject.Filter",  "TIA Portal projects|*.ap21;*.ap20;*.ap19;*.ap18;*.ap17;*.ap16;*.ap15_1|All files|*.*",
-                                       "TIA Portal 项目|*.ap21;*.ap20;*.ap19;*.ap18;*.ap17;*.ap16;*.ap15_1|所有文件|*.*"),
+        ("Dialog.OpenProject.Filter",  "TIA Portal projects|*.ap21_1;*.ap21;*.ap20;*.ap19;*.ap18;*.ap17;*.ap16;*.ap15_1|All files|*.*",
+                                       "TIA Portal 项目|*.ap21_1;*.ap21;*.ap20;*.ap19;*.ap18;*.ap17;*.ap16;*.ap15_1|所有文件|*.*"),
         ("Dialog.Export.Title",        "Choose the export folder", "选择导出文件夹"),
         ("Dialog.Workspace.Title",     "Choose the workspace folder (your Git working tree)",
                                        "选择工作区文件夹(你的 Git 工作树)"),

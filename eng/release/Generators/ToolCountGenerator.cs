@@ -54,6 +54,10 @@ internal static class ToolCountGenerator
         return text[..begin] + startMarker + "\n" + block + "\n" + text[end..];
     }
 
+    // Release tables mark a release that has not been checked on a real machine yet (TiaRelease.RealMachineVerified).
+    internal static string ReleaseLabel(string key, bool chinese)
+        => TiaMcp.Adapters.Contracts.TiaRelease.Find(key)?.Label(chinese) ?? "V" + key;
+
     private static string Render(CatalogData data, Dictionary<string, int> lite, bool chinese, bool history)
     {
         var lines = new List<string>
@@ -68,11 +72,11 @@ internal static class ToolCountGenerator
         };
         foreach (var key in CatalogJson.Keys)
         {
-            var label = TiaMcp.Adapters.Contracts.TiaRelease.Find(key)?.DisplayName ?? "V" + key;
+            var label = ReleaseLabel(key, chinese);
             var count = data.Rosters[key].Count.ToString(CultureInfo.InvariantCulture);
             var small = lite[key] == 0 ? chinese ? "不适用" : "Not applicable"
                 : lite[key].ToString(CultureInfo.InvariantCulture);
-            lines.Add(history ? $"| `{key}` | {data.Archives[key].Count.ToString(CultureInfo.InvariantCulture)} | {count} | {small} |"
+            lines.Add(history ? $"| `{key}` | {(CatalogJson.ArchiveKey(key) == key ? data.Archives[key].Count.ToString(CultureInfo.InvariantCulture) : "—")} | {count} | {small} |"
                 : $"| {label} | {count} | {small} |");
         }
         if (history) lines.AddRange(["", chinese

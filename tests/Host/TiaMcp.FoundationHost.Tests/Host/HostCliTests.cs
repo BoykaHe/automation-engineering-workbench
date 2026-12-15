@@ -336,7 +336,7 @@ public sealed class HostCliTests : IDisposable
     public void Managed_doctor_keeps_every_check_and_gates_startup_for_all_releases(string release)
     {
         var selected = TiaVersionCatalog.Get(release);
-        var checks = EnvironmentDoctor.RunHost(release, selected.MajorVersion, (true, "install", "api.dll", null), new[] { scratch },
+        var checks = EnvironmentDoctor.RunHost(release, selected.Key, (true, "install", "api.dll", null), new[] { scratch },
             new JsonObject { ["ready"] = false, ["cause"] = "startup failed", ["recommendedFix"] = "repair", ["recommendedFixZh"] = "修复" });
         Assert.Equal(new[] { "tia-install", "openness-dll", "engine-version", "dotnet48", "motw", "openness-startup" }, checks.Select(c => c.Id));
         Assert.All(checks.Take(3), check => Assert.True(check.Ok));
@@ -362,7 +362,7 @@ public sealed class HostCliTests : IDisposable
             File.WriteAllText(path, "fixture");
             File.WriteAllText(path + ":Zone.Identifier", "[ZoneTransfer]\nZoneId=3\n");
         }
-        var check = EnvironmentDoctor.RunHost("21", 21, (true, null, "api.dll", null), new[] { scratch }, null).Single(c => c.Id == "motw");
+        var check = EnvironmentDoctor.RunHost("21", "21", (true, null, "api.dll", null), new[] { scratch }, null).Single(c => c.Id == "motw");
         Assert.False(check.Ok);
         Assert.EndsWith(", ...", check.DetailEn);
         Assert.Contains("Unblock-File", check.FixEn);

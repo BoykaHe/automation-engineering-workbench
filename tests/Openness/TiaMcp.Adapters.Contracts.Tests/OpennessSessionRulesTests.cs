@@ -45,6 +45,58 @@ public sealed class OpennessSessionRulesTests
     }
 
     [Fact]
+    public void A_required_new_project_version_says_that_nothing_was_saved_and_how_to_go_on()
+    {
+        string save = OpennessRefusals.Message(OpennessRefusals.ProjectVersionRequired, "save", false, "native text");
+        Assert.Contains("never upgrades", save, StringComparison.Ordinal);
+        Assert.Contains("in TIA Portal yourself", save, StringComparison.Ordinal);
+        Assert.EndsWith("Nothing was saved; unsaved changes stay open and this session stays usable. TIA: native text", save, StringComparison.Ordinal);
+    }
+
+    // V21.1 added Save(ProjectSaveMode) and ValidateAndRepair(mode, ProjectSaveMode): reflection must not reach the upgrade either.
+    [Theory]
+    [InlineData("Siemens.Engineering.Project", "Save", 1, true)]
+    [InlineData("Siemens.Engineering.Library.UserGlobalLibrary", "save", 1, true)]
+    [InlineData("Siemens.Engineering.ValidateAndRepairService", "ValidateAndRepair", 2, true)]
+    [InlineData("Siemens.Engineering.Project", "Save", 0, false)]
+    [InlineData("Siemens.Engineering.Library.UserGlobalLibrary", "Save", 0, false)]
+    public void Reflection_refuses_the_upgrading_save(string type, string method, int arguments, bool refused)
+        => Assert
+            .Equal(refused, OpennessReflectionPolicy.GuardedWriteRefusal(type, method, arguments)?.Contains("new version", StringComparison.Ordinal) == true);
+
+    // ADR 0060 D4: V21.1 has no CFC, DCC or TestSuite module; their services are refused before any lookup.
+    [Theory]
+    [InlineData("ChartProvider", "CFC")]
+    [InlineData("FunctionCharts.ChartProviderS7", "CFC")]
+    [InlineData("Siemens.Engineering.MC.Drives.Dcc.DriveControlChartContainer", "DCC")]
+    [InlineData("Siemens.Engineering.MC.Drives.Dcc.DcbLibrary", "DCC")]
+    [InlineData("TestSuiteService", "TestSuite")]
+    [InlineData("PlcChecksumProvider", null)]
+    [InlineData("Provider", null)]
+    [InlineData("", null)]
+    public void Services_of_absent_products_are_unavailable_on_21_1_only(string service, string? product)
+    {
+        Assert.Equal(new[] { "CFC", "DCC", "TestSuite" }, OpennessReflectionPolicy.AbsentModules("21.1"));
+        foreach (string release in ReleaseRange.All)
+        {
+            var reply = OpennessReflectionReply.RefuseUnavailableService(release, new OpennessReflectionRequest {
+                Operation = "InvokeService", ServiceTypeSuffix = service });
+            if (release != "21.1")
+            {
+                Assert.Empty(OpennessReflectionPolicy.AbsentModules(release));
+                Assert.Equal(OpennessReflectionPolicy.SivarcServiceProblem(release, service), reply?.Failure?.Message);
+            }
+            else if (product == null) Assert.Null(reply);
+            else
+            {
+                Assert.Equal("NotSupportedOnVersion", reply!.Failure!.Code);
+                Assert.Contains("no " + product + " module", reply.Failure.Message, StringComparison.Ordinal);
+                Assert.False(reply.MayHaveChanged);
+            }
+        }
+    }
+
+    [Fact]
     public void Native_text_is_bounded()
     {
         var message = OpennessRefusals.Message(OpennessRefusals.MissingProducts, "open", false, new string('x', 5000));

@@ -4,6 +4,7 @@ namespace TiaMcp.Logic
     public partial class CliOptions
     {
         public int? TiaMajorVersion { get; set; }
+        public string? TiaReleaseKey { get; set; } // the exact key behind TiaMajorVersion
         public string? TiaPortalLocation { get; set; } // explicit install root, e.g. D:\app\TIA20\Portal V20
         public int? Logging { get; set; } // 1=stderr, 2=Debug, 3=EventLog
         // Tool roster: "lite" (default) or "full" (everything).

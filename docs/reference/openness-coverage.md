@@ -1,7 +1,20 @@
 # Current official API audit
 
-The eight local official PublicAPI XML sets are compared with compiled native-call inventories. No Siemens DLL or XML is redistributed.
+The nine local official PublicAPI XML sets are compared with compiled native-call inventories. No Siemens DLL or XML is redistributed.
 Current V4 registration is summarized in [the version matrix](version-tools.md). The [generated name catalog](version-tool-catalog.md) is a release-time record of the last built package; release validation regenerates it.
+
+## V21.1
+
+V21.1 (release key `21.1`, API `21.1.0.0`) is **not verified on a real machine**. A static comparison of the local SDK copies shows a superset of the V21 API with identical `Schemas`, so every V21 entry below also applies to `21.1`, with these exceptions:
+
+- The supplied SDK has no CFC, DCC or TestSuite module. The 13 tools of those families are not registered; `ListDriveObjects` reports its `dcc` row as unavailable.
+- `Project.Save()` and `UserGlobalLibrary.Save()` throw `EngineeringProjectVersionException` when the file needs a new version. The adapter maps it to `project-version-required`. `Save(ProjectSaveMode)` and `ValidateAndRepair` with a save mode are not called and are refused through reflection.
+- 19 new download and 2 new upload prompt classes are not reviewed; a transfer stops at them.
+- The other new V21.1 APIs have no tool.
+
+Statements about "all eight releases" below predate V21.1 and describe V14 SP1 to V21.
+
+## Audit records
 
 Stored PLC test libraries add no Openness member: library runs reuse the existing Test Suite executor calls
 (styleGuide/application V17+, system V18+, application test sets V20+); the library and history files are host-only on all eight releases.
@@ -138,37 +151,37 @@ started by that check. **?** cells deliberately make no equivalent absence claim
   manual TIA product functionality is a separate question.
 - **? — unverified:** an equivalent interface or its behavior has not been established.
 
-| Workflow / inspected scope | 14 SP1 | 15.1 | 16 | 17 | 18 | 19 | 20 | 21 |
-|---|---|---|---|---|---|---|---|---|
-| Ordinary PLC block/type/tag-table browsing | I | I | I | I | I | I | I | I |
-| PLC block/type/tag-table XML exchange | P | P | P | P | P | P | P | P |
-| Create external source from a file | I | I | I | I | I | I | I | I |
-| Generate blocks from external source | I | I | I | I | I | I | I | I |
-| Compile PLC and read nested diagnostics | P | P | P | P | P | P | I | I |
-| Source-to-compile/readback stages | P | P | P | P | P | P | I | I |
-| Offline builders targeting the selected XML release | P | P | P | P | P | P | P | I |
-| Read ordinary technology-object metadata | I | I | I | I | I | I | I | I |
-| Import technology-object XML | N | N | B | B | B | B | I | I |
-| Traverse technology-object user groups | N | N | N | N | N | I | I | I |
-| Export technology-object XML | I | I | I | I | I | I | I | I |
-| Watch-table listing and XML exchange | N | P | P | P | P | P | I | I |
-| Hardware catalog search / exact catalog device creation | N | N | N | N | P | I | I | I |
-| Create a device with its initial item | I | I | I | I | I | I | I | I |
-| Network interface/connection engineering | P | P | P | P | P | P | P | P |
-| CAx device exchange | I | I | I | I | I | I | I | I |
-| Project/global library engineering | P | P | P | P | P | P | P | P |
-| Version Control Interface through MCP | N | N | P | P | P | P | P | P |
-| Classic HMI engineering | P | P | P | P | P | P | P | P |
-| Unified HMI engineering | ? | ? | ? | ? | ? | B | P | P |
-| PLC software-unit engineering | N | N | B | B | B | B | P | P |
-| Safety offline-program login for compilation | N | N | N | P | P | P | I | I |
-| Modern Startdrive parameter operations | ? | B | B | B | B | B | P | P |
-| SiVArc engineering | ? | B | B | B | B | B | P | P |
-| Drive Control Chart engineering | ? | ? | B | B | B | B | P | P |
-| Continuous Function Chart exchange | ? | ? | ? | ? | B | B | P | P |
-| Test Suite case management/execution | ? | ? | ? | B | B | B | P | P |
-| Teamcenter integration | ? | ? | ? | ? | B | B | P | P |
-| PLC upload/download | ? | B | B | B | B | B | P | P |
+| Workflow / inspected scope | 14 SP1 | 15.1 | 16 | 17 | 18 | 19 | 20 | 21 | 21.1 |
+|---|---|---|---|---|---|---|---|---|---|
+| Ordinary PLC block/type/tag-table browsing | I | I | I | I | I | I | I | I | I |
+| PLC block/type/tag-table XML exchange | P | P | P | P | P | P | P | P | P |
+| Create external source from a file | I | I | I | I | I | I | I | I | I |
+| Generate blocks from external source | I | I | I | I | I | I | I | I | I |
+| Compile PLC and read nested diagnostics | P | P | P | P | P | P | I | I | I |
+| Source-to-compile/readback stages | P | P | P | P | P | P | I | I | I |
+| Offline builders targeting the selected XML release | P | P | P | P | P | P | P | I | I |
+| Read ordinary technology-object metadata | I | I | I | I | I | I | I | I | I |
+| Import technology-object XML | N | N | B | B | B | B | I | I | I |
+| Traverse technology-object user groups | N | N | N | N | N | I | I | I | I |
+| Export technology-object XML | I | I | I | I | I | I | I | I | I |
+| Watch-table listing and XML exchange | N | P | P | P | P | P | I | I | I |
+| Hardware catalog search / exact catalog device creation | N | N | N | N | P | I | I | I | I |
+| Create a device with its initial item | I | I | I | I | I | I | I | I | I |
+| Network interface/connection engineering | P | P | P | P | P | P | P | P | P |
+| CAx device exchange | I | I | I | I | I | I | I | I | I |
+| Project/global library engineering | P | P | P | P | P | P | P | P | P |
+| Version Control Interface through MCP | N | N | P | P | P | P | P | P | P |
+| Classic HMI engineering | P | P | P | P | P | P | P | P | P |
+| Unified HMI engineering | ? | ? | ? | ? | ? | B | P | P | P |
+| PLC software-unit engineering | N | N | B | B | B | B | P | P | P |
+| Safety offline-program login for compilation | N | N | N | P | P | P | I | I | I |
+| Modern Startdrive parameter operations | ? | B | B | B | B | B | P | P | P |
+| SiVArc engineering | ? | B | B | B | B | B | P | P | P |
+| Drive Control Chart engineering | ? | ? | B | B | B | B | P | P | P |
+| Continuous Function Chart exchange | ? | ? | ? | ? | B | B | P | P | P |
+| Test Suite case management/execution | ? | ? | ? | B | B | B | P | P | N |
+| Teamcenter integration | ? | ? | ? | ? | B | B | P | P | P |
+| PLC upload/download | ? | B | B | B | B | B | P | P | P |
 
 `BuildPlcSymbolManifestFromPath` is an offline bounded extractor for native PLC tag-table and GlobalDB XML snapshots. Empty tag tables produce a valid file result with zero symbols; tag comments are ignored; user constants retain their raw value; system constants are omitted with an explicit warning. It does not certify the complete XML schema, import behavior, or program semantics.
 
@@ -346,12 +359,12 @@ under decision A3-2(b); native import/compile acceptance is NOT RUN on every rel
 
 SU-1 software-unit coverage (native acceptance **NOT RUN**):
 
-| Scope / option | 14 SP1 | 15.1 | 16 | 17 | 18 | 19 | 20 | 21 |
-|---|---|---|---|---|---|---|---|---|
-| Exact `unitName`, tree units, unit declarations, unit reference-export scope, object publication | absent | absent | implemented | implemented | implemented | implemented | implemented | implemented |
-| `IgnoreStructuralChanges`, `IgnoreMissingReferencedObjects` (block/type XML only) | absent | implemented | implemented | implemented | implemented | implemented | implemented | implemented |
-| `IgnoreUnitAttributes` (block/type XML only) | absent | absent | implemented | implemented | implemented | implemented | implemented | implemented |
-| `SkipInactiveCultures` OR `ActivateInactiveCultures` | absent | absent | absent | absent | absent | implemented | implemented | implemented |
+| Scope / option | 14 SP1 | 15.1 | 16 | 17 | 18 | 19 | 20 | 21 | 21.1 |
+|---|---|---|---|---|---|---|---|---|---|
+| Exact `unitName`, tree units, unit declarations, unit reference-export scope, object publication | absent | absent | implemented | implemented | implemented | implemented | implemented | implemented | implemented |
+| `IgnoreStructuralChanges`, `IgnoreMissingReferencedObjects` (block/type XML only) | absent | implemented | implemented | implemented | implemented | implemented | implemented | implemented | implemented |
+| `IgnoreUnitAttributes` (block/type XML only) | absent | absent | implemented | implemented | implemented | implemented | implemented | implemented | implemented |
+| `SkipInactiveCultures` OR `ActivateInactiveCultures` | absent | absent | absent | absent | absent | implemented | implemented | implemented | implemented |
 
 `ImportPlcBlock`, `ImportPlcType`, `ImportPlcTagTable`, their existing directory variants,
 `ImportPlcProgramFromDirectory`, `ExportPlcBlock`, `ExportPlcType`, `ExportPlcTagTable`,

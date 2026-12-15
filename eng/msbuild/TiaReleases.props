@@ -5,7 +5,7 @@
        TiaReleaseKey), so an explicit -p:AdapterReleaseKey that differs from TiaReleaseKey still reaches the release-mismatch check.
        They supply the target framework and the exact Siemens modules with their expected assembly identities. -->
   <PropertyGroup>
-    <TiaReleaseKeys>14sp1;15.1;16;17;18;19;20;21</TiaReleaseKeys>
+    <TiaReleaseKeys>14sp1;15.1;16;17;18;19;20;21;21.1</TiaReleaseKeys>
   </PropertyGroup>
   <ItemGroup>
     <TiaRelease Include="14sp1" PublicApi="TIA_V14SP1_PublicAPI/V14 SP1" />
@@ -16,6 +16,7 @@
     <TiaRelease Include="19" PublicApi="TIA_V19_PublicAPI/V19" />
     <TiaRelease Include="20" PublicApi="TIA_V20_PublicAPI/V20" />
     <TiaRelease Include="21" PublicApi="TIA_V21_PublicAPI/V21/net48" />
+    <TiaRelease Include="21.1" PublicApi="TIA_V21.1_PublicAPI/V21.1/net48" />
   </ItemGroup>
   <PropertyGroup Condition="'$(AdapterReleaseKey)' == '14sp1'">
     <AdapterExpectedFramework>net48</AdapterExpectedFramework>
@@ -84,5 +85,22 @@
     <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.DCC.dll"><ApiName>Siemens.Engineering.DCC</ApiName><ExpectedIdentity>Siemens.Engineering.DCC, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
     <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.CFC.dll"><ApiName>Siemens.Engineering.CFC</ApiName><ExpectedIdentity>Siemens.Engineering.CFC, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
     <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.TestSuite.dll"><ApiName>Siemens.Engineering.TestSuite</ApiName><ExpectedIdentity>Siemens.Engineering.TestSuite, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+  </ItemGroup>
+  <!-- The supplied V21.1 SDK has no CFC, DCC or TestSuite module (ADR 0060 D4). -->
+  <PropertyGroup Condition="'$(AdapterReleaseKey)' == '21.1'">
+    <AdapterExpectedFramework>net48</AdapterExpectedFramework>
+    <TargetFramework>net48</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(AdapterReleaseKey)' == '21.1'">
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.Startdrive.dll"><ApiName>Siemens.Engineering.Startdrive</ApiName><ExpectedIdentity>Siemens.Engineering.Startdrive, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.Base.dll"><ApiName>Siemens.Engineering.Base</ApiName><ExpectedIdentity>Siemens.Engineering.Base, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.Step7.dll"><ApiName>Siemens.Engineering.Step7</ApiName><ExpectedIdentity>Siemens.Engineering.Step7, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.Safety.dll"><ApiName>Siemens.Engineering.Safety</ApiName><ExpectedIdentity>Siemens.Engineering.Safety, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.WinCC.dll"><ApiName>Siemens.Engineering.WinCC</ApiName><ExpectedIdentity>Siemens.Engineering.WinCC, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.WinCC.Extension.dll"><ApiName>Siemens.Engineering.WinCC.Extension</ApiName><ExpectedIdentity>Siemens.Engineering.WinCC.Extension, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.WinCCUnified.dll"><ApiName>Siemens.Engineering.WinCCUnified</ApiName><ExpectedIdentity>Siemens.Engineering.WinCCUnified, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.TeamcenterGateway.dll"><ApiName>Siemens.Engineering.TeamcenterGateway</ApiName><ExpectedIdentity>Siemens.Engineering.TeamcenterGateway, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.SafetyValidation.dll"><ApiName>Siemens.Engineering.SafetyValidation</ApiName><ExpectedIdentity>Siemens.Engineering.SafetyValidation, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
+    <AdapterApi Include="$(SiemensEngineeringDirectory)/Siemens.Engineering.Sivarc.dll"><ApiName>Siemens.Engineering.Sivarc</ApiName><ExpectedIdentity>Siemens.Engineering.Sivarc, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b</ExpectedIdentity></AdapterApi>
   </ItemGroup>
 </Project>

@@ -54,7 +54,10 @@ namespace TiaMcp.Generation.Planning.Tests
             var desired = new ProjectModel { Blocks = new List<ProjectBlock> { new ProjectBlock { Station = "PLC1", Name = "FB_A", CodeFingerprint = "code-v1" } } };
             var present = PlanningFixture.Copy(desired); present.Blocks[0].CodeFingerprint = null;
             var item = ProjectModelComparison.Describe(desired).Single(); item.State = "owned";
-            item.Witness = new GenerationWitness { Kind = release is "20" or "21" ? "plc-object-fingerprints" : "modified-date", Tool = release is "20" or "21" ? "GetPlcObjectFingerprints" : "GetPlcBlockInfo" };
+            item.Witness = new GenerationWitness {
+                Kind = release is "20" or "21" or "21.1" ? "plc-object-fingerprints" : "modified-date", Tool = release is "20" or "21" or "21.1"
+                    ? "GetPlcObjectFingerprints" : "GetPlcBlockInfo"
+            };
             item.Witness.Values["value"] = JsonSerializer.SerializeToElement("post-save-v1");
             var options = new GenerationPlanningOptions { Ownership = new List<GenerationRecordObject> { item } }; options.Witnesses[item.Key] = item.Witness;
             Assert.Equal("owned-unchanged", ProjectModelComparison.Compare(desired, present, options).Single().Detail);

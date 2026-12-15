@@ -10,7 +10,10 @@ namespace TiaMcp.Logic.Siemens
     // Manual Siemens.Engineering.dll resolve
     public class Engineering
     {
-        public static int TiaMajorVersion { get; set; }
+        // The exact key of the release this process serves (14sp1, 21); set before the assembly resolver is used.
+        public static string ReleaseKey { get; set; } = "";
+
+        public static int TiaMajorVersion => SelectedRelease?.MajorVersion ?? 0;
 
         // Optional explicit override (CLI --tia-portal-location), e.g. D:\app\TIA20\Portal V20.
         // Takes precedence over TiaPortalLocation env var and registry lookup.
@@ -42,8 +45,8 @@ namespace TiaMcp.Logic.Siemens
             return ResolveFromInstallPath(args, tiaInstallPath);
         }
 
-        private static TiaMcp.Versioning.TiaVersionDescriptor SelectedRelease =>
-            TiaMcp.Versioning.TiaVersionCatalog.All.Single(v => v.MajorVersion == TiaMajorVersion);
+        private static TiaMcp.Versioning.TiaVersionDescriptor? SelectedRelease =>
+            TiaMcp.Versioning.TiaVersionCatalog.All.SingleOrDefault(v => v.Key == ReleaseKey);
 
         private static string[] SearchDirectories(string installPath, TiaMcp.Versioning.TiaVersionDescriptor release)
             => new[] { Path.Combine(installPath, "PublicAPI", release.ApiFolder), Path.Combine(installPath, "Bin", "PublicAPI") };
@@ -58,7 +61,7 @@ namespace TiaMcp.Logic.Siemens
                 return null;
             if (string.IsNullOrEmpty(tiaInstallPath)) return null;
 
-            var release = SelectedRelease;
+            var release = TiaMcp.Versioning.TiaVersionCatalog.Get(ReleaseKey);
             var searchDirectories = SearchDirectories(tiaInstallPath, release);
             var excludedTiaMajorVersions = OtherApiFolders(release);
 
@@ -77,30 +80,32 @@ namespace TiaMcp.Logic.Siemens
         }
 
         /// <summary>
-        /// Detects the highest installed TIA Portal major version without requiring a CLI flag.
+        /// Detects the installed TIA Portal release without requiring a CLI flag.
         /// Detection order:
         ///   1. TiaPortalLocation env var — extract version from path (e.g. "Portal V21" → 21)
         ///   2. Registry: HKLM\SOFTWARE\Siemens\Automation\_InstalledSW\TIAP*\TIA_Opns
         /// Explicit path version wins; otherwise inspect installed-software registry entries.
-        /// Returns the highest registered version, or null if nothing detected.
+        /// The newest release verified on a real machine wins, then an unverified one, then an unsupported version (HighestRelease).
+        /// Returns its release key (TiaRelease.KeyForVersion; the major version for an unsupported one), or null if nothing detected.
         /// </summary>
-        public static int? DetectTiaMajorVersion()
+        public static string? DetectReleaseKey()
         {
-            var candidates = new List<int>();
+            var candidates = new List<string>();
+            var names = new List<string>();
 
             // 0. Explicit override (CLI --tia-portal-location)
             if (!string.IsNullOrWhiteSpace(TiaPortalLocationOverride))
             {
-                var version = EngineeringAssemblyIdentity.PathVersion(TiaPortalLocationOverride);
-                if (version.HasValue) return version;
+                var version = TiaMcp.Shared.OpennessEnvironment.PathVersionText(TiaPortalLocationOverride);
+                if (version != null) return PathRelease(TiaPortalLocationOverride, version);
             }
 
             // 1. TiaPortalLocation env var
             var env = Environment.GetEnvironmentVariable("TiaPortalLocation");
             if (!string.IsNullOrWhiteSpace(env))
             {
-                var version = EngineeringAssemblyIdentity.PathVersion(env);
-                if (version.HasValue) return version;
+                var version = TiaMcp.Shared.OpennessEnvironment.PathVersionText(env);
+                if (version != null) return PathRelease(env, version);
             }
 
             // 2. Registry scan
@@ -114,19 +119,14 @@ namespace TiaMcp.Logic.Siemens
                 {
                     foreach (var subName in installedSw.GetSubKeyNames())
                     {
-                        // Key names follow pattern TIAP21, TIAP20, etc.
-                        var numMatch = System.Text.RegularExpressions.Regex
-                            .Match(subName, @"TIAP(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                        if (!numMatch.Success || !int
-                                .TryParse(numMatch.Groups[1].Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo
-                                    .InvariantCulture, out int regVer))
-                            continue;
+                        if (RegistryVersion(subName) == null) continue;
+                        names.Add(subName);
 
                         foreach (var suffix in new[] { @"\TIA_Opns", @"\Global" })
                         {
                             using var opnsKey = installedSw.OpenSubKey(subName + suffix);
                             if (opnsKey?.GetValue("Path") is string path && Directory.Exists(path))
-                                candidates.Add(regVer);
+                                candidates.Add(subName);
                         }
                     }
                 }
@@ -134,7 +134,45 @@ namespace TiaMcp.Logic.Siemens
               catch /* swallow(env-probe): an inaccessible registry view must not discard versions found through other installation probes */ { }
             }
 
-            return candidates.Count > 0 ? candidates.Max() : (int?)null;
+            return InstalledRelease(candidates, names)
+                ?? TiaMcp.Adapters.Contracts.TiaRelease.SelectionOrder().FirstOrDefault(row => FindInstallPath(null,
+                    TiaMcp.Versioning.TiaVersionCatalog.Get(row.Key), TiaMcp.Shared.OpennessEnvironment.InstallMachine.Current()) != null)?.Key;
+        }
+
+        // The release a path names, or the one of the same major whose API the folder really holds (ADR 0060 D2).
+        private static string PathRelease(string? path, string version)
+        {
+            string key = TiaMcp.Adapters.Contracts.TiaRelease.KeyForVersion(version);
+            return TiaMcp.Adapters.Contracts.TiaRelease.Find(key) == null ? key
+                : TiaMcp.Versioning.TiaVersionCatalog.Get(key).InstalledAs(path)?.Key ?? key;
+        }
+
+        // usable: the subkeys whose Path exists; names: every TIAP subkey. A leftover of an unsupported version (TIAP12 on a real V21.1
+        // machine) never hides a supported release whose own subkey has no usable Path.
+        internal static string? InstalledRelease(IReadOnlyCollection<string> usable, IReadOnlyCollection<string> names)
+        {
+            string? best = HighestRelease(usable);
+            if (best == null || TiaMcp.Adapters.Contracts.TiaRelease.Find(best) != null) return best;
+            string? named = HighestRelease(names);
+            return TiaMcp.Adapters.Contracts.TiaRelease.Find(named) != null ? named : best;
+        }
+
+        // The release automatic selection takes among the installed ones (TiaRelease.SelectionOrder), or the highest unsupported version.
+        internal static string? HighestRelease(IEnumerable<string> registryKeys)
+        {
+            var keys = registryKeys.Select(RegistryVersion).OfType<Version>().OrderByDescending(version => version)
+                .Select(version => TiaMcp.Adapters.Contracts.TiaRelease.KeyForVersion(version.Minor > 0 ? version.ToString(2)
+                    : version.Major.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray();
+            return TiaMcp.Adapters.Contracts.TiaRelease.SelectionOrder().FirstOrDefault(row => keys.Contains(row.Key))?.Key ?? keys.FirstOrDefault();
+        }
+
+        // Key names follow the pattern TIAP21, TIAP15_1, TIAP21.1.
+        private static Version? RegistryVersion(string keyName)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(keyName, "TIAP([0-9]+)(?:[._]([0-9]+))?",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return match.Success && Version.TryParse(match.Groups[1].Value + "." + (match.Groups[2].Success ? match.Groups[2].Value : "0"),
+                out var version) ? version : null;
         }
 
         /// <summary>
@@ -153,16 +191,18 @@ namespace TiaMcp.Logic.Siemens
 
             if (string.IsNullOrEmpty(installPath))
             {
-                var probed = TiaMcp.Versioning.TiaVersionCatalog.All.SingleOrDefault(v => v.MajorVersion == TiaMajorVersion);
-                string registryKey = TiaMcp.Adapters.Contracts.TiaRelease.Find(probed?.Key)?.ProjectSuffix
-                    ?? TiaMajorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var other = SelectedRelease?.InstalledAs(TiaPortalLocationOverride);
+                if (other != null)
+                    return (false, null, null, TiaPortalLocationOverride + ": " + other.SelectInsteadOf(SelectedRelease!, false));
+                var probed = TiaMcp.Adapters.Contracts.TiaRelease.Find(ReleaseKey);
+                string registryKey = probed?.RegistrySuffix ?? ReleaseKey;
                 return (false, null, null,
-                    $"no TIA Portal {probed?.DisplayName ?? "V" + TiaMajorVersion} install path with its own Openness API (explicit CLI path, " +
+                    $"no TIA Portal {probed?.Label(false) ?? "V" + ReleaseKey} install path with its own Openness API (explicit CLI path, " +
                     $"TiaPortalLocation, registry TIAP{registryKey}\\TIA_Opns / Global in both views, default folder, minor-update keys and " +
                     "folders checked)");
             }
 
-            var release = SelectedRelease;
+            var release = TiaMcp.Versioning.TiaVersionCatalog.Get(ReleaseKey);
             var searchDirectories = SearchDirectories(installPath, release);
             foreach (var dir in searchDirectories)
             {
@@ -177,27 +217,27 @@ namespace TiaMcp.Logic.Siemens
         }
 
         private static string? GetTiaPortalInstallPath()
-            => FindInstallPath(TiaPortalLocationOverride, TiaMajorVersion, TiaMcp.Shared.OpennessEnvironment.InstallMachine.Current());
+            => FindInstallPath(TiaPortalLocationOverride, SelectedRelease, TiaMcp.Shared.OpennessEnvironment.InstallMachine.Current());
 
-        internal static string? FindInstallPath(string? overridePath, int majorVersion, TiaMcp.Shared.OpennessEnvironment.InstallMachine machine)
+        internal static string? FindInstallPath(string? overridePath, TiaMcp.Versioning.TiaVersionDescriptor? release,
+            TiaMcp.Shared.OpennessEnvironment.InstallMachine machine)
         {
             // 1. Explicit CLI override (--tia-portal-location). Highest priority — needed when TIA
             //    is installed at a non-default location (e.g. D:\app\TIA20\Portal V20) and the
             //    registry/env var path is wrong or absent.
             if (!string.IsNullOrWhiteSpace(overridePath) && Directory.Exists(overridePath))
             {
-                return overridePath;
+                return release?.InstalledAs(overridePath) == null ? overridePath : null; // ADR 0060 D2: V21.1 has its own release key
             }
 
             // 2. The shared installation lookup (issue #31, TiaMcp.Shared.OpennessEnvironment.InstallCandidates): TiaPortalLocation,
             //    the TIAP<ver> registry key, the default folder, then the V16-V21 minor-update keys and folders. A candidate is used
             //    only when it holds this release's own Openness API identity, so a V21 path cannot hijack V20 assembly resolution
-            //    and a V21.1 installation serves V21 only through its PublicAPI\V21 compatibility API.
-            var release = TiaMcp.Versioning.TiaVersionCatalog.All.SingleOrDefault(v => v.MajorVersion == majorVersion);
+            //    and a V21.1 installation never serves V21, whose compatibility API it also ships (ADR 0060 D2).
             if (release == null) return null;
             foreach (var candidate in TiaMcp.Shared.OpennessEnvironment.InstallCandidates(release.Key, release.MajorVersion,
                          release.InstallFolder, machine))
-                if (TiaMcp.Shared.OpennessEnvironment.NamesRelease(candidate.Key, candidate.Value, release.MajorVersion)
+                if (TiaMcp.Shared.OpennessEnvironment.NamesRelease(candidate.Key, candidate.Value, release.Key)
                     && release.HasOwnApi(candidate.Key)) return candidate.Key;
             return null; // A path explicitly naming another version is not a fallback.
         }

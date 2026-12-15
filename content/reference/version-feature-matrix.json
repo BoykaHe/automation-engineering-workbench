@@ -11,7 +11,7 @@
     "unavailable": "The exact inspected native API is absent from the supplied release SDK; this says nothing about manual TIA product features.",
     "unverified": "Equivalent API/service availability or semantics has not been established; absence of an XML match is not enough to generalize."
   },
-  "nativeAcceptance": "NOT RUN for this eight-release feature review",
+  "nativeAcceptance": "NOT RUN for this nine-release feature review",
   "evidenceLimits": [
     "SDK identifiers show static availability, not licenses, project capability or successful execution.",
     "Advertised tool names come from manifest/version-tools.json; a route may still have an execution gate.",
@@ -27,7 +27,8 @@
     "18",
     "19",
     "20",
-    "21"
+    "21",
+    "21.1"
   ],
   "sdkInputs": {
     "14sp1": {
@@ -106,6 +107,21 @@
         "Siemens.Engineering.WinCC.xml": "2d1c7e1816b43ab10ead3036d37e007d15540ddbddc6a1a239635f71e43e7615",
         "Siemens.Engineering.WinCCUnified.xml": "894afc507742b3498a3be4273e6818b05677103ecdd4687af1c6d1caa4a5f73b"
       }
+    },
+    "21.1": {
+      "sdkRelativePath": "TIA_V21.1_PublicAPI/V21.1/net48",
+      "xmlSha256": {
+        "Siemens.Engineering.Base.xml": "6becdc789b40ff95786b8c99a051d61c05c3694a9fbb6e6ffb91191c953db1af",
+        "Siemens.Engineering.Safety.xml": "0939d5835f2f66d7fef2eea8172a3066df029344089500a04a46c5cc8957ecda",
+        "Siemens.Engineering.SafetyValidation.xml": "1820ef8e47a4365660dc5de74abe4a9ccbc132c7afa9d9278cfaf82a5545b03a",
+        "Siemens.Engineering.Sivarc.xml": "6f4ba083fdeec2d83da7cbf35852c3a1dae696bbafd1cbbfaab9421892490dd6",
+        "Siemens.Engineering.Startdrive.xml": "40a5cc57e32986dad550ba7cdc4ac572c4d5516e79cc877e2a216e34817208f6",
+        "Siemens.Engineering.Step7.xml": "d6eb94f05672b70a95455eaddd2f5eada0231b3ec865fe03d2b870cf4ff10c49",
+        "Siemens.Engineering.TeamcenterGateway.xml": "206ed2ea306c210341c71e856de224e20c3c9c82ebc5dfc7f4fb28895bfc501d",
+        "Siemens.Engineering.WinCC.Extension.xml": "1b7eb100a6900509ceb548bb35c72e81087cf5ab0af1aa850bf04db991f45307",
+        "Siemens.Engineering.WinCC.xml": "4623f38b1b203fdc85e8019d698ae80e7f88fa5e825ab337b209a35f1849b54f",
+        "Siemens.Engineering.WinCCUnified.xml": "32eb8baefb596eec9fde51a2ce26444106fc041e2f84ba97a77b2e61716ec605"
+      }
     }
   },
   "features": [
@@ -121,7 +137,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "GetBlocks",
@@ -183,6 +200,12 @@
           "absentFromInspectedXml": []
         },
         "21": {
+          "present": [
+            "T:Siemens.Engineering.SW.PlcSoftware"
+          ],
+          "absentFromInspectedXml": []
+        },
+        "21.1": {
           "present": [
             "T:Siemens.Engineering.SW.PlcSoftware"
           ],
@@ -253,6 +276,14 @@
           "GetBlockInfo",
           "GetTypeInfo",
           "GetPlcTagTables"
+        ],
+        "21.1": [
+          "GetBlocks",
+          "GetBlocksWithHierarchy",
+          "GetTypes",
+          "GetBlockInfo",
+          "GetTypeInfo",
+          "GetPlcTagTables"
         ]
       }
     },
@@ -268,7 +299,8 @@
         "18": "partial",
         "19": "partial",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ImportBlock",
@@ -337,6 +369,12 @@
             "M:Siemens.Engineering.SW.Blocks.PlcBlockComposition.Import(System.IO.FileInfo,Siemens.Engineering.ImportOptions)"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.SW.Blocks.PlcBlockComposition.Import(System.IO.FileInfo,Siemens.Engineering.ImportOptions)"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -419,6 +457,16 @@
           "ExportPlcTagTable",
           "ImportBlocksFromDirectory",
           "ImportPlcProgramFromDirectory"
+        ],
+        "21.1": [
+          "ImportBlock",
+          "ImportType",
+          "ImportPlcTagTable",
+          "ExportBlock",
+          "ExportType",
+          "ExportPlcTagTable",
+          "ImportBlocksFromDirectory",
+          "ImportPlcProgramFromDirectory"
         ]
       }
     },
@@ -434,7 +482,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "PlanPlcExternalSourceImport",
@@ -498,6 +547,12 @@
             "M:Siemens.Engineering.SW.ExternalSources.PlcExternalSourceComposition.CreateFromFile(System.String,System.String)"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.SW.ExternalSources.PlcExternalSourceComposition.CreateFromFile(System.String,System.String)"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -532,6 +587,10 @@
         "21": [
           "ImportPlcExternalSource",
           "ManagePlcExternalSources"
+        ],
+        "21.1": [
+          "ImportPlcExternalSource",
+          "ManagePlcExternalSources"
         ]
       }
     },
@@ -547,7 +606,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "GenerateBlocksFromExternalSource",
@@ -610,6 +670,12 @@
             "M:Siemens.Engineering.SW.ExternalSources.PlcExternalSource.GenerateBlocksFromSource"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.SW.ExternalSources.PlcExternalSource.GenerateBlocksFromSource"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -638,6 +704,10 @@
         "21": [
           "GenerateBlocksFromExternalSource",
           "ManagePlcExternalSources"
+        ],
+        "21.1": [
+          "GenerateBlocksFromExternalSource",
+          "ManagePlcExternalSources"
         ]
       }
     },
@@ -653,7 +723,8 @@
         "18": "partial",
         "19": "partial",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "CompileSoftware",
@@ -734,6 +805,14 @@
             "P:Siemens.Engineering.Compiler.CompilerResult.Messages"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.Compiler.ICompilable.Compile",
+            "P:Siemens.Engineering.Compiler.CompilerResult.ErrorCount",
+            "P:Siemens.Engineering.Compiler.CompilerResult.Messages"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -768,6 +847,10 @@
         "21": [
           "CompileSoftware",
           "CompileAndDiagnosePlc"
+        ],
+        "21.1": [
+          "CompileSoftware",
+          "CompileAndDiagnosePlc"
         ]
       }
     },
@@ -783,7 +866,8 @@
         "18": "partial",
         "19": "partial",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "ImportPlcExternalSource",
@@ -830,6 +914,10 @@
         "21": {
           "present": [],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -888,13 +976,20 @@
           "CompileAndDiagnosePlc",
           "GetBlocks",
           "GetBlockInfo"
+        ],
+        "21.1": [
+          "ImportPlcExternalSource",
+          "GenerateBlocksFromExternalSource",
+          "CompileAndDiagnosePlc",
+          "GetBlocks",
+          "GetBlockInfo"
         ]
       }
     },
     {
       "id": "plc-xml-builders",
       "title": "Offline PLC XML builders for the selected release",
-      "scope": "BuildPlcUdtXml and BuildPlcGlobalDbXml now construct explicit output for all eight releases using their interface schema versions and object attributes. The six other PLC builders remain V21-only candidates. I for V21 describes output format only.",
+      "scope": "BuildPlcUdtXml and BuildPlcGlobalDbXml now construct explicit output for all nine releases using their interface schema versions and object attributes. The six other PLC builders remain V21-only candidates. I for V21 describes output format only.",
       "implementation": {
         "14sp1": "partial",
         "15.1": "partial",
@@ -903,7 +998,8 @@
         "18": "partial",
         "19": "partial",
         "20": "partial",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "BuildPlcUdtXml",
@@ -954,6 +1050,10 @@
         "21": {
           "present": [],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1036,6 +1136,16 @@
           "ComposePlcFcBlockXml",
           "ComposePlcFbBlockXml",
           "ComposePlcLadFcBlockXml"
+        ],
+        "21.1": [
+          "BuildPlcUdtXml",
+          "BuildPlcTagTableXml",
+          "BuildPlcGlobalDbXml",
+          "BuildStructuredTextXml",
+          "BuildFlgNetCallXml",
+          "ComposePlcFcBlockXml",
+          "ComposePlcFbBlockXml",
+          "ComposePlcLadFcBlockXml"
         ]
       },
       "functionalEvidence": {
@@ -1069,7 +1179,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "GetTechnologyObjects"
@@ -1130,6 +1241,12 @@
             "T:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDBComposition"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDBComposition"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1156,6 +1273,9 @@
         ],
         "21": [
           "GetTechnologyObjects"
+        ],
+        "21.1": [
+          "GetTechnologyObjects"
         ]
       }
     },
@@ -1171,7 +1291,8 @@
         "18": "pending",
         "19": "pending",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "ImportTechnologyObject",
@@ -1235,6 +1356,12 @@
             "M:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDBComposition.Import(System.IO.FileInfo,Siemens.Engineering.ImportOptions)"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDBComposition.Import(System.IO.FileInfo,Siemens.Engineering.ImportOptions)"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1249,6 +1376,10 @@
           "ImportTechnologyObjectsFromDirectory"
         ],
         "21": [
+          "ImportTechnologyObject",
+          "ImportTechnologyObjectsFromDirectory"
+        ],
+        "21.1": [
           "ImportTechnologyObject",
           "ImportTechnologyObjectsFromDirectory"
         ]
@@ -1266,7 +1397,8 @@
         "18": "unavailable",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "GetTechnologyObjects"
@@ -1332,6 +1464,12 @@
             "P:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDBGroup.Groups"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "P:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDBGroup.Groups"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1358,13 +1496,16 @@
         ],
         "21": [
           "GetTechnologyObjects"
+        ],
+        "21.1": [
+          "GetTechnologyObjects"
         ]
       }
     },
     {
       "id": "technology-export",
       "title": "Export technology-object XML",
-      "scope": "Single-object and bounded batch technology-object XML export are implemented on all eight releases through the shared preview, project/plan confirmation and offline checks. Root objects only before V19; user groups from V19. ExportOptions.None, no overwrite; native acceptance remains NOT RUN.",
+      "scope": "Single-object and bounded batch technology-object XML export are implemented on all nine releases through the shared preview, project/plan confirmation and offline checks. Root objects only before V19; user groups from V19. ExportOptions.None, no overwrite; native acceptance remains NOT RUN.",
       "implementation": {
         "14sp1": "implemented",
         "15.1": "implemented",
@@ -1373,7 +1514,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "ExportTechnologyObject",
@@ -1435,6 +1577,12 @@
             "M:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDB.Export(System.IO.FileInfo,Siemens.Engineering.ExportOptions)"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.SW.TechnologicalObjects.TechnologicalInstanceDB.Export(System.IO.FileInfo,Siemens.Engineering.ExportOptions)"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1469,6 +1617,10 @@
         "21": [
           "ExportTechnologyObject",
           "ExportTechnologyObjectsToDirectory"
+        ],
+        "21.1": [
+          "ExportTechnologyObject",
+          "ExportTechnologyObjectsToDirectory"
         ]
       }
     },
@@ -1484,7 +1636,8 @@
         "18": "partial",
         "19": "partial",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "GetPlcWatchTables",
@@ -1557,6 +1710,13 @@
             "M:Siemens.Engineering.SW.WatchAndForceTables.PlcWatchTableComposition.Import(System.IO.FileInfo,Siemens.Engineering.ImportOptions)"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.SW.WatchAndForceTables.PlcWatchTableComposition",
+            "M:Siemens.Engineering.SW.WatchAndForceTables.PlcWatchTableComposition.Import(System.IO.FileInfo,Siemens.Engineering.ImportOptions)"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1589,6 +1749,11 @@
           "GetPlcWatchTables",
           "ExportPlcWatchTable",
           "ImportPlcWatchTableOffline"
+        ],
+        "21.1": [
+          "GetPlcWatchTables",
+          "ExportPlcWatchTable",
+          "ImportPlcWatchTableOffline"
         ]
       }
     },
@@ -1604,7 +1769,8 @@
         "18": "partial",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "SearchHardwareCatalog",
@@ -1672,6 +1838,12 @@
             "T:Siemens.Engineering.HW.HardwareCatalog.HardwareCatalog"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.HW.HardwareCatalog.HardwareCatalog"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1688,13 +1860,16 @@
         ],
         "21": [
           "SearchHardwareCatalog"
+        ],
+        "21.1": [
+          "SearchHardwareCatalog"
         ]
       }
     },
     {
       "id": "hardware-create",
       "title": "Create a device with its initial item",
-      "scope": "CreateDevice uses an exact type identifier to create a device with its initial item on all eight releases.",
+      "scope": "CreateDevice uses an exact type identifier to create a device with its initial item on all nine releases.",
       "implementation": {
         "14sp1": "implemented",
         "15.1": "implemented",
@@ -1703,7 +1878,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "CreateDevice"
@@ -1764,6 +1940,12 @@
             "M:Siemens.Engineering.HW.DeviceComposition.CreateWithItem(System.String,System.String,System.String)"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "M:Siemens.Engineering.HW.DeviceComposition.CreateWithItem(System.String,System.String,System.String)"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1790,6 +1972,9 @@
         ],
         "21": [
           "CreateDevice"
+        ],
+        "21.1": [
+          "CreateDevice"
         ]
       }
     },
@@ -1805,7 +1990,8 @@
         "18": "partial",
         "19": "partial",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ReadHardwareFeatures",
@@ -1876,6 +2062,12 @@
             "T:Siemens.Engineering.HW.Features.NetworkInterface"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.HW.Features.NetworkInterface"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -1896,13 +2088,19 @@
           "ReadNetworkDomains",
           "ManageNetworkDomain",
           "GetProjectTopology"
+        ],
+        "21.1": [
+          "ReadHardwareFeatures",
+          "ReadNetworkDomains",
+          "ManageNetworkDomain",
+          "GetProjectTopology"
         ]
       }
     },
     {
       "id": "cax-exchange",
       "title": "CAx device exchange",
-      "scope": "Device AML export and import are registered on all eight releases. Import returns a log through V18 and a transfer result from V19.",
+      "scope": "Device AML export and import are registered on all nine releases. Import returns a log through V18 and a transfer result from V19.",
       "implementation": {
         "14sp1": "implemented",
         "15.1": "implemented",
@@ -1911,7 +2109,8 @@
         "18": "implemented",
         "19": "implemented",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "ExportDeviceAml",
@@ -1972,6 +2171,12 @@
             "T:Siemens.Engineering.Cax.CaxProvider"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.Cax.CaxProvider"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2006,13 +2211,17 @@
         "21": [
           "ExportDeviceAml",
           "ImportDeviceAml"
+        ],
+        "21.1": [
+          "ExportDeviceAml",
+          "ImportDeviceAml"
         ]
       }
     },
     {
       "id": "libraries",
       "title": "Project/global library engineering",
-      "scope": "Project and global library operations are registered on all eight releases. Available actions depend on the release and library object.",
+      "scope": "Project and global library operations are registered on all nine releases. Available actions depend on the release and library object.",
       "implementation": {
         "14sp1": "partial",
         "15.1": "partial",
@@ -2021,7 +2230,8 @@
         "18": "partial",
         "19": "partial",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "GetLibraryOverview",
@@ -2086,6 +2296,12 @@
             "T:Siemens.Engineering.Library.ProjectLibrary"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.Library.ProjectLibrary"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2144,6 +2360,13 @@
           "ManageLibraryType",
           "ManageLibraryTypeVersion",
           "ManageLibraryMasterCopy"
+        ],
+        "21.1": [
+          "GetLibraryOverview",
+          "ManageGlobalLibrary",
+          "ManageLibraryType",
+          "ManageLibraryTypeVersion",
+          "ManageLibraryMasterCopy"
         ]
       }
     },
@@ -2159,7 +2382,8 @@
         "18": "pending",
         "19": "pending",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "GetVersionControlWorkspaces",
@@ -2226,6 +2450,12 @@
             "T:Siemens.Engineering.VersionControl.VersionControlInterface"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.VersionControl.VersionControlInterface"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2248,13 +2478,20 @@
           "ConnectProjectToWorkspace",
           "GetVersionControlStatus",
           "SyncVersionControlWorkspace"
+        ],
+        "21.1": [
+          "GetVersionControlWorkspaces",
+          "CreateVersionControlWorkspace",
+          "ConnectProjectToWorkspace",
+          "GetVersionControlStatus",
+          "SyncVersionControlWorkspace"
         ]
       }
     },
     {
       "id": "classic-hmi",
       "title": "Classic HMI engineering",
-      "scope": "Screen browsing, editing, XML exchange and script tools are registered on all eight releases. Available actions depend on the panel and release.",
+      "scope": "Screen browsing, editing, XML exchange and script tools are registered on all nine releases. Available actions depend on the panel and release.",
       "implementation": {
         "14sp1": "partial",
         "15.1": "partial",
@@ -2263,7 +2500,8 @@
         "18": "partial",
         "19": "partial",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "GetClassicHmiScreenTree",
@@ -2328,6 +2566,12 @@
             "T:Siemens.Engineering.Hmi.HmiTarget"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.Hmi.HmiTarget"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2386,6 +2630,13 @@
           "ManageClassicHmiScript",
           "ExportHmiScreen",
           "ImportHmiScreen"
+        ],
+        "21.1": [
+          "GetClassicHmiScreenTree",
+          "ManageClassicHmiScreenObject",
+          "ManageClassicHmiScript",
+          "ExportHmiScreen",
+          "ImportHmiScreen"
         ]
       }
     },
@@ -2401,7 +2652,8 @@
         "18": "unverified",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ListUnifiedEngineeringObjects",
@@ -2463,6 +2715,12 @@
             "T:Siemens.Engineering.HmiUnified.HmiSoftware"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.HmiUnified.HmiSoftware"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2481,6 +2739,11 @@
           "ListUnifiedEngineeringObjects",
           "ReadUnifiedScreenBranch",
           "SetUnifiedGlobalScript"
+        ],
+        "21.1": [
+          "ListUnifiedEngineeringObjects",
+          "ReadUnifiedScreenBranch",
+          "SetUnifiedGlobalScript"
         ]
       }
     },
@@ -2496,7 +2759,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ReadPlcSoftwareUnits",
@@ -2560,6 +2824,12 @@
             "T:Siemens.Engineering.SW.Units.PlcUnit"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.SW.Units.PlcUnit"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2578,6 +2848,11 @@
           "ReadPlcSoftwareUnits",
           "ManagePlcSoftwareUnit",
           "SetPlcUnitObjectAccess"
+        ],
+        "21.1": [
+          "ReadPlcSoftwareUnits",
+          "ManagePlcSoftwareUnit",
+          "SetPlcUnitObjectAccess"
         ]
       }
     },
@@ -2593,7 +2868,8 @@
         "18": "partial",
         "19": "partial",
         "20": "implemented",
-        "21": "implemented"
+        "21": "implemented",
+        "21.1": "implemented"
       },
       "tools": [
         "CompileSoftware",
@@ -2659,6 +2935,12 @@
             "T:Siemens.Engineering.Safety.SafetyAdministration"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.Safety.SafetyAdministration"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2695,6 +2977,11 @@
           "CompileSoftware",
           "CompileAndDiagnosePlc",
           "ManagePlcSafety"
+        ],
+        "21.1": [
+          "CompileSoftware",
+          "CompileAndDiagnosePlc",
+          "ManagePlcSafety"
         ]
       }
     },
@@ -2710,7 +2997,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ManageStartdriveParameter"
@@ -2771,6 +3059,12 @@
             "T:Siemens.Engineering.MC.Drives.DriveParameter"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.MC.Drives.DriveParameter"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2784,6 +3078,9 @@
           "ManageStartdriveParameter"
         ],
         "21": [
+          "ManageStartdriveParameter"
+        ],
+        "21.1": [
           "ManageStartdriveParameter"
         ]
       }
@@ -2800,7 +3097,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ReadSivarcRuleTree",
@@ -2862,6 +3160,12 @@
             "T:Siemens.Engineering.SiVArc.AlarmRule"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.SiVArc.AlarmRule"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -2880,6 +3184,11 @@
           "ReadSivarcRuleTree",
           "ManageSivarcRuleContainer",
           "ManageSivarcTableRule"
+        ],
+        "21.1": [
+          "ReadSivarcRuleTree",
+          "ManageSivarcRuleContainer",
+          "ManageSivarcTableRule"
         ]
       }
     },
@@ -2895,7 +3204,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "unavailable"
       },
       "tools": [
         "ListDccCharts",
@@ -2958,6 +3268,12 @@
             "T:Siemens.Engineering.MC.Drives.Dcc.DriveControlChart"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [],
+          "absentFromInspectedXml": [
+            "T:Siemens.Engineering.MC.Drives.Dcc.DriveControlChart"
+          ]
         }
       },
       "advertisedTools": {
@@ -2978,7 +3294,8 @@
           "ManageDccChart",
           "ManageDccBlock",
           "ManageDccPin"
-        ]
+        ],
+        "21.1": []
       }
     },
     {
@@ -2993,7 +3310,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "unavailable"
       },
       "tools": [
         "ExchangeCfcCharts",
@@ -3054,6 +3372,12 @@
             "T:Siemens.Engineering.SW.FunctionCharts.ChartProvider"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [],
+          "absentFromInspectedXml": [
+            "T:Siemens.Engineering.SW.FunctionCharts.ChartProvider"
+          ]
         }
       },
       "advertisedTools": {
@@ -3070,7 +3394,8 @@
         "21": [
           "ExchangeCfcCharts",
           "ManageCfcChartProtection"
-        ]
+        ],
+        "21.1": []
       }
     },
     {
@@ -3085,7 +3410,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "unavailable"
       },
       "tools": [
         "ReadTestSuiteCases",
@@ -3148,6 +3474,12 @@
             "T:Siemens.Engineering.TestSuite.TestSuiteService"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [],
+          "absentFromInspectedXml": [
+            "T:Siemens.Engineering.TestSuite.TestSuiteService"
+          ]
         }
       },
       "advertisedTools": {
@@ -3168,7 +3500,8 @@
           "ManageTestSuiteCase",
           "ExchangeTestSuiteCase",
           "RunTestSuiteCase"
-        ]
+        ],
+        "21.1": []
       }
     },
     {
@@ -3183,7 +3516,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "ManageTeamcenterConnection",
@@ -3245,6 +3579,12 @@
             "T:Siemens.Engineering.TeamcenterGateway.TcGatewaySearchAndDownloadProvider"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.TeamcenterGateway.TcGatewaySearchAndDownloadProvider"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -3263,6 +3603,11 @@
           "ManageTeamcenterConnection",
           "ManageTeamcenterDataset",
           "ManageTeamcenterWorkflow"
+        ],
+        "21.1": [
+          "ManageTeamcenterConnection",
+          "ManageTeamcenterDataset",
+          "ManageTeamcenterWorkflow"
         ]
       }
     },
@@ -3278,7 +3623,8 @@
         "18": "pending",
         "19": "pending",
         "20": "partial",
-        "21": "partial"
+        "21": "partial",
+        "21.1": "partial"
       },
       "tools": [
         "DownloadPlc",
@@ -3349,6 +3695,13 @@
             "T:Siemens.Engineering.Upload.StationUploadProvider"
           ],
           "absentFromInspectedXml": []
+        },
+        "21.1": {
+          "present": [
+            "T:Siemens.Engineering.Download.DownloadProvider",
+            "T:Siemens.Engineering.Upload.StationUploadProvider"
+          ],
+          "absentFromInspectedXml": []
         }
       },
       "advertisedTools": {
@@ -3364,6 +3717,11 @@
           "UploadDeviceParameters"
         ],
         "21": [
+          "DownloadPlc",
+          "UploadStationFromPlc",
+          "UploadDeviceParameters"
+        ],
+        "21.1": [
           "DownloadPlc",
           "UploadStationFromPlc",
           "UploadDeviceParameters"
@@ -8494,6 +8852,840 @@
           "ManageTestSuiteCase",
           "RunTestSuiteCase"
         ]
+      },
+      {
+        "family": "F05",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ArchiveSavedProject",
+          "BuildProjectScaffold",
+          "ConnectIsolatedPortal",
+          "EnsureOpennessUserGroup",
+          "GetPortalInfo",
+          "ManageMultiuserSession",
+          "RetrieveProjectArchive",
+          "SaveProjectCopy",
+          "ValidateAutomationContext"
+        ]
+      },
+      {
+        "family": "F07",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GetPlcPutGetAccess",
+          "GetProjectProtection",
+          "GetProjectUserManagement",
+          "ManageDeviceUsers",
+          "ManagePasswordPolicy",
+          "ManagePlcCertificate",
+          "ManagePlcProtection",
+          "ManageProjectUserManagement",
+          "ManageSyslogServers",
+          "ManageUmcUsers",
+          "ManageWatchForceTableWebAccess",
+          "SetPlcPutGetAccess"
+        ]
+      },
+      {
+        "family": "F33",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ConnectProjectToWorkspace",
+          "CreateVersionControlWorkspace",
+          "GetVersionControlStatus",
+          "ListVersionControlWorkspaces",
+          "ManagePlcGitRepository",
+          "ManageTeamcenterConnection",
+          "ManageTeamcenterDataset",
+          "ManageTeamcenterWorkflow",
+          "SynchronizeVersionControlWorkspace"
+        ]
+      },
+      {
+        "family": "F01",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ApplyToolBatch",
+          "BuildReleaseDiagnosticReport",
+          "BuildReleaseHandoffArtifacts",
+          "BuildReleaseManifest",
+          "BuildReleaseRunbook",
+          "CallTool",
+          "CheckProductUpdate",
+          "ClearExportHandles",
+          "DeleteExportHandle",
+          "ExportPlcTestReport",
+          "FindTools",
+          "GenerateAcceptanceReport",
+          "GenerateErrorReport",
+          "GetApprovalStatus",
+          "GetEnvironmentDiagnostics",
+          "GetExportContent",
+          "GetNativeInvocationLog",
+          "GetOpennessCompatibility",
+          "GetOpennessGuidance",
+          "GetOpennessWorkerStatus",
+          "GetV21EcosystemCatalog",
+          "ListExportHandles",
+          "ListToolCategories",
+          "ManagePlcTestLibrary",
+          "PreviewToolBatch",
+          "PreviewToolCall",
+          "RestartOpennessWorker",
+          "RunOfflineReleaseValidationSuite",
+          "RunOnlineMonitoringSafetySelfTest",
+          "RunPlcTestLibrary",
+          "RunReadOnlyToolBatch",
+          "SaveExportContent"
+        ]
+      },
+      {
+        "family": "F02",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "AnalyzePlcReferences",
+          "AnalyzePlcSclSource",
+          "AuditEngineeringExports",
+          "BuildPlcAliasAlarmLad",
+          "ComparePlcBlockDocuments",
+          "ComparePlcBlockWithLibrary",
+          "ConvertEngineeringTable",
+          "DecodePlcSimaticMl",
+          "ExtractPlcBlockMetrics",
+          "GeneratePlcDocumentation",
+          "InspectSimaticSdCompatibility",
+          "InstantiatePlcTemplates",
+          "PatchPlcBlockDocument",
+          "RenderPlcBlockDocument",
+          "RenderPlcVisualDiff",
+          "ScanPlcSourceAnnotations",
+          "ValidatePlcDocumentSchemas",
+          "WritePlcSclSourceFile"
+        ]
+      },
+      {
+        "family": "F03",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "AnalyzeGlobalLibraryPackage",
+          "AnalyzeHmiTemplateReference",
+          "AnalyzeUnifiedHmiTemplateLayout",
+          "BuildClassicHmiMinimalPackage",
+          "BuildClassicHmiScreen",
+          "BuildClassicHmiTagTable",
+          "BuildUnifiedHmiButtonActionScript",
+          "BuildUnifiedHmiLayoutDesign",
+          "BuildUnifiedHmiTemplateApplyDesign",
+          "BuildUnifiedHmiTemplateApplyDesignManifest",
+          "BuildUnifiedHmiThemeDesign",
+          "ManageUnifiedCwcPackage",
+          "PlanGlobalLibraryTemplateReuse",
+          "RunClassicHmiOfflineValidationSuite",
+          "RunClassicHmiTemporaryImportPreflight",
+          "RunHmiActionScriptRecipeSafetySelfTest",
+          "RunHmiTemplatePlcSyncPrecheckSuite",
+          "ValidateClassicHmiMinimalPackageFiles",
+          "ValidateClassicHmiMinimalPackagePlcSync",
+          "WriteClassicHmiMinimalPackageFiles"
+        ]
+      },
+      {
+        "family": "F06",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CompareLibraries",
+          "CompareProjects",
+          "ExportProjectTexts",
+          "GetObjectIdentifier",
+          "GetProjectSettings",
+          "ImportProjectTexts",
+          "ManageProjectCompilationSettings",
+          "ManageProjectLanguage",
+          "RunToolTransaction",
+          "ShowObjectInEditor"
+        ]
+      },
+      {
+        "family": "F23",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CheckLibraryUpdates",
+          "CompareLibraryObjects",
+          "CreateLibraryMasterCopy",
+          "GetLibraryOverview",
+          "GetLibraryType",
+          "ImportLibraryTypeDocuments",
+          "ImportMasterCopyFromGlobalLibrary",
+          "ManageGlobalLibrary",
+          "ManageLibraryFolder",
+          "ManageLibraryMasterCopy",
+          "ManageLibraryType",
+          "ManageLibraryTypeVersion",
+          "ProbeGlobalLibrary",
+          "SynchronizeLibrary"
+        ]
+      },
+      {
+        "family": "F24",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "DeleteHmiTag",
+          "DescribeHmiScreen",
+          "DescribeHmiScreenItem",
+          "DescribeHmiSoftware",
+          "DescribeHmiTag",
+          "DescribeHmiTagTable",
+          "ExportHmiConnection",
+          "ExportHmiProgram",
+          "ExportHmiScreen",
+          "ExportHmiTagTable",
+          "GetHmiProgramInfo",
+          "GetHmiScreenSnapshot",
+          "ImportHmiConnection",
+          "ImportHmiScreen",
+          "ImportHmiScreensFromDirectory",
+          "ImportHmiTagTable",
+          "ImportHmiTagTablesFromDirectory",
+          "ListHmiConnections",
+          "ListHmiScreenPaths",
+          "ListHmiScreens",
+          "ListHmiTagTables",
+          "ListHmiTags"
+        ]
+      },
+      {
+        "family": "F26",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ApplyUnifiedHmiLayout",
+          "ApplyUnifiedHmiScreenDesign",
+          "ApplyUnifiedHmiTheme",
+          "BindUnifiedHmiButtonPressedTag",
+          "BindUnifiedHmiTagDynamization",
+          "DeleteEmptyUnifiedHmiScreenGroup",
+          "DeleteUnifiedHmiButtonEvent",
+          "DeleteUnifiedHmiDynamization",
+          "DescribeUnifiedHmiButtonEventScript",
+          "DescribeUnifiedScreenItemType",
+          "EnsureUnifiedHmiButtonAction",
+          "EnsureUnifiedHmiButtonEventHandler",
+          "EnsureUnifiedHmiConnection",
+          "EnsureUnifiedHmiDynamization",
+          "EnsureUnifiedHmiScreen",
+          "EnsureUnifiedHmiScreenItem",
+          "EnsureUnifiedHmiTag",
+          "EnsureUnifiedHmiTagTable",
+          "GetUnifiedHmiButtonEvent",
+          "GetUnifiedHmiDynamization",
+          "GetUnifiedHmiTexts",
+          "ListUnifiedHmiApiTypes",
+          "ManageUnifiedHmiGroup",
+          "ManageUnifiedScreenItem",
+          "SetUnifiedHmiButtonEventScriptCode",
+          "SetUnifiedHmiRuntimeState"
+        ]
+      },
+      {
+        "family": "F27",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExportUnifiedEngineeringList",
+          "GetUnifiedAlarmCommon",
+          "GetUnifiedAuditSettings",
+          "GetUnifiedCrossReferences",
+          "GetUnifiedObjectEvents",
+          "GetUnifiedObjectProperties",
+          "GetUnifiedPlantObject",
+          "ImportUnifiedEngineeringList",
+          "ListUnifiedEngineeringObjects",
+          "ManageUnifiedDynamization",
+          "ManageUnifiedEngineeringObject",
+          "ManageUnifiedEvent",
+          "ManageUnifiedListEntries",
+          "ManageUnifiedLoggingTag",
+          "ManageUnifiedObjectParts",
+          "ManageUnifiedOpcUaAlarmType",
+          "ManageUnifiedPlantNode",
+          "ManageUnifiedScreenLayout",
+          "SetUnifiedLogDuration",
+          "SetUnifiedMultilingualProperty",
+          "SetUnifiedObjectProperties",
+          "SetUnifiedPlantObject",
+          "ValidateUnifiedObject"
+        ]
+      },
+      {
+        "family": "F28",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CompareUnifiedGraphicSelections",
+          "ExchangeUnifiedScriptModules",
+          "ExchangeUnifiedTags",
+          "GetUnifiedFaceplateInstance",
+          "GetUnifiedGlobalScript",
+          "GetUnifiedGraphicSelection",
+          "GetUnifiedLibraryType",
+          "GetUnifiedRuntimeSettings",
+          "GetUnifiedScreenBranch",
+          "ImportUnifiedOpcUaAlarms",
+          "ListUnifiedGlobalScripts",
+          "ListUnifiedLibraryFolderEntries",
+          "ListUnifiedTagDefinitions",
+          "ReleaseUnifiedReadCursor",
+          "SetUnifiedGlobalScript",
+          "SetUnifiedRuntimeSettings"
+        ]
+      },
+      {
+        "family": "F25",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GetClassicHmiGlobalization",
+          "GetClassicHmiScreenTree",
+          "ListClassicHmiFaceplates",
+          "ListClassicHmiScripts",
+          "ManageClassicHmiCycle",
+          "ManageClassicHmiFolder",
+          "ManageClassicHmiGraphic",
+          "ManageClassicHmiScreenObject",
+          "ManageClassicHmiScript",
+          "ManageClassicHmiTextGraphicList"
+        ]
+      },
+      {
+        "family": "F35",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "DescribeObject",
+          "DescribeObjectProperty",
+          "DescribeService",
+          "GetObjectProperty",
+          "InvokeObject",
+          "InvokeService",
+          "ListObjectChildren"
+        ]
+      },
+      {
+        "family": "F08",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CreatePlcBlockGroup",
+          "CreatePlcTypeGroup",
+          "DeleteEmptyPlcBlockGroup",
+          "DeletePlcBlock",
+          "DeletePlcTagTable",
+          "DeletePlcType",
+          "ListPlcSystemGroups",
+          "ManagePlcBlockProtection",
+          "ManagePlcUserGroup",
+          "MovePlcBlockToGroup"
+        ]
+      },
+      {
+        "family": "F09",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "BuildAndImportPlcArtifact",
+          "CreatePlcInstanceDb",
+          "DescribePlcBlockLogic",
+          "GetPlcBlockEditCapabilities",
+          "GetPlcTagTableConstants",
+          "ImportPlcBlockVerified",
+          "ImportPlcTagTablesFromDirectory",
+          "ManagePlcTagDefinition",
+          "RepairAndReimportPlcBlock",
+          "SeedProjectFromReference",
+          "SetPlcProgram"
+        ]
+      },
+      {
+        "family": "F11",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GeneratePlcSourceFromBlocks",
+          "GetPlcCrossReferences",
+          "ManagePlcExternalSources"
+        ]
+      },
+      {
+        "family": "F12",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExportPlcWatchTablesToDirectory",
+          "GetPlcWatchTableCurrentValuesReadOnly",
+          "ImportPlcWatchTableOffline",
+          "ListPlcForceTables",
+          "ManagePlcTableEntries",
+          "MonitorPlcWatchTableS7",
+          "PlanOnlineReadOnlyDataProvider",
+          "PlanOnlineReadOnlyMonitoring",
+          "ProbePlcMonitorOnlineCapabilities",
+          "SetPlcWatchTableModifyValue",
+          "TraceTagCause",
+          "TraceTagCauseLive"
+        ]
+      },
+      {
+        "family": "F13",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ConfigureMotionHardwareConnection",
+          "ExchangeMotionCamData",
+          "ExportTechnologyObjectsToDirectory",
+          "GetMotionAxisConfiguration",
+          "GetTechnologyObjectTree",
+          "ImportTechnologyObject",
+          "ImportTechnologyObjectsFromDirectory",
+          "ManageMotionAxis",
+          "ManageTechnologyObject"
+        ]
+      },
+      {
+        "family": "F10",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExportPlcBlockDocuments",
+          "ExportPlcBlocksDocuments",
+          "GetPlcBlockScopes",
+          "ImportPlcBlockDocuments",
+          "ImportPlcBlocksDocuments",
+          "ManagePlcBlockDocuments",
+          "ManagePlcDocuments"
+        ]
+      },
+      {
+        "family": "F14",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExchangePlcAlarmTextLists",
+          "ExchangePlcSupervisions",
+          "ExportAlarmClasses",
+          "ExportAlarmInstanceTexts",
+          "ExportAlarmTextLists",
+          "ExportPlcProDiagInfo",
+          "ImportAlarmClasses",
+          "ImportAlarmTextLists",
+          "ImportPlcAlarmInstanceTexts",
+          "ManagePlcAlarmTextList",
+          "ManagePlcSupervision"
+        ]
+      },
+      {
+        "family": "F15",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExportOpcUaInterface",
+          "GenerateOpcUaModelledInterface",
+          "GetOpcUaAccessControl",
+          "GetPlcOpcUaConfiguration",
+          "ImportOpcUaInterface",
+          "ManageOpcUaAccessControl",
+          "ManageOpcUaInterface",
+          "SetOpcUaInterfaceEnabled"
+        ]
+      },
+      {
+        "family": "F16",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GetPlcChecksums",
+          "GetPlcObjectFingerprints",
+          "ListPlcSoftwareUnits",
+          "ManagePlcBlockWriteProtection",
+          "ManagePlcSoftwareUnit",
+          "SetPlcUnitObjectAccess"
+        ]
+      },
+      {
+        "family": "F17",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CompileDevice",
+          "CompileHmiDiagnostics"
+        ]
+      },
+      {
+        "family": "F18",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CreateDevice",
+          "CreateGsdDevice",
+          "CreateHardwareCatalogDevice",
+          "ExchangeSystemDiagnosticsSettings",
+          "GetDeviceAttributes",
+          "GetDeviceInfo",
+          "GetDeviceItemInfo",
+          "GetDeviceItemTree",
+          "GetDevicePlugLocations",
+          "GetHardwareFeatures",
+          "ListDevices",
+          "ManageDeviceServiceObjects",
+          "ManageDeviceUserGroup",
+          "ManageHardwareObject",
+          "ManageHardwareUtilities",
+          "PlugDeviceItem",
+          "SearchInstalledGsdDevices",
+          "SetDeviceItemAttribute",
+          "SetPlcCpuSettings"
+        ]
+      },
+      {
+        "family": "F20",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "AttachDeviceNodeToSubnet",
+          "ConnectDeviceNodesToProfinetSubnet",
+          "EnsureSubnet",
+          "GetDeviceItemNetworkInfo",
+          "GetProjectTopology",
+          "ListCommunicationConnections",
+          "ListDeviceItemChannels",
+          "ListIoSystems",
+          "ListNetworkDomains",
+          "ListTransferAreas",
+          "ManageCommunicationConnection",
+          "ManageIoSystem",
+          "ManageNetworkDomain",
+          "ManagePortInterconnection",
+          "ManageTransferArea",
+          "PlanHardwareNetworkConfiguration",
+          "ProbeHardwareHmiConnectionOwnerCandidates",
+          "ProbeHardwareHmiConnectionWhitelistedServices",
+          "SetDeviceItemChannel"
+        ]
+      },
+      {
+        "family": "F21",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "BuildDeviceAmlDocument",
+          "ExportDeviceAml",
+          "ImportDeviceAml"
+        ]
+      },
+      {
+        "family": "F19",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GetDeviceAddressing",
+          "GetDeviceIpAddress",
+          "GetDeviceItemIoAddresses",
+          "SetDeviceAddress",
+          "SetDeviceItemIoAddress"
+        ]
+      },
+      {
+        "family": "FOUNDATION",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "AnalyzePlcCrossReferences",
+          "AnalyzePlcIoList",
+          "AttachOpenProject",
+          "CloseProject",
+          "CompilePlcDiagnostics",
+          "CompilePlcSoftware",
+          "ConnectPortal",
+          "CreateHardwareDevice",
+          "CreatePlcTag",
+          "CreatePlcTagTable",
+          "CreatePlcUserConstant",
+          "CreateProject",
+          "DeletePlcExternalSource",
+          "DisconnectPortal",
+          "ExportPlcBlock",
+          "ExportPlcBlockDocuments",
+          "ExportPlcBlocks",
+          "ExportPlcBlocksDocuments",
+          "ExportPlcTagTable",
+          "ExportPlcTagTables",
+          "ExportPlcType",
+          "ExportPlcTypes",
+          "ExportPlcWatchTable",
+          "ExportTechnologyObject",
+          "GenerateBlocksFromExternalSource",
+          "GetPlcBlockHierarchy",
+          "GetPlcBlockInfo",
+          "GetPlcTypeInfo",
+          "GetPortalConnectionReadiness",
+          "GetProjectInfo",
+          "GetProjectTree",
+          "GetSessionState",
+          "GetSoftwareInfo",
+          "GetSoftwareTree",
+          "ImportPlcBlock",
+          "ImportPlcBlockDocuments",
+          "ImportPlcBlocksDocuments",
+          "ImportPlcBlocksFromDirectory",
+          "ImportPlcExternalSource",
+          "ImportPlcProgramFromDirectory",
+          "ImportPlcTagTable",
+          "ImportPlcType",
+          "ListPlcBlocks",
+          "ListPlcExternalSources",
+          "ListPlcSystemConstants",
+          "ListPlcTagTables",
+          "ListPlcTags",
+          "ListPlcTypes",
+          "ListPlcUserConstants",
+          "ListPlcWatchTables",
+          "ListPortalProcessProjects",
+          "ListTechnologyObjects",
+          "OpenProject",
+          "PlanPlcExternalSourceImport",
+          "SaveProject",
+          "SearchHardwareCatalog"
+        ]
+      }
+    ],
+    "21.1": [
+      {
+        "family": "P6-DEVICE",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CreateDevice",
+          "CreateGsdDevice",
+          "CreateHardwareCatalogDevice",
+          "CreateHardwareDevice"
+        ]
+      },
+      {
+        "family": "P6-IMPORT",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ImportPlcBlock",
+          "ImportPlcBlockDocuments",
+          "ImportPlcBlocksDocuments",
+          "ImportPlcBlocksFromDirectory",
+          "ImportPlcProgramFromDirectory",
+          "ImportPlcTagTable",
+          "ImportPlcTagTablesFromDirectory",
+          "ImportPlcType"
+        ]
+      },
+      {
+        "family": "P6-EXPORT",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExportPlcBlock",
+          "ExportPlcBlockDocuments",
+          "ExportPlcBlocks",
+          "ExportPlcBlocksDocuments",
+          "ExportPlcTagTable",
+          "ExportPlcTagTables",
+          "ExportPlcType",
+          "ExportPlcTypes"
+        ]
+      },
+      {
+        "family": "P6-SESSION",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "AttachOpenProject",
+          "ConnectIsolatedPortal",
+          "ConnectPortal",
+          "OpenProject"
+        ]
+      },
+      {
+        "family": "P6-CLOSE",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CloseProject",
+          "DisconnectPortal",
+          "SaveProject",
+          "SaveProjectCopy"
+        ]
+      },
+      {
+        "family": "P6-SOURCE",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "DeletePlcExternalSource",
+          "GenerateBlocksFromExternalSource",
+          "ImportPlcExternalSource",
+          "ListPlcExternalSources",
+          "ManagePlcExternalSources",
+          "PlanPlcExternalSourceImport"
+        ]
+      },
+      {
+        "family": "P6-COMPILE",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CompileDevice",
+          "CompileHmiDiagnostics",
+          "CompilePlcDiagnostics",
+          "CompilePlcSoftware"
+        ]
+      },
+      {
+        "family": "P6-FALLBACK",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CompilePlcSoftware",
+          "ConnectProjectToWorkspace",
+          "CreateVersionControlWorkspace",
+          "DownloadPlc",
+          "DownloadPlcToFolder",
+          "ExportPlcBlockDocuments",
+          "GetVersionControlStatus",
+          "ImportPlcBlockDocuments",
+          "ListVersionControlWorkspaces",
+          "SynchronizeVersionControlWorkspace"
+        ]
+      },
+      {
+        "family": "F04",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GetPlcLiveValuesOpcUa",
+          "GetPlcLiveValuesS7",
+          "GetPlcRunStateS7",
+          "GetPlcSimAdvancedTags",
+          "GetPlcWebDiagnostics",
+          "GetPlcWebVars",
+          "GetUnifiedRuntimeAlarms",
+          "GetUnifiedRuntimeTags",
+          "InvokeUnifiedOpenPipe",
+          "ListPlcSimAdvancedInstances",
+          "ManagePlcSimAdvancedInstance",
+          "ProbeS7CpuIdentity",
+          "RunPlcCompanionTool",
+          "RunPlcSimAdvancedTestScenario",
+          "SamplePlcLiveValuesS7",
+          "SetPlcWebOperatingMode",
+          "WritePlcSimAdvancedTags",
+          "WritePlcWebVars",
+          "WriteUnifiedRuntimeTags"
+        ]
+      },
+      {
+        "family": "F22",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CheckDownloadReadiness",
+          "CompareSoftwareToOnline",
+          "ConnectOnlinePlc",
+          "DisconnectOnlinePlc",
+          "DisconnectOnlinePlcs",
+          "DownloadPlc",
+          "DownloadPlcToFolder",
+          "GeneratePlcLoadableFile",
+          "GetOnlineState",
+          "GetPlcBlockFingerprints",
+          "ListTransferRoutes",
+          "ManagePlcDataBlockSnapshot",
+          "ScanAccessibleDevices",
+          "UploadDeviceParameters",
+          "UploadStationFromPlc"
+        ]
+      },
+      {
+        "family": "F29",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GenerateSivarc",
+          "GetSivarcRuleTree",
+          "ListSivarcBlockDefinitions",
+          "ListSivarcRules",
+          "ManageSivarcBlockDefinition",
+          "ManageSivarcRule",
+          "ManageSivarcRuleContainer",
+          "ManageSivarcScreenLayout",
+          "ManageSivarcTableRule",
+          "ResolveSivarcExpression",
+          "UpgradeSivarcDefinitions"
+        ]
+      },
+      {
+        "family": "F31",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "GetDriveParameters",
+          "GetOnlineDriveParameters",
+          "ListDriveObjects",
+          "ManageDriveFunctions",
+          "ManageDriveHardwareModule",
+          "ManageDriveSafetyAcceptanceTest",
+          "ManageDriveSecurity",
+          "ManageDriveTelegrams",
+          "ManageOnlineDriveFunctions",
+          "ManageStartdriveParameter",
+          "ManageTechnologyExtensions"
+        ]
+      },
+      {
+        "family": "F30",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "ExportSafetyPrintout",
+          "GetSafetyBlockSignatures",
+          "ListSafetyActivationTests",
+          "ManagePlcSafety",
+          "ManageSafetyActivationTest",
+          "ManageSafetyActivationTestGroup",
+          "ManageSafetyFunction",
+          "ManageSafetyFunctionCondition",
+          "ManageSafetyGlobalSettings"
+        ]
+      },
+      {
+        "family": "F00",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": [
+          "CreateHardwareDevice",
+          "ExportPlcWatchTable",
+          "SearchHardwareCatalog"
+        ]
+      },
+      {
+        "family": "F34",
+        "state": "current",
+        "l5": "NOT RUN",
+        "entries": []
       },
       {
         "family": "F05",

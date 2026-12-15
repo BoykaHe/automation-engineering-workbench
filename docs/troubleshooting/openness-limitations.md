@@ -6,7 +6,7 @@ V20/V21 MCP host 在 TIA 未安装、检测到的 TIA 版本不匹配、Openness
 
 每个 MCP 会话使用独立 worker，宿主提供传输、鉴权与诊断。派发后超时或崩溃可能使结果未知；先检查工程，再恢复会话并重新绑定。恢复步骤见[worker 与恢复](../guides/openness-worker-isolation.md)。
 
-本页描述当前源码的边界和已知现场问题。八版入口并不具有同一套能力，先核对[版本矩阵](../reference/version-tools.md)与当前服务 `GetToolUsage`。官方 API 存在、工具可列出、离线测试通过、真实工程执行成功是不同证据。
+本页描述当前源码的边界和已知现场问题。九版入口并不具有同一套能力，先核对[版本矩阵](../reference/version-tools.md)与当前服务 `GetToolUsage`。官方 API 存在、工具可列出、离线测试通过、真实工程执行成功是不同证据。
 
 ## 已知未解决的现场问题
 
@@ -19,9 +19,9 @@ V20/V21 MCP host 在 TIA 未安装、检测到的 TIA 版本不匹配、Openness
 
 这些项目仍使用统一调用示例库，不再各自建立规范入口。官方示例：[V20 BICO](https://docs.tia.siemens.cloud/r/en-us/v20/functions-for-startdrive/code-examples/reading-and-writing-bico-parameters)、[V21 BICO](https://docs.tia.siemens.cloud/r/en-us/v21/functions-for-startdrive/code-examples/reading-and-writing-bico-parameters)。示例的正确参数不能消除尚未确定的原生故障。
 
-八个版本在 API 可用时默认允许原生查询。PLC 的 `GetPlcCrossReferences` 从 V18 起可用，Unified 的 `GetUnifiedCrossReferences` 从 V19 起可用。删除工具默认跳过查询，指定 `crossReferences=true` 才查询。首次查询前请保存工程。PLC 的全部块和类型都须有可读且为 true 的一致性状态。通用反射入口拒绝访问此服务。V21 真机确认 **pending / NOT RUN**。
+九个版本在 API 可用时默认允许原生查询。PLC 的 `GetPlcCrossReferences` 从 V18 起可用，Unified 的 `GetUnifiedCrossReferences` 从 V19 起可用。删除工具默认跳过查询，指定 `crossReferences=true` 才查询。首次查询前请保存工程。PLC 的全部块和类型都须有可读且为 true 的一致性状态。通用反射入口拒绝访问此服务。V21 真机确认 **pending / NOT RUN**。
 
-`AnalyzePlcCrossReferences` 在八版复用现有普通 PLC XML 批量导出和 `AnalyzePlcReferences` 离线引擎，一次调用覆盖整个普通软件或指定块组（最多 256 块），文件保留在会话输出目录。结果明确给出软件、导出块数、未导出范围、失败/未尝试项目和索引失败；每块列出显式调用者、被调用者和全局符号位置。软件单元、系统块、SCL 文本体、间接调用、HMI 与外部客户端不在覆盖范围内。它不调用原生 CrossReferenceService，也不编译或保存；空结果、未查询或部分结果都不是“没有引用”或可安全删除的证据。原生失败或退出后先检查工程与 MCP/TIA 日志，再按[恢复步骤](../guides/openness-worker-isolation.md)显式恢复会话并重新绑定，不要自动重试。
+`AnalyzePlcCrossReferences` 在九版复用现有普通 PLC XML 批量导出和 `AnalyzePlcReferences` 离线引擎，一次调用覆盖整个普通软件或指定块组（最多 256 块），文件保留在会话输出目录。结果明确给出软件、导出块数、未导出范围、失败/未尝试项目和索引失败；每块列出显式调用者、被调用者和全局符号位置。软件单元、系统块、SCL 文本体、间接调用、HMI 与外部客户端不在覆盖范围内。它不调用原生 CrossReferenceService，也不编译或保存；空结果、未查询或部分结果都不是“没有引用”或可安全删除的证据。原生失败或退出后先检查工程与 MCP/TIA 日志，再按[恢复步骤](../guides/openness-worker-isolation.md)显式恢复会话并重新绑定，不要自动重试。
 
 ## HMI 预览、接口值与版本追溯
 

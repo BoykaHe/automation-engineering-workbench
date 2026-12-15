@@ -11,7 +11,7 @@ namespace TiaMcp.Generation.Tests
     public sealed class BasicPackageModelTests
     {
         private static string PackagePath => Path.Combine(AppContext.BaseDirectory, "BasicPackage");
-        public static IEnumerable<object[]> Releases => new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }.Select(r => new object[] { r });
+        public static IEnumerable<object[]> Releases => new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" }.Select(r => new object[] { r });
 
         [Fact]
         public void BasicPackageInventoryAndLicenceSurviveCanonicalZipRoundtrip()

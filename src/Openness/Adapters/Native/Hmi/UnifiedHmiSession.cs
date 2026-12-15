@@ -57,7 +57,7 @@ namespace TiaMcp.Adapters.Native.Hmi
             catch /* swallow(native-fallback): preserve the original optional property write fallback */ { return false; }
         }
         internal object? CoerceReflectionValue(object? value, Type type)
-            => new ReflectionSession((_, __, ___, ____) => null, () => null).CoerceReflectionValue(value, type);
+            => new ReflectionSession((_, __, ___, ____) => null, () => null, domains.Context.ReleaseKey).CoerceReflectionValue(value, type);
         internal object? TryGetEngineeringAttribute(object target, string name)
         {
             try { return target.GetType().GetMethod("GetAttribute", new[] { typeof(string) })?.Invoke(target, new object[] { name }); }

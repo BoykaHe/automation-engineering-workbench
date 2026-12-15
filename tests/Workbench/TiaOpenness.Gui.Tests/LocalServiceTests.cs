@@ -224,6 +224,32 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
         finally { window.Close(); File.Delete(Settings.UiSettings.FilePath); File.Delete(Path.Combine(ConfigCore.StateDirectory, "http-v20.json")); }
     });
 
+    // ADR 0060 D2: 4.5 could save a V21.1 folder for release 21, because V21.1 also ships the V21 compatibility API. It is not started.
+    [Fact]
+    public void A_saved_V21_1_folder_does_not_start_release_21_with_the_Workbench() => wpf.Run(() =>
+    {
+        var window = Window();
+        try
+        {
+            App.Settings.StartServiceTarget = new("21", "127.0.0.1", 8765);
+            App.Settings.StartServiceWithWorkbench = true;
+            var page = Page(window);
+            string install = Path.Combine(scratch, "Portal V21.1");
+            string api = Directory.CreateDirectory(Path.Combine(install, "PublicAPI", "V21", "net48")).FullName;
+            File.WriteAllText(Path.Combine(api, "Siemens.Engineering.Base.dll"), "");
+            Assert.NotNull(TiaMcp.Versioning.TiaVersionCatalog.Get("21").FindApiDirectory(install));
+            ConfigCore.AtomicJson(Path.Combine(ConfigCore.StateDirectory, "http-v21.json"), new ServerSettings { ReleaseKey = "21",
+                Address = "127.0.0.1", Port = 8765, TiaPath = install });
+            page.DiscoverHosts = () => [];
+            bool started = false;
+            page.StartServiceOverride = () => started = true;
+            WpfContext.Complete(window.StartServiceWithWorkbench());
+            Assert.False(started);
+            Assert.Equal(Loc.Current.T("Config.AutoStartNotInstalled", "V21"), page.ServiceProblem.Text);
+        }
+        finally { window.Close(); File.Delete(Path.Combine(ConfigCore.StateDirectory, "http-v21.json")); }
+    });
+
     [Fact]
     public void In_the_network_mode_the_switch_says_why_it_starts_nothing_and_can_be_turned_off() => wpf.Run(() =>
     {

@@ -15,7 +15,7 @@ public sealed class BeforeOperationFailureTests
     private const string Secret = "SECRET C:\\Users\\someone\\project.ap21";
 
     [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"),
-        InlineData("21")]
+        InlineData("21"), InlineData("21.1")]
     public void Passive_diagnostics_mark_scope_markers_as_not_a_gate(string release)
     {
         var result = FoundationPassiveDiagnostics.Inspect(release, true, Array.Empty<McpServerTool>());
@@ -134,8 +134,14 @@ public sealed class BeforeOperationFailureTests
         Assert.Equal("release-mismatch", refusal.Condition);
         Assert.Contains("V21", refusal.Message);
         Assert.Contains("Possible cause", refusal.Message);
-        Assert.Contains("native V21.1 support is planned, not available yet (issue #31)", refusal.Message);
-        foreach (var other in TiaRelease.All.Where(row => row.Key != "21"))
+        // V21.1 has its own release key and is labelled; the two releases of major 21 name each other, no other release names V21.1.
+        Assert.Contains("If V21.1 (not verified on a real machine) is running, use its own server release: select 21.1 (--release-key 21.1).",
+            refusal.Message);
+        Assert.DoesNotContain("planned", refusal.Message);
+        string native = BeforeOperationFailure.ReleaseMismatchRefusal("21.1").Message;
+        Assert.Contains("than this server, V21.1 (not verified on a real machine).", native);
+        Assert.Contains("If V21 is running, use its own server release: select 21 (--release-key 21).", native);
+        foreach (var other in TiaRelease.All.Where(row => row.MajorVersion != 21))
             Assert.DoesNotContain("V21.1", BeforeOperationFailure.ReleaseMismatchRefusal(other.Key).Message);
         var body = FoundationV4Result.Failure("21", "ListPortalProcessProjects", "fixture", false, false, null, refusal).Structured()!;
         Assert.Equal("PRECONDITION_FAILED", (string?)body["error"]?["code"]);
@@ -212,6 +218,7 @@ public sealed class BeforeOperationFailureTests
     [InlineData("15.1", "1501.0.0.1", false)] [InlineData("14sp1", "1401.0.0.1", false)] [InlineData("14sp1", "1501.0.0.1", true)]
     [InlineData("21", "unknown", false)] [InlineData("15.1", "15.1.0.0", false)] [InlineData("15.1", "15.0.0.0", true)]
     [InlineData("14sp1", "14.0.1.0", false)] [InlineData("17", "17.0.0.0 (build 5)", false)] [InlineData("17", "18.0", true)]
+    [InlineData("21.1", "2101.0.1.1", false)] [InlineData("21.1", "21.01", false)] [InlineData("21.1", "2100.0.121.1", true)]
     public void Portal_file_version_mismatch(string release, string? version, bool mismatch)
         => Assert.Equal(mismatch, BeforeOperationFailure.PortalVersionMismatch(release, version));
 

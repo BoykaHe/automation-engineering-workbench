@@ -13,7 +13,7 @@ public sealed record OperatorHost(int Pid, long StartTicks, string ReleaseKey, s
 }
 public sealed record OperatorSession(OperatorHost Host, string SessionKey, JsonObject State)
 {
-    public string ClientIdentity => SessionKey[..8] + " · " + TiaMcp.Versioning.TiaVersionCatalog.Get(Host.ReleaseKey).DisplayName
+    public string ClientIdentity => SessionKey[..8] + " · " + TiaMcp.Versioning.TiaVersionCatalog.Get(Host.ReleaseKey).Label(Loc.Current.IsChinese)
         + " · " + ((string?)State["participants"]?["mcpClient"] ?? "MCP")
         + (Host.Transport is { Length: > 0 } transport ? " (" + transport + ")" : "");
     public string Summary => ClientIdentity + " " + Loc.Current["Session.Unverified"];

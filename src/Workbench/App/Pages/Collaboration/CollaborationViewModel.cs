@@ -125,7 +125,7 @@ public sealed class CollaborationViewModel : FeaturePageViewModel
             Host.ReleaseChanged();
         }
     }
-    public string ReleaseFilter => Loc.Current.T("Calls.ReleaseOnly", TiaMcp.Versioning.TiaVersionCatalog.Get(Release).DisplayName);
+    public string ReleaseFilter => Loc.Current.T("Calls.ReleaseOnly", TiaMcp.Versioning.TiaVersionCatalog.Get(Release).Label(Loc.Current.IsChinese));
     public bool FollowLatest => _pausedCalls == null;
     public string FollowLabel => Loc.Current[FollowLatest ? "Calls.Follow" : "Calls.Paused"];
     public IReadOnlyList<CallRow> Calls => _calls;

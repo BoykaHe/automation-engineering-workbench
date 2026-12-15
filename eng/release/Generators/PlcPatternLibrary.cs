@@ -266,7 +266,9 @@ internal sealed class PlcPatternLibrary
         return examples;
     }
 
-    private static IEnumerable<string> Releases(JsonNode variant) => Text(variant["id"]) == "lad" ? new[] { "21" } : Keys;
+    // Releases without a real-machine check need no evidence and are never served a pattern (TiaRelease.RealMachineVerified).
+    private static IEnumerable<string> Releases(JsonNode variant) => (Text(variant["id"]) == "lad" ? new[] { "21", "21.1" } : Keys)
+        .Where(key => TiaMcp.Adapters.Contracts.TiaRelease.Get(key).RealMachineVerified);
     private static string Cell(string pattern, string variant, string release, string family) => string.Join("/", pattern, variant, release, family);
     private static bool OfficialUrl(string value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == "https"
         && (uri.Host == "docs.tia.siemens.cloud" || uri.Host == "support.industry.siemens.com");

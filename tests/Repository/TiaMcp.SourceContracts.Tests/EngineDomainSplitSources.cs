@@ -248,7 +248,7 @@ public sealed class EngineDomainSplitSources
                 .Select(owner => relative + ": " + owner));
             unparsed.AddRange(errors.Select(error => relative + ": " + error));
         }
-        Assert.Equal(8, AdapterReleaseDefines.Value.Length);
+        Assert.Equal(9, AdapterReleaseDefines.Value.Length);
         Assert.True(unparsed.Count == 0, "Sources that parse neither with every #if branch nor per release:\n" + string.Join("\n", unparsed));
         Assert.Contains(found, holder => holder.EndsWith(": OpennessAdapter", StringComparison.Ordinal));
         string[] outside = found.Where(holder => !allowed.Contains(holder[(holder.IndexOf(": ", StringComparison.Ordinal) + 2)..])).ToArray();
@@ -419,8 +419,8 @@ public sealed class EngineDomainSplitSources
                     .Select(name => relative + ": " + name));
                 unparsed.AddRange(errors.Select(error => relative + ": " + error));
             }
-        Assert.Equal(8, AdapterReleaseDefines.Value.Length);
-        Assert.Equal(8, PlcWorkerReleaseDefines.Value.Length);
+        Assert.Equal(9, AdapterReleaseDefines.Value.Length);
+        Assert.Equal(9, PlcWorkerReleaseDefines.Value.Length);
         Assert.Contains(SourceFiles(Path.Combine(Root, "src", "Openness", "PlcWorker")),
             file => file.EndsWith("Program.cs", StringComparison.Ordinal));
         Assert.True(unparsed.Count == 0, "Sources that parse neither with every #if branch nor per release:\n" + string.Join("\n", unparsed));
@@ -713,9 +713,12 @@ public sealed class EngineDomainSplitSources
             start, StringComparison.Ordinal);
         Assert.True(end > start, operation + "Core has no closing refusal");
         string body = Regex.Replace(source[start..end], @"\s+", " ");
-        const string save = "#if OPTIONAL_V20_PLUS var previous = OptionalInputs.Current; OptionalInputs.Current = request; try "
+        // The V21.1 SDK has no DCC module (ADR 0060 D4): there the DCC core has neither route and ends at the closing refusal.
+        bool dcc = operation == "ExecuteDcc";
+        string save = (dcc ? "#if OPTIONAL_DCC" : "#if OPTIONAL_V20_PLUS") + " var previous = OptionalInputs.Current; OptionalInputs.Current = request; try "
             + "{ var session = new OptionalSession(domains); switch (request.Operation) {";
-        const string restore = "} } finally { OptionalInputs.Current = previous; } #else return new LegacyOptionalAdapter(domains, request)"
+        string restore = "} } finally { OptionalInputs.Current = previous; } " + (dcc ? "#elif !OPTIONAL_V20_PLUS" : "#else")
+            + " return new LegacyOptionalAdapter(domains, request)"
             + ".Execute(); #endif ";
         Assert.Contains(save, body, StringComparison.Ordinal);
         Assert.EndsWith(restore, body, StringComparison.Ordinal);

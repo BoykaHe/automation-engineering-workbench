@@ -319,7 +319,7 @@ public partial class MainWindow
         if (_featuresDisposed || _snapshotAlertShown == ConnectionLost) return;
         _snapshotAlertShown = ConnectionLost;
         if (!ConnectionLost) { _toasts.Remove("session-lost"); return; }
-        var release = TiaMcp.Versioning.TiaVersionCatalog.Get(_model.SelectedReleaseKey).DisplayName;
+        var release = TiaMcp.Versioning.TiaVersionCatalog.Get(_model.SelectedReleaseKey).Label(Loc.Current.IsChinese);
         var title = _model.Session.ProcessId > 0 ? LocalizedText.Key("Project.ProcessExited", release, _model.Session.ProcessId)
             : LocalizedText.Key("Project.SessionLost", release);
         ShowToast(ToastKind.Error, LocalizedText.Key("Project.ReconnectHint"), "session-lost",

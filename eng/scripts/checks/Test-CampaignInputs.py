@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from release_tool_families import ENGINE_RELEASES
+
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('resources', Path(__file__).with_name('Test-ResourceDiscovery.py'))
 resources = importlib.util.module_from_spec(spec)
@@ -16,7 +18,7 @@ spec.loader.exec_module(resources)
 def applicability(step, catalogs):
     declared = step.get('applicability', {})
     result = {}
-    for release in ('20', '21'):
+    for release in ENGINE_RELEASES:
         available = step['tool'] in catalogs[release]
         entry = declared.get(release, {'applicable': True, 'reason': 'Tool is registered in this release.'})
         if type(entry.get('applicable')) is not bool or not entry.get('reason'):
@@ -40,7 +42,7 @@ def check_summary(summary, total, exit_code):
 
 
 def self_test():
-    catalogs = {'20': {'Shared'}, '21': {'Shared', 'Modern'}}
+    catalogs = {'20': {'Shared'}, '21': {'Shared', 'Modern'}, '21.1': {'Shared', 'Modern'}}
     assert all(e['applicable'] for e in applicability({'tool': 'Shared'}, catalogs).values())
     modern = {'tool': 'Modern', 'applicability': {'20': {'applicable': False, 'reason': 'V21-only tool.'}}}
     assert not applicability(modern, catalogs)['20']['applicable']
@@ -90,7 +92,7 @@ def main():
     parser.add_argument('--exe', type=Path)
     parser.add_argument('--public-api', type=Path)
     parser.add_argument('--plc-worker', type=Path)
-    parser.add_argument('--major', type=int, choices=(20, 21))
+    parser.add_argument('--major', choices=ENGINE_RELEASES)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.self_test:
@@ -105,7 +107,7 @@ def main():
             setattr(args, key, getattr(args, key).resolve())
     args.output.mkdir(parents=True, exist_ok=False)
     versions = json.loads((ROOT / 'manifest/version-tools.json').read_text(encoding='utf-8'))
-    catalogs = {key: set(versions['releases'][key]['tools']) for key in ('20', '21')}
+    catalogs = {key: set(versions['releases'][key]['tools']) for key in ENGINE_RELEASES}
     steps = []
     for source in sorted((ROOT / 'eng/scripts/diagnostics/campaign/plans').glob('plan_*.json')):
         copy = args.output / source.name

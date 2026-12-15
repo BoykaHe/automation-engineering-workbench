@@ -22,6 +22,8 @@ import sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mcp_results import envelope, successful
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_tool_families import RELEASES, SPLIT_RELEASES
 from offline_fixtures import fixture_directory
 from tool_usage_checks import check_usage, unwrap_usage
 
@@ -146,7 +148,7 @@ def sdk_only_installation(public_api: Path, major, temp_root: Path) -> Path:
     api_suffix = '14 SP1' if release == '14sp1' else release
     installation = temp_root / "sdk-only-fixtures" / f"Portal V{install_suffix}"
     destination = installation / "PublicAPI" / f"V{api_suffix}"
-    if release == '21':
+    if release in SPLIT_RELEASES:
         destination /= "net48"
     require(public_api.is_dir(), f"V{major} PublicAPI directory is missing: {public_api}")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -162,16 +164,16 @@ def self_test():
         public_api = root / "public-api"
         public_api.mkdir()
         (public_api / "Siemens.Engineering.dll").write_bytes(b"test assembly")
-        for major in ('14sp1', '15.1', '16', '17', '18', '19', '20', '21'):
+        for major in RELEASES:
             installation = sdk_only_installation(public_api, major, root / f"v{major}")
             api = installation / "PublicAPI" / ("V14 SP1" if major == "14sp1" else f"V{major}")
-            if major == "21":
+            if major in SPLIT_RELEASES:
                 api /= "net48"
             require((api / "Siemens.Engineering.dll").read_bytes() == b"test assembly",
                     f"V{major} SDK-only fixture did not copy the public API")
             require(not list(installation.rglob("*.exe")),
                     f"V{major} SDK-only fixture unexpectedly contains an executable")
-    print("PASS SDK-only fixture layouts for all eight releases contain copied API assemblies and no TIA executable")
+    print("PASS SDK-only fixture layouts for all nine releases contain copied API assemblies and no TIA executable")
 
 
 def stdio_evidence_self_test():
@@ -458,7 +460,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe', required=True, type=Path)
     parser.add_argument('--portal-root', required=True, type=Path)
-    parser.add_argument('--major', required=True, choices=('14sp1', '15.1', '16', '17', '18', '19', '20', '21'))
+    parser.add_argument('--major', required=True, choices=RELEASES)
     parser.add_argument('--host-harness', type=Path, help='Compatibility argument; MCP always runs in FoundationHost')
     parser.add_argument('--public-api', type=Path)
     parser.add_argument('--plc-worker', type=Path)

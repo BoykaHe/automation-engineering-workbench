@@ -49,7 +49,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 //    Openness — the old check said OK and the engine then died on first call),
                 //    engine/TIA version match, .NET Framework 4.8, and Windows MOTW blocking.
                 string? firstEnvFixZh = null;
-                foreach (var c in EnvironmentChecks(TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion))
+                foreach (var c in EnvironmentChecks(TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).Key))
                 {
                     if (!c.Ok && firstEnvFixZh == null) firstEnvFixZh = c.FixZh;
                     checks.Add(new DoctorCheck
@@ -158,9 +158,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         // One unavailable probe degrades to a failed check; it never fails the whole diagnosis.
-        private static List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> EnvironmentChecks(int major)
+        private static List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> EnvironmentChecks(string releaseKey)
         {
-            try { return TiaMcp.Shared.Runtime.EnvironmentDoctor.Run(major, major); }
+            try { return TiaMcp.Shared.Runtime.EnvironmentDoctor.Run(releaseKey, releaseKey); }
             catch (Exception ex) when (ex is not McpException and not OutOfMemoryException)
             {
                 /* swallow(env-probe): reported as one failed check; the host log keeps the exception type, never its text */

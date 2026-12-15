@@ -1115,7 +1115,13 @@
 "expect": "ok",
 "keys": [
 "createdName"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "GetDccObject",
@@ -1137,7 +1143,13 @@
 },
 "note": "",
 "expect": "ok",
-"keys": []
+"keys": [],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "ManageDccChart",
@@ -1157,7 +1169,13 @@
 "expect": "ok",
 "keys": [
 "verifiedAbsent"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "CreateDevice",

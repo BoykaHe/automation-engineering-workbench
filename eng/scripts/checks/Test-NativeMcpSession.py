@@ -20,6 +20,8 @@ import sys
 import threading
 import uuid
 
+from release_tool_families import ENGINE_RELEASES, release_version
+
 
 def require(ok, message):
     if not ok:
@@ -29,7 +31,7 @@ def require(ok, message):
 def parse(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe', type=Path, required=True)
-    parser.add_argument('--major', type=int, choices=(20, 21), required=True)
+    parser.add_argument('--major', choices=ENGINE_RELEASES, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--run-live', action='store_true')
     parser.add_argument('--confirm-new-portal', action='store_true')
@@ -55,7 +57,7 @@ def sequence(call, output, major):
     binding = state['data']['evidence']['binding']['identity']
     project = Path(binding['projectPath'])
     require(state['data']['project'] == name and project.resolve().is_relative_to(output.resolve()), 'Created project escaped owned scratch directory')
-    require(project.suffix.lower() == f'.ap{major}' and binding['tiaMajorVersion'] == major, 'Native engine/project version mismatch')
+    require(project.suffix.lower() == '.ap' + major.replace('.', '_') and binding['tiaMajorVersion'] == release_version(major)[0], 'Native engine/project version mismatch')
     require(binding['processId'] > 0 and binding['processStartUtc'] and binding['generation'], 'Incomplete binding identity')
     call('SaveProject')
     call('CloseProject')
@@ -74,7 +76,7 @@ def run(args):
     journal = args.output / 'diagnostics'
     env = dict(os.environ, TIA_MCP_PROFILE='full', TIA_MCP_DIAGNOSTICS_DIRECTORY=str(journal))
     require(args.exe.name == 'TiaMcp.FoundationHost.exe', 'Native MCP sessions require FoundationHost')
-    command = [str(args.exe), '--transport', 'stdio', '--release-key', str(args.major)]
+    command = [str(args.exe), '--transport', 'stdio', '--release-key', args.major]
     replies = queue.Queue()
     report = {'status': 'FAILED', 'nativeExecuted': False, 'utc': datetime.now(timezone.utc).isoformat(),
               'scope': 'production MCP: owned headless portal create/save/close/reopen/identity/disconnect only; no PLC/HMI family acceptance', 'completedTools': []}

@@ -13,6 +13,8 @@ namespace TiaMcp.ReleaseTool.Tests;
 public sealed class PlcPatternLibraryTests
 {
     private static string Root => Repository.FindRoot();
+    // V21.1 is not verified on a real machine: it needs no evidence rows and is served no pattern.
+    private static string[] VerifiedKeys => Keys.Where(key => TiaMcp.Adapters.Contracts.TiaRelease.Get(key).RealMachineVerified).ToArray();
     // Pattern files name package paths; the checkout (and the checkout fixture) keeps them under content/.
     private static string Checkout(string root, string package) => PackageMap.Load(root).ToSource(package);
 
@@ -29,7 +31,7 @@ public sealed class PlcPatternLibraryTests
         Assert.Equal(182, library.Evidence.Count);
         Assert.All(library.Evidence, row => { Assert.Equal("NOT RUN", Text(row!["status"])); Assert.Equal(5, row.AsObject().Count); });
         var expected = library.Patterns.SelectMany(p => p!["variants"]!.AsArray().OrderBy(v => Text(v!["id"]), StringComparer.Ordinal)
-            .SelectMany(v => (Text(v!["id"]) == "lad" ? new[] { "21" } : Keys).SelectMany(k =>
+            .SelectMany(v => (Text(v!["id"]) == "lad" ? new[] { "21" } : VerifiedKeys).SelectMany(k =>
             Strings(v!["cpuFamilies"]).Order(StringComparer.Ordinal).Select(f => $"{Text(p["id"])}/{Text(v["id"])}/{k}/{f}"))));
         Assert.Equal(expected, library.Evidence.Select(r => $"{Text(r!["pattern"])}/{Text(r["variant"])}/{Text(r["releaseKey"])}/{Text(r["cpuFamily"])}"));
         Assert.Empty(PlcPatternLibrary.Served(Root));
@@ -81,9 +83,9 @@ public sealed class PlcPatternLibraryTests
         File.WriteAllText(path, Encode(pattern), new UTF8Encoding(false));
         var example = Assert.Single(PlcPatternLibrary.Served(fixture.Root))!;
         Assert.Equal(exampleId, Text(example["id"]));
-        Assert.Equal(Keys, Strings(example["releaseKeys"]));
+        Assert.Equal(VerifiedKeys, Strings(example["releaseKeys"]));
         Assert.Equal(Strings(variant["cpuFamilies"]), Strings(example["cpuFamilies"]));
-        Assert.Equal(Keys.Count * Strings(variant["cpuFamilies"]).Count(), cells.Length);
+        Assert.Equal(VerifiedKeys.Length * Strings(variant["cpuFamilies"]).Count(), cells.Length);
         var embedded = Assert.Single(ToolUsageGenerator.Generate(Root, new JsonArray(example.DeepClone()))["examples"]!.AsArray(),
             e => Text(e!["id"]) == exampleId)!;
         var file = Assert.Single(embedded["files"]!.AsArray())!;
@@ -201,7 +203,7 @@ public sealed class PlcPatternLibraryTests
         var served = PlcPatternLibrary.Served(fixture.Root);
         var example = Assert.Single(served)!;
         Assert.Equal("pattern/start-stop", Text(example["id"]));
-        Assert.Equal(Keys, Strings(example["releaseKeys"]));
+        Assert.Equal(VerifiedKeys, Strings(example["releaseKeys"]));
         Assert.StartsWith("Real-machine verified", Text(example["validation"]));
         Assert.Contains("Behaviour on a running PLC NOT RUN", Text(example["validation"]));
         Assert.Contains("fixture-package", Text(example["validation"]));
@@ -243,7 +245,7 @@ public sealed class PlcPatternLibraryTests
         }
         fixture.SaveEvidence(evidence);
         var example = Assert.Single(PlcPatternLibrary.Served(fixture.Root))!;
-        Assert.Equal(wholeRelease ? Keys.Skip(1) : Keys, Strings(example["releaseKeys"]));
+        Assert.Equal(wholeRelease ? VerifiedKeys.Skip(1) : VerifiedKeys, Strings(example["releaseKeys"]));
         Assert.Equal("absent: fixture instruction unavailable", Text(example["availability"]!["14sp1"]!["S7-1500"]));
         Assert.Contains("14sp1/S7-1500", Text(example["validation"]));
         if (!wholeRelease) Assert.StartsWith("verified ", Text(example["availability"]!["14sp1"]!["S7-1200"]));

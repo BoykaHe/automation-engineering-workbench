@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mcp_results import envelope
+from release_tool_families import release_version, release_version_self_test
 
 MANIFEST = Path(__file__).resolve().parents[3] / 'manifest'
 RELEASES = ('21', '20')
@@ -218,7 +219,7 @@ def session(task, data, state):
         return
     identity = snapshot['binding']['identity']
     process = (identity['processId'], stamp(identity['processStartUtc']))
-    require(identity['tiaMajorVersion'] == int(state['release']) and process[0] == data['processId'] > 0
+    require(identity['tiaMajorVersion'] == release_version(state['release'])[0] and process[0] == data['processId'] > 0
             and snapshot['connected'] is True and data['isAttached'] is True, 'process identity')
     if task == 'S02' and 'project' not in state:
         state['process'] = process
@@ -846,6 +847,9 @@ def self_test():
     import unittest
 
     class Checks(unittest.TestCase):
+        def test_release_key_versions(self):
+            release_version_self_test()
+
         def test_plan(self):
             self.assertEqual(RELEASES, ('21', '20'))
             self.assertEqual(set(TASKS), set('S01 S02 S03 S04 H01 H02 H03 P01 P02 P03 P04 P05 C01 U01 U02 A01 V01 V02 M01 M02'.split()))
@@ -918,7 +922,7 @@ def self_test():
         def test_binding_and_readback(self):
             for release in RELEASES:
                 project = 'D:/run/Project.ap' + release
-                identity = dict(processId=10, tiaMajorVersion=int(release), processStartUtc='2026-01-01T00:00:00Z',
+                identity = dict(processId=10, tiaMajorVersion=release_version(release)[0], processStartUtc='2026-01-01T00:00:00Z',
                                 projectPath=project, generation=5)
                 snapshot = dict(binding=dict(identity=identity), workerGeneration=2, connected=True, unsettled=[],
                                 switches=dict(approval=dict(enabled=True)))
@@ -1261,7 +1265,7 @@ def self_test():
         root, workspace = exports + '\\' + run, 'RT_VCI_Fix'
         project, folder = root + '\\' + run + '.ap' + release, root + '\\vci'
         names = ['RT_PLC_RT_Tags', 'RT_PLC_默认变量表', 'RT_PLC_FC_Add', 'RT_PLC_Main']
-        identity = dict(tiaMajorVersion=int(release), processId=14064, processStartUtc='2026-12-14T15:27:08Z',
+        identity = dict(tiaMajorVersion=release_version(release)[0], processId=14064, processStartUtc='2026-12-14T15:27:08Z',
                         projectPath=project, projectName=run, generation=2)
         stages = dict(write='done', readback='not-done', compile='not-applicable', save='not-done',
                       download='not-applicable', behavior='not-applicable')

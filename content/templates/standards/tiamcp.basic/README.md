@@ -33,7 +33,7 @@ error bit; the generated call FC places these adapters after the control calls.
 
 The current P8-31b planner retains alarm metadata and all widget slots but marks
 their execution mappings unavailable. Group creation is unavailable on 14sp1–19;
-SCL imports stay at root so PLC code remains plannable on all eight releases.
+SCL imports stay at root so PLC code remains plannable on all nine releases.
 Desired groups are 00_System, 10_Modes, 20_Units/U01 and 90_Hmi. Placement and
 complete HMI item/tag/alarm mappings need P8-31d/e. Invoke FC_U01_Calls from the
 target's cyclic OB; the framework does not synthesize an OB with an assumed event.

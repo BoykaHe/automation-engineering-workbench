@@ -1,4 +1,4 @@
-"""Small stdio-only smoke proof for all eight shipped MCP hosts.
+"""Small stdio-only smoke proof for all nine shipped MCP hosts.
 
 The SDK-only installation fixture has no TIA executable. GUI launchers and the
 updater have no MCP roster; their startup checks use argument validation/help.
@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import subprocess
 import time
+
+from release_tool_families import RELEASES
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -79,7 +81,7 @@ def self_test():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--releases", nargs="+", choices=[*gate.KEYS, "20", "21"], default=[*gate.KEYS, "20", "21"])
+    parser.add_argument("--releases", nargs="+", choices=RELEASES, default=list(RELEASES))
     for name in ("runtime-root", "public-api-root", "temp-root", "output"):
         parser.add_argument("--" + name, type=Path)
     options = parser.parse_args()

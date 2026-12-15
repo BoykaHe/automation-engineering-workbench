@@ -98,10 +98,11 @@ namespace TiaOpenness.Gui.Configuration
         internal static KeyValuePair<string?, string> DetectTia(string releaseKey, TiaMcp.Shared.OpennessEnvironment.InstallMachine machine)
         {
             var descriptor = TiaVersionCatalog.RequireRunnable(releaseKey);
-            int version = descriptor.MajorVersion;
-            foreach (var candidate in TiaMcp.Shared.OpennessEnvironment.InstallCandidates(descriptor.Key, version, descriptor.InstallFolder, machine))
+            int major = descriptor.MajorVersion;
+            string version = TiaMcp.Adapters.Contracts.TiaRelease.Get(descriptor.Key).VersionNumber();
+            foreach (var candidate in TiaMcp.Shared.OpennessEnvironment.InstallCandidates(descriptor.Key, major, descriptor.InstallFolder, machine))
             {
-                if (!TiaMcp.Shared.OpennessEnvironment.NamesRelease(candidate.Key, candidate.Value, version) || !descriptor.HasOwnApi(candidate.Key))
+                if (!TiaMcp.Shared.OpennessEnvironment.NamesRelease(candidate.Key, candidate.Value, descriptor.Key) || !descriptor.HasOwnApi(candidate.Key))
                     continue;
                 string source = candidate.Value == TiaMcp.Shared.OpennessEnvironment.EnvironmentSource ? Loc.Current["Config.TiaEnvironmentSource"]
                     : candidate.Value == TiaMcp.Shared.OpennessEnvironment.RegistrySource ? Loc.Current.T("Config.TiaRegistrySource", version)
@@ -115,6 +116,8 @@ namespace TiaOpenness.Gui.Configuration
         public static void ValidateTia(string path, string releaseKey)
         {
             var release = TiaVersionCatalog.RequireRunnable(releaseKey);
+            if (release.InstalledAs(path) is { } other)
+                throw new DirectoryNotFoundException(Loc.Current.T("Config.TiaOtherRelease", other.Label(Loc.Current.IsChinese), release.DisplayName));
             if (release.FindApiDirectory(path) == null)
                 throw new DirectoryNotFoundException(Loc.Current.T("Config.TiaApiNotFound", release.DisplayName, release.ApiAssembly));
         }

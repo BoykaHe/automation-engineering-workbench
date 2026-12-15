@@ -89,8 +89,8 @@ public sealed class VulnerablePackageTests
         string output = Path.Combine(tree.Root, Output);
         Assert.Equal(0, VulnerablePackages.Check(tree.Root, Run, output).ExitCode);
         Assert.Equal(expected.Select(row => (row.Path, (string?)row.Key)).Prepend((Solution, null)), calls);
-        Assert.Equal(8, calls.Count(c => c.Item1 == Worker));
-        Assert.Equal(8, calls.Count(c => c.Item1 == Adapter));
+        Assert.Equal(9, calls.Count(c => c.Item1 == Worker));
+        Assert.Equal(9, calls.Count(c => c.Item1 == Adapter));
         var coverage = JsonNode.Parse(File.ReadAllText(output))!["coverage"]!.AsArray();
         Assert.Equal(calls, coverage.Select(b => ((string)b!["target"]!, (string?)b["releaseKey"])));
         Assert.Equal(new[] { Adapter, Extra }, coverage[0]!["projects"]!.AsArray().Select(p => (string)p!));

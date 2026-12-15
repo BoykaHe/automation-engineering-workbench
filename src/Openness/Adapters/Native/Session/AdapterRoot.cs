@@ -38,11 +38,13 @@ namespace TiaMcp.Adapters
         private readonly PlcDisconnectState disconnect = new PlcDisconnectState();
         public string ReleaseKey { get; }
 
+        // The release this adapter assembly is compiled for.
+        internal static readonly string CompiledReleaseKey = typeof(AdapterRoot).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(a => a.Key == "TiaReleaseKey").Value!;
+
         public AdapterRoot(string releaseKey, string selectedPublicApiDirectory)
         {
-            var compiled = typeof(AdapterRoot).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                .Single(a => a.Key == "TiaReleaseKey").Value!;
-            PlcFoundationPolicy.RequireRelease(compiled, releaseKey);
+            PlcFoundationPolicy.RequireRelease(CompiledReleaseKey, releaseKey);
             if (Thread.CurrentThread.GetApartmentState() != PlcLifecyclePolicy.OwnerApartment(releaseKey))
                 throw new InvalidOperationException(PlcLifecyclePolicy.OwnerApartment(releaseKey) == ApartmentState.MTA
                     ? "PLC operations require the worker's owning MTA thread." : "PLC operations require an owning STA thread.");
@@ -57,7 +59,7 @@ namespace TiaMcp.Adapters
                 if (!string
                         .Equals(Path.GetDirectoryName(actual.Location), Path.GetFullPath(selectedPublicApiDirectory).TrimEnd('\\', '/'), StringComparison
                             .OrdinalIgnoreCase))
-                    throw new FileLoadException("Step7 must come from the selected V21 API directory.", actual.Location);
+                    throw new FileLoadException("Step7 must come from the selected " + contract.Release.DisplayName + " API directory.", actual.Location);
             }
             ReleaseKey = releaseKey;
             sessionContext = new OpennessSessionContext(releaseKey, Thread.CurrentThread.ManagedThreadId, this, lifecycle);
@@ -162,11 +164,21 @@ namespace TiaMcp.Adapters
             disconnect.RequireActive();
             lifecycle.RequireAttach(processId);
             var process = FindProcess(processId);
+            // ADR 0060 D2, side by side: the process must belong to this worker's release. An unreadable image path makes no claim.
+            if (TiaMcp.Versioning.TiaVersionCatalog.Get(ReleaseKey).ProcessProblem(processId, ProcessImagePath(processId)) is string problem)
+                throw AdapterPreconditionException.Failed(problem, BeforeOperationFailure.ReleaseMismatchCondition, "processId");
             sessionContext.SetPortal(OpennessRefusalMapping.Run("attach", false, () => process.Attach()));
             ObservePortal(sessionContext.Portal!);
             lifecycle.Attached(processId);
             sessionContext.OwnsPortal=false; workerStartedPortal=false;
             return new PlcConnectionResult { AttemptedPids=new[]{processId} };
+        }
+        private static string? ProcessImagePath(int processId)
+        {
+            try { using (var observed = System.Diagnostics.Process.GetProcessById(processId)) return observed.MainModule?.FileName; }
+            catch (Exception error) when (error is ArgumentException || error is InvalidOperationException || error is NotSupportedException
+                || error is System.ComponentModel.Win32Exception)
+            { /* swallow(env-probe): an unreadable process image is no evidence of another release. */ return null; }
         }
         public PlcConnectionResult AttachScoped(int processId, string recordedSecondaryProjectFile = "", int recordedSecondaryProcessId = 0,
             long recordedSecondaryProcessStartTicks = 0)

@@ -22,9 +22,9 @@ public sealed class ReleaseEndsTests
     public void Plain_and_combined_calls_keep_their_own_release_ends()
     {
         var rows = ReleaseRange.All.SelectMany(release =>
-            (release is "20" or "21" ? new[] { false, true } : new[] { false })
+            (release is "20" or "21" or "21.1" ? new[] { false, true } : new[] { false })
                 .Select(combined => (Name: "Tool", Release: release, Combined: combined)));
-        Assert.Equal(new[] { ("Tool", "14sp1", false), ("Tool", "21", false), ("Tool", "20", true), ("Tool", "21", true) },
+        Assert.Equal(new[] { ("Tool", "14sp1", false), ("Tool", "21.1", false), ("Tool", "20", true), ("Tool", "21.1", true) },
             ReleaseEnds.OldestAndNewest(rows, row => row.Name + ":" + row.Combined, row => row.Release));
     }
 

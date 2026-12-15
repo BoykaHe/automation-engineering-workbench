@@ -68,7 +68,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Classic][WRITE] Project multilingual graphics through project.Graphics (V14 SP1-V20) or " +
                 "project.GetService<GraphicsProvider>() (V21) (MultiLingualGraphic): list, read, export (MultiLingualGraphic.Export writes a NEW XML file " +
                 "plus the image files beside it, per language with the 'default' suffix), import (MultiLingualGraphicComposition.Import, importOptions " +
-                "None/Override; graphics referenced by relative paths) and delete (confirmDelete=true, verified by Find). Available on all eight releases: " +
+                "None/Override; graphics referenced by relative paths) and delete (confirmDelete=true, verified by Find). Available on all nine releases: " +
                 "project.Graphics on V14 SP1-V20, project GraphicsProvider on V21. softwarePath is retained for compatibility; graphics are project-wide. " +
                 "Default dryRun=true; no save. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not " +
                     "change Workbench write approval.")]

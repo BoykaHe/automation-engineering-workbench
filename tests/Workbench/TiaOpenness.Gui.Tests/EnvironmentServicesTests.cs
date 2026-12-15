@@ -220,7 +220,7 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
         int fixes = 0;
         var service = new EnvironmentCheckService(() => fixture.Context, Sources, _ => fixes++);
         service.Recheck(); await service.Completion;
-        Assert.Equal(0, fixes); Assert.Equal(21, service.Findings.Count);
+        Assert.Equal(0, fixes); Assert.Equal(22, service.Findings.Count);
         Assert.All(service.Groups.SelectMany(g => g.Rows), row => Assert.NotEqual(Services.CheckStatus.Unchecked, row.Status));
         service.Fix("url"); Assert.Equal(0, fixes);
         string host = EnvironmentBundleFiles.Host(fixture.Root, "21");
@@ -487,7 +487,7 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
         var checks = JsonNode.Parse(Read(archive, "environment/checks.json"))!["checks"]!.AsArray();
         Assert.Equal("Guidance", (string?)Assert.Single(checks, item => (string?)item!["id"] == "confirmation")!["status"]);
         var workers = checks.Where(c => ((string)c!["id"]!).StartsWith("engine-", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(8, workers.Length);
+        Assert.Equal(9, workers.Length);
         Assert.Equal(new[] { "engine-19", "engine-21" }, workers.Where(c => (string?)c!["status"] == "Fail").Select(c => (string?)c!["id"]));
     }
 

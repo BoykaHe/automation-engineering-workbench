@@ -366,7 +366,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                             format.HasObjectNamespace ? new XElement("Namespace") : null,
                             new XElement("Number", blockNumber),
                             new XElement("ProgrammingLanguage", language),
-                            format.ReleaseKey == "21" ? new XElement("SetENOAutomatically", "false") : null),
+                            format.ReleaseKey is "21" or "21.1" ? new XElement("SetENOAutomatically", "false") : null),
                         blockObjList)));
         }
 

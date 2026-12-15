@@ -10,7 +10,7 @@
 | 字段 | 含义 |
 |---|---|
 | `id`、`kind` | SCL 为 `scl` / `scl-s7-1200` / `scl-s7-1500`，类型为 `scl-external-source`；LAD 留待 S4c 实现 |
-| `cpuFamilies` | 声明适用的 CPU 家族；SCL 每个家族均要求八版证据 |
+| `cpuFamilies` | 声明适用的 CPU 家族；SCL 每个家族均要求八个已验证版本的证据；未经真机验证的版本（V21.1）不需要证据行，也不提供模式 |
 | `files` | `path` 必须位于当前模式目录内，`encoding` 为 `ASCII`；无 BOM、LF、无制表符 |
 | `contains` | 按源文件顺序列出 `kind`（UDT/FB/FC/DB）、`name`，实例 DB 另列 `instanceOf` |
 | `instructions` | 每项有 `name`、`cpuFamilies`、`sourceUrl`、`verification`，可带 `version`、`verificationNote` |

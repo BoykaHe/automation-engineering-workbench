@@ -31,7 +31,7 @@ public partial class SettingsView : UserControl
             button.Unloaded += (_, _) => AccessKeyManager.Unregister(key, button);
         }
         ShowSection("Appearance");
-        SupportedReleases.Text = string.Join(" · ", TiaMcp.Versioning.TiaVersionCatalog.Runnable.Select(release => release.DisplayName));
+        LoadSupportedReleases();
         IsVisibleChanged += (_, _) => RefreshVisibleSection();
         VersionText.Text = MainViewModel.AppVersion;
         RuntimeText.Text = $".NET {Environment.Version.Major} WPF";
@@ -39,6 +39,9 @@ public partial class SettingsView : UserControl
         LoadPaths();
         AutoCheckUpdates.IsChecked = App.Settings.AutoCheckUpdates;
     }
+
+    private void LoadSupportedReleases() => SupportedReleases.Text = string.Join(" · ", TiaMcp.Versioning.TiaVersionCatalog.Runnable
+        .Select(release => release.Label(Loc.Current.IsChinese)));
 
     internal void Initialize(IApprovalService approvals, McpSessionPanel? session = null)
     {
@@ -115,6 +118,7 @@ public partial class SettingsView : UserControl
     private void RefreshVisibleSection()
     {
         if (!IsVisible) return;
+        LoadSupportedReleases();
         if (AiSection.IsSelected) _ = LoadSafetyAsync();
         else if (ServiceSection.IsSelected && _audit?.Audit is Services.AuditLogService audit) _ = audit.RefreshAsync();
     }

@@ -123,7 +123,9 @@ namespace TiaMcp.Adapters.Native.Online
                     AttachOnlineLegitimationHandler(provider.Configuration, password, meta, request.TrustDeviceCertificate, request.AllowNonTlsLogin);
                 meta["mayHaveChanged"] = true;
                 UploadConfigurationDelegate handler = config => ApplyDownloadPrompt(config, policy);
-                var result = provider.StationUpload(address, handler);
+                UploadResult result;
+                try { result = provider.StationUpload(address, handler); }
+                catch (Exception ex) when (policy.Refused.Count > 0) { throw RefusedUpload("Station upload", policy, meta, ex); }
                 meta["apiCallSuccess"] = true;
                 foreach (var kv in policy.Summary()) meta[kv.Key] = kv.Value == null ? null : HmiValues.DeepClone(kv.Value);
                 var errors = new List<string>(); var warnings = new List<string>();
@@ -217,12 +219,22 @@ namespace TiaMcp.Adapters.Native.Online
                 using var legitimationScope =
                     AttachOnlineLegitimationHandler(providerConfiguration, password, meta, request.TrustDeviceCertificate, request.AllowNonTlsLogin);
                 try { uploadMethod.Invoke(provider, new object?[] { configuration, address, handler }); }
+                catch (Exception ex) when (policy.Refused.Count > 0) { throw RefusedUpload("Parameter upload", policy, meta, ex); }
                 catch (System.Reflection.TargetInvocationException tie) when (tie.InnerException != null) { throw tie.InnerException; }
                 meta["apiCallSuccess"] = true;
                 foreach (var kv in policy.Summary()) meta[kv.Key] = kv.Value == null ? null : HmiValues.DeepClone(kv.Value);
                 meta["after"] = HmiScalar.Read(owner); meta["dataComplete"] = false;
                 return "Parameter upload completed; compare before/after scalars for changes. Not saved, compiled or downloaded." + policy.UnansweredSummary();
             });
+#endif
+
+#if ONLINE_DOWNLOAD
+        private static InvalidOperationException RefusedUpload(string operation, TiaMcp.Logic.Siemens.DownloadPromptPolicy policy, HmiObject meta,
+                Exception error)
+        {
+            foreach (var kv in policy.Summary()) meta[kv.Key] = kv.Value == null ? null : HmiValues.DeepClone(kv.Value);
+            return new InvalidOperationException(operation + " stopped." + policy.RefusedSummary(), error);
+        }
 #endif
 
 #if ONLINE_FOLDER

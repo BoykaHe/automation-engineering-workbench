@@ -320,7 +320,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "dryRun=false.")] string expectedProjectFile =
                 "")
         {
-            if (TiaMcp.Adapters.Contracts.OpennessReflectionPolicy.SivarcServiceProblem(HardwareContract.ReleaseKey, serviceTypeSuffix) is string problem)
+            if (TiaMcp.Adapters.Contracts.OpennessReflectionPolicy.ServiceProblem(HardwareContract.ReleaseKey, serviceTypeSuffix) is string problem)
                 return McpServer.V4Reject("InvokeService", UnsupportedCapabilityDetails.ErrorFor(HardwareContract.ReleaseKey, "InvokeService", null, problem));
             return McpServer.RunWritePreview("InvokeService", dryRun, new {
                     objectKind, objectPath, serviceTypeSuffix, methodName, args, softwarePath, allowWrite }, () => HmiInspectionContract

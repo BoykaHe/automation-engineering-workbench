@@ -161,7 +161,7 @@ public sealed class StaticPolicyTests
             ["offline"] = new JsonObject { ["project"] = "tests/unit/unit.csproj", ["arguments"] = new JsonArray() }
         }.ToJsonString());
         foreach (var row in TiaReleaseMatrix.Projects(tree.Root).Where(row => row.Kind == "Adapter")) tree.Write(row.Path, "<Project />");
-        Assert.Equal(8, TiaFeatures.ProjectCases(tree.Root).Count(row => row.Project.StartsWith("src/Openness/Adapters/", StringComparison.Ordinal)));
+        Assert.Equal(9, TiaFeatures.ProjectCases(tree.Root).Count(row => row.Project.StartsWith("src/Openness/Adapters/", StringComparison.Ordinal)));
         tree.Write("src/Openness/Adapters/V22/Adapter.22.csproj", "<Project />");
         Assert.Contains("src/Openness/Adapters/V22/Adapter.22.csproj", Assert.Throws<ReleaseException>(() => TiaFeatures.ProjectCases(tree.Root)).Message);
     }
@@ -171,10 +171,10 @@ public sealed class StaticPolicyTests
     {
         var root = StaticCheckVectorTests.Root;
         var keys = TiaReleaseMatrix.Releases(root).Select(release => release.Key).ToArray();
-        Assert.Equal(8, keys.Length);
+        Assert.Equal(9, keys.Length);
         var cases = TiaFeatures.ProjectCases(root).Where(row => row.Project.StartsWith("src/Openness/Adapters/", StringComparison.Ordinal)).ToArray();
-        // Fewer than eight distinct releases would mean that a release is silently not evaluated.
-        Assert.Equal(8, cases.Select(row => row.Properties.GetValueOrDefault("TiaReleaseKey")).Distinct(StringComparer.Ordinal).Count());
+        // Fewer than nine distinct releases would mean that a release is silently not evaluated.
+        Assert.Equal(9, cases.Select(row => row.Properties.GetValueOrDefault("TiaReleaseKey")).Distinct(StringComparer.Ordinal).Count());
         Assert.All(cases, row => Assert.Equal("src/Openness/Adapters/TiaMcp.Adapter.csproj", row.Project));
         Assert.All(cases, row => Assert.Equal(["TiaReleaseKey"], row.Properties.Keys));
         Assert.Equal(keys.Order(StringComparer.Ordinal), cases.Select(row => row.Properties["TiaReleaseKey"]).Order(StringComparer.Ordinal));

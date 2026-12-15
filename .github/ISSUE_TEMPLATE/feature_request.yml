@@ -31,6 +31,7 @@ body:
         - V19
         - V20
         - V21
+        - V21.1 (not verified on a real machine)
   - type: dropdown
     id: area
     attributes:

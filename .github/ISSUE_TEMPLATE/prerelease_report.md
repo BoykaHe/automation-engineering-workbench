@@ -13,7 +13,7 @@ Pre-releases are not verified on a real TIA Portal. Their release notes list wha
 - Item number in the release notes' "Not verified on a real TIA Portal" list, if the problem is about one:
 
 **Environment**
-- Exact TIA release: V14 SP1 / V15.1 / V16 / V17 / V18 / V19 / V20 / V21
+- Exact TIA release: V14 SP1 / V15.1 / V16 / V17 / V18 / V19 / V20 / V21 / V21.1
 - Installed Update/Hotfix and optional products, if known:
 - Component: MCP host / Workbench / configurator / updater
 - Windows version and MCP client:

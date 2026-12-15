@@ -309,7 +309,8 @@ public sealed class WorkbenchEnvironmentChecksTests
             Assert.Contains(release.DisplayName, skipped);
             Assert.DoesNotContain(EnvironmentBundleFiles.WorkerExecutable(release.Key), finding.Evidence);
         }
-        Assert.DoesNotContain("V21", skipped);
+        // V21.1 is a release of its own and is listed as not installed; V21 itself is not.
+        Assert.DoesNotMatch(@"V21(?!\.)", skipped);
     }
 
     [Theory]

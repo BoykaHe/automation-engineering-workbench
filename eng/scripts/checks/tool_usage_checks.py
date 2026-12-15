@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mcp_results import successful
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_tool_families import ENGINE_RELEASES, RELEASES
 import xml.etree.ElementTree as ET
 
 
@@ -33,10 +35,10 @@ def check_generation_example(call, name, arguments):
     elif name == 'ManageStandardPackage':
         assert data['executed'] is False and data['id'] == arguments['newId'] and data['planHash']
     elif name == 'ValidateStandardPackage':
-        assert data['valid'] and len(data['selfChecks']) == 8
+        assert data['valid'] and len(data['selfChecks']) == len(RELEASES)
         assert all(c['errors'] == 0 and c['deterministic'] and c['nativeAcceptance'] == 'NOT RUN' for c in data['selfChecks'])
     elif name == 'DescribeStandardPackage':
-        assert data['cpuSelection']['default'] is False and len(data['coverage']) == 8
+        assert data['cpuSelection']['default'] is False and len(data['coverage']) == len(RELEASES)
     elif name == 'ManageMachineDescription':
         assert data['valid'] and data['executed'] is False and data['machineHash']
 
@@ -190,7 +192,7 @@ def check_usage(call, tools, release, exhaustive=True, verify_documents=False, r
                 engineering, interface = {
                     '14sp1': ('V14 SP1', 2), '15.1': ('V15.1', 3),
                     '16': ('V16', 4), '17': ('V17', 4), '18': ('V18', 5),
-                    '19': ('V19', 5), '20': ('V20', 5), '21': ('V21', 5)
+                    '19': ('V19', 5), '20': ('V20', 5), '21': ('V21', 5), '21.1': ('V21.1', 5)
                 }[target]
                 namespace = f'http://www.siemens.com/automation/Openness/SW/Interface/v{interface}'
                 assert root.find('Engineering').attrib['version'] == engineering, (name, target)
@@ -287,7 +289,7 @@ def check_usage(call, tools, release, exhaustive=True, verify_documents=False, r
                     assert all('no Workbench request' in step['expect'] for step in example['steps'][1:])
                 elif example['id'] == 'sequence/plc-xml-round-trip':
                     assert all('overwrite' not in step['arguments'] or 'overwrite' in schemas[step['tool']]['properties'] for step in example['steps'])
-            if example['id'] in ('udt-builder-json', 'db-builder-json') and str(release) in ('20', '21'):
+            if example['id'] in ('udt-builder-json', 'db-builder-json') and str(release) in ENGINE_RELEASES:
                 data = json.loads(example['files'][0]['content'])['json']
                 tool, argument = ('BuildPlcUdt', 'udt') if example['id'] == 'udt-builder-json' else ('BuildPlcGlobalDb', 'globalDb')
                 built = call(tool, {argument: data, 'outputReleaseKey': str(release)})

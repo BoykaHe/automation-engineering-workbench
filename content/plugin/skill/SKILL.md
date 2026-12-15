@@ -21,7 +21,7 @@ Restart Claude Code and create a new session. Check the `tia-portal` server's `t
 Set these inherited environment variables before starting Claude Code:
 
 - `TIA_MCP_BUNDLE_ROOT`: optional absolute root of the installed bundle used by the Workbench. It must contain `manifest/package-manifest.json` with the exact `packageType` `tia-portal-mcp-complete-offline-delivery-bundle`. The selected host uses that bundle, its data location and approval scope. A bad override fails with stderr and a nonzero exit code; it never falls back to the plugin copy. Open `TiaOpenness.exe` from the same bundle, choose the same release, and use matching data-location overrides in both processes.
-- `TIA_MCP_RELEASE_KEY`: optional exact runnable key: `14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20` or `21`. Without it, the launcher shares the Workbench rule: newest installed TIA release, otherwise newest runnable bundled host/worker pair. Invalid keys and missing selected runtime files fail without switching releases.
+- `TIA_MCP_RELEASE_KEY`: optional exact runnable key: `14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20`, `21` or `21.1`. Without it, the launcher shares the Workbench rule: newest installed TIA release, otherwise newest runnable bundled host/worker pair; `21.1` is not verified on a real machine and is selected only when no other release is available. Invalid keys and missing selected runtime files fail without switching releases.
 
 Run this example from any PowerShell directory, replacing the bundle path with the Workbench's actual installation:
 
@@ -35,7 +35,7 @@ The launcher starts `runtime/v<key>/TiaMcp.FoundationHost.exe --release-key <key
 
 ## Select the current release and tool
 
-The root launcher is `TiaOpenness.exe`, which opens the Workbench. Every release uses `runtime/v<key>/TiaMcp.FoundationHost.exe --release-key <key>`, with one version-matched worker per MCP session. All eight releases default to lite; `FindTools` and `CallTool` reach the remaining tools, and `--profile full` lists the full roster. The authenticated Workbench operator view always has the full roster. Consult the generated counts and release applicability in `docs/reference/version-tools.md`, and use runtime `tools/list`. The Engineering page shares an MCP session's tools, approvals and audit. The retired `--isolate-openness` and `--no-isolate-openness` switches must be removed from old client commands.
+The root launcher is `TiaOpenness.exe`, which opens the Workbench. Every release uses `runtime/v<key>/TiaMcp.FoundationHost.exe --release-key <key>`, with one version-matched worker per MCP session. All nine releases default to lite; `FindTools` and `CallTool` reach the remaining tools, and `--profile full` lists the full roster. The authenticated Workbench operator view always has the full roster. Consult the generated counts and release applicability in `docs/reference/version-tools.md`, and use runtime `tools/list`. The Engineering page shares an MCP session's tools, approvals and audit. The retired `--isolate-openness` and `--no-isolate-openness` switches must be removed from old client commands.
 
 Read the connected server's `tools/list` and `GetToolUsage()` index. Select tools from that release, since identical names can have different arguments. The V4 result envelope is `{schemaVersion, ok, data, error, meta}`; inspect `meta.outcome`, `meta.execution` and `meta.completeness`, and follow `meta.paging` only for the same release/session/binding/query snapshot. On `OUTCOME_UNKNOWN`, inspect the target and read `GetCallResult` for the request ID. Never replay the write. Use the implemented typed `GetToolUsage` selectors: `toolName`, `operation`, `language`, `exampleId`, `exampleKind`, `query`, `documentId`, `offset` and `limit`. For an unfamiliar call, retrieve the tool's schema and example. On every release, `FindTools` can locate the tool and its schema before `CallTool` executes it.
 
@@ -77,7 +77,7 @@ Example lookups:
 {"exampleId":"sequence/plc-scl-block-foundation"}
 ```
 
-Select the sequence returned for the connected release; shared session tools use the Foundation sequence on all eight releases. Other languages, HMI event code, global modules and XML examples have their own identifiers and version requirements in the same index.
+Select the sequence returned for the connected release; shared session tools use the Foundation sequence on all nine releases. Other languages, HMI event code, global modules and XML examples have their own identifiers and version requirements in the same index.
 
 ## Apply the example to the user's project
 
@@ -91,7 +91,7 @@ Keep project save, close, compilation and PLC download distinct. Never save or c
 
 ## Programming and output versions
 
-Use complete source examples when a complete file is required; fragments need the declarations/context described by their example. Foundation external-source import currently accepts ASCII. Retrieve the current `BuildPlcUdt` or `BuildPlcGlobalDb` example to choose `outputReleaseKey` for any of the eight releases; other shared builders still emit V21 candidate XML. An XML version marker alone does not convert a document.
+Use complete source examples when a complete file is required; fragments need the declarations/context described by their example. Foundation external-source import currently accepts ASCII. Retrieve the current `BuildPlcUdt` or `BuildPlcGlobalDb` example to choose `outputReleaseKey` for any of the nine releases; other shared builders still emit V21 candidate XML. An XML version marker alone does not convert a document.
 
 Unified button events and global modules use different operations. Document import, drive parameters, compilation and other families are explained by their own entries in the same example library. Use result interpretation from the selected operation rather than treating every returned object as a scalar or every import as a compile pass.
 

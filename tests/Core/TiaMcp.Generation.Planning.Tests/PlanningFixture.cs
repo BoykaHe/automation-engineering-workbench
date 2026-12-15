@@ -12,7 +12,7 @@ namespace TiaMcp.Generation.Planning.Tests
 {
     internal sealed class PlanningFixture
     {
-        internal static readonly string[] Releases = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" };
+        internal static readonly string[] Releases = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" };
         public readonly Dictionary<string, JsonObject> Documents = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         public readonly Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal);
         public MachineDescription Machine;

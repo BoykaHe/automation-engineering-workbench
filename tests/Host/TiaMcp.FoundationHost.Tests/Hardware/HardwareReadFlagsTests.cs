@@ -105,7 +105,7 @@ public sealed class HardwareReadFlagsTests
     public static TheoryData<string, bool> ReleasesAndFailure()
     {
         var rows = new TheoryData<string, bool>();
-        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" })
             foreach (bool failing in new[] { false, true }) rows.Add(release, failing);
         return rows;
     }

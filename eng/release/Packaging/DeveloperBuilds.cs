@@ -103,7 +103,7 @@ internal static partial class ReleaseCommands
                 logPath: Path.Combine(directory, Path.GetFileNameWithoutExtension(solution) + ".log"));
             Console.Write(result.StandardOutput); Console.Error.Write(result.StandardError); ProcessRunner.RequireSuccess(result, solution);
         }
-        // The solution holds the adapter project once (default release 21); the release traversal compiles all eight releases
+        // The solution holds the adapter project once (default release 21); the release traversal compiles all nine releases
         // with the same analyzer environment, after the solution has built the shared projects its rows reference.
         foreach (var (name, arguments) in SolutionAdapterSteps(Root, properties, parallelism))
         {
@@ -117,7 +117,7 @@ internal static partial class ReleaseCommands
         return analyzerResult;
     }
 
-    // Serial restore, then the eight adapter rows of the release traversal, with the solution build's properties.
+    // Serial restore, then the nine adapter rows of the release traversal, with the solution build's properties.
     internal static IEnumerable<(string Name, string[] Arguments)> SolutionAdapterSteps(string root, IReadOnlyList<string> properties,
         int parallelism)
     {

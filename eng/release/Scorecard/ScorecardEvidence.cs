@@ -28,7 +28,7 @@ internal static class ScorecardEvidence
                 context.Report.Add("Write safety", "project-identity-share", key, (double)identity / tools.Length, baseline,
                     $"{identity}/{tools.Length} write tools", "share");
             }, "write-contracts");
-            string relative = key is "20" or "21" ? $"logs/approval-v{key}-bundle/result.json" : "logs/foundation-approval/result.json";
+            string relative = CatalogJson.IsEngine(key) ? $"logs/approval-v{key}-bundle/result.json" : "logs/foundation-approval/result.json";
             string source = Path.Combine(context.Primary, "bin-build/prepared/*", relative);
             context.Report.Capture("Write safety", key, source, () =>
             {
@@ -36,7 +36,7 @@ internal static class ScorecardEvidence
                 var gate = Scorecard.Read(source);
                 if (Scorecard.Text(gate["status"]) is not ("passed" or "failed")) throw new IOException("Approval checks not completed");
                 int passed, expected;
-                if (key is "20" or "21")
+                if (CatalogJson.IsEngine(key))
                 {
                     passed = gate["checksPassed"]!.GetValue<int>(); expected = gate["checksExpected"]!.GetValue<int>();
                 }

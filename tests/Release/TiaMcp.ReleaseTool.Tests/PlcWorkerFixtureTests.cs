@@ -96,8 +96,8 @@ public sealed class PlcWorkerFixtureTests
     {
         string output = Path.GetFullPath("bin-build/plc-fixture-unit-tests");
         var units = PlcWorkerFixtures.Builds(PlcWorkerFixtures.Keys).ToArray();
-        Assert.Equal(8, units.Length);
-        Assert.Equal(8, units.Select(unit => unit.Worker(output)).Distinct().Count());
+        Assert.Equal(9, units.Length);
+        Assert.Equal(9, units.Select(unit => unit.Worker(output)).Distinct().Count());
         Assert.All(units, unit => Assert.Contains("-p:TiaMcpPlcWorkerSdkFixture=true", unit.Properties(output)));
         Assert.All(units, unit => Assert.DoesNotContain(unit.Properties(output), property => property.StartsWith("-p:TiaMcpTestPolicy=", StringComparison.Ordinal)));
         foreach (string key in PlcWorkerFixtures.Keys)

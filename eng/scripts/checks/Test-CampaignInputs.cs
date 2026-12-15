@@ -74,7 +74,7 @@ internal static class CampaignInputChecks
         {
             const string catalog = """[{"name":"Fixture","inputSchema":{"type":"object","properties":{"count":{"type":"integer"}},"required":["count"],"additionalProperties":false}}]""";
             int count = 0;
-            foreach (string release in new[] { "20", "21" })
+            foreach (string release in new[] { "20", "21", "21.1" })
             foreach (var (tool, arguments, negative, applicable, reason, expected, field) in new[]
             {
                 ("Fixture", "{\"count\":1}", false, true, "present", 0, "passed"),

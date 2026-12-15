@@ -14,6 +14,36 @@ namespace TiaMcp.Adapters.Contracts
                 ? OptionalEngineeringCapabilities.SivarcBlockDefinitionProblem(release) : null;
         }
 
+        // ADR 0060 D4: the supplied V21.1 SDK has no CFC, DCC or TestSuite module. Another file of that name is never loaded for it.
+        // A split release without the tools of such a product has no module for it.
+        private static readonly (string Module, string Tool, string Namespace, string[] Services)[] OptionalProducts =
+        {
+            ("CFC", "ExchangeCfcCharts", "Siemens.Engineering.SW.FunctionCharts.", new[] { "ChartProvider", "ChartProviderS7" }),
+            ("DCC", "ListDccCharts", "Siemens.Engineering.MC.Drives.Dcc.", new[] { "DriveControlChartContainer" }),
+            ("TestSuite", "ListTestSuiteCases", "Siemens.Engineering.TestSuite.", new[] { "TestSuiteService" }),
+        };
+
+        public static string[] AbsentModules(string release)
+            => TiaRelease.Find(release)?.SplitAssemblies != true ? new string[0]
+                : Array.ConvertAll(Array.FindAll(OptionalProducts, product => !ReleaseToolFamilies.Available(release, product.Tool)),
+                    product => product.Module);
+
+        // Why a service type can never be resolved on this release, or null. The worker and the host refuse it before any native lookup.
+        public static string? ServiceProblem(string release, string? service)
+        {
+            if (SivarcServiceProblem(release, service) is string problem) return problem;
+            string name = service?.Trim() ?? "";
+            var absent = AbsentModules(release);
+            if (name.Length == 0) return null;
+            foreach (var product in Array.FindAll(OptionalProducts, product => Array.IndexOf(absent, product.Module) >= 0))
+                if (name.StartsWith(product.Namespace, StringComparison.OrdinalIgnoreCase) || Array.Exists(product.Services, type =>
+                    name.Equals(type, StringComparison.OrdinalIgnoreCase)
+                    || ("." + product.Namespace + type).EndsWith("." + name, StringComparison.OrdinalIgnoreCase)))
+                    return product.Module + " services are unavailable on " + TiaRelease.Get(release).DisplayName + ": its supplied Openness API has no "
+                        + product.Module + " module.";
+            return null;
+        }
+
         // Reflection is not an alternate write route around confirmation/offline/incident guards.
         // CLR getters and the existing read methods remain available.
         public static string? GuardedWriteRefusal(string typeName, string method, int argumentCount)
@@ -27,6 +57,11 @@ namespace TiaMcp.Adapters.Contracts
             if (method.Equals("ProtectProject", StringComparison.OrdinalIgnoreCase) || method.Equals("UnprotectProject", StringComparison.OrdinalIgnoreCase))
                 return "Project protection writes are not exposed through reflection. Use GetProjectProtection / ManageProjectUserManagement for the guarded " +
                     "project-protection surface.";
+            // V21.1 Save(ProjectSaveMode) can overwrite the file as a new version (ADR 0060 D3); the parameterless Save never does.
+            if (argumentCount > 0 && method.Equals("Save", StringComparison.OrdinalIgnoreCase)
+                && typeName is "Siemens.Engineering.Project" or "Siemens.Engineering.ProjectBase" or "Siemens.Engineering.Library.UserGlobalLibrary"
+                || argumentCount > 1 && typeName == "Siemens.Engineering.ValidateAndRepairService")
+                return "Save with a save mode is not exposed: it can upgrade the project or library to a new version. Use SaveProject or ManageGlobalLibrary.";
             string? tool = null;
             if (typeName.StartsWith("Siemens.Engineering.SafetyValidation.", StringComparison.Ordinal))
                 tool = "ManageSafetyActivationTest / ManageSafetyFunction / ManageSafetyFunctionCondition";
@@ -124,7 +159,7 @@ namespace TiaMcp.Adapters.Contracts
     {
         public static OpennessReflectionReply? RefuseUnavailableService(string release, OpennessReflectionRequest request)
             => request.Operation is "InvokeService" or "DescribeService"
-                && OpennessReflectionPolicy.SivarcServiceProblem(release, request.ServiceTypeSuffix) is string problem
+                && OpennessReflectionPolicy.ServiceProblem(release, request.ServiceTypeSuffix) is string problem
                 ? new OpennessReflectionReply { Failure = new PlcSoftwareFailure { Code = "NotSupportedOnVersion", Message = problem } } : null;
 
         public OpennessObservation? Observation { get; set; }

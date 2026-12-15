@@ -82,7 +82,7 @@ namespace TiaOpenness.Core.Environment
                     Title = "TIA Portal Openness installed",
                     Status = CheckStatus.Fail,
                     Detail = "no installation found",
-                    Remedy = "Install TIA Portal V14 SP1, V15.1 or V16-V21 with the Openness option enabled. " +
+                    Remedy = "Install TIA Portal V14 SP1, V15.1, V16-V21 or V21.1 with the Openness option enabled. " +
                              "The Workbench looks in HKLM\\SOFTWARE\\Siemens\\Automation\\Openness and in " +
                              "%ProgramFiles%\\Siemens\\Automation\\Portal V**\\PublicAPI.",
                 };

@@ -1,7 +1,8 @@
 {
   "releases": [
     "20",
-    "21"
+    "21",
+    "21.1"
   ],
   "category": "alarmClasses",
   "classes": [

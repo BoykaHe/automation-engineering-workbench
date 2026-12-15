@@ -54,9 +54,9 @@ namespace TiaMcp.Adapters.Native.Hmi
         internal object ExactOpenEngineeringLibrary(string name) => domains.EngineeringServices.ExactOpenEngineeringLibrary(name);
         internal object EngineeringLibraryFolder(object library, string path, string root) => domains.Hmi.HmiLibraryFolder(library, path, root);
         internal IEnumerable<OpennessMember> DescribeMembers(object value, int limit)
-            => new ReflectionSession((_, __, ___, ____) => null, () => null).DescribeMembers(value, limit);
+            => new ReflectionSession((_, __, ___, ____) => null, () => null, domains.Context.ReleaseKey).DescribeMembers(value, limit);
         internal int CountMembers(object value)
-            => new ReflectionSession((_, __, ___, ____) => null, () => null).CountMembers(value);
+            => new ReflectionSession((_, __, ___, ____) => null, () => null, domains.Context.ReleaseKey).CountMembers(value);
         internal string? TryGetName(object? value) => HmiAccessHelpers.TryGetName(value);
         internal object TryGetHmiTagRoot(object value) => HmiAccessHelpers.TryGetHmiTagRoot(value);
         internal object? TryGetHmiTagTablesCollection(object value) => HmiAccessHelpers.TryGetHmiTagTablesCollection(value);

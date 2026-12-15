@@ -79,7 +79,7 @@
     ]
   },
   "cli": {
-    "description": "Call runtime/<release-directory>/TiaMcp.FoundationHost.exe <verb> --release-key <key> on all eight releases. Project changes use MCP tools and the project generation framework. install-plc-tools preserves pip's exit status.",
+    "description": "Call runtime/<release-directory>/TiaMcp.FoundationHost.exe <verb> --release-key <key> on all nine releases. Project changes use MCP tools and the project generation framework. install-plc-tools preserves pip's exit status.",
     "exe": "runtime/v21/TiaMcp.FoundationHost.exe",
     "verbs": [
       "doctor",

@@ -70,6 +70,23 @@ namespace TiaMcp.Logic.Siemens
                 "LoadIdentificationData"
         };
 
+        // Every DownloadConfiguration and UploadConfiguration class of the V15.1-V21 SDKs. A type outside this list is new (V21.1 adds 19
+        // download and 2 upload prompts, among them drive encryption, OA packages and telegram overwrite): its meaning is not reviewed, so
+        // the transfer stops there instead of continuing with whatever TIA does about an unanswered prompt (ADR 0060 D4).
+        internal static readonly string[] ReviewedPrompts = {
+            "AcceptDownloadOfUnencryptedSensitiveData", "ActiveTestCanBeAborted", "ActiveTestCanPreventDownload", "AlarmTextLibrariesDownload",
+            "AllBlocksDownload", "BlockBindingPassword", "CheckBeforeDownload", "ConsistentBlocksDownload", "DataBlockReinitialization",
+            "DataBlockReinitializationOrKeepActualValues", "DeleteWebApplication", "DifferentTargetConfiguration", "DowngradeTargetDevice",
+            "DownloadCertificate", "DownloadCheckConfiguration", "DownloadPasswordConfiguration", "DownloadSelectionConfiguration",
+            "DownloadWebApplication", "ExpandDownload", "FitHmiComponents", "InitializeMemory", "LoadIdentificationData", "ModuleReadAccessPassword",
+            "ModuleWriteAccessPassword", "OverrideTelegramMismatch", "OverwriteHmiData", "OverwriteOfflineConfiguration", "OverwriteOnMemoryCard",
+            "OverwriteSystemData", "OverwriteTargetLanguages", "PasswordReadAccess", "PlcMasterSecretPassword", "ProtectionLevelChanged",
+            "ReplaceDownloadedData", "ResetModule", "SafetyProgram", "SelectiveDeleteDownload", "StartBackupModules",
+            "StartDriveDownloadCheckConfiguration", "StartModules", "StopHSystem", "StopHSystemOrModule", "StopModules", "SwitchBackupToPrimary",
+            "TargetForSoftware", "TurnOffSequence", "UpdateWebApplication", "UpgradeTargetDevice", "UploadMissingProducts",
+            "UploadPasswordConfiguration", "UploadSelectionConfiguration", "UserManagementDownload", "WaitOnReboot"
+        };
+
         internal static string? OptInParameter(string typeName) => typeName.ToLowerInvariant() switch
         {
             "safetyprogram" => "allowSafetyProgramDownload",
@@ -282,6 +299,9 @@ namespace TiaMcp.Logic.Siemens
         internal Answer Decide(string typeName, IReadOnlyList<string> selectionValues, bool hasChecked, bool hasPassword)
         {
             bool hasSelection = selectionValues.Count > 0;
+            if (!ReviewedPrompts.Contains(typeName, StringComparer.Ordinal))
+                return new Answer { Kind = AnswerKind.Refused, Source = "refused",
+                    Note = "this prompt type is new in this TIA Portal release and not supported here; the transfer stops at it and no parameter answers it" };
             if (Explicit.TryGetValue(typeName, out var explicitValue))
             {
                 if (OptInParameter(typeName) is string parameter)
@@ -349,7 +369,7 @@ namespace TiaMcp.Logic.Siemens
             if (answer.Kind == AnswerKind.Refused)
             {
                 if (answer.Value != null) row["value"] = answer.Value;
-                row["allowWith"] = answer.AllowWith;
+                if (answer.AllowWith != null) row["allowWith"] = answer.AllowWith;
                 if (answer.Note != null) row["note"] = answer.Note;
                 Refused.Add(row);
                 return;
@@ -383,7 +403,11 @@ namespace TiaMcp.Logic.Siemens
 
         internal string RefusedSummary() => Refused.Count == 0 ? "" :
             " Stopped at refused download prompt(s): " + string
-                .Join(", ", Refused.Select(x => x["prompt"]!.GetValue<string>() + " (pass " + x["allowWith"]!.GetValue<string>() + "=true to allow it)")) + ".";
+                .Join(", ", Refused.Select(x => x["prompt"]!.GetValue<string>() + AllowHint(x["allowWith"]?.GetValue<string>(), " (", ")"))) + ".";
+
+        // How a refused prompt can be allowed; a prompt type this version does not know has no parameter.
+        internal static string AllowHint(string? allowWith, string open, string close)
+            => open + (allowWith == null ? "unknown prompt type, transfer it in TIA Portal" : "pass " + allowWith + "=true to allow it") + close;
 
 #if !TIA_NATIVE_ONLINE
         private static readonly string[] PlannedDownloadPrompts = { "StopModules", "StopHSystemOrModule", "StopHSystem", "StartModules", "StartBackupModules",

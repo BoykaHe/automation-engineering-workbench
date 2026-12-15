@@ -105,6 +105,7 @@ internal static class PrereleaseNotes
         foreach (var key in CatalogJson.Keys)
         {
             var s = status.Summarize(key);
+            if (!RealMachineStatusGenerator.Verified(key)) { text.Append(RealMachineStatusGenerator.Pending(s, chinese)).Append("\n\n"); continue; }
             if (chinese)
             {
                 text.Append($"{RealMachineStatusGenerator.Label(key)} 真机记录：{s.Recorded}/{s.Registered} 个工具（候选 {s.Latest?.Commit ?? "—"}）\n\n");

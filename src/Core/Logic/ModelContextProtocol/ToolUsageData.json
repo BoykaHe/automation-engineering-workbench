@@ -10149,7 +10149,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10198,7 +10199,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10252,7 +10254,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10299,7 +10302,8 @@
       "title": "The same FC in SIMATIC SD format",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10336,7 +10340,8 @@
       "title": "Contacts, coil, persistent edge and Chinese titles",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10386,7 +10391,8 @@
       "title": "Paired LAD and Chinese resource files",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10425,7 +10431,8 @@
       "kind": "complete-source",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10464,7 +10471,8 @@
       "kind": "complete-source",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10501,7 +10509,8 @@
       "title": "Primitive global DB in SIMATIC SD",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Same shape as a document TIA V21 imported through ImportPlcBlocksDocuments on 2026-11-05 (the envelope reported an unknown outcome; the data showed the item imported). ImportPlcBlockDocuments with this file: NOT RUN.",
@@ -10532,7 +10541,8 @@
       "title": "PLC data type in SIMATIC SD",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10563,7 +10573,8 @@
       "title": "STL network body with local operands",
       "kind": "network-fragment",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10596,7 +10607,8 @@
       "title": "GRAPH step title fragment",
       "kind": "xml-fragment",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10629,7 +10641,8 @@
       "kind": "event-body",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10683,7 +10696,8 @@
       "kind": "event-body",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10720,7 +10734,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10761,7 +10776,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10802,7 +10818,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10843,7 +10860,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10884,7 +10902,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10925,7 +10944,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -10966,7 +10986,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -11001,7 +11022,8 @@
       "kind": "builder-input",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -11031,7 +11053,8 @@
       "kind": "builder-input",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -11061,7 +11084,8 @@
       "kind": "module-edit",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "origin": "project example",
@@ -11141,7 +11165,8 @@
       "kind": "call-sequence",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "origin": "project example",
@@ -11435,7 +11460,8 @@
           "releaseKeys": [
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "delete-blocks": {
@@ -11450,7 +11476,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "requiresBinding": true
         },
@@ -11466,7 +11493,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "requiresBinding": true
         },
@@ -11477,7 +11505,8 @@
           "releaseKeys": [
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "requiresBinding": true
         }
@@ -12352,7 +12381,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "blockInUnit": {
@@ -12367,7 +12397,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         }
       },
@@ -12417,7 +12448,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "validation": "Scoped compile native acceptance is NOT RUN on all releases. The lead confirmed only V21 PlcBlock ICompilable exposure (CompileProvider.Compile) in Step 0; V18 and group/unit services require Step 0b probes."
         },
@@ -12433,7 +12465,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "validation": "Scoped compile native acceptance is NOT RUN on all releases. The lead confirmed only V21 PlcBlock ICompilable exposure (CompileProvider.Compile) in Step 0; V18 and group/unit services require Step 0b probes."
         }
@@ -17240,7 +17273,8 @@
             "family": "webApplications"
           },
           "releaseKeys": [
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "update": {
@@ -17259,7 +17293,8 @@
             "family": "telecontrolDataPoints"
           },
           "releaseKeys": [
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "export": {
@@ -17270,7 +17305,8 @@
           },
           "releaseKeys": [
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "import": {
@@ -17281,7 +17317,8 @@
           },
           "releaseKeys": [
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "setServiceGroupName": {
@@ -17297,7 +17334,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "createService": {
@@ -17314,7 +17352,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "deleteService": {
@@ -17327,7 +17366,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         }
       },
@@ -23520,7 +23560,8 @@
           "releaseKeys": [
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ]
         },
         "delete-blocks": {
@@ -23567,7 +23608,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "requiresBinding": true,
           "note": "Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -23661,7 +23703,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "requiresBinding": true,
           "note": "Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -23714,7 +23757,8 @@
           "releaseKeys": [
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "requiresBinding": true,
           "note": "Requires existing HMI connection, table and PLC tags. Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -24925,7 +24969,8 @@
             "name": "StatusGraphics"
           },
           "releaseKeys": [
-            "21"
+            "21",
+            "21.1"
           ]
         }
       },
@@ -28070,7 +28115,8 @@
       "notes": "Offline values describe engineering configuration. Interpret the returned value shape using GetToolUsage(toolName=\"ManageStartdriveParameter\", operation=\"read\"). Native regression acceptance NOT RUN. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28116,7 +28162,8 @@
       "notes": "Names are exact: use the PLC / HMI software paths GetProjectTree returns everywhere else. The process identity values are copied from the same discovery row. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-SESSION is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28156,7 +28203,8 @@
       "notes": "Use the complete SCL files in GetToolUsage(language=\"scl\"). External source and SIMATIC SD envelopes differ. Generation may overwrite an existing block. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-CLOSE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-SOURCE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28222,7 +28270,8 @@
       "notes": "Select a language example for the actual release/update. Check imported block names and document messages, then compile the relevant software. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-CLOSE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-FALLBACK is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28261,7 +28310,8 @@
       "notes": "kind: udt | tagtable | globaldb | fc | fb; the json shape is the BuildPlc* structure (see BuildAndImportPlcArtifact's example). Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-CLOSE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28367,7 +28417,8 @@
       "notes": "tableName may be group-qualified ('MCP_W/MCP_WT'); the row is created through SimaticML, ModifyIntention is read-only (set by TIA). Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28411,7 +28462,8 @@
       "notes": "TIA V21 creates CPUs with NoAccess and 'protect confidential data' without a password - the hardware compile refuses a download until both are set. The password is a test value for the scratch project only. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28472,7 +28524,8 @@
       "notes": "Softbus makes TIA show a single 'PLCSIM' PG/PC interface; register with that when the instance is new. Downloads to FW >= 2.9 CPUs need trustDeviceCertificate (default true). Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-FALLBACK is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28578,7 +28631,8 @@
       "notes": "Tags exist only after a download. Steps: write | waitMs | cycles (singleStep mode, one OB1 cycle each) | assert. Execution needs dryRun=false + confirmWrite / confirmRun. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28694,7 +28748,8 @@
       "notes": "S7-1500 modules plug into the rail item ('<Station>/导轨_0'); CreateDevice needs the exact catalog version from SearchHardwareCatalog. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-DEVICE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28771,7 +28826,8 @@
       "notes": "PLC side first. Text labels use itemType Text; a Rectangle has no Text. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28850,7 +28906,8 @@
       "notes": "ExportPlcBlock returns the V4 envelope and exported file evidence. ImportPlcBlock does not rewrite the source version or BOM; select an artifact for the exact target release and inspect the result before a separate compile or explicit save. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-EXPORT is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-IMPORT is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -28891,7 +28948,8 @@
       "notes": "Pages are character slices: concatenate every page before parsing. SaveExportContent writes the whole payload to a file on the TIA machine. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. If outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the actual target before repeating that call and never replay the write automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -29776,7 +29834,8 @@
       "notes": "The current full-engine import schema has no overwrite, dryRun, confirm or expectedProjectFile parameters; Foundation overwrite selection, normalized-path and precheck evidence must not be inferred here. Review the current native import behavior before replacing any existing object. Read the returned export path and edit that same native XML before import, preserving release and object identity. Imports and compile require Workbench approval. This flow has contract checks only; V20/V21 native round-trip acceptance NOT RUN. These examples do not change the current behavior policy or certify safe-v4.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -30185,7 +30244,8 @@
       "notes": "No hand copy into VM. Source generation is separate from full PLC compile. Each planned Foundation write uses its own expectedPlanHash. Full-engine current source tools have no preview/hash parameters; do not pass candidate-only arguments. Do not replay OUTCOME_UNKNOWN.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -30254,7 +30314,8 @@
       "notes": "No hand copy into VM. Source generation is separate from full PLC compile. Each planned Foundation write uses its own expectedPlanHash. Full-engine current source tools have no preview/hash parameters; do not pass candidate-only arguments. Do not replay OUTCOME_UNKNOWN.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -30323,7 +30384,8 @@
       "notes": "All selected files must appear exactly once in dependency-first importOrder. Existing-object exports are retained under the host data root recovery directory. Created objects remain changed after a later failure. An unknown failed replacement is not automatically replayed; known earlier replacements are restored. No save/compile/download. Single-file backup is best effort with BACKUP_SKIPPED; batch replacement backup remains mandatory. Reconnected sessions can list and clean identified batches. Unknown cleanup entries are retained with a warning.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -30517,7 +30579,8 @@
       "notes": "The current engine CreateHardwareDevice schema has preferredMlfb/preferredVersion/deviceName/family only; it has no dryRun/expectedPlanHash parameters. Bind via ListPortalProcessProjects → ConnectProject, then search and create. Device-name and exact-row admission runs with approval disabled too. SaveProject is separate.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -30583,7 +30646,8 @@
       "18": "18",
       "19": "19",
       "20": "20",
-      "21": "21"
+      "21": "21",
+      "21.1": "21_1"
     },
     "scope": "Examples for every registered tool in both profiles. Target-dependent bindings and operation parameters accompany the call. A sample value is not evidence that an object exists or an API operation is supported by that device. Ported examples are offered only for tools registered on the selected release, using PortedFamilies.ToolReleases; partial tools keep their action and format refusals.",
     "releaseArguments": {
@@ -30595,7 +30659,8 @@
             "18",
             "19",
             "20",
-            "21"
+            "21",
+            "21.1"
           ],
           "arguments": {
             "unitName": ""
@@ -30937,7 +31002,8 @@
         },
         {
           "releases": [
-            "21"
+            "21",
+            "21.1"
           ],
           "arguments": {
             "keyword": "OrderNumber:6AV2 128-3GB06-0AXx/21.0.0.0",
@@ -30999,7 +31065,7 @@
           "operations": {},
           "validation": "Offline dry run of the served spec/dryRun schema on every release. Native execution NOT RUN.",
           "inline": true,
-          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Basic PLC scaffolds are available on all eight releases. LAD S7DCL steps require V20 or later; Unified connection, screen, design and tag steps require V19 or later. An unsupported step refuses the complete apply plan with UNSUPPORTED_CAPABILITY before any native call; dryRun reports each unsupported step. Omit hmiName to generate only the PLC project. Each device is created exactly as specified with one DeviceComposition.CreateWithItem call: plcMlfb/plcVersion, and hmiMlfb/hmiVersion with hmiName; there is no family default device, version stepping or alternative model, and a TIA refusal lists the hardware-catalog candidates (V18+).",
+          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Basic PLC scaffolds are available on all nine releases. LAD S7DCL steps require V20 or later; Unified connection, screen, design and tag steps require V19 or later. An unsupported step refuses the complete apply plan with UNSUPPORTED_CAPABILITY before any native call; dryRun reports each unsupported step. Omit hmiName to generate only the PLC project. Each device is created exactly as specified with one DeviceComposition.CreateWithItem call: plcMlfb/plcVersion, and hmiMlfb/hmiVersion with hmiName; there is no family default device, version stepping or alternative model, and a TIA refusal lists the hardware-catalog candidates (V18+).",
           "verified": {
             "19": "Real-machine verified V19 (2026-11-24), default call preview. rc4-verify-v19, row 102."
           }
@@ -31164,7 +31230,7 @@
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
-              "meaning": "Exact serving release: 14sp1, 15.1, or 16-21. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
+              "meaning": "Exact serving release: 14sp1, 15.1, 16-21 or 21.1. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
             }
           },
           "operations": {},
@@ -31251,7 +31317,7 @@
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
-              "meaning": "Exact serving release: 14sp1, 15.1, or 16-21. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
+              "meaning": "Exact serving release: 14sp1, 15.1, 16-21 or 21.1. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
             }
           },
           "operations": {},
@@ -31344,7 +31410,8 @@
               "18",
               "19",
               "20",
-              "21"
+              "21",
+              "21.1"
             ],
             "arguments": {
               "secondaryProjectFile": "C:/Examples/Reference.ap{extension}",
@@ -31443,7 +31510,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "blockInUnit": {
@@ -31458,7 +31526,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             }
           },
@@ -31576,7 +31645,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "validation": "Scoped compile native acceptance is NOT RUN on all releases. The lead confirmed only V21 PlcBlock ICompilable exposure (CompileProvider.Compile) in Step 0; V18 and group/unit services require Step 0b probes."
             },
@@ -31592,7 +31662,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "validation": "Scoped compile native acceptance is NOT RUN on all releases. The lead confirmed only V21 PlcBlock ICompilable exposure (CompileProvider.Compile) in Step 0; V18 and group/unit services require Step 0b probes."
             }
@@ -33753,7 +33824,8 @@
               "18",
               "19",
               "20",
-              "21"
+              "21",
+              "21.1"
             ],
             "arguments": {
               "path": "C:/Examples/Reference.ap{extension}",
@@ -35098,7 +35170,7 @@
               }
             }
           },
-          "validation": "Schema and synthetic port checks cover all eight releases. changeType requires V18+; subnet actions are available on all eight. Bind exact paths, catalog identifiers and subnet names before use. Native execution NOT RUN.",
+          "validation": "Schema and synthetic port checks cover all nine releases. changeType requires V18+; subnet actions are available on all nine. Bind exact paths, catalog identifiers and subnet names before use. Native execution NOT RUN.",
           "inline": true,
           "resultReading": [
             "Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order.",
@@ -35230,7 +35302,8 @@
                 "family": "webApplications"
               },
               "releaseKeys": [
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "update": {
@@ -35249,7 +35322,8 @@
                 "family": "telecontrolDataPoints"
               },
               "releaseKeys": [
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "export": {
@@ -35260,7 +35334,8 @@
               },
               "releaseKeys": [
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "import": {
@@ -35271,7 +35346,8 @@
               },
               "releaseKeys": [
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "setServiceGroupName": {
@@ -35287,7 +35363,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "createService": {
@@ -35304,7 +35381,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "deleteService": {
@@ -35317,7 +35395,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             }
           },
@@ -36353,7 +36432,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "delete-blocks": {
@@ -36368,7 +36448,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true
             },
@@ -36384,7 +36465,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true
             },
@@ -36395,7 +36477,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true
             }
@@ -36743,7 +36826,7 @@
             }
           },
           "operations": {},
-          "validation": "Host-only managed fixtures verify running and final results, guarded outcome summaries, summary removal after reading, bounded read-result retention, and NOT_FOUND across all eight releases.",
+          "validation": "Host-only managed fixtures verify running and final results, guarded outcome summaries, summary removal after reading, bounded read-result retention, and NOT_FOUND across all nine releases.",
           "resultReading": [
             "in-progress keeps the original call running. A retained completed result is its original final envelope. After full-result eviction, only unread writes and unread unsettled IDs retain outcome summaries without the original payload. Reading a summary removes it, and later lookups return NOT_FOUND. Completed full results remain queryable within the latest 16 results. Inner unknown batch-write IDs resolve to their enclosing result when retained. Reading a completed result or summary acknowledges its related unknown writes and releases their identical-write guards. Inspect targets before repeating writes."
           ]
@@ -36895,7 +36978,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "delete-blocks": {
@@ -36942,7 +37026,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true,
               "note": "Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -37036,7 +37121,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true,
               "note": "Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -37089,7 +37175,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true,
               "note": "Requires existing HMI connection, table and PLC tags. Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -41742,7 +41829,7 @@
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "Preview the complete ordered native batch and its item plans before apply. All eight releases use the same native technology-object export route and the groups present in the project. Apply with dryRun=false, confirm=true, expectedPlanHash and exact expectedProjectFile from this preview. One approval covers the batch; stop on the first failure and report completed/failed/not-started items. Planned directories are created only during apply. Native acceptance NOT RUN."
+          "note": "Preview the complete ordered native batch and its item plans before apply. All nine releases use the same native technology-object export route and the groups present in the project. Apply with dryRun=false, confirm=true, expectedPlanHash and exact expectedProjectFile from this preview. One approval covers the batch; stop on the first failure and report completed/failed/not-started items. Planned directories are created only during apply. Native acceptance NOT RUN."
         },
         "GetMotionAxisConfiguration": {
           "arguments": {
@@ -43338,7 +43425,7 @@
             },
             "copyMode": {
               "exampleValue": "",
-              "meaning": "Empty refuses existing content names on all eight releases. ThrowIfExists/Rename/Replace require V20+ and a PLC composition. Replace may require manual recovery of previous objects after a failed call."
+              "meaning": "Empty refuses existing content names on all nine releases. ThrowIfExists/Rename/Replace require V20+ and a PLC composition. Replace may require manual recovery of previous objects after a failed call."
             }
           },
           "operations": {
@@ -43447,7 +43534,7 @@
             }
           },
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "compare requires V18. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports seven explicit target kinds on all eight releases; the selected master copy must contain objects of that target kind. Source discovery: GetLibraryOverview; target discovery: GetProjectTree, GetSoftwareTree, ManageDeviceUserGroup read. Global sources use the exact already-open libraryName. Preview lists contents and name clashes; execution reads createdObjects and reports createdNames/rollback evidence on failure. Native execution remains NOT RUN.",
+          "note": "compare requires V18. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports seven explicit target kinds on all nine releases; the selected master copy must contain objects of that target kind. Source discovery: GetLibraryOverview; target discovery: GetProjectTree, GetSoftwareTree, ManageDeviceUserGroup read. Global sources use the exact already-open libraryName. Preview lists contents and name clashes; execution reads createdObjects and reports createdNames/rollback evidence on failure. Native execution remains NOT RUN.",
           "execution": {
             "arguments": {
               "dryRun": false,
@@ -43589,7 +43676,7 @@
             },
             "updatePathsMode": {
               "exampleValue": "",
-              "meaning": "Empty uses the simple overload on all eight releases. KeepExistingPathsInTarget/ThrowIfPathsConflict/UpdatePathsInTarget require V20+ code blocks; Classic screens have no mode overload."
+              "meaning": "Empty uses the simple overload on all nine releases. KeepExistingPathsInTarget/ThrowIfPathsConflict/UpdatePathsInTarget require V20+ code blocks; Classic screens have no mode overload."
             }
           },
           "operations": {
@@ -43671,7 +43758,7 @@
             }
           },
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "Edit/release/discard require V20; setDefault requires V17. Read/deleteVersion/updateInstances/findInstances use the earlier API. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports released CodeBlockLibraryTypeVersion and ScreenLibraryTypeVersion on all eight releases. PLC types/documents use ManagePlcDocuments createFromLibraryType. Source paths and versions come from GetLibraryOverview; target software from GetProjectTree, exact block groups from GetSoftwareTree. Native execution remains NOT RUN.",
+          "note": "Edit/release/discard require V20; setDefault requires V17. Read/deleteVersion/updateInstances/findInstances use the earlier API. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports released CodeBlockLibraryTypeVersion and ScreenLibraryTypeVersion on all nine releases. PLC types/documents use ManagePlcDocuments createFromLibraryType. Source paths and versions come from GetLibraryOverview; target software from GetProjectTree, exact block groups from GetSoftwareTree. Native execution remains NOT RUN.",
           "notes": [
             "Version and newVersion use Major.Minor.Build, for example 1.0.1, without a V prefix. Edit/discard are project-library only. STEP 7 edit uses FindInstances in targetSoftwarePath and Edit(instanceInfo); it refuses zero or multiple instances. HMI edit uses Edit()."
           ],
@@ -43819,7 +43906,7 @@
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "UI only: opens the exact written object for the engineer without approval or project changes. Available on all eight releases (V14 SP1, V15.1, V16-V21); requires a TIA Portal with user interface and an IShowable target. Skip this display step when TIA runs without user interface. dryRun=true touches no UI. Bind exact MIN-ESCAPE object paths from readback; no plan fields are required. Watch and force table kinds require V15.1+. For kind=device, optional view device/network/topology uses the official Device.ShowInEditor(View) overload on all eight releases; a nonempty view with another kind is refused. Structured watch-table and network-view workflows are returned in GetToolUsage(toolName=\"ShowObjectInEditor\").examples; read GetToolUsage(exampleId=\"sequence/watch-table\") or GetToolUsage(exampleId=\"sequence/hardware-network\") for the complete calls. On V20 kind=device requires view=device|network|topology; empty view is refused before native dispatch."
+          "note": "UI only: opens the exact written object for the engineer without approval or project changes. Available on all nine releases (V14 SP1, V15.1, V16-V21, V21.1); requires a TIA Portal with user interface and an IShowable target. Skip this display step when TIA runs without user interface. dryRun=true touches no UI. Bind exact MIN-ESCAPE object paths from readback; no plan fields are required. Watch and force table kinds require V15.1+. For kind=device, optional view device/network/topology uses the official Device.ShowInEditor(View) overload on all nine releases; a nonempty view with another kind is refused. Structured watch-table and network-view workflows are returned in GetToolUsage(toolName=\"ShowObjectInEditor\").examples; read GetToolUsage(exampleId=\"sequence/watch-table\") or GetToolUsage(exampleId=\"sequence/hardware-network\") for the complete calls. On V20 kind=device requires view=device|network|topology; empty view is refused before native dispatch."
         },
         "SynchronizeLibrary": {
           "arguments": {
@@ -45746,9 +45833,9 @@
               "note": "Prepare DB_LadDemo with T1 IEC_TIMER, C1 IEC_COUNTER, Start/Reset/Timed/CountReached/WorkerReady/CallDone Bool, Count/LastValue Int and ElapsedTime Time. Prepare the user FB_LadWorker (Command Input Bool, Ready Output Bool, State InOut Int) and its global instance DB_LadWorker before importing the generated FC. Global instances only; no library/system instruction calls. CTU needs reset, CTD load, CTUD down/reset/load; auxiliary series start on the powerrail. q/qd drive output lists; et/cv take symbols. Named pins are unique ignoring case and cannot be en/eno. Only move/call accept then (ENO). No symbol/type resolution; compile is the authority."
             }
           },
-          "validation": "Offline candidate generation only. Per-release synthetic FlgNet and interface XSD tests do not establish native import or compile acceptance. Native acceptance NOT RUN on all eight releases; only V21 is publicly admitted.",
+          "validation": "Offline candidate generation only. Per-release synthetic FlgNet and interface XSD tests do not establish native import or compile acceptance. Native acceptance NOT RUN on all nine releases; only V21 is publicly admitted.",
           "executionTest": "offline-in-memory",
-          "note": "Available on V21 only; emits V21 candidate SimaticML. Native import and compile acceptance of rung networks remain NOT RUN. Historical offline builder execution does not establish native acceptance. The maintained rung and rung-boxes entries cover contacts/branches/MOVE and timers/counters/user FC/FB calls. Read GetToolUsage(exampleId=sequence/plc-lad-rung-build-import) for complete served rung inputs; the generic operation selector requires an action/operation parameter and cannot select these named examples. Internal formats have offline per-release FlgNet/interface XSD tests for all eight releases, but public registration and outputReleaseKey remain V21-only until native acceptance is recorded per release. Prepare all referenced globals, instances and user blocks before import; compile is the authority.",
+          "note": "Available on V21 only; emits V21 candidate SimaticML. Native import and compile acceptance of rung networks remain NOT RUN. Historical offline builder execution does not establish native acceptance. The maintained rung and rung-boxes entries cover contacts/branches/MOVE and timers/counters/user FC/FB calls. Read GetToolUsage(exampleId=sequence/plc-lad-rung-build-import) for complete served rung inputs; the generic operation selector requires an action/operation parameter and cannot select these named examples. Internal formats have offline per-release FlgNet/interface XSD tests for all nine releases, but public registration and outputReleaseKey remain V21-only until native acceptance is recorded per release. Prepare all referenced globals, instances and user blocks before import; compile is the authority.",
           "resultContract": {
             "type": "Envelope",
             "schemaVersion": 4,
@@ -52355,7 +52442,8 @@
                 "name": "StatusGraphics"
               },
               "releaseKeys": [
-                "21"
+                "21",
+                "21.1"
               ]
             }
           },
@@ -53419,7 +53507,7 @@
           },
           "operations": {},
           "inline": true,
-          "validation": "Read-only composition on all eight releases. Native acceptance NOT RUN.",
+          "validation": "Read-only composition on all nine releases. Native acceptance NOT RUN.",
           "note": "Bind the PLC software and CPU paths to the intended project before calling. Report files use a fresh session directory. On V16–V21 unitName defaults to the PLC root. To select a standard unit, bind its exact name from GetSoftwareTree, for example Unit1.",
           "resultReading": [
             "Open the four paths in data.files. io-list.xlsx contains every row, while data.rows contains the first 500. Check rowsTruncated, counts and commentCulture.",
@@ -53436,7 +53524,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema and sandbox fixture checked; native export NOT RUN. Available on all eight releases via ordinary XML block export.",
+          "validation": "Schema and sandbox fixture checked; native export NOT RUN. Available on all nine releases via ordinary XML block export.",
           "inline": true,
           "note": "READ. Exports into a fresh session output directory using the existing bounded XML export, then runs AnalyzePlcReferences without native CrossReferenceService. Use the exact software path from GetProjectTree. Narrow groupPath if maxBlocks is exceeded (1..256). Inspect exportedBlocks, exports item Status, analysis.failures, unresolvedCalls, truncated and scope. Callers, callees and global reference sites cover indexed exported blocks only; SCL bodies, unselected units, system blocks and omitted exports are excluded. Empty / not queried / partial is never proof of no references or safe deletion. Optional unitName selects one exact unit on V16–V21; the reported scope lists it. Other units are excluded.",
           "releaseNotes": {
@@ -54156,7 +54244,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "delete-blocks": {
@@ -54171,7 +54260,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true
             },
@@ -54187,7 +54277,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true
             },
@@ -54198,7 +54289,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true
             }
@@ -54894,7 +54986,8 @@
               "18",
               "19",
               "20",
-              "21"
+              "21",
+              "21.1"
             ],
             "arguments": {
               "secondaryProjectFile": "C:/Examples/Reference.ap{extension}",
@@ -55437,7 +55530,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "blockInUnit": {
@@ -55452,7 +55546,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             }
           },
@@ -55570,7 +55665,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "validation": "Scoped compile native acceptance is NOT RUN on all releases. The lead confirmed only V21 PlcBlock ICompilable exposure (CompileProvider.Compile) in Step 0; V18 and group/unit services require Step 0b probes."
             },
@@ -55586,7 +55682,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "validation": "Scoped compile native acceptance is NOT RUN on all releases. The lead confirmed only V21 PlcBlock ICompilable exposure (CompileProvider.Compile) in Step 0; V18 and group/unit services require Step 0b probes."
             }
@@ -58421,7 +58518,7 @@
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "Preview the complete ordered native batch and its item plans before apply. All eight releases use the same native technology-object export route and the groups present in the project. Apply with dryRun=false, confirm=true, expectedPlanHash and exact expectedProjectFile from this preview. One approval covers the batch; stop on the first failure and report completed/failed/not-started items. Planned directories are created only during apply. Native acceptance NOT RUN."
+          "note": "Preview the complete ordered native batch and its item plans before apply. All nine releases use the same native technology-object export route and the groups present in the project. Apply with dryRun=false, confirm=true, expectedPlanHash and exact expectedProjectFile from this preview. One approval covers the batch; stop on the first failure and report completed/failed/not-started items. Planned directories are created only during apply. Native acceptance NOT RUN."
         },
         "ExportUnifiedEngineeringList": {
           "arguments": {
@@ -62433,7 +62530,8 @@
                 "family": "webApplications"
               },
               "releaseKeys": [
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "update": {
@@ -62452,7 +62550,8 @@
                 "family": "telecontrolDataPoints"
               },
               "releaseKeys": [
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "export": {
@@ -62463,7 +62562,8 @@
               },
               "releaseKeys": [
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "import": {
@@ -62474,7 +62574,8 @@
               },
               "releaseKeys": [
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "setServiceGroupName": {
@@ -62490,7 +62591,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "createService": {
@@ -62507,7 +62609,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "deleteService": {
@@ -62520,7 +62623,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             }
           },
@@ -63453,7 +63557,7 @@
               }
             }
           },
-          "validation": "Schema and synthetic port checks cover all eight releases. changeType requires V18+; subnet actions are available on all eight. Bind exact paths, catalog identifiers and subnet names before use. Native execution NOT RUN.",
+          "validation": "Schema and synthetic port checks cover all nine releases. changeType requires V18+; subnet actions are available on all nine. Bind exact paths, catalog identifiers and subnet names before use. Native execution NOT RUN.",
           "inline": true,
           "resultReading": [
             "Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order.",
@@ -63722,7 +63826,7 @@
             },
             "copyMode": {
               "exampleValue": "",
-              "meaning": "Empty refuses existing content names on all eight releases. ThrowIfExists/Rename/Replace require V20+ and a PLC composition. Replace may require manual recovery of previous objects after a failed call."
+              "meaning": "Empty refuses existing content names on all nine releases. ThrowIfExists/Rename/Replace require V20+ and a PLC composition. Replace may require manual recovery of previous objects after a failed call."
             }
           },
           "operations": {
@@ -63831,7 +63935,7 @@
             }
           },
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports seven explicit target kinds on all eight releases; the selected master copy must contain objects of that target kind. Source discovery: GetLibraryOverview; target discovery: GetProjectTree, GetSoftwareTree, ManageDeviceUserGroup read. Global sources use the exact already-open libraryName. Preview lists contents and name clashes; execution reads createdObjects and reports createdNames/rollback evidence on failure. Native execution remains NOT RUN.",
+          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports seven explicit target kinds on all nine releases; the selected master copy must contain objects of that target kind. Source discovery: GetLibraryOverview; target discovery: GetProjectTree, GetSoftwareTree, ManageDeviceUserGroup read. Global sources use the exact already-open libraryName. Preview lists contents and name clashes; execution reads createdObjects and reports createdNames/rollback evidence on failure. Native execution remains NOT RUN.",
           "execution": {
             "arguments": {
               "dryRun": false,
@@ -63973,7 +64077,7 @@
             },
             "updatePathsMode": {
               "exampleValue": "",
-              "meaning": "Empty uses the simple overload on all eight releases. KeepExistingPathsInTarget/ThrowIfPathsConflict/UpdatePathsInTarget require V20+ code blocks; Classic screens have no mode overload."
+              "meaning": "Empty uses the simple overload on all nine releases. KeepExistingPathsInTarget/ThrowIfPathsConflict/UpdatePathsInTarget require V20+ code blocks; Classic screens have no mode overload."
             }
           },
           "operations": {
@@ -64055,7 +64159,7 @@
             }
           },
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports released CodeBlockLibraryTypeVersion and ScreenLibraryTypeVersion on all eight releases. PLC types/documents use ManagePlcDocuments createFromLibraryType. Source paths and versions come from GetLibraryOverview; target software from GetProjectTree, exact block groups from GetSoftwareTree. Native execution remains NOT RUN.",
+          "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. instantiate supports released CodeBlockLibraryTypeVersion and ScreenLibraryTypeVersion on all nine releases. PLC types/documents use ManagePlcDocuments createFromLibraryType. Source paths and versions come from GetLibraryOverview; target software from GetProjectTree, exact block groups from GetSoftwareTree. Native execution remains NOT RUN.",
           "notes": [
             "Version and newVersion use Major.Minor.Build, for example 1.0.1, without a V prefix. Edit/discard are project-library only. STEP 7 edit uses FindInstances in targetSoftwarePath and Edit(instanceInfo); it refuses zero or multiple instances. HMI edit uses Edit()."
           ],
@@ -68914,7 +69018,8 @@
               "18",
               "19",
               "20",
-              "21"
+              "21",
+              "21.1"
             ],
             "arguments": {
               "path": "C:/Examples/Reference.ap{extension}",
@@ -69223,7 +69328,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ]
             },
             "delete-blocks": {
@@ -69270,7 +69376,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true,
               "note": "Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -69364,7 +69471,8 @@
                 "18",
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true,
               "note": "Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -69417,7 +69525,8 @@
               "releaseKeys": [
                 "19",
                 "20",
-                "21"
+                "21",
+                "21.1"
               ],
               "requiresBinding": true,
               "note": "Requires existing HMI connection, table and PLC tags. Sample targets must be replaced from project reads. Review before applying the matching previewToken; native acceptance NOT RUN."
@@ -70169,7 +70278,7 @@
             }
           },
           "operations": {},
-          "validation": "Host-only managed fixtures verify running and final results, guarded outcome summaries, summary removal after reading, bounded read-result retention, and NOT_FOUND across all eight releases.",
+          "validation": "Host-only managed fixtures verify running and final results, guarded outcome summaries, summary removal after reading, bounded read-result retention, and NOT_FOUND across all nine releases.",
           "resultReading": [
             "in-progress keeps the original call running. A retained completed result is its original final envelope. After full-result eviction, only unread writes and unread unsettled IDs retain outcome summaries without the original payload. Reading a summary removes it, and later lookups return NOT_FOUND. Completed full results remain queryable within the latest 16 results. Inner unknown batch-write IDs resolve to their enclosing result when retained. Reading a completed result or summary acknowledges its related unknown writes and releases their identical-write guards. Inspect targets before repeating writes."
           ]
@@ -70739,7 +70848,8 @@
                 "name": "StatusGraphics"
               },
               "releaseKeys": [
-                "21"
+                "21",
+                "21.1"
               ]
             }
           },
@@ -72151,7 +72261,7 @@
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
-          "note": "UI only: opens the exact written object for the engineer without approval or project changes. Available on all eight releases (V14 SP1, V15.1, V16-V21); requires a TIA Portal with user interface and an IShowable target. Skip this display step when TIA runs without user interface. dryRun=true touches no UI. Bind exact MIN-ESCAPE object paths from readback; no plan fields are required. Watch and force table kinds require V15.1+. For kind=device, optional view device/network/topology uses the official Device.ShowInEditor(View) overload on all eight releases; a nonempty view with another kind is refused. Structured watch-table and network-view workflows are returned in GetToolUsage(toolName=\"ShowObjectInEditor\").examples; read GetToolUsage(exampleId=\"sequence/watch-table\") or GetToolUsage(exampleId=\"sequence/hardware-network\") for the complete calls. On V20 kind=device requires view=device|network|topology; empty view is refused before native dispatch."
+          "note": "UI only: opens the exact written object for the engineer without approval or project changes. Available on all nine releases (V14 SP1, V15.1, V16-V21, V21.1); requires a TIA Portal with user interface and an IShowable target. Skip this display step when TIA runs without user interface. dryRun=true touches no UI. Bind exact MIN-ESCAPE object paths from readback; no plan fields are required. Watch and force table kinds require V15.1+. For kind=device, optional view device/network/topology uses the official Device.ShowInEditor(View) overload on all nine releases; a nonempty view with another kind is refused. Structured watch-table and network-view workflows are returned in GetToolUsage(toolName=\"ShowObjectInEditor\").examples; read GetToolUsage(exampleId=\"sequence/watch-table\") or GetToolUsage(exampleId=\"sequence/hardware-network\") for the complete calls. On V20 kind=device requires view=device|network|topology; empty view is refused before native dispatch."
         },
         "SynchronizeVersionControlWorkspace": {
           "arguments": {
@@ -73355,7 +73465,7 @@
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
-              "meaning": "Exact serving release: 14sp1, 15.1, or 16-21. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
+              "meaning": "Exact serving release: 14sp1, 15.1, 16-21 or 21.1. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
             }
           },
           "operations": {},
@@ -73479,7 +73589,7 @@
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
-              "meaning": "Exact serving release: 14sp1, 15.1, or 16-21. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
+              "meaning": "Exact serving release: 14sp1, 15.1, 16-21 or 21.1. Omission also defaults to the serving release; explicit targets retain the existing supported-format checks."
             }
           },
           "operations": {},
@@ -74052,9 +74162,9 @@
               "note": "Prepare DB_LadDemo with T1 IEC_TIMER, C1 IEC_COUNTER, Start/Reset/Timed/CountReached/WorkerReady/CallDone Bool, Count/LastValue Int and ElapsedTime Time. Prepare the user FB_LadWorker (Command Input Bool, Ready Output Bool, State InOut Int) and its global instance DB_LadWorker before importing the generated FC. Global instances only; no library/system instruction calls. CTU needs reset, CTD load, CTUD down/reset/load; auxiliary series start on the powerrail. q/qd drive output lists; et/cv take symbols. Named pins are unique ignoring case and cannot be en/eno. Only move/call accept then (ENO). No symbol/type resolution; compile is the authority."
             }
           },
-          "validation": "Offline candidate generation only. Per-release synthetic FlgNet and interface XSD tests do not establish native import or compile acceptance. Native acceptance NOT RUN on all eight releases; only V21 is publicly admitted.",
+          "validation": "Offline candidate generation only. Per-release synthetic FlgNet and interface XSD tests do not establish native import or compile acceptance. Native acceptance NOT RUN on all nine releases; only V21 is publicly admitted.",
           "executionTest": "offline-in-memory",
-          "note": "Available on V21 only; emits V21 candidate SimaticML. Native import and compile acceptance of rung networks remain NOT RUN. Historical offline builder execution does not establish native acceptance. The maintained rung and rung-boxes entries cover contacts/branches/MOVE and timers/counters/user FC/FB calls. Read GetToolUsage(exampleId=sequence/plc-lad-rung-build-import) for complete served rung inputs; the generic operation selector requires an action/operation parameter and cannot select these named examples. Internal formats have offline per-release FlgNet/interface XSD tests for all eight releases, but public registration and outputReleaseKey remain V21-only until native acceptance is recorded per release. Prepare all referenced globals, instances and user blocks before import; compile is the authority.",
+          "note": "Available on V21 only; emits V21 candidate SimaticML. Native import and compile acceptance of rung networks remain NOT RUN. Historical offline builder execution does not establish native acceptance. The maintained rung and rung-boxes entries cover contacts/branches/MOVE and timers/counters/user FC/FB calls. Read GetToolUsage(exampleId=sequence/plc-lad-rung-build-import) for complete served rung inputs; the generic operation selector requires an action/operation parameter and cannot select these named examples. Internal formats have offline per-release FlgNet/interface XSD tests for all nine releases, but public registration and outputReleaseKey remain V21-only until native acceptance is recorded per release. Prepare all referenced globals, instances and user blocks before import; compile is the authority.",
           "resultContract": {
             "type": "Envelope",
             "schemaVersion": 4,
@@ -77381,7 +77491,7 @@
           },
           "operations": {},
           "inline": true,
-          "validation": "Read-only composition on all eight releases. Native acceptance NOT RUN.",
+          "validation": "Read-only composition on all nine releases. Native acceptance NOT RUN.",
           "note": "Bind the PLC software and CPU paths to the intended project before calling. Report files use a fresh session directory. On V16–V21 unitName defaults to the PLC root. To select a standard unit, bind its exact name from GetSoftwareTree, for example Unit1.",
           "resultReading": [
             "Open the four paths in data.files. io-list.xlsx contains every row, while data.rows contains the first 500. Check rowsTruncated, counts and commentCulture.",
@@ -77398,7 +77508,7 @@
           },
           "parameters": {},
           "operations": {},
-          "validation": "Schema and sandbox fixture checked; native export NOT RUN. Available on all eight releases via ordinary XML block export.",
+          "validation": "Schema and sandbox fixture checked; native export NOT RUN. Available on all nine releases via ordinary XML block export.",
           "inline": true,
           "note": "READ. Exports into a fresh session output directory using the existing bounded XML export, then runs AnalyzePlcReferences without native CrossReferenceService. Use the exact software path from GetProjectTree. Narrow groupPath if maxBlocks is exceeded (1..256). Inspect exportedBlocks, exports item Status, analysis.failures, unresolvedCalls, truncated and scope. Callers, callees and global reference sites cover indexed exported blocks only; SCL bodies, unselected units, system blocks and omitted exports are excluded. Empty / not queried / partial is never proof of no references or safe deletion. Optional unitName selects one exact unit on V16–V21; the reported scope lists it. Other units are excluded.",
           "releaseNotes": {
@@ -77808,7 +77918,8 @@
       "notes": "Offline values describe engineering configuration. Interpret the returned value shape using GetToolUsage(toolName=\"ManageStartdriveParameter\", operation=\"read\"). Native regression acceptance NOT RUN. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -77860,7 +77971,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -77906,7 +78018,8 @@
       "notes": "Use the complete SCL files in GetToolUsage(language=\"scl\"). External source and SIMATIC SD envelopes differ. Generation may overwrite an existing block. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-CLOSE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-SOURCE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. This recipe does not execute the block/type/tag-table import or generation. Do not show an old object as the result of this preview; complete a separately reviewed real write and readback first.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -77980,7 +78093,8 @@
       "notes": "Select a language example for the actual release/update. Check imported block names and document messages, then compile the relevant software. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-CLOSE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-FALLBACK is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. This recipe does not execute the block/type/tag-table import or generation. Do not show an old object as the result of this preview; complete a separately reviewed real write and readback first.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78027,7 +78141,8 @@
       "notes": "V20 and V21 support udt, tagtable and globaldb. V21 also supports fc and fb; the json shape is the BuildPlc* structure (see BuildAndImportPlcArtifact's example). Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-CLOSE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. After a successful write and compile/readback, show the result to the engineer watching TIA Portal. Skip this UI-only step when TIA runs without user interface. No approval or project change; use the exact written object path from readback (MIN-ESCAPE). Do not open an old object after a preview-only, refused or unknown write.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78103,7 +78218,8 @@
       "notes": "tableName may be group-qualified ('MCP_W/MCP_WT'); the row is created through SimaticML, ModifyIntention is read-only (set by TIA). Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. Show the completed result to the engineer watching TIA Portal, without approval or project changes. Skip this display step when TIA runs without user interface; only display after a successful write and readback, never after an unknown or refused write.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78172,7 +78288,8 @@
       "notes": "TIA V21 creates CPUs with NoAccess and 'protect confidential data' without a password - the hardware compile refuses a download until both are set. The password is a test value for the scratch project only. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78246,7 +78363,8 @@
       "notes": "Compatibility: The download and online connection operations in this sequence are unavailable on V14 SP1. First download to a factory-new CPU or a never-downloaded PLCSIM instance needs V17+ (target-interface address creation and download address overload). softwareOnlyChanges needs V17+. R/H download exists from V15.1; GoOnlineToPrimary/Backup address overloads need V21 (V15.1-V20 first ApplyConfiguration). FW >= 2.9 may request certificate trust; verify the certificate before opting in. Incompatible state requires a download first. Native acceptance of these safety checks NOT RUN. Softbus makes TIA show a single 'PLCSIM' PG/PC interface; register with that when the instance is new. FW >= 2.9 CPUs (PLCSIM Advanced included) present a device certificate on the first contact; trustDeviceCertificate defaults to false; these steps keep it false. Verify the presented certificate independently before explicitly opting in (meta.tlsVerification reports the decision). DownloadPlc needs the PLC offline and connects by itself; go online afterwards. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-FALLBACK is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. The PLCSIM interface value selects a route and is not proof of a simulated destination. Download classification also requires no non-PLCSIM adapter subnet containing the target in any operational state, and either a matching Run instance address or an exclusive PLCSIM adapter subnet with a contiguous mask of /8 or narrower. Otherwise confirmPhysicalTarget=true and Workbench approval are required. Empty pgPcInterface is always physical, even when a running PLCSIM instance lists the target IP: automatic selection may choose a real NIC and reach a real PLC through a gateway. Keep the explicit PLCSIM interface on preview and execution.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78385,7 +78503,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -78492,7 +78611,8 @@
       "notes": "Tags exist only after a download. Steps: write | waitMs | cycles (singleStep mode, one OB1 cycle each) | assert. Execution needs dryRun=false + confirmWrite / confirmRun. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78608,7 +78728,8 @@
       "notes": "S7-1500 modules plug into the rail item ('<Station>/导轨_0'); CreateDevice needs the exact catalog version from SearchHardwareCatalog. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-DEVICE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78684,7 +78805,8 @@
       "notes": "PLC side first. Text labels use itemType Text; a Rectangle has no Text. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78768,7 +78890,8 @@
       "notes": "ExportPlcBlock returns the V4 envelope and exported file evidence. ImportPlcBlock does not rewrite the source version or BOM; select an artifact for the exact target release and inspect the result before a separate compile or explicit save. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order. P6-35 behavior family P6-COMPILE is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-EXPORT is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. P6-35 behavior family P6-IMPORT is current for applicable release key(s) 20, 21; L5 is NOT RUN. Do not treat this sequence or offline checks as safe-v4/native acceptance. For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained. This recipe does not execute the block/type/tag-table import or generation. Do not show an old object as the result of this preview; complete a separately reviewed real write and readback first.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78816,7 +78939,8 @@
       "notes": "Pages are character slices: concatenate every page before parsing. SaveExportContent writes the whole payload to a file on the TIA machine. Read the schemaVersion=4 envelope first: ok, error.code/message/details and meta.outcome, execution and completeness. Then inspect the operation-specific fields in data and meta.warnings. After OUTCOME_UNKNOWN, only that call is unknown. Inspect the target before repeating it; never replay it automatically. GetSessionState lists unsettled request IDs. Continue pages only from meta.paging within the same release/session/binding/query snapshot; meta.paging.complete=true means this snapshot is paged to its end, not that the engineering project was completely observed. Batch data.items preserve each result envelope and order.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -78862,7 +78986,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -78998,7 +79123,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79065,7 +79191,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79219,7 +79346,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79340,7 +79468,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79389,7 +79518,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79516,7 +79646,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79652,7 +79783,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79757,7 +79889,8 @@
       "notes": "The current full-engine import schema has no overwrite, dryRun, confirm or expectedProjectFile parameters; Foundation overwrite selection, normalized-path and precheck evidence must not be inferred here. Review the current native import behavior before replacing any existing object. Read the returned export path and edit that same native XML before import, preserving release and object identity. Imports and compile require Workbench approval. This flow has contract checks only; V20/V21 native round-trip acceptance NOT RUN. These examples do not change the current behavior policy or certify safe-v4. This recipe does not execute the block/type/tag-table import or generation. Do not show an old object as the result of this preview; complete a separately reviewed real write and readback first.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -79858,7 +79991,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -79980,7 +80114,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -80102,7 +80237,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -80256,7 +80392,8 @@
       "notes": "No hand copy into VM. Source generation is separate from full PLC compile. Each planned Foundation write uses its own expectedPlanHash. Full-engine current source tools have no preview/hash parameters; do not pass candidate-only arguments. Do not replay OUTCOME_UNKNOWN. This recipe does not execute the block/type/tag-table import or generation. Do not show an old object as the result of this preview; complete a separately reviewed real write and readback first.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -80339,7 +80476,8 @@
       "notes": "No hand copy into VM. Source generation is separate from full PLC compile. Each planned Foundation write uses its own expectedPlanHash. Full-engine current source tools have no preview/hash parameters; do not pass candidate-only arguments. Do not replay OUTCOME_UNKNOWN. This recipe does not execute the block/type/tag-table import or generation. Do not show an old object as the result of this preview; complete a separately reviewed real write and readback first.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -80422,7 +80560,8 @@
       "notes": "All selected files must appear exactly once in dependency-first importOrder. Existing-object exports are retained under the host data root recovery directory. Created objects remain changed after a later failure. An unknown failed replacement is not automatically replayed; known earlier replacements are restored. No save/compile/download. Batch overwrites require complete recovery backups. A single-object overwrite can proceed with BACKUP_SKIPPED when an API limit prevents a complete export. An unexpected recovery export or file failure refuses the overwrite. Reconnected sessions can list and clean identified batches. Unknown cleanup entries are retained with a warning. After a successful write and compile/readback, show the result to the engineer watching TIA Portal. Skip this UI-only step when TIA runs without user interface. No approval or project change; use the exact written object path from readback (MIN-ESCAPE). Do not open an old object after a preview-only, refused or unknown write.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -80558,7 +80697,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -80665,7 +80805,8 @@
       "notes": "GetSessionState lists enabled libraries in data.libraries; without one, skip ListStandardPackages and write the code directly. Use the card's exact pin names and callContract. Never import file by file when two or more objects change: stage all files, preflight the directory and import them in one approved batch. compileAfter stays false; compile after the apply. To replace existing objects follow sequence/stage-program-overwrite.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -80841,7 +80982,8 @@
       "notes": "The current engine CreateHardwareDevice schema has preferredMlfb/preferredVersion/deviceName/family only; it has no dryRun/expectedPlanHash parameters. Bind via ListPortalProcessProjects → ConnectPortal → AttachOpenProject, then search and create. Device-name and exact-row admission runs with approval disabled too. SaveProject is separate.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -80917,7 +81059,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -80954,7 +81097,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -81051,7 +81195,8 @@
       "notes": "Review preview, use returned planHash as expectedPlanHash when executing FILE writes, and approve in Workbench. Repository packages are read-only. S7-1200 uses programAlarm=false; S7-1500 Program_Alarm native acceptance remains NOT RUN. CSV import returns canonical JSON for the planning tools delivered in P8-31e.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -81118,7 +81263,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -81691,7 +81837,8 @@
       "notes": "Review all conflicts and unavailable phases. Copy the fresh planId/hash/expectedProject into Apply; dryRun=false executes once after plan approval. Query the returned runId. Unknown outcomes require session recovery and fresh planning.",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "kind": "call-sequence",
@@ -82265,7 +82412,8 @@
       "releaseKeys": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "kind": "call-sequence",
       "validation": "Offline schema and addressing self-check only; native TIA NOT RUN.",
@@ -82398,7 +82546,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "preconditions": "Bind an exact PLC softwarePath, existing standard unit and target group. Use an XML export from the same release; no input rewrite. V14 SP1 and V15.1 have no software units.",
       "notes": "SWImportOptions and culture options default off. For V19–V21 optionally add importOptions:[\"SkipInactiveCultures\"] OR [\"ActivateInactiveCultures\"]; never both. Tag-table imports cannot take SWImportOptions. Review previews before separate Workbench-approved apply calls. No save/compile/download is implied.",
@@ -82468,7 +82617,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "preconditions": "Bind an exact PLC softwarePath and existing root group; use a same-release XML file on the TIA machine. These examples do not select a software unit.",
       "notes": "Explicit opt-in previews only; native acceptance NOT RUN. Omitted options retain native defaults. Review each preview before a separately confirmed apply; no save/compile/download.",
@@ -82498,7 +82648,8 @@
       "releaseKeys": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "preconditions": "Bind an exact PLC softwarePath and existing root group; use a same-release XML file on the TIA machine. These examples do not select a software unit.",
       "notes": "Explicit opt-in previews only; native acceptance NOT RUN. Omitted options retain native defaults. Review each preview before a separately confirmed apply; no save/compile/download.",
@@ -82546,7 +82697,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -82677,7 +82829,8 @@
       "releaseKeys": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -82764,7 +82917,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "kind": "call-sequence",
       "validation": "Contract checked; native acceptance NOT RUN.",
@@ -82820,7 +82974,7 @@
       "topic": "hardware-network",
       "purpose": "Create a subnet, attach an exact device node, read back and show the official TIA network view.",
       "preconditions": "Bind the intended project; resolve the exact station/device-item paths and intended interface index. Replace all placeholders.",
-      "notes": "Show the completed result to the engineer watching TIA Portal, without approval or project changes. Skip this display step when TIA runs without user interface; only display after a successful write and readback, never after an unknown or refused write. Available on all eight releases via Device.ShowInEditor(View.Network).",
+      "notes": "Show the completed result to the engineer watching TIA Portal, without approval or project changes. Skip this display step when TIA runs without user interface; only display after a successful write and readback, never after an unknown or refused write. Available on all nine releases via Device.ShowInEditor(View.Network).",
       "releaseKeys": [
         "14sp1",
         "15.1",
@@ -82829,7 +82983,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "kind": "call-sequence",
       "validation": "Input schemas checked offline; native acceptance NOT RUN.",
@@ -82913,7 +83068,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -83015,7 +83171,8 @@
       "releaseKeys": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -83096,7 +83253,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -83191,7 +83349,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -83240,7 +83399,7 @@
       "topic": "compile-export-commit",
       "purpose": "Compile the intended PLC, export deterministic native XML into a Git working tree, review and explicitly commit the exported files.",
       "preconditions": "Project is already bound; exact softwarePath and projectFile are known. Git working tree and a new empty export directory inside it already exist. Replace every placeholder using the same session and preview.",
-      "notes": "All eight releases. Each compile, export and commit execution needs separate operator review and approval. ExportOptions.None and native call order are unchanged; stripVolatile is host-file post-processing. No automatic commit or save. Existing export destinations are never overwritten; choose a new directory for each export. Do not treat XML as a complete backup: V14 SP1 SCL and protected blocks may contain interfaces only. Native export/import acceptance NOT RUN. Limitation: no existing tool can remove a previous export directory from the Git working tree. ManagePlcGitRepository supports status/history/diff/show/stage/commit only; CleanupStagedImportFiles cannot delete arbitrary export paths. This sequence therefore creates a new directory per run and does not re-export into the same tracked paths. Git shows new files, not the real content changes of unchanged-path files; git diff HEAD omits untracked files. Inspect the exported files directly before committing. Same-path overwrite is deferred to the 4.1 one-call Git export follow-up.",
+      "notes": "All nine releases. Each compile, export and commit execution needs separate operator review and approval. ExportOptions.None and native call order are unchanged; stripVolatile is host-file post-processing. No automatic commit or save. Existing export destinations are never overwritten; choose a new directory for each export. Do not treat XML as a complete backup: V14 SP1 SCL and protected blocks may contain interfaces only. Native export/import acceptance NOT RUN. Limitation: no existing tool can remove a previous export directory from the Git working tree. ManagePlcGitRepository supports status/history/diff/show/stage/commit only; CleanupStagedImportFiles cannot delete arbitrary export paths. This sequence therefore creates a new directory per run and does not re-export into the same tracked paths. Git shows new files, not the real content changes of unchanged-path files; git diff HEAD omits untracked files. Inspect the exported files directly before committing. Same-path overwrite is deferred to the 4.1 one-call Git export follow-up.",
       "releaseKeys": [
         "14sp1",
         "15.1",
@@ -83249,7 +83408,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -83360,7 +83520,8 @@
       "preconditions": "A V21 project copy, exact PLC paths, absent demo DB/FC and a project-defined Int constant LAD_LIMIT. User FB_LadWorker (Command Input Bool, Ready Output Bool, State InOut Int) and its global instance DB_LadWorker already imported and compiled. Resolve them from GetProjectTree before generating the calling FC.",
       "notes": "Candidate-only offline generation; native acceptance NOT RUN. Never rewrite release markers. Import, compile and export are separate reviewed steps. No automatic save or download. Duration constants use typed, such as {\"typed\":\"T#1s\"} or {\"typed\":\"LT#1s\"}; Time/LTime remain compare types only. Literal values must be non-blank and typed constants need content after #.",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -83951,7 +84112,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -84088,7 +84250,8 @@
       "releaseKeys": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -84261,7 +84424,8 @@
       "releaseKeys": [
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",
@@ -84409,7 +84573,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "plc-foundation",
       "kind": "call-sequence",

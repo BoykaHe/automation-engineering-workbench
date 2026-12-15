@@ -82,11 +82,11 @@ public sealed class VersionFeatureMatrixTests
             [OpennessApi.UnifiedAlarmAndDiagnosisItems] = Has("T:HmiUnified.UI.Widgets.HmiAlarmIndicator"),
             [OpennessApi.DriveHardwareChanges] = Has("M:MC.Drives.DriveItemHardwareModule.ChangeType(System.String)"),
             [OpennessApi.SivarcTagMembers] = Has("T:SiVArc.TagMemberSetting"),
-            [OpennessApi.InterfaceSectionsV5] = File.Exists(Path.Combine(release == "21" ? Directory.GetParent(api)!.FullName : api,
+            [OpennessApi.InterfaceSectionsV5] = File.Exists(Path.Combine(release is "21" or "21.1" ? Directory.GetParent(api)!.FullName : api,
                 "Schemas", "SW.InterfaceSections_v5.xsd"))
         };
         // The property XML has the same member ID for read-only and writable Name.
-        var assemblyPath = Path.Combine(api, (release == "21" ? "Siemens.Engineering.Step7" : core) + ".dll");
+        var assemblyPath = Path.Combine(api, (release is "21" or "21.1" ? "Siemens.Engineering.Step7" : core) + ".dll");
         using var assembly = AssemblyDefinition.ReadAssembly(assemblyPath);
         var group = assembly.MainModule.GetType("Siemens.Engineering.SW.ExternalSources.PlcExternalSourceUserGroup");
         evidence[OpennessApi.ExternalSourceGroupRename] = group?.Properties.SingleOrDefault(property => property.Name == "Name")?.SetMethod?.IsPublic == true;

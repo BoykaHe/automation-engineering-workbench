@@ -207,7 +207,8 @@
               SelectedValue="{Binding SelectedReleaseKey}" IsEnabled="{Binding CanSelectRelease}" Style="{StaticResource Primer.ProjectSelect}"
               AutomationProperties.LabeledBy="{Binding ElementName=FileReleaseLabel}" AutomationProperties.Name="{l:Tr Config.Version}">
               <ComboBox.ItemTemplate><DataTemplate><TextBlock Style="{StaticResource Primer.Mono}">
-                <TextBlock.Text><MultiBinding StringFormat="{}{0} ({1})"><Binding Path="DisplayName"/><Binding Path="OwnerApartment"/></MultiBinding></TextBlock.Text>
+                <TextBlock.Text><MultiBinding Converter="{StaticResource Primer.AccessibleName}" ConverterParameter="Apartment">
+                  <Binding/><Binding Source="{x:Static l:Loc.Current}" Path="Language"/></MultiBinding></TextBlock.Text>
               </TextBlock></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
           </StackPanel>

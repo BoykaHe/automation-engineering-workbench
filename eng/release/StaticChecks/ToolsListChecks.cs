@@ -53,7 +53,7 @@ internal static class ToolsListChecks
         var classify = Classifier(Source(root, "src/Core/Logic/ModelContextProtocol/ToolTaxonomy.cs"), metadata);
         var descriptions = Set(data.Registrations.Keys.Except(data.HostOnly.Keys)); Require(descriptions.SetEquals(expected.Except(newFoundation.Select(p => p.Key)).Except(data.HostOnly.Keys).Concat(withdrawn.Select(p => p.Key))), "Engine descriptions differ from reviewed product roster");
         var seen = new HashSet<string>(); var seenNew = new HashSet<string>();
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in EngineKeys)
         {
             var rows = runtime["releases"]![key]!.AsArray(); CompareNames(rows.Select(r => Text(r!["currentName"])), data.Rosters[key], "Runtime V" + key);
             foreach (var row in rows)

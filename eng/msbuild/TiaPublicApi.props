@@ -13,8 +13,8 @@
     <_TiaPublicApiRelativePath Condition="'$(TiaPublicApiReleaseKey)' != ''">$([System.Text.RegularExpressions.Regex]::Match('$(_TiaReleaseMatrixText)', '$(_TiaReleaseRowPattern)').Groups[1].Value)</_TiaPublicApiRelativePath>
     <TiaConventionalPublicApiDirectory Condition="'$(_TiaPublicApiRelativePath)' != ''">$([System.IO.Path]::GetFullPath('$(TiaPublicApiRoot)/$(_TiaPublicApiRelativePath)'))</TiaConventionalPublicApiDirectory>
     <SiemensEngineeringDirectory Condition="'$(SiemensEngineeringDirectory)' == '' and Exists('$(TiaConventionalPublicApiDirectory)')">$(TiaConventionalPublicApiDirectory)</SiemensEngineeringDirectory>
-    <_TiaPublicApiCoreAssembly Condition="'$(TiaPublicApiReleaseKey)' != '21'">Siemens.Engineering.dll</_TiaPublicApiCoreAssembly>
-    <_TiaPublicApiCoreAssembly Condition="'$(TiaPublicApiReleaseKey)' == '21'">Siemens.Engineering.Base.dll</_TiaPublicApiCoreAssembly>
+    <_TiaPublicApiCoreAssembly Condition="'$(TiaPublicApiReleaseKey)' != '21' and '$(TiaPublicApiReleaseKey)' != '21.1'">Siemens.Engineering.dll</_TiaPublicApiCoreAssembly>
+    <_TiaPublicApiCoreAssembly Condition="'$(TiaPublicApiReleaseKey)' == '21' or '$(TiaPublicApiReleaseKey)' == '21.1'">Siemens.Engineering.Base.dll</_TiaPublicApiCoreAssembly>
   </PropertyGroup>
   <Target Name="RequireTiaPublicApiDirectory" BeforeTargets="PrepareForBuild;ResolveReferences;ValidateAdapterInputs">
     <Error Condition="'$(TiaPublicApiReleaseKey)' != '' and '$(_TiaPublicApiRelativePath)' == ''" Text="No TiaRelease row for key '$(TiaPublicApiReleaseKey)' in eng/msbuild/TiaReleases.props." />

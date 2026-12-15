@@ -21,7 +21,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
     {
         [McpServerTool(Name = "ExportPlcTestReport"),
             Description("[L0][Reports][FILE] Export a stored PLC test run as JUnit XML, FAT/SAT acceptance Markdown and JSON, or a reproduction report. " +
-                "All eight releases; host files only, no worker, TIA or PLCSIM calls. Defaults to the session output directory. Explicit targets " +
+                "All nine releases; host files only, no worker, TIA or PLCSIM calls. Defaults to the session output directory. Explicit targets " +
                 "outside the output root require Workbench approval. Incomplete runs are marked invalid for acceptance. FAT/SAT include audit " +
                 "binding and chain verification plus blank supplier/customer sign-off rows. Local paths, including paths with spaces, are reduced " +
                 "to file names in all tool report formats. Files have unique operation-id suffixes and never overwrite; Markdown/JSON pairs are " +

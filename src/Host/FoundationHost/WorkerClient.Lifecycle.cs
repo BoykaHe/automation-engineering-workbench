@@ -99,6 +99,12 @@ internal sealed partial class WorkerClient
         if (FoundationPassiveDiagnostics.RequiresOpennessInstallation(this)
             && TiaMcp.Core.Protocol.Locations.DataLocations.Current.Net48WorkerDataRootRefusal() is string refusal)
             throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException(refusal, "worker-data-root", null);
+        // ADR 0060 D2: the folder of another release of this major is refused before any file check; a typed refusal, not a start failure.
+        stage = "release";
+        var release = TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey);
+        if ((release.InstalledAs(apiDirectory) ?? release.InstalledAs(TiaPortalLocation)) is { } other)
+            throw TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(other.SelectInsteadOf(release, false) + " "
+                + other.SelectInsteadOf(release, true), TiaMcp.Adapters.Contracts.BeforeOperationFailure.ReleaseMismatchCondition, null);
         stage = !File.Exists(workerExe) ? "worker-file" : "api-directory";
         if (!File.Exists(workerExe) || !Directory.Exists(apiDirectory))
             throw new FileNotFoundException("Select the compiled worker and authorized PublicAPI directory explicitly.");

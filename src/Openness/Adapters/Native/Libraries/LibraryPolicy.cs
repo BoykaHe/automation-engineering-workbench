@@ -95,7 +95,7 @@ namespace TiaMcp.Adapters.Libraries
             for (Type? current = type; current != null; current = current.BaseType)
                 if (current.FullName == "Siemens.Engineering.HmiUnified.Library.ScriptModuleType")
                     throw new PlcSoftwareException("NativeCrashRiskBlocked",
-                        "V21 Unified ScriptModuleType.Name write blocked before any property setter: a reported native channel failure terminated TIA during " +
+                        "Unified ScriptModuleType.Name write blocked before any property setter: a reported native channel failure terminated TIA V21 during " +
                             "this operation. "
                             +
                         "No rename or automatic workaround was attempted. Retain the existing type name until the affected TIA build is diagnosed; do not " +

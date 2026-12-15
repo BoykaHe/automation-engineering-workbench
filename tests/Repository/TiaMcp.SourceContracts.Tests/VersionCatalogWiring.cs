@@ -96,7 +96,7 @@ public sealed partial class VersionCatalogWiring
         var source = Read(Path.Combine(ROOT, "src/Core/Protocol/Locations/TiaVersionCatalog.cs"));
         var catalog = Read(Path.Combine(ROOT, "src/Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs"));
         var keys = FindAll("new TiaRelease\\(\"([0-9.a-z]+)\",", catalog);
-        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }, keys);
+        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" }, keys);
 
         static IEnumerable<string> Tokens(string code) => new CSharpLexer(code).Scan().Tokens.Select(token => token.Value);
         var rows = AdapterSourceList.BlockAfter(catalog, "Array.AsReadOnly(new[]");
@@ -117,7 +117,10 @@ public sealed partial class VersionCatalogWiring
                 new TiaRelease("20", "V20", 20, "20", "20", "20.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
                     "Portal V20", "V20", "TIA_V20_PublicAPI/V20", "v20", ApartmentState.MTA),
                 new TiaRelease("21", "V21", 21, "21", "21", "21.0.0.0", true, "Siemens.Engineering.Base", "29bfe5fdf4ba5d3b",
-                    "Portal V21", "V21", "TIA_V21_PublicAPI/V21/net48", "v21", ApartmentState.MTA)
+                    "Portal V21", "V21", "TIA_V21_PublicAPI/V21/net48", "v21", ApartmentState.MTA),
+                new TiaRelease("21.1", "V21.1", 21, "21_1", "21.1", "21.1.0.0", true, "Siemens.Engineering.Base", "29bfe5fdf4ba5d3b",
+                    "Portal V21.1", "V21.1", "TIA_V21.1_PublicAPI/V21.1/net48", "v21.1", ApartmentState.MTA)
+                    { RegistrySuffix = "21.1", RealMachineVerified = false }
             }
             """), Tokens(rows));
         var row = AdapterSourceList.BlockAfter(catalog, "internal TiaRelease(");
@@ -141,6 +144,7 @@ public sealed partial class VersionCatalogWiring
             public int MajorVersion => Release.MajorVersion;
             public ApartmentState OwnerApartment => Release.OwnerApartment;
             public bool IsRunnable => true;
+            public bool RealMachineVerified => Release.RealMachineVerified;
             public string RuntimeDirectory => Release.RuntimeDirectory;
             public string HostKind { get { return "foundation"; } }
             public string ApiVersion => Release.ApiVersion;
@@ -153,12 +157,41 @@ public sealed partial class VersionCatalogWiring
         Assert.DoesNotContain("EngineOutputDirectory", source, StringComparison.Ordinal);
     }
 
+    // ADR 0060 D3: both native saves go through the typed refusal, and no source names the upgrading save mode.
+    [Fact]
+    public void AttachChecksTheProcessReleaseBetweenTheLookupAndTheNativeAttach()
+    {
+        string source = Read(Path.Combine(ROOT, "src/Openness/Adapters/Native/Session/AdapterRoot.cs"));
+        string attach = source[source.IndexOf("public PlcConnectionResult Attach(int processId)", StringComparison.Ordinal)..];
+        int lookup = attach.IndexOf("FindProcess(processId)", StringComparison.Ordinal);
+        int check = attach.IndexOf(".ProcessProblem(processId, ProcessImagePath(processId))", StringComparison.Ordinal);
+        int native = attach.IndexOf("process.Attach()", StringComparison.Ordinal);
+        Assert.True(lookup >= 0 && lookup < check && check < native);
+    }
+
+    [Fact]
+    public void ProjectAndGlobalLibrarySavesNeverUpgradeTheFile()
+    {
+        Assert.Equal(1, Count(Read(Path.Combine(ROOT, "src/Openness/Adapters/Native/Session/AdapterRoot.Project.cs")),
+            "OpennessRefusalMapping.Save(() => ((Project)p).Save());"));
+        Assert.Equal(1, Count(Read(Path.Combine(ROOT, "src/Openness/Adapters/Native/Session/AdapterRoot.Project.cs")),
+            "OpennessRefusalMapping.Save(() => sessionContext.LocalSession.Save());"));
+        Assert.Equal(1, Count(Read(Path.Combine(ROOT, "src/Openness/Adapters/Native/Libraries/LibraryService.Global.cs")),
+            "OpennessRefusalMapping.Save(() => library!.Save());"));
+        foreach (var path in Directory.GetFiles(Path.Combine(ROOT, "src/Openness/Adapters"), "*.cs", SearchOption.AllDirectories))
+        {
+            var code = new CSharpLexer(Read(path)).Scan().Tokens.Select(token => token.Value).ToArray();
+            Assert.DoesNotContain("SaveAsNewVersion", code);
+            Assert.DoesNotContain("ProjectSaveMode", code);
+        }
+    }
+
     [Fact]
     public void XmlBuilderDescriptionsListTheExactOutputReleases()
     {
         var source = Read(Path.Combine(ROOT, "src/Host/Tools/Generation/XmlBuilderTools.cs"));
-        Assert.Equal(4, Count(source, "outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21."));
-        Assert.Equal(2, Count(source, "outputReleaseKey supports 14sp1, 15.1 and 16-21;"));
+        Assert.Equal(4, Count(source, "outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21|21.1."));
+        Assert.Equal(2, Count(source, "outputReleaseKey supports 14sp1, 15.1, 16-21 and 21.1;"));
     }
 
     [Fact]
@@ -204,6 +237,7 @@ public sealed partial class VersionCatalogWiring
         source = Split(source, "internal static int WriteConfig(", 2)[0];
         Assert.Contains("McpConfigInstaller.ExeForVersion(ver)", source, StringComparison.Ordinal);
         Assert.DoesNotContain("DetectTiaMajorVersion", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("DetectReleaseKey", source, StringComparison.Ordinal);
         Assert.DoesNotContain("Opt(args", source, StringComparison.Ordinal);
     }
 

@@ -1,4 +1,4 @@
-#if OPTIONAL_V20_PLUS
+#if OPTIONAL_DCC
 using static TiaMcp.Adapters.Native.Optional.OptionalEvidence;
 using System;
 using System.Collections.Generic;

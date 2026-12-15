@@ -31,7 +31,7 @@ XDocument matrix;
 using (var reader = XmlReader.Create(Path.Combine(repositoryRoot, "eng", "msbuild", "TiaReleases.props"), settings)) matrix = XDocument.Load(reader);
 var cases = matrix.Descendants("TiaRelease")
     .Select(row => (Key: (string)row.Attribute("Include")!, ApiRelative: (string)row.Attribute("PublicApi")!)).ToArray();
-if (cases.Length != 8) throw new InvalidOperationException("The release matrix must list eight releases.");
+if (cases.Length != 9) throw new InvalidOperationException("The release matrix must list nine releases.");
 var results = new JsonArray();
 var passed = 0;
 var failed = 0;
@@ -85,9 +85,11 @@ await Check("missing-api-directory", Path.Combine(evidenceDirectory, "absent-sdk
         "PublicAPI 20 requires Siemens.Engineering.dll");
 await Check("missing-api-module", api20, new[] { "-p:TiaReleaseKey=" + v21.Key }, "PublicAPI 21 requires Siemens.Engineering.Base.dll");
 // An explicit AdapterReleaseKey that differs from the requested release; the SDK matches the explicit key, so the mismatch is reached.
+// V21 and V21.1 have the same module names; the V21.1 adapter refuses the V21 API.
+await Check("v21-api-for-v21-1", Api(v21), new[] { "-p:TiaReleaseKey=" + cases[8].Key }, "Wrong adapter API identity");
 await Check("wrong-release", Api(v21), new[] { key20, "-p:AdapterReleaseKey=" + v21.Key }, "Adapter release mismatch");
 await Check("override-project-identity", api20, new[] { key20, "-p:AssemblyName=TiaMcp.Adapter." + v19.Key }, "Adapter assembly name");
-const string excluded = "is not one of the eight exact releases";
+const string excluded = "is not one of the nine exact releases";
 await Check("excluded-v14", Api(cases[0]), new[] { "-p:TiaReleaseKey=14" }, excluded);
 await Check("excluded-v15", Api(cases[1]), new[] { "-p:TiaReleaseKey=15" }, excluded);
 await Check("excluded-v22", Api(v21), new[] { "-p:TiaReleaseKey=22" }, excluded);

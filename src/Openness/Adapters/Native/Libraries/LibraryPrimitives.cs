@@ -26,7 +26,7 @@ namespace TiaMcp.Adapters
     public sealed partial class LibraryOperations
     {
         internal static readonly TiaMcp.Adapters.Reflection.ReflectionSession LibraryReflectionValues = new TiaMcp.Adapters.Reflection
-            .ReflectionSession((_, __, ___, ____) => null, () => null);
+            .ReflectionSession((_, __, ___, ____) => null, () => null, AdapterRoot.CompiledReleaseKey);
         public Func<string, object>? ResolveEngineeringLibraryDevice { get; set; }
         private object ResolveLibraryDevice(string path, string[] names)
             => ResolveEngineeringLibraryDevice != null ? ResolveEngineeringLibraryDevice(path)

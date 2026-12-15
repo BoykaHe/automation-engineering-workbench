@@ -25,7 +25,7 @@ internal static class OfflineXmlBuilderTests
             var tool = OfflineXmlTools.Create().Single(t=>t.ProtocolTool.Name==spec.Name);
             var schema = tool.ProtocolTool.InputSchema;
             check(schema.GetProperty("required").GetArrayLength()==2, spec.Name+" requires explicit output format");
-            check(schema.GetProperty("properties").GetProperty("outputReleaseKey").GetProperty("enum").GetArrayLength()==(spec.Name=="BuildPlcUdt"?8:1), spec
+            check(schema.GetProperty("properties").GetProperty("outputReleaseKey").GetProperty("enum").GetArrayLength()==(spec.Name=="BuildPlcUdt"?9:1), spec
                     .Name+" explicit supported output versions");
             check(!schema.GetProperty("additionalProperties").GetBoolean(),spec.Name+" closed schema");
             RequestContext<CallToolRequestParams> Request(Dictionary<string,JsonElement> args) =>

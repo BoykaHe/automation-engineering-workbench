@@ -175,7 +175,7 @@
 - 写入可能已派发之后发生的异常（包括非 Foundation 内部工具，例如 `ApplyGenerationPlan` 调用的工具）报告 `OUTCOME_UNKNOWN`；只有能证明未开始时才报未开始。
 - 实现：`src/Core/Logic/V4/HostBehavior.cs`、`src/Core/Logic/ModelContextProtocol/RecoveryHints.cs`、`src/Openness/PlcWorker/FoundationProcessLease.cs`、`src/Host/FoundationHost/FoundationV4Tool.cs`。
 - 测试：`tests/Host/TiaMcp.FoundationHost.Tests/Worker/FoundationProcessLeaseTests.cs`；注册套件 `worker-robustness`。
-- [B6TransactionRoutingTests](../../tests/Host/TiaMcp.FoundationHost.Tests/HostPorts/B6TransactionRoutingTests.cs) 验证事务关闭异常后的未决状态，以及八个版本的 `GetToolUsage` 均提示核查工程、避免重放。
+- [B6TransactionRoutingTests](../../tests/Host/TiaMcp.FoundationHost.Tests/HostPorts/B6TransactionRoutingTests.cs) 验证事务关闭异常后的未决状态，以及九个版本的 `GetToolUsage` 均提示核查工程、避免重放。
 
 ### SEC-13 客户端侧的在线写入防护
 
@@ -191,11 +191,11 @@
 - MCP 不能写入 `online-targets.settings`，包括短文件名和文件身份别名。人工保存白名单使用文件锁及原子替换，只审计设置变更事件，不记录地址。在同一把锁内先追加审计，再创建、替换或删除白名单；审计失败时向调用方报错并保留原文件状态。若审计写入后替换或删除文件失败，日志会多记一次未生效的变更，每次生效的变更都有审计记录。工作台在设置的 AI 控制分区提供人工编辑入口；添加或移除后须显式保存，空列表明确提示拒绝全部目标。无效或不可读文件锁定编辑区，只有明确确认替换才解锁；保存锁内比对加载时的时间和摘要，并发变化会拒绝保存并提示重新加载。
 - V14 SP1 不再注册 `ConnectOnlinePlc`；`GetOnlineState`、断开和在线比较等原有入口保留。V15.1–V20 连接先成功应用调用方的地址再调用无地址重载；V21 使用地址重载。R/H 在 V15.1–V20 同样先应用精确地址，V21 只用地址重载。已在线的标准 PLC 保留当前连接并报告此前状态。
 - 实现：`src/Openness/Adapters.Contracts/Online/OnlineTargetPolicy.cs`、`src/Core/Protocol/Settings/OnlineTargetSettings.cs`、`src/Workbench/App/Services/SafetySettingsService.cs`、`src/Workbench/App/Pages/Settings/SettingsView.Safety.cs`、`src/Core/Protocol/Settings/ApprovalSettings.cs`、`src/Host/FoundationHost/FamilyToolContract.cs`、`src/Openness/Adapters/Native/Online/OnlineDownloadAdapter.cs`。
-- 测试：`tests/Openness/TiaMcp.Adapters.Contracts.Tests/OnlineTargetPolicyTests.cs`、`tests/Host/TiaMcp.FoundationHost.Tests/Online/OnlineTargetAdmissionTests.cs`、`OnlineTargetSettingsTests.cs`、`tests/Host/TiaMcp.FoundationHost.Tests/Ecosystem/VersionControlAdmissionTests.cs` 与 `tests/Repository/TiaMcp.SourceContracts.Tests/OnlineTargetSourceContracts.cs`。原生连接尚待八版真机验收，见[真机台账](../reference/real-machine-ledger.md)。
+- 测试：`tests/Openness/TiaMcp.Adapters.Contracts.Tests/OnlineTargetPolicyTests.cs`、`tests/Host/TiaMcp.FoundationHost.Tests/Online/OnlineTargetAdmissionTests.cs`、`OnlineTargetSettingsTests.cs`、`tests/Host/TiaMcp.FoundationHost.Tests/Ecosystem/VersionControlAdmissionTests.cs` 与 `tests/Repository/TiaMcp.SourceContracts.Tests/OnlineTargetSourceContracts.cs`。原生连接尚待九版真机验收，见[真机台账](../reference/real-machine-ledger.md)。
 
 ### SEC-15 运行时通道复用在线地址白名单
 
-- 八版中已注册的 `GetPlcLiveValuesS7`、`SamplePlcLiveValuesS7`、`MonitorPlcWatchTableS7`、`ProbeS7CpuIdentity`、`GetPlcRunStateS7` 检查 `ip`（`MonitorPlcWatchTableS7` 保持 V15.1 起可用）；`TraceTagCauseLive` 仅在 `channel=s7` 时检查 `ip`；`GetPlcWebVars`、`GetPlcWebDiagnostics`、`WritePlcWebVars`、`SetPlcWebOperatingMode` 检查 `host`；`GetPlcLiveValuesOpcUa` 检查 `endpointUrl` 的主机部分。预览和执行、直接调用和桥接调用在宿主参数绑定或 Foundation 能力准入边界，在审批、worker 派发及创建协议客户端之前检查。
+- 九版中已注册的 `GetPlcLiveValuesS7`、`SamplePlcLiveValuesS7`、`MonitorPlcWatchTableS7`、`ProbeS7CpuIdentity`、`GetPlcRunStateS7` 检查 `ip`（`MonitorPlcWatchTableS7` 保持 V15.1 起可用）；`TraceTagCauseLive` 仅在 `channel=s7` 时检查 `ip`；`GetPlcWebVars`、`GetPlcWebDiagnostics`、`WritePlcWebVars`、`SetPlcWebOperatingMode` 检查 `host`；`GetPlcLiveValuesOpcUa` 检查 `endpointUrl` 的主机部分。预览和执行、直接调用和桥接调用在宿主参数绑定或 Foundation 能力准入边界，在审批、worker 派发及创建协议客户端之前检查。
 - 文件不存在时，读取通道保留原有的地址行为；在线写入 `WritePlcWebVars`、`SetPlcWebOperatingMode` 的 `host` 必须是完整 IPv4 字面量，否则以 `PRECONDITION_FAILED`（`online-target-not-ipv4`）拒绝，与 `DownloadPlc` 等已要求 IPv4 的在线写入一致。配置后仅接受白名单内的完整 IPv4 字面量，不解析 DNS。Web 的可选端口和 OPC UA 的端口、路径不参与地址匹配；缩写、十六进制和带前导零的 IPv4 不会经 URL 标准化变成可放行地址。空列表拒绝全部地址，无效或不可读列表关闭准入；错误码与条件沿用 SEC-14，不回显列表。
 - `TraceTagCauseLive` 的 `channel=plcsimAdvanced`、其他 PLCSIM Advanced 工具与 Unified Open Pipe 都没有 PLC 地址，不读取此列表。此限制不改变通道的认证、TLS、写入确认、审批或原生调用顺序。
 - `RunPlcCompanionTool mode=run` 运行的第三方工具自行选择主机，无法逐主机约束：它属于在线写入，即使关闭写入审批也必须经工作台人工批准（`WriteApprovalPolicy.AlwaysConfirmed`）；白名单文件存在时被拒绝（见风险表）。文件不存在时不检查其目标地址。
@@ -210,7 +210,7 @@
 
 ### SEC-17 审批状态只读与会话隔离
 
-- 八版 `GetApprovalStatus` 为 L0/Diagnostics/READ 的宿主工具，不进入 Openness 通道，审批等待期间仍可读取。仅人工工作台可决定审批，此工具不接受审批或设置修改参数。
+- 九版 `GetApprovalStatus` 为 L0/Diagnostics/READ 的宿主工具，不进入 Openness 通道，审批等待期间仍可读取。仅人工工作台可决定审批，此工具不接受审批或设置修改参数。
 - 状态板以宿主审批会话对象为弱引用键，记录当前 pending 和最近 16 个审批结果；仅保留请求 ID、工具、风险、风险动作、期限及开始/结束时间，不保留参数、工程路径或机密值。共享管线与 Foundation 直接审批写入同一状态板；其他会话不可见。普通审批关闭而直接执行的写入不保留为 recent，避免挤出人工决定；审批和在线计划路径在缺少活动会话时仍拒绝，只有此状态工具允许返回空状态板。
 - 返回普通审批开关、等待时间和在线写入计划有效期，另明确返回不能通过普通开关关闭的物理在线写入审批规则。白名单只返回格式化条目。
 - 实现：`src/Core/Shared/ApprovalStatusBoard.cs`、`src/Host/Pipeline/McpServer.Worker.cs`、`src/Host/Pipeline/ModelContextProtocol/Tools/McpServer.Approval.cs`、`src/Host/FoundationHost/FoundationV4Tool.cs`。设置编辑器：`src/Workbench/App/Services/SafetySettingsService.cs`、`src/Workbench/App/Pages/Settings/SettingsView.Safety.cs`。测试：`ApprovalStatusTests`、`SafetySettingsServiceTests`、`SafetySettingsViewTests`。
@@ -240,7 +240,7 @@
 | PLC companion 的自由参数无法逐主机约束（TIA-SAFE-5 Round 2） | `RunPlcCompanionTool mode=run` 的 net、sim、trace 等命令可能通过参数、配置或脚本连接任意设备，无法保证只连接白名单主机 | 白名单文件存在时（含空、无效或不可读状态），在审批和启动 companion 前以 `online-target-not-allowed` 或 `online-target-list-invalid` 拒绝 mode=run，预览同样拒绝。catalog/help 不执行命令回调，继续允许；文件不存在时保留原有行为。不按自由参数猜测目标，也不提供 MCP 绕过开关 |
 | HTTP 请求的 Origin 与 Host 头 | RELAY-1 已实现每请求校验、403 与审计，含伪造头测试 | 已补齐；新增可信源须显式配置 |
 | 局域网免密钥 HTTP 传输 | MCP 连接不设密码或访问密钥，`--http-api-key` 已移除；维护者 2026-11-23 考虑并否决了局域网可选密钥 | 接受的风险，见 [ADR 0038](decisions/0038-keyless-http-transport.md)。HTTP 默认关闭；宿主拒绝通配和公网绑定地址（SEC-05）；Host/Origin 校验、写入审批和物理在线写入的人工确认照常。仅在可信局域网或虚拟机的仅主机网络中使用 |
-| `BuildDeviceAmlDocument` 分类 | 按文件目标审批，但仍为 OFFLINE / readOnlyHint=true | 单独重分类并重捕获八版基线，本任务不改契约 |
+| `BuildDeviceAmlDocument` 分类 | 按文件目标审批，但仍为 OFFLINE / readOnlyHint=true | 单独重分类并重捕获九版基线，本任务不改契约 |
 | 更新包没有签名（S3） | 只有同一发布的 `.sha256`，GitHub 账户被控制后可发布恶意更新 | 4.0 接受的风险（维护者 2026-11-04 接受，2026-11-23 记入 [ADR 0042](decisions/0042-accepted-risks-for-4-0.md)），签名在 4.1 决定 |
 | 密码作为工具参数 | 保管库移除后，密码只能由 AI 客户端作为参数传入，会到达模型服务商和对话记录 | 4.0 的已知风险，写进发布说明（[ADR 0042](decisions/0042-accepted-risks-for-4-0.md)）；4.1 计划工作台专用密码输入 |
 | 局域网传输未加密（S5） | 使用明文 HTTP，链路上的监听者可以读取请求和响应，包括工程数据及直接传入的 PLC 密码 | 维护者 2026-11-04 接受风险，保留明文 HTTP，移出 4.0 前实施清单。只在可信局域网或虚拟机的仅主机网络中使用 |

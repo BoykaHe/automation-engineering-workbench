@@ -164,12 +164,12 @@ public sealed class ArtifactsOutputSources
             StringComparison.Ordinal)).ToArray();
         var keys = XDocument.Load(Path.Combine(Root, "eng/msbuild/TiaReleases.props")).Descendants("TiaRelease")
             .Select(row => (string)row.Attribute("Include")!).ToArray();
-        Assert.Equal(8, keys.Length);
+        Assert.Equal(9, keys.Length);
         Assert.Equal(keys, rows.Select(row => row.Request.Properties.Split("TiaReleaseKey=")[1]));
         Assert.All(rows.Zip(keys), pair => Assert.Equal(ProjectOutputs.ReleaseProjectName(name, pair.Second), pair.First.ArtifactsProjectName));
         foreach (var property in new Func<ArtifactsProbe.Row, string>[] { row => row.OutputPath, row => row.IntermediateOutputPath,
             row => row.ProjectAssetsFile })
-            Assert.Equal(8, rows.Select(property).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal(9, rows.Select(property).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         if (name == "TiaMcp.PlcWorker")
             Assert.All(rows.Zip(keys), pair => Assert.Equal(Path.GetFullPath(Path.Combine(Root, ProjectOutputs.PlcWorker(pair.Second)))
                 + Path.DirectorySeparatorChar, pair.First.OutputPath, ignoreCase: true));

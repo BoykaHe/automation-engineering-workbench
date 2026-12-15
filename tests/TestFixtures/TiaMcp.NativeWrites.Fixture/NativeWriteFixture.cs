@@ -16,6 +16,7 @@ public static class NativeWriteFixture
         if (scenario.StartsWith("sd-", StringComparison.Ordinal)) return SdImports.Run(scenario, input);
         if (scenario.StartsWith("mapping-", StringComparison.Ordinal) || scenario == "target-refused") return Mapping(scenario);
         if (scenario.StartsWith("dyn-", StringComparison.Ordinal)) return Dynamization(scenario);
+        if (scenario.StartsWith("save-", StringComparison.Ordinal)) return Save(scenario);
         var parts = scenario.Split('/');
         var failure = parts.Length == 1 ? new IOException(parts[0].StartsWith("opc-", StringComparison.Ordinal)
             ? "OPC UA import interrupted." : "Alarm provider lost its import reply.") : parts[1] switch {
@@ -41,6 +42,26 @@ public static class NativeWriteFixture
             _ => adapter.ImportOpcUaInterface("PLC", input)
         };
         return new { reply, remaining = interfaces.Count, calls = session.Classes.Calls + session.Texts.Calls + interfaces.ImportCalls };
+    }
+
+    // The adapter's save wrapper (OpennessRefusalMapping.Save, used for the project and the global library) around a fake native Save.
+    private static object Save(string scenario)
+    {
+        int saves = 0;
+        Exception? native = scenario switch {
+            "save-new-version" => new EngineeringProjectVersionException("Saving requires a new project version."),
+            "save-new-version-wrapped" => new EngineeringTargetInvocationException(new EngineeringProjectVersionException("Saving requires a new version.")),
+            "save-licence" => new LicenseNotFoundException(),
+            "save-io" => new IOException("disk full"),
+            _ => null };
+        try { OpennessRefusalMapping.Save(() => { saves++; if (native != null) throw native; }); }
+        catch (Exception error)
+        {
+            return new { saves, type = error.GetType().Name, message = error.Message, same = ReferenceEquals(error, native),
+                condition = (error as AdapterPreconditionException)?.Condition, isArgument = (error as AdapterPreconditionException)?.IsArgument,
+                code = MutationEvidence.StepFailureCode(error) };
+        }
+        return new { saves, type = "none" };
     }
 
     private static object Mapping(string scenario)

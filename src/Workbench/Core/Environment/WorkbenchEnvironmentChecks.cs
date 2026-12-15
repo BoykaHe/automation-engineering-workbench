@@ -335,7 +335,7 @@ namespace TiaOpenness.Core.Environment
             if (doctor == null) return finding(EnvironmentFindingStatus.Unknown, "Unknown",
                 string.IsNullOrEmpty(doctorError) ? "No environment doctor report is available." : doctorError);
             var installed = new HashSet<string>(doctor.Installations.Select(i => TiaVersionCatalog.FromApiVersion(i.Version ?? string.Empty).Key));
-            var skipped = TiaVersionCatalog.Runnable.Where(v => !installed.Contains(v.Key)).Select(v => v.DisplayName).ToArray();
+            var skipped = TiaVersionCatalog.Runnable.Where(v => !installed.Contains(v.Key)).Select(v => v.Label(false)).ToArray();
             string skippedLine = skipped.Length == 0 ? "" : "\nNot checked (not installed): " + string.Join(", ", skipped);
             EnvironmentFinding Unknown(string reason) => finding(EnvironmentFindingStatus.Unknown, "Unknown", reason + skippedLine);
             if (installed.Count == 0) return Unknown("The environment doctor found no TIA Portal installations.");

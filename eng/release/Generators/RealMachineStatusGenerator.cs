@@ -210,7 +210,9 @@ internal static class RealMachineStatusGenerator
     internal static Dictionary<string, string> Generate(string root, string? input, bool checkManifest = false)
     {
         var table = input == null ? Read(root, checkManifest: checkManifest) : Import(root, input);
-        var summaries = CatalogJson.Keys.Select(table.Summarize).ToArray();
+        // A release that is not verified on a real machine yet is reported on its own line; the headline and table stay comparable.
+        var all = CatalogJson.Keys.Select(table.Summarize).ToArray();
+        var summaries = all.Where(s => Verified(s.Release)).ToArray();
         var outputs = new Dictionary<string, string>();
         if (input != null) outputs[Manifest] = JsonSerializer.Serialize(table.Runs, Json) + "\n";
         foreach (var name in new[] { "README.md", "README.zh-CN.md" })
@@ -223,21 +225,31 @@ internal static class RealMachineStatusGenerator
             var link = zh ? "查看每个工具的真机记录" : "View the records for each tool";
             var carried = zh ? "部分记录来自较早的候选版本，在完整表中以 ᵒ 标出。"
                 : "Some cells use records from an older candidate, marked ᵒ in the full table.";
-            var block = $"{title}\n\n{SummaryTable(summaries, zh)}\n\n{carried}\n\n[{link}]({Page})";
+            var block = $"{title}\n\n{SummaryTable(summaries, zh)}\n\n{Unverified(all, zh)}{carried}\n\n[{link}]({Page})";
             outputs[name] = ToolCountGenerator.Replace(CatalogJson.Source(root, name), block, name, Begin, End);
         }
-        outputs[Page] = Detail(table, summaries);
+        outputs[Page] = Detail(table, all);
         return outputs;
     }
 
-    private static string SummaryTable(Summary[] summaries, bool zh)
+    internal static bool Verified(string release) => TiaRelease.Find(release)?.RealMachineVerified != false;
+
+    // "V21.1 (not verified on a real machine): not run, 509 registered tools."
+    internal static string Pending(Summary s, bool zh) => ToolCountGenerator.ReleaseLabel(s.Release, zh) + (zh
+        ? (s.Recorded == 0 ? $"：未运行，{s.Registered} 个注册工具。" : $"：{s.Recorded}/{s.Registered} 个注册工具有真机记录。")
+        : s.Recorded == 0 ? $": not run, {s.Registered} registered tools." : $": {s.Recorded} of {s.Registered} registered tools have records.");
+
+    private static string Unverified(IEnumerable<Summary> summaries, bool zh)
+        => string.Concat(summaries.Where(s => !Verified(s.Release)).Select(s => Pending(s, zh) + "\n\n"));
+
+    private static string SummaryTable(IEnumerable<Summary> summaries, bool zh)
     {
         var lines = new List<string> { zh
             ? "| TIA 版本 | 注册工具 | 调用西门子 API | 有实机记录 | 全部成功 | 有失败 | 最近候选提交 | 运行日期（UTC） |"
             : "| TIA release | Registered | Calling the Siemens API | With records | All succeeded | With failures | Last candidate | Run date (UTC) |",
             "|---|---:|---:|---:|---:|---:|---|---|" };
         foreach (var s in summaries)
-            lines.Add($"| {Label(s.Release)} | {s.Registered} | {s.Siemens} | {s.Recorded} | {s.Passed} | {s.Failed} | "
+            lines.Add($"| {ToolCountGenerator.ReleaseLabel(s.Release, zh)} | {s.Registered} | {s.Siemens} | {s.Recorded} | {s.Passed} | {s.Failed} | "
                 + $"{s.Latest?.Commit ?? "—"} | {s.Latest?.Date[..10] ?? "—"} |");
         return string.Join('\n', lines);
     }
@@ -251,7 +263,8 @@ internal static class RealMachineStatusGenerator
             "| ❌ | HIGH or MEDIUM failure |", "| · | Not run, skipped or blocked |", "| — | Not registered |", "| ᵒ | Older candidate |", "",
             "Each cell uses the worst result on the newest candidate with an executed call. The combined column shows the worst recorded release.",
             "Candidate order uses the first run of each commit. A superscript ᵒ marks evidence carried forward from an earlier commit.", "",
-            "## Release summary", "", SummaryTable(summaries, false), "",
+            "## Release summary", "", SummaryTable(summaries.Where(s => Verified(s.Release)), false), "",
+            Unverified(summaries, false).TrimEnd('\n'), "",
             "The API count includes only explicit foundation and worker entries in ToolExecution. Tools without an entry are excluded from that count.",
             "With records counts tools with an executed call.",
             "All succeeded counts clean passes. With failures counts failed and known issues, including LOW failures.", "",
@@ -262,7 +275,7 @@ internal static class RealMachineStatusGenerator
         {
             var values = new List<string>();
             var results = new List<Result>();
-            var registered = keys.Where(k => table.Roster[k].Contains(tool)).ToArray();
+            var registered = keys.Where(k => Verified(k) && table.Roster[k].Contains(tool)).ToArray();
             foreach (var summary in summaries)
             {
                 if (cells[summary.Release].TryGetValue(tool, out var cell))

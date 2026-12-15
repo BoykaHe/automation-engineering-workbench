@@ -177,7 +177,8 @@ public sealed class PrepareChecksTests
         using var tree = new StaticTree();
         var plan = ReleaseCommands.PrepareCheckJobs(Context(tree.Root), Path.Combine(tree.Root, "bundle"), Environment(tree.Root));
         var expected = new[] { "product-smoke", "relocated-bundle", "bundled-runtime-foundation-host", "bundled-runtime-studio",
-            "bundle-write-guard", "foundation-approval", "approval-v20-bundle", "approval-v21-bundle", "native-mcp-session-self-test", "nativelifecycle-self-test" }
+            "bundle-write-guard", "foundation-approval", "approval-v20-bundle", "approval-v21-bundle", "approval-v21.1-bundle", "native-mcp-session-self-test",
+                "nativelifecycle-self-test" }
             .Concat(PlcWorkerFixtures.Keys.SelectMany(key => new[] { "weave-v" + key + "-bundle", "contracts-v" + key }));
         Assert.Equal(expected.Order(), All(plan).Select(job => job.Name).Order());
         Assert.Equal(40, DotnetSuites.LoadCatalog(Path.Combine(Repository.FindRoot(), "tests/test-suites.json"), Repository.FindRoot()).Count);
@@ -267,7 +268,7 @@ public sealed class PrepareChecksTests
             || job.Name.StartsWith("adapter-native-coverage-", StringComparison.Ordinal)
             || job.Name.StartsWith("jit-adapter-coverage-", StringComparison.Ordinal)))
             Assert.Throws<ReleaseException>(() => job.Run());
-        Assert.Equal(8, calls.Count);
+        Assert.Equal(9, calls.Count);
         Assert.All(calls, args =>
         {
             Assert.Equal("verify", args[1]);
@@ -295,7 +296,7 @@ public sealed class PrepareChecksTests
             Assert.Throws<ReleaseException>(() => job.Run());
         }
         var expected = new[] { "product-smoke", "relocated-bundle", "bundle-write-guard", "bundled-runtime-foundation-host", "bundled-runtime-studio",
-            "foundation-approval", "approval-v20-bundle", "approval-v21-bundle" }
+            "foundation-approval", "approval-v20-bundle", "approval-v21-bundle", "approval-v21.1-bundle" }
             .Concat(PlcWorkerFixtures.Keys.SelectMany(key => new[] { "weave-v" + key + "-bundle", "contracts-v" + key }));
         Assert.Equal(expected.Order(), bundled.Order());
     }
@@ -345,8 +346,8 @@ public sealed class PrepareChecksTests
             Assert.Contains(calls, call => call.Args.Contains(Path.Combine(bundle, $"runtime/v{key}/worker/TiaMcp.Adapter.{key}.dll")));
             Assert.Contains(calls, call => call.Args.Contains(key + "=" + Path.Combine(bundle, $"runtime/v{key}/TiaMcp.FoundationHost.exe")));
         }
-        Assert.Equal(8, calls.Count(call => call.Args.Contains("capture")));
-        Assert.Equal(8, calls.Count(call => call.Args.Contains("compare")));
+        Assert.Equal(9, calls.Count(call => call.Args.Contains("capture")));
+        Assert.Equal(9, calls.Count(call => call.Args.Contains("compare")));
     }
 
     [Theory]
@@ -390,12 +391,12 @@ public sealed class PrepareChecksTests
             calls.Add((args.ToArray(), new Dictionary<string, string?>(env)));
             return new(1, "", "stop before fixture validation");
         });
-        foreach (var name in new[] { "foundation-approval", "approval-v20-bundle", "approval-v21-bundle" })
+        foreach (var name in new[] { "foundation-approval", "approval-v20-bundle", "approval-v21-bundle", "approval-v21.1-bundle" })
             Assert.Throws<ReleaseException>(() => plan.Jobs.Single(job => job.Name == name).Run());
         var foundation = calls[0];
         Assert.Contains("foundation", foundation.Args);
         Assert.Contains(Path.Combine(bundle, "runtime"), foundation.Args);
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             var call = calls.Single(call => call.Args.Contains(key));
             Assert.Contains(Path.Combine(bundle, $"runtime/v{key}/TiaMcp.FoundationHost.exe"), call.Args);

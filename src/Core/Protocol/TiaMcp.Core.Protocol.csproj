@@ -22,4 +22,7 @@
     <Compile Include="../Shared/LocalProcess.cs" Link="Processes/LocalProcess.cs" />
     <Compile Include="../Shared/ProcessArguments.cs" Link="Processes/ProcessArguments.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TiaMcp.FoundationHost.Tests" />
+  </ItemGroup>
 </Project>

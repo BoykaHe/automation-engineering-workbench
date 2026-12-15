@@ -32,7 +32,7 @@
 | 级别 | 程序集 | 应用方式 |
 |---|---|---|
 | A 契约与共享库 | `TiaMcp.Adapters.Contracts`、`TiaMcp.WorkerChannel`、`TiaMcp.Logic`、`TiaOpenness.Contracts`、`TiaMcp.BuildCommon`、`TiaMcp.OnlineChannels` | 跨进程、跨版本或被多个宿主引用；FDG 的公共 API 规则完整适用，线上 DTO 例外见 U-01 |
-| B 应用 | FoundationHost、ToolPipeline、PlcWorker、八个适配器、工作台、Updater、WriteGuard、release tool、native-call-weaver | 公共表面最小；FDG 的类型、成员和异常规则作 SHOULD |
+| B 应用 | FoundationHost、ToolPipeline、PlcWorker、九个适配器、工作台、Updater、WriteGuard、release tool、native-call-weaver | 公共表面最小；FDG 的类型、成员和异常规则作 SHOULD |
 | C 测试与脚本 | `tests/`、`eng/scripts/`、`content/scripts/` | 同 B，另按第 5.9 节放宽 |
 
 ### 2.2 C#/.NET 设计
@@ -49,7 +49,7 @@
 | ID | 级别 | 规则 |
 |---|---|---|
 | T-03 | MUST [P] | A 级的公共 DTO、异常、特性和值对象 `sealed`：默认密封，按设计开放 |
-| T-08 | MUST [P] | 跨版本边界用接口（`IOpennessAdapter` 及各 facet），扩展面不可用时为 `null`；每个抽象至少有一个实现、一个使用方和测试。给已有 facet 增加成员时，八个适配器和所有宿主在同一提交内实现 |
+| T-08 | MUST [P] | 跨版本边界用接口（`IOpennessAdapter` 及各 facet），扩展面不可用时为 `null`；每个抽象至少有一个实现、一个使用方和测试。给已有 facet 增加成员时，九个适配器和所有宿主在同一提交内实现 |
 | T-09 | SHOULD | 值对象和 V4 契约类型不可变：只读属性加构造函数校验（范例 [`Envelope.cs`](../../src/Core/Protocol/V4/Envelope.cs)）；线上 DTO 可按序列化器需要保留 setter |
 | T-10 | SHOULD NOT [P] | 用新增的 `partial` 扩大已有的大类型；`partial` 只用于 XAML、生成代码和文档化的拆分 |
 | T-11 | MUST NOT | 在两个程序集中重复定义同一 DTO、枚举或异常；共享类型放在 A 级契约程序集 |
@@ -163,7 +163,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 - NuGet 包版本统一在根目录 `Directory.Packages.props`；.NET 运行时对齐值保留在 `eng/msbuild/DependencyVersions.props`（与 `eng/bundled-dotnet.json` 的运行时一致）；`global.json` 固定 SDK。
 - 分析器只用 .NET SDK 自带的代码样式规则、NetAnalyzers 和 `dotnet format`；不引入新的分析器包（StyleCop、VS Threading Analyzers 等）。
 - B-06（MUST）：契约程序集不引用 Siemens 或 JSON 库；`TiaMcp.Logic` 不引用 Siemens 或 MCP SDK；Siemens 引用只出现在适配器和 PlcWorker 中（契约工程中的 MSBuild 目标 `RejectNativeAndJsonDependencies`）。
-- Siemens PublicAPI 是本机构建输入，不入库、不分发：默认查找 `sdk/` 下的八版 `TIA_V*_PublicAPI`，也可以用 `TiaPublicApiRoot` 指定其父目录；单个工程显式给出的 `SiemensEngineeringDirectory` 优先（[`TiaPublicApi.props`](../../eng/msbuild/TiaPublicApi.props)）。
+- Siemens PublicAPI 是本机构建输入，不入库、不分发：默认查找 `sdk/` 下的九版 `TIA_V*_PublicAPI`，也可以用 `TiaPublicApiRoot` 指定其父目录；单个工程显式给出的 `SiemensEngineeringDirectory` 优先（[`TiaPublicApi.props`](../../eng/msbuild/TiaPublicApi.props)）。
 - B-08（MUST）：第三方源码保留原样式和许可证，不受本规范约束；`.editorconfig` 对 `third_party/`、`content/reference/`、`sdk/` 关闭全部诊断。上游地址、版本和本地修改记在组件目录的 `UPSTREAM.json`。
 
 ### 2.9 分析器、棘轮与工程规则
@@ -189,7 +189,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 
 | 路径 | 内容 |
 |---|---|
-| `src/` | 产品源码，按 ADR 0056 分六个一级文件夹：`Core`（`Protocol`、`Security`、纯逻辑库 `Logic`、共享源码 `Shared`）、`Channels`（`WorkerChannel`、`OnlineChannels`）、`Openness`（按发布键编译的适配器 `Adapters`、其契约 `Adapters.Contracts`（按领域子文件夹分组，对应 `Adapters/Native`）和 `PlcWorker`）、`Host`（八个发布键共用的 `FoundationHost` 宿主；`TiaMcp.ToolPipeline.csproj` 位于 `src/Host/`，只编译 `Pipeline`（MCP 管线）和 `Tools`（按领域分组的工具源码）两个显式根，另链接 `src/Core/Shared` 的四个文件：`EnvironmentDoctor.cs`、`UnifiedHmiPropertyPolicy.cs`、`InvocationJournal.cs`、`CallJournalPayload.cs`）、`Workbench`（工作台）、`Tooling`（`Updater`、`WriteGuard`、`PluginLauncher` 等随包工具）。`src/Engine` 残余源码已由 Q2 删除 |
+| `src/` | 产品源码，按 ADR 0056 分六个一级文件夹：`Core`（`Protocol`、`Security`、纯逻辑库 `Logic`、共享源码 `Shared`）、`Channels`（`WorkerChannel`、`OnlineChannels`）、`Openness`（按发布键编译的适配器 `Adapters`、其契约 `Adapters.Contracts`（按领域子文件夹分组，对应 `Adapters/Native`）和 `PlcWorker`）、`Host`（九个发布键共用的 `FoundationHost` 宿主；`TiaMcp.ToolPipeline.csproj` 位于 `src/Host/`，只编译 `Pipeline`（MCP 管线）和 `Tools`（按领域分组的工具源码）两个显式根，另链接 `src/Core/Shared` 的四个文件：`EnvironmentDoctor.cs`、`UnifiedHmiPropertyPolicy.cs`、`InvocationJournal.cs`、`CallJournalPayload.cs`）、`Workbench`（工作台）、`Tooling`（`Updater`、`WriteGuard`、`PluginLauncher` 等随包工具）。`src/Engine` 残余源码已由 Q2 删除 |
 | `tests/` | 测试工程，一级文件夹与 `src/` 对应：`Core`、`Channels`、`Openness`、`Host`、`Workbench`、`Tooling`；另有 `Release`（发布工具测试）、`Repository`（源码契约测试）、`Shared`（测试工程可链接的共享源码和属性文件）与 `TestFixtures`（仅供测试启动、加载或复制的子进程夹具、假 Siemens API 与夹具库）。`tests/Host/` 保留迁移工程的命名空间，其中 `TiaMcp.FoundationHost.Tests` 的测试源码按领域分在 Adapters、Admission、Analysis、Approval、Catalog、Ecosystem、Generation、Hardware、Hmi、Host、HostPorts、Infrastructure、Online、Outcomes、Plc、PlcExchange、Regression、Replies、Session、Transport、Worker 文件夹，命名空间与类名不变，套件过滤器仍按类名，`Program.cs`、`Fixtures/` 和 `PortedTargetCatalog.txt` 留在工程根；共享工具流程测试的工程与程序集为 `TiaMcp.ToolPipeline.Tests`，套件为 `tool-pipeline`；离线套件的工程是 `tests/Openness/TiaMcp.Offline.Tests`（命名空间 `TiaMcp.Offline.Tests`，套件 `offline`），工作台套件为 `workbench-core`、`workbench-gui` 等；测试目录必有自己的工程，链接的源码只来自 `tests/Shared` 和已列出的共享根（契约 `TestAliasSources`）；`extern alias` 只用于白名单内的夹具族（同一契约，只减不增）；`tests/test-suites.json` 是套件注册表 |
 | `eng/` | `msbuild/` 存放跨工程共享的 MSBuild 属性文件和产品版本的唯一来源 `Version.props`；`scripts/` 存放开发用的检查（`checks/`）与手动诊断（`diagnostics/`）脚本；`common/TiaMcp.BuildCommon`（构建与检查共用库）、`native-call-weaver/`（织入器）、`assets/AppIcon.ico`、`bundled-dotnet.json`（随包运行时固定值）、`TiaPortalOpenness.Offline.slnf`（离线解决方案筛选）；`release/` 是构建、检查与发布自动化的唯一入口 |
 | `content/scripts/` | 随包交付的脚本：`ecosystem/`（PLC Tools 与 SimaticML Python 桥接）和 `operations/`（交付规则 `delivery-files.json`、不随包的 vci-watch）；包内路径为 `scripts/ecosystem/`、`scripts/operations/`，开发时 `BundleLayout` 与桥接脚本按包映射从 `content/` 读取 |
@@ -202,7 +202,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 | `docs/` | `standards/`（规范与 ADR）、`plan/`（计划与进展）、`manuals/`（操作手册）、`archive/`（冻结的历史）和用户文档 |
 | `artifacts/`（忽略） | 全部仓库工程的构建输出：`artifacts/bin/<工程名>/<分支>` 与 `artifacts/obj/<工程名>/<分支>`（`eng/msbuild/ArtifactsOutput.props`；分支为小写配置名，多目标工程加 `_<框架>`；适配器与 PLC worker 的工程名带发布键，如 `TiaMcp.Adapter.21`、`TiaMcp.PlcWorker.21`；例外是 Updater，输出到 `bin-build/updater`）；`bin-build/` 下生成的临时工程仍用各自的 `bin`/`obj` |
 | `bin-build/`（忽略） | 检查与暂存输出：检查输出、测试结果、暂存、构建缓存（主检出的 `bin-build/cache/`，各 worktree 共用）和开发时的数据目录 `bin-build/data/`（安装包用 `data/`） |
-| `sdk/`（忽略） | 本机的八版 Siemens PublicAPI 副本（`TIA_V*_PublicAPI`）；不分发 |
+| `sdk/`（忽略） | 本机的九版 Siemens PublicAPI 副本（`TIA_V*_PublicAPI`）；不分发 |
 
 受跟踪的根目录文件：`.editorconfig`、`.gitattributes`、`.gitignore`、`AGENTS.md`、`CHANGELOG.md`、`CLAUDE.md`、`Directory.Build.props`、`Directory.Packages.props`、`LICENSE`、`NOTICE.md`、`README.md`、`README.zh-CN.md`、`TiaPortalOpenness.slnx`、`global.json`。产品版本的唯一来源是 `eng/msbuild/Version.props`；离线工程过滤器在 `eng/TiaPortalOpenness.Offline.slnf`。根目录 `runtime/`、`TiaOpenness.exe`、`TiaMcp_Output/` 和 `bin-build/`（含 Updater 的输出 `bin-build/updater`）是保留的忽略输出，各工程输出在 `artifacts/`；原因见[偏差登记](README.md#项目自己的取舍偏差登记)。
 
@@ -212,7 +212,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 
 ### 4.1 现行工具归属
 
-- MCP 管线位于 `src/Host/Pipeline`，宿主工具按领域放在 `src/Host/Tools`，均编入 ToolPipeline。仍被多个工程按不同符号或类型名编译的共用源码留在 `src/Core/Shared`（含 `EnvironmentDoctor.cs`）；只由 PlcWorker 编译的源码在 `src/Openness/PlcWorker`，只由适配器编译的原生调用诊断和会话接线在 `src/Openness/Adapters/Diagnostics`、`src/Openness/Adapters/Session`（会话原语在 `src/Openness/Adapters/Native/Session`）。FoundationHost 引用 ToolPipeline，八个发布键共用一份逻辑（[ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md)）。
+- MCP 管线位于 `src/Host/Pipeline`，宿主工具按领域放在 `src/Host/Tools`，均编入 ToolPipeline。仍被多个工程按不同符号或类型名编译的共用源码留在 `src/Core/Shared`（含 `EnvironmentDoctor.cs`）；只由 PlcWorker 编译的源码在 `src/Openness/PlcWorker`，只由适配器编译的原生调用诊断和会话接线在 `src/Openness/Adapters/Diagnostics`、`src/Openness/Adapters/Session`（会话原语在 `src/Openness/Adapters/Native/Session`）。FoundationHost 引用 ToolPipeline，九个发布键共用一份逻辑（[ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md)）。
 - 原生实现在 `src/Openness/Adapters/Native`，经 `IOpennessAdapter` 的 facet 暴露，按发布键编译；版本 API 差异只放在适配器中，用 `TiaFeatures.props` 的特性符号区分（U-26）。
 - 工具分类在 [`ToolMetadata`](../../src/Core/Logic/ModelContextProtocol/ToolMetadata.cs) 或 `[ToolClassification]` 中显式登记。
 - 注册与动作范围以生成目录为准：一个工具在某个发布键上至少有一个动作能在该版 API 上运行时才注册，不支持的动作明确拒绝（[ADR 0012](decisions/0012-old-release-tool-registration.md)、[ADR 0014](decisions/0014-tool-counts-follow-official-api.md)）。
@@ -236,7 +236,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 - 测试不连接 TIA Portal、PLC、虚拟机或外部网络服务；可以使用自己在 127.0.0.1 上启动的合成服务（HTTP 夹具、命名管道夹具），注册套件、preflight 和传输检查不能因此跳过（[AGENTS.md](../../AGENTS.md)“范围”）。
 - 测试证明主要行为和规定的失败路径；不写证明不了主要功能的防御性测试（通用规范 [第 12 节](https://github.com/asckye/engineering-standards/blob/v2.0/general/12-testing.md#testing)）。
 - 具体命令、作业清单、超时和输出目录以 [验证分层](../manuals/validation.md) 为准；什么时候运行哪一档见 [开发流程](../manuals/workflow.md) 第 4 节。维护者 2026-11-03 批准的 SLIM-1 和 NEW-REL-3（已合并）删除了计时与延迟门禁、测试输出一致性检查、重复的构建配置以及八版逐工具响应捕获，本节的规则不依赖这些检查。
-- `CatalogExampleTests` 在八个发布键上从 `GetToolUsage` 取示例，经注册工具的实际入口执行读取和预览，并按版本核对到达 worker 的用例数。
+- `CatalogExampleTests` 在九个发布键上从 `GetToolUsage` 取示例，经注册工具的实际入口执行读取和预览，并按版本核对到达 worker 的用例数。
 - `CatalogCallHarness` 将文件参数绑定到夹具目录，用契约类型构造 worker 响应，经 `WorkerProtocol.ValidateExchangeResult` 校验，并记录每次分派的写入标志。
 
 ### 5.2 层次
@@ -244,7 +244,7 @@ MCP 客户端看到的错误语义（错误码、`details`、`OUTCOME_UNKNOWN`�
 | 层 | 内容 | 证明什么 | 不证明什么 |
 |---|---|---|---|
 | 注册的离线套件 | xUnit 和控制台测试工程，按 `tests/test-suites.json` 运行 | 宿主、worker 通道、审批、生成、发布工具和工作台的离线行为 | 原生 TIA 行为 |
-| 工具定义契约基线 | `manifest/contracts/v4/baseline` 中八个发布键的工具定义快照 | 工具名、输入/输出 schema、注解与描述没有意外变化 | 原生调用成功 |
+| 工具定义契约基线 | `manifest/contracts/v4/baseline` 中九个发布键的工具定义快照 | 工具名、输入/输出 schema、注解与描述没有意外变化 | 原生调用成功 |
 | SDK 与 PublicAPI 形状 | 带 `publicApiRoot` 的套件编译 `sdk/` 中的 PublicAPI；生成的接口片段按各版本官方 XSD 校验 | API 形状、片段与 XSD 一致 | 原生导入成功 |
 | 生成器与仓库检查 | 生成器的 `-Check`、`check-repository`、死引用、分析器警告与棘轮 | 生成文件、链接、随包路径和警告没有漂移 | 运行时行为 |
 | 示例检查 | `GetToolUsage` 检索全部工具与动作，执行返回的离线示例（`manifest/tool-usage-coverage.json` 是历史快照，不是发布证据） | 每个注册的工具和动作都有示例，离线示例可执行 | 示例参数在真实项目中正确 |

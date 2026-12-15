@@ -232,7 +232,7 @@ namespace TiaMcp.Updater.Tests
         private static void PreviousEngineLayout(Fixture fixture, bool oldRecordOnly)
         {
             fixture.Write("manifest/delivery.json", "{\"release\":\"4.0.0\",\"package\":\"TIA_MCP_Delivery_v4.0.0_pre_engine\",\"engineRelease\":\"4.0.0\"}");
-            foreach (string key in new[] { "20", "21" })
+            foreach (string key in new[] { "20", "21", "21.1" })
             {
                 foreach (string name in new[] { "TiaMcp.Engine.V" + key + ".exe", "TiaMcp.Engine.V" + key + ".exe.config",
                     "tool-catalog.json", "Newtonsoft.Json.dll", "TiaMcp.Runtime.dll", "System.Text.Json.dll" })
@@ -257,7 +257,7 @@ namespace TiaMcp.Updater.Tests
             Assert.False(fixture.Exists("manifest/release-build.json"));
             using var rules = JsonDocument.Parse(File.ReadAllText(Path.Combine(Fixture.FindRepositoryRoot(),
                 "content/scripts/operations/delivery-files.json")));
-            foreach (string key in new[] { "20", "21" })
+            foreach (string key in new[] { "20", "21", "21.1" })
             {
                 string prefix = "runtime/v" + key + "/worker/";
                 var expected = rules.RootElement.GetProperty("requiredFiles").EnumerateArray().Select(row => row.GetString())
@@ -339,7 +339,7 @@ namespace TiaMcp.Updater.Tests
         {
             using var f = new Fixture();
             Assert.Equal(0, f.Run());
-            foreach (string key in new[] { "20", "21" })
+            foreach (string key in new[] { "20", "21", "21.1" })
             {
                 Assert.False(f.Exists("runtime/v" + key + "/TiaMcp.Engine.V" + key + ".exe"));
                 Assert.True(f.Exists("runtime/v" + key + "/TiaMcp.FoundationHost.exe"));

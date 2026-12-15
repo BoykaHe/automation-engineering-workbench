@@ -21,7 +21,7 @@ public sealed class MemberListCapTests
     [Fact]
     public void Describe_members_report_truncation()
     {
-        var session = new ReflectionSession((_, _, _, _) => null, () => null);
+        var session = new ReflectionSession((_, _, _, _) => null, () => null, "21");
         var value = new TwelveProperties();
         var rows = session.DescribeMembers(value, MemberListCap.Effective(5)).ToArray();
         Assert.Equal(5, rows.Length);

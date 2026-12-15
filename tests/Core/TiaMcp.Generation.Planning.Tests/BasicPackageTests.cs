@@ -138,11 +138,11 @@ namespace TiaMcp.Generation.Planning.Tests
         }
 
         [Fact]
-        public void UnifiedAlarmClassesAreExplicitlyLimitedTo20And21()
+        public void UnifiedAlarmClassesAreExplicitlyLimitedToV20AndLater()
         {
             var package = StandardPackageLoader.LoadDirectory(BasicPackageFixture.DirectoryPath);
             using var source = JsonDocument.Parse(package.ReadFile("sources/hmi/unified-alarm-classes.json"));
-            Assert.Equal(new[] { "20", "21" }, source.RootElement.GetProperty("releases").EnumerateArray().Select(r => r.GetString()));
+            Assert.Equal(new[] { "20", "21", "21.1" }, source.RootElement.GetProperty("releases").EnumerateArray().Select(r => r.GetString()));
             Assert.Equal(2, source.RootElement.GetProperty("classes").GetArrayLength());
             Assert.All(package.GetPart<AlarmsPart>("alarms.json").Templates, t => Assert.Equal("Program_Alarm", t.Backend));
         }

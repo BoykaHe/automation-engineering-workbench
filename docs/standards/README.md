@@ -19,9 +19,9 @@
 
 | 主题 | 本项目的做法 | 依据 |
 |---|---|---|
-| 支持的版本 | TIA Portal V14 SP1、V15.1、V16–V21 八个版本，功能按各版本官方 API 注册 | [ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md) |
+| 支持的版本 | TIA Portal V14 SP1、V15.1、V16–V21、V21.1 九个版本，功能按各版本官方 API 注册 | [ADR 0022](decisions/0022-engine-retirement-and-eight-release-unification.md) |
 | 合并与发布 | 主机合并门 `merge-check`，FAST-GATE 目标约 10 分钟，当前宽范围运行报告约 12 分钟，优化前约 21 分钟。候选前手动运行 `merge-check -All`。`prepare` 构建、打包、检查 ZIP 并上传私有草稿，扫描接入前实测约 6 分钟，`publish-prepared` 公开的硬预算为 300 秒。取消 nightly，GitHub CI 不阻塞合并 | [ADR 0031](decisions/0031-release-path.md)与[进度](../plan/progress.md) |
-| MCP-11 输入 schema | 工具 `inputSchema` 根节点不使用 `oneOf`、`allOf`、`anyOf`，以兼容拒绝根组合器的客户端。互斥参数和表单字段规则写入描述并在运行时拒绝不合法组合，嵌套属性仍可用组合器。目录测试守住全部八版，`PrefillWorkbenchForm` 使用平铺 schema | 维护者 2026-11-04 决定，DES-4 Part 1。[ADR 0033](decisions/0033-canonical-tool-parameters.md)与[设计规范](design.md) |
+| MCP-11 输入 schema | 工具 `inputSchema` 根节点不使用 `oneOf`、`allOf`、`anyOf`，以兼容拒绝根组合器的客户端。互斥参数和表单字段规则写入描述并在运行时拒绝不合法组合，嵌套属性仍可用组合器。目录测试守住全部九版，`PrefillWorkbenchForm` 使用平铺 schema | 维护者 2026-11-04 决定，DES-4 Part 1。[ADR 0033](decisions/0033-canonical-tool-parameters.md)与[设计规范](design.md) |
 | 工作台视觉 | 原生桌面 IDE 布局，浅色、深色与系统高对比主题，钴蓝或青碧强调色。普通写请求：拒绝键在左、次级样式，批准键在右、品牌实底，两键同高 32 epx，无默认键；破坏性请求以拒绝为默认键，批准键打开确认面板。Enter 永不批准，Esc 不拒绝 | [ADR 0036](decisions/0036-workbench-final-ide-layout.md)、[ADR 0035](decisions/0035-workbench-native-ide-dual-accent.md)（视觉部分取代 [ADR 0028](decisions/0028-workbench-visual-design-eplanmcp.md)） |
 | 用语 | 界面和文档用“服务”“项目”（TIA 的 project） | [ADR 0026](decisions/0026-documentation-structure-and-language.md) |
 | 根目录布局 | 随包内容（模板、参考资料、钩子、插件技能、脚本）在 `content/`，包内路径由 `eng/release/package-map.json` 映射回原来的 `templates/`、`reference/`、`hooks/`、`plugin/`、`scripts/`；`manifest/` 与 `.claude-plugin/` 留在根目录（D-A1、D-A2：包根标记、契约基线和插件定义的位置不变）；全部工程输出在忽略的 `artifacts/`；`runtime/`、根启动器 `TiaOpenness.exe` 与 `bin-build/` 保留为忽略的运行与检查输出（D-C1），checkout 检查依赖与 `manifest/`、`content/` 同根的运行布局。`TiaMcp_Output/` 保留供生态 Python 环境、发布前置检查和产品使用。将 checkout 检查改为从提取的 ZIP 运行安排在 beta.4 之后；钩子在包内仍位于根目录 `hooks/`，不并入 `plugin/`，避免旧安装遗留的钩子重复加载 | [ADR 0030 修订](decisions/0030-documentation-and-repository-structure.md#2026-11-04-修订保留运行输出和根目录钩子)与其阶段 6 修订说明、[ADR 0056](decisions/0056-architecture-blueprint-refactor.md) |

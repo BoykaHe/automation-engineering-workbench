@@ -81,7 +81,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         OpennessApi.UnifiedHmi.Includes(release.Key)
                             ? "No verified public API for creating a faceplate type or editing its internal controls or scripts."
                             : "Unified HMI is unavailable on this release.",
-                    ["knownIssues"] = JsonSerializer.SerializeToNode(TiaMcp.FoundationHost.ReleaseCatalogData.KnownIssueLinks(release.MajorVersion))
+                    ["knownIssues"] = JsonSerializer.SerializeToNode(TiaMcp.FoundationHost.ReleaseCatalogData.KnownIssueLinks(release.DisplayName))
                 }
             };
         }

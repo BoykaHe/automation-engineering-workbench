@@ -108,7 +108,7 @@ public partial class MainWindow
         string service = Loc.Current.T("Shell.McpStatus", status);
         System.Windows.Automation.AutomationProperties.SetHelpText(RailMcp, service);
         if (_sessionPopover != null) SetServiceHelp(_sessionPopover.SwitchVersion, service);
-        string prefix = release.DisplayName + " · " + release.OwnerApartment + "   ";
+        string prefix = release.Label(Loc.Current.IsChinese) + " · " + release.OwnerApartment + "   ";
         string file = HasProject ? ProjectFileName : Loc.Current[ConnectionLost ? "Shell.SessionLost" : "Shell.NoProjectFile"];
         string fullText = prefix + file;
         if (SessionStatus.Text != fullText)

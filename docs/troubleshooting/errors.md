@@ -1,6 +1,6 @@
 # 调用失败时如何处理
 
-本文适用于 4.0 八个发布版本。先记录服务版本、工具名和完整的 V4 结果，检查 `error.code`、`error.details`、`meta.outcome`、`meta.execution` 与 `meta.requestId`，再按下表处理。
+本文适用于九个发布版本。先记录服务版本、工具名和完整的 V4 结果，检查 `error.code`、`error.details`、`meta.outcome`、`meta.execution` 与 `meta.requestId`，再按下表处理。
 
 ## 按错误码处理
 

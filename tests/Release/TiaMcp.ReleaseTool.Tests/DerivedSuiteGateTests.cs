@@ -42,7 +42,7 @@ public sealed class DerivedSuiteGateTests
         Assert.Equal(DerivedSuiteGates.Normalize("FoundationChecks", a), DerivedSuiteGates.Normalize("FoundationChecks", a.Replace("#100:", "#116:")));
         Assert.Equal(a, DerivedSuiteGates.Normalize("OtherChecks", a));
         Assert.NotEqual(DerivedSuiteGates.Normalize("FoundationChecks", a), DerivedSuiteGates.Normalize("FoundationChecks", a.Replace("19 GlobalDB", "20 GlobalDB")));
-        foreach (var key in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+        foreach (var key in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" })
         foreach (var kind in new[] { "UDT", "GlobalDB" })
         {
             var row = new DerivedSuiteGates.Case("FoundationChecks", "Check", $"FoundationChecks.Check(row: OfflineXmlBuilderTests #100: {key} {kind} official interface XSD: )", new XElement("row"), new XElement("test"));

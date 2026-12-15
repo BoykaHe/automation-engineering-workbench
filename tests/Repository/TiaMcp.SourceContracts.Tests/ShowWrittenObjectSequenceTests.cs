@@ -104,7 +104,7 @@ public sealed class ShowWrittenObjectSequenceTests
         var sequences = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "content/reference/tool-examples/sequences.json")))!.AsArray();
         var pattern = sequences.Single(s => (string?)s!["id"] == "sequence/show-written-object")!;
         Assert.Equal("ShowObjectInEditor", (string?)pattern["steps"]!.AsArray()[^1]!["tool"]);
-        Assert.Equal(8, pattern["releaseKeys"]!.AsArray().Count);
+        Assert.Equal(9, pattern["releaseKeys"]!.AsArray().Count);
         var calls = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "content/reference/tool-examples/calls.json")))!;
         foreach (string profile in new[] { "plc-foundation", "full-engine" })
         {

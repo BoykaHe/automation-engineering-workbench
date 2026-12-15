@@ -802,8 +802,8 @@ public sealed partial class WorkbenchRenderFeaturePagesTests(WpfContext wpf)
                 Assert.Equal(hasVersion, settingsView.CheckUpdate.IsEnabled);
                 Assert.False(settingsView.SourceCheckoutHint.IsVisible);
                 Capture("settings-about");
-                var releases = TiaMcp.Versioning.TiaVersionCatalog.Runnable.Select(release => release.DisplayName).ToArray();
-                Assert.Equal(8, releases.Length);
+                var releases = TiaMcp.Versioning.TiaVersionCatalog.Runnable.Select(release => release.Label(Loc.Current.IsChinese)).ToArray();
+                Assert.Equal(9, releases.Length);
                 Assert.Equal(string.Join(" · ", releases), settingsView.SupportedReleases.Text);
                 Assert.Contains(Descendants<TextBlock>(settingsView.AboutPanel), text => text.IsVisible && text.Text == Loc.Current["Audit.Limitation"]);
                 Assert.Contains(Descendants<TextBlock>(settingsView.AboutPanel),

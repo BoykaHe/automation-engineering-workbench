@@ -12,6 +12,8 @@ import shutil
 import tempfile
 import uuid
 
+from release_tool_families import ENGINE_RELEASES
+
 spec = importlib.util.spec_from_file_location('resources', Path(__file__).with_name('Test-ResourceDiscovery.py'))
 resources = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(resources)
@@ -36,7 +38,7 @@ def main():
     parser.add_argument('--public-api', type=Path, required=True)
     parser.add_argument('--host-harness', type=Path, required=True)
     parser.add_argument('--baseline-exe', type=Path, help='Optional pre-move EXE for exact tools/list sequence comparison')
-    parser.add_argument('--major', type=int, choices=(20, 21), required=True)
+    parser.add_argument('--major', choices=ENGINE_RELEASES, required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     passed = 0

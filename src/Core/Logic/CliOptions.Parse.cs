@@ -28,8 +28,9 @@ namespace TiaMcp.Logic
                         if (++i >= args.Length)
                             throw new System.ArgumentException("A canonical TIA version key is required after " + args[i - 1] + ".");
                         var selectedVersion = TiaMcp.Versioning.TiaVersionCatalog.RequireRunnable(args[i]);
-                        if (options.TiaMajorVersion.HasValue && options.TiaMajorVersion.Value != selectedVersion.MajorVersion)
+                        if (options.TiaReleaseKey != null && options.TiaReleaseKey != selectedVersion.Key)
                             throw new System.ArgumentException("Conflicting TIA version options are not allowed.");
+                        options.TiaReleaseKey = selectedVersion.Key;
                         options.TiaMajorVersion = selectedVersion.MajorVersion;
                         break;
 

@@ -7,7 +7,7 @@
 | 分类 | 入口 | 用途 |
 |---|---|---|
 | 审查 | `dotnet run --project eng/release -- merge-check` | 本机合并检查 |
-| 准备 | `dotnet run --project eng/release -- prepare -Version 4.0.0-beta.3` | 构建八版产物，在暂存目录检查并封存交付包；`-BuildOnly` 允许在干净的任务分支生成开发包 |
+| 准备 | `dotnet run --project eng/release -- prepare -Version 4.0.0-beta.3` | 构建九版产物，在暂存目录检查并封存交付包；`-BuildOnly` 允许在干净的任务分支生成开发包 |
 | 上传重试 | `dotnet run --no-build --project eng/release -- upload-draft -Version 4.0.0-beta.3` | 重试上传已通过完整检查的候选 |
 | 发布 | `dotnet run --no-build --project eng/release -- publish-prepared -Version 4.0.0-beta.3` | 发布已封存并验证的候选包 |
 | 检查 | `dotnet run --project eng/release -- check-repository -NoBinaries` | 源码 checkout 的文档、路径、资源与静态规则检查 |
@@ -15,16 +15,16 @@
 | 检查 | [Test-ResourceDiscovery.py](checks/Test-ResourceDiscovery.py) | 实际 EXE 发现协议，发布链执行；需相应环境或测试 harness |
 | 检查 | [Test-FoundationTransport.py](checks/Test-FoundationTransport.py) | 本地 worker 故障恢复、分页与宿主退出；使用测试宿主，不连接 TIA |
 | 检查 | [Test-DownloadRouteSelection.cs](https://github.com/asckye/automation-engineering-workbench/blob/ab5a89af/scripts/checks/Test-DownloadRouteSelection.cs)、[Test-MatchPlcName.cs](checks/Test-MatchPlcName.cs) | 路由与名称匹配回归；可用 `-SourceOnly` 编译生产成员，否则转到 net48 TiaMcp.Harness 反射引擎 |
-| 检查 | [Test-AdapterInputs.cs](../../src/Openness/Adapters/build/Test-AdapterInputs.cs)、[Test-WorkerIsolation.cs](../../src/Openness/Adapters/build/Test-WorkerIsolation.cs) | C# file-based app：适配器输入选择与八版 worker 隔离证据 |
+| 检查 | [Test-AdapterInputs.cs](../../src/Openness/Adapters/build/Test-AdapterInputs.cs)、[Test-WorkerIsolation.cs](../../src/Openness/Adapters/build/Test-WorkerIsolation.cs) | C# file-based app：适配器输入选择与九版 worker 隔离证据 |
 | 检查 | [TiaMcp.ShippedTools.Tests](../../tests/Tooling/TiaMcp.ShippedTools.Tests/TiaMcp.ShippedTools.Tests.csproj) | Claude Code 写保护钩子的拒绝/放行/审计及真实 stdin/stdout 自检；由 prepare 调用 |
-| 生成 | `dotnet run --project eng/release -- generate-catalogs` / `generate-tool-usage` / `generate-release-migration` / `generate-tool-counts` / `audit-tool-usage` / `audit-version-tools` | 产品目录、嵌入用法、迁移表、八版真实 MCP 检索与按版本 API 对照；生成器支持 `-Check` |
+| 生成 | `dotnet run --project eng/release -- generate-catalogs` / `generate-tool-usage` / `generate-release-migration` / `generate-tool-counts` / `audit-tool-usage` / `audit-version-tools` | 产品目录、嵌入用法、迁移表、九版真实 MCP 检索与按版本 API 对照；生成器支持 `-Check` |
 | 生成 | `dotnet run --project eng/release -- generate-tool-capability-matrix` | 从 manifest/tools-list.json 按大类→域生成工具矩阵，支持 `-ToolsList`、`-OutFile` 和 `-Check`（prepare 进程内调用） |
-| 历史诊断（Q2 退役） | [Audit-OpennessCoverage.cs](https://github.com/asckye/automation-engineering-workbench/blob/ab5a89af/scripts/diagnostics/Audit-OpennessCoverage.cs) | 逐成员对照官方 PublicAPI XML 与引擎源码，保留的 V21 词法诊断；当前八版报告由 audit-version-tools 生成，不用旧词法计数覆盖当前报告 |
+| 历史诊断（Q2 退役） | [Audit-OpennessCoverage.cs](https://github.com/asckye/automation-engineering-workbench/blob/ab5a89af/scripts/diagnostics/Audit-OpennessCoverage.cs) | 逐成员对照官方 PublicAPI XML 与引擎源码，保留的 V21 词法诊断；当前九版报告由 audit-version-tools 生成，不用旧词法计数覆盖当前报告 |
 | 诊断 | [Sweep-WrongPathHonesty.cs](diagnostics/Sweep-WrongPathHonesty.cs) | 手动诊断：给只读工具喂不存在的路径，找出误报成功的工具；需真实工程与 TIA；`--bundle-root <bundle> --release-key <key>` 选择随包 FoundationHost |
 | 诊断 | [Workbench 诊断包](../../src/Workbench/App/Services/TiaExitEvidenceCollector.cs) | 一键包含最近 24 小时的 TIA/Windows 退出事件、TIA 进程清单、dump 文件清单和原生导出日志；不会复制 dump 内容，诊断包需按隐私说明审阅后再分享 |
 | 诊断 | [Probe-McpServer.cs](diagnostics/Probe-McpServer.cs) | 直连 MCP 服务的探针（不经 MCP 客户端、绕过代理）：`tools [关键字]` / `call <lite 工具> '{…}'` / `bridge <任意工具> @args.json`；用 `dotnet run` 执行；连接信息取 `~/.claude.json` 的 `tia-portal-vm`、`TIA_MCP_URL/TIA_MCP_TOKEN` 或 `--url` / `--token`，token 不输出 |
 | 诊断 | [campaign/](diagnostics/campaign/) | 真机批跑：[campaign.cs](diagnostics/campaign/campaign.cs) 的 `call/run/raw/export/ledger`；21 份 `plans/plan_*.json` 为数据，`${EXPORT_ROOT}` 从配置解析到 `<bundle-root>/exports/<run>`；详见 [campaign 说明](diagnostics/campaign/README.md) |
-| 操作 | [CLI 入门](../../docs/getting-started/cli.md) | 八版宿主命令 `runtime\v<发布键>\TiaMcp.FoundationHost.exe doctor`、`audit verify`、`schema`、`version`、`config`、`install-plc-tools`、`help`；`gen`、`prewarm` 等工程命令已随引擎退役，改用工程生成框架与 `ConnectPortal` 等 MCP 工具 |
+| 操作 | [CLI 入门](../../docs/getting-started/cli.md) | 九版宿主命令 `runtime\v<发布键>\TiaMcp.FoundationHost.exe doctor`、`audit verify`、`schema`、`version`、`config`、`install-plc-tools`、`help`；`gen`、`prewarm` 等工程命令已随引擎退役，改用工程生成框架与 `ConnectPortal` 等 MCP 工具 |
 | 操作 | [vci-watch](../../content/scripts/operations/vci-watch/README.md) | `dotnet run --project eng/release -- publish-vci-watch` 发布 WinExe；`bin-build/vci-watch/watch.exe --register-task [--interval-minutes 10]` 注册当前用户任务，`--remove` 删除 |
 | 操作 | `runtime/tools/TiaMcp.Updater.exe` | 在已解压的交付包里更新或回滚；手动运行时从包根传入 `-InstallRoot .`；支持 `-Check`、`-Version`、`-Force`、`-Repository`、`-TimeoutSeconds`、`-WaitForPid`、`-Rollback` 和 `-RelaunchConfigurator`；不连接 TIA、不结束进程，保留用户数据及未归更新器所有的文件 |
 | 手动检查 | [Test-CampaignInputs.py](checks/Test-CampaignInputs.py)、[Test-PilotTools.py](checks/Test-PilotTools.py)、[Test-PlcEditingMcp.py](checks/Test-PlcEditingMcp.py) | 改动对应输入或工具后按验证说明选择运行；默认 CI/发布链不执行，不使用 live 分支 |

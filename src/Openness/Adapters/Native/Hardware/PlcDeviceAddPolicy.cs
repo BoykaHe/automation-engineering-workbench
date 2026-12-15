@@ -75,7 +75,7 @@ namespace TiaMcp.Adapters
                     .Any(c=>c=='*'||c=='?'||c=='/'||char.IsControl(c)) || chosen.Version!.Any(c=>c=='*'||c=='?'||c=='/'||char.IsControl(c)))
                 throw AdapterPreconditionException.InvalidArguments("Exact creation does not support this catalog variant.", "preferredMlfb/preferredVersion");
             DeviceCreationRules.RequireUnifiedPanelVersion(chosen.TypeIdentifier!, "",
-                    TiaRelease.ParseMajor(r.Release, System.Globalization.CultureInfo.InvariantCulture));
+                    TiaRelease.ParseMajor(r.Release, System.Globalization.CultureInfo.InvariantCulture), false, TiaRelease.Find(r.Release)?.VersionNumber());
             return chosen;
         }
         // Issue #30: catalog rows whose article number matches apart from spaces or catalog 'x' positions are named in the refusal;

@@ -1,5 +1,5 @@
 <Project>
-  <!-- Builds the adapter project and the PlcWorker project once per release (eight each) in one MSBuild graph;
+  <!-- Builds the adapter project and the PlcWorker project once per release (nine each) in one MSBuild graph;
        each row's TiaReleaseKey selects the release, and the rows of one project stay distinct by that property.
        dotnet msbuild eng/msbuild/TiaReleases.proj -t:Restore -p:TiaPublicApiRoot=<sdk root>
        dotnet msbuild eng/msbuild/TiaReleases.proj -t:Build -p:TiaPublicApiRoot=<sdk root>
@@ -32,6 +32,8 @@
     <TiaReleaseProject Include="$(_TiaReleaseRoot)src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj" Kind="Worker" TiaReleaseKey="20" />
     <TiaReleaseProject Include="$(_TiaReleaseRoot)src/Openness/Adapters/TiaMcp.Adapter.csproj" Kind="Adapter" TiaReleaseKey="21" />
     <TiaReleaseProject Include="$(_TiaReleaseRoot)src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj" Kind="Worker" TiaReleaseKey="21" />
+    <TiaReleaseProject Include="$(_TiaReleaseRoot)src/Openness/Adapters/TiaMcp.Adapter.csproj" Kind="Adapter" TiaReleaseKey="21.1" />
+    <TiaReleaseProject Include="$(_TiaReleaseRoot)src/Openness/PlcWorker/TiaMcp.PlcWorker.csproj" Kind="Worker" TiaReleaseKey="21.1" />
   </ItemGroup>
 
   <!-- Batched once per matrix row: attach the release key and its SDK directory to that release's rows, in row order. -->

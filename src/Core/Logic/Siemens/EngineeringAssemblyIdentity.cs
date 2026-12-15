@@ -7,8 +7,6 @@ namespace TiaMcp.Logic.Siemens
 {
     internal static class EngineeringAssemblyIdentity
     {
-        internal static int? PathVersion(string? path) => TiaMcp.Shared.OpennessEnvironment.PathVersion(path);
-
         internal static void RequireMatch(AssemblyName requested, AssemblyName actual, string path)
         {
             if (!string.Equals(requested.FullName, actual.FullName, StringComparison.OrdinalIgnoreCase))

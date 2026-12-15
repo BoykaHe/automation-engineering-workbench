@@ -351,7 +351,8 @@ internal static class RepositoryChecks
             var provenancePath = Path.Combine(archive, "provenance.json");
             if (FileHash.Sha256(provenancePath) != "53cd89d882e8668d5bf3fdb15d6e34b20758424552ccdbf0fbad33db5eba82ce") throw new ReleaseException("Contract archive provenance changed");
             var provenance = JsonNode.Parse(File.ReadAllText(provenancePath))!;
-            var expected = new[] { "baseline", "responses" }.SelectMany(c => TiaFeatures.Releases.Select(r => c + "/" + r + ".json")).ToHashSet();
+            var expected = new[] { "baseline", "responses" }
+                .SelectMany(c => TiaFeatures.Releases.Where(r => CatalogJson.ArchiveKey(r) == r).Select(r => c + "/" + r + ".json")).ToHashSet();
             var records = provenance["files"]!.AsArray();
             if (records.Count != 16 || !expected.SetEquals(records.Select(r => r!["path"]!.GetValue<string>())) || provenance["readOnly"]?.ToJsonString() != "true") throw new ReleaseException("Contract archive provenance inventory/read-only rule changed");
             var inventory = expected.Concat(new[] { "README.md", "provenance.json" }).ToHashSet();
@@ -427,7 +428,11 @@ internal static class RepositoryChecks
         var roster = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "manifest/tools-list.json")))!;
         var toolNames = roster["tools"]!.AsArray().Select(r => r!["name"]!.GetValue<string>()).ToArray();
         if (toolNames.Length != toolNames.Distinct().Count() || toolNames.Length != roster["toolCount"]!.GetValue<int>() || toolNames.Length != package["capabilities"]!["mcpToolCount"]!.GetValue<int>()) errors.Add("Tool inventory count/uniqueness differs from package metadata");
-        foreach (var name in new[] { "manifest/history/contracts-v3/README.md", "manifest/history/contracts-v3/provenance.json" }.Concat(new[] { "baseline", "responses" }.SelectMany(c => TiaFeatures.Releases.Select(r => $"manifest/history/contracts-v3/{c}/{r}.json")).Concat(TiaFeatures.Releases.Select(r => $"manifest/contracts/v4/baseline/{r}.json")))) Required(name, "contract snapshot");
+        foreach (var name in new[] { "manifest/history/contracts-v3/README.md", "manifest/history/contracts-v3/provenance.json" }
+                .Concat(new[] { "baseline", "responses" }
+                    .SelectMany(c => TiaFeatures.Releases.Where(r => CatalogJson.ArchiveKey(r) == r).Select(r => $"manifest/history/contracts-v3/{c}/{r}.json"))
+                    .Concat(TiaFeatures.Releases.Select(r => $"manifest/contracts/v4/baseline/{r}.json"))))
+            Required(name, "contract snapshot");
         foreach (var kind in RatchetChecks.Baselines.Keys)
             if (RatchetChecks.Run(root, Options.Parse(["-Kind", kind], new HashSet<string>())) != 0) errors.Add(kind + " baseline check failed (see diagnostics above)");
         if (BundleLayoutChecks.Run(root) != 0) errors.Add("Bundle-layout resource check failed (see diagnostics above)");

@@ -17,7 +17,8 @@
       "18",
       "19",
       "20",
-      "21"
+      "21",
+      "21.1"
     ],
     "plcFamilies": [
       "S7-1200",
@@ -66,7 +67,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "756cd92b3919143731da1f4f23a7d3029b5307d5d0d578e0dadad0960bba65e6"
+      "sha256": "53dd893290a47c0f6794db06c73b5d86ff76462df624984c85bd1cb445e0b095"
     },
     {
       "path": "alarms.json",
@@ -90,7 +91,7 @@
     },
     {
       "path": "library.json",
-      "sha256": "3f37485121d76e288fee393af2ef1028ca017418455b2cd44a1ae877fcd58cbd"
+      "sha256": "17d6d4a7c1668f2490f3815c7bc4bd9617bded228055fa11484e20725f375862"
     },
     {
       "path": "modes.json",
@@ -138,7 +139,7 @@
     },
     {
       "path": "sources/hmi/unified-alarm-classes.json",
-      "sha256": "7477417a87ae897393f18c460258c3a49c5d7b55318c2ba89fc149fd84cf69f0"
+      "sha256": "94a43b3961e5f9c15dca8eee607206cf6e38a5237d7ea96aa3dd97f24e8aae13"
     },
     {
       "path": "sources/hmi/unified_basic_dashboard_1024x768.json",

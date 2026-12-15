@@ -8,7 +8,7 @@ namespace TiaMcp.Generation.Planning.Tests
 {
     internal static class BasicPackageFixture
     {
-        internal static readonly string[] Releases = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" };
+        internal static readonly string[] Releases = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" };
         internal static string DirectoryPath => Path.Combine(AppContext.BaseDirectory, "BasicPackage");
 
         internal static GenerationPlanningResult Build(string release, StandardPackage? package = null, bool programAlarm = true)

@@ -74,7 +74,7 @@ internal static partial class ReleaseCommands
             Directory.EnumerateFiles(destination, "TiaMcp.Adapter.*.dll").Count() != 1 ||
             !File.Exists(Path.Combine(destination, $"TiaMcp.Adapter.{key}.dll")))
             throw new ReleaseException("Exactly one matching PLC worker/adapter is required: " + key);
-        if (key is "20" or "21")
+        if (CatalogJson.IsEngine(key))
         {
             var staging = Path.GetFullPath(Path.Combine(root, "runtime/v" + key, "plc-worker"));
             var boundary = Path.GetFullPath(Path.Combine(root, "runtime")) + Path.DirectorySeparatorChar;

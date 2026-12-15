@@ -59,7 +59,7 @@ internal static class Program
     private static int Run(WorkerLaunchOptions options)
     {
         string releaseKey = options.ReleaseKey, api = options.ApiDirectory, nonce = options.Nonce;
-        TiaMcp.Logic.Siemens.Engineering.TiaMajorVersion = TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey).MajorVersion;
+        TiaMcp.Logic.Siemens.Engineering.ReleaseKey = TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey).Key;
         TiaMcp.Logic.Siemens.Engineering.TiaPortalLocationOverride = options.TiaPortalLocation;
         TiaMcp.Shared.Runtime.OpennessReadiness.MarkReady(TiaMcp.Shared.Runtime.EnvironmentDoctor.CurrentUserInOpennessGroup()
             || WorkerFaultInjection.PlcSdkReady(key => typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()

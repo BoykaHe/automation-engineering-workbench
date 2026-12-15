@@ -27,7 +27,7 @@ public sealed class AdapterProjectSources
     {
         var keys = XDocument.Load(Path.Combine(Root, "eng/msbuild/TiaReleases.props")).Descendants("TiaRelease")
             .Select(row => (string)row.Attribute("Include")!).ToArray();
-        Assert.Equal(8, keys.Length);
+        Assert.Equal(9, keys.Length);
         var rows = XDocument.Load(Path.Combine(Root, "eng/msbuild/TiaReleases.proj")).Descendants("TiaReleaseProject")
             .Where(row => (string?)row.Attribute("Kind") == "Adapter").ToArray();
         Assert.All(rows, row => Assert.Equal("$(_TiaReleaseRoot)" + Project, (string?)row.Attribute("Include")));

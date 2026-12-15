@@ -15,7 +15,7 @@ import http.server
 import io
 import os
 from pathlib import Path
-from release_tool_families import RELEASES
+from release_tool_families import ENGINE_RELEASES, RELEASES, public_api_directory
 import queue
 import re
 import subprocess
@@ -373,15 +373,15 @@ def transport_scheduling_self_test():
     assert events == [('first', 'stdio'), ('second', 'stdio')]
 
     releases = list(KEYS)
-    together = threading.Barrier(8)
+    together = threading.Barrier(9)
     completed = []
 
-    def check_eight(key):
+    def check_together(key):
         together.wait(HANG_GUARD_SECONDS)
         completed.append(key)
 
-    run_releases(releases, 8, check_eight)
-    assert sorted(completed) == sorted(releases), 'All eight releases must complete'
+    run_releases(releases, 9, check_together)
+    assert sorted(completed) == sorted(releases), 'All nine releases must complete'
     completed.clear()
 
     def check_failure(key):
@@ -390,7 +390,7 @@ def transport_scheduling_self_test():
 
     with redirect_stderr(io.StringIO()) as errors:
         try:
-            run_releases(releases, 8, check_failure)
+            run_releases(releases, 9, check_failure)
             raise AssertionError('Release failures must propagate')
         except RuntimeError as error:
             assert str(error) == 'fixture failure ' + releases[0]
@@ -417,7 +417,7 @@ def transport_scheduling_self_test():
     except RuntimeError as error:
         assert 'WinError 10055' in str(error)
         assert client.http.connection.closed
-    print('COMPLETE: 5 transport scheduling self-tests passed; 0 failed (per-release order, stdio-only, eight releases, failure collection, socket exhaustion)')
+    print('COMPLETE: 5 transport scheduling self-tests passed; 0 failed (per-release order, stdio-only, nine releases, failure collection, socket exhaustion)')
 
 
 def tool(client, name, args=None):
@@ -628,13 +628,10 @@ class SharedStdio:
 
 
 def plc_transport_inputs(args, key, temp, workers):
-    full = key in ('20', '21')
+    full = key in ENGINE_RELEASES
     if full:
-        assert key in workers and args.public_api_root, '20/21 require an explicit SDK fixture worker and PublicAPI root'
-        api = args.public_api_root / f'TIA_V{key}_PublicAPI' / f'V{key}'
-        if key == '21':
-            api /= 'net48'
-        return workers[key], api, full
+        assert key in workers and args.public_api_root, 'V20 and later require an explicit SDK fixture worker and PublicAPI root'
+        return workers[key], public_api_directory(args.public_api_root, key), full
     assert args.fixture, 'Old-release transport checks require the synthetic worker'
     return args.fixture.resolve(), temp, full
 
@@ -672,7 +669,7 @@ def run_transports(releases, max_parallel, check_stdio, check_http=None):
 
 
 def plc_transports(args, temp, counts, protocols):
-    """All eight releases use the same launcher, transports and session lifetime checks."""
+    """All nine releases use the same launcher, transports and session lifetime checks."""
     evidence = {}
     workers = resources_helper_overrides(args.plc_sdk_worker)
 
@@ -811,7 +808,7 @@ def main():
     global LATENCIES, CHECK_PROFILE, USAGE_REPORTS
     parser = argparse.ArgumentParser()
     parser.add_argument('--fixture', type=Path)
-    parser.add_argument('--plc-worker', action='store_true', help='Exercise opt-in PLC workers on 20/21 as well as all six old releases')
+    parser.add_argument('--plc-worker', action='store_true', help='Exercise opt-in PLC workers on V20 and later as well as all six old releases')
     parser.add_argument('--plc-sdk-worker', action='append', default=[], metavar='RELEASE=PATH')
     parser.add_argument('--public-api-root', type=Path)
     parser.add_argument('--releases', nargs='+', choices=KEYS, default=KEYS)
@@ -829,8 +826,8 @@ def main():
     CHECK_PROFILE = args.check_profile
     LATENCIES = Samples('transport', CHECK_PROFILE)
     # P8-04l: V20/V21 run only on the PLC worker (the engine transport branch is retired).
-    if not args.plc_worker and set(args.releases) & {'20', '21'}:
-        parser.error('V20/V21 transport checks require --plc-worker')
+    if not args.plc_worker and set(args.releases) & set(ENGINE_RELEASES):
+        parser.error('V20 and later transport checks require --plc-worker')
     args.output.mkdir(parents=True, exist_ok=True)
     counts = {}
     worker_evidence = {}
@@ -841,7 +838,7 @@ def main():
         temp = Path(temp)
         if args.plc_worker:
             worker_evidence = plc_transports(args, temp, counts, protocols)
-        releases = [key for key in args.releases if key not in ('20', '21') and not args.plc_worker]
+        releases = [key for key in args.releases if key not in ENGINE_RELEASES and not args.plc_worker]
 
         def check_stdio(key):
             (temp / ('data-' + key)).mkdir()
@@ -927,7 +924,7 @@ def main():
               'workerArguments': 'exact release keys and distinct launch nonces', 'nativeTiaExecuted': False}
     if args.plc_worker:
         report['plcWorkers'] = worker_evidence
-        report['httpSessions'] += 0 if args.stdio_only else 2 * len(set(args.releases) & {'20', '21'})
+        report['httpSessions'] += 0 if args.stdio_only else 2 * len(set(args.releases) & set(ENGINE_RELEASES))
     report['checkProfile'] = CHECK_PROFILE
     report['protocolRevisions'] = {key: protocols[key] for key in args.releases}
     report['additionalHttpSessions'] = sum(len(probe.get('http', [])) for probe in protocols.values())

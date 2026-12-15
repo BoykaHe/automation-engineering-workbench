@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("TiaMcp.Adapter.19")]
 [assembly: InternalsVisibleTo("TiaMcp.Adapter.20")]
 [assembly: InternalsVisibleTo("TiaMcp.Adapter.21")]
+[assembly: InternalsVisibleTo("TiaMcp.Adapter.21.1")]
 [assembly: InternalsVisibleTo("TiaMcp.FoundationHost.Tests")]
 [assembly: InternalsVisibleTo("TiaMcp.Adapters.Contracts.Tests")]
 [assembly: InternalsVisibleTo("TiaMcp.Offline.Fixtures")]

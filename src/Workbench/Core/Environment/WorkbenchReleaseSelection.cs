@@ -24,10 +24,11 @@ namespace TiaOpenness.Core.Environment
             var installed = new HashSet<string>(installedVersions, StringComparer.OrdinalIgnoreCase);
             var bundled = new HashSet<string>(bundledKeys, StringComparer.Ordinal);
             // With no installation or runtime, retain a catalogue selection so the environment page can explain repairs.
-            return (TiaVersionCatalog.Runnable.FirstOrDefault(v => installed.Contains(v.ApiVersion)
+            // A release without a real-machine check is selected only when no verified one is available (ADR 0060).
+            return (TiaVersionCatalog.SelectionOrder.FirstOrDefault(v => installed.Contains(v.ApiVersion)
                 || installed.Contains(v.Key) || installed.Contains(v.DisplayName))
-                ?? TiaVersionCatalog.Runnable.FirstOrDefault(v => bundled.Contains(v.Key))
-                ?? TiaVersionCatalog.Runnable.First()).Key;
+                ?? TiaVersionCatalog.SelectionOrder.FirstOrDefault(v => bundled.Contains(v.Key))
+                ?? TiaVersionCatalog.SelectionOrder.First()).Key;
         }
     }
 }

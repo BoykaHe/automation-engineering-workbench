@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TiaFeatureProfile>Adapter</TiaFeatureProfile>
     <TiaReleaseKey>19</TiaReleaseKey>
-    <DefineConstants>$(DefineConstants);PLC_DOCUMENT_EXPORT;OPENNESS_VCI_MODERN;TIA_ADAPTER_INTERNAL_VERSIONING</DefineConstants>
+    <DefineConstants>$(DefineConstants);PLC_DOCUMENT_EXPORT;OPENNESS_VCI_MODERN;TIA_ADAPTER_INTERNAL_VERSIONING;OPENNESS_PROJECT_VERSION_EXCEPTION</DefineConstants>
   </PropertyGroup>
   <Import Project="../../../eng/msbuild/TiaFeatures.props" />
   <ItemGroup>

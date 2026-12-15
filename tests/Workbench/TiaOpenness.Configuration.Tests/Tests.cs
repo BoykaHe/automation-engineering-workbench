@@ -20,16 +20,17 @@ namespace TiaOpenness.Gui.Configuration
         private static int passed;
         // Each check is one theory row (ConfigurationPageChecks); a failed row no longer stops the sequence.
         private static Action<bool, string> record = (condition, name) => { if (!condition) throw new Exception("FAIL: " + name); };
-        // Issue #31 in the Workbench: the shared installation lookup (OpennessEnvironment.InstallCandidates) with the API identity rule.
+        // Issue #31 in the Workbench: the shared installation lookup (OpennessEnvironment.InstallCandidates) with the API identity rule. A
+        // V21.1 installation belongs to release 21.1 only (ADR 0060 D2); an update without its own release (V21.2) still serves V21.
         // The V21 compatibility API a V21.1 installation ships is the OpennessCompatibilityApi fixture (Siemens.Engineering.Base 21.0.0.0,
         // file version 2101.0.147.1); the native V21.1 API (21.1.0.0) is emitted. No Siemens binary is copied.
         private static void MinorUpdateDetection(string root)
         {
-            string compatible = Path.Combine(root, "Portal V21.1");
+            string compatible = Path.Combine(root, "Portal V21.2");
             string compatibleApi = Directory.CreateDirectory(Path.Combine(compatible, "PublicAPI", "V21", "net48")).FullName;
             File.Copy(Path.Combine(AppContext.BaseDirectory, "openness-compatibility-api", "Siemens.Engineering.Base.dll"),
                 Path.Combine(compatibleApi, "Siemens.Engineering.Base.dll"));
-            string native = Path.Combine(root, "Portal V21_2");
+            string native = Path.Combine(root, "Portal V21_3");
             string nativeApi = Directory.CreateDirectory(Path.Combine(native, "PublicAPI", "V21", "net48")).FullName;
             var builder = new System.Reflection.Emit.PersistedAssemblyBuilder(
                 new System.Reflection.AssemblyName("Siemens.Engineering.Base") { Version = new Version(21, 1, 0, 0) }, typeof(object).Assembly);
@@ -38,12 +39,34 @@ namespace TiaOpenness.Gui.Configuration
             TiaMcp.Shared.OpennessEnvironment.InstallMachine Machine(string key, string path) => new(null,
                 name => name == key ? new[] { (string?)path } : Array.Empty<string?>(), () => new[] { key }, Array.Empty<string>());
 
-            var found = ConfigCore.DetectTia("21", Machine("TIAP21_1", compatible));
-            Assert(found.Key == compatible, "a V21.1-only machine (registry TIAP21_1) is detected for V21 through its 21.0.0.0 compatibility API");
+            var found = ConfigCore.DetectTia("21", Machine("TIAP21_2", compatible));
+            Assert(found.Key == compatible, "a V21.2-only machine (registry TIAP21_2) is detected for V21 through its 21.0.0.0 compatibility API");
+            string own = Path.Combine(root, "Portal V21.1");
+            foreach (var (folder, file) in new[] { ("V21", Path.Combine(compatibleApi, "Siemens.Engineering.Base.dll")),
+                ("V21.1", Path.Combine(nativeApi, "Siemens.Engineering.Base.dll")) })
+                File
+                    .Copy(file, Path
+                        .Combine(Directory.CreateDirectory(Path.Combine(own, "PublicAPI", folder, "net48")).FullName, "Siemens.Engineering.Base.dll"));
+            Assert(ConfigCore.DetectTia("21.1", Machine("TIAP21.1", own)).Key == own, "a V21.1 installation is detected for release 21.1");
+            Assert(ConfigCore.DetectTia("21", Machine("TIAP21.1", own)).Key == null, "a V21.1-only machine is not detected for V21");
+            ConfigCore.ValidateTia(own, "21.1");
+            string refusal = "";
+            try { ConfigCore.ValidateTia(own, "21"); } catch (DirectoryNotFoundException error) { refusal = error.Message; }
+            Assert(refusal == Loc.Current.T("Config.TiaOtherRelease", TiaVersionCatalog.Get("21.1")
+                .Label(Loc.Current.IsChinese), "V21"), "a V21.1 folder entered for V21 is refused and names V21.1");
+            string? previousSdk = TiaOpenness.Core.Environment.OpennessLocator.PublicApiDirectory;
+            try
+            {
+                TiaOpenness.Core.Environment.OpennessLocator.PublicApiDirectory = Path.Combine(own, "PublicAPI", "V21", "net48");
+                Assert(TiaOpenness.Core.Environment.OpennessLocator.FindAll().Count == 0, "the V21 compatibility API of V21.1 is no V21 installation");
+                TiaOpenness.Core.Environment.OpennessLocator.PublicApiDirectory = Path.Combine(own, "PublicAPI", "V21.1", "net48");
+                Assert(TiaOpenness.Core.Environment.OpennessLocator.FindAll().Single().Version == "21.1.0.0", "the native V21.1 API is found");
+            }
+            finally { TiaOpenness.Core.Environment.OpennessLocator.PublicApiDirectory = previousSdk; }
             Assert(found.Value == Loc.Current.T("Config.TiaRegistrySource", 21), "the minor-update registry key is reported as the registry source");
-            Assert(ConfigCore.DetectTia("21", Machine("TIAP21_2", native)).Key == null,
+            Assert(ConfigCore.DetectTia("21", Machine("TIAP21_3", native)).Key == null,
                 "a folder holding only the native 21.1.0.0 API is not detected for V21");
-            Assert(ConfigCore.DetectTia("20", Machine("TIAP21_1", compatible)).Key == null, "a V21.1 installation is never detected for V20");
+            Assert(ConfigCore.DetectTia("20", Machine("TIAP21_2", compatible)).Key == null, "a V21 update is never detected for V20");
 
             // TiaPortalLocation names a newer installation carrying a V17 compatibility API: the exact V17 installation in the registry wins.
             string newer = Path.Combine(root, "Portal V18");
@@ -90,9 +113,9 @@ namespace TiaOpenness.Gui.Configuration
             Directory.CreateDirectory(Path.Combine(temp, "manifest"));
             File.WriteAllText(Path.Combine(temp, "manifest", "package-manifest.json"), "{}");
             Assert(TiaVersionCatalog.All.Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(
-                new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }),
+                new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" }),
                 "catalog preserves distinct V14 SP1 and V15.1 planned version keys");
-            Assert(TiaVersionCatalog.Runnable.Select(x => x.Key).SequenceEqual(new[] { "21", "20", "19", "18", "17", "16", "15.1", "14sp1" }),
+            Assert(TiaVersionCatalog.Runnable.Select(x => x.Key).SequenceEqual(new[] { "21.1", "21", "20", "19", "18", "17", "16", "15.1", "14sp1" }),
                 "catalog offers only runnable V21 / V20 in descending order");
             Reject<ArgumentException>(() => ConfigCore.Engine(temp, "22"), "unknown version does not fall back to a runnable engine");
             foreach (string excluded in new[] { "14", "15" })
@@ -234,12 +257,14 @@ namespace TiaOpenness.Gui.Configuration
                     Assert(versions.Items.Cast<TiaVersionDescriptor>().Select(x => x.Key).SequenceEqual(TiaVersionCatalog.Runnable.Select(x => x.Key))
                         && versions.Items.Cast<TiaVersionDescriptor>().All(x => x.IsRunnable),
                             "version picker is populated only from runnable catalog descriptors");
-                    Assert(versions.DisplayMemberPath == "DisplayName" && versions.SelectedValuePath == "Key" && (string)versions.SelectedValue == "21",
+                    Assert(versions.ItemTemplate != null
+                        && System.Windows.Controls.TextSearch.GetTextPath(versions) == "DisplayName" && versions.SelectedValuePath == "Key" && (string)versions
+                            .SelectedValue == "21",
                         "version picker displays catalog names, selects stable keys and defaults to V21");
                     versions.Items.SortDescriptions
                         .Add(new System.ComponentModel.SortDescription("MajorVersion", System.ComponentModel.ListSortDirection.Ascending));
                     versions.SelectedValue = "20";
-                    Assert(versions.SelectedIndex == versions.Items.Count - 2 && ((System.Windows.Controls.TextBlock)picker.FindName("LinkServer")).Text
+                    Assert(versions.SelectedIndex == versions.Items.Count - 3 && ((System.Windows.Controls.TextBlock)picker.FindName("LinkServer")).Text
                             .EndsWith("V20"),
                         "selecting the V20 catalog key uses its identity even when the display order is reversed");
                     versions.Items.SortDescriptions.Clear();
@@ -631,8 +656,8 @@ namespace TiaOpenness.Gui.Configuration
                             .Select(v => System.IO.Path
                                 .GetFileNameWithoutExtension(TiaMcp.Core.Protocol.Locations.BundleLayout.GetProduct(v.Key).WorkerExecutable) + ".exe PID "))
                         .ToArray();
-                Assert(runningPrefixes.Count(prefix => prefix.StartsWith("TiaMcp.PlcWorker.", StringComparison.Ordinal)) == 8,
-                        "update: the running-process list covers the eight PlcWorker names");
+                Assert(runningPrefixes.Count(prefix => prefix.StartsWith("TiaMcp.PlcWorker.", StringComparison.Ordinal)) == 9,
+                        "update: the running-process list covers the nine PlcWorker names");
                 Assert(UpdateCheck.RunningEngines().All(x => runningPrefixes.Any(x.StartsWith)),
                         "update: running engines are listed by pid (the updater refuses while any runs)");
                 WorkbenchUiTests(output);

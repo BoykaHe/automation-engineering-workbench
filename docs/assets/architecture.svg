@@ -27,7 +27,7 @@
 
   <rect x="1" y="1" width="1118" height="468" rx="12" class="canvas"/>
   <text x="28" y="38" class="title">Automation Engineering Workbench 4.0</text>
-  <text x="28" y="64" class="subtitle">Eight exact TIA Portal releases (V14 SP1–V21) · One isolated PLC worker per MCP session · Native acceptance recorded separately</text>
+  <text x="28" y="64" class="subtitle">Nine exact TIA Portal releases (V14 SP1–V21, V21.1) · One isolated PLC worker per MCP session · Native acceptance recorded separately</text>
 
   <!-- Column 1: Clients & Workbench -->
   <rect x="28" y="96" width="236" height="118" rx="8" class="box"/>
@@ -64,7 +64,7 @@
   <text x="612" y="156" class="body">One process per MCP session</text>
   <text x="612" y="182" class="body">Sole caller of TIA Openness</text>
   <text x="612" y="216" class="body">V14 SP1–V19: STA owner thread</text>
-  <text x="612" y="242" class="body">V20 / V21: MTA owner thread</text>
+  <text x="612" y="242" class="body">V20 / V21 / V21.1: MTA owner thread</text>
   <text x="612" y="276" class="body">Version-matched adapters</text>
   <text x="612" y="302" class="muted">SHA-256 verified handshake</text>
   <text x="612" y="328" class="muted">Job-object lifetime &amp; recovery</text>

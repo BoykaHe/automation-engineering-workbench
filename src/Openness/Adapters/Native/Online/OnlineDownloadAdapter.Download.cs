@@ -163,7 +163,7 @@ namespace TiaMcp.Adapters.Native.Online
                             }
                         }
                         throw new DownloadPromptPolicy.PromptRefusedException("Download stopped at the refused prompt " + typeName
-                            + (string.IsNullOrEmpty(message) ? "" : " ('" + message + "')") + "; pass " + answer.AllowWith + "=true to allow it.");
+                            + (string.IsNullOrEmpty(message) ? "" : " ('" + message + "')") + DownloadPromptPolicy.AllowHint(answer.AllowWith, "; ", "."));
                 }
                 policy.Record(typeName, message, answer);
             }

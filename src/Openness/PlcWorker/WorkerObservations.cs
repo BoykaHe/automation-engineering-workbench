@@ -85,7 +85,7 @@ internal static class WorkerObservations
         if (operation == "recovery-processes") return JsonSerializer.SerializeToNode(engine.ReadRecoveryProcesses());
         return Read(operation, arguments, new Context {
             Environment = () => JsonSerializer
-                .SerializeToNode(EnvironmentDoctor.Run(Engineering.TiaMajorVersion, Engineering.TiaMajorVersion), new JsonSerializerOptions {
+                .SerializeToNode(EnvironmentDoctor.Run(Engineering.ReleaseKey, Engineering.ReleaseKey), new JsonSerializerOptions {
                     IncludeFields = true }),
 #if TIA_PLC_WORKER_OPENNESS_GROUP
             Group = () => WindowsOpennessGroup.ReadEffectiveMembership(new WindowsOpennessGroupPlatform(EnvironmentDoctor.CurrentUserInOpennessGroup)),

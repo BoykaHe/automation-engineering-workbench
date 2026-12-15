@@ -252,7 +252,7 @@ internal static partial class MergeCheck
                         "-m:" + parallelism, "-nodeReuse:false", .. properties]);
             }
             if (plan.Builds.ContainsKey("plc-fixtures"))
-                foreach (var unit in PlcWorkerFixtures.Builds(["20", "21"]))
+                foreach (var unit in PlcWorkerFixtures.Builds(CatalogJson.EngineKeys))
                 {
                     string[] fixtureProperties = [.. unit.Properties(Path.Combine(output, "plc-fixtures")),
                         "-p:TiaReleaseKey=" + unit.Release,
@@ -535,7 +535,7 @@ internal static partial class MergeCheck
             var file = name == "adapter-inputs" ? "input-results.json" : "worker-isolation-results.json";
             PrepareChecks.RequireEvidence(Path.Combine(output, name, file));
         }
-        if (name is "approval-v20-host" or "approval-v21-host")
+        if (CatalogJson.EngineKeys.Any(key => name == "approval-v" + key + "-host"))
             ReleaseCommands.ValidateApproval(Path.Combine(output, name, "result.json"));
         if (name == "native-diagnostics")
         {

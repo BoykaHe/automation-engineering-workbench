@@ -48,7 +48,8 @@ namespace TiaMcp.Offline.Tests
                 new[] { "18", "Siemens.Engineering, Version=18.0.0.0, Culture=neutral, PublicKeyToken=d29ec89bac048f84" },
                 new[] { "19", "Siemens.Engineering, Version=19.0.0.0, Culture=neutral, PublicKeyToken=d29ec89bac048f84" },
                 new[] { "20", "Siemens.Engineering, Version=20.0.0.0, Culture=neutral, PublicKeyToken=d29ec89bac048f84" },
-                new[] { "21", "Siemens.Engineering.Base, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b" }
+                new[] { "21", "Siemens.Engineering.Base, Version=21.0.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b" },
+                new[] { "21.1", "Siemens.Engineering.Base, Version=21.1.0.0, Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b" }
             };
             foreach (var entry in referenceIdentities)
             {
@@ -61,7 +62,7 @@ namespace TiaMcp.Offline.Tests
                 try { contract.RequireAssemblyIdentity(expected, System.IO.Path.Combine(directory + "-other", expected.Name + ".dll")); check(false, "different SDK root rejected " + entry[0]); }
                 catch (System.IO.FileLoadException) { check(true, "different SDK root rejected " + entry[0]); }
                 var wrongKey = new System.Reflection.AssemblyName(entry[1].Replace(
-                    entry[0] == "21" ? "29bfe5fdf4ba5d3b" : "d29ec89bac048f84", "0000000000000000"));
+                    entry[0] is "21" or "21.1" ? "29bfe5fdf4ba5d3b" : "d29ec89bac048f84", "0000000000000000"));
                 try { contract.RequireAssemblyIdentity(wrongKey, System.IO.Path.Combine(directory, expected.Name + ".dll")); check(false, "wrong public key rejected " + entry[0]); }
                 catch (System.IO.FileLoadException) { check(true, "wrong public key rejected " + entry[0]); }
             }
@@ -167,6 +168,7 @@ namespace TiaMcp.Offline.Tests
             check(OpennessReleaseContract.PublicApiKey(@"C:\Portal V15\PublicAPI\V14 SP1\Siemens.Engineering.dll") == "14sp1", "API identity differs from host install");
             check(OpennessReleaseContract.PublicApiKey("/PublicAPI/V15.1/Siemens.Engineering.dll") == "15.1", "minor API identity retained");
             check(OpennessReleaseContract.PublicApiKey("/PublicAPI/V21/net48/Siemens.Engineering.dll") == "21", "V21 net48 API directory");
+            check(OpennessReleaseContract.PublicApiKey("/PublicAPI/V21.1/net48/Siemens.Engineering.dll") == "21.1", "V21.1 net48 API directory");
             foreach (var path in new[] { "/Portal V14/Siemens.Engineering.dll", "/PublicAPI/V15.10/file", "/PublicAPI/V14 SP10/file", "/PublicAPI/V22/file" })
                 check(OpennessReleaseContract.PublicApiKey(path) == null, "reject ambiguous API path " + path);
             foreach (var entry in new[] {
@@ -199,9 +201,11 @@ namespace TiaMcp.Offline.Tests
             foreach (var verb in new[] { "config", "compile", "doctor", "--tia-version", "" })
                 check(!CliOptions.IsInformationalCommand(new[] { verb }), verb + " is not a static information command");
             check(!CliOptions.IsInformationalCommand(new string[0]), "MCP startup still validates versions");
-            string[] keys = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" };
+            string[] keys = { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" };
             check(TiaVersionCatalog.All.Select(v => v.Key).SequenceEqual(keys), "version catalog preserves all exact release identities");
-            check(TiaVersionCatalog.Runnable.Select(v => v.Key).SequenceEqual(keys.AsEnumerable().Reverse()), "all eight releases are selectable, V21 remains default");
+            check(TiaVersionCatalog.Runnable.Select(v => v.Key).SequenceEqual(keys.AsEnumerable().Reverse()), "all nine releases are selectable");
+            check(TiaVersionCatalog.SelectionOrder.First().Key == "21" && TiaVersionCatalog.SelectionOrder.Last().Key == "21.1",
+                "V21 remains default while V21.1 is not verified on a real machine");
             check(TiaVersionCatalog.Get("14sp1").Key == "14sp1", "V14 SP1 remains a target");
             check(TiaVersionCatalog.Get("15.1").Key == "15.1", "V15.1 remains a target despite V15 exclusion");
             check(OpennessReleaseContract.For("14sp1").SclXmlBodyEvidence == "unverified", "SP1 SCL body remains unverified");
@@ -244,6 +248,9 @@ namespace TiaMcp.Offline.Tests
             check(Rejects(() => CliOptions.ParseArgs(new[] { "--tia-version" })), "missing precise version rejected");
             check(Rejects(() => CliOptions.ParseArgs(new[] { "--tia-major-version", "nonsense" })), "malformed legacy version no longer silently auto-detects");
             check(Rejects(() => CliOptions.ParseArgs(new[] { "--tia-version", "20", "--tia-major-version", "21" })), "conflicting aliases rejected");
+            check(Rejects(() => CliOptions.ParseArgs(new[] { "--tia-version", "21", "--tia-major-version", "21.1" })),
+                    "V21 and V21.1 conflict although both are major 21");
+            check(CliOptions.ParseArgs(new[] { "--tia-version", "21.1" }) is { TiaReleaseKey: "21.1", TiaMajorVersion: 21 }, "V21.1 keeps its exact key");
             check(CliOptions.ParseArgs(new[] { "--tia-version", "20", "--tia-major-version", "20" }).TiaMajorVersion == 20, "consistent repeated aliases accepted");
             check(!CliOptions.ParseArgs(new string[0]).TiaMajorVersion.HasValue, "unspecified version remains auto-detected");
             foreach (int major in new[] { -1, 0, 14, 15, 16, 17, 18, 19, 22 })
@@ -254,10 +261,10 @@ namespace TiaMcp.Offline.Tests
             check(Capability.IsSupported(TiaFeature.DocumentExport, 20) && Capability.IsSupported(TiaFeature.DocumentExport, 21), "existing document export gates unchanged");
             check(!Capability.IsSupported((TiaFeature)999, 21), "unregistered feature fails closed");
             CheckDoctorVersions(check, keys);
-            check(TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(20, 20, _ => throw new Exception("must not look up matching engine")).Ok,
+            check(TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch("20", "20", _ => throw new Exception("must not look up matching engine")).Ok,
                 "doctor accepts matching existing engine");
-            check(!TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(21, 20, _ => null).Ok, "doctor reports missing V20 sibling");
-            check(TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(21, 20, _ => "sibling.exe").Ok,
+            check(!TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch("21", "20", _ => null).Ok, "doctor reports missing V20 sibling");
+            check(TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch("21", "20", _ => "sibling.exe").Ok,
                 "doctor preserves existing V20 sibling discovery");
             TiaMcp.Shared.Runtime.OpennessReadiness.MarkUnavailable(
                 "TIA Portal V20 or its Openness API files were not found.",
@@ -277,15 +284,16 @@ namespace TiaMcp.Offline.Tests
 
         private static void CheckDoctorVersions(Action<bool, string> check, string[] keys)
         {
-            foreach (var (key, detected) in keys.Zip(Enumerable.Range(14, keys.Length)))
+            foreach (var (key, detected) in keys.Zip(new[] { "14", "15", "16", "17", "18", "19", "20", "21", "21.1" }))
             {
-                var matching = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(detected, detected,
+                check(TiaMcp.Adapters.Contracts.TiaRelease.KeyForVersion(detected) == key, "doctor names the exact release of V" + detected);
+                var matching = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(key, key,
                     _ => throw new InvalidOperationException("matching release searched for a sibling"));
                 check(matching.Ok && matching.Gating && matching.FixEn == null && matching.FixZh == null, "doctor accepts matching release " + key);
 
-                int compiled = detected == 21 ? 20 : 21;
+                string compiled = key == "21" ? "20" : "21";
                 var lookups = new List<string>();
-                var missing = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(compiled, detected,
+                var missing = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(compiled, key,
                     requested => { lookups.Add(requested); return null; });
                 check(!missing.Ok && missing.Gating && lookups.SequenceEqual(new[] { key }), "doctor checks the exact missing sibling " + key);
                 string command = $"TiaMcp.FoundationHost.exe doctor --release-key {key}";
@@ -293,12 +301,12 @@ namespace TiaMcp.Offline.Tests
                     && missing.FixZh == $"请运行 `{command}` 检查 TIA Openness 安装并查看修复步骤。", "doctor gives the exact release command " + key);
 
                 lookups.Clear();
-                var found = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(compiled, detected,
+                var found = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(compiled, key,
                     requested => { lookups.Add(requested); return "host.exe"; });
                 check(found.Ok && found.Gating && lookups.SequenceEqual(new[] { key }) && found.FixEn == null && found.FixZh == null,
                     "doctor accepts the exact available sibling " + key);
             }
-            foreach (var (compiled, detected) in new[] { (21, 22), (22, 21) })
+            foreach (var (compiled, detected) in new[] { ("21", "22"), ("22", "21") })
             {
                 int lookups = 0;
                 var diagnostic = TiaMcp.Shared.Runtime.EnvironmentDoctor.ReleaseVersionMatch(compiled, detected, _ => { lookups++; return "fake.exe"; });

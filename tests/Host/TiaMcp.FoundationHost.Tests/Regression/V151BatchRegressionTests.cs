@@ -40,7 +40,8 @@ public sealed class V151BatchRegressionTests
     [Theory, InlineData("15.1", 15, "V15.1"), InlineData("14sp1", 14, "V14 SP1")]
     public void Doctor_reports_the_full_release_in_both_languages(string release, int major, string display)
     {
-        var checks = TiaMcp.Shared.Runtime.EnvironmentDoctor.RunHost(release, major, (true, "install", "api.dll", null), [], null);
+        var checks = TiaMcp.Shared.Runtime.EnvironmentDoctor.RunHost(release, release, (true, "install", "api.dll", null), [], null);
+        Assert.Equal(major, TiaMcp.Versioning.TiaVersionCatalog.Get(release).MajorVersion);
         var install = checks.Single(row => row.Id == "tia-install");
         var match = checks.Single(row => row.Id == "engine-version");
         Assert.Equal("detected " + display, install.DetailEn);

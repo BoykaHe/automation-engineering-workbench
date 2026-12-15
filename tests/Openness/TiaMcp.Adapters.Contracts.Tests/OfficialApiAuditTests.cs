@@ -23,7 +23,7 @@ namespace TiaMcp.Adapters.Contracts.Tests
             => Assert.Equal(expected, LibraryPolicy.CanUseDocumentImportCountProof(importOptions, createOptions, environment));
 
         private static OpennessReflection Reflection(object target)
-            => new(new ReflectionSession((_, _, _, _) => target, () => null));
+            => new(new ReflectionSession((_, _, _, _) => target, () => null, "21"));
         private static HardwareScalar Text(string value) => new() { Kind = "string", Text = value };
 
         public class AttributeCalls
@@ -99,7 +99,7 @@ namespace TiaMcp.Adapters.Contracts.Tests
             var initial = SdkAttributes(quarantineOriginal ? 21 : 20);
             var fresh = SdkAttributes(quarantineOriginal ? 20 : 21);
             initial.RefuseWrite = true;
-            var session = new ReflectionSession((_, _, _, _) => initial, () => null, (_, _, _, _) => fresh);
+            var session = new ReflectionSession((_, _, _, _) => initial, () => null, "21", (_, _, _, _) => fresh);
             var result = new OpennessReflection(session).InvokeObject("HmiTag", "Tag", "SetAttribute",
                 [Text("Author"), Text("new")], allowWrite: true);
             Assert.Equal(quarantineOriginal ? new[] { "infos", "get/Author", "set/Author" }
@@ -212,7 +212,7 @@ namespace TiaMcp.Adapters.Contracts.Tests
         [Fact]
         public void Service_resolution_rejects_ambiguous_suffixes_and_ignores_foreign_assemblies()
         {
-            var session = new ReflectionSession((_, _, _, _) => null, () => null);
+            var session = new ReflectionSession((_, _, _, _) => null, () => null, "21");
             Assert.NotNull(ServiceTypes.First);
             Assert.Throws<PlcSoftwareException>(() => session.FindTypeBySuffix("P881fUniqueProvider"));
             Assert.Equal(ServiceTypes.First, session.FindTypeBySuffix(ServiceTypes.First.FullName!));

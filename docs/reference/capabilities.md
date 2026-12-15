@@ -1,6 +1,6 @@
 # 工程能力与验收边界
 
-当前 4.0 源码提供八版 FoundationHost 宿主、匹配版本的 worker 和工作台。工作台入口为包根 `TiaOpenness.exe`；MCP 入口为 `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`。工程操作页附着 MCP 会话，与 AI 共用工具、审批和审计。第一次使用请从[新手指南](../getting-started/beginners.zh-CN.md)开始；完整工具与版本对应关系以[版本矩阵](version-tools.md)、[生成的工具目录](version-tool-catalog.md)为准。
+当前 4.0 源码提供九版 FoundationHost 宿主、匹配版本的 worker 和工作台。工作台入口为包根 `TiaOpenness.exe`；MCP 入口为 `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`。工程操作页附着 MCP 会话，与 AI 共用工具、审批和审计。第一次使用请从[新手指南](../getting-started/beginners.zh-CN.md)开始；完整工具与版本对应关系以[版本矩阵](version-tools.md)、[生成的工具目录](version-tool-catalog.md)为准。
 
 ## 当前支持范围
 
@@ -11,11 +11,11 @@
 | 工作台 | 工程操作页附着所选 MCP 会话，共用浏览、导入导出、编译、审批与审计；界面支持中文和英文。V14 SP1 / V15.1 无 VCI。 |
 | 工作台的 MCP 页 | 选择精确 TIA 版本、同机或虚拟机连接，启动服务，复制服务地址，查看服务的实际连接情况。不修改 AI 客户端的配置。选择版本不会转换工程。 |
 
-只支持精确发布键 `14sp1`、`15.1`、`16`、`17`、`18`、`19`、`20`、`21`，不包含原始 V14 / V15。同名工具在不同发布键上可能有不同参数和结果结构，应读取实际连接版本的 schema。
+只支持精确发布键 `14sp1`、`15.1`、`16`、`17`、`18`、`19`、`20`、`21`、`21.1`，不包含原始 V14 / V15。`21.1` 未经真机验证，不含 CFC、DCC 和 Test Suite 工具。同名工具在不同发布键上可能有不同参数和结果结构，应读取实际连接版本的 schema。
 
 ## V4 候选发布的行为能力
 
-`InitializeEnvironment` 和 `RunCapabilitySelfTest` 的 `data.behaviorCapabilities` 按连接发布键返回八个 D1 行为族，每行包含 `family`、`state`、`l5` 和实际 `entries`。V20/V21 的 `GetPortalInfo` 提供相同能力表。`GetToolUsage()` 在 `data.behaviorCapabilitiesSource` 中指明查询入口。当前八版每个适用 D1 行为族全部为 `current / NOT RUN`；V4 信封和类型输入已迁移，不代表 safe-v4 原生政策已生效。D1 描述与每类目标结果均披露 current 和 `UNVERIFIED_BEHAVIOR`，原有原生行为继续保留。离线、schema 或构建通过不改变此状态。逐版入口清单见[生成的行为台账](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/reference/real-machine-ledger.md)及[功能矩阵](https://github.com/asckye/automation-engineering-workbench/blob/master/content/reference/version-feature-matrix.json)。
+`InitializeEnvironment` 和 `RunCapabilitySelfTest` 的 `data.behaviorCapabilities` 按连接发布键返回八个 D1 行为族，每行包含 `family`、`state`、`l5` 和实际 `entries`。V20/V21 的 `GetPortalInfo` 提供相同能力表。`GetToolUsage()` 在 `data.behaviorCapabilitiesSource` 中指明查询入口。当前九版每个适用 D1 行为族全部为 `current / NOT RUN`；V4 信封和类型输入已迁移，不代表 safe-v4 原生政策已生效。D1 描述与每类目标结果均披露 current 和 `UNVERIFIED_BEHAVIOR`，原有原生行为继续保留。离线、schema 或构建通过不改变此状态。逐版入口清单见[生成的行为台账](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/reference/real-machine-ledger.md)及[功能矩阵](https://github.com/asckye/automation-engineering-workbench/blob/master/content/reference/version-feature-matrix.json)。
 
 ## AI 如何取得正确示例
 
@@ -35,8 +35,8 @@
 
 | 工作流 | 当前实现与边界 |
 |---|---|
-| PLC 源文件 | 八版均有外部源导入和块生成路线。宿主目前限定根目录 ASCII SCL/AWL/DB/UDT；中文源编码仍未验收。V14 SP1 的生成 API 无返回对象，需要比较前后清单。 |
-| PLC XML 与文档 | 两个声明构建器支持八版 UDT / Global DB 格式；其他构建器有各自版本限制。XML 片段 XSD 通过不等于完整文档可导入或程序正确。SIMATIC SD 导入使用目录和不带扩展名的文档名。 |
+| PLC 源文件 | 九版均有外部源导入和块生成路线。宿主目前限定根目录 ASCII SCL/AWL/DB/UDT；中文源编码仍未验收。V14 SP1 的生成 API 无返回对象，需要比较前后清单。 |
+| PLC XML 与文档 | 两个声明构建器支持九版 UDT / Global DB 格式；其他构建器有各自版本限制。XML 片段 XSD 通过不等于完整文档可导入或程序正确。SIMATIC SD 导入使用目录和不带扩展名的文档名。 |
 | 编译 | 返回错误数量、警告和嵌套诊断；API 调用返回不等于编译成功。宿主实际编译路线已接入，新增原生验收仍未运行。 |
 | PLC 编辑与分析 | V20/V21支持导出检查、有限的文本/标量初始值补丁、验证导入、离线引用、差异及质量审计；不是任意 LAD/FBD/SCL 编辑器。 |
 | HMI / Unified | V20/V21提供普通画面、控件、标签、报警、事件、全局脚本、列表及库等接口。事件代码与全局脚本模块使用不同 API；面板类型内部创作仍有未实现边界。 |
@@ -71,7 +71,7 @@
 | 实际 TIA 工程记录 | 仅证明记录中的版本、工程、动作和输入曾得到该结果。 |
 | 工具/API 覆盖统计 | 描述清单或审计范围；不是所有 Siemens API 已封装、全部动作可执行或全部工具真机通过的承诺。 |
 
-本版记录以 `multi-version-build.json`（历史文件，已退役） 为准；其 `engineCompatibility` 段仅保留退役前的 V20/V21 引擎交叉检查历史记录；当前宿主仅使用 PLC worker，Q3 已删除冻结目录与引擎客户端。新增八版工作流的原生工程验收为 **NOT RUN**；旧版本实测不能自动继承为本版验收。实际历史与未解决问题见[真机证据索引](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/reference/real-machine-ledger.md)和[已知限制](../troubleshooting/openness-limitations.md)。
+本版记录以 `multi-version-build.json`（历史文件，已退役） 为准；其 `engineCompatibility` 段仅保留退役前的 V20/V21 引擎交叉检查历史记录；当前宿主仅使用 PLC worker，Q3 已删除冻结目录与引擎客户端。新增九版工作流的原生工程验收为 **NOT RUN**；旧版本实测不能自动继承为本版验收。实际历史与未解决问题见[真机证据索引](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/reference/real-machine-ledger.md)和[已知限制](../troubleshooting/openness-limitations.md)。
 
 **4.0.0-beta.1 预发布**：未在真实 TIA Portal 上验证。构建、离线套件和 CI 已通过；真机未验证的项目列在
 [发布说明](../releases/v4.0.0-beta.1.md#not-verified-on-a-real-tia-portal)生成的 “Not verified on a real TIA Portal” 清单中。

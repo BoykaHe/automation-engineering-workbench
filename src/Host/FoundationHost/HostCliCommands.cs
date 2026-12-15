@@ -112,7 +112,7 @@ namespace TiaMcp.FoundationHost
             }
 
             output.WriteLine(done > 0
-                ? $"Configured {done} host(s) for TIA {TiaMcp.Versioning.TiaVersionCatalog.Get(ver).DisplayName} -> {exe}{(full ? " [full profile: all tools — exceeds VS Code/Copilot's 128 and Windsurf's 100 tool cap]" : " [default lite profile: ~48 core tools; the rest stay reachable via FindTools/CallTool]")}. Restart the AI client to load it. (original config backed up as *.bak)"
+                ? $"Configured {done} host(s) for TIA {TiaMcp.Versioning.TiaVersionCatalog.Get(ver).Label(false)} -> {exe}{(full ? " [full profile: all tools — exceeds VS Code/Copilot's 128 and Windsurf's 100 tool cap]" : " [default lite profile: ~48 core tools; the rest stay reachable via FindTools/CallTool]")}. Restart the AI client to load it. (original config backed up as *.bak)"
                 : "No host config written. Targeted host not found, or use `config --print` to copy the snippet manually.");
             output.WriteLine("For other hosts, run `config --print` and paste the matching snippet.");
             return failed > 0 && done == 0 ? 2 : 0;
@@ -156,16 +156,15 @@ namespace TiaMcp.FoundationHost
                     ["fix"] = !ok && !string.IsNullOrEmpty(fixHint) ? fixHint : null });
             }
 
-            var detected = probe.DetectedMajor;
-            int compiled = TiaMcp.Versioning.TiaVersionCatalog.Get(probe.ReleaseKey).MajorVersion;
-
-            int effective = compiled;
-            bool supported = TiaMcp.Versioning.TiaVersionCatalog.Runnable.Any(v => v.MajorVersion == effective)
-                && (!detected.HasValue || TiaMcp.Versioning.TiaVersionCatalog.Runnable.Any(v => v.MajorVersion == detected.Value));
-            string selectedName = TiaMcp.Versioning.TiaVersionCatalog.Get(probe.ReleaseKey).DisplayName;
+            var detected = probe.DetectedRelease;
+            string selectedName = TiaMcp.Versioning.TiaVersionCatalog.Get(probe.ReleaseKey).Label(false);
+            var detectedRow = TiaMcp.Adapters.Contracts.TiaRelease.Find(detected);
+            bool supported = detected == null || detectedRow != null;
             Line("release-support", true, supported, "Engine version support", "Selected " + selectedName + "; detected " +
-                (detected.HasValue ? detected.Value == effective ? selectedName : "V" + detected.Value : "unknown"),
-                "All eight releases use FoundationHost; select a supported --release-key.");
+                (detected == null ? "unknown" : detected == probe.ReleaseKey ? selectedName : detectedRow?.RealMachineVerified == false ? detectedRow
+                        .Label(false)
+                    : "V" + (detectedRow?.VersionNumber() ?? detected)),
+                "All nine releases use FoundationHost; select a supported --release-key.");
             ready &= supported;
 
             foreach (var c in probe.Checks())
@@ -267,7 +266,7 @@ namespace TiaMcp.FoundationHost
             Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "?";
 
         internal static readonly string UsageText =
-@"tia — TIA Portal host diagnostics and local setup (all eight releases).
+@"tia — TIA Portal host diagnostics and local setup (all nine releases).
 
 USAGE
   TiaMcp.FoundationHost.exe <verb> [options] [--release-key KEY]

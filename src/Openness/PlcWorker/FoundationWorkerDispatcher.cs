@@ -130,7 +130,8 @@ namespace TiaMcp.PlcWorker
                     return ChannelResponse.Success(disabledProbe);
                 var values = WorkerJson.ParseArguments(request.ArgumentsJson);
                 // A write-mode reflection request can otherwise resolve a native project during identity validation.
-                if (name == "openness-reflection.ExecuteOpennessReflection" && OptionalEngineeringCapabilities.BlocksSivarcProvider(releaseKey)
+                if (name == "openness-reflection.ExecuteOpennessReflection"
+                    && (OptionalEngineeringCapabilities.BlocksSivarcProvider(releaseKey) || OpennessReflectionPolicy.AbsentModules(releaseKey).Length > 0)
                     && WorkerJson.Get(values, "request") is var reflection
                     && reflection.ValueKind == JsonValueKind.Object && OpennessReflectionReply.RefuseUnavailableService(releaseKey,
                         JsonSerializer.Deserialize<OpennessReflectionRequest>(reflection.GetRawText())!) is { } refusal)

@@ -146,7 +146,7 @@ public sealed class WriteGuardPortTests
     {
         using var fixture = new GuardFixture();
         var roster = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" })
         {
             var contract = JsonNode.Parse(File.ReadAllText(Path.Combine(fixture.RepositoryRoot, "manifest", "contracts", "v4", "baseline", release + ".json")))!.AsObject();
             foreach (var tool in contract["tools"]!.AsArray().Select(node => node!.AsObject())) roster[(string)tool["name"]!] = tool;

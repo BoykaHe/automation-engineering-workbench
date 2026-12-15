@@ -98,7 +98,7 @@ public sealed class BindingPathTests(WpfContext wpf, ITestOutputHelper output)
             try
             {
                 Layout(host); // Empty engineering state and title-bar bindings.
-                Assert.Equal(8, Find<ComboBox>(window, "ReleasePicker").Items.Count);
+                Assert.Equal(9, Find<ComboBox>(window, "ReleasePicker").Items.Count);
                 RealizePickers(host);
 
                 model.Session.ProjectPath = @"D:\fixture\Line.ap21";

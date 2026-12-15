@@ -60,7 +60,7 @@ public sealed partial class ScorecardTests
         }
         context = new(tree.Root, tree.Root, api); ScorecardCoverage.Collect(context);
         Assert.Equal(1, Row(context, "official-api-share", "21").Raw);
-        Assert.Equal(7, context.Report.Rows.Count(row => row.State == "not measured"));
+        Assert.Equal(8, context.Report.Rows.Count(row => row.State == "not measured"));
     }
 
     [Fact]

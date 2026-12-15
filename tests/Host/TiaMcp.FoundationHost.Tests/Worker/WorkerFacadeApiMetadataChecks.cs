@@ -169,9 +169,9 @@ public sealed class WorkerFacadeApiMetadataChecks
     //   type lives in Siemens.Engineering before V21 and in Siemens.Engineering.TeamcenterGateway from V21).
     private static IEnumerable<string> AdmittedFieldReferences(string release)
     {
-        if (release is not ("18" or "19" or "20" or "21")) return Array.Empty<string>();
+        if (release is not ("18" or "19" or "20" or "21" or "21.1")) return Array.Empty<string>();
         return new[] { "TiaMcp.Adapters.Native.Collaboration.TeamcenterAdapter field _teamcenterConnection: "
-            + (release == "21" ? "[Siemens.Engineering.TeamcenterGateway]" : "[Siemens.Engineering]")
+            + (release is "21" or "21.1" ? "[Siemens.Engineering.TeamcenterGateway]" : "[Siemens.Engineering]")
             + "Siemens.Engineering.TeamcenterGateway.TcGatewayConnectionInfo" };
     }
 
@@ -409,15 +409,16 @@ public sealed class WorkerFacadeApiMetadataChecks
     //   through the core assembly): seventeen weaver calls in the engine's shared closure class.
     private static IEnumerable<string> AdmittedNestedReferences(string facade, string release)
     {
-        if (facade == "TiaMcp.Adapters.PlcOrganisationOperations" && release is "17" or "18" or "19" or "20" or "21")
+        if (facade == "TiaMcp.Adapters.PlcOrganisationOperations" && release is "17" or "18" or "19" or "20" or "21" or "21.1")
         {
-            string safety = (release == "21" ? "[Siemens.Engineering.Safety]" : "[Siemens.Engineering]") + "Siemens.Engineering.Safety.SafetyAdministration";
+            string safety = (release is "21" or "21.1" ? "[Siemens.Engineering.Safety]" : "[Siemens.Engineering]")
+                + "Siemens.Engineering.Safety.SafetyAdministration";
             const string closure = "TiaMcp.Adapters.PlcOrganisationOperations/<>c__DisplayClass#";
             return new[] { closure + "{CompileSelected} field admin: " + safety }
                 .Concat(Enumerable.Repeat(closure + "/__TiaMcpNativeCall_#{CompileSelected} method Call_#: " + safety, 3))
                 .Concat(Enumerable.Repeat("TiaMcp.Adapters.PlcOrganisationOperations/__TiaMcpNativeCall_#{CompileSelected} method Call_#: " + safety, 4));
         }
-        if (facade == "TiaMcp.Adapters.AdapterRoot" && release == "21")
+        if (facade == "TiaMcp.Adapters.AdapterRoot" && release is "21" or "21.1")
         {
             const string probe = "TiaMcp.Adapters.AdapterRoot/<>c/__TiaMcpNativeCall_#{ReadProbeSivarc} method Call_#: "
                 + "[Siemens.Engineering.Sivarc]Siemens.Engineering.SiVArc.";

@@ -179,9 +179,21 @@ public sealed class HostCatalogTests : IDisposable
             if (host.Find(name) is { } tool) Assert.False(tool.Tool.InputSchema.GetProperty("properties").TryGetProperty("stripVolatile", out _));
     }
 
+    // No pattern is served for a release without real-machine evidence; the request says why.
     [Fact]
-    public void Presentation_data_covers_exactly_the_eight_releases()
-        => Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }, Data.Releases.Keys);
+    public void A_plc_pattern_request_on_21_1_says_that_the_release_is_not_verified()
+    {
+        var (host, _, _) = Build("21.1");
+        foreach (var (language, example) in new[] { ("plc-pattern", ""), ("patterns", ""), ("", "pattern/start-stop") })
+            Assert.Contains("V21.1 (not verified on a real machine)", Assert.Throws<ArgumentException>(() =>
+                ToolUsageCatalog.Examples("21.1", "plc-foundation", host.All.Keys, language, example)).Message);
+        Assert.DoesNotContain("not verified", Assert.Throws<ArgumentException>(() =>
+            ToolUsageCatalog.Examples("21", "plc-foundation", host.All.Keys, exampleId: "pattern/start-stop")).Message);
+    }
+
+    [Fact]
+    public void Presentation_data_covers_exactly_the_nine_releases()
+        => Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" }, Data.Releases.Keys);
 
     [Theory]
     [InlineData("14sp1", false), InlineData("15.1", false), InlineData("16", false), InlineData("17", false)]

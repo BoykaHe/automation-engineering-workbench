@@ -21,7 +21,7 @@ namespace TiaMcp.Offline.Tests
                 foreach (var tool in family.Tools)
                     Assert.Equal(ReleaseToolFamilies.Available(release, tool), ToolVersionPolicy.ToolProblem(release, tool).Length == 0);
             foreach (var tool in ToolVersionPolicy.V21Only)
-                Assert.Equal(release == "21" ? "" : tool.Key + " requires the V21 " + tool.Value + " API; unavailable on "
+                Assert.Equal(release is "21" or "21.1" ? "" : tool.Key + " requires the V21 " + tool.Value + " API; unavailable on "
                     + TiaVersionCatalog.Get(release).DisplayName + ".", ToolVersionPolicy.ToolProblem(release, tool.Key));
         }
 
@@ -42,8 +42,8 @@ namespace TiaMcp.Offline.Tests
                 var action = tool == "ManageDriveHardwareModule" ? "changeType" : tool == "ManagePlcProtection" ? "protectAllConfiguration"
                     : tool == "ManagePlcSafety" ? "generateBaseId" : "createFromMasterCopy";
                 var problem = ToolVersionPolicy.CallProblem(release, tool, key => key == "action" ? action : null);
-                Assert.Equal(release == "21", problem.Length == 0);
-                if (ReleaseToolFamilies.Available(release, tool) && release != "21")
+                Assert.Equal(release is "21" or "21.1", problem.Length == 0);
+                if (ReleaseToolFamilies.Available(release, tool) && release is not ("21" or "21.1"))
                     Assert.Equal(tool + "." + action + " is unavailable on " + TiaVersionCatalog.Get(release).DisplayName + "; requires V21.", problem);
             }
         }
@@ -55,7 +55,7 @@ namespace TiaMcp.Offline.Tests
                 ("ManageDeviceServiceObjects", "family") })
                 Assert.NotEmpty(ToolVersionPolicy.CallProblem(release, selector.Item1, key => key == selector.Item2 ? "futureKind" : null));
             foreach (var kind in new[] { "tagDefinition", "textDefinition" })
-                Assert.Equal(release == "21", ToolVersionPolicy.CallProblem(release, "ManageSivarcBlockDefinition",
+                Assert.Equal(release is "21" or "21.1", ToolVersionPolicy.CallProblem(release, "ManageSivarcBlockDefinition",
                     key => key == "kind" ? kind : null).Length == 0);
             foreach (var option in LibraryDeepLogic.ImportOptions)
                 Assert.Equal(ReleaseToolFamilies.Available(release, "ImportLibraryTypeDocuments"),

@@ -171,7 +171,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -218,7 +219,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -270,7 +272,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -315,7 +318,8 @@
       "title": "The same FC in SIMATIC SD format",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -350,7 +354,8 @@
       "title": "Contacts, coil, persistent edge and Chinese titles",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -396,7 +401,8 @@
       "title": "Paired LAD and Chinese resource files",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -431,7 +437,8 @@
       "kind": "complete-source",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -468,7 +475,8 @@
       "kind": "complete-source",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -503,7 +511,8 @@
       "title": "Primitive global DB in SIMATIC SD",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Same shape as a document TIA V21 imported through ImportPlcBlocksDocuments on 2026-11-05 (the envelope reported an unknown outcome; the data showed the item imported). ImportPlcBlockDocuments with this file: NOT RUN.",
@@ -532,7 +541,8 @@
       "title": "PLC data type in SIMATIC SD",
       "kind": "complete-source",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -561,7 +571,8 @@
       "title": "STL network body with local operands",
       "kind": "network-fragment",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -592,7 +603,8 @@
       "title": "GRAPH step title fragment",
       "kind": "xml-fragment",
       "releaseKeys": [
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -623,7 +635,8 @@
       "kind": "event-body",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -675,7 +688,8 @@
       "kind": "event-body",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -710,7 +724,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -749,7 +764,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -788,7 +804,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -827,7 +844,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -866,7 +884,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -905,7 +924,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -944,7 +964,8 @@
         "18",
         "19",
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -977,7 +998,8 @@
       "kind": "builder-input",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -1005,7 +1027,8 @@
       "kind": "builder-input",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "origin": "project example",
       "validation": "Source reviewed; native compilation of this example not run in this change.",
@@ -1033,7 +1056,8 @@
       "kind": "module-edit",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "origin": "project example",
@@ -1111,7 +1135,8 @@
       "kind": "call-sequence",
       "releaseKeys": [
         "20",
-        "21"
+        "21",
+        "21.1"
       ],
       "profile": "full-engine",
       "origin": "project example",

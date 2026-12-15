@@ -216,7 +216,7 @@ public sealed partial class MergeCheckTests
     public void ApprovalHostChecksFollowAffectedInputs(string path, bool expected)
     {
         var plan = Select([path]);
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
             Assert.Equal(expected, plan.Checks.Any(check => check.Name == "approval-v" + key + "-host"));
     }
 
@@ -279,7 +279,8 @@ public sealed partial class MergeCheckTests
         using var tree = new StaticTree();
         foreach (var file in new[] { TiaReleaseMatrix.MatrixPath, TiaReleaseMatrix.TraversalPath, "eng/msbuild/TiaPublicApi.props" }) tree.Copy(file);
         const string project = "<Project><Target Name=\"Restore\"><Message Importance=\"high\" Text=\"FG_ORDER:TiaReleaseKey=$(TiaReleaseKey);"
-            + "SiemensEngineeringDirectory=$(SiemensEngineeringDirectory):$(MSBuildProjectName):$(Configuration):$(ReleaseTarget)$(StopOnFirstFailure)\" /></Target></Project>";
+            + "SiemensEngineeringDirectory=$(SiemensEngineeringDirectory):$(MSBuildProjectName):$(Configuration):$(ReleaseTarget)$(StopOnFirstFailure)\" " +
+                "/></Target></Project>";
         foreach (var row in TiaReleaseMatrix.Projects(tree.Root)) tree.Write(row.Path, project);
         var document = XDocument.Load(Path.Combine(tree.Root, TiaReleaseMatrix.TraversalPath));
         var task = Assert.Single(document.Descendants("Target").Single(target => (string?)target.Attribute("Name") == "Restore").Elements("MSBuild"));
@@ -293,7 +294,7 @@ public sealed partial class MergeCheckTests
         var sdk = Path.Combine(tree.Root, "sdk");
         var rows = PrepareBuild.VersionProjects(new PrepareContext(tree.Root, "", sdk, null, "python.exe", "python.exe", tree.Root,
             new(2026, 12, 9))).ToArray();
-        Assert.Equal(16, rows.Length);
+        Assert.Equal(18, rows.Length);
         var path = Path.Combine(tree.Root, TiaReleaseMatrix.TraversalPath);
         var result = ProcessRunner.Run("dotnet", ["msbuild", path, "-t:Restore", "-m:1", "-nodeReuse:false", "-nologo", "-p:TiaPublicApiRoot=" + sdk],
             tree.Root);
@@ -326,8 +327,8 @@ public sealed partial class MergeCheckTests
                 .Where(line => line.StartsWith("FG_BUILD:", StringComparison.Ordinal)).ToArray();
             string Line(PrepareBuild.Project row) => $"FG_BUILD:{target}:{row.Properties}:{Path.GetFileNameWithoutExtension(row.Path)}:Release:";
             // Parallel inside each kind; every adapter is built before the first worker.
-            Assert.Equal(rows.Where(row => row.Kind == "Adapter").Select(Line).Order(StringComparer.Ordinal), lines.Take(8).Order(StringComparer.Ordinal));
-            Assert.Equal(rows.Where(row => row.Kind == "Worker").Select(Line).Order(StringComparer.Ordinal), lines.Skip(8).Order(StringComparer.Ordinal));
+            Assert.Equal(rows.Where(row => row.Kind == "Adapter").Select(Line).Order(StringComparer.Ordinal), lines.Take(9).Order(StringComparer.Ordinal));
+            Assert.Equal(rows.Where(row => row.Kind == "Worker").Select(Line).Order(StringComparer.Ordinal), lines.Skip(9).Order(StringComparer.Ordinal));
         }
     }
 
@@ -344,19 +345,19 @@ public sealed partial class MergeCheckTests
         Assert.Equal(wide, plan.Wide);
         foreach (var name in new[] { "foundation-api", "adapter-contracts", "offline", "plc-exchange-worker-v20", "plc-exchange-worker-v21" })
             Assert.Contains(name, plan.Suites.Keys);
-        foreach (var key in new[] { "20", "21" }) Assert.Contains(plan.Checks, job => job.Name == "approval-v" + key + "-host");
+        foreach (var key in new[] { "20", "21", "21.1" }) Assert.Contains(plan.Checks, job => job.Name == "approval-v" + key + "-host");
     }
 
     [Fact]
     public void TraversalCarriesVariantProperties()
     {
         using var tree = new StaticTree();
-        var projects = new[] { "20", "21" }.Select(key => MergeCheck.VariantProject(tree.Root,
+        var projects = new[] { "20", "21", "21.1" }.Select(key => MergeCheck.VariantProject(tree.Root,
             Suite("tests/plc.csproj", "-p:EngineRelease=" + key), Path.Combine(tree.Root, "compiled", "v" + key))).ToArray();
         var document = MergeCheck.Traversal(projects);
         var items = document.Descendants("MergeProject").ToArray();
-        Assert.Equal(2, items.Length);
-        foreach (var (item, key) in items.Zip(new[] { "20", "21" }))
+        Assert.Equal(3, items.Length);
+        foreach (var (item, key) in items.Zip(new[] { "20", "21", "21.1" }))
         {
             Assert.Equal(Path.Combine(tree.Root, "tests/plc.csproj"), (string?)item.Attribute("Include"));
             var properties = item.Element("AdditionalProperties")!.Value.Split(';');
@@ -884,7 +885,7 @@ public sealed partial class MergeCheckTests
         foreach (var build in new[] { "eight-release-table", "plc-fixtures", MergeCheck.SourceHostProject, MergeCheck.ApiCompileProject,
             "campaign-file-program", MergeCheck.EngineHarnessProject, MergeCheck.AdapterDiagnosticsProject })
             Assert.Contains(path, plan.Builds[build]);
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             Assert.Contains(plan.Checks, job => job.Name == "usage-v" + key + "-plc");
             Assert.Contains(plan.Checks, job => job.Name == "campaign-inputs-v" + key + "-plc");
@@ -1002,7 +1003,7 @@ public sealed partial class MergeCheckTests
         Assert.Equal(relocated, plan.Checks.Any(job => job.Name == "Test-RelocatedBundle"));
         Assert.DoesNotContain("file:eng/scripts/checks/Test-CampaignInputs.cs", plan.Builds.Keys);
         Assert.DoesNotContain(plan.Checks, job => job.Name is "campaign-self-test" or "campaign-validator-self-test" or "Test-ResourceDiscovery"
-            or "approval-v20-host" or "approval-v21-host");
+            or "approval-v20-host" or "approval-v21-host" or "approval-v21.1-host");
     }
 
     [Theory]
@@ -1031,7 +1032,7 @@ public sealed partial class MergeCheckTests
         Assert.Equal(new[] { "eng/scripts/checks/Test-FoundationTransport.py", "--self-test" }, Arguments("Test-FoundationTransport"));
         Assert.Equal(relocated, plan.Checks.Any(job => job.Name == "Test-RelocatedBundle"));
         if (relocated) Assert.Equal(new[] { "eng/scripts/checks/Test-RelocatedBundle.py", "--self-test" }, Arguments("Test-RelocatedBundle"));
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             var usage = Arguments("usage-v" + key + "-plc");
             Assert.Equal("eng/scripts/checks/Test-ToolUsage.py", usage[0]);
@@ -1041,7 +1042,7 @@ public sealed partial class MergeCheckTests
         var transport = Arguments("foundation-transport-plc");
         Assert.Equal("eng/scripts/checks/Test-FoundationTransport.py", transport[0]);
         Assert.Contains("--plc-worker", transport);
-        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" },
+        Assert.Equal(new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" },
             transport[(Array.IndexOf(transport, "--releases") + 1)..Array.IndexOf(transport, "--plc-sdk-worker")]);
         Assert.Equal(wide, plan.Checks.Any(job => job.Name == "Test-ResourceDiscovery"));
         Assert.Equal(wide, plan.Checks.Any(job => job.Name == "campaign-self-test"));
@@ -1144,7 +1145,7 @@ public sealed partial class MergeCheckTests
         Assert.Contains("harness", plan.Suites.Keys);
         Assert.Contains(MergeCheck.EngineHarnessProject, plan.Builds.Keys);
         Assert.True(plan.Table);
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             Assert.DoesNotContain(plan.Checks, job => job.Name == "native-safety-v" + key + "-plc");
             Assert.Contains(plan.Checks, job => job.Name == "approval-v" + key + "-host");
@@ -1167,7 +1168,9 @@ public sealed partial class MergeCheckTests
         // Neither folder selected the adapter input checks (only the other src/Core folders do).
         Assert.DoesNotContain(plan.Checks, job => job.Name is "adapter-inputs" or "worker-isolation");
         string[] workerAndTransport = ["foundation-transport", "foundation-transport-plc", "stdio-framing",
-            "approval-v20-host", "approval-v21-host", "usage-v20-plc", "usage-v21-plc", "campaign-inputs-v20-plc", "campaign-inputs-v21-plc"];
+            "approval-v20-host", "approval-v21-host", "approval-v21.1-host", "usage-v20-plc", "usage-v21-plc", "usage-v21.1-plc", "campaign-inputs-v20-plc",
+                "campaign-inputs-v21-plc",
+            "campaign-inputs-v21.1-plc"];
         foreach (var name in workerAndTransport)
             Assert.Equal(shared, plan.Checks.Any(job => job.Name == name));
         Assert.Equal(shared, plan.Builds.ContainsKey(MergeCheck.TransportFixtureProject));
@@ -1289,7 +1292,7 @@ public sealed partial class MergeCheckTests
             before.Checks.Select(job => job.Name).ToHashSet(StringComparer.Ordinal));
         Assert.Contains(MergeCheck.ApiCompileProject, plan.Builds.Keys);
         Assert.Contains(plan.Checks, job => job.Name == "foundation-transport");
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             Assert.Contains(plan.Checks, job => job.Name == "usage-v" + key + "-plc");
             Assert.Contains(plan.Checks, job => job.Name == "campaign-inputs-v" + key + "-plc");
@@ -1424,7 +1427,7 @@ public sealed partial class MergeCheckTests
         Assert.Contains("foundation-api", plan.Suites.Keys);
         Assert.Contains(plan.Checks, job => job.Name == "foundation-transport");
         Assert.Contains(plan.Checks, job => job.Name == "foundation-transport-plc");
-        foreach (var key in new[] { "20", "21" }) Assert.Contains(plan.Checks, job => job.Name == "approval-v" + key + "-host");
+        foreach (var key in new[] { "20", "21", "21.1" }) Assert.Contains(plan.Checks, job => job.Name == "approval-v" + key + "-host");
     }
 
     [Theory]
@@ -1860,9 +1863,11 @@ public sealed partial class MergeCheckTests
             && args.Contains("-t:BuildWorkers"));
         Assert.True(table >= 0);
         var fixtures = snapshot.Select((args, index) => (args, index)).Where(row => row.args.Contains("-p:BuildProjectReferences=false")).ToArray();
-        Assert.Equal(2, fixtures.Length);
+        Assert.Equal(3, fixtures.Length);
         Assert.All(fixtures, row => Assert.True(row.index > table));
-        Assert.Equal(new[] { "20", "21" }, fixtures.Select(row => row.args.Single(arg => arg.StartsWith("-p:TiaReleaseKey=", StringComparison.Ordinal))[17..]));
+        Assert
+            .Equal(new[] { "20", "21", "21.1" }, fixtures
+                .Select(row => row.args.Single(arg => arg.StartsWith("-p:TiaReleaseKey=", StringComparison.Ordinal))[17..]));
         int suite = Array.FindLastIndex(snapshot, args => args[0] == "test");
         var transports = snapshot.Select((args, index) => (args, index))
             .Where(row => row.args[0].EndsWith("Test-FoundationTransport.py", StringComparison.Ordinal)).ToArray();

@@ -74,7 +74,7 @@ public sealed class ReleaseSingleStageTests
         tree.Write("shared.csproj", "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
         var catalog = new JsonObject();
         var outputs = new Dictionary<string, string>();
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             var name = "plc-exchange-worker-v" + key;
             var suite = Suite("shared.csproj", 1, 0);
@@ -383,7 +383,7 @@ public sealed class ReleaseSingleStageTests
         }
         Add("FoundationChecks", 31409); Add("WorkerRobustnessTests", 570); Add("WorkbenchControlHostTests", 98);
         Add("SharedPipelineTests", failure == "minimum" ? 5 : 6); Add("PlcSharedLifecycleTests", 46); Add("ApiMetadataChecks", 2459);
-        foreach (var key in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+        foreach (var key in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" })
         foreach (var kind in new[] { "UDT", "GlobalDB" })
             rows.Add(("FoundationChecks", "Check", "FoundationChecks.Check(row: OfflineXmlBuilderTests #1: " + key + " " + kind + " official interface XSD: )", "Passed"));
         if (failure == "skip")

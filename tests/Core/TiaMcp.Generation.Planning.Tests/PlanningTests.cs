@@ -94,6 +94,7 @@ namespace TiaMcp.Generation.Planning.Tests
         [InlineData("19", ".zap19")]
         [InlineData("20", ".zap20")]
         [InlineData("21", ".zap21")]
+        [InlineData("21.1", ".zap21_1")]
         public void Existing_project_backups_use_the_registered_tool_and_native_archive_extension(string release, string extension)
         {
             var result = new PlanningFixture(release).Build();

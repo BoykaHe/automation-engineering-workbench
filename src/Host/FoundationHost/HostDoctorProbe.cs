@@ -11,7 +11,8 @@ namespace TiaMcp.FoundationHost;
 internal interface IHostDoctorProbe
 {
     public string ReleaseKey { get; }
-    public int? DetectedMajor { get; }
+    // The release key of the installation found, or the major version of an unsupported one (Engineering.DetectReleaseKey).
+    public string? DetectedRelease { get; }
     public string LogDirectory();
     public string DiagnosticsDirectory();
     public List<EnvironmentDoctor.Check> Checks();
@@ -25,7 +26,7 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
     // The explicit worker repair that the EnsureOpennessUserGroup tool also uses; the PlcWorker refuses group.fix as an observation.
     internal const string PlcWorkerGroupRepair = "project-lifecycle.EnsureOpennessUserGroup";
     internal HostOptions Options { get; }
-    public int? DetectedMajor { get; }
+    public string? DetectedRelease { get; }
     public string ReleaseKey => Options.ReleaseKey;
     private readonly TiaVersionDescriptor release;
     private readonly (bool Ok, string? InstallPath, string? ResolvedDll, string? Problem) assemblies;
@@ -41,8 +42,9 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
         options.ConfigureEngineeringResolver();
         var readiness = FoundationPassiveDiagnostics.Readiness(options.ReleaseKey, options.ApiDirectory, options.ApiDirectorySource);
         string? installed = (string?)readiness["environment"]?["tiaInstallPath"];
-        apiDirectory = release.FindApiDirectory(options.ApiDirectory) ?? release.FindApiDirectory(installed!) ?? "";
-        DetectedMajor = apiDirectory.Length > 0 ? release.MajorVersion : Engineering.DetectTiaMajorVersion();
+        apiDirectory = release.FindApiDirectory(options.ApiDirectory) ?? release.FindApiDirectory(installed!)
+            ?? (release.InstalledAs(options.ApiDirectory) != null ? options.ApiDirectory : "");
+        DetectedRelease = apiDirectory.Length > 0 ? release.InstalledAs(apiDirectory)?.Key ?? release.Key : Engineering.DetectReleaseKey();
         assemblies = ProbeAssemblies(release, apiDirectory);
     }
 
@@ -50,12 +52,13 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
     {
         if (apiDirectory.Length == 0) return Engineering.ProbeOpennessAssemblies();
         string dll = Path.Combine(apiDirectory, release.ApiAssembly);
+        if (release.InstalledAs(apiDirectory) is { } other) return (false, apiDirectory, dll, apiDirectory + ": " + other.SelectInsteadOf(release, false));
         try
         {
             var identity = AssemblyName.GetAssemblyName(dll);
             // The same identity rule as server readiness (FoundationPassiveDiagnostics.ApiMatchesRelease).
             if (!release.MatchesApiAssembly(identity))
-                return (false, apiDirectory, dll, "Openness API version mismatch: selected " + release.DisplayName + ", assembly " + identity.FullName + ".");
+                return (false, apiDirectory, dll, "Openness API version mismatch: selected " + release.Label(false) + ", assembly " + identity.FullName + ".");
             return (true, apiDirectory, dll, null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or System.Security.SecurityException)
@@ -82,7 +85,7 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
             }
         }
         string executable = Options.WorkerExe;
-        return EnvironmentDoctor.RunHost(Options.ReleaseKey, DetectedMajor, assemblies,
+        return EnvironmentDoctor.RunHost(Options.ReleaseKey, DetectedRelease, assemblies,
             new[] { AppContext.BaseDirectory, Path.GetDirectoryName(executable)! }, startup);
     }
 

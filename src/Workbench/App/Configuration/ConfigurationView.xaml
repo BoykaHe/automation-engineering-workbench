@@ -16,8 +16,14 @@
             FontSize="{DynamicResource Ui.FontSize.12}" FontWeight="SemiBold"/>
         <TextBlock x:Name="InstalledLabel" HorizontalAlignment="Center" Margin="0,2,0,0" FontSize="{DynamicResource Ui.FontSize.10}"
             Foreground="{DynamicResource Primer.textFaint}" FontWeight="Normal" Text="—"/>
+        <TextBlock x:Name="UnverifiedLabel" HorizontalAlignment="Center" Margin="0,2,0,0" FontSize="{DynamicResource Ui.FontSize.10}"
+            Foreground="{DynamicResource Primer.textFaint}" FontWeight="Normal" TextAlignment="Center" TextWrapping="Wrap"
+            Text="{l:Tr Config.ReleaseUnverified}" Visibility="Collapsed"/>
       </StackPanel>
       <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding RealMachineVerified}" Value="False">
+          <Setter TargetName="UnverifiedLabel" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
         <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="False">
           <Setter TargetName="ReleaseName" Property="Foreground" Value="{DynamicResource Primer.textFaint}"/>
           <Setter TargetName="InstalledLabel" Property="Foreground" Value="{DynamicResource Primer.textFaint}"/>
@@ -249,7 +255,7 @@
                 <DockPanel>
                   <Label x:Name="AccessibleLabel1" Content="{l:Tr Access.FieldConfigVersion}" Target="{Binding ElementName=Version}"
                       VerticalAlignment="Center" Style="{StaticResource Primer.FormLabel}"/>
-                  <ComboBox x:Name="Version" DisplayMemberPath="DisplayName" SelectedValuePath="Key"
+                  <ComboBox x:Name="Version" ItemTemplate="{StaticResource Primer.ReleaseItem}" TextSearch.TextPath="DisplayName" SelectedValuePath="Key"
                       SelectedValue="{Binding ReleaseKey,Mode=TwoWay}" IsEnabled="{Binding ReleaseEnabled}"
                       ItemContainerStyle="{StaticResource Primer.SelectItem}" AutomationProperties.Name="{l:Tr Config.Version}"
                       AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel1}" Margin="6,0,12,0"/>

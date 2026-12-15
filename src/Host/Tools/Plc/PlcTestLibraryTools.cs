@@ -31,7 +31,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "RunPlcTestLibrary"),
-            Description("[L2][Simulation][ONLINE-WRITE] Run 1..100 stored PLC test entries sequentially on all eight releases. " +
+            Description("[L2][Simulation][ONLINE-WRITE] Run 1..100 stored PLC test entries sequentially on all nine releases. " +
                 "ids and tags filter the library together; tags match any value, case-insensitively. Empty filters select the whole library. " +
                 "Default dryRun=true validates locally and returns the ordered plan and planHash without worker calls. Execution requires " +
                 "dryRun=false and expectedPlanHash; runnable Test Suite entries also require a bound project and absolute expectedProjectFile. " +
@@ -117,7 +117,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         }
 
         [McpServerTool(Name = "ManagePlcTestLibrary"),
-            Description("[L1][Simulation][FILE] Manage stored PLC test cases and read run history under the data root on all eight releases. " +
+            Description("[L1][Simulation][FILE] Manage stored PLC test cases and read run history under the data root on all nine releases. " +
                 "Actions: list (including invalid files), read, save, delete, listRuns, readRun. Save validates the closed schemaVersion=1 JSON; " +
                 "plcsimScenario uses the existing scenario validator; testSuite stores exact project case/test-set names. Existing cases need " +
                 "overwrite=true. Delete returns the document for restoration. list filters tags (any match) and uses offset/limit; history is newest " +

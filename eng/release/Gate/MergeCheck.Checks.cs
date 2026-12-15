@@ -146,7 +146,7 @@ internal static partial class MergeCheck
             plan.Checks.Add(new(name, python, ["eng/scripts/checks/" + script, .. args], PostSuite: post, Isolated: true));
         if (approval)
         {
-            foreach (var key in new[] { "20", "21" })
+            foreach (var key in CatalogJson.EngineKeys)
             {
                 var name = "approval-v" + key + "-host";
                 var sdk = Path.Combine(api, ReleaseCommands.PlcWorkerApi(key).Directory);
@@ -162,13 +162,12 @@ internal static partial class MergeCheck
             var maxParallel = TransportParallelism(transportFallback, parallelism).ToString(CultureInfo.InvariantCulture);
             var fixture = ProjectOutputs.Directory("TiaMcp.WorkerChannel.TransportFixture", "Release")
                 + "/TiaMcp.WorkerChannel.TransportFixture.exe";
-            Py("foundation-transport", "Test-FoundationTransport.py", true, "--max-parallel", maxParallel, "--host-exe", host, "--fixture", fixture,
-                "--releases", "14sp1", "15.1", "16", "17", "18", "19", "--temp-root", Path.Combine(output, "transport-temp"),
-                "--output", Path.Combine(output, "transport"));
+            Py("foundation-transport", "Test-FoundationTransport.py", true, ["--max-parallel", maxParallel, "--host-exe", host, "--fixture", fixture,
+                "--releases", .. CatalogJson.EarlierKeys, "--temp-root", Path.Combine(output, "transport-temp"),
+                "--output", Path.Combine(output, "transport")]);
             Py("foundation-transport-plc", "Test-FoundationTransport.py", true, ["--max-parallel", maxParallel, "--host-exe", host, "--fixture", fixture,
                 "--plc-worker", "--releases", .. CatalogJson.Keys,
-                "--plc-sdk-worker", "20=" + ReleaseCommands.ReleasePlcFixture(output, "20"),
-                "--plc-sdk-worker", "21=" + ReleaseCommands.ReleasePlcFixture(output, "21"),
+                .. CatalogJson.EngineKeys.SelectMany(key => new[] { "--plc-sdk-worker", key + "=" + ReleaseCommands.ReleasePlcFixture(output, key) }),
                 "--public-api-root", api, "--temp-root", Path.Combine(output, "transport-plc-temp"), "--output", Path.Combine(output, "transport-plc")]);
             Py("stdio-framing", "Test-StdioFraming.py", true, "--exe", host, "--release", "19", "--iterations", "2000",
                 "--output", Path.Combine(output, "stdio-framing"));
@@ -176,8 +175,8 @@ internal static partial class MergeCheck
         if (!worker) return;
         Reason(plan.Builds, ApiCompileProject, reason);
         Reason(plan.Builds, "campaign-file-program", reason);
-        // The V20/V21 native safety self-tests run as labeled rows of the harness suite, which builds Native.Tests.
-        foreach (var key in new[] { "20", "21" })
+        // The V20-V21.1 native safety self-tests run as labeled rows of the harness suite, which builds Native.Tests.
+        foreach (var key in CatalogJson.EngineKeys)
         {
             Py("usage-v" + key + "-plc", "Test-ToolUsage.py", false, "--foundation-host", host,
                 "--plc-worker", key + "=" + ReleaseCommands.ReleasePlcFixture(output, key), "--public-api-root", api,

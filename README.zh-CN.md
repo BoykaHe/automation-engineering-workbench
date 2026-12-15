@@ -13,8 +13,9 @@
 
 ## 为什么用它
 
-- **一套工具覆盖八个精确版本**：V14 SP1、V15.1 及 V16–V21，每个版本都通过该版本自己的 Openness SDK 操作。
+- **一套工具覆盖九个精确版本**：V14 SP1、V15.1、V16–V21 及 V21.1，每个版本都通过该版本自己的 Openness SDK 操作。
 - **用你已有的 AI 客户端**：MCP 服务支持 Claude Code、Codex、Gemini CLI、Cursor、VS Code Copilot、OpenCode、通义千问、Kimi 和元宝；不接 AI 客户端也能单独使用工作台。
+- **V21.1 是新增版本，尚未经真机验证。** 它使用自己的版本键 `21.1`，不含 CFC、DCC 和 Test Suite 工具。
 - **由你把关**：写入先只读预览，默认在工作台由人工批准，并记入哈希链审计日志。本产品没有遥测。
 
 ## 能帮你解决哪些真实工程问题
@@ -98,9 +99,10 @@
 | V19 | 482 | 100 |
 | V20 | 503 | 103 |
 | V21 | 522 | 106 |
+| V21.1（未经真机验证） | 509 | 106 |
 <!-- generated:tool-counts:end -->
 
-- **精简模型上下文**：八个版本默认使用 `lite` 档；其余工具通过 `FindTools` 检索、用 `CallTool` 调用，也可通过 `--profile full` 全量开启。调用不熟悉的操作前，用 `GetToolUsage(toolName, operation)` 获取对应版本的参数说明、完整编程示例（`language` / `exampleId`）和返回解释。
+- **精简模型上下文**：九个版本默认使用 `lite` 档；其余工具通过 `FindTools` 检索、用 `CallTool` 调用，也可通过 `--profile full` 全量开启。调用不熟悉的操作前，用 `GetToolUsage(toolName, operation)` 获取对应版本的参数说明、完整编程示例（`language` / `exampleId`）和返回解释。
 - **精确版本**：V14 SP1、V15.1 不等同于原版 V14、V15。
 - **运行时**：工作台与宿主所需的 .NET 10 运行时已随包附带（`runtime/dotnet`）；PLC worker 使用系统自带的 .NET Framework 4.8（Windows 10 1903 及以上）。
 
@@ -122,12 +124,14 @@
 | V20 | 503 | 386 | 497 | 295 | 58 | 039436e3 | 2026-11-26 |
 | V21 | 522 | 399 | 519 | 316 | 67 | 5fbf8d0c | 2026-12-04 |
 
+V21.1（未经真机验证）：未运行，509 个注册工具。
+
 部分记录来自较早的候选版本，在完整表中以 ᵒ 标出。
 
 [查看每个工具的真机记录](docs/reference/real-machine-status.md)
 <!-- generated:real-machine-status:end -->
 
-八版编译、契约、XSD 与离线测试同真实 TIA Portal 工程验收分开记录；未在真机台账中验证的新增能力标注 **NOT RUN**。构建或离线检查通过不代表在所有 CPU 型号、固件及补丁级别上均已完成真机验证，边界说明见[能力与验收说明](docs/reference/capabilities.md)。
+九版编译、契约、XSD 与离线测试同真实 TIA Portal 工程验收分开记录；未在真机台账中验证的新增能力标注 **NOT RUN**。构建或离线检查通过不代表在所有 CPU 型号、固件及补丁级别上均已完成真机验证，边界说明见[能力与验收说明](docs/reference/capabilities.md)。
 
 ## 文档与社区
 
@@ -136,13 +140,13 @@
 
 ## 开发和维护
 
-仓库仅维护 `master` 分支，运行二进制通过 GitHub Releases 分发而不纳入 Git 跟踪。配置好文档规定的官方 SDK 目录与固定版本伴随 Python 环境后，可在干净工作树根目录按 `eng/msbuild/Version.props` 当前版本（`4.6.0`）构建并打包全部八个版本：
+仓库仅维护 `master` 分支，运行二进制通过 GitHub Releases 分发而不纳入 Git 跟踪。配置好文档规定的官方 SDK 目录与固定版本伴随 Python 环境后，可在干净工作树根目录按 `eng/msbuild/Version.props` 当前版本（`4.6.0`）构建并打包全部九个版本：
 
 ```powershell
 dotnet run --project eng/release -- prepare -Version 4.6.0 -BuildOnly -PublicApiRoot <SDK-root> -Python <python.exe>
 ```
 
-`-BuildOnly` 仅编译并生成八版交付目录，不执行完整发布门禁，也不封存正式候选包。
+`-BuildOnly` 仅编译并生成九版交付目录，不执行完整发布门禁，也不封存正式候选包。
 
 从 4.6 起，每个发布在 ZIP 和 `.sha256` 之外附 CycloneDX 格式的 SBOM（`.cdx.json`）。从源码到发布包的完整步骤见下方的发布流程，核对方法见[网络与隐私](docs/guides/network-and-privacy.zh-CN.md#发布完整性)。
 

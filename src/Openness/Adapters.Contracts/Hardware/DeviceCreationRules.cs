@@ -84,7 +84,8 @@ public static class DeviceCreationRules
     public static void RequireUnifiedPanelVersion(string identifier, string version, int portalMajor)
         => RequireUnifiedPanelVersion(identifier, version, portalMajor, reportTypeIdentifier: false);
 
-    public static void RequireUnifiedPanelVersion(string identifier, string version, int portalMajor, bool reportTypeIdentifier)
+    public static void RequireUnifiedPanelVersion(string identifier, string version, int portalMajor, bool reportTypeIdentifier,
+        string? portalVersion = null)
     {
         var text = (identifier ?? "") + "/" + (version ?? "");
         if (text.Replace(" ", "").IndexOf("6AV2128-", StringComparison.OrdinalIgnoreCase) < 0) return;
@@ -93,13 +94,16 @@ public static class DeviceCreationRules
         if (!match.Success) return;
         if (int.TryParse(match.Groups[2].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
             out var selectedMajor) && selectedMajor == portalMajor) return;
+        // V21 and V21.1 share major 21; the exact catalog version of a V21.1 panel is not confirmed on a real machine.
+        portalVersion ??= portalMajor.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string panelVersion = portalMajor + (portalVersion.IndexOf('.') < 0 ? ".0.0.0" : ".x");
         if (reportTypeIdentifier)
-            throw new AdapterPreconditionException("WinCC Unified panel version " + match.Groups[1].Value + " does not match TIA Portal V" + portalMajor
+            throw new AdapterPreconditionException("WinCC Unified panel version " + match.Groups[1].Value + " does not match TIA Portal V" + portalVersion
                 + ": on the real machine a Unified Comfort panel created with a /20.0.0.0 identifier made TIA Portal V21 exit (NonRecoverable). Use the " +
                     "catalog entry ending in /"
-                    + portalMajor + ".0.0.0 (SearchHardwareCatalog); no create attempted.", "typeIdentifier");
+                    + panelVersion + " (SearchHardwareCatalog); no create attempted.", "typeIdentifier");
         throw new AdapterPreconditionException("The selected Unified panel version " + match.Value.Substring(1) + " does not match this TIA Portal release. "
-            + "Select version " + portalMajor + ".0.0.0 in " + (portalMajor >= 18 ? "SearchHardwareCatalog." : "the installed hardware catalog."),
+            + "Select version " + panelVersion + " in " + (portalMajor >= 18 ? "SearchHardwareCatalog." : "the installed hardware catalog."),
             isArgument: false);
     }
 

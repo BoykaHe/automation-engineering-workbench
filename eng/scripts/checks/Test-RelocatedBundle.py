@@ -35,7 +35,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-from release_tool_families import RELEASES
+from release_tool_families import EARLIER_RELEASES, ENGINE_RELEASES, RELEASES, public_api_directory
 from offline_fixtures import HANG_GUARD_SECONDS
 import queue
 import shutil
@@ -51,11 +51,11 @@ from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[3]
 RELEASE_KEYS = RELEASES
-FOUNDATION_KEYS = RELEASE_KEYS[:6]
+FOUNDATION_KEYS = EARLIER_RELEASES
 PROTOCOL_VERSION = "2024-11-05"
 OPENNESS_GROUP = "Siemens TIA Openness"
 # PublicAPI folders below --public-api-root, as Run-ReleaseBuild passes them to the engine builds.
-ENGINE_PUBLIC_API = {"20": ("TIA_V20_PublicAPI", "V20"), "21": ("TIA_V21_PublicAPI", "V21", "net48")}
+ENGINE_PUBLIC_API = {key: public_api_directory("", key).parts for key in ENGINE_RELEASES}
 resource_spec = importlib.util.spec_from_file_location("resource_discovery", Path(__file__).with_name("Test-ResourceDiscovery.py"))
 resource_discovery = importlib.util.module_from_spec(resource_spec)
 resource_spec.loader.exec_module(resource_discovery)
@@ -275,7 +275,7 @@ def direct_engine_server(root: Path, key: str, installation: Path, temp_root: Pa
     removed_names = ("TIA_MCP_DATA_DIRECTORY", "TIA_MCP_DIAGNOSTICS_DIRECTORY", "TIA_MCP_BUNDLE_ROOT")
     saved = {name: os.environ.pop(name, None) for name in removed_names}
     try:
-        with resource_discovery.server(product_executable(root, key), installation, int(key), transport, "full",
+        with resource_discovery.server(product_executable(root, key), installation, key, transport, "full",
                 env_overrides={
                     "TIA_MCP_BUNDLE_ROOT": str(root), "TEMP": str(temp_root), "TMP": str(temp_root),
                     "LOCALAPPDATA": str(temp_root / "profile" / "local"),
@@ -459,7 +459,7 @@ def check_packaged_no_tia(root: Path, key: str, expected: int, temp_root: Path,
         "TEMP": str(temp_root), "TMP": str(temp_root),
         "LOCALAPPDATA": str(local), "APPDATA": str(roaming),
     }
-    with resource_discovery.server(exe, None, int(key), transport, "full",
+    with resource_discovery.server(exe, None, key, transport, "full",
             env_overrides=overrides) as (rpc, _http, logs):
         initialized = rpc("initialize", "initialize", {
             "protocolVersion": PROTOCOL_VERSION, "capabilities": {},
@@ -944,7 +944,7 @@ def run_bundle_check(args: argparse.Namespace) -> int:
             results[key] = count
             print(f"PASS {key}: STDIO tools/list {count}/{counts[key]}")
         engine_modes = {}
-        for key in ("20", "21"):
+        for key in ENGINE_RELEASES:
             engine_modes[key] = []
             for transport in ("stdio", "http"):
                 for isolate in (False,):
@@ -956,7 +956,7 @@ def run_bundle_check(args: argparse.Namespace) -> int:
         if tia_installation_detected():
             print("SKIP packaged no-TIA matrix: a TIA installation path is present")
         else:
-            for key in ("20", "21"):
+            for key in ENGINE_RELEASES:
                 packaged_modes[key] = []
                 for transport in ("stdio", "http"):
                     for isolate in (False,):

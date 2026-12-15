@@ -30,7 +30,7 @@
             <Label x:Name="AccessibleLabel1" Content="{l:Tr Access.FieldConfigVersion}" Target="{Binding ElementName=ReleasePicker}"
               AutomationProperties.Name="{l:Tr Access.FieldConfigVersion}" Style="{StaticResource Primer.FormLabel}"/>
             <ComboBox x:Name="ReleasePicker" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleLabel1}" AutomationProperties.Name="{l:Tr Access.FieldConfigVersion}"
-              ItemsSource="{Binding Releases}" DisplayMemberPath="DisplayName" SelectedValuePath="Key" SelectedValue="{Binding SelectedReleaseKey}"
+              ItemsSource="{Binding Releases}" ItemTemplate="{StaticResource Primer.ReleaseItem}" TextSearch.TextPath="DisplayName" SelectedValuePath="Key" SelectedValue="{Binding SelectedReleaseKey}"
               IsEnabled="{Binding CanSelectRelease}" Style="{StaticResource Primer.ProjectSelect}"/>
             <Label x:Name="AccessibleLabel2" Content="{l:Tr Access.FieldSessionProcessId}" Target="{Binding ElementName=AccessibleField2}" Margin="0,12,0,0"
               AutomationProperties.Name="{l:Tr Access.FieldSessionProcessId}" Style="{StaticResource Primer.FormLabel}"/>

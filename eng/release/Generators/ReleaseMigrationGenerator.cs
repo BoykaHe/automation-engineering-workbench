@@ -58,7 +58,9 @@ internal static class ReleaseMigrationGenerator
         var mapping = Read(root, "content/reference/tool-catalog/v3-v4-renames.json").AsObject().ToDictionary(p => p.Key, p => Text(p.Value)); var families =
             ReleaseToolFamilies.Load(root, CatalogJson.Keys);
         var oldDocs = new Dictionary<string, JsonNode>(); var newDocs = new Dictionary<string, JsonNode>();
-        foreach (var key in Keys) {
+        // A release added after 3.x has no archived names to migrate.
+        var archived = Keys.Where(key => ArchiveKey(key) == key).ToArray();
+        foreach (var key in archived) {
             oldDocs[key] = Read(root, $"manifest/history/contracts-v3/baseline/{key}.json"); newDocs[key] =
                 Read(root, $"manifest/contracts/v4/baseline/{key}.json");
             Require(Text(oldDocs[key]["release"]) == key && Text(newDocs[key]["release"]) == key, "Contract release key mismatch: " + key);
@@ -113,13 +115,13 @@ internal static class ReleaseMigrationGenerator
             lines.Add($"| {Code(pair.Key)} | {Code(pair.Value)} | {arguments} |");
         }
         lines.Add("");
-        foreach (var key in Keys)
+        foreach (var key in archived)
         {
             var oldTools = oldDocs[key]["tools"]!.AsArray().ToDictionary(t => Text(t!["name"]), t => t!); var newTools = newDocs[key]["tools"]!.AsArray()
                 .ToDictionary(t => Text(t!["name"]), t => t!);
             var targets = oldTools.Keys.ToDictionary(n => n, n => mapping[n]);
             var withheld = targets.Where(p => ReleaseToolFamilies.Withheld(families, key).Contains(p.Value)).ToDictionary();
-            var retired = targets.Where(p => key is "20" or "21" && removed.Contains(p.Value) && !withheld.ContainsKey(p.Key)).ToDictionary();
+            var retired = targets.Where(p => IsEngine(key) && removed.Contains(p.Value) && !withheld.ContainsKey(p.Key)).ToDictionary();
             foreach (var old in retired.Keys.Concat(withheld.Keys)) targets.Remove(old);
             foreach (var p in targets) Require(newTools.ContainsKey(p.Value), key + ": archived tool maps to missing V4 tool: " + p.Key);
             // A port extends the old-release roster only through the reviewed per-tool table.

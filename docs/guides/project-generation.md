@@ -8,7 +8,7 @@
 - [PLC 模板](../../templates/plc/README.md)与[HMI 模板](../../templates/hmi/README.md)：可修改的输入文件。
 - `GetToolUsage`：当前版本的参数、调用序列、完整程序例子及结果解释。
 
-模板能被解析不等于已适配所有 TIA 版本。UDT/Global DB builder 可显式输出八版格式；其余六种 PLC builder 仍输出 V21 候选 XML。使用 V20 时核对每项输入格式与实际原生支持，参见 [Builder](plc/builders.md)。
+模板能被解析不等于已适配所有 TIA 版本。UDT/Global DB builder 可显式输出九版格式；其余六种 PLC builder 仍输出 V21 候选 XML。使用 V20 时核对每项输入格式与实际原生支持，参见 [Builder](plc/builders.md)。
 
 `SeedProjectFromReference` 的 `referenceDir` 指向宿主可读取的参考目录，保留 `manifest.json` 或约定的 XML 子目录（如 `plc/types`、`plc/blocks`）。
 `StageImportFiles` 只接收单层文件名和支持的工程文件类型，子目录和 JSON 清单均不能通过该工具暂存。

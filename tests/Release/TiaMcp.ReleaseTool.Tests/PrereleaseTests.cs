@@ -182,7 +182,8 @@ public sealed partial class PrereleaseTests
         {
             var s = status.Summarize(key);
             var release = RealMachineStatusGenerator.Label(key);
-            Assert.Contains($"Real-machine records: {s.Recorded}/{s.Registered} tools on {release} (candidate {s.Latest?.Commit})", block);
+            if (key == "21.1") { Assert.Contains("V21.1 (not verified on a real machine): not run, 509 registered tools.", block); continue; }
+            Assert.Contains($"Real-machine records: {s.Recorded}/{s.Registered} tools on {release} (candidate {s.Latest?.Commit ?? "—"})", block);
         }
         Assert.StartsWith(PrereleaseNotes.Begin + "\n" + PrereleaseNotes.Heading + "\n", block, StringComparison.Ordinal);
         Assert.EndsWith(PrereleaseNotes.End + "\n", block, StringComparison.Ordinal);
@@ -291,7 +292,9 @@ public sealed partial class PrereleaseTests
         {
             var s = table.Summarize(key);
             var release = RealMachineStatusGenerator.Label(key);
-            Assert.Contains($"Real-machine records: {s.Recorded}/{s.Registered} tools on {release} (candidate {s.Latest?.Commit})", draftNotes[draftPath]);
+            if (key == "21.1") { Assert.Contains("V21.1 (not verified on a real machine): not run, 509 registered tools.", note); continue; }
+            Assert
+                .Contains($"Real-machine records: {s.Recorded}/{s.Registered} tools on {release} (candidate {s.Latest?.Commit ?? "—"})", draftNotes[draftPath]);
         }
         Assert.Equal(0, CatalogJson.Write(tree.Root, draftNotes, false));
         Assert.Null(PrereleaseNotes.CurrentError(tree.Root, draft));

@@ -130,7 +130,7 @@ public sealed class PluginLauncherTests
     public async Task Unset_release_variable_runs_the_shared_default_selection()
     {
         using var fixture = new LauncherFixture();
-        foreach (string key in new[] { "14sp1", "15.1", "16", "17", "18", "20", "21" }) fixture.AddHost(key);
+        foreach (string key in new[] { "14sp1", "15.1", "16", "17", "18", "20", "21", "21.1" }) fixture.AddHost(key);
         string expected = TiaOpenness.Core.Environment.WorkbenchReleaseSelection.DefaultKey(fixture.Bundle);
         using var process = fixture.Start(null, null); process.StandardInput.Close();
         string error = await process.StandardError.ReadToEndAsync();

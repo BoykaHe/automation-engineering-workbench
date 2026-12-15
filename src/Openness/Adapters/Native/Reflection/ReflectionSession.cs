@@ -16,9 +16,14 @@ namespace TiaMcp.Adapters.Reflection
         private readonly Func<string, string, string, bool, object?> resolve;
         private readonly Func<string?> lookupPaths;
         private readonly Func<string, string, string, bool, object?> resolveAfterWrite;
-        internal ReflectionSession(Func<string, string, string, bool, object?> resolve, Func<string?> lookupPaths,
+        internal ReflectionSession(Func<string, string, string, bool, object?> resolve, Func<string?> lookupPaths, string releaseKey,
             Func<string, string, string, bool, object?>? resolveAfterWrite = null)
-        { this.resolve = resolve; this.lookupPaths = lookupPaths; this.resolveAfterWrite = resolveAfterWrite ?? resolve; }
+        {
+            this.resolve = resolve; this.lookupPaths = lookupPaths; this.resolveAfterWrite = resolveAfterWrite ?? resolve;
+            ReleaseKey = releaseKey;
+        }
+        // The split release whose service assemblies FindTypeBySuffix loads.
+        internal string ReleaseKey { get; }
         internal string? PlcLookupPathsSuffix => lookupPaths();
         internal object? ResolveObject(string kind, string path, string software, bool write = false) => resolve(kind, path, software, write);
         internal object? ResolveAfterWrite(string kind, string path, string software, bool write) => resolveAfterWrite(kind, path, software, write);
@@ -75,10 +80,12 @@ namespace TiaMcp.Adapters.Reflection
             if (string.IsNullOrWhiteSpace(typeSuffix)) return null;
 #if OPTIONAL_V21
             // V21 split services must be searchable before their dedicated tool has loaded them.
+            var core = TiaRelease.Get(ReleaseKey).CoreAssemblyIdentity;
             foreach (var name in new[] { "Base", "Step7", "Safety", "SafetyValidation", "CFC", "DCC", "Sivarc",
-                "Startdrive", "TestSuite", "WinCC", "WinCCUnified", "WinCC.Extension", "TeamcenterGateway" })
+                "Startdrive", "TestSuite", "WinCC", "WinCCUnified", "WinCC.Extension", "TeamcenterGateway" }
+                .Except(OpennessReflectionPolicy.AbsentModules(ReleaseKey), StringComparer.Ordinal))
             {
-                try { Assembly.Load(OpennessAssemblyNames.Sibling(OpennessAssemblyNames.V21Core, "Siemens.Engineering." + name)); }
+                try { Assembly.Load(OpennessAssemblyNames.Sibling(core, "Siemens.Engineering." + name)); }
                 catch (Exception error) when (error is System.IO.FileNotFoundException || error is System.IO.FileLoadException
                         || error is BadImageFormatException)
                 { /* swallow(probe-optional): an uninstalled split product supplies no service types. */ }

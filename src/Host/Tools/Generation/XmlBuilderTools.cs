@@ -52,13 +52,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "BuildPlcUdt"),
                 Description("[L2][PLC-Builders][OFFLINE] Build flat PLC UDT/PlcStruct candidate XML using the selected release's interface schema. Explicit " +
-                "outputReleaseKey supports 14sp1, 15.1 and 16-21; the default is the serving release. Input: " +
+                "outputReleaseKey supports 14sp1, 15.1, 16-21 and 21.1; the default is the serving release. Input: " +
                 "{name,members:[{name,datatype,externalWritable?,commentZhCn?}]}. Returns XML only. Runtime XSD and native import validation are separate; " +
                 "it does not connect, import or write files.")]
         public CallToolResult BuildPlcUdtXmlV4(
             [Description("udt: UdtSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] UdtSpec udt,
-            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21. Target declaration XML format; independent of the connected host. Omit to use the " +
-                "serving release.")] string outputReleaseKey =
+            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21|21.1. Target declaration XML format; independent of the connected host. " +
+                "Omit to use the serving release.")] string outputReleaseKey =
                 null!)
             => OfflineContracts
                 .Run("BuildPlcUdt", () => BuildPlcUdtXml(ConstructionAdapter.ToBuilderJson(udt), outputReleaseKey), writes: false, current: false);
@@ -66,8 +66,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public ResponseXmlBuild BuildPlcUdtXml(
             [Description("udtJson: JSON object with members[]. Required member fields: name, datatype. Optional: externalWritable, " +
                 "commentZhCn/comment.")] string udtJson,
-            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21. Target declaration XML format; independent of the connected host. Omit to use the " +
-                "serving release.")] string outputReleaseKey =
+            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21|21.1. Target declaration XML format; independent of the connected host. " +
+                "Omit to use the serving release.")] string outputReleaseKey =
                 null!)
         {
             try
@@ -109,14 +109,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name = "BuildPlcGlobalDb"),
                 Description("[L2][PLC-Builders][OFFLINE] Build flat PLC GlobalDB candidate XML using the selected release's interface schema. Explicit " +
-                "outputReleaseKey supports 14sp1, 15.1 and 16-21; the default is the serving release. Input: " +
+                "outputReleaseKey supports 14sp1, 15.1, 16-21 and 21.1; the default is the serving release. Input: " +
                 "{dbName,dbNumber,staticMembers:[{name,datatype,externalWritable?,commentZhCn?,startValue?}]}. Returns XML only. Runtime XSD and native " +
                 "import validation are separate; it does not connect, import or write files.")]
         public CallToolResult BuildPlcGlobalDbXmlV4(
             [Description("globalDb: GlobalDbSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
                 "encoding.")] GlobalDbSpec globalDb,
-            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21. Target declaration XML format; independent of the connected host. Omit to use the " +
-                "serving release.")] string outputReleaseKey =
+            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21|21.1. Target declaration XML format; independent of the connected host. " +
+                "Omit to use the serving release.")] string outputReleaseKey =
                 null!)
             => OfflineContracts
                 .Run("BuildPlcGlobalDb", () => BuildPlcGlobalDbXml(ConstructionAdapter.ToBuilderJson(globalDb), outputReleaseKey), writes: false, current
@@ -124,8 +124,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         public ResponseXmlBuild BuildPlcGlobalDbXml(
             [Description("globalDbJson: JSON object with dbName/name, dbNumber/number, and staticMembers[] or members[].")] string globalDbJson,
-            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21. Target declaration XML format; independent of the connected host. Omit to use the " +
-                "serving release.")] string outputReleaseKey =
+            [Description("outputReleaseKey: 14sp1|15.1|16|17|18|19|20|21|21.1. Target declaration XML format; independent of the connected host. " +
+                "Omit to use the serving release.")] string outputReleaseKey =
                 null!)
         {
             try

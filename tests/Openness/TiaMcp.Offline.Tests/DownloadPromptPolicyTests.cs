@@ -75,6 +75,24 @@ namespace TiaMcp.Offline.Tests
 
             var unknown = new DownloadPromptPolicy().Decide("SelectiveDeleteDownload", new[] { "AcceptAll", "DeleteAll", "DeleteSelected" }, false, false);
             check(unknown.Kind == DownloadPromptPolicy.AnswerKind.Unanswered && unknown.Note != null && unknown.Note.Contains("AcceptAll"), "prompts without a safe default stay unanswered and list the allowed values");
+            // ADR 0060 D4: the prompt types that only the V21.1 SDK has are refused, even with an explicit answer or password, and never skipped.
+            foreach (string type in new[] { "ActivateDriveDataEncryptionOnDevice", "DeactivateDriveDataEncryption", "OverwriteDriveDataEncryptionPassword",
+                "DeleteOAPackage", "OverwriteOAPackage", "SecretManagementDownload", "ActivateUmacOnLoadToFileSystem", "HmiUnifiedLoadRuntime",
+                "OverwriteTelegramConfiguration", "SetStandardTelegrams" })
+            {
+                var fresh = new DownloadPromptPolicy { ModuleAccessPassword = "secret" };
+                fresh.Explicit[type] = "true";
+                foreach (bool password in new[] { false, true })
+                {
+                    var answer = fresh.Decide(type, none, !password, password);
+                    check(answer.Kind == DownloadPromptPolicy.AnswerKind.Refused && answer.Value == null && answer.AllowWith == null
+                        && answer.Note!.Contains("no parameter answers it"), type + " is refused as an unknown prompt");
+                    fresh.Record(type, null, answer);
+                }
+                check(fresh.Unanswered.Count == 0 && fresh.Refused.Count == 2 && !fresh.Refused[0].ContainsKey("allowWith")
+                    && fresh.RefusedSummary().Contains(type + " (unknown prompt type"), type + " is reported as refused, not as skipped");
+            }
+            check(DownloadPromptPolicy.ReviewedPrompts.Distinct().Count() == 53, "53 reviewed prompt classes of the V15.1-V21 SDKs");
             var chk = new DownloadPromptPolicy().Decide("UpgradeTargetDevice", none, true, false);
             check(chk.Kind == DownloadPromptPolicy.AnswerKind.Unanswered, "firmware upgrade checkbox is never answered implicitly");
             check(new DownloadPromptPolicy().Decide("DeleteWebApplication", none, true, false).Value == "false", "web application deletion checkbox defaults to false");

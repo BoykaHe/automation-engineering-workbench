@@ -13,12 +13,12 @@
 - [从 3.3 迁移到 4.0](guides/migrate-3.3-to-4.0.md)：并排安装、客户端和插件配置、数据位置、写入审批、工具改名和回退。
 - [预发布真机验证清单](guides/beta-tester-checklist.md)：在各 TIA 版本上要试的项目、证据和报告方式；收到的报告记在[开发进度的“真机结果”](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/plan/progress.md#真机结果)。
 - [网络与隐私](guides/network-and-privacy.zh-CN.md)：本产品的全部出站连接、到达 AI 客户端的数据、完全离线运行和不改动工程的试用方法。
-- [CLI 指南](getting-started/cli.md)：八版宿主的诊断、配置、审计校验和伴随环境命令，以及已退役工程命令的替代入口。
+- [CLI 指南](getting-started/cli.md)：九版宿主的诊断、配置、审计校验和伴随环境命令，以及已退役工程命令的替代入口。
 - [Studio](https://github.com/asckye/automation-engineering-workbench/blob/master/src/Workbench/README.md)：共享 MCP 会话的项目页。
 
 ## 工具、版本与示例
 
-当前 4.0 产品入口为根 `TiaOpenness.exe` 和八版 `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`；八版宿主都为每个 MCP 会话启动 `worker/` 子目录中的 PLC worker，V20/V21 的完整工具目录也由该 worker 执行。当前能力页说明 V4 结果、写入审批、审计位置和原生验收边界。
+当前 4.0 产品入口为根 `TiaOpenness.exe` 和九版 `runtime/v<发布键>/TiaMcp.FoundationHost.exe --release-key <发布键>`；九版宿主都为每个 MCP 会话启动 `worker/` 子目录中的 PLC worker，V20/V21 的完整工具目录也由该 worker 执行。当前能力页说明 V4 结果、写入审批、审计位置和原生验收边界。
 
 - [4.0 源码版本范围](reference/version-tools.md)（英文） · [生成的工具目录](reference/version-tool-catalog.md)（英文） · [生成的工具矩阵](reference/tool-matrix.md)
 - [当前能力与验收边界](reference/capabilities.md) · [运行时布局、日志和审计目录](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/design.md#3-运行时布局)

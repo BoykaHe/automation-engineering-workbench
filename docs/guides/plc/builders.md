@@ -6,8 +6,8 @@ The builders create XML without connecting to TIA. Their presence in a version's
 
 | Tool | Output | Target format |
 |---|---|---|
-| `BuildPlcUdt` | PLC data type / `SW.Types.PlcStruct` | All eight releases, selected by `outputReleaseKey` |
-| `BuildPlcGlobalDb` | Global DB / `SW.Blocks.GlobalDB` | All eight releases, selected by `outputReleaseKey` |
+| `BuildPlcUdt` | PLC data type / `SW.Types.PlcStruct` | All nine releases, selected by `outputReleaseKey` |
+| `BuildPlcGlobalDb` | Global DB / `SW.Blocks.GlobalDB` | All nine releases, selected by `outputReleaseKey` |
 | `BuildPlcTagTable` | PLC tag table | V21 candidate XML |
 | `BuildStructuredText` | SCL XML fragment | V21 candidate XML |
 | `BuildFlgNetCall` | One LAD network calling an FC | V21 candidate XML |
@@ -19,7 +19,7 @@ Use the exact release key: `14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20`, or `21
 
 The declaration builders use Interface/v2 for V14 SP1, v3 for V15.1, v4 for V16/V17, and v5 for V18–V21. Interface-fragment XSD checks do not establish that an entire document, CPU or user-defined datatype can be imported into a real project.
 
-The LAD FC implementation also has internal formats for all eight releases: FlgNet/v1 on V14 SP1, v3 on V15.1, v4 on V16–V18 and v5 on V19–V21, with per-release fragment XSD checks. V14 SP1 refuses indexed components. Public registration and `outputReleaseKey` remain V21-only until each earlier release has recorded VM import and compile acceptance. XSD checks do not establish native acceptance.
+The LAD FC implementation also has internal formats for all nine releases: FlgNet/v1 on V14 SP1, v3 on V15.1, v4 on V16–V18 and v5 on V19–V21, with per-release fragment XSD checks. V14 SP1 refuses indexed components. Public registration and `outputReleaseKey` remain V21-only until each earlier release has recorded VM import and compile acceptance. XSD checks do not establish native acceptance.
 
 ## Prepare, import and check
 

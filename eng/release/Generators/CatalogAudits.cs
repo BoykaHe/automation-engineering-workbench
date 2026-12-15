@@ -78,7 +78,7 @@ internal static class CatalogAudits
             var tools = catalog["tools"]!.AsArray();
             var hostNames = Set(tools.Select(t => Text(t!["name"])));
             Require(hostNames.Count == tools.Count && hostNames.SetEquals(data.Rosters[key]), "Built/source catalog mismatch: " + key);
-            if (key is "20" or "21")
+            if (IsEngine(key))
             {
                 var admitted = key == "20" ? names.Except(only21) : names;
                 Require(hostNames.SetEquals(admitted.Except(ReleaseToolFamilies.Withheld(data.Families, key))), "Host/manifest catalog mismatch: " + key);
@@ -101,7 +101,7 @@ internal static class CatalogAudits
                 ["topCandidateNamespaces"] = new JsonArray(byNamespace.Select(p => (JsonNode)new JsonArray(p.Name, p.Count)).ToArray()),
                 ["sdkXmlSha256"] = hashes, ["compiledCallInventorySha256"] = inventoryHash
             };
-            if (key is "20" or "21")
+            if (IsEngine(key))
             {
                 row["plcCompiledDirectMemberNames"] = observed.Count;
                 row["plcCompiledCallInventorySha256"] = inventoryHash;
@@ -121,21 +121,21 @@ internal static class CatalogAudits
         {
             // The remaining Python STDIO capturers emit one receipt per release.
             var receipts = Read(root, recordsPath).AsArray();
-            Require(receipts.Count == Keys.Count && Set(receipts.Select(r => Text(r!["releaseKey"]))).SetEquals(Keys), "Exactly eight distinct usage receipts required");
+            Require(receipts.Count == Keys.Count && Set(receipts.Select(r => Text(r!["releaseKey"]))).SetEquals(Keys), "Exactly nine distinct usage receipts required");
             Require(receipts.All(r => r!["allSourceTextRetrievedAndHashChecked"]!.GetValue<bool>()), "Source text hash check required for every release");
             return UsageFromRecords(root, matrix, catalog, receipts);
         }
         var records = OneReceiptPerRelease(Read(input, "merge-check/transport/tool-usage.json").AsArray());
-        // P8-04l: the V20/V21 receipts are the PLC usage jobs' (the engine resource-discovery receipts retired with the engine).
+        // P8-04l: the V20-V21.1 receipts are the PLC usage jobs' (the engine resource-discovery receipts retired with the engine).
         // Their host/worker identity fields are proven by the jobs and are not part of manifest/tool-usage-coverage.json,
         // whose committed bytes check-all's PLC usage audit reproduces from the same receipts.
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in EngineKeys)
         {
             var receipt = Read(input, $"merge-check/usage-v{key}-plc.json").AsArray().Single()!.DeepClone().AsObject();
             foreach (var field in new[] { "hostSha256", "sdkWorkerSha256", "runtimeSha256", "workerModel" }) receipt.Remove(field);
             records.Add(receipt);
         }
-        Require(records.Count == Keys.Count && Set(records.Select(row => Text(row!["releaseKey"]))).SetEquals(Keys), "Exactly eight transport usage receipts required");
+        Require(records.Count == Keys.Count && Set(records.Select(row => Text(row!["releaseKey"]))).SetEquals(Keys), "Exactly nine transport usage receipts required");
         Require(records.All(row => row!["allSourceTextRetrievedAndHashChecked"]!.GetValue<bool>()), "Source text hash check required for every usage receipt");
         return UsageFromRecords(root, matrix, catalog, records);
     }
@@ -171,7 +171,7 @@ internal static class CatalogAudits
                 row[p.Key] = p.Value?.DeepClone(); releases[key] = row;
         }
         Require(Set(releases.Select(p => p.Key)).SetEquals(matrix.Select(p => p.Key)), "Usage release coverage differs"); var union = Set(matrix.SelectMany(p => Strings(p.Value!["tools"]))); Require(union.SetEquals(catalog["tools"]!.AsObject().Select(p => p.Key)), "Missing or obsolete usage mapping");
-        return new JsonObject { ["basis"] = "Actual MCP tools/list and GetToolUsage responses for every tool/operation on all eight releases. Parameterized calls, input origins, result contracts, language files, sequence calls and source hashes checked. Allowlisted in-memory call examples execute on every release; target-bound native example operations NOT executed.",
+        return new JsonObject { ["basis"] = "Actual MCP tools/list and GetToolUsage responses for every tool/operation on all nine releases. Parameterized calls, input origins, result contracts, language files, sequence calls and source hashes checked. Allowlisted in-memory call examples execute on every release; target-bound native example operations NOT executed.",
             ["catalogSha256"] = Hash(Encoding.UTF8.GetBytes(Source(root, ToolUsageGenerator.Output))),
             ["uniqueTools"] = union.Count, ["documents"] = catalog["documents"]!.AsArray().Count,
             ["versionToolPairs"] = matrix.Sum(p => p.Value!["toolCount"]!.GetValue<int>()),

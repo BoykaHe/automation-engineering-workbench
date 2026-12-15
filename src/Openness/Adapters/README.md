@@ -2,7 +2,7 @@
 
 Status: Current · Last checked: 2026-12-09, ARCH-4E-3
 
-All eight releases (`14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20`, `21`) use FoundationHost and a PLC worker per MCP session. Each worker loads its matching adapter. The public profile is `plc-foundation`, with a lite catalog by default and a full roster available on every release. Native calls run on STA for V14 SP1–V19 and MTA for V20/V21; changing that thread model remains planned work.
+All nine releases (`14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20`, `21`, `21.1`) use FoundationHost and a PLC worker per MCP session. Each worker loads its matching adapter. The public profile is `plc-foundation`, with a lite catalog by default and a full roster available on every release. Native calls run on STA for V14 SP1–V19 and MTA for V20/V21; changing that thread model remains planned work.
 
 Native implementations live in [Native](Native), API-independent DTOs and interfaces in [Adapters.Contracts](../Adapters.Contracts), and source selection in [Adapter.Sources.props](build/Adapter.Sources.props): one explicit file list with one labelled `ItemGroup` per `Native/<Domain>` folder (Collaboration, Engineering, Hardware, Hmi, Libraries, Online, Optional, Options, Plc, Reflection, Safety, Security, Session, Vci), then Policy, Session and the other source roots, and the adapter-only version symbols. One project, [TiaMcp.Adapter.csproj](TiaMcp.Adapter.csproj), builds every release: `TiaReleaseKey` selects the release (default `21`) and the assembly is `TiaMcp.Adapter.<key>.dll` under `artifacts/bin/TiaMcp.Adapter.<key>/<debug|release>/`; the release matrix [TiaReleases.props](../../../eng/msbuild/TiaReleases.props) supplies that release's framework, SDK folder and exact Siemens modules with their identities, and [Adapter.Common.props](build/Adapter.Common.props) supplies shared build settings. The version feature symbols come from [TiaFeatures.props](../../../eng/msbuild/TiaFeatures.props).
 
@@ -12,7 +12,7 @@ Native implementations live in [Native](Native), API-independent DTOs and interf
 
 ## Build and validation
 
-From a clean checkout, `prepare -BuildOnly` builds and packages all eight releases. Match `-Version` to `eng/msbuild/Version.props` and supply the local licensed SDK root and pinned decoder Python required by the [release manual](../../../docs/manuals/release.md):
+From a clean checkout, `prepare -BuildOnly` builds and packages all nine releases. Match `-Version` to `eng/msbuild/Version.props` and supply the local licensed SDK root and pinned decoder Python required by the [release manual](../../../docs/manuals/release.md):
 
 ```powershell
 dotnet run --project eng/release -- prepare -Version <version> -BuildOnly -PublicApiRoot <eight-version-sdk-root> -Python <absolute-python.exe>

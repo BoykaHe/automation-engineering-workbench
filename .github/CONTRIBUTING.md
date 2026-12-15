@@ -4,7 +4,7 @@ Contributions and reports are welcome in English or Chinese. Preserve the origin
 
 ## Branch and version scope
 
-All maintained changes target `master`. There are no maintained version branches. The current release keys are `14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20`, `21`; original V14/V15 are excluded. All eight releases use FoundationHost and a matching PLC worker, with public profile `plc-foundation` and a lite catalog by default. The Workbench uses only the MCP operator session; there is no Studio bridge or Studio adapter project. See [version scope](../docs/reference/version-tools.md).
+All maintained changes target `master`. There are no maintained version branches. The current release keys are `14sp1`, `15.1`, `16`, `17`, `18`, `19`, `20`, `21`, `21.1`; original V14/V15 are excluded. All nine releases use FoundationHost and a matching PLC worker, with public profile `plc-foundation` and a lite catalog by default. The Workbench uses only the MCP operator session; there is no Studio bridge or Studio adapter project. See [version scope](../docs/reference/version-tools.md).
 
 Shared behavior belongs in API-independent code; native differences stay in their exact-version adapters. Test every affected release, not only V20/V21. A tool present in one catalog must not be advertised for another without a working implementation and matching contract.
 

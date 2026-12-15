@@ -229,7 +229,13 @@
 "expect": "any",
 "keys": [
 "records"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "ManageDccChart",
@@ -249,7 +255,13 @@
 "expect": "any",
 "keys": [
 "createdName"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "ManageDccBlock",
@@ -270,7 +282,13 @@
 "expect": "any",
 "keys": [
 "createdName"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "GetDccObject",
@@ -298,7 +316,13 @@
 },
 "note": "",
 "expect": "any",
-"keys": []
+"keys": [],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "ManageDccPin",
@@ -322,7 +346,13 @@
 "expect": "any",
 "keys": [
 "after"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "ManageDccBlock",
@@ -341,7 +371,13 @@
 },
 "note": "2.7.45 refuses sequenceIndex-only",
 "expect": "any",
-"keys": []
+"keys": [],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "ManageDccChart",
@@ -362,7 +398,13 @@
 "expect": "any",
 "keys": [
 "verifiedAbsent"
-]
+],
+"applicability": {
+"21.1": {
+"applicable": false,
+"reason": "No DCC module in the supplied V21.1 SDK."
+}
+}
 },
 {
 "tool": "SaveProject",

@@ -16,6 +16,12 @@
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
   </Style>
   <ux:AccessibleNameConverter x:Key="Primer.AccessibleName"/>
+  <!-- A TIA release in a list; an unverified release says so in the current language. -->
+  <DataTemplate x:Key="Primer.ReleaseItem">
+    <TextBlock><TextBlock.Text><MultiBinding Converter="{StaticResource Primer.AccessibleName}">
+      <Binding/><Binding Source="{x:Static l:Loc.Current}" Path="Language"/>
+    </MultiBinding></TextBlock.Text></TextBlock>
+  </DataTemplate>
   <ux:DisplayValueConverter x:Key="Primer.Value"/>
   <ux:EnumIndexConverter x:Key="Primer.EnumIndex"/>
   <ux:ScrollCommandNameConverter x:Key="Primer.ScrollCommandName"/>

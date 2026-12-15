@@ -5411,7 +5411,8 @@
               "18",
               "19",
               "20",
-              "21"
+              "21",
+              "21.1"
             ],
             "type": "string"
           }
@@ -5475,7 +5476,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "a7a6aca6b1e4bed347b8b748bc79ddf29c2b7c448b80b7d8e20475411abe3696",
+      "descriptionSha256": "e1f42d3396484dccf10cc20f5b58137503c43e520559857f8a47bde58696ccdd",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5489,7 +5490,8 @@
               "18",
               "19",
               "20",
-              "21"
+              "21",
+              "21.1"
             ],
             "type": "string"
           },
@@ -15090,7 +15092,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "36f4d503d903b3fbd87900f33a2ce90a038f63ae14fa965111c365748db6fdf4",
+      "descriptionSha256": "42d71a8be13f8a97b090ef49aa1004bd6bf63aafdf6521b0782ee1b6dd76377d",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -23634,7 +23636,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "459f8d8bebe5c230243993f41f299f326f71509706833cf159c96a88d4ea516a",
+      "descriptionSha256": "6edf81822504fed24f3c88b007b44a1f5d0b3175ecc3cd213c57bfaa1c8d5c3c",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -24250,7 +24252,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "24527f33dee9696a4395382b1076381cac4027e5bb40d01e4a7141ae17c228fc",
+      "descriptionSha256": "c5cd127910b61e2671054708378c660b20230ab31137519bf5de30dec919588d",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -28872,7 +28874,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "c924a3193dec6aa59cf03b6b79be883412b334cac4ab19beed80d123a1d04c3c",
+      "descriptionSha256": "c5e72c68f5f8d85c3eb9bc4d5e29db97dfced11735063c9b1a2c91ba5bddb8b0",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -35476,7 +35478,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "descriptionSha256": "f38859136ce132d0c356bfe36c8c107bd54e45345d2324fffb921513552ef3bc",
+      "descriptionSha256": "93a4a2a8c0d0c0de92c36e28e8555678c750639a5e44dfcc4e24d98d90338c1a",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -37494,7 +37496,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "92b100eab9ad25027da041cf375e3a1e247b008e30e5da8be5b1504a0cebc79a",
+      "descriptionSha256": "d5c22a851df1973cee7c960f4474df212f1535af7efe208282b7776c63ae0a29",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

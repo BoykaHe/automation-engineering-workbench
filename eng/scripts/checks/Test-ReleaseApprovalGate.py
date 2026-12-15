@@ -2,7 +2,7 @@
 
 This is an offline process check. It never attaches to or connects to TIA.
 Each host process receives a private TIA_MCP_DATA_DIRECTORY and an explicit
-approval.settings file. All eight releases check both direct writes and their
+approval.settings file. All nine releases check both direct writes and their
 registered-catalog CallTool route before dispatch.
 """
 from __future__ import annotations
@@ -22,8 +22,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
 WINDOWS = os.name == "nt"
-KEYS = ("14sp1", "15.1", "16", "17", "18", "19")
-# SetDeviceItemAttribute is WRITE in all eight catalogs. Its RunWritePreview precheck only builds a plan from
+# SetDeviceItemAttribute is WRITE in all nine catalogs. Its RunWritePreview precheck only builds a plan from
 # arguments and binding identity, so no portal is needed before approval. CreateDevice instead forwards to
 # CreateHardwareDevice from V18, whose native admission rejects a missing portal before approval.
 STAGING_WRITE = ("StageImportFiles", {"files": [{"fileName": "ApprovalProbe.scl", "kind": "scl",
@@ -37,6 +36,7 @@ FOUNDATION_WRITE = ("CreatePlcTagTable", {"plc": "PLC_1", "group": "", "name": "
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mcp_results import envelope
+from release_tool_families import EARLIER_RELEASES as KEYS, ENGINE_RELEASES
 
 spec = importlib.util.spec_from_file_location("release_resource_helpers", Path(__file__).with_name("Test-ResourceDiscovery.py"))
 resources = importlib.util.module_from_spec(spec)
@@ -403,7 +403,7 @@ def self_test() -> int:
     admission["result"]["structuredContent"]["error"] = {
         "code": "PRECONDITION_FAILED", "details": {"condition": "before-operation"}}
     admission["result"]["structuredContent"]["meta"]["warnings"] = [{"code": "APPROVAL_PRECHECK_REFUSED"}]
-    for key in ("18", "19", "20", "21"):
+    for key in ("18", "19", *ENGINE_RELEASES):
         assert_create_device_stopped(admission, key, f"synthetic {key} forwarded route")
     for key in KEYS:
         require(assert_create_device_stopped(readiness, key, f"synthetic {key} readiness", production_worker=True) == "readiness",
@@ -425,7 +425,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--product", choices=("engine", "foundation"))
-    parser.add_argument("--major", type=int, choices=(20, 21))
+    parser.add_argument("--major", choices=ENGINE_RELEASES)
     parser.add_argument("--exe", type=Path)
     parser.add_argument("--portal-root", type=Path)
     parser.add_argument("--host-harness", type=Path)

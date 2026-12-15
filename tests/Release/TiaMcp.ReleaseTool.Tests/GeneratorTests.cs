@@ -82,7 +82,7 @@ public sealed class GeneratorTests
     }
 
     [Fact]
-    public void Behavior_catalog_covers_all_eight_releases_and_registered_fallback_entries()
+    public void Behavior_catalog_covers_all_nine_releases_and_registered_fallback_entries()
     {
         var resource = CatalogGenerator.Generate(Root)[CatalogGenerator.Resource];
         var catalog = JsonNode.Parse(System.Xml.Linq.XDocument.Parse(resource).Root!
@@ -220,7 +220,7 @@ public sealed class GeneratorTests
             Assert.All(rows, row => Assert.Contains("full", Strings(row!["profiles"])));
             Assert.Equal(rows.Select(row => Text(row!["name"])).Order(StringComparer.Ordinal), rows.Select(row => Text(row!["name"])));
         }
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
             Assert.InRange(proposal.Count(name => data.Rosters[key].Contains(name) || data.Removed.Contains(name)), 50, 65);
     }
 
@@ -342,8 +342,8 @@ public sealed class GeneratorTests
         Assert.Throws<ReleaseException>(() => CatalogData.ValidateReviewedData(additions, mapping, archived));
     }
     [Theory]
-    [InlineData("ReleaseRange.All", "14sp1,15.1,16,17,18,19,20,21")]
-    [InlineData("ReleaseRange.Since(\"19\")", "19,20,21")]
+    [InlineData("ReleaseRange.All", "14sp1,15.1,16,17,18,19,20,21,21.1")]
+    [InlineData("ReleaseRange.Since(\"19\")", "19,20,21,21.1")]
     [InlineData("ReleaseRange.Between(\"17\", \"20\")", "17,18,19,20")]
     public void PortedFamiliesExpandReleaseRanges(string expression, string expected)
     {
@@ -647,7 +647,7 @@ public sealed class GeneratorTests
         {
             var relative = key switch {
                 "14sp1" => "TIA_V14SP1_PublicAPI/V14 SP1", "15.1" => "TIA_V15.1_PublicAPI/V15.1",
-                "21" => "TIA_V21_PublicAPI/V21/net48", _ => $"TIA_V{key}_PublicAPI/V{key}"
+                "21" or "21.1" => $"TIA_V{key}_PublicAPI/V{key}/net48", _ => $"TIA_V{key}_PublicAPI/V{key}"
             };
             tree.Write(Path.Combine(sdk, relative, "Siemens.Engineering.xml"), """
                 <doc><members>
@@ -689,12 +689,12 @@ public sealed class GeneratorTests
         var (input, sdk, prepared) = WriteNativeAuditInputs(tree);
         var outputs = CatalogAudits.Version(Root, sdk, "candidates", input);
         var legacy = CatalogAudits.Version(Root, sdk, "candidates", input, legacyLineEndings: true);
-        Assert.Equal(9, outputs.Count);
+        Assert.Equal(10, outputs.Count);
         Assert.DoesNotContain("manifest/version-tools.json", outputs.Keys);
         Assert.DoesNotContain("docs/reference/version-tool-catalog.md", outputs.Keys);
         foreach (var p in outputs) Assert.Equal(p.Value.Replace("\n", "\r\n", StringComparison.Ordinal), legacy[p.Key]);
         var statistics = JsonNode.Parse(outputs["manifest/version-api-audit.json"])!["versions"]!.AsArray();
-        Assert.Equal(8, statistics.Count);
+        Assert.Equal(9, statistics.Count);
         foreach (var row in statistics)
         {
             Assert.Equal(4, row!["domainSignatures"]!.GetValue<int>());
@@ -706,7 +706,7 @@ public sealed class GeneratorTests
         foreach (var key in Keys)
             Assert.Equal("M:Siemens.Engineering.Domain.Widget.Export",
                 Text(JsonNode.Parse(outputs[Path.Combine("candidates", $"api-candidates-{key}.json")])!["members"]![0]));
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             var row = statistics.Single(row => Text(row!["releaseKey"]) == key)!;
             Assert.Equal(2, row["plcCompiledDirectMemberNames"]!.GetValue<int>());
@@ -778,7 +778,7 @@ public sealed class GeneratorTests
         var records = new JsonArray();
         foreach (var key in Keys) records.Add(new JsonObject { ["releaseKey"] = key, ["profile"] = "full", ["transport"] = "stdio", ["exampleCallsExecuted"] = false, ["registeredToolCount"] = Copy(matrix[key]!["toolCount"]!), ["checkedToolCount"] = Copy(matrix[key]!["toolCount"]!), ["tools"] = new JsonArray(Strings(matrix[key]!["tools"]).Select(n => (JsonNode)new JsonObject { ["toolName"] = n }).ToArray()), ["offlineCallExamplesExecuted"] = new JsonArray(),
             ["inputSchemas"] = CurrentInputSchemas(key) });
-        var result = CatalogAudits.UsageFromRecords(Root, matrix, catalog, records); Assert.Equal(8, result["releases"]!.AsObject().Count);
+        var result = CatalogAudits.UsageFromRecords(Root, matrix, catalog, records); Assert.Equal(9, result["releases"]!.AsObject().Count);
         Assert.Equal(Hash(Encoding.UTF8.GetBytes(Source(Root, ToolUsageGenerator.Output))), Text(result["catalogSha256"]));
         Assert.Null(result["releases"]!["21"]!["profile"]);
         records[0]!["exampleCallsExecuted"] = true; Assert.Throws<ReleaseException>(() => CatalogAudits.UsageFromRecords(Root, matrix, catalog, records)); records[0]!["exampleCallsExecuted"] = false;
@@ -799,7 +799,7 @@ public sealed class GeneratorTests
         try
         {
             Put("merge-check/transport/tool-usage.json", new JsonArray(Keys.Take(6).Select(key => (JsonNode)Receipt(key)).ToArray()));
-            foreach (var key in new[] { "20", "21" })
+            foreach (var key in new[] { "20", "21", "21.1" })
             {
                 Put($"releases/v{release}/v{key}/tool-usage-v{key}.json", new JsonArray(new[] { ("full", "stdio"), ("full", "http"), ("lite", "stdio"), ("lite", "http") }.Select(row => (JsonNode)Receipt(key, row.Item1, row.Item2)).ToArray()));
                 var plc = Receipt(key); plc["workerModel"] = "foundation-host-plc-worker"; foreach (var field in new[] { "hostSha256", "runtimeSha256", "sdkWorkerSha256" }) plc[field] = new string('0', 64);
@@ -835,7 +835,7 @@ public sealed class GeneratorTests
             var old = Keys.Take(6).ToArray();
             var connections = old.Select(key => (JsonNode)Receipt(key)).Concat(old.SelectMany(key => new JsonNode[] { Receipt(key), Receipt(key) }));
             Put("merge-check/transport/tool-usage.json", new JsonArray(connections.ToArray()));
-            foreach (var key in new[] { "20", "21" })
+            foreach (var key in new[] { "20", "21", "21.1" })
             {
                 var plc = Receipt(key); plc["workerModel"] = "foundation-host-plc-worker"; foreach (var field in new[] { "hostSha256", "runtimeSha256", "sdkWorkerSha256" }) plc[field] = new string('0', 64);
                 Put($"merge-check/usage-v{key}-plc.json", new JsonArray(plc));

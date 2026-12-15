@@ -36,20 +36,12 @@ namespace TiaMcp.Shared
             catch /* swallow(env-probe): an unreadable framework registry release is reported as unknown (zero) */ { return 0; }
         }
 
-        public static int? PathVersion(string path)
+        // The last V<nn> of a path with its minor update: Portal V21 gives 21, Portal V21.1 gives 21.1 and Portal V15_1 gives 15_1.
+        public static string? PathVersionText(string? path)
         {
-            if (string.IsNullOrWhiteSpace(path)) return null;
-            var match = Regex.Match(path, @"[Vv](\d{2})(?!\d)", RegexOptions.RightToLeft);
-            int version;
-            return match.Success && int
-                .TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out version)
-                ? version : (int?)null;
-        }
-
-        public static bool PathMatchesVersion(string path, int version)
-        {
-            var named = PathVersion(path);
-            return !named.HasValue || named.Value == version;
+            if (path == null || string.IsNullOrWhiteSpace(path)) return null;
+            var match = Regex.Match(path, @"[Vv]([0-9]{2}(?:[._][0-9]+)?)(?![0-9])", RegexOptions.RightToLeft);
+            return match.Success ? match.Groups[1].Value : null;
         }
 
         // ---- installation candidates (issue #31) -------------------------------------------------------------------------------------
@@ -58,8 +50,9 @@ namespace TiaMcp.Shared
         // TiaPortalLocation, registry _InstalledSW\TIAP<ver>\{TIA_Opns,Global} value Path (64-bit then 32-bit view), then the default
         // Siemens\Automation\<InstallFolder> under Program Files and Program Files (x86). A release keyed by its major version alone
         // (V16-V21, not V14 SP1 or V15.1) then tries a minor-update installation of that major, highest update first: registry
-        // TIAP<major>.<n> or TIAP<major>_<n>, then the folder Portal V<major>.<n> or Portal V<major>_<n>. These minor-update names come
-        // from a V21.1 user report (issue #31) and are not yet confirmed on a real installation. Candidates are produced lazily; each
+        // TIAP<major>.<n> or TIAP<major>_<n>, then the folder Portal V<major>.<n> or Portal V<major>_<n>. An update with a release row of
+        // its own (V21.1: TIAP21.1 and Portal V21.1, read on a real machine) is never a candidate for its base release (ADR 0060 D2);
+        // the rule serves later updates without a row. Candidates are produced lazily; each
         // caller's accept predicate decides, so a later source is read only when the earlier ones were refused. Predicates that accept
         // by API identity also apply NamesRelease to the environment candidate.
         public const string EnvironmentSource = "environment";
@@ -104,14 +97,13 @@ namespace TiaMcp.Shared
             InstallMachine machine)
         {
             yield return new KeyValuePair<string?, string>(machine.Configured, EnvironmentSource);
-            string version = TiaMcp.Adapters.Contracts.TiaRelease.Find(releaseKey)?.ProjectSuffix
-                ?? majorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string version = TiaMcp.Adapters.Contracts.TiaRelease.Find(releaseKey)?.RegistrySuffix ?? releaseKey;
             foreach (var path in machine.RegistryPaths("TIAP" + version)) yield return new KeyValuePair<string?, string>(path, RegistrySource);
             var roots = machine.ProgramRoots.Where(root => !string.IsNullOrWhiteSpace(root)).ToArray();
             foreach (var root in roots)
                 yield return new KeyValuePair<string?, string>(Path.Combine(root, "Siemens", "Automation", installFolder), DefaultFolderSource);
             if (!HasMinorUpdates(releaseKey, majorVersion)) yield break;
-            foreach (var key in machine.InstalledKeys().Select(name => new { Name = name, Update = MinorUpdate(name, "TIAP" + releaseKey) })
+            foreach (var key in machine.InstalledKeys().Select(name => new { Name = name, Update = MinorUpdate(name, "TIAP", releaseKey) })
                          .Where(key => key.Update != null).OrderByDescending(key => key.Update).Select(key => key.Name)
                          .Distinct(StringComparer.OrdinalIgnoreCase))
             foreach (var path in machine.RegistryPaths(key))
@@ -122,30 +114,42 @@ namespace TiaMcp.Shared
         }
 
         // TiaPortalLocation is not release-specific, and newer installations ship older PublicAPI folders with their original identities
-        // (Portal V18 carries PublicAPI\V17 = 17.0.0.0; V20 ships V17-V19). An environment candidate whose path names another major
-        // version (V<nn>) is therefore not this release's installation even when its API identity matches; "Portal V21.1" names 21,
-        // and a path without a version is left to the identity rule. Registry and default-folder candidates are release-specific.
-        public static bool NamesRelease(string? path, string source, int majorVersion)
-            => source != EnvironmentSource || path == null || PathMatchesVersion(path, majorVersion);
+        // (Portal V18 carries PublicAPI\V17 = 17.0.0.0; V20 ships V17-V19). An environment candidate whose path names another release
+        // (V<nn> or V<nn>.<n>) is therefore not this release's installation even when its API identity matches; "Portal V21.1" names
+        // release 21.1, "Portal V21.2" (no release row) names 21, and a path without a version is left to the identity rule. Registry
+        // and default-folder candidates are release-specific.
+        public static bool NamesRelease(string? path, string source, string releaseKey)
+        {
+            string? version = source == EnvironmentSource ? PathVersionText(path) : null;
+            if (version == null) return true;
+            var named = TiaMcp.Adapters.Contracts.TiaRelease.Find(TiaMcp.Adapters.Contracts.TiaRelease.KeyForVersion(version));
+            var release = TiaMcp.Adapters.Contracts.TiaRelease.Get(releaseKey);
+            // Two releases of one major: the API in the folder decides before its name ("Portal V21" can hold V21.1).
+            return named == release || named?.MajorVersion == release.MajorVersion
+                && !path!.StartsWith("\\\\", StringComparison.Ordinal) && TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey).HasOwnApi(path);
+        }
 
-        // True for the release's own folder name and, for V16-V21, a minor-update folder of the same major (e.g. "Portal V21.1").
+        // True for the release's own folder name and, for V16-V21, a minor-update folder of the same major without a release of its own
+        // (e.g. "Portal V21.2").
         public static bool IsReleaseFolder(string releaseKey, int majorVersion, string installFolder, string name)
             => string.Equals(name, installFolder, StringComparison.OrdinalIgnoreCase)
-                || HasMinorUpdates(releaseKey, majorVersion) && MinorUpdate(name, "Portal V" + releaseKey) != null;
+                || HasMinorUpdates(releaseKey, majorVersion) && MinorUpdate(name, "Portal V", releaseKey) != null;
 
         private static bool HasMinorUpdates(string releaseKey, int majorVersion)
             => releaseKey == majorVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-        // "<prefix>.<n>" or "<prefix>_<n>" with n >= 1 yields n; anything else (including the exact release name) yields null.
-        private static int? MinorUpdate(string name, string prefix)
+        // "<prefix><key>.<n>" or "<prefix><key>_<n>" with n >= 1 yields n; anything else (the exact release name, or an update that is
+        // registered as its own release) yields null.
+        private static int? MinorUpdate(string name, string product, string releaseKey)
         {
+            string prefix = product + releaseKey;
             if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || name.Length < prefix.Length + 2) return null;
             char separator = name[prefix.Length];
             string digits = name.Substring(prefix.Length + 1);
             int update;
             return (separator == '.' || separator == '_') && digits.All(c => c >= '0' && c <= '9') && int.TryParse(digits,
                 System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out update) && update > 0
-                ? update : (int?)null;
+                && TiaMcp.Adapters.Contracts.TiaRelease.KeyForVersion(releaseKey + "." + update) == releaseKey ? update : (int?)null;
         }
 
         private static IEnumerable<KeyValuePair<string, int>> UpdateFolders(string releaseKey, string automation)
@@ -154,7 +158,7 @@ namespace TiaMcp.Shared
             {
                 if (!Directory.Exists(automation)) return new KeyValuePair<string, int>[0];
                 return Directory.EnumerateDirectories(automation, "Portal V" + releaseKey + "*")
-                    .Select(path => new { Path = path, Update = MinorUpdate(Path.GetFileName(path), "Portal V" + releaseKey) })
+                    .Select(path => new { Path = path, Update = MinorUpdate(Path.GetFileName(path), "Portal V", releaseKey) })
                     .Where(folder => folder.Update != null).Select(folder => new KeyValuePair<string, int>(folder.Path, folder.Update!.Value)).ToArray();
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)

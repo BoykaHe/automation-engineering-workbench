@@ -148,7 +148,7 @@ public sealed class DeviceReadbackEvidenceTests
     public void Reflection_marks_a_failed_post_SetAttribute_device_lookup()
     {
         var error = Ambiguity();
-        var session = new ReflectionSession((_, _, _, _) => new AttributeTarget(), () => null, (_, _, _, _) => throw error);
+        var session = new ReflectionSession((_, _, _, _) => new AttributeTarget(), () => null, "21", (_, _, _, _) => throw error);
         var reply = new OpennessReflection(session).InvokeObject("Device", "PLC", "SetAttribute",
             [new HardwareScalar { Kind = "string", Text = "HeaderAuthor" }, new HardwareScalar { Kind = "string", Text = "new" }], allowWrite: true);
         Assert.Equal(true, reply.Meta["writeOutcomeUnknown"]);

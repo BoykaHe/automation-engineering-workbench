@@ -105,7 +105,8 @@ namespace TiaMcp.Adapters
         // Comfort panel of the PREVIOUS device version - made TIA Portal V21 exit; the same panel with /21.0.0.0 was created normally.
         // The device version of a Unified panel has to match the Portal major version.
         private void GuardUnifiedPanelVersion(string identifier, string parameter)
-            => DeviceCreationRules.RequireUnifiedPanelVersion(identifier, "", HardwareMajorVersion, parameter != "orderNumber/version");
+            => DeviceCreationRules.RequireUnifiedPanelVersion(identifier, "", HardwareMajorVersion, parameter != "orderNumber/version",
+                TiaRelease.Find(ReleaseKey)?.VersionNumber());
 
         internal static string NormalizeOrderNumber(string s)
         {

@@ -12,7 +12,8 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
-from release_tool_families import RELEASES
+from release_tool_families import (EARLIER_RELEASES, ENGINE_RELEASES, RELEASES, public_api_directory, release_version,
+                                   release_version_self_test)
 import re
 import shutil
 import subprocess
@@ -53,8 +54,8 @@ def engine_overrides(values, option):
     result = {}
     for value in values:
         release, separator, path = value.partition('=')
-        if not separator or release not in ('20', '21') or not path or release in result:
-            raise ValueError(option + ' must be unique RELEASE=PATH entries for 20/21')
+        if not separator or release not in ENGINE_RELEASES or not path or release in result:
+            raise ValueError(option + ' must be unique RELEASE=PATH entries for ' + '/'.join(ENGINE_RELEASES))
         result[release] = Path(path).resolve()
     return result
 
@@ -76,12 +77,10 @@ def engine_host_server(args, release, portal_root, profile, env_overrides):
         resources = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(resources)
         api_root = args.public_api_root or args.repo_root / 'sdk'
-        public_api = api_root / f'TIA_V{release}_PublicAPI' / f'V{release}'
-        if release == '21':
-            public_api /= 'net48'
+        public_api = public_api_directory(api_root, release)
         environment = engine_host_environment(args, release, plc, env_overrides)
         environment['TIA_MCP_BUNDLE_ROOT'] = str(args.repo_root.resolve())
-        with resources.server(args.engine_host, portal_root, int(release), args.transport, profile,
+        with resources.server(args.engine_host, portal_root, release, args.transport, profile,
                               public_api=public_api, plc_worker=plc[release], env_overrides=environment,
                               sdk_ready=not getattr(args, 'packaged_no_tia', False)) as value:
             yield value
@@ -338,12 +337,10 @@ def capture(args):
         exe = executables.get(release, root / 'runtime' / ('v' + release) / 'TiaMcp.FoundationHost.exe')
         snapshot = {'formatVersion': FORMAT_VERSION, 'release': release}
         if release in RELEASES:
-            if release in ('20', '21'):
+            if release in ENGINE_RELEASES:
                 args.engine_host = requested_host or exe
-                public_api = public_api_root / ('TIA_V' + release + '_PublicAPI') / ('V' + release)
-                if release == '21':
-                    public_api /= 'net48'
-                portal_root = (resources.sdk_only_installation(public_api, int(release), fixture_root)
+                public_api = public_api_directory(public_api_root, release)
+                portal_root = (resources.sdk_only_installation(public_api, release, fixture_root)
                                if args.harness is None or args.engine_host else public_api)
             else:
                 args.engine_host = None
@@ -503,7 +500,7 @@ def compare(args):
     missing = releases - (baseline.keys() | current.keys())
     if missing:
         raise ValueError('Selected releases have no snapshots: ' + ', '.join(sorted(missing)))
-    for release in sorted(releases):
+    for release in sorted(releases, key=release_version):
         changes = []
         if release not in current or release not in baseline:
             changes.append(('breaking' if release not in current else 'compatible', 'release removed' if release not in current else 'release added'))
@@ -569,7 +566,7 @@ def compare_text_migration(args):
     from snapshot_text_migration import differences, contract_text
     baseline, current = load_snapshots(args.baseline), load_snapshots(args.current)
     failures = 0
-    for release in args.releases or sorted(baseline.keys() | current.keys()):
+    for release in args.releases or sorted(baseline.keys() | current.keys(), key=release_version):
         counts, problems = differences(baseline[release], current[release], contract_text)
         print(f'V{release} P6-26: changed-text={dict(sorted(counts.items()))}; unexpected={len(problems)}')
         for problem in problems: print('  unexpected: ' + problem)
@@ -585,7 +582,7 @@ def compare_migration(args):
     runtime = json.loads(ET.parse(resource).find(".//data[@name='Catalog']/value").text)
     baseline, current = load_snapshots(args.baseline), load_snapshots(args.current)
     failures = 0
-    for release in args.releases or sorted(baseline.keys() & current.keys()):
+    for release in args.releases or sorted(baseline.keys() & current.keys(), key=release_version):
         old, new = baseline[release], current[release]
         a, b = ({t['name']: t for t in snapshot['tools']} for snapshot in (old, new))
         members = phase6_groups.group(args.migration, release, a)
@@ -716,7 +713,7 @@ def exact_release_files(directory):
     expected = {release + '.json' for release in RELEASES}
     actual = {path.name for path in directory.iterdir()}
     if actual != expected or any(not path.is_file() or path.is_symlink() for path in directory.iterdir()):
-        raise ValueError(f'{directory}: expected exactly eight release files; '
+        raise ValueError(f'{directory}: expected exactly nine release files; '
                          f'missing={sorted(expected - actual)}, extra={sorted(actual - expected)}')
 
 
@@ -759,13 +756,13 @@ def verified_contracts(directory, root, parameters=None):
     policy = (root / 'src/Host/Pipeline/SharedToolCatalog.cs').read_text('utf-8')
     removed = set(re.findall(r'"(\w+)"', policy.split('Removed =', 1)[1].split('};', 1)[0]))
     source_engine = (source_engine | foundation_registered_names(root, contracts)) - removed
-    catalog_engine = rosters['20'][0] | rosters['21'][0]
+    catalog_engine = set().union(*(rosters[release][0] for release in ENGINE_RELEASES))
     if source_engine != catalog_engine:
         raise ValueError('Full-engine registered source inventory differs from generated catalog: '
                          + f'missing={sorted(catalog_engine - source_engine)}, '
                          + f'unregistered={sorted(source_engine - catalog_engine)}')
-    source_foundation = foundation_registered_names(root, contracts, RELEASES[:6])
-    catalog_foundation = set().union(*(rosters[release][0] for release in RELEASES[:6]))
+    source_foundation = foundation_registered_names(root, contracts, EARLIER_RELEASES)
+    catalog_foundation = set().union(*(rosters[release][0] for release in EARLIER_RELEASES))
     if source_foundation != catalog_foundation:
         raise ValueError('Foundation registered source inventory differs from generated catalog: '
                          + f'missing={sorted(catalog_foundation - source_foundation)}, '
@@ -918,9 +915,13 @@ def self_test(args):
     from unittest.mock import patch
     root = ROOT
     import release_tool_families
+    release_version_self_test()
     availability = (root / 'src/Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs').read_text(encoding='utf-8-sig')
     parsed = release_tool_families.parse(availability)
-    assert parsed['F20']['tool_releases']['ListCommunicationConnections'] == ['21']
+    assert parsed['F20']['tool_releases']['ListCommunicationConnections'] == ['21', '21.1']
+    # The supplied V21.1 SDK has no CFC, DCC or TestSuite module: their ranges end at V21.
+    assert parsed['F32']['releases'] == ['18', '19', '20', '21'] and parsed['F31']['tool_releases']['ManageDccPin'] == ['18', '19', '20', '21']
+    assert parsed['F34']['tool_releases']['RunTestSuiteCase'] == ['17', '18', '19', '20', '21']
     snapshots = load_snapshots(root / 'manifest/contracts/v4/baseline')
     snapshot = snapshots['21']
     contracts = current_parameters(root)
@@ -1045,7 +1046,7 @@ def self_test(args):
         try: release_tool_families.parse(invalid)
         except AssertionError: count += 1
         else: raise AssertionError('Unreviewed per-tool release override accepted')
-    expected_keys = ('14sp1', '15.1', '16', '17', '18', '19', '20', '21')
+    expected_keys = ('14sp1', '15.1', '16', '17', '18', '19', '20', '21', '21.1')
     assert RELEASES == expected_keys
     source = release_tool_families.RELEASE_SOURCE.read_text('utf-8-sig')
     wrapped = re.sub(r'(\bnew\s+TiaRelease\s*\()', r'\1\n    ', source)

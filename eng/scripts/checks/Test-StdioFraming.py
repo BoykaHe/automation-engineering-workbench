@@ -6,6 +6,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from offline_fixtures import HANG_GUARD_SECONDS, fixture_directory
+from release_tool_families import RELEASES
 
 spec = importlib.util.spec_from_file_location('framing_resources', Path(__file__).with_name('Test-ResourceDiscovery.py'))
 resources = importlib.util.module_from_spec(spec)
@@ -125,7 +126,7 @@ def stdio_revisions(exe, release, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe', required=True, type=Path)
-    parser.add_argument('--release', default='19', choices=('14sp1', '15.1', '16', '17', '18', '19', '20', '21'))
+    parser.add_argument('--release', default='19', choices=RELEASES)
     parser.add_argument('--iterations', type=int, default=10000)
     parser.add_argument('--batch-size', type=int, default=16)
     parser.add_argument('--output', required=True, type=Path)

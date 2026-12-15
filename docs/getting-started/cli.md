@@ -1,6 +1,6 @@
 # 命令行与工程生成
 
-八个版本（V14 SP1、V15.1、V16–V21）都由 `TiaMcp.FoundationHost.exe` 提供同一套本机诊断与配置命令。首次使用见[新手指南](beginners.zh-CN.md)；图形配置入口见[工作台](configuration.md)。
+九个版本（V14 SP1、V15.1、V16–V21、V21.1）都由 `TiaMcp.FoundationHost.exe` 提供同一套本机诊断与配置命令。首次使用见[新手指南](beginners.zh-CN.md)；图形配置入口见[工作台](configuration.md)。
 
 ## 选择发布版本
 
@@ -35,11 +35,11 @@ tia audit verify
 | `version` | 输出 `tia <程序集版本>` |
 | `config [--host <客户端>] [--print] [--full]` | 为所选版本生成或写入 MCP 客户端配置；`--print` 只打印 JSON/TOML，`--full` 显式选择完整工具清单 |
 | `install-plc-tools [--python <路径>] [--environment-path <绝对目录>]` | 使用 Python 3.12+ 建立伴随环境并安装依赖 |
-| `help` / `--help` / `-h` | 输出用法、八版发布键、替代工具和超时说明 |
+| `help` / `--help` / `-h` | 输出用法、九版发布键、替代工具和超时说明 |
 
 `config` 支持 Claude Desktop、Claude Code、Cursor、VS Code、Codex、Gemini CLI、Windsurf 和 Cline。默认只写入检测到的客户端，显式 `--host` 可指定目标；合并保留其他配置，修改前备份为 `.bak`。配置写入后重启 AI 客户端。
 
-`doctor` 默认只读。`--fix` 经现有 worker 用户组修复操作添加当前用户，可能弹出 UAC；完成后注销再登录。需要原生启动事实时使用 worker 观测，不连接 Portal 或打开工程。API 或 worker 无法启动时仍输出其余本机检查与修复提示。`--offline` 不启动 worker，不能执行用户组修复。非默认安装可传 `--tia-portal-location <安装目录>`；开发输出可传 `--public-api <准确版本的 API 目录>` 和 `--worker-exe <worker 路径>`。八个版本都使用 PLC worker；已退役的 `--engine-worker`、`--engine-catalog` 等 `--engine-*` 选项会被拒绝，退出码为 64。
+`doctor` 默认只读。`--fix` 经现有 worker 用户组修复操作添加当前用户，可能弹出 UAC；完成后注销再登录。需要原生启动事实时使用 worker 观测，不连接 Portal 或打开工程。API 或 worker 无法启动时仍输出其余本机检查与修复提示。`--offline` 不启动 worker，不能执行用户组修复。非默认安装可传 `--tia-portal-location <安装目录>`；开发输出可传 `--public-api <准确版本的 API 目录>` 和 `--worker-exe <worker 路径>`。九个版本都使用 PLC worker；已退役的 `--engine-worker`、`--engine-catalog` 等 `--engine-*` 选项会被拒绝，退出码为 64。
 
 `doctor --json` 不输出可读报告，改为在 stdout 输出一行 JSON 对象，退出码与不带 `--json` 时相同。字段：`releaseKey`、`fix`（是否带 `--fix`）、`ready`、`logs`、`diagnostics`；`checks` 为各检查行（`id`、`ok`、`gating`、`name`、`detail`、`fix`，文字与可读报告相同）；`group` 为用户组结果（`ok`、`outcome`、`code`、`message`）；`clients` 为 AI 客户端配置（`name`、`registered`、`command`、`commandExists`）；`report` 为可读报告的逐行文本。
 
@@ -65,7 +65,7 @@ Python 默认解释器为 `%LOCALAPPDATA%\TiaMcp\ecosystem-python\Scripts\python
 
 ## 退出码
 
-`0` 成功；`2` 操作前被拒绝、`doctor` 未就绪或 `config` 所有尝试写入均失败；`3` 失败或读取失败；`4` 部分完成；`5` 结果未知；`64` 命令或参数写法错误；`70` 无法建立运行环境或缺少包资源。八个版本的宿主均采用此约定：旧引擎中 `doctor` 未就绪和 `config` 写入失败的退出码 `1`，在宿主中改为 `2`。`install-plc-tools` 仍原样返回外部 pip 进程的非零退出码，包括 `1`。没有可写客户端且没有写入错误时，`config` 提示未写入并返回 `0`。`4`、`5` 不能视为成功。
+`0` 成功；`2` 操作前被拒绝、`doctor` 未就绪或 `config` 所有尝试写入均失败；`3` 失败或读取失败；`4` 部分完成；`5` 结果未知；`64` 命令或参数写法错误；`70` 无法建立运行环境或缺少包资源。九个版本的宿主均采用此约定：旧引擎中 `doctor` 未就绪和 `config` 写入失败的退出码 `1`，在宿主中改为 `2`。`install-plc-tools` 仍原样返回外部 pip 进程的非零退出码，包括 `1`。没有可写客户端且没有写入错误时，`config` 提示未写入并返回 `0`。`4`、`5` 不能视为成功。
 
 ## 退役的工程命令
 
@@ -83,10 +83,10 @@ Python 默认解释器为 `%LOCALAPPDATA%\TiaMcp\ecosystem-python\Scripts\python
 
 ## MCP 宿主与 worker
 
-八版都由 FoundationHost 提供 MCP，每个 MCP 会话使用一个 worker。使用工作台生成的宿主命令；隔离开关 `--isolate-openness` 和 `--no-isolate-openness` 已删除。
+九版都由 FoundationHost 提供 MCP，每个 MCP 会话使用一个 worker。使用工作台生成的宿主命令；隔离开关 `--isolate-openness` 和 `--no-isolate-openness` 已删除。
 
 宿主可追加 `--preset-project-file <绝对项目文件>` 和 `--preset-plc-software <softwarePath>`。
-项目文件必须存在且匹配所选发布键：V14 SP1 为 `.ap14`，V15.1 为 `.ap15_1`，V16–V21 为 `.ap16`–`.ap21`；
+项目文件必须存在且匹配所选发布键：V14 SP1 为 `.ap14`，V15.1 为 `.ap15_1`，V16–V21 为 `.ap16`–`.ap21`，V21.1 为 `.ap21_1`；
 V17–V21 也接受对应的 `.als17`–`.als21` 本地会话文件。PLC 路径不能为空或带首尾空白。
 项目文件在启动时解析为文件系统最终路径和长文件名；大小写、分隔符、`.`/`..`、8.3 名称和重解析目标按同一规范身份比较。
 所有 `WRITE`、`ONLINE-WRITE` 调用在派发前核对实际绑定项目，包括没有 `expectedProjectFile` 参数的工具；不符时返回
@@ -97,7 +97,7 @@ V17–V21 也接受对应的 `.als17`–`.als21` 本地会话文件。PLC 路径
 PLC 预设覆盖所有领域中实际选择 PLC 软件的 `softwarePath`、`plc`、`plcSoftwarePath` 和库实例化的 `targetSoftwarePath`，包括安全、测试套件、地址、库和反射工具。
 `ImportLibraryTypeDocuments.targetSoftwarePath` 也注入同一预设；`CompareProjects.targetSoftwarePath` 是已审查的只读比较操作数，保持显式输入。
 逐项清单及排除理由维护于 `ParameterPresets.SoftwareParameters` 和 `ReviewedSoftwareParameters`。
-八版契约检查递归扫描对象、数组和组合 Schema 中以 `SoftwarePath`/`SoftwarePaths` 结尾或以 `plc` 开头的参数（不区分大小写）。
+九版契约检查递归扫描对象、数组和组合 Schema 中以 `SoftwarePath`/`SoftwarePaths` 结尾或以 `plc` 开头的参数（不区分大小写）。
 复数库作用域、HMI 生成输入、嵌套测试/规则引用、工作台表单、离线文件和符号等已审查字段保持显式输入；它们不按单个 PLC 所有者路径替换。
 混合工具按以下选择器启用 PLC 预设：反射工具 `objectKind=Block/Type`；`CreateLibraryMasterCopy sourceKind=block/type`；
 `GetObjectIdentifier`、`ShowObjectInEditor` 的 `kind=plc*`；`ManageDriveTelegrams action=connectTechnologyObject`；
@@ -120,4 +120,4 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认须经工作台审批。`dryR
 
 审批卡和审计的参数摘要使用与调用日志一致的固定占位符隐藏凭据。写操作预览的 `planHash` 使用宿主进程专用的 HMAC 绑定凭据值。只更换凭据也会改变计划哈希，使旧预览失效。请重新预览，然后使用新的 `expectedPlanHash` 执行。实际调用接收原始凭据，审批复核仍核对完整输出目标、非敏感参数和工程身份。详见[审批与审计配置](configuration.md#v4-结果审批与审计)。
 
-八个版本都可用 `GetOpennessWorkerStatus` 查看代次与故障。`OUTCOME_UNKNOWN` 后先核对工程和调用日志，再用 `DisconnectPortal` 恢复，或显式调用 `RestartOpennessWorker`；重新连接后必须重新绑定工程。详见 [worker 与恢复](../guides/openness-worker-isolation.md)。
+九个版本都可用 `GetOpennessWorkerStatus` 查看代次与故障。`OUTCOME_UNKNOWN` 后先核对工程和调用日志，再用 `DisconnectPortal` 恢复，或显式调用 `RestartOpennessWorker`；重新连接后必须重新绑定工程。详见 [worker 与恢复](../guides/openness-worker-isolation.md)。

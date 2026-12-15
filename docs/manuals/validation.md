@@ -36,7 +36,7 @@ MSBuild 项目求值、worker 隔离和适配器验证每次调用限时 5 分�
 
 不需要构建产物的检查与还原、构建同时启动：`check-repository -NoBinaries`、`wrap-long-lines -Check`、`check-loosening`、`check-dead-tool-references`、`generate-tool-counts -Check` 及计划选中的其他生成器 `-Check`（含 `generate-real-machine-status`），最多 4 个同时运行，套件阶段不再重复运行；构建阶段抛出异常时也先等这些检查结束，再以 `build-stage` 失败停止并记录。构建阶段结束后，若这些检查之一失败，或 `restore`、`build`、`restore-table`、`build-Adapter`、`build-Worker`、PLC 夹具还原与构建、文件程序构建失败，合并门不再启动套件和套件后作业，直接列出失败作业、日志路径及日志末尾，把本轮连同失败作业名写入 `merge-check-runs.jsonl` 并返回失败。所有计划（含 `-All`）都如此，没有关闭开关；通过的合并门耗时不变。
 
-`merge-check -Quick` 只运行上述不需构建产物的检查、构建阶段，以及构建后的 `check-analyzer-warnings`（改动文件）和计划选中的 `proxy-identity`（它自行编译输入，不需要套件构建），不运行套件、套件前后作业和测试趋势。任一失败返回非零并输出同样的作业耗时摘要；输出写在 `bin-build/merge-check-quick/`，不覆盖上一次合并门的 `bin-build/merge-check/`，也不写入 `merge-check-runs.jsonl`，因此不算合并门，`prepare` 查找合并门记录时看不到它。实现代理交回前运行一次 `dotnet run --project eng/release -- merge-check -Quick -MaxParallelism 4 -PublicApiRoot <主 checkout>\sdk`；运行前把 `TIA_MCP_DECODER_PYTHON` 设为固定解码器 CPython 3.12.10 x64 的绝对路径（与合并门要求的解码器 Python 相同，见[发布手册](release.md)），也可传 `-Python <绝对路径>`。它会还原并构建受影响项目和八版发布表，是实现代理“不做解决方案构建”规则唯一的例外；它不代替主机上的 `merge-check`。
+`merge-check -Quick` 只运行上述不需构建产物的检查、构建阶段，以及构建后的 `check-analyzer-warnings`（改动文件）和计划选中的 `proxy-identity`（它自行编译输入，不需要套件构建），不运行套件、套件前后作业和测试趋势。任一失败返回非零并输出同样的作业耗时摘要；输出写在 `bin-build/merge-check-quick/`，不覆盖上一次合并门的 `bin-build/merge-check/`，也不写入 `merge-check-runs.jsonl`，因此不算合并门，`prepare` 查找合并门记录时看不到它。实现代理交回前运行一次 `dotnet run --project eng/release -- merge-check -Quick -MaxParallelism 4 -PublicApiRoot <主 checkout>\sdk`；运行前把 `TIA_MCP_DECODER_PYTHON` 设为固定解码器 CPython 3.12.10 x64 的绝对路径（与合并门要求的解码器 Python 相同，见[发布手册](release.md)），也可传 `-Python <绝对路径>`。它会还原并构建受影响项目和九版发布表，是实现代理“不做解决方案构建”规则唯一的例外；它不代替主机上的 `merge-check`。
 
 构建完成后，适配器输入、worker 隔离与 updater 并行执行，随后单独执行原生诊断，避免其 Python 进程与 updater 的捆绑进程探测重叠。全部结束后启动套件池，Foundation 优先入池，`release-tool` 与 `tool-pipeline` 的普通分片和各自的时间敏感分片通道（通道内串行）随后入池，`workbench-gui` 的三个布局分片紧随其后入池。这两个套件与 GUI 用同一分片计划器（计时历史在主 checkout 的 `bin-build/check-timings`，无历史时 8 个普通分片），池结束后各对全部分片 TRX 做一次合并，按注册的 `minimumPassed`、`maximumSkipped` 判定，日志作业名为 `<套件>-shard-<n>`。池结束后执行独占作业，再让 GUI 输入分片与两组传输检查并行。GUI 使用四个分片进程，每个测试进程在当前窗口站中新建的独立桌面运行，子进程继承该桌面，不与用户桌面争抢键盘焦点。普通 `workbench-gui` 及其派生套件以及会显示配置窗口的 `configuration-page` 执行也使用这一启动器；日志中的 `DESKTOP` 行记录桌面路径。创建桌面失败时作业直接失败，不回退到用户桌面；成功、失败及超时均清理本次进程树后关闭桌面。合并门中 `workbench-gui` 只做一次分片计划：三个布局分片在套件池中运行，鼠标和焦点敏感的输入分片作为套件后作业独占运行（2026-12-11 起布局先于输入，顺序与此前相反；它等待套件池结束约增加 150–195 秒，2026-12-14 复核后保留：独立桌面隔离了焦点，但分片内仍有秒级计时、真实光标位置和真实鼠标状态的用例，而同一布局分片在满载套件池中的耗时约为空闲时的两倍），输入分片结束后对四个 TRX 做一次合并与门槛判定并记录一次计时；布局分片失败仍算 `workbench-gui` 失败。单独运行 `test-suites -Suite workbench-gui` 时仍先独占运行输入分片，再并行运行布局分片，敏感分片失败后仍完整运行并汇总普通分片，Foundation 等其他套件的各通道继续并发。每个进程使用独立的 TEMP、数据根和审批配置，管道名称从分片独立的设置路径派生。GUI 合并后的 TRX 保留注册总数门槛及四个派生子集自己的门槛。日志、各作业耗时和带开始、结束偏移的 `timeline.tsv` 写在 `bin-build/merge-check/`，耗时随改动范围和主机负载变化。传输检查始终使用 `full` 档，每组最多并行检查 8 个版本，各版本先完成 stdio 再进入 HTTP。GUI 和各组传输的并发上限还受合并门的 `-MaxParallelism` 限制（设为 1 时串行检查），传输脚本单独调用时默认仍为 4。
 
@@ -55,7 +55,7 @@ dotnet build tests/Channels/TiaMcp.WorkerChannel.Tests/TiaMcp.WorkerChannel.Test
 dotnet test tests/Channels/TiaMcp.WorkerChannel.Tests/TiaMcp.WorkerChannel.Tests.csproj -c Debug --no-build --filter "FullyQualifiedName~<测试类全名>"
 ```
 
-主导代理在主机运行 `merge-check`、`prepare`、解决方案构建和注册套件；注册套件的正式运行使用 `test-suites -Suite <名称>`，保留注册的参数、平台差异、最低通过数和最大跳过数。适配器诊断与配置页面的检查已是注册套件 `adapter-diagnostics`、`configuration-page`，Engine harness 的断言模式与 V20/V21 原生安全自检是注册套件 `harness`，Foundation host 的领域形状模式是 `tool-pipeline` 中的行，每项检查对应 TRX 中的一个用例；其余未迁移的控制台工程使用 `dotnet run --project <工程> -c Release`，`dotnet test` 不执行其控制台断言。需要 Siemens 程序集的单工程构建传入该版 `-p:SiemensEngineeringDirectory=<绝对路径>`；不要给八版工程统一传入某一版 SDK。
+主导代理在主机运行 `merge-check`、`prepare`、解决方案构建和注册套件；注册套件的正式运行使用 `test-suites -Suite <名称>`，保留注册的参数、平台差异、最低通过数和最大跳过数。适配器诊断与配置页面的检查已是注册套件 `adapter-diagnostics`、`configuration-page`，Engine harness 的断言模式与 V20/V21 原生安全自检是注册套件 `harness`，Foundation host 的领域形状模式是 `tool-pipeline` 中的行，每项检查对应 TRX 中的一个用例；其余未迁移的控制台工程使用 `dotnet run --project <工程> -c Release`，`dotnet test` 不执行其控制台断言。需要 Siemens 程序集的单工程构建传入该版 `-p:SiemensEngineeringDirectory=<绝对路径>`；不要给九版工程统一传入某一版 SDK。
 
 ## 自动审查检查
 
@@ -68,7 +68,7 @@ dotnet test tests/Channels/TiaMcp.WorkerChannel.Tests/TiaMcp.WorkerChannel.Tests
 | 57 条新增轻量安全规则 | 每次编译，由现有分析器棘轮判定 | 始终启用，保留原有 5 条安全规则 | 编译成本由主机测量 |
 | 38 条数据流规则 | `prepare` 构建，属性 `TiaSecurityAnalysisProfile=release` | 仅物理 `src/` 源文件，包含链接源文件 | 不增加合并门成本 |
 | `check-vulnerable-packages [-Output <file>]` | 完整 `prepare` 首步、独立 CI 工作流 | `-BuildOnly` 跳过；合并门不联网 | 不增加合并门成本 |
-| `check-notices` | `merge-check`（含 `-Quick`）构建之后、套件之前，失败阻塞并停止 | 宽范围计划，或 `src/` 的工程文件、[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)、SBOM 生成器和解码器运行时改动；会同时构建宿主、八版 worker、工作台和工具 | 比较本身不到 1 秒；不联网，不需要 ZIP |
+| `check-notices` | `merge-check`（含 `-Quick`）构建之后、套件之前，失败阻塞并停止 | 宽范围计划，或 `src/` 的工程文件、[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)、SBOM 生成器和解码器运行时改动；会同时构建宿主、九版 worker、工作台和工具 | 比较本身不到 1 秒；不联网，不需要 ZIP |
 | `check-sbom -Version <版本>` | 手动，在 `prepare` 之后 | 从保留的暂存包重新生成 SBOM 并逐字节比较，见[发布手册](release.md#核对-sbom) | 不增加合并门成本 |
 
 纯文档计划运行原来的三个检查和长行差异检查。复杂度报告按方法超过 60 行或估算圈复杂度超过 15、文件超过 600 行列出，新增超限项排在前面；它是 Roslyn 语法估算，包含条件编译分支和注释行，不是新门禁。不带 `-Base` 时扫描已跟踪的 C# 文件，排除 `third_party/`、`content/reference/`、`archive/`，供后续评分使用。
@@ -145,7 +145,7 @@ dotnet run --project eng/release -- scorecard
 dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-build/scorecard-review -ReviewedSample 4
 ```
 
-该命令只读源码和已有结果，不启动测量作业，不进入 `merge-check` 或 `prepare`，不阻塞合并或发布。除选项错误返回 64 外返回 0；输出失败会打印原因。可用 `-PublicApiRoot <目录>` 指定本地八版 SDK，`-Previous <scorecard.json>` 指定比较报告，`-Seed <文本>` 指定抽样种子。分档是待批准的建议，见 [ScorecardBands.cs](../../eng/release/Scorecard/ScorecardBands.cs)。报告不设总分；每个维度采用其已测指标最低分，有缺失项则标为 `partial`。
+该命令只读源码和已有结果，不启动测量作业，不进入 `merge-check` 或 `prepare`，不阻塞合并或发布。除选项错误返回 64 外返回 0；输出失败会打印原因。可用 `-PublicApiRoot <目录>` 指定本地九版 SDK，`-Previous <scorecard.json>` 指定比较报告，`-Seed <文本>` 指定抽样种子。分档是待批准的建议，见 [ScorecardBands.cs](../../eng/release/Scorecard/ScorecardBands.cs)。报告不设总分；每个维度采用其已测指标最低分，有缺失项则标为 `partial`。
 
 默认输出为主检出的 `bin-build/scorecard/<yyyyMMdd-HHmmss>-<sha>/`，包括 `scorecard.md`、`scorecard.json` 和 `sample.txt`；两个报告均记录耗时，默认比较该目录下最近的已有报告。主检出通过 Git 的公共目录定位，失败时使用当前根目录。`sample.txt` 从基准（默认最近的 `v*` 标签）到 HEAD 变动的 `src/**/*.cs` 按 SHA-256 确定十个文件，默认种子为发布标签；独立 AI 审查者按名字清楚、注释解释原因、方法单一职责和周边一致性评分，再以 `-ReviewedSample` 填入平均分。命令本身不调用 AI。
 
@@ -157,7 +157,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 
 ## MCP 传输回归
 
-按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 核对八版宿主。只用离线夹具，检查以 [注册套件](../../tests/test-suites.json) 和主机门禁为准。
+按 [ADR 0058](../standards/decisions/0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) 核对九版宿主。只用离线夹具，检查以 [注册套件](../../tests/test-suites.json) 和主机门禁为准。
 
 - [传输检查](../../eng/scripts/checks/Test-FoundationTransport.py) 和 [stdio 分帧检查](../../eng/scripts/checks/Test-StdioFraming.py) 分别覆盖旧握手与 2026-07-28。旧握手保留 2024-11-05、2025-03-26、2025-06-18 和 2025-11-25。现代 stdio 用独立进程，HTTP 验证拒绝现代发现请求及合法会话的 worker 隔离。
 - [宿主传输测试](../../tests/Host/TiaMcp.FoundationHost.Tests/Transport) 验证握手被拒后的会话复用、真实 HTTP 断流、未知写入和未读结果的重放保护、中继请求头与取消、Operator 管道握手和通知。
@@ -165,7 +165,7 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 
 ## 发布前交付包检查
 
-交付包入口是 `prepare`，步骤见[发布流程](release.md)，2026-11-04 实测约 6 分钟。它构建八版交付物、生成 ZIP，在隔离目录测试提取包，并对 checkout 的运行文件与 ZIP 做字节核对。它不构建或运行注册套件。任一交付检查失败都不得写入可发布候选；每项作业运行到底并汇总结果，不因先前失败漏掉后续作业。
+交付包入口是 `prepare`，步骤见[发布流程](release.md)，2026-11-04 实测约 6 分钟。它构建九版交付物、生成 ZIP，在隔离目录测试提取包，并对 checkout 的运行文件与 ZIP 做字节核对。它不构建或运行注册套件。任一交付检查失败都不得写入可发布候选；每项作业运行到底并汇总结果，不因先前失败漏掉后续作业。
 
 ### 注册套件与数量门槛
 
@@ -222,19 +222,19 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 |---|---|
 | 提取的交付包 | `Test-ReleaseSmoke.py`、`Test-RelocatedBundle.py`：环境初始化、写入拒绝、更新器、启动器、搬迁及只读安装行为 |
 | 捆绑运行时 | 宿主与工作台确实加载随包 .NET；不借用开发机器上的运行时证明交付完整 |
-| 写入保护 | 随包 `TiaMcp.WriteGuard.exe` 拒绝未知 V4 工具，读工具通过；默认审批对八个版本均在派发前拒绝无工作台的写请求 |
-| 原生边界 | 八版适配器的 weaver 校验；`native-mcp-session-self-test` 至少 8 项，`nativelifecycle-self-test` 至少 1 项（必须大于 0），保留现有判定 |
-| 合并门：适配器输入与 worker 隔离 | `src/Openness/Adapters/build/Test-AdapterInputs.cs`、`Test-WorkerIsolation.cs`：核对八版输入选择与 worker 隔离，必须产生通过的结果记录 |
+| 写入保护 | 随包 `TiaMcp.WriteGuard.exe` 拒绝未知 V4 工具，读工具通过；默认审批对九个版本均在派发前拒绝无工作台的写请求 |
+| 原生边界 | 九版适配器的 weaver 校验；`native-mcp-session-self-test` 至少 8 项，`nativelifecycle-self-test` 至少 1 项（必须大于 0），保留现有判定 |
+| 合并门：适配器输入与 worker 隔离 | `src/Openness/Adapters/build/Test-AdapterInputs.cs`、`Test-WorkerIsolation.cs`：核对九版输入选择与 worker 隔离，必须产生通过的结果记录 |
 | 合并门：外部源代理身份 | `eng/scripts/checks/Test-FoundationProxyIdentity.cs`（`proxy-identity`）：把外部源导入规划与删除的生产源码连同按 `WorkerOperations` 注册表取得的门面类编进托管替身，21 项身份检查全部通过，不加载 Siemens 程序集；其输入（`FoundationProxyIdentity.Inputs`）变更或宽范围计划时选择 |
 | 合并门：原生诊断夹具 | `Test-NativeDiagnostics.py --fixture <诊断测试程序>`：行为检查至少 36 项、拒绝检查至少 5 项，`nativeTiaExecuted` 必须为 false |
-| 合并门：V20/V21 worker | `usage`（`check_usage`）和 `campaign-inputs`；构建 ApiCompileChecks，并在八版构建之后运行 `harness` 套件（net48 harness 的 `engineering-api-only`、`hardware-contracts-only`、`usage-contracts-only`、`child-stdin-only`、`hmi-traversal-only` 以八版 worker 和本树 Foundation host 构建运行，每条 `PASS` 一行，`COMPLETE` 数须等于行数；V20、V21 原生安全自检各 25 条标注行，替代原 `native-safety` 作业）和 `adapter-diagnostics` 套件（诊断运行时与八版 worker、适配器 PE 引用，Siemens 模块及其版本、公钥标记以 `eng/msbuild/TiaReleases.props` 为准）。Worker、适配器、工具目录或相应检查变更以及宽范围计划时选择；harness、Native.Tests 或 `DomainShapeProgram.cs` 变更另选 `harness` |
+| 合并门：V20/V21 worker | `usage`（`check_usage`）和 `campaign-inputs`；构建 ApiCompileChecks，并在九版构建之后运行 `harness` 套件（net48 harness 的 `engineering-api-only`、`hardware-contracts-only`、`usage-contracts-only`、`child-stdin-only`、`hmi-traversal-only` 以九版 worker 和本树 Foundation host 构建运行，每条 `PASS` 一行，`COMPLETE` 数须等于行数；V20、V21 原生安全自检各 25 条标注行，替代原 `native-safety` 作业）和 `adapter-diagnostics` 套件（诊断运行时与九版 worker、适配器 PE 引用，Siemens 模块及其版本、公钥标记以 `eng/msbuild/TiaReleases.props` 为准）。Worker、适配器、工具目录或相应检查变更以及宽范围计划时选择；harness、Native.Tests 或 `DomainShapeProgram.cs` 变更另选 `harness` |
 | 合并门：传输与行为 | `foundation-transport`、`foundation-transport-plc` 在套件之后运行，使用源码宿主、独立数据目录和 V20/V21 SDK worker 夹具。FoundationHost、ToolPipeline、WorkerChannel、PlcWorker、Shared、传输脚本或夹具变更，以及宽范围计划时选择；HTTP 使用本机回环合成服务 |
 | 合并门：工作台配置与生态 | `configuration-page` 注册套件（含原 `--bundle-tests-only` 的捆绑配置检查）按注册表门槛判定，不低于原控制台下限 157 项；`Test-V21Ecosystem.py --self-test` 保留解码器、PDF 及伴随 PLC Tools 依赖 |
-| 契约与交付字节 | 八版 `Snapshot-ToolContracts.py` 实际捕获后比较工具定义；核对测试过的 `runtime/` 与 ZIP 中的文件一致，包括随包更新器 |
+| 契约与交付字节 | 九版 `Snapshot-ToolContracts.py` 实际捕获后比较工具定义；核对测试过的 `runtime/` 与 ZIP 中的文件一致，包括随包更新器 |
 | 暂存布局 | 交付规则、必需文件、包资源、测试策略程序集拒绝、Openness 用户组运行时及程序集依赖闭包 |
 | 分析器 | 使用本次构建及对应 profile 的报告运行现有棘轮；`prepare` 使用 `release`，不接受新增警告或过期报告 |
 
-仓库 lint 和检查工具自身的测试属于合并门，不重复加入交付包检查。审批和契约所需的 harness 与 V20/V21 SDK worker 夹具仍由 `prepare` 构建；`runtime/verification` 的冻结 weaver 仍用于八版包内适配器检查。以上保留项没有因迁移而获准降低通过数、增加跳过数或过滤失败。
+仓库 lint 和检查工具自身的测试属于合并门，不重复加入交付包检查。审批和契约所需的 harness 与 V20/V21 SDK worker 夹具仍由 `prepare` 构建；`runtime/verification` 的冻结 weaver 仍用于九版包内适配器检查。以上保留项没有因迁移而获准降低通过数、增加跳过数或过滤失败。
 
 ## 已批准移除的检查机制
 
@@ -249,13 +249,13 @@ dotnet run --project eng/release -- scorecard -Base v4.0.0-beta.2 -Output bin-bu
 
 维护者在 2026-11-04 批准移除 `host-behavior-parity` 作业及其最低通过数门槛。该作业重复运行已退役引擎路径的比较；`BehaviorParityTests` 仍由 `foundation-api` 套件执行，使用保留的夹具与 Foundation 路径，不运行已退役的引擎程序。
 
-维护者在 2026-11-04 通过 PREP-SLIM 批准删除 `PlcReleaseJobs` 中的 PLC 模拟作业及专用 harness 模式、覆盖率、资源、生态和重复 PLC 契约捕获；这些作业不迁到合并门。八版包内契约捕获、审批、注册套件及数量门槛保留，真实行为在发布后验证。
+维护者在 2026-11-04 通过 PREP-SLIM 批准删除 `PlcReleaseJobs` 中的 PLC 模拟作业及专用 harness 模式、覆盖率、资源、生态和重复 PLC 契约捕获；这些作业不迁到合并门。九版包内契约捕获、审批、注册套件及数量门槛保留，真实行为在发布后验证。
 
 主机测试精简仅限维护者批准的重复准入用例：版本重复的准入类用最旧与最新版本覆盖；审批、写安全、worker 故障恢复及协议测试保留完整覆盖。`StagedGeneration` 属于写安全，不能按普通准入用例裁减。迁移引擎测试时先保留仍有产品意义的安全与回滚测试。
 
 ## 生成内容、源码与文档检查
 
-工具示例只在 `content/reference/tool-examples` 维护。示例变更后，从仓库根目录依次生成，再构建与检查八版检索及功能：
+工具示例只在 `content/reference/tool-examples` 维护。示例变更后，从仓库根目录依次生成，再构建与检查九版检索及功能：
 
 ```powershell
 dotnet run --project eng/release -- generate-catalogs
@@ -267,11 +267,11 @@ dotnet run --project eng/release -- generate-tool-counts
 
 ### 工具契约兼容检查
 
-八个发布键分别通过 `Snapshot-ToolContracts.py capture --exe` 从对应宿主捕获工具定义，再用 `compare --baseline manifest/contracts/v4/baseline --current <捕获目录>` 检查。基线守护八版工具名称、输入与输出 schema、注解、描述哈希、行为能力及八版 lite 名单；格式 2 在每个文件的 `schemas` 表中保存输出 schema，由工具的 `outputSchemaSha256` 引用，加载时还原完整输出 schema，捕获文件与基线仍逐字节比较。删除工具或参数、新增必填参数以及类型、枚举、默认值变化均须审查，不能只运行离线 `verify` 代替实际捕获。逐工具响应基线的移除范围见上文；契约快照继续保留。
+九个发布键分别通过 `Snapshot-ToolContracts.py capture --exe` 从对应宿主捕获工具定义，再用 `compare --baseline manifest/contracts/v4/baseline --current <捕获目录>` 检查。基线守护九版工具名称、输入与输出 schema、注解、描述哈希、行为能力及九版 lite 名单；格式 2 在每个文件的 `schemas` 表中保存输出 schema，由工具的 `outputSchemaSha256` 引用，加载时还原完整输出 schema，捕获文件与基线仍逐字节比较。删除工具或参数、新增必填参数以及类型、枚举、默认值变化均须审查，不能只运行离线 `verify` 代替实际捕获。逐工具响应基线的移除范围见上文；契约快照继续保留。
 
 ### 原生调用点比较
 
-拆分适配器类时用 `compare-native-coverage -Base <dll|json> -Head <dll|json> -Map <json> [-Report <json>]` 证明八版织入的原生调用点不变：按（规范化调用方、目标成员、类别、操作码）多重集比较，织入器哈希或清单格式版本不同即失败。映射可以是调用方移动条目数组 `[{"from", "to", "methods"}]`，也可以是对象 `{"types": [{"from", "to"}], "callers": [...]}`。`types` 写类型改名（嵌套类型改为顶层、私有嵌套类型随文件移到另一个类），拼写与清单一致，例如 ``{"from": "TiaMcp.Adapters.PlcFoundationEngine/Located`1", "to": "TiaMcp.Adapters.Located`1"}``；比较前先在基线一侧的调用方、返回类型、参数、目标成员和泛型参数中按完整类型名替换，数组、指针和引用后缀一并替换，嵌套在该类型中的类型随之改名，再应用 `callers`。每个 `from` 必须以完整类型名本身出现在基线清单、每个 `to` 必须以完整类型名本身出现在目标清单，只作为嵌套类型的外层名出现不算；两项改名使用同一个 `to` 时按用法错误拒绝；改名不得使两个不同的基线键合并，否则失败并写明原因；报告的 `typeRenames` 列出每项改名及其改动的基线键数。不含 `types` 的映射行为与报告不变。不手改清单 JSON 代替类型改名。
+拆分适配器类时用 `compare-native-coverage -Base <dll|json> -Head <dll|json> -Map <json> [-Report <json>]` 证明九版织入的原生调用点不变：按（规范化调用方、目标成员、类别、操作码）多重集比较，织入器哈希或清单格式版本不同即失败。映射可以是调用方移动条目数组 `[{"from", "to", "methods"}]`，也可以是对象 `{"types": [{"from", "to"}], "callers": [...]}`。`types` 写类型改名（嵌套类型改为顶层、私有嵌套类型随文件移到另一个类），拼写与清单一致，例如 ``{"from": "TiaMcp.Adapters.PlcFoundationEngine/Located`1", "to": "TiaMcp.Adapters.Located`1"}``；比较前先在基线一侧的调用方、返回类型、参数、目标成员和泛型参数中按完整类型名替换，数组、指针和引用后缀一并替换，嵌套在该类型中的类型随之改名，再应用 `callers`。每个 `from` 必须以完整类型名本身出现在基线清单、每个 `to` 必须以完整类型名本身出现在目标清单，只作为嵌套类型的外层名出现不算；两项改名使用同一个 `to` 时按用法错误拒绝；改名不得使两个不同的基线键合并，否则失败并写明原因；报告的 `typeRenames` 列出每项改名及其改动的基线键数。不含 `types` 的映射行为与报告不变。不手改清单 JSON 代替类型改名。
 
 ### 注释与 MCP 中文门禁
 

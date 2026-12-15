@@ -208,7 +208,7 @@ internal static partial class ReleaseCommands
         jobs.Add(Python("foundation-approval", "Test-ReleaseApprovalGate.py", ["--product", "foundation", "--runtime-root", Path.Combine(bundle, "runtime"),
             "--public-api", context.PublicApiRoot, "--temp-root", temp, "--output", foundationApproval], true,
             _ => RequirePreparedFoundationApproval(Path.Combine(foundationApproval, "result.json"))));
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in CatalogJson.EngineKeys)
         {
             var api = Path.Combine(context.PublicApiRoot, PlcWorkerApi(key).Directory);
             var approval = Path.Combine(context.Logs, "approval-v" + key + "-bundle");
@@ -228,7 +228,8 @@ internal static partial class ReleaseCommands
             {
                 var capture = Python("contracts-capture-v" + key, "Snapshot-ToolContracts.py", ["capture", "--repo-root", bundle, "--public-api-root", context.PublicApiRoot,
                     "--releases", key, "--exe", key + "=" + Path.Combine(bundle, $"runtime/v{key}/TiaMcp.FoundationHost.exe"),
-                    .. key is "20" or "21" ? new[] { "--plc-worker", key + "=" + ReleasePlcFixture(context.Logs, key) } : [], "--output", captured], true);
+                    .. CatalogJson.IsEngine(key) ? new[] { "--plc-worker", key + "=" + ReleasePlcFixture(context.Logs, key) } : [], "--output", captured],
+                        true);
                 ProcessRunner.RequireSuccess(ToCommand(capture.Run()), capture.Name);
                 var compare = Python("contracts-compare-v" + key, "Snapshot-ToolContracts.py", ["compare", "--baseline", Path.Combine(root, "manifest/contracts/v4/baseline"),
                     "--current", captured, "--releases", key]);

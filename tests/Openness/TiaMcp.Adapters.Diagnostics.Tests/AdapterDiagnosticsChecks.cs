@@ -101,7 +101,7 @@ public sealed class AdapterDiagnosticsChecks
         string root = TestPaths.RepositoryRoot(AppContext.BaseDirectory);
         var matrix = XDocument.Load(Path.Combine(root, "eng/msbuild/TiaReleases.props"));
         string[] keys = matrix.Descendants("TiaReleaseKeys").Single().Value.Split(';', StringSplitOptions.RemoveEmptyEntries);
-        Check(keys.Length == 8, "release matrix lists eight release keys");
+        Check(keys.Length == 9, "release matrix lists nine release keys");
         foreach (string key in keys)
         {
             // The exact Siemens modules of this release (eng/msbuild/TiaReleases.props), as OptionalAssemblyLoadTests reads them.

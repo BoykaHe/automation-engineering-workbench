@@ -177,7 +177,7 @@ public sealed class NativeRefusalProbeTests
             if (outcome == "connection") throw new ObjectDisposedException("session");
             throw new InvalidOperationException("TIA refused author.");
         };
-        var session = new ReflectionSession((_, _, _, _) => !called ? initial : outcome == "lookup" ? null : fresh, () => null);
+        var session = new ReflectionSession((_, _, _, _) => !called ? initial : outcome == "lookup" ? null : fresh, () => null, "21");
         var reply = new OpennessReflection(session).InvokeObject("Block", "FC", "SetAttribute", AuthorArgs(), allowWrite: true);
         Assert.True(called);
         Assert.Equal(outcome == "unchanged", MutationEvidence.ProvesNoMutation(reply.Meta));
@@ -193,7 +193,7 @@ public sealed class NativeRefusalProbeTests
     {
         bool called = false;
         var target = new AttributeTarget { MetadataUnavailable = true, Set = () => called = true };
-        var adapter = new OpennessReflection(new ReflectionSession((_, _, _, _) => target, () => null));
+        var adapter = new OpennessReflection(new ReflectionSession((_, _, _, _) => target, () => null, "21"));
         var reply = adapter.InvokeObject("Block", "FC", "SetAttribute", AuthorArgs(), allowWrite: true);
         Assert.False(called);
         Assert.Equal(false, reply.Meta["invocationAttempted"]);
@@ -205,7 +205,7 @@ public sealed class NativeRefusalProbeTests
     public void Session_root_without_a_fresh_lookup_keeps_the_native_failure_unknown()
     {
         var cached = new AttributeTarget { Set = () => throw new InvalidOperationException("Native refusal.") };
-        var session = new ReflectionSession((_, _, _, _) => cached, () => null, (_, _, _, _) => null);
+        var session = new ReflectionSession((_, _, _, _) => cached, () => null, "21", (_, _, _, _) => null);
         var reply = new OpennessReflection(session).InvokeObject("Portal", "", "SetAttribute", AuthorArgs(), allowWrite: true);
         Assert.Equal(true, reply.Meta["invocationAttempted"]);
         Assert.Equal(true, reply.Meta["writeOutcomeUnknown"]);
@@ -218,7 +218,7 @@ public sealed class NativeRefusalProbeTests
         var target = new AttributeTarget { Mode = "Read", Read = _ => throw new IOException("Read-only getter refused.") };
         bool called = false;
         target.Set = () => called = true;
-        var adapter = new OpennessReflection(new ReflectionSession((_, _, _, _) => target, () => null));
+        var adapter = new OpennessReflection(new ReflectionSession((_, _, _, _) => target, () => null, "21"));
         var reply = preview ? adapter.PreviewSetAttribute("Block", "FC", "PLC", "HeaderAuthor")
             : adapter.InvokeObject("Block", "FC", "SetAttribute", AuthorArgs(), allowWrite: true);
         Assert.False(called);

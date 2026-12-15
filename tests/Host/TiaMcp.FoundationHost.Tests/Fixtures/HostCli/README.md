@@ -15,7 +15,7 @@ workspace, and the accepted line replacements below apply to the schema output.
 The raw fixture never changes during a test run.
 
 The full capture also retains accepted intentional differences: help describes
-the host subset, doctor repair hints list all eight releases, an unready host doctor
+the host subset, doctor repair hints list all nine releases, an unready host doctor
 returns 2 (maintainer decision, 2026-10-18) instead of the captured engine's 1, and config now works
 without Siemens API loading. The engine's timestamp/PID/path bootstrap diagnostics
 on stderr are absent from the host CLI. P8-04i's result report contains the complete

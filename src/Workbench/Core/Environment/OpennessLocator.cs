@@ -98,6 +98,9 @@ namespace TiaOpenness.Core.Environment
                 var identity = System.Reflection.AssemblyName.GetAssemblyName(install.EngineeringDllPath ?? string.Empty);
                 var version = identity.Version?.ToString();
                 if (version == null || found.ContainsKey(version)) return;
+                // Portal V21.1 also ships the V21 compatibility API; that copy is no V21 installation (ADR 0060 D2).
+                if (TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(v => v.ApiVersion == version)?.InstalledAs(install.PublicApiDirectory) != null)
+                    return;
                 install.Version = version;
                 FillAssemblies(install);
                 found.Add(version, install);

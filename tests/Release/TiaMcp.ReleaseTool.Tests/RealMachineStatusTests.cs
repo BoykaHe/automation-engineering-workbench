@@ -114,8 +114,14 @@ public sealed class RealMachineStatusTests
         Assert.Equal("passed", table.Cells("21")["GetToolUsage"].Result.Status);
         Assert.Equal("aaaaaaaa", table.Cells("21")["GetSessionState"].Run.Commit);
         Assert.Contains("✅ᵒ", imported[Page]);
-        Assert.Contains("· | · | · | · | · | · | ❌ | ✅ | ❌ |", imported[Page]);
+        Assert.Contains("· | · | · | · | · | · | ❌ | ✅ | · | ❌ |", imported[Page]);
         Assert.Contains("intro\n" + Begin, imported["README.md"]);
+        // V21.1 is not verified yet: it has its own line and changes neither the headline nor the table of the verified releases.
+        int registered = table.Roster.Where(row => row.Key != "21.1").Sum(row => row.Value.Count);
+        Assert.Contains($"of {registered} registered tool and release pairs", imported["README.md"]);
+        Assert.Contains("V21.1 (not verified on a real machine): not run, ", imported["README.md"]);
+        Assert.Contains("V21.1（未经真机验证）：未运行，", imported["README.zh-CN.md"]);
+        Assert.DoesNotContain("| V21.1 (", imported["README.md"]);
         Assert.EndsWith(End + "\ntail\n", imported["README.zh-CN.md"]);
         var options = Options.Parse(["-Root", tree.Root, "-Input", "missing", "-Check"], Program.BooleanOptions);
         Assert.Equal(0, ReleaseCommands.GeneratorCommand("generate-real-machine-status", options));
@@ -186,7 +192,7 @@ public sealed class RealMachineStatusTests
             Assert.Single(Args("ApplyToolBatch"));
             Assert.Contains("ListPlcTagTables", (string?)Args("GetPlcTagTableConstants")["tablePath"]);
             Assert.Contains("GetProjectTree", (string?)Args("CreateLibraryMasterCopy")["softwarePath"]);
-            Assert.Equal(key == "21" ? "fc" : "udt", (string?)Args("BuildAndImportPlcArtifact")["kind"]);
+            Assert.Equal(key is "21" or "21.1" ? "fc" : "udt", (string?)Args("BuildAndImportPlcArtifact")["kind"]);
             Assert.Equal("Motor", (string?)Args("PrefillWorkbenchForm")["fields"]!["filter"]);
             foreach (var name in new[] { "ExportPlcBlocks", "ExportPlcTypes", "ExportPlcTagTables", "ExportPlcBlocksDocuments" }.Where(schemas.ContainsKey))
                 Assert.Contains("GetProjectTree", (string?)Args(name)["softwarePath"]);

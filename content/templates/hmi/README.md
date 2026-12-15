@@ -2,7 +2,7 @@
 
 本目录提供可直接交给 `ApplyUnifiedHmiScreenDesign` 的 WinCC Unified `designJson` 模板。模板采用通用工业界面结构：顶栏、导航、卡片、状态灯、参数输入、趋势占位、事件列表和诊断表。
 
-先用当前版本的 `GetToolUsage` 核对 `ApplyUnifiedHmiScreenDesign` 及相关动作。此工作流属于完整引擎；基础宿主没有这些 HMI 工具。模板尺寸、控件类型、事件和绑定必须与目标 Unified 设备及版本相符，八版选择器不代表模板已在八版验收。
+先用当前版本的 `GetToolUsage` 核对 `ApplyUnifiedHmiScreenDesign` 及相关动作。此工作流属于完整引擎；基础宿主没有这些 HMI 工具。模板尺寸、控件类型、事件和绑定必须与目标 Unified 设备及版本相符，九版选择器不代表模板已在九版验收。
 
 ## 视觉与参考素材
 

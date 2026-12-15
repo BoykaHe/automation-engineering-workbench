@@ -79,7 +79,7 @@ public sealed class HmiTagPathCatalogTests
         var resource = CatalogGenerator.Generate(root)[CatalogGenerator.Resource];
         var document = System.Xml.Linq.XDocument.Parse(resource);
         var catalog = JsonNode.Parse(document.Descendants("data").Single(e => (string?)e.Attribute("name") == "Catalog").Element("value")!.Value)!;
-        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" })
+        foreach (string release in new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" })
         {
             var row = catalog["releases"]![release]!.AsArray().Single(r => (string?)r!["currentName"] == "DeleteHmiTag")!;
             Assert.Equal("/Table", (string?)row["arguments"]?["tagTablePath"]);
@@ -91,7 +91,7 @@ public sealed class HmiTagPathCatalogTests
         var calls = CatalogJson.Read(root, "content/reference/tool-examples/calls.json")["profiles"]!["full-engine"]!.AsObject();
         string pattern = TiaMcp.Logic.ModelContextProtocol.ToolMetadata.Parameter("DeleteHmiTag", "tagTablePath")!.Pattern!;
         Assert.Equal("exact", (string?)frozen["tagTablePath"]);
-        foreach (string release in new[] { "20", "21" })
+        foreach (string release in new[] { "20", "21", "21.1" })
         {
             foreach (var row in catalog["engineSourceReleases"]![release]!.AsArray())
             {

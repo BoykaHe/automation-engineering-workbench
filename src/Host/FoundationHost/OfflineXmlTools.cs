@@ -36,7 +36,7 @@ internal sealed class OfflineXmlTool : McpServerTool
         {
             Name = name,
             Description = "[offline candidate; native unverified] Generate XML in memory only; the default output release is the serving release; an explicit outputReleaseKey selects an existing supported format. " +
-                (declaration ? "Flat UDT generation supports 14sp1, 15.1 and 16-21, with their target interface schema. " + PlcDeclarationXmlFormat.Warning : PlcDeclarationXmlFormat.Warning) + " JSON supports flat UDT members or PLC tags only; no unknown fields or conflicting aliases.",
+                (declaration ? "Flat UDT generation supports 14sp1, 15.1, 16-21 and 21.1, with their target interface schema. " + PlcDeclarationXmlFormat.Warning : PlcDeclarationXmlFormat.Warning) + " JSON supports flat UDT members or PLC tags only; no unknown fields or conflicting aliases.",
             InputSchema = JsonSerializer.SerializeToElement(new JsonObject
             {
                 ["type"] = "object", ["additionalProperties"] = false,

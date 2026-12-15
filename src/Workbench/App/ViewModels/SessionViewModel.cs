@@ -19,7 +19,7 @@ public sealed class ProjectProcessRow(ProjectProcessObservation observation) : O
     private PortalProcessInfo Process => observation.Process;
     private TiaMcp.Versioning.TiaVersionDescriptor Version => TiaMcp.Versioning.TiaVersionCatalog.FromApiVersion(Process.Release);
     public int ProcessId => Process.ProcessId;
-    public string Release => Version.DisplayName;
+    public string Release => Version.Label(Loc.Current.IsChinese);
     public string ProjectPath => string.IsNullOrWhiteSpace(Process.ProjectPath) ? Loc.Current["ProcessPicker.NoProject"] : Process.ProjectPath;
     public string Details => $"PID {ProcessId} · {Version.OwnerApartment} · {UiMode} · {LeaseLabel}";
     private string UiMode => Process.UiMode switch

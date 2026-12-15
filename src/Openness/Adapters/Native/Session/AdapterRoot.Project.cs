@@ -96,9 +96,9 @@ namespace TiaMcp.Adapters
             if (!dryRun)
             {
 #if PROJECT_MULTIUSER
-                if(sessionContext.LocalSession!=null) sessionContext.LocalSession.Save(); else
+                if(sessionContext.LocalSession!=null) OpennessRefusalMapping.Save(() => sessionContext.LocalSession.Save()); else
 #endif
-                    ((Project)p).Save();
+                    OpennessRefusalMapping.Save(() => ((Project)p).Save());
             }
             return Mutation("SaveProject", dryRun);
         }

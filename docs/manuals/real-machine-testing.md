@@ -163,7 +163,7 @@ NO-LOCK Part 4 的真机核对当前为 NOT RUN。获准连接测试环境后，
 
 ## 原生调用诊断
 
-- 织入：`eng/native-call-weaver`（Mono.Cecil 0.11.6）在编译后给八版适配器 `TiaMcp.Adapter.<key>.dll` 的每个 Openness 调用点生成包装，并内嵌 `TiaMcp.NativeCallCoverage.json`（调用者、IL 位置、目标成员、调用点 ID）。缺少织入器时构建失败，没有关闭开关；`prepare` 对八版随包适配器逐版校验。`GetSessionState.journalHealth.nativeBoundaryCoverage` 报告 `build-instrumented` 或 `not-instrumented`。
+- 织入：`eng/native-call-weaver`（Mono.Cecil 0.11.6）在编译后给九版适配器 `TiaMcp.Adapter.<key>.dll` 的每个 Openness 调用点生成包装，并内嵌 `TiaMcp.NativeCallCoverage.json`（调用者、IL 位置、目标成员、调用点 ID）。缺少织入器时构建失败，没有关闭开关；`prepare` 对九版随包适配器逐版校验。`GetSessionState.journalHealth.nativeBoundaryCoverage` 报告 `build-instrumented` 或 `not-instrumented`。
 - 覆盖直接调用（方法、构造器、属性、索引器、事件）、反射调用、集合接口与外部遍历，以及原生对象的 `ToString`/`Equals`/`GetHashCode`；未处理的函数指针、动态代码生成等新路径让构建失败。不改动或分发 PublicAPI，不注入 TIA；只能定位最后执行到哪个调用，看不到 TIA 内部，也不保证 TIA 不崩溃。
 - 读取：`GetNativeInvocationLog`（`take: 100`），或在工作台“环境体检”页导出诊断包（脱敏日志、最近 24 小时匹配的 Windows 事件、进程和转储文件清单，不复制转储内容）。日志在 `data/logs/<发布键>/`，诊断在 `data/diagnostics/`；分享前检查隐私信息。
 
@@ -184,7 +184,7 @@ NO-LOCK Part 4 的真机核对当前为 NOT RUN。获准连接测试环境后，
 ## 工具示例库
 
 经典 PLC 模式的源文件和元数据维护在 `content/reference/plc-patterns`，证据集中在
-[`evidence.json`](../../content/reference/plc-patterns/evidence.json)。每个 SCL 变体必须覆盖全部八版与声明的每个 CPU 家族：
+[`evidence.json`](../../content/reference/plc-patterns/evidence.json)。每个 SCL 变体必须覆盖全部九版与声明的每个 CPU 家族：
 每格为 `verified`（外部源导入、块生成、软件编译零错误），或为附原生消息与 Siemens 官方网址的 `absent`；
 至少一格必须实测通过。任一格为 `NOT RUN` 或 `failed` 时整个变体不提供。七个 LAD 候选变体单独以 V21 验证，
 未注册 builder 不算指令缺失。负责人从 VM 记录填写 TIA 更新、CPU 订货号与固件、包或提交、日期、运行编号、
@@ -210,7 +210,7 @@ S7-1500（CM PtP）分别验证：除指令名称与版本，还须核对 `PORT`
 不覆盖 S7-1200 运动类型或 G2；逐版记录技术版本和有无技术对象时的编译结果。全部证据保持 NOT RUN，
 直至负责人完成对应的原生导入与编译记录。
 
-工具参数、调用序列、结果解释和官方出处只在 `content/reference/tool-examples` 维护（`calls.json` 的 `plc-foundation`、`full-engine` 是按工具与 schema 选择的示例来源，八版对外 profile 均为 `plc-foundation`，另有 `sequences.json`、`metadata.json`、`languages/catalog.json` 及其源文件），由 `GetToolUsage` 按发布键返回；发现和错误中的内联示例、兼容入口读同一数据。规则见[设计规范](../standards/design.md)第 6.6 节。
+工具参数、调用序列、结果解释和官方出处只在 `content/reference/tool-examples` 维护（`calls.json` 的 `plc-foundation`、`full-engine` 是按工具与 schema 选择的示例来源，九版对外 profile 均为 `plc-foundation`，另有 `sequences.json`、`metadata.json`、`languages/catalog.json` 及其源文件），由 `GetToolUsage` 按发布键返回；发现和错误中的内联示例、兼容入口读同一数据。规则见[设计规范](../standards/design.md)第 6.6 节。
 
 | `GetToolUsage` 参数 | 返回 |
 |---|---|
@@ -224,7 +224,7 @@ S7-1500（CM PtP）分别验证：除指令名称与版本，还须核对 `PORT`
 1. 用所选发布键的真实 schema；项目、PLC、组和路径放在绑定与参数来源中，路径指运行 TIA/MCP 的机器。
 2. 按工具契约把导入、生成、编译和保存分为独立的序列步骤；导入或编译成功不代表已保存。
 3. 如实区分完整源、片段和导出模块编辑，同步更新结果解释、版本与编码约束和官方出处；不为单个 API 问题或语言另写指南。
-4. 依次运行 `generate-catalogs`、`generate-tool-usage`（生成 `src/Core/Logic/ModelContextProtocol/ToolUsageData.json`，`-Check` 检查漂移），再构建并执行八版检索和功能检查。检查逐版取回每个工具和操作，核对 schema、参数来源、源文页面和哈希，并执行可离线运行的调用示例；结果由 `audit-tool-usage` 写入[覆盖记录](../../manifest/tool-usage-coverage.json)，其中原生导入和编译为 NOT RUN；该文件是历史快照，`prepare` 和 `merge-check` 不读取它。
+4. 依次运行 `generate-catalogs`、`generate-tool-usage`（生成 `src/Core/Logic/ModelContextProtocol/ToolUsageData.json`，`-Check` 检查漂移），再构建并执行九版检索和功能检查。检查逐版取回每个工具和操作，核对 schema、参数来源、源文页面和哈希，并执行可离线运行的调用示例；结果由 `audit-tool-usage` 写入[覆盖记录](../../manifest/tool-usage-coverage.json)，其中原生导入和编译为 NOT RUN；该文件是历史快照，`prepare` 和 `merge-check` 不读取它。
 5. VM 回归后按实测修正参数，核对结果记入真机台账，`validation` 按 `Real-machine evidence: <实测 TIA 版本> only (<候选版本>, <YYYY-MM-DD>): <实际执行的 read、preview 或 apply 及结果>. Other releases: input schema checked offline; native execution NOT RUN.` 标明实测版本（仅注册于 V21 的工具写 `V21 (registered on V21 only; ...)`，仅预览写 `apply NOT RUN`，没有实机执行的行保留 `NOT RUN` 并说明原因，不写实机证据前缀），不包含请求 ID。
 
 官方语料只作参考文本，不编译、不执行；不分发 Siemens SDK 二进制和示例项目归档：

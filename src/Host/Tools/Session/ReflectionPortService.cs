@@ -22,7 +22,7 @@ namespace TiaMcp.ToolPipeline.Siemens.Services
             // Preserve the original pure safety refusal before acquiring a native target.
             if (request.Operation is "InvokeObject" or "InvokeService" or "DescribeService")
             {
-                if (request.Operation != "InvokeObject" && OpennessReflectionPolicy.SivarcServiceProblem(
+                if (request.Operation != "InvokeObject" && OpennessReflectionPolicy.ServiceProblem(
                     HardwareContract.ReleaseKey, request.ServiceTypeSuffix) is string problem)
                     throw new PortalException(PortalErrorCode.NotSupportedOnVersion, problem) { Data = { ["foundationKnownNoMutation"] = true } };
                 var refusal = OpennessReflectionPolicy.ReflectionRefusal(request.Operation == "InvokeObject" ? null : request.ServiceTypeSuffix,

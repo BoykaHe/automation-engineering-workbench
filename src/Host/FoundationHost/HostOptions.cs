@@ -9,14 +9,14 @@ internal sealed class HostOptions
 {
     internal TimeProvider SessionClock { get; set; } = TimeProvider.System;
     internal static readonly string WorkerTimeoutHelp =
-        "All eight releases (V14 SP1-V21) share worker timeout budgets: "
+        "All nine releases (V14 SP1-V21 and V21.1) share worker timeout budgets: "
         + string.Join(", ", WorkerTimeoutPolicy.Defaults.Select(budget =>
             (budget.Key == "firstAttach" ? "firstAttach per generation" : budget.Key) + " "
             + budget.Value.TotalSeconds.ToString(CultureInfo.InvariantCulture) + " s")) + ". "
         + "--worker-timeout-seconds <seconds> sets the default. --worker-timeout-config <file> reads a JSON object of category names to seconds (0, 86400]. "
         + "TIA_MCP_WORKER_TIMEOUTS uses the same JSON and takes precedence over the file. Previews and reads use default; Disconnect keeps its bounded " +
             "shutdown wait. "
-        + "All eight releases use the standalone PLC worker. --worker-exe selects a development worker. "
+        + "All nine releases use the standalone PLC worker. --worker-exe selects a development worker. "
         + "Cancellation before dispatch returns CANCELLED; after dispatch the host waits for the real result.";
     public required string ReleaseKey { get; init; }
     public required string WorkerExe { get; init; }
@@ -56,7 +56,7 @@ internal sealed class HostOptions
 
     internal void ConfigureEngineeringResolver()
     {
-        TiaMcp.Logic.Siemens.Engineering.TiaMajorVersion = TiaVersionCatalog.Get(ReleaseKey).MajorVersion;
+        TiaMcp.Logic.Siemens.Engineering.ReleaseKey = TiaVersionCatalog.Get(ReleaseKey).Key;
         TiaMcp.Logic.Siemens.Engineering.TiaPortalLocationOverride = TiaPortalLocation;
     }
 
@@ -168,14 +168,15 @@ internal sealed class HostOptions
             }
             else
             {
-                // TiaPortalLocation is not release-specific: a path naming another major version (Portal V18 carries PublicAPI\V17) is
+                // TiaPortalLocation is not release-specific: a path naming another release (Portal V18 carries PublicAPI\V17) is
                 // treated as unset, as in the shared installation lookup (OpennessEnvironment.NamesRelease).
                 location = Environment.GetEnvironmentVariable("TiaPortalLocation") ?? "";
                 if (!TiaMcp.Shared.OpennessEnvironment.NamesRelease(location, TiaMcp.Shared.OpennessEnvironment.EnvironmentSource,
-                        version.MajorVersion)) location = "";
+                        version.Key)) location = "";
                 if (!string.IsNullOrWhiteSpace(location)) apiSource = "environment";
             }
-            api = version.FindApiDirectory(location) ?? "";
+            // The folder of another release of this major stays visible to readiness, which names that release (ADR 0060 D2).
+            api = version.FindApiDirectory(location) ?? (version.InstalledAs(location) != null ? location : "");
         }
         return new HostOptions {
             BundleRoot = bundleRoot, ReleaseKey = release, HttpAllowedOrigins = allowedOrigins,
@@ -185,7 +186,7 @@ internal sealed class HostOptions
             WorkerTimeoutSeconds = timeout, WithUi = flags.Contains("--with-ui"),
             WorkerTimeoutConfig = options.ContainsKey("--worker-timeout-config") ? File.ReadAllText(Path.GetFullPath(Value("--worker-timeout-config"))) : null,
             TiaPortalLocation = options.ContainsKey("--tia-portal-location") ? Value("--tia-portal-location") : null, Profile = profile,
-            // The same bundled worker path for all eight releases (runtime/vK/worker), as for V14 SP1-V19 before.
+            // The same bundled worker path for every release (runtime/vK/worker), as for V14 SP1-V19 before.
             WorkerExe = Value("--worker-exe", TiaMcp.Core.Protocol.Locations.BundleLayout.WorkerPath(bundleRoot, release)),
             BundledWorker = !options.ContainsKey("--worker-exe"),
             ApiDirectory = api, ApiDirectorySource = apiSource, PublicApiOption = !string.IsNullOrWhiteSpace(Value("--public-api")), NativeEnabled = !flags

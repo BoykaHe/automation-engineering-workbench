@@ -150,16 +150,17 @@ public sealed partial class ConfigurationView
         try { if (File.Exists(file)) saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(file))?.TiaPath; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or FormatException)
         { /* swallow(probe-optional): a damaged file is reported when it is loaded; the scan still knows the folder */ }
-        return new[] { saved, DetectedReleasePath(key) }.FirstOrDefault(path => path is { Length: > 0 } && release.FindApiDirectory(path) != null);
+        return new[] { saved, DetectedReleasePath(key) }.FirstOrDefault(path => path is { Length: > 0 } && release.InstalledAs(path) == null
+            && release.FindApiDirectory(path) != null);
     }
 
     private static string ReleaseName(string key)
-        => TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(release => release.Key == key)?.DisplayName ?? "V" + key;
+        => TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(release => release.Key == key)?.Label(Loc.Current.IsChinese) ?? "V" + key;
     private static string Describe(Settings.ServiceStartTarget target) => ReleaseName(target.Release) + " · " + target.Address + ":" + target.Port;
 
     private void UpdateLink()
     {
-        LinkServer.Text = Loc.Current.T("Common.McpPortal", TiaMcp.Versioning.TiaVersionCatalog.Get(SelectedVersion).DisplayName);
+        LinkServer.Text = Loc.Current.T("Common.McpPortal", TiaMcp.Versioning.TiaVersionCatalog.Get(SelectedVersion).Label(Loc.Current.IsChinese));
         bool running = DisplayRunning;
         string address = AddressText;
         string? serving = RunningPrefix();

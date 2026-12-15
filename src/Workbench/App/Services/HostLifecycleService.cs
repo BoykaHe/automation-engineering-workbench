@@ -12,6 +12,7 @@ using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using TiaMcp.Core.Security;
+using TiaOpenness.Gui.Localization;
 using TiaMcp.Core.Protocol;
 
 namespace TiaOpenness.Gui.Services;
@@ -27,9 +28,11 @@ internal sealed record VisibleHost(int Pid, long StartTicks, string ReleaseKey, 
     string? PipeName = null, bool CallInProgress = false, string? RegistrationPath = null, int? SessionCount = null)
 {
     public bool CanRestart => Transport == "http" && !CallInProgress;
-    public string Heading => "V" + ReleaseKey + " · " + Transport.ToUpperInvariant()
+    private string ReleaseName => TiaMcp.Adapters.Contracts.TiaRelease.Find(ReleaseKey) is { RealMachineVerified: false } release
+        ? release.Label(Loc.Current.IsChinese) : "V" + ReleaseKey;
+    public string Heading => ReleaseName + " · " + Transport.ToUpperInvariant()
         + (Uri.TryCreate(HttpPrefix, UriKind.Absolute, out var endpoint) ? " :" + endpoint.Port : "");
-    public string Display => $"PID {Pid} · V{ReleaseKey} · {Version ?? "?"}{(OlderVersion ? " ⚠" : "")}\n"
+    public string Display => $"PID {Pid} · {ReleaseName} · {Version ?? "?"}{(OlderVersion ? " ⚠" : "")}\n"
         + $"{new DateTime(StartTicks, DateTimeKind.Utc):u} · {Transport} {HttpPrefix ?? (Transport == "http" ? "?" : "")}\n{ImagePath}";
 }
 

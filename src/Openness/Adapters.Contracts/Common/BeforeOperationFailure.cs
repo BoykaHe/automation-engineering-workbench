@@ -107,11 +107,14 @@ namespace TiaMcp.Adapters.Contracts
 
         public static AdapterPreconditionException ReleaseMismatchRefusal(string releaseKey)
         {
-            string display = TiaRelease.Get(releaseKey).DisplayName;
+            var release = TiaRelease.Get(releaseKey);
+            // V21 and V21.1 share a major version, and each serves only its own processes (ADR 0060 D2).
+            var sibling = TiaRelease.All.FirstOrDefault(row => row.MajorVersion == release.MajorVersion && row.Key != release.Key);
             return AdapterPreconditionException.Failed("Running TIA Portal processes could not be read; nothing was changed. "
-                + "Possible cause: every running TIA Portal is another release than this server (" + display + "). Start TIA Portal " + display
-                + (releaseKey == TiaRelease.All[TiaRelease.All.Count - 1].Key
-                        ? ". If V21.1 is running: native V21.1 support is planned, not available yet (issue #31)."
+                + "Possible cause: every running TIA Portal is another release than this server, " + release.Label(false) + ". Start TIA Portal "
+                + release.DisplayName + (sibling != null
+                    ? ". If " + sibling.Label(false) + " is running, use its own server release: select " + sibling.Key + " (--release-key "
+                        + sibling.Key + ")."
                     : ", or use the server release for the running version if one is available."), ReleaseMismatchCondition, null);
         }
 

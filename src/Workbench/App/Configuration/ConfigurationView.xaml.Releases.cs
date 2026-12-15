@@ -14,6 +14,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Controls;
 using System.Windows.Automation;
 using TiaOpenness.Gui;
@@ -58,7 +59,7 @@ namespace TiaOpenness.Gui.Configuration
 
         private async Task VerifyAssemblyPath(TiaVersionDescriptor release, string path, int request)
         {
-            bool verified = await Task.Run(() => release.FindApiDirectory(path) != null).ConfigureAwait(false);
+            bool verified = await Task.Run(() => release.InstalledAs(path) == null && release.FindApiDirectory(path) != null).ConfigureAwait(false);
             await Dispatcher.InvokeAsync(() =>
             {
                 if (!closing && request == assemblyStatusRequest) SetAssemblyStatus(verified);
@@ -73,21 +74,29 @@ namespace TiaOpenness.Gui.Configuration
 
         private void InitializeReleaseTiles()
         {
-            ReleaseTiles.SizeChanged += (_, e) => ReleaseTiles.Columns = e.NewSize.Width >= 640 ? 8 : 4;
+            ReleaseTiles.SizeChanged += (_, e) => ReleaseTiles.Columns = e.NewSize.Width >= 720 ? 9 : 5;
             foreach (var release in TiaVersionCatalog.All.Where(release => release.IsRunnable))
             {
                 var tile = new RadioButton {
                     Content = release, ContentTemplate = (DataTemplate)FindResource("Configuration.Release"),
-                    Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(6, 8, 6, 8), MinHeight = 52
+                    Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(6, 8, 6, 8), MinHeight = 52,
+                    VerticalAlignment = VerticalAlignment.Stretch
                 };
                 ContrastSelection.SetActive(tile, false);
-                AutomationProperties.SetName(tile, release.DisplayName);
+                tile.SetBinding(AutomationProperties.NameProperty, ReleaseLabel(release));
+                if (!release.RealMachineVerified) tile.SetBinding(ToolTipProperty, ReleaseLabel(release));
                 tile.Checked += (_, _) => Model.ReleaseKey = release.Key;
                 ReleaseTiles.Children.Add(tile);
             }
             RefreshReleaseDetections();
             UpdateReleaseSelection();
         }
+
+        private static MultiBinding ReleaseLabel(TiaVersionDescriptor release) => new()
+        {
+            Converter = new AccessibleNameConverter(),
+            Bindings = { new Binding { Source = release }, new Binding(nameof(Loc.Language)) { Source = Loc.Current } },
+        };
 
         private void RefreshReleaseDetections()
         {

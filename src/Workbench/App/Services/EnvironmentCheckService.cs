@@ -212,7 +212,7 @@ public class EnvironmentCheckService : ObservableObject, IEnvironmentCheckServic
         var status = problems.Any(f => f.Status == EnvironmentFindingStatus.Fail) ? EnvironmentFindingStatus.Fail
             : problems.Length > 0 ? EnvironmentFindingStatus.Unknown : EnvironmentFindingStatus.Pass;
         var files = new EnvironmentFinding("engines", status, status.ToString(),
-            string.Join("\n", problems.Select(f => TiaMcp.Versioning.TiaVersionCatalog.Get(f.Id[7..]).DisplayName + "\n" + f.Evidence)));
+            string.Join("\n", problems.Select(f => TiaMcp.Versioning.TiaVersionCatalog.Get(f.Id[7..]).Label(Loc.Current.IsChinese) + "\n" + f.Evidence)));
         return Group(findings.Where(f => IndividualPageCheck(f.Id)).Prepend(files).Select(f => EnvironmentCheckCatalogue.Row(f, _allowFix)).ToArray());
     }
 

@@ -121,7 +121,10 @@ namespace TiaMcp.Adapters
                     case "retrieve": library = upgrade ? libraries.RetrieveWithUpgrade(file!,directory!,mode) : libraries.Retrieve(file!,directory!,mode);
                     break;
 #endif
-                    case "save": library!.Save(); break;
+                    case "save":
+                        try { OpennessRefusalMapping.Save(() => library!.Save()); }
+                        catch (AdapterPreconditionException) { meta["mayHaveChanged"] = false; throw; }
+                        break;
 #if LIBRARY_V151
                     case "saveAs": library!.SaveAs(directory!); break;
 #endif

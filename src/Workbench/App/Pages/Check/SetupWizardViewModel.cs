@@ -104,7 +104,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public FeatureTone Tone => StepTone(_step);
     public string ToneText => Loc.Current[ToneKey(Tone)];
 
-    private string ReleaseName => TiaMcp.Versioning.TiaVersionCatalog.Get(_page.Host.Release).DisplayName;
+    private string ReleaseName => TiaMcp.Versioning.TiaVersionCatalog.Get(_page.Host.Release).Label(Loc.Current.IsChinese);
     private EnvironmentFinding? Finding(string id) => _page.Environment.Findings.FirstOrDefault(f => f.Id == id);
     private string? ReleaseState(string id) => Finding(id)?.ReleaseStates.GetValueOrDefault(_page.Host.Release);
     private EnvironmentRow? Row(string id) => _page.EnvironmentRows.FirstOrDefault(row => row.Check.Id == id);
@@ -122,7 +122,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                     if (ReleaseState("installations") != null) return Loc.Current.T("Env.WizardReleaseInstalled", ReleaseName);
                     return installed.ReleaseStates.Count == 0 ? Loc.Current.T("Env.WizardReleaseNone", ReleaseName)
                         : Loc.Current.T("Env.WizardReleaseOther", ReleaseName, string.Join(Loc.Current["Config.ListSeparator"],
-                            installed.ReleaseStates.Keys.Select(key => TiaMcp.Versioning.TiaVersionCatalog.Get(key).DisplayName)));
+                            installed.ReleaseStates.Keys.Select(key => TiaMcp.Versioning.TiaVersionCatalog.Get(key).Label(Loc.Current.IsChinese))));
                 case SetupWizardStep.Membership when _awaitingLogon && Row("membership") is { Passed: false }:
                     return Loc.Current["Env.WizardSignOut"];
                 case SetupWizardStep.AllowList when Known("openness-allowlist") != null:

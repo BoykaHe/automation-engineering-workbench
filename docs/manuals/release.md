@@ -22,7 +22,7 @@
 
 - 工作树干净；完整准备时，所有待发布改动已经过审查并提交到待发布分支；跟踪文件的实际字节符合 `.gitattributes`。仅 `git status` 干净不足以证明行尾正确。
 - `eng/msbuild/Version.props`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` 和 `CHANGELOG.md` 最新版本条目一致；日期为有效 ISO 日期；`docs/releases/v<版本>.md` 含中英文两节。预发布还须核对生成的未验收清单。
-- .NET SDK 与依赖缓存可用；八版 Siemens PublicAPI 在 `sdk/`，或由 `-PublicApiRoot` 指向其父目录。可用 `-NuGetConfig` 指定已有的离线配置。
+- .NET SDK 与依赖缓存可用；九版 Siemens PublicAPI 在 `sdk/`，或由 `-PublicApiRoot` 指向其父目录。可用 `-NuGetConfig` 指定已有的离线配置。
 - 解码器使用固定 CPython，必要时由 `-Python` 或 `TIA_MCP_DECODER_PYTHON` 指定；PLC Tools 伴随 Python 的依赖导入检查通过。伴随解释器按 `-CompanionPython`、`TIA_MCP_PLC_TOOLS_PYTHON`、已有的 `TiaMcp_Output/ecosystem-python/Scripts/python.exe` 解析。
 - 本机已有校验过的随包 .NET 压缩包缓存 `bin-build/cache/dotnet-10.0.16/`；SDK、缓存、密钥和私人项目均不随包分发。
 - GitHub 凭据能上传草稿、推送待发布分支和创建标签。上传和公开按 `-Token`、`GITHUB_TOKEN`、Git Credential Manager 的顺序取令牌；不要把令牌写进文档或命令历史。
@@ -54,10 +54,10 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 成功产物位于 `bin-build/prepared/<版本>/`：
 
 - 4.0 起的正式版生成 `TIA_MCP_v<版本>_<YYYYMMDD>.zip`，预发布沿用 `TIA_MCP_Delivery_v<版本>_<YYYYMMDD>.zip`。两者均附同名 `.sha256` 文件，检查和上传使用同一份 ZIP。
-- 同名 `.cdx.json`：CycloneDX 1.5 格式的 SBOM，`-BuildOnly` 也生成。内容来自暂存包的文件清单、八版宿主和工具的 `.deps.json`、八版 worker 本次还原的 `project.assets.json`、`eng/bundled-dotnet.json`、解码器的 `runtime.json` 和各第三方目录的 `UPSTREAM.json`；许可证取自本机 NuGet 缓存中的包声明，缺少时取[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)；NuGet 组件的哈希是缓存中 `.nupkg.sha512` 记录的包文件 SHA-512，`project.assets.json` 的 contentHash 另列为属性。每个组件的名称、版本和许可证须与第三方组件清单逐行一致；`merge-check` 构建后用 `check-notices` 做同一比较，`prepare` 在生成 ZIP 前再比较一次。生成不联网，唯一的时间是提交日期，相同输入得到相同字节。出现允许列表（只有 `Siemens.Simatic.S7.Webserver.API.dll`）之外的 `Siemens.*` 二进制文件，或无法归属到组件的二进制文件时，准备失败。
+- 同名 `.cdx.json`：CycloneDX 1.5 格式的 SBOM，`-BuildOnly` 也生成。内容来自暂存包的文件清单、九版宿主和工具的 `.deps.json`、九版 worker 本次还原的 `project.assets.json`、`eng/bundled-dotnet.json`、解码器的 `runtime.json` 和各第三方目录的 `UPSTREAM.json`；许可证取自本机 NuGet 缓存中的包声明，缺少时取[第三方组件清单](../licenses/THIRD-PARTY-NOTICES.md)；NuGet 组件的哈希是缓存中 `.nupkg.sha512` 记录的包文件 SHA-512，`project.assets.json` 的 contentHash 另列为属性。每个组件的名称、版本和许可证须与第三方组件清单逐行一致；`merge-check` 构建后用 `check-notices` 做同一比较，`prepare` 在生成 ZIP 前再比较一次。生成不联网，唯一的时间是提交日期，相同输入得到相同字节。出现允许列表（只有 `Siemens.Simatic.S7.Webserver.API.dll`）之外的 `Siemens.*` 二进制文件，或无法归属到组件的二进制文件时，准备失败。
 - `candidate.json`：版本、提交、分支（`branch`）、完整门禁的完成时间（`mergeCheck.utc`）与树哈希（`mergeCheck.tree`）、ZIP 路径、SHA-256、大小、文件数、SBOM 的 SHA-256、漏洞扫描结果、检查名称和完成时间；缺少 SBOM 哈希的旧候选不能上传或公开，须重新运行 `prepare`；上传成功后还含草稿与资产 ID。
 - 暂存包及 `logs/`。候选记录和日志留在本机，不提交 Git。
-- `version-audit/` 保存八版宿主的离线工具目录和生产 PLC worker 适配器的原生调用清单。`audit-version-tools` 用这些文件与同一套 SDK XML 复核覆盖表，命令见 [Openness 覆盖审计](../reference/openness-coverage.md)。
+- `version-audit/` 保存九版宿主的离线工具目录和生产 PLC worker 适配器的原生调用清单。`audit-version-tools` 用这些文件与同一套 SDK XML 复核覆盖表，命令见 [Openness 覆盖审计](../reference/openness-coverage.md)。
 
 复核覆盖表时，请在单独的干净 worktree 中运行构建和审计。`prepare`（含 `-BuildOnly`）在构建前清空当前 worktree 的 `bin-build/prepared/<版本>/`，同版本的候选 ZIP、记录和日志也会被清除。
 
@@ -67,7 +67,7 @@ dotnet run --project eng/release -- prepare -Version 4.0.1
 (Get-ChildItem "bin-build/prepared/$version/version-audit" -File | Measure-Object Length -Sum).Sum
 ```
 
-交付文件按 `content/scripts/operations/delivery-files.json` 过滤，包括八版宿主、worker 和适配器、工作台、工具、用户文档、模板、插件及许可证。暂存阶段生成 `manifest/package-manifest.json`、`delivery.json`、`tools-list.json` 和文件清单 `multi-version-build.json`。旧构建收据不进入新包；`runtime/verification/`、源码、SDK 和私人数据不交付。
+交付文件按 `content/scripts/operations/delivery-files.json` 过滤，包括九版宿主、worker 和适配器、工作台、工具、用户文档、模板、插件及许可证。暂存阶段生成 `manifest/package-manifest.json`、`delivery.json`、`tools-list.json` 和文件清单 `multi-version-build.json`。旧构建收据不进入新包；`runtime/verification/`、源码、SDK 和私人数据不交付。
 
 ## 核对 SBOM
 

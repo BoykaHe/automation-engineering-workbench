@@ -84,7 +84,7 @@ public partial class SessionPopover : UserControl
         SetHeading(_model.HasMcpPanel);
         // The MCP engine's PLC worker uses the release's Openness owner apartment.
         VersionMenuButton.Visibility = _model.HasMcpPanel && session.CanSelectRelease ? Visibility.Visible : Visibility.Collapsed;
-        Release.Text = release.DisplayName + " · " + release.OwnerApartment;
+        Release.Text = release.Label(Loc.Current.IsChinese) + " · " + release.OwnerApartment;
         bool lost = !session.IsConnected && session.OpenProjectFile.Length > 0;
         bool busy = _model.Activity.Busy || panel?.WorkerBusy == true;
         // A joined session binds a TIA process only when a project opens or attaches; until then it is attached, not disconnected.
@@ -121,7 +121,7 @@ public partial class SessionPopover : UserControl
         menu.Items.Clear();
         foreach (var release in _model.Releases.Where(release => _installed(release.Key)))
         {
-            var item = new MenuItem { Header = release.DisplayName + " · " + release.OwnerApartment };
+            var item = new MenuItem { Header = release.Label(Loc.Current.IsChinese) + " · " + release.OwnerApartment };
             item.Click += (_, _) =>
             {
                 if (!_model.CanSelectRelease || _model.SelectedReleaseKey == release.Key) return;

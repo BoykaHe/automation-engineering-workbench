@@ -242,9 +242,9 @@ public sealed partial class ScorecardTests
         var context = new Scorecard(tree.Root, tree.Root, "missing-sdk");
         ScorecardRuns.Collect(context);
         var dimensions = context.Report.Dimensions.Where(row => row.Dimension == "Delivery quality").ToArray();
-        Assert.Equal(8, dimensions.Length);
+        Assert.Equal(9, dimensions.Length);
         Assert.Single(dimensions, row => row.Score != null);
-        Assert.Equal(7, dimensions.Count(row => row.State == "no evidence"));
+        Assert.Equal(8, dimensions.Count(row => row.State == "no evidence"));
         Assert.DoesNotContain(dimensions, row => row.Release.Length == 0);
         Assert.DoesNotContain("\"total\"", JsonSerializer.Serialize(context.Report, ScorecardReport.Json));
     }
@@ -295,7 +295,7 @@ public sealed partial class ScorecardTests
     }
 
     [Theory]
-    [InlineData("v21.1.json")]
+    [InlineData("v21.2.json")]
     [InlineData("v15.1.1.json")]
     [InlineData("v14.1.json")]
     [InlineData("v12.21.json")]
@@ -357,7 +357,7 @@ public sealed partial class ScorecardTests
         {
             ["status"] = "passed", ["checksExpected"] = 30, ["releases"] = releases
         }.ToJsonString());
-        foreach (string key in new[] { "20", "21" }) tree.Write($"bin-build/prepared/package/logs/approval-v{key}-bundle/result.json",
+        foreach (string key in new[] { "20", "21", "21.1" }) tree.Write($"bin-build/prepared/package/logs/approval-v{key}-bundle/result.json",
             "{\"status\":\"passed\",\"checksPassed\":7,\"checksExpected\":7}");
         var context = new Scorecard(tree.Root, tree.Root, "sdk"); ScorecardEvidence.WriteSafety(context);
         Assert.Equal(.5, Row(context, "dry-run-share", "21").Raw);
@@ -454,7 +454,7 @@ public sealed partial class ScorecardTests
             """);
         var context = new Scorecard(tree.Root, tree.Root, "sdk") { RunDirectory = tree.Root };
         ScorecardEvidence.Performance(context);
-        Assert.Equal(16, context.Report.Rows.Count); Assert.Equal(12.5, Row(context, "http", "21").Raw);
+        Assert.Equal(18, context.Report.Rows.Count); Assert.Equal(12.5, Row(context, "http", "21").Raw);
         Assert.All(context.Report.Rows, row => Assert.Null(row.Score));
     }
 
@@ -514,8 +514,8 @@ public sealed partial class ScorecardTests
         ScorecardEvidence.Tests(context); ScorecardEvidence.Security(context); ScorecardEvidence.Documentation(context);
         ScorecardEvidence.Performance(context); ScorecardEvidence.Efficiency(context);
         Assert.NotEmpty(context.Report.Rows); Assert.All(context.Report.Rows.Where(row => row.State == "not measured"), row => Assert.Null(row.Score));
-        Assert.Equal(8, context.Report.Rows.Count(row => row.Dimension == "Official API coverage"));
-        Assert.Equal(32, context.Report.Rows.Count(row => row.Measure == "run-evidence"));
+        Assert.Equal(9, context.Report.Rows.Count(row => row.Dimension == "Official API coverage"));
+        Assert.Equal(36, context.Report.Rows.Count(row => row.Measure == "run-evidence"));
         Assert.Contains(context.Report.Rows, row => row.Dimension == "Documentation" && row.State == "not measured");
     }
 

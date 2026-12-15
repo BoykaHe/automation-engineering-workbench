@@ -40,7 +40,7 @@ public sealed class SbomTests
     {
         using var tree = Tree();
         var rows = Components(JsonNode.Parse(Sbom.Build(Input(tree)))!).ToDictionary(row => (string)row["purl"]!, StringComparer.Ordinal);
-        // The host .deps.json and eight worker restores name the same package: one component, every shipped copy.
+        // The host .deps.json and nine worker restores name the same package: one component, every shipped copy.
         var esprima = rows["pkg:nuget/Esprima@3.0.5"];
         Assert.Equal(new[] { Folder + "Esprima.dll", Folder + "worker/Esprima.dll" }, Files(esprima));
         // The hash is that of the .nupkg file; NuGet's content hash is only a property.

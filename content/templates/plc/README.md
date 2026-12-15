@@ -2,7 +2,7 @@
 
 本目录提供 TIA Portal 项目生成所需的通用 PLC 模板，覆盖变量表、UDT、全局 DB、SCL FC/FB、LAD 调用配方和外部 SCL 源示例。模板不包含现场项目程序段。
 
-先使用当前服务 `GetToolUsage` 读取工具与语言示例。`BuildAndImportPlcArtifact` 属于完整引擎入口；基础宿主使用自身公开工具和合同。两个声明构建器的 `outputReleaseKey` 支持八版 UDT / Global DB，其他模板和生成器不能因此视为八版通用。
+先使用当前服务 `GetToolUsage` 读取工具与语言示例。`BuildAndImportPlcArtifact` 属于完整引擎入口；基础宿主使用自身公开工具和合同。两个声明构建器的 `outputReleaseKey` 支持九版 UDT / Global DB，其他模板和生成器不能因此视为九版通用。
 
 ## 目录
 

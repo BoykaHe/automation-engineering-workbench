@@ -1,6 +1,6 @@
 # 已接入的生态工具与外部参考
 
-本页区分实际集成和候选资源。工具按版本开放；八版共用工具、部分版本工具和专属工具以[版本矩阵](version-tools.md)为准。实际参数和语言示例统一从 `GetToolUsage` 取得，不在这里另存一套调用模板。
+本页区分实际集成和候选资源。工具按版本开放；九版共用工具、部分版本工具和专属工具以[版本矩阵](version-tools.md)为准。实际参数和语言示例统一从 `GetToolUsage` 取得，不在这里另存一套调用模板。
 
 ## 实际复用
 
@@ -9,7 +9,7 @@
 | Siemens `tia-portal-ai-extensions` | 官方 Openness 指南供检索和统一示例引用；资料不会自行执行。 | [固定来源](../../reference/siemens-openness/UPSTREAM.json) |
 | Siemens Openness Code Snippets | C# 官方示例作为参考语料纳入统一示例库，区分官方源代码与本项目 MCP 参数。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/content/reference/siemens-code-snippets/UPSTREAM.json) |
 | `asckye/tia-openness-studio` | 已合入桌面工程；八个直接 Openness 适配器、共用工作流、中英界面，不再使用 MCP 通道。 | [工作台 说明](https://github.com/asckye/automation-engineering-workbench/blob/master/src/Workbench/README.md)、[来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/tia-openness-studio/UPSTREAM.json) |
-| EidoTia工作台 | `PlanArtifactImportOrder` 复用依赖排序算法，八版共用；移除原 V21 域启发式假设。 | [改动与 MIT 许可](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/eido-import-planner/README.md) |
+| EidoTia工作台 | `PlanArtifactImportOrder` 复用依赖排序算法，九版共用；移除原 V21 域启发式假设。 | [改动与 MIT 许可](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/eido-import-planner/README.md) |
 | `Czarnak/tia-git-addin` | MIT Core 的 SimaticML 解析、结构差异和 LAD 布局；结合本项目 HTML/Git 适配器。未复制桌面 UI。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/TiaGitAddIn.Core/UPSTREAM.json) |
 | `core-engineering/siemens-plc-tools` | 固定版本的 Python 包和 CLI，通过独立伴随进程调用；安装环境另外准备。 | [固定来源](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/siemens-plc-tools/UPSTREAM.json) |
 | Siemens OPC UA Modelled Interface Add-In | 复用接口 XML 生成阶段，导入使用现有 MCP 工具；不是安装上游 Add-In。 | [改动记录](https://github.com/asckye/automation-engineering-workbench/blob/master/third_party/SiemensOpcUaModelled/UPSTREAM.json) |
@@ -43,9 +43,9 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 调用默认先由 工作台 审批再派发；
 | `AnalyzePlcReferences` | 离线索引 SimaticML 与 V20/V21 `.s7dcl` 导出；`unusedDefinitions`、`readOnlyUnwritten` 和 `stateMachines` 见下节。生态目录中的交叉引用导出和 SIMATIC SD 条目只部分对应。 |
 | `AnalyzePlcSclSource` | `language=stl` 分析 STL/AWL 的块、网络、标号、跳转和迁移风险；`language=unifiedJs` 只提示 Unified JavaScript 中遗留的 Classic VBScript 和浏览器代码。 |
 | `RunPlcSimAdvancedTestScenario` / `ManagePlcTestLibrary` | PLCSIM Advanced 场景支持 `cycles`、`waitUntil`、单步 `plantModel` 和 `fault` 步骤；目录中的 PLCSIM 测试项目只作为部分对应，未接入其测试框架。 |
-| `GetV21EcosystemCatalog` | 八个发布版本都可查询嵌入的 V21 生态快照，包含版本证据、许可元数据、集成状态和各条目的核对日期 `checkedAt`；不是在线搜索。 |
+| `GetV21EcosystemCatalog` | 九个发布版本都可查询嵌入的 V21 生态快照，包含版本证据、许可元数据、集成状态和各条目的核对日期 `checkedAt`；不是在线搜索。 |
 
-V14 SP1–V21 的全部八个发布版本都提供 `RunReadOnlyToolBatch`、`PreviewToolBatch` 和 `ApplyToolBatch`。八版使用相同的审核分类：只读批次要求目标的 `BatchRead: true`，预览批次要求 `BatchWrite: true` 且带布尔 `dryRun` 参数。`READ` 类别本身不保证批次准入。准入标准见[设计规范第 4.12 节](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/design.md#412-批次与桥接)，工具的版本可用性见[版本工具目录](version-tool-catalog.md)。
+V14 SP1–V21.1 的全部九个发布版本都提供 `RunReadOnlyToolBatch`、`PreviewToolBatch` 和 `ApplyToolBatch`。九版使用相同的审核分类：只读批次要求目标的 `BatchRead: true`，预览批次要求 `BatchWrite: true` 且带布尔 `dryRun` 参数。`READ` 类别本身不保证批次准入。准入标准见[设计规范第 4.12 节](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/design.md#412-批次与桥接)，工具的版本可用性见[版本工具目录](version-tool-catalog.md)。
 
 `ApplyToolBatch` 失败可能保留先前修改，不提供原子回滚。原生 `RunToolTransaction` 只支持自身声明的同步编辑白名单。不能把编译、保存、在线、文件或嵌套编排塞入事务。
 

@@ -92,9 +92,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ShowObjectInEditor"),
                 Description("[L2][Project][UI] IShowable.ShowInEditor opens the exact object in the TIA Portal editor for the engineer. " +
-                "UI only: no project change and no approval. Requires a TIA Portal with user interface. Available on all eight releases " +
-                "(V14 SP1, V15.1, V16-V21); watch/force tables require V15.1+. Empty view uses IShowable.ShowInEditor(); " +
-                "kind=device also supports device/network/topology via Device.ShowInEditor(View) on all eight releases. " +
+                "UI only: no project change and no approval. Requires a TIA Portal with user interface. Available on all nine releases " +
+                "(V14 SP1, V15.1, V16-V21, V21.1); watch/force tables require V15.1+. Empty view uses IShowable.ShowInEditor(); " +
+                "kind=device also supports device/network/topology via Device.ShowInEditor(View) on all nine releases. " +
                 "On V20 Device is not IShowable: kind=device requires a nonempty view (device|network|topology); empty view refuses before dispatch. " +
                 "Opens directly by default; dryRun=true touches no UI.")]
         public CallToolResult ShowObjectInEditorV4(

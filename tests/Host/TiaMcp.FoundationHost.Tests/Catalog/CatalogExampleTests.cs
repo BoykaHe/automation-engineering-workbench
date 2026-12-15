@@ -7,8 +7,8 @@ using TiaMcp.Shared;
 [Collection(BundleSelectionCollection.Name)]
 public sealed class CatalogExampleTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    public static IEnumerable<object[]> Releases => B3HostPortsTests.Releases;
-    private const string All = "14sp1 15.1 16 17 18 19 20 21";
+    public static IEnumerable<object[]> Releases => TiaMcp.Adapters.Contracts.ReleaseRange.All.Select(release => new object[] { release });
+    private const string All = "14sp1 15.1 16 17 18 19 20 21 21.1";
     private sealed record Expected(string Releases, string Signature, string Reason)
     {
         internal bool On(string release) => Releases.Split(' ').Contains(release);
@@ -16,7 +16,7 @@ public sealed class CatalogExampleTests(Xunit.Abstractions.ITestOutputHelper out
 
     private static readonly Dictionary<string, int> MinimumWorkerCases = new() {
         ["14sp1"] = 392, ["15.1"] = 484, ["16"] = 565, ["17"] = 658,
-        ["18"] = 760, ["19"] = 898, ["20"] = 933, ["21"] = 1012
+        ["18"] = 760, ["19"] = 898, ["20"] = 933, ["21"] = 1012, ["21.1"] = 953
     };
     private static readonly Dictionary<string, Expected> KnownExampleDefects = new();
     private static readonly Dictionary<string, Expected> OfflineHarnessLimits = new() {
@@ -90,7 +90,7 @@ public sealed class CatalogExampleTests(Xunit.Abstractions.ITestOutputHelper out
             Assert.Contains("AnalyzePlcCrossReferences", tracked);
             Assert.Contains("GetPlcSimAdvancedTags/(default)", tracked);
             Assert.Contains("ListPlcSimAdvancedInstances/(default)", tracked);
-            Assert.Equal(release is "19" or "20" or "21", tracked.Contains("ApplyUnifiedHmiTheme"));
+            Assert.Equal(release is "19" or "20" or "21" or "21.1", tracked.Contains("ApplyUnifiedHmiTheme"));
             Assert.True(failedReplies.Count == 0, string.Join(Environment.NewLine, failedReplies));
             AssertExact(release, KnownExampleDefects, defects);
             AssertExact(release, OfflineHarnessLimits, limits);

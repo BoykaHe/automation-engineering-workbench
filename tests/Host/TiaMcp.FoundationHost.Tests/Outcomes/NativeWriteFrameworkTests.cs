@@ -325,6 +325,29 @@ public sealed class NativeWriteFrameworkTests
         }
     }
 
+    // ADR 0060 D3: a save that needs a new project version is refused with a typed condition after one native Save, never repeated
+    // with an upgrade. Every other failure and a plain save keep their behaviour.
+    [Theory]
+    [InlineData("save-new-version", "AdapterPreconditionException", "project-version-required")]
+    [InlineData("save-new-version-wrapped", "AdapterPreconditionException", "project-version-required")]
+    [InlineData("save-licence", "LicenseNotFoundException", null)]
+    [InlineData("save-io", "IOException", null)]
+    [InlineData("save-plain", "none", null)]
+    public void A_save_that_needs_a_new_version_is_refused_and_never_upgrades_on_net48(string scenario, string type, string? condition)
+    {
+        var probe = Run(scenario, "unused");
+        Assert.Equal(1, (int?)probe["saves"]);
+        Assert.Equal(type, (string?)probe["type"]);
+        Assert.Equal(condition, (string?)probe["condition"]);
+        if (condition == null) { Assert.Equal(type == "none" ? null : true, (bool?)probe["same"]); return; }
+        Assert.Equal("PRECONDITION_FAILED", (string?)probe["code"]);
+        Assert.False((bool?)probe["isArgument"]);
+        string message = (string)probe["message"]!;
+        Assert.Contains("never upgrades", message);
+        Assert.Contains("Nothing was saved", message);
+        Assert.Contains("TIA: ", message);
+    }
+
     [Theory, MemberData(nameof(ImportFailures))]
     public void Issued_imports_distinguish_refusals_from_uncertain_failures_on_net48(string site, string failure, bool unknown)
     {

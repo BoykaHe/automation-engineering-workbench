@@ -9,6 +9,8 @@ import sys
 import uuid
 import zipfile
 
+from release_tool_families import ENGINE_RELEASES
+
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('resources', Path(__file__).with_name('Test-ResourceDiscovery.py'))
 resources = importlib.util.module_from_spec(spec)
@@ -21,7 +23,7 @@ XML = '''<Document><Engineering version="V21"/><SW.Blocks.FC ID="0"><AttributeLi
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe', type=Path)
-    parser.add_argument('--major', type=int, choices=(20,21))
+    parser.add_argument('--major', choices=ENGINE_RELEASES)
     parser.add_argument('--host-harness', type=Path)
     parser.add_argument('--plc-worker', type=Path)
     parser.add_argument('--public-api', type=Path)

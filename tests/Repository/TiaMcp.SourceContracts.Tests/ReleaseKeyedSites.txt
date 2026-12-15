@@ -1,6 +1,8 @@
 # One use of each fragment is allowed in the named source. Repeated lines represent distinct occurrences.
 # Approved runtime policies and real-machine guards (U3, U4, U6, VMFIX).
 Host/Pipeline/ReleaseCatalogData.cs|DeclaredPortReleases = TiaMcp.Adapters.Contracts.ReleaseRange.Since("20")
+# Tool families that end at V21 (ADR 0060 D4: the supplied V21.1 SDK has no CFC module).
+Openness/Adapters.Contracts/Releases/ReleaseToolFamilies.cs|new Family("F32", "cfc-charts", ReleaseRange.Between("18", "21"),
 # Exact SDK identities in the API table.
 Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs|public const string SplitAssemblyRelease = "21";
 Openness/Adapters.Contracts/Releases/OpennessApi.AssemblyIdentity.cs|new TiaRelease("20", "V20", 20, "20", "20", "20.0.0.0", false, "Siemens.Engineering", "d29ec89bac048f84",
@@ -31,7 +33,7 @@ Core/Logic/ModelContextProtocol/Builders/PlcBuilderToolJson.cs|string outputRele
 Core/Logic/ModelContextProtocol/Builders/PlcBuilderToolJson.cs|BuildTagTableForRelease(json, "21")
 Core/Logic/ModelContextProtocol/Builders/PlcBuilderToolJson.cs|ComposeLadFcBlockForRelease(json, "21")
 Core/Logic/ModelContextProtocol/Builders/PlcFcBlockXmlComposer.cs|PlcDeclarationXmlFormat.ForRelease("21")
-Core/Logic/ModelContextProtocol/Builders/PlcFcBlockXmlComposer.cs|format.ReleaseKey == "21" ? new XElement("SetENOAutomatically"
+Core/Logic/ModelContextProtocol/Builders/PlcFcBlockXmlComposer.cs|format.ReleaseKey is "21" or "21.1" ? new XElement("SetENOAutomatically"
 Core/Logic/ModelContextProtocol/Builders/PlcGlobalDbXmlBuilder.cs|string outputReleaseKey = "21"
 Core/Logic/ModelContextProtocol/Builders/PlcGlobalDbXmlBuilder.cs|string outputReleaseKey = "21"
 Core/Logic/ModelContextProtocol/Builders/PlcLadFcBlockXmlComposer.cs|string outputReleaseKey = "21"

@@ -1,6 +1,6 @@
 # V4 refusal recovery guidance
 
-FoundationHost adds one `RECOVERY_GUIDANCE` entry on all eight releases to
+FoundationHost adds one `RECOVERY_GUIDANCE` entry on all nine releases to
 `meta.warnings` for `INVALID_ARGUMENT`, `PRECONDITION_FAILED`,
 `CONFIRMATION_REQUIRED` refusals. Successful
 responses do not receive this warning. The original error code, message,

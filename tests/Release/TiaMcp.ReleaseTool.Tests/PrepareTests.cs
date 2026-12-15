@@ -361,7 +361,7 @@ public sealed class PrepareTests
     }
 
     [Fact]
-    public void VersionBuildTableRunsEightPropertyIsolatedItemsInRealMsbuild()
+    public void VersionBuildTableRunsNinePropertyIsolatedItemsInRealMsbuild()
     {
         using var tree = new StaticTree();
         var fixture = tree.Write("fixture.proj", new XDocument(new XElement("Project", new XElement("Target", new XAttribute("Name", "Rebuild"),
@@ -371,7 +371,7 @@ public sealed class PrepareTests
         tree.Copy(TiaReleaseMatrix.MatrixPath); tree.Copy(TiaReleaseMatrix.TraversalPath);
         var context = Context(tree.Root);
         var projects = PrepareBuild.VersionProjects(context).ToArray();
-        Assert.Equal(16, projects.Length);
+        Assert.Equal(18, projects.Length);
         Assert.DoesNotContain(projects, row => row.Kind == "Studio");
         Assert.DoesNotContain("src/Workbench/Core/TiaOpenness.Core.csproj", PrepareBuild.SharedProjects);
         Assert.All(PrepareBuild.VersionProjects(context with { Root = StaticCheckVectorTests.Root }), project => Assert.True(File.Exists(project.Path), project.Path));
@@ -389,7 +389,8 @@ public sealed class PrepareTests
     [InlineData("14")]
     [InlineData("15")]
     [InlineData("15_1")]
-    [InlineData("21.1")]
+    [InlineData("21.2")]
+    [InlineData("21_1")]
     [InlineData("V21")]
     public void ReleaseMatrixRejectsUnknownWorkerSdkKeys(string key)
         => Assert.Equal("Unsupported precise release key: " + key, Assert.Throws<ReleaseException>(() => ReleaseCommands.PlcWorkerApi(key)).Message);
@@ -421,7 +422,8 @@ public sealed class PrepareTests
             Assert.Contains(modules, module => module.ApiName == core && module.FileName == core + ".dll");
             Assert.All(modules, module => Assert.Equal(module.ApiName + ".dll", module.FileName));
             Assert.All(modules, module => Assert.StartsWith(module.ApiName + ", Version=", module.ExpectedIdentity, StringComparison.Ordinal));
-            Assert.Equal(release.Key == "21" ? 13 : 1, modules.Count);
+            // The supplied V21.1 SDK has no CFC, DCC or TestSuite module (ADR 0060 D4).
+            Assert.Equal(release.Key switch { "21" => 13, "21.1" => 10, _ => 1 }, modules.Count);
         }
         // The single adapter project derives its key from TiaReleaseKey and takes everything else from the matrix.
         var adapterRows = TiaReleaseMatrix.Projects(root).Where(row => row.Kind == "Adapter").ToArray();
@@ -502,9 +504,9 @@ public sealed class PrepareTests
     }
 
     [Fact]
-    public void BuildSolutionsCompilesTheEightAdapterRowsWithTheSolutionProperties()
+    public void BuildSolutionsCompilesTheNineAdapterRowsWithTheSolutionProperties()
     {
-        // The solution holds the adapter project once (release 21); build-solutions adds the traversal's eight adapter rows.
+        // The solution holds the adapter project once (release 21); build-solutions adds the traversal's nine adapter rows.
         string[] properties = ["-p:NuGetAudit=false", "-p:UseSharedCompilation=false", "-m:1", "-nodeReuse:false", "-p:TiaPublicApiRoot=C:/sdk"];
         var steps = ReleaseCommands.SolutionAdapterSteps(StaticCheckVectorTests.Root, properties, 6).ToArray();
         var traversal = Path.Combine(StaticCheckVectorTests.Root, TiaReleaseMatrix.TraversalPath);
@@ -521,7 +523,7 @@ public sealed class PrepareTests
     public void VersionProjectsAreTheTraversalRowsInTheFormerTableOrder()
     {
         var context = Context(StaticCheckVectorTests.Root);
-        // The adapter rows are the single adapter project with the eight keys in matrix order.
+        // The adapter rows are the single adapter project with the nine keys in matrix order.
         var expected = PlcWorkerFixtures.Keys.SelectMany(key =>
         {
             var api = Path.Combine(context.PublicApiRoot, ReleaseCommands.PlcWorkerApi(key).Directory);
@@ -1016,6 +1018,16 @@ public sealed class PrepareTests
         Assert.True(ReleaseCommands.Excluded("runtime/verification/Mono.Cecil.dll"));
         Assert.True(ReleaseCommands.Excluded("runtime/studio/TiaOpenness.PDB"));
         Assert.True(ReleaseCommands.Excluded("runtime/v21/worker/Siemens.Engineering.Base.dll"));
+        Assert.True(ReleaseCommands.Excluded("runtime/v21.1/worker/Siemens.Engineering.Base.dll"));
+        Assert.False(ReleaseCommands.Excluded("runtime/v21.1/worker/TiaMcp.PlcWorker.21.1.exe"));
+        // The package requires the same V21.1 runtime files as V21.
+        string delivery = File.ReadAllText(Path.Combine(Repository.FindRoot(AppContext.BaseDirectory), "content/scripts/operations/delivery-files.json"));
+        var required = JsonNode.Parse(delivery)!["requiredFiles"]!.AsArray().Select(path => (string)path!).ToArray();
+        Assert.NotEmpty(required.Where(path => path.StartsWith("runtime/v21.1/", StringComparison.Ordinal)));
+        Assert.Equal(required.Where(path => path.StartsWith("runtime/v21/", StringComparison.Ordinal))
+            .Select(path => path.Replace("/v21/", "/v21.1/").Replace(".21.", ".21.1.")), required
+                .Where(path => path.StartsWith("runtime/v21.1/", StringComparison.Ordinal)));
+        Assert.DoesNotContain(required, path => path.Contains("Siemens.Engineering", StringComparison.OrdinalIgnoreCase));
         Assert.False(ReleaseCommands.Excluded("runtime/v21/worker/TiaMcp.Siemens.Helpers.dll"));
         // The redistributable Webserver API the hosts load and the Siemens licence texts ship as in a release.
         Assert.False(ReleaseCommands.Excluded("runtime/v21/Siemens.Simatic.S7.Webserver.API.dll"));

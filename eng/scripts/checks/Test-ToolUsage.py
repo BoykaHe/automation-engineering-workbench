@@ -1,4 +1,4 @@
-"""Retrieve and execute allowlisted offline examples on all eight releases over STDIO."""
+"""Retrieve and execute allowlisted offline examples on all nine releases over STDIO."""
 import argparse
 import hashlib
 import importlib.util
@@ -43,7 +43,7 @@ def coverage(records, output):
     union = set().union(*({row['name'] for row in tools} for tools in matrix.values()))
     assert union == set(catalog['tools'])
     result = {
-        'basis': 'Actual STDIO MCP tools/list and GetToolUsage responses for every tool/operation on all eight releases. Parameterized calls, input origins, result contracts, language files, sequence calls and all pinned source hashes checked. Allowlisted in-memory call examples executed; target-bound native example operations NOT executed. HTTP/network services were not used.',
+        'basis': 'Actual STDIO MCP tools/list and GetToolUsage responses for every tool/operation on all nine releases. Parameterized calls, input origins, result contracts, language files, sequence calls and all pinned source hashes checked. Allowlisted in-memory call examples executed; target-bound native example operations NOT executed. HTTP/network services were not used.',
         'catalogSha256': hashlib.sha256(source.read_text('utf-8').replace('\r\n', '\n').encode()).hexdigest(),
         'uniqueTools': len(union), 'documents': len(catalog['documents']),
         'versionToolPairs': sum(len(tools) for tools in matrix.values()),
@@ -74,8 +74,8 @@ def main():
         raise ValueError('audit-tool-usage is the only writer of manifest/tool-usage-coverage.json; choose a bin-build evidence output')
     resources = helper('Test-ResourceDiscovery')
     plc = contracts.engine_overrides(args.plc_worker, '--plc-worker')
-    # P8-04l: V20/V21 usage runs on FoundationHost with the explicit PLC SDK worker (the engine fixtures are retired).
-    for key in sorted(set(args.releases) & {'20', '21'}):
+    # P8-04l: V20-V21.1 usage runs on FoundationHost with the explicit PLC SDK worker (the engine fixtures are retired).
+    for key in sorted(set(args.releases) & set(contracts.ENGINE_RELEASES), key=contracts.release_version):
         if key not in plc:
             parser.error('V' + key + ' usage requires an explicit --plc-worker ' + key + '=PATH')
     evidence = args.evidence.resolve()
@@ -87,12 +87,9 @@ def main():
         case.mkdir()
         env = {'TEMP': str(case), 'TMP': str(case), 'TIA_MCP_DATA_DIRECTORY': str(case / 'data'),
                'TIA_MCP_MAX_RESPONSE_CHARS': '2000000'}
-        if release in ('20', '21'):
-            major = int(release)
-            api = args.public_api_root / f'TIA_V{major}_PublicAPI' / f'V{major}'
-            if major == 21:
-                api /= 'net48'
-            installation = resources.sdk_only_installation(api, major, case)
+        if release in contracts.ENGINE_RELEASES:
+            api = contracts.public_api_directory(args.public_api_root, release)
+            installation = resources.sdk_only_installation(api, release, case)
             exe = args.foundation_host
             options = {'public_api': api.resolve(), 'plc_worker': plc[release]}
             profile = 'full'

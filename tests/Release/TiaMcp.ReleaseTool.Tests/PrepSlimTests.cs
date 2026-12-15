@@ -47,7 +47,7 @@ public sealed class PrepSlimTests
         var plan = ReleaseCommands.PrepareCheckJobs(context, Path.Combine(tree.Root, "bundle"),
             new Dictionary<string, string?> { ["TEMP"] = Path.Combine(tree.Root, "temp") });
         var expected = new[] { "product-smoke", "relocated-bundle", "bundled-runtime-foundation-host", "bundled-runtime-studio",
-            "bundle-write-guard", "foundation-approval", "approval-v20-bundle", "approval-v21-bundle",
+            "bundle-write-guard", "foundation-approval", "approval-v20-bundle", "approval-v21-bundle", "approval-v21.1-bundle",
             "native-mcp-session-self-test", "nativelifecycle-self-test" }
             .Concat(PlcWorkerFixtures.Keys.SelectMany(key => new[] { "weave-v" + key + "-bundle", "contracts-v" + key }));
         Assert.Equal(expected.Order(), plan.Jobs.Select(job => job.Name).Order());
@@ -198,7 +198,7 @@ public sealed class PrepSlimTests
         // Native.Tests now build as references of the harness suite, whose rows replace the native-safety jobs.
         Assert.Equal(selected, plan.Builds.ContainsKey(MergeCheck.EngineHarnessProject));
         Assert.Equal(selected, plan.Suites.ContainsKey("harness"));
-        foreach (var key in new[] { "20", "21" })
+        foreach (var key in new[] { "20", "21", "21.1" })
         {
             Assert.DoesNotContain(plan.Checks, job => job.Name == "native-safety-v" + key + "-plc");
             foreach (var name in new[] { "usage", "campaign-inputs" })

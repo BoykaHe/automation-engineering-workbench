@@ -139,6 +139,7 @@ internal static partial class Strings
         ("Config.OneRelease", "{0} release detected locally (dashed = not installed)", "本机已检测到 {0} 个版本（虚线项为未安装）"),
         ("Config.ReleaseCount", "{0} releases detected locally (dashed = not installed)", "本机已检测到 {0} 个版本（虚线项为未安装）"),
         ("Config.Found", "✓ Installed", "✓ 已装"),
+        ("Config.ReleaseUnverified", "Not verified", "未经真机验证"),
         ("Config.AssembliesReady", "✓ Assemblies verified", "✓ Openness 程序集就绪"),
         ("Config.AssembliesMissing", "Assemblies not found", "本机未检测到"),
     ];

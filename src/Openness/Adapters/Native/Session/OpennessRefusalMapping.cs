@@ -25,6 +25,9 @@ namespace TiaMcp.Adapters
 #if PROJECT_MULTIUSER
                 else if (cause is Siemens.Engineering.Multiuser.MultiuserException) code = OpennessRefusals.MultiuserRefused;
 #endif
+#if OPENNESS_PROJECT_VERSION_EXCEPTION
+                else if (cause is EngineeringProjectVersionException) code = OpennessRefusals.ProjectVersionRequired;
+#endif
                 if (code != null) return cause;
             }
             return null;
@@ -37,6 +40,18 @@ namespace TiaMcp.Adapters
             {
                 var native = Refusal(error, out var code)!;
                 throw OpennessRefusals.Exception(code!, operation, credentialsGiven, native);
+            }
+        }
+
+        // The parameterless native Save (ADR 0060 D3). Only the new-version refusal is mapped; every other failure keeps its classification.
+        internal static void Save(Action call)
+        {
+            try { call(); }
+            catch (Exception error) when (Refusal(error, out var code) != null && code == OpennessRefusals.ProjectVersionRequired)
+            {
+                // No inner exception: the step evidence reads the precondition from the base exception. The message carries the TIA text.
+                throw new AdapterPreconditionException(OpennessRefusals.Message(OpennessRefusals.ProjectVersionRequired, "save", false,
+                    Refusal(error, out _)!.Message), OpennessRefusals.ProjectVersionRequired, null);
             }
         }
 

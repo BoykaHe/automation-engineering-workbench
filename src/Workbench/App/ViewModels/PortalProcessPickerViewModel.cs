@@ -14,7 +14,7 @@ public sealed class PortalProcessRow(PortalProcessInfo process) : ObservableObje
     public int ProcessId => process.ProcessId;
     public string ProjectPath => string.IsNullOrEmpty(process.ProjectPath) ? Loc.Current["ProcessPicker.NoProject"] : process.ProjectPath;
     public string Thread => TiaMcp.Versioning.TiaVersionCatalog.FromApiVersion(process.Release).OwnerApartment.ToString();
-    public string Release => TiaMcp.Versioning.TiaVersionCatalog.FromApiVersion(process.Release).DisplayName;
+    public string Release => TiaMcp.Versioning.TiaVersionCatalog.FromApiVersion(process.Release).Label(Loc.Current.IsChinese);
     public string UiMode => process.UiMode switch
     {
         "WithUserInterface" => Loc.Current["ProcessPicker.WithUi"],

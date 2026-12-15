@@ -170,7 +170,7 @@ public sealed partial class OptionalEngineeringOperations
         if (OptionalEngineeringCapabilities.Unsupported(ReleaseKey, request) is string unavailable) throw new NotSupportedException(unavailable);
         if (request.IsWrite != OptionalEngineeringMutations.Writes(request) || request.IsWrite == dryRun)
             throw new ArgumentException("Conflicting optional-product preview mode.");
-#if OPTIONAL_V20_PLUS
+#if OPTIONAL_DCC
         var previous = OptionalInputs.Current;
         OptionalInputs.Current = request;
         try
@@ -209,7 +209,7 @@ public sealed partial class OptionalEngineeringOperations
             }
         }
         finally { OptionalInputs.Current = previous; }
-#else
+#elif !OPTIONAL_V20_PLUS
         return new LegacyOptionalAdapter(domains, request).Execute();
 #endif
         throw new NotSupportedException("The requested optional-product operation is unavailable on this release.");

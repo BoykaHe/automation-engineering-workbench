@@ -27,7 +27,7 @@ public sealed partial class CheckViewModel
                 Row(Loc.Current["Env.System"], RuntimeInformation.OSDescription),
                 Row(Loc.Current["Env.Membership"], Result("membership")),
                 Row(Loc.Current["Env.BundledRuntime"], Result("runtime")),
-                Row(Loc.Current["Config.ReleaseTitle"], release.DisplayName + " · " + release.OwnerApartment),
+                Row(Loc.Current["Config.ReleaseTitle"], release.Label(Loc.Current.IsChinese) + " · " + release.OwnerApartment),
                 Row(Loc.Current["Env.DataDirectory"], DataLocations.Current.WorkbenchDataDirectory),
             ];
         }

@@ -279,7 +279,7 @@ internal static class ToolUsageGenerator
         var indexed = sequences.ToDictionary(s => Text(s!["id"]), s => s!);
         foreach (var topic in new[] { "foundation-approval-precheck", "foundation-tag-table-round-trip", "foundation-block-round-trip", "plc-xml-round-trip" })
         {
-            var sequence = indexed["sequence/" + topic]; var full = topic == "plc-xml-round-trip"; var keys = full ? Keys.Skip(6).ToArray() : Keys;
+            var sequence = indexed["sequence/" + topic]; var full = topic == "plc-xml-round-trip"; var keys = full ? EngineKeys : Keys;
             Require(Strings(sequence["releaseKeys"]).SequenceEqual(keys) && Text(sequence["profile"]) == (full ? "full-engine" : "plc-foundation") && Text(sequence["validation"]).Contains("native", StringComparison.Ordinal) && Text(sequence["validation"]).Contains("NOT RUN", StringComparison.Ordinal), "Sequence release/acceptance lesson: " + topic);
             foreach (var key in keys)
             {

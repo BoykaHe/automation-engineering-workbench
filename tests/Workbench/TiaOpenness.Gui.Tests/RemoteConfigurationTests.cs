@@ -78,7 +78,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             else
             {
                 WpfContext.Complete(task);
-                Assert.Equal(8, releases);
+                Assert.Equal(9, releases);
                 Assert.Equal("21", task.Result["21"].Key);
             }
         });
@@ -291,7 +291,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             CheckCounts();
             Assert.Equal(Loc.Current["Config.HttpStopped"], mcp.TransportStatus.Text);
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
-            Assert.Equal(8, tiles.Length);
+            Assert.Equal(9, tiles.Length);
             Assert.True((bool)Assert.Single(tiles, tile => tile.IsChecked == true).Tag);
             Assert.Single(tiles, tile => (bool)tile.Tag);
             Assert.All(tiles, tile => Assert.True(tile.IsEnabled));
@@ -437,7 +437,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                 var title = mcp.ModeTitle.TranslatePoint(new Point(), host);
                 var modes = mcp.LocalNav.TranslatePoint(new Point(), host);
                 Assert.True(modes.Y >= title.Y + mcp.ModeTitle.ActualHeight);
-                Assert.Equal(8, mcp.ReleaseTiles.Columns);
+                Assert.Equal(9, mcp.ReleaseTiles.Columns);
                 foreach (RadioButton tile in mcp.ReleaseTiles.Children)
                 {
                     bool installed = (bool)tile.Tag;
@@ -445,7 +445,11 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                     var dash = Assert.IsType<System.Windows.Shapes.Rectangle>(tile.Template.FindName("Dash", tile));
                     Assert.Equal(installed ? Visibility.Collapsed : Visibility.Visible, dash.Visibility);
                     var labels = WorkbenchRenderFeaturePagesTests.Descendants<TextBlock>(tile).ToArray();
-                    Assert.Equal(2, labels.Length);
+                    bool verified = ((TiaMcp.Versioning.TiaVersionDescriptor)tile.Content).RealMachineVerified;
+                    var unverified = Assert.Single(labels, label => label.Name == "UnverifiedLabel");
+                    Assert.Equal((Loc.Current["Config.ReleaseUnverified"], verified ? Visibility.Collapsed : Visibility.Visible),
+                        (unverified.Text, unverified.Visibility));
+                    Assert.Equal(verified ? 2 : 3, labels.Count(label => label.Visibility == Visibility.Visible));
                     var mark = Assert.Single(labels, label => label.Name == "InstalledLabel");
                     Assert.Equal(installed ? Loc.Current["Config.Found"] : "—", mark.Text);
                     Assert.Same(tile.FindResource(installed ? "Primer.ok" : "Primer.textFaint"), mark.Foreground);

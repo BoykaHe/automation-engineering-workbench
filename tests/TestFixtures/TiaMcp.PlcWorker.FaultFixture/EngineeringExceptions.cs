@@ -23,6 +23,11 @@ namespace Siemens.Engineering
     }
     public class MissingProductsException : EngineeringTargetInvocationException { }
     public class LicenseNotFoundException : EngineeringTargetInvocationException { }
+    // V21.1 Project.Save() and UserGlobalLibrary.Save() when the file would need a new version.
+    public class EngineeringProjectVersionException : EngineeringException
+    {
+        public EngineeringProjectVersionException(string message) : base(message) { }
+    }
     public class EngineeringObjectDisposedException : EngineeringException
     {
         public EngineeringObjectDisposedException() { }

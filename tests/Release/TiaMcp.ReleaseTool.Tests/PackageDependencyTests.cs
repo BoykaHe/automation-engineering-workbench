@@ -18,7 +18,7 @@ public sealed class PackageDependencyTests
         Assert.Empty(OpennessGroupRuntime.DeliveryPolicyErrors(rules.Delivered));
         // P8-04l: the engine's resolver folder retired; no V20/V21 worker delivers a collaboration assembly.
         foreach (var assembly in OpennessGroupRuntime.CollaborationAssemblies)
-            foreach (var key in new[] { "20", "21" })
+            foreach (var key in new[] { "20", "21", "21.1" })
                 Assert.False(rules.Delivered($"runtime/v{key}/worker/{assembly}"));
         const string planted = "runtime/v19/worker/Siemens.Collaboration.Net.dll";
         Assert.Contains(OpennessGroupRuntime.DeliveryPolicyErrors(path => path == planted || rules.Delivered(path)),
@@ -34,6 +34,7 @@ public sealed class PackageDependencyTests
     [InlineData("runtime/v19/worker/TiaMcp.PlcWorker.19.exe")]
     [InlineData("runtime/v20/worker/TiaMcp.PlcWorker.20.exe")]
     [InlineData("runtime/v21/worker/TiaMcp.PlcWorker.21.exe")]
+    [InlineData("runtime/v21.1/worker/TiaMcp.PlcWorker.21.1.exe")]
     [InlineData("runtime/v21/TiaMcp.FoundationHost.dll")]
     public void OwnEntriesRejectCollaborationReferencesResourcesAndSidecars(string entry)
     {
