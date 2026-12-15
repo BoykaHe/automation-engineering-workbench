@@ -118,7 +118,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     return Result(tool, null, new Error(refusal.Message, refusal.IsArgument
                         ? McpServer.ArgumentDetails(tool, refusal.ParamName)
                         : refusal.Condition == "not-found" ? McpServer.MissingTargetDetails(tool, refusal.ParamName)
-                            : new PreconditionFailedDetails("native-admission", null, refusal.ParamName)), Outcome.RejectedBeforeOperation, current);
+                            : HostBehavior.BeforeOperation(refusal.ParamName, condition: refusal.Condition,
+                                reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(ex, tool)).Details),
+                        Outcome.RejectedBeforeOperation, current);
                 var cause = ex;
                 while (cause.InnerException != null) cause = cause.InnerException;
                 Error? error = cause is ArgumentException || cause is JsonException

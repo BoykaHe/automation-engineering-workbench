@@ -446,6 +446,12 @@
           "null"
         ]
       },
+      "reasonCategory": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "target": {
         "type": [
           "string",

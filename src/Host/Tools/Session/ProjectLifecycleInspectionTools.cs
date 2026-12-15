@@ -20,7 +20,7 @@ internal sealed class ProjectLifecycleInspectionTools
         [McpServerTool(Name="ArchiveSavedProject"),
                 Description("[L2][Project][FILE]Create a native compressed .zap20/.zap21 archive of an already saved project. Default dryRun=true. Rejects " +
                 "unsaved state, unsupported sessions and existing target files. Does not save, change project path, close the project, or test retrieval. " +
-                "Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ArchiveSavedProjectV4(
             [Description("archivePath: full path of the project archive (.zap2x) on the TIA machine.")] string archivePath,
             bool dryRun=true)

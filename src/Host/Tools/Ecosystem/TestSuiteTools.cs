@@ -25,7 +25,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the Test Suite package is missing; no test executed. Available from V17: styleGuide and application cases. System cases require V18; " +
                 "application test sets and importTestSets require V20. Application execution-mode scope overloads, system SetScope and system CreateFrom " +
                 "require V19; system Delete requires V20. System ShowInEditor has no API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native " +
-                "dispatch. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "dispatch. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ListTestSuiteCases(
             [Description("category: styleGuide | application | system.")] string category,
             string name="",
@@ -46,7 +46,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "preview; no test execution or automatic save. Available from V17: styleGuide and application cases. System cases require V18; application " +
                 "test sets and importTestSets require V20. Application execution-mode scope overloads, system SetScope and system CreateFrom require V19; " +
                 "system Delete requires V20. System ShowInEditor has no API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native dispatch. " +
-                "Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ExchangeTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             [Description("action: the operation to perform - import | export | delete | importTestSets.")] string action,
@@ -72,8 +72,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "OpcUaServerAddressNotValidException / LicenseNotFoundException are the recoverable failures). No automatic save. Available from V17: " +
                 "styleGuide and application cases. System cases require V18; application test sets and importTestSets require V20. Application " +
                 "execution-mode scope overloads, system SetScope and system CreateFrom require V19; system Delete requires V20. System ShowInEditor has no " +
-                "API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; V4 native acceptance is " +
-                "pending.")]
+                "API. Missing actions refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult RunTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             string name="",
@@ -100,7 +100,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Available from V17: styleGuide and application cases. System cases require V18; application test sets and importTestSets require V20. " +
                 "Application execution-mode scope " +
                 "overloads, system SetScope and system CreateFrom require V19; system Delete requires V20. System ShowInEditor has no API. Missing actions " +
-                "refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "refuse with UNSUPPORTED_CAPABILITY before native dispatch. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             string name,

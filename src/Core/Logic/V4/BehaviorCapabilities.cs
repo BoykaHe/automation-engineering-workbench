@@ -18,7 +18,7 @@ namespace TiaMcp.Logic.V4
             return JsonNode.Parse(resource.GetString("Catalog", CultureInfo.InvariantCulture)!)!.AsObject();
         });
 
-        public const string CurrentDisclosure = "Native behaviorPolicy=current; V4 native acceptance is pending.";
+        public const string CurrentDisclosure = "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.";
 
         public static string Describe(string release, string entry, string? description)
         {

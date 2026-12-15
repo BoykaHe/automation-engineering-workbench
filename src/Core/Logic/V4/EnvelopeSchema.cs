@@ -86,9 +86,17 @@ namespace TiaMcp.Logic.V4
             return result;
         }
 
-        private static JsonObject DescribeObject(Type type, Func<Type, JsonObject> describeField) =>
-            Object(type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Select(p => (JsonNamingPolicy.CamelCase.ConvertName(p.Name), (JsonNode)describeField(p.PropertyType))).ToArray());
+        // A member omitted when null is described but not required.
+        private static JsonObject DescribeObject(Type type, Func<Type, JsonObject> describeField)
+        {
+            var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            var result = Object(properties.Select(p => (JsonNamingPolicy.CamelCase.ConvertName(p.Name), (JsonNode)describeField(p.PropertyType))).ToArray());
+            var required = result["required"]!.AsArray();
+            foreach (var omitted in properties.Where(p => p.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>()?.Condition
+                    == System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull))
+                required.Remove(required.First(name => (string?)name == JsonNamingPolicy.CamelCase.ConvertName(omitted.Name)));
+            return result;
+        }
 
         private static JsonObject Object(params (string Name, JsonNode Schema)[] fields)
         {

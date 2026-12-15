@@ -130,7 +130,7 @@ public static partial class EngineeringCredentialRules
                 meta["operationSuccess"] = false;
                 meta["apiCallSuccess"] = false;
                 meta["status"] = "PreconditionFailed";
-                meta["precondition"] = refusal.Condition ?? refusal.ParamName ?? "native-admission";
+                meta["precondition"] = refusal.Condition ?? refusal.ParamName ?? BeforeOperationFailure.Condition;
                 meta["refusal"] = refusal.Message;
                 return true;
             }

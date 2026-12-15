@@ -50,7 +50,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         HostBehavior.FailureError(refusal.IsArgument ? TiaMcp.Shared.HostFailureKind.Argument : TiaMcp.Shared.HostFailureKind.
                         Precondition,
                         refusal.ParamName, HostBehavior.FailureEvidence(refusal.GetType().Name), HostBehavior.SafeDiagnostic(refusal.Message),
-                            condition: refusal.Condition, resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field)),
+                            condition: refusal.Condition, resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field),
+                            reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(error, tool)),
                         Outcome.RejectedBeforeOperation, Completeness.None, writes, current);
                 if (writes && HostFailurePolicy.KnownNoMutation(error) && !HostFailurePolicy.PriorMutation(error)
                     && !HostFailurePolicy.WorkerOutcomeUnknown(error))
@@ -234,7 +235,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             var warnings = new List<Warning>();
             if (current) warnings
-                .Add(new Warning(WarningCode.UnverifiedBehavior, "Native behavior retains the current policy; V4 native acceptance is pending.",
+                .Add(new Warning(WarningCode.UnverifiedBehavior,
+                            "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.",
                         new Dictionary<string, JsonElement>()));
             if (completeness == Completeness.Partial) warnings
                 .Add(new Warning(WarningCode.IncompleteData, "The returned HMI observation is incomplete; inspect the retained evidence.",

@@ -384,7 +384,7 @@ def check_engine_startup(root: Path, key: str, expected: int, temp_root: Path,
         # worker is never started (UNIFY-1 C2), so it must stay NotStarted with no fault.
         diagnostic = call("GetSessionState")
         if (diagnostic.get("error", {}).get("code") != "PRECONDITION_FAILED"
-                or diagnostic.get("error", {}).get("details", {}).get("condition") != "native-admission"
+                or diagnostic.get("error", {}).get("details", {}).get("condition") != "before-operation"
                 or diagnostic.get("meta", {}).get("execution") != "not-started"):
             raise CheckFailure(f"V{key} {transport} {mode}: session diagnostic did not report the readiness refusal: {diagnostic}")
         status = call("GetOpennessWorkerStatus")["data"]["evidence"]["worker"]
@@ -499,7 +499,7 @@ def check_packaged_no_tia(root: Path, key: str, expected: int, temp_root: Path,
             raise CheckFailure(f"V{key} packaged {transport} {mode}: diagnostics omitted no-TIA readiness: {doctor}")
         refusal = call("GetSessionState")
         if (refusal.get("error", {}).get("code") != "PRECONDITION_FAILED"
-                or refusal.get("error", {}).get("details", {}).get("condition") != "native-admission"
+                or refusal.get("error", {}).get("details", {}).get("condition") != "before-operation"
                 or refusal.get("meta", {}).get("outcome") != "rejected-before-operation"
                 or refusal.get("meta", {}).get("execution") != "not-started"):
             raise CheckFailure(f"V{key} packaged {transport} {mode}: GetSessionState was not refused before dispatch: {refusal}")

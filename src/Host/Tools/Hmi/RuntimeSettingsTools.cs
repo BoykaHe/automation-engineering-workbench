@@ -22,7 +22,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Exact expectedProject and softwarePath required. fields is a string array, default " +
                 "[\"StartScreen\",\"ScreenResolution\"]. Returns per-field type/value, public setter availability and exact enum names in capabilities. " +
                 "Coverage is the requested fields only; LanguageAndFonts, Windows auto-start and Runtime Manager are not covered. No save, compile, " +
-                "download or runtime restart. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "download or runtime restart. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ReadUnifiedRuntimeSettingsV4(
             string softwarePath,
             [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
@@ -54,7 +54,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Validates all fields before any write and verifies final readback. Captured values are restored on failure; inspect rollbackCompleted " +
                 "and cleanupRequired. Multi-field writes are not atomic. No save, compile, download, runtime restart or close. " +
                 "Unsupported fields are rejected. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult UpdateUnifiedRuntimeSettingsV4(
             string softwarePath,
             [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +

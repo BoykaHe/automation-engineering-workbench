@@ -578,11 +578,14 @@ namespace TiaMcp.Core.Protocol.V4
         [JsonPropertyOrder(0)] public string? Condition { get; }
         [JsonPropertyOrder(1)] public string? Target { get; }
         [JsonPropertyOrder(2)] public string? Parameter { get; }
-        public PreconditionFailedDetails(string? condition, string? target, string? parameter = null)
+        // Value-free closed set (BeforeOperationFailure.Categories); present only with before-operation or release-mismatch.
+        [JsonPropertyOrder(3), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? ReasonCategory { get; }
+        public PreconditionFailedDetails(string? condition, string? target, string? parameter = null, string? reasonCategory = null)
         {
             Condition = DiagnosticVocabulary.Key(condition);
             Target = target;
             Parameter = parameter;
+            ReasonCategory = reasonCategory;
             V4Validation.Details(this);
         }
     }

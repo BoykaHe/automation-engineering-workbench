@@ -27,6 +27,40 @@ namespace TiaMcpServer.ModelContextProtocol
             return row;
         }
 
+        private static JsonNode? Envelope(JsonNode? wire)
+        {
+            JsonNode? envelope = wire is JsonObject obj && obj.ContainsKey("schemaVersion") ? wire
+                : wire?["structuredContent"];
+            if (envelope == null && wire?["content"] is JsonArray content && content.Count == 1 && (string?)content[0]?["type"] == "text")
+            {
+                try { envelope = JsonNode.Parse((string?)content[0]?["text"] ?? "null"); }
+                catch (JsonException) /* swallow(parse-fallback): legacy text has no V4 classification */ { }
+            }
+            return envelope;
+        }
+
+        // One host log line for a call that stopped before dispatch or failed internally, so a diagnostic bundle shows why:
+        // tool, requestId, code and the value-free condition/reasonCategory plus the authored readiness cause. Never the
+        // error message or exception text; the cause is redacted again.
+        internal static string? RefusalLogLine(string tool, string id, JsonNode? envelope)
+        {
+            var meta = envelope?["meta"];
+            string? outcome = (string?)meta?["outcome"];
+            string? code = (string?)envelope?["error"]?["code"];
+            if (code == null || outcome != "rejected-before-operation" && code != "INTERNAL_ERROR") return null;
+            var details = envelope?["error"]?["details"];
+            string? cause = TiaMcp.Core.Protocol.V4.NativeFailureDiagnostics.Text((string?)envelope?["data"]?["environment"]?["cause"]);
+            string Field(string name, string? value) => value == null ? "" : " " + name + "=" + JsonSerializer.Serialize(value);
+            return "call-refused tool=" + JsonSerializer.Serialize(tool) + Field("requestId", (string?)meta?["requestId"] ?? id)
+                + Field("outcome", outcome) + Field("code", code) + Field("condition", Key(details?["condition"]))
+                + Field("reasonCategory", Key(details?["reasonCategory"])) + Field("resource", Key(details?["resource"]))
+                + Field("diagnosticId", details?["diagnosticId"] is JsonValue diagnostic && diagnostic.TryGetValue<string>(out var value) ? value : null)
+                    + Field("readinessCause", cause);
+        }
+
+        private static string? Key(JsonNode? value)
+            => value is JsonValue text && text.TryGetValue<string>(out var key) ? TiaMcp.Core.Protocol.V4.DiagnosticVocabulary.Key(key) : null;
+
         internal static CallSpan Observe(string id, string tool, string host, string? release, bool write, Func<string> arguments)
             => new CallSpan(id, tool, host, release, write, arguments);
 
@@ -67,12 +101,25 @@ namespace TiaMcpServer.ModelContextProtocol
                 Emit(() => Row(null, "BEFORE"));
             }
 
+            private static void WriteRefusal(string tool, string id, string? release, Func<string> result)
+            {
+                try
+                {
+                    if (RefusalLogLine(tool, id, Envelope(JsonNode.Parse(result()))) is { } line)
+                        TiaMcp.Core.Protocol.Locations.DataLocations.Current.AppendLog("TiaMcpServer.log",
+                            release ?? TiaMcp.Core.Protocol.Locations.DataLocations.HostReleaseKey, DateTimeOffset.UtcNow.ToString("O") + " " + line);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                { TiaMcp.Core.Protocol.Locations.DataLocations.ReportLogFailure("TiaMcpServer", ex); }
+            }
+
             private static bool IsBatch(string? name) => name is "RunReadOnlyToolBatch" or "PreviewToolBatch" or "ApplyToolBatch";
 
             internal void Complete(Func<string> result)
             {
                 completed = true;
                 Emit(() => Row(result(), "RETURNED"));
+                WriteRefusal(journalTool, id, release, result);
             }
 
             public void Dispose()
@@ -85,13 +132,7 @@ namespace TiaMcpServer.ModelContextProtocol
             private string Row(string? result, string phase)
             {
                 JsonNode? wire = result == null ? null : JsonNode.Parse(result);
-                JsonNode? envelope = wire is JsonObject obj && obj.ContainsKey("schemaVersion") ? wire
-                    : wire?["structuredContent"];
-                if (envelope == null && wire?["content"] is JsonArray content && content.Count == 1 && (string?)content[0]?["type"] == "text")
-                {
-                    try { envelope = JsonNode.Parse((string?)content[0]?["text"] ?? "null"); }
-                    catch (JsonException) /* swallow(parse-fallback): legacy text has no V4 classification */ { }
-                }
+                JsonNode? envelope = Envelope(wire);
                 var meta = envelope?["meta"] as JsonObject;
                 var safe = JsonNode.Parse(CallJournalPayload.Sanitize(new JsonObject
                 { ["arguments"] = JsonNode.Parse(arguments), ["result"] = wire?.DeepClone() }.ToJsonString())) as JsonObject;

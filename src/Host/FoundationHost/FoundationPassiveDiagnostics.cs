@@ -15,6 +15,11 @@ internal static class FoundationPassiveDiagnostics
     internal const string Contract = "legacy-host-passive-diagnostics-v1";
     internal const int MaxTools = 1024;
     internal const int RosterPageLimit = 50;
+    // The fixed false/plc-foundation/not-probed values below describe this diagnostic's scope; they never gate a call.
+    internal const string NotAGate = "Scope marker only. Not a permission, approval or certification gate; no administrator action exists or is needed.";
+    internal const string ScopeMarkers = "upstreamResponseCompatible, nativeCertified, host.productionAccepted, selectedRelease.catalogState and "
+        + "probes.nativeAcceptance are fixed scope markers of this structural check. " + NotAGate
+        + " Real-machine verification status: see the behavior ledger in data.behaviorCapabilities.";
     private const int RosterPageCharacters = 16384;
     internal readonly record struct InstallationLocation(string? Path, string? Source);
     internal static bool RequiresOpennessInstallation(IFoundationWorker worker)
@@ -208,15 +213,15 @@ internal static class FoundationPassiveDiagnostics
             probes[key] = "not-probed";
         return new JsonObject {
             ["contract"] = Contract, ["scope"] = "managed host registration and structural schema checks only",
-            ["upstreamResponseCompatible"] = false, ["nativeCertified"] = false,
+            ["upstreamResponseCompatible"] = false, ["nativeCertified"] = false, ["notAGate"] = ScopeMarkers,
             ["selectedRelease"] = new JsonObject {
                 ["key"] = release.Key, ["displayName"] = release.DisplayName, ["catalogState"] = "plc-foundation", ["catalogMeaning"] =
-                    "Build-target metadata only; not installed or accepted capability."
+                    "Build-target metadata only; not installed or accepted capability.", ["notAGate"] = NotAGate
             },
             ["host"] = new JsonObject {
                 ["profile"] = "plc-foundation", ["productionAccepted"] = false, ["nativeSessionConfigured"] = nativeSessionConfigured,
                     ["nativeCallsDisabledByDefault"] = false, ["nativeCallsDisabledByConfiguration"] = !nativeSessionConfigured, ["nativeGateMeaning"] =
-                    "Configuration only; this diagnostic never invokes the worker even when enabled."
+                    "Configuration only; this diagnostic never invokes the worker even when enabled.", ["notAGate"] = NotAGate
             },
             ["checks"] = new JsonObject {
                 ["uniqueRegisteredNames"] = unique, ["objectSchemaContracts"] = schemas, ["foundationOperationsInSourceAllowlist"] = mappings, ["passed"] =
@@ -272,7 +277,7 @@ internal static class LegacyHostToolRegistry
         Parallel.For(0, tools.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
             wrapped[i] = new UsageHintTool(new FoundationV4Tool(tools[i], releaseKey, readinessForTest: readinessForTool,
-                sharedSession: worker is IFoundationSessionWorker { SharedSession: true }));
+                sharedSession: worker is IFoundationSessionWorker { SharedSession: true }, readinessProvider: readiness));
         });
         tools.Clear(); tools.AddRange(wrapped);
         CompatibilityTools.Apply(tools, releaseKey, () => SharedSessionState.For(worker).Identity);

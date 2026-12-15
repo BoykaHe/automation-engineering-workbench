@@ -145,7 +145,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var evidence = HostBehavior.FailureEvidence(precondition.GetType().Name, precondition.Message);
                 return Result(tool, buildEvidence, HostBehavior.FailureError(precondition.IsArgument ? HostFailureKind.Argument : HostFailureKind.Precondition,
                     precondition.ParamName, evidence, HostBehavior.AdmissionDiagnostic(error), condition: precondition.Condition,
-                    resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field)),
+                    resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field), reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure
+                        .Category(error, tool)),
                     Outcome.RejectedBeforeOperation, Completeness.None, current);
             }
             if (!writes && (cause is ArgumentException || cause is JsonException))

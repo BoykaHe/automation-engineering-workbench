@@ -51,7 +51,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the mode before / after. Default dryRun=true only reports the current state and the planned action; the action runs only with dryRun=false " +
                 "AND confirmInstanceChange=true. After powerOn, download the program to the running instance [[DownloadPlc|with DownloadPlc|from TIA]] " +
                 "before calling run. memoryReset wipes the loaded program. Returns state before/after. No " +
-                "physical PLC and no TIA project is touched. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "physical PLC and no TIA project is touched. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
+                    "needed.")]
         public CallToolResult ManagePlcSimAdvancedInstanceV4(
             [Description("instanceName: PLCSIM Advanced instance name, e.g. 'PLC_1'.")] string instanceName,
             [Description("action: register | powerOn | run | stop | powerOff | memoryReset | unregister.")] string action,
@@ -97,8 +98,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "name: values is an array of {name,value} objects. Each tag is read first to learn its primitive type; values are converted " +
                 "(Bool/Int8..Int64/UInt8..UInt64/Float/Double/Char/WChar; 16#hex accepted; structs must be written per element). Default dryRun=true reports " +
                 "current values and the conversion plan; writing needs dryRun=false AND confirmWrite=true. Per-tag errors in items[].error; readBack shows " +
-                "the value after the write. Virtual CPU only, no physical PLC, no TIA project. Native behaviorPolicy=current; V4 native acceptance is " +
-                "pending.")]
+                "the value after the write. Virtual CPU only, no physical PLC, no TIA project. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult WritePlcSimAdvancedTagsV4(
             [Description("instanceName: registered, powered-on PLCSIM Advanced instance.")] string instanceName,
             [Description("values: array of {name, value} writes; scalar values only, maximum 500.")] WriteValue[] values,
@@ -119,7 +120,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "An optional singleStep plantModel drives feedback, cylinder, lag and PROFIdrive tags. Use fault steps to inject or clear faults. " +
                 "In default mode, waitUntil polls at pollMs up to timeoutMs. The scenario budget is 240 seconds. Default dryRun=true previews the plan. " +
                 "Execution requires dryRun=false and confirmRun=true. Returns step evidence and assertion counts. An unknown write stops execution " +
-                "without replay. Virtual CPU only. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "without replay. Virtual CPU only. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult RunPlcSimAdvancedTestScenarioV4(
             [Description("Scenario with instance, mode, ordered steps and optional singleStep traceTags (1..32), maxTraceEvents (default 500, max 2000) " +
                 "and plantModel. Declare plantModel.cycleMs to match the PLC cycle time. A fault step selects a component id and mode.")]

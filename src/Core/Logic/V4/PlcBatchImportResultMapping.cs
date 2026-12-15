@@ -55,7 +55,9 @@ namespace TiaMcp.Logic.V4
                     : preview ? Execution.ReadOnly : Execution.Completed;
                 var child = Envelope.Create(item, error, new Meta(DateTimeOffset.UtcNow, release, tool, id, outcome, execution,
                     BehaviorPolicy.Current, outcome == Outcome.Unknown ? Completeness.Unknown : Completeness.Complete, null, new[] {
-                        new Warning(WarningCode.UnverifiedBehavior, "Native batch acceptance is pending.", new Dictionary<string, JsonElement>()) }));
+                        new Warning(WarningCode.UnverifiedBehavior, "Native batch real-machine verification is open; no approval needed.",
+                                new Dictionary<string, JsonElement>())
+                        }));
                 mapped
                     .Add(new JsonObject {
                         ["index"] = mapped.Count, ["target"] = item["relativePath"]?.DeepClone(), ["result"] = JsonNode.Parse(V4Json.Serialize(child)) });
@@ -79,7 +81,8 @@ namespace TiaMcp.Logic.V4
             return Envelope.Create(data, fault, new Meta(DateTimeOffset.UtcNow, release, tool, id, aggregate, executionAggregate, BehaviorPolicy.Current,
                 unknown ? Completeness.Unknown : aggregate == Outcome.Partial ? Completeness.Partial : Completeness.Complete, null,
                 new[] {
-                    new Warning(WarningCode.UnverifiedBehavior, "Native acceptance is pending; recovery exports and restoration evidence must be reviewed.",
+                    new Warning(WarningCode.UnverifiedBehavior,
+                            "Real-machine verification is open (no approval needed); recovery exports and restoration evidence must be reviewed.",
                             new Dictionary<string, JsonElement>())
                 }));
         }

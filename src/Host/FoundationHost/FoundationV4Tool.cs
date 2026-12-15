@@ -34,6 +34,8 @@ internal sealed class FoundationV4Tool : McpServerTool
     private readonly Func<TiaMcp.Shared.PendingApproval, TiaMcp.Core.Protocol.Settings.ApprovalSettings,
         CancellationToken, Task<TiaMcp.Shared.ApprovalOutcome>>? approvalWait;
     private readonly Func<JsonObject>? readinessForTest;
+    // The host's readiness report (the one InitializeEnvironment returns); never a second, default-only lookup.
+    private readonly Func<JsonObject>? readinessProvider;
     private readonly bool sharedSession;
     private readonly bool declaredPortInputAndPaging;
     private bool BatchOwnsExportOutcome => tool.Name == "ExportTechnologyObject" && CanonicalBatchTools.CurrentExportRoot.Value != null;
@@ -52,7 +54,7 @@ internal sealed class FoundationV4Tool : McpServerTool
         Func<TiaMcp.Core.Protocol.Settings.ApprovalSettings>? approvalSettings = null,
         Func<TiaMcp.Shared.PendingApproval, TiaMcp.Core.Protocol.Settings.ApprovalSettings,
             CancellationToken, Task<TiaMcp.Shared.ApprovalOutcome>>? approvalWait = null,
-        Func<JsonObject>? readinessForTest = null, bool sharedSession = false)
+        Func<JsonObject>? readinessForTest = null, bool sharedSession = false, Func<JsonObject>? readinessProvider = null)
     {
         if (inner is OfflineXmlTool xmlTool) inner = xmlTool.ForRelease(release);
         else if (inner is OfflineCompositionTool compositionTool) inner = compositionTool.ForRelease(release);
@@ -61,6 +63,7 @@ internal sealed class FoundationV4Tool : McpServerTool
         this.approvalSettings = approvalSettings;
         this.approvalWait = approvalWait;
         this.readinessForTest = readinessForTest;
+        this.readinessProvider = readinessProvider;
         this.sharedSession = sharedSession || inner is FoundationTool { SharedWorker: true };
         var source = inner.ProtocolTool;
         if (inner is WorkbenchControlTool) { tool = source; return; }
@@ -633,10 +636,9 @@ internal sealed class FoundationV4Tool : McpServerTool
         bool runtimeQuery = native.IsRuntimeQuery && native.UsesBundledPlcWorker;
         bool checkReadiness = runtimeQuery || native.RequiresTia && (native.UsesProductionWorker || readinessForTest != null);
         if (!checkReadiness) return null;
-        var readiness = readinessForTest?.Invoke() ?? FoundationPassiveDiagnostics.Readiness(release);
+        var readiness = (readinessForTest ?? readinessProvider)?.Invoke() ?? FoundationPassiveDiagnostics.Readiness(release);
         if (readiness["ready"]!.GetValue<bool>()) return null;
-        return runtimeQuery ? FoundationV4Result.Reject(release, tool.Name, id,
-            HostBehavior.FailureError(TiaMcp.Shared.HostFailureKind.Precondition, null, new Dictionary<string, JsonElement>()), true)
+        return runtimeQuery ? FoundationV4Result.ReadinessPrecondition(release, tool.Name, id, readiness)
             : FoundationV4Result.ReadinessUnavailable(release, tool.Name, id, readiness);
     }
 

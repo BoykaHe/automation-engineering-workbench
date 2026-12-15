@@ -33,7 +33,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "ScreenSlideinComposition.Import or HmiTarget.ImportScreenOverview / ImportScreenGlobalElements and returns the imported names. Deletion and " +
                 "Override import need confirmDelete=true besides dryRun=false; every delete is verified by Find. No save/compile/download; Plain screen and " +
                 "tag-table deletion and single-tag XML exchange are outside the 4.0 tool surface; use ExportHmiScreen for classic screen content. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageClassicHmiScreenObject(
             string softwarePath,
             [Description("objectKind: popup | template | slidein | overview | globalElements.")] string objectKind,
@@ -52,8 +52,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(ScreenPopupUserFolder), templates (ScreenTemplateUserFolder), tags (TagUserFolder; the TagSystemFolder row also names the DefaultTagTable) " +
                 "or scripts (VBScriptUserFolder). read returns the typed folder row (child names, one nested level); create adds newName under folderPath " +
                 "(empty = system folder) through the typed Folders.Create and reads it back; delete removes the empty user folder at folderPath (system " +
-                "folders and nonempty folders refused, confirmDelete=true). Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; V4 " +
-                "native acceptance is pending.")]
+                "folders and nonempty folders refused, confirmDelete=true). Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageClassicHmiFolder(
             string softwarePath,
             [Description("folderKind: screens | popups | templates | tags | scripts.")] string folderKind,
@@ -70,7 +70,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "plus the image files beside it, per language with the 'default' suffix), import (MultiLingualGraphicComposition.Import, importOptions " +
                 "None/Override; graphics referenced by relative paths) and delete (confirmDelete=true, verified by Find). Available on all eight releases: " +
                 "project.Graphics on V14 SP1-V20, project GraphicsProvider on V21. softwarePath is retained for compatibility; graphics are project-wide. " +
-                "Default dryRun=true; no save. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Default dryRun=true; no save. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageClassicHmiGraphic(
             string softwarePath,
             [Description("action: the operation to perform - list | read | export | import | delete.")] string action="list",

@@ -23,7 +23,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "expectedNames is an array of exact list names checked after import. dryRun=true and overwrite=false default; nonempty targets require " +
                 "explicit overwrite=true because complete file identities are not verified. Entire file is imported and may affect additional lists; " +
                 "readback verifies names, not all entries. No explicit save/compile/download. API availability differs by version. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ImportUnifiedEngineeringListV4(
             string softwarePath,
             string category,
@@ -68,7 +68,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "and bindings, not all TIA semantics. Failed creates delete the new object; updates restore journaled values, with cleanupRequired on " +
                 "incomplete rollback. For bulk alarms use ApplyToolBatch with one call per alarm; stops at first failure, earlier calls stay. " +
                 "No save/compile/download. Delete impact on references is not analyzed. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageUnifiedEngineeringObjectV4(string softwarePath,string category,string name,
                 [Description("create | update | delete. ")] string action,
                 [Description("Writable scalar fields of the selected Unified object for create or update. Use texts for localized alarm messages.")]

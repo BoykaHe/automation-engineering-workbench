@@ -16,8 +16,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the program. Returns the compiler state, error / warning counts and the flattened diagnostics (errors[] / warnings[] / nodes). " +
                 "S7-1500 FW V2.9 or later hardware compilation requires FullAccess or a full-access password, plus a confidential-data password " +
                 "or disabled confidential-data protection[[ManagePlcProtection| (use ManagePlcProtection for access and, on V17+, unprotectMasterSecret " +
-                "to disable that protection)]]. No save / download. Native behaviorPolicy=current; V4 " +
-                "native acceptance is pending. " +
+                "to disable that protection)]]. No save / download. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed. " +
                 "Default dryRun=true returns a planHash for the normalized arguments and target identity; execution requires dryRun=false, expectedPlanHash " +
                 "from this preview, and the exact bound expectedProjectFile.")]
         public CallToolResult CompileDevice(
@@ -41,7 +41,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "generating screens/tags so you can read the diagnostics and fix them yourself instead of asking the engineer to compile in the TIA UI. " +
                 "WinCC Unified: HmiSoftware is not compilable on its own, so the owning device is compiled (same as the TIA UI does) and hardware " +
                 "diagnostics may appear alongside screen ones. Classic (Comfort/KTP): the HMI software itself is compiled. Requires: ConnectPortal + " +
-                "OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult CompileAndDiagnoseHmiV4(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath)
             => HmiInspectionContract.Run("CompileHmiDiagnostics", true, true, () => CompileAndDiagnoseHmi(softwarePath));

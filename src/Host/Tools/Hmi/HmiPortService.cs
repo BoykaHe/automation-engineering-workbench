@@ -56,7 +56,8 @@ namespace TiaMcp.ToolPipeline.Siemens.Services
                 Exception error = (string?)evidence?["v4FailureCode"] switch {
                     "NOT_FOUND" => AdapterPreconditionException.NotFound(message, parameter),
                     "INVALID_ARGUMENT" => new AdapterPreconditionException(message, parameter),
-                    "PRECONDITION_FAILED" => AdapterPreconditionException.Failed(message, (string?)evidence?["condition"] ?? "native-admission", parameter),
+                    "PRECONDITION_FAILED" => AdapterPreconditionException
+                        .Failed(message, (string?)evidence?["condition"] ?? BeforeOperationFailure.Condition, parameter),
                     _ when Enum.TryParse<PortalErrorCode>(code, out var native) && code == native.ToString()
                         && native is PortalErrorCode.NotFound or PortalErrorCode.InvalidParams or PortalErrorCode.InvalidState
                             or PortalErrorCode.NotSupportedOnVersion or PortalErrorCode.NativeCrashRiskBlocked => new PortalException(native, message),

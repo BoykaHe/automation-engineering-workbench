@@ -82,7 +82,8 @@ public sealed class BehaviorDisclosureTests
         var batch = PlcBatchImportResultMapping.Result(new JsonObject { ["items"] = new JsonArray() },
             "21", "ImportPlcBlocksFromDirectory", "batch-review", preview: true);
         var original = Assert.Single(batch.Meta.Warnings, warning => warning.Code == WarningCode.UnverifiedBehavior);
-        Assert.Equal("Native acceptance is pending; recovery exports and restoration evidence must be reviewed.", original.Message);
+        Assert.Equal("Real-machine verification is open (no approval needed); recovery exports and restoration evidence must be reviewed.",
+            original.Message);
         Assert.Same(batch, BehaviorCapabilities.Disclose(batch));
         var meta = batch.Meta;
         var duplicate = new Envelope(4, batch.Ok, batch.Data, batch.Error, new Meta(meta.Timestamp, meta.ReleaseKey, meta.Tool, meta.RequestId,

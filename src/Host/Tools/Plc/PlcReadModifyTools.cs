@@ -245,7 +245,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "empty). Every write is read back. Default dryRun=true; delete needs confirmDelete=true; real writes require an Offline PLC. No " +
                 "save/compile/download. Source generation from blocks stays GeneratePlcSourceFromBlocks."
                     + " Returns a V4 envelope; inspect outcome, execution and completeness. Native policy remains current pending family acceptance."
-                    + " Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                    + " Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManagePlcExternalSourcesV4(
             [Description("softwarePath: PLC software path from GetProjectTree, e.g. 'PLC_1'.")] string softwarePath,
             [Description("action: list | read | createFromFile | createFromMasterCopy | delete | generateBlocks | createGroup | renameGroup | " +
@@ -320,7 +320,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Refusal means NOT QUERIED, never zero references. AnalyzePlcCrossReferences provides bounded export-based partial analysis " +
                 "without CrossReferenceService. Delete tools require " +
                 "crossReferences=true. No automatic retry after TIA exit. Rows carry location address, type and referenced-as name. PLC user constants are " +
-                "not covered. Returns a V4 envelope; inspect outcome, execution and completeness. Native acceptance is pending.")]
+                "not covered. Returns a V4 envelope; inspect outcome, execution and completeness. Real-machine verification: see behaviorCapabilities; no " +
+                    "approval needed.")]
         public CallToolResult GetCrossReferencesV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("objectPath: exact relative block/type path, or [group/]table/tag-or-constant under the selected scope")] string objectPath,
@@ -370,7 +371,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "RepairAndReimportPlcBlock"),
                 Description("[L2][PLC-Software][WRITE] Preview one canonical block import and optional diagnostic compilation as one ordered batch. Apply " +
                 "requires confirm, expectedPlanHash and exact expectedProjectFile. One approval; stop on first failure; retain each canonical result and " +
-                "mark remaining items not-started. Default dryRun=true. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "mark remaining items not-started. Default dryRun=true. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; " +
+                    "no approval needed.")]
         public CallToolResult RepairAndReimportBlockV4(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("importPath: block XML path")] string importPath,
@@ -538,7 +540,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "completed/not-started items. No best effort. Default dryRun=true. Optional exact unitName V16–V21 selects a unit " +
                 "root; paths are relative to it. importOptions opts into SkipInactiveCultures OR ActivateInactiveCultures on " +
                 "V19–V21, empty by default and shown in preview. swImportOptions is always refused: PlcTagTableComposition has no " +
-                "SWImportOptions overload. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "SWImportOptions overload. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ImportPlcTagTablesFromDirectoryV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("folderPath: optional tag table group path (use empty for root)")] string folderPath,

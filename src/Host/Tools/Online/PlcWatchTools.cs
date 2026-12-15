@@ -146,7 +146,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "tableKind=force uses PlcForceTable.Export with ExportOptions.WithDefaults. Existing files are never overwritten. " +
                 "One ordered batch plan hash and approval; default dryRun=true. Execution requires confirm, expectedPlanHash and expectedProjectFile. " +
                 "Stop on the first failure and report completed/not-started items. No monitoring, forcing, save or download. " +
-                "Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ExportPlcWatchTablesToDirectoryV4(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("dir: output directory")] string dir,

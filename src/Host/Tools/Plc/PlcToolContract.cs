@@ -131,7 +131,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string? parameter = TiaMcp.Shared.HostFailurePolicy.Parameter(exception);
             return Result(tool, new JsonObject { ["evidence"] = moveEvidence ?? JsonSerializer.SerializeToNode(evidence) },
                 NativeFailureDiagnostics.FromException(HostBehavior.FailureError(kind, parameter, evidence,
-                    HostBehavior.AdmissionDiagnostic(exception)), exception),
+                    HostBehavior.AdmissionDiagnostic(exception), reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(exception, tool)),
+                        exception),
                 HostBehavior.OutcomeOf(kind), HostBehavior.CompletenessOf(kind), current, writes);
         }
 
@@ -289,7 +290,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 foreach (var message in patchWarnings.OfType<JsonValue>())
                     warnings.Add(new Warning(WarningCode.NativeCapabilityLimit, message.GetValue<string>(), new Dictionary<string, JsonElement>()));
             if (current) warnings.Add(new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; V4 native acceptance is pending.", new Dictionary<string, JsonElement>()));
+                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                    JsonElement>()));
             if (HostBehavior.ReadbackWarning(data?["evidence"] as JsonObject, outcome) is Warning warning) warnings.Add(warning);
             else if (completeness == Completeness.Partial) warnings.Add(new Warning(WarningCode.IncompleteData,
                 "The returned observation is incomplete; inspect the retained evidence.", new Dictionary<string, JsonElement>()));

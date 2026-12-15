@@ -42,7 +42,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ManageUnifiedPlantNode"),
                 Description("[L2][HMI-Unified][WRITE] Exact PlantView/node create/update/delete. Optional native CPM type for child creation. Leaf/empty " +
-                "deletion only. Default preview, no implicit save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "deletion only. Default preview, no implicit save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageUnifiedPlantNodeV4(
             [Description("plantPath: plant-object path inside the HMI plant hierarchy, e.g. 'Plant/Line1/Pump'.")] string plantPath,
             [Description("action: the operation to perform - create | update | delete.")] string action,
@@ -65,7 +66,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="SetUnifiedPlantObject"),
                 Description("[L2][HMI-Unified][WRITE] Public scalar CPM interface/member properties at exact plant path and property-only JSON address. " +
-                "Default preview, checks readback, no implicit save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Default preview, checks readback, no implicit save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult UpdateUnifiedPlantObjectV4(
             [Description("plantPath: plant-object path inside the HMI plant hierarchy, e.g. 'Plant/Line1/Pump'.")] string plantPath,
             [Description("Property steps inspected with GetUnifiedPlantObject from the node at plantPath to the CPM object to edit.")]
@@ -106,7 +108,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "require SetUnifiedRuntimeSettings; use ManageUnifiedObjectParts for the LanguageAndFonts collection. " +
                 "dryRun=true; no renaming, parent traversal, save/compile/download. " +
                 "TimeSpan uses invariant c string. Partial changes " +
-                "reported; readback checked. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "reported; readback checked. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult UpdateUnifiedObjectPropertiesV4(string softwarePath,
             [Description("Property and name steps used with GetUnifiedObjectProperties to select the Unified object to edit.")]
             PropertyStep[] objectPath,
@@ -124,8 +126,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][WRITE] Edit one existing language entry of a precisely addressed Unified object property. " +
                 "RuntimeSettings scalar fields require SetUnifiedRuntimeSettings; use ManageUnifiedObjectParts for the LanguageAndFonts collection. " +
                 "Preserves raw text and verifies requested language and unchanged other languages. Default preview; no save/compile/download. " +
-                "Native behaviorPolicy=current; V4 " +
-                "native acceptance is pending.")]
+                "Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult UpdateUnifiedMultilingualPropertyV4(
             string softwarePath,
             [Description("Property steps from Unified software to the object that owns the multilingual text field identified by property.")]
@@ -162,7 +164,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][READ] Read native Unified cross references on an exact typed object path. Enabled by default on V19–V21. " +
                 "V21 TIA exits recorded: save before the first query; compilation is no " +
                 "guarantee. Not queried never means zero references; decoded results retain partial-coverage limits. Reflection cannot bypass the policy. No " +
-                "automatic retry after TIA exit. No complete offline replacement for Unified references is established. Native acceptance pending.")]
+                "automatic retry after TIA exit. No complete offline replacement for Unified references is established. Real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult GetUnifiedCrossReferencesV4(
             string softwarePath,
             [Description("Steps from Unified software to the object to query for cross references, each with a property and optional name.")]
@@ -180,7 +183,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ExportUnifiedEngineeringList"),
                 Description("[L2][HMI-Unified][FILE] Export exactly named textLists/graphicLists/systemTextLists through native Export when available. New " +
                 "destination directory only; output files nonempty and hashed. Default preview; no project modification; entries not independently verified. " +
-                "Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ExportUnifiedEngineeringListV4(string softwarePath, string category, string name, string destinationDirectory, bool dryRun=true)
             => HmiInspectionContract
                 .Run("ExportUnifiedEngineeringList", !dryRun, true, () =>
@@ -191,8 +194,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ManageUnifiedLoggingTag"),
                 Description("[L2][HMI-Unified][WRITE] Read/create/update/delete LoggingTags under exact ordinary Unified tag. DataLog name validated. Public " +
-                "scalar configuration, TimeSpan c strings, no implicit save/compile/download. Default dryRun=true. Native behaviorPolicy=current; V4 native " +
-                "acceptance is pending.")]
+                "scalar configuration, TimeSpan c strings, no implicit save/compile/download. Default dryRun=true. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageUnifiedLoggingTagV4(
             string softwarePath,
             [Description("tagPath: up to 24 {property,name?} steps identifying the logging tag.")] PropertyStep[] tagPath,
@@ -216,8 +219,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="SetUnifiedLogDuration"),
                 Description("[L2][HMI-Unified][WRITE] Set native LogDuration or SegmentDuration at exact nested object path. Normalized components; default " +
-                "preview, returns native readback; does not assert independent conversion equality. Native behaviorPolicy=current; V4 native acceptance is " +
-                "pending.")]
+                "preview, returns native readback; does not assert independent conversion equality. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult SetUnifiedLogDurationV4(
             string softwarePath,
             [Description("durationPath: up to 24 {property,name?} steps identifying the duration property.")] PropertyStep[] durationPath,
@@ -245,8 +248,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ManageUnifiedOpcUaAlarmType"),
                 Description("[L2][HMI-Unified][WRITE] Native create/update OPC UA alarm type with NodeId and existing HMI connection. Default preview. " +
-                "Native readback supplied, full binding verification separate. Read/delete via engineering-object tools. Native behaviorPolicy=current; V4 " +
-                "native acceptance is pending.")]
+                "Native readback supplied, full binding verification separate. Read/delete via engineering-object tools. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageUnifiedOpcUaAlarmTypeV4(
             string softwarePath,
             string name,

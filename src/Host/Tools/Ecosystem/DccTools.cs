@@ -64,8 +64,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "with all subcharts and blocks; confirmDelete when real), export (DriveControlChart.Export to a new .dcc file, verified by size and " +
                 "SHA-256), exportAll (DriveControlChartComposition.Export), import (Import(file, importOptions None|RenameOnConflict), returns the remapped " +
                 "parameter numbers), optimizeSequence (OptimizeRunSequence), showEditor (ShowDccEditor, interactive TIA only). DCC exceptions are reported " +
-                "typed (dccException type / family / licenceMissing). Default preview; no save, download or online drive command. Current native policy; V4 " +
-                "native acceptance is pending.")]
+                "typed (dccException type / family / licenceMissing). Default preview; no save, download or online drive command. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDccChart(
             string[] devicePath,
             string[] itemPath,
@@ -101,7 +101,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "when blockName is given), create (DccBlockComposition.Create(blockType) auto name, Create(name, blockType) or Create(name, blockType, " +
                 "libraryName); properties Comment / PositionX / PositionY / GenericInputsNumber / Partition), update (typed scalars, Name renames, Partition " +
                 "by name, sequenceIndex = MoveInRuntimeSequence), delete (confirmDelete when real), setAsPredecessor (next created statement runs after this " +
-                "block). Default preview; readback after every write; no save or download. Current native policy; V4 native acceptance is pending.")]
+                "block). Default preview; readback after every write; no save or download. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDccBlock(
             string[] devicePath,
             string[] itemPath,
@@ -139,7 +140,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "partner), publish (Publish(setAsSignal) automatic number, Publish(setAsSignal, parameterNumber) or Publish(parameterNumber, arrayIndex, " +
                 "setAsSignal) for indexed signal parameters, SINAMICS FW V6.1+), unpublish (Unpublish, removes its connections), updateParameter (published " +
                 "DccParameter Number / ArrayIndex / ParameterText / IsSignal). Default preview; readback verifies publish / unpublish; no save or download. " +
-                "Current native policy; V4 native acceptance is pending.")]
+                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDccPin(
             string[] devicePath,
             string[] itemPath,
@@ -179,8 +180,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "create (Create(DccPin) from sourceBlock + sourcePin; the interface is named after the pin), update (properties Comment / Value / Unit / " +
                 "Invisible / ForTest), delete (confirmDelete when real). Real project (S120 V5.2 drive axis, DCC/5201000): " +
                 "DccChartInterfaceComposition.Create(DccPin) answered 'This operation is not supported' on the root chart and on a subchart alike - chart " +
-                "interfaces are not creatable through Openness on that firmware. Default preview; no save or download. Current native policy; V4 native " +
-                "acceptance is pending.")]
+                "interfaces are not creatable through Openness on that firmware. Default preview; no save or download. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDccChartInterface(
             string[] devicePath,
             string[] itemPath,
@@ -212,7 +213,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ManageDccChartPartition"),
                 Description("[L2][Hardware][WRITE] Partitions of one DCC chart (DccChartPartitionComposition): read, create (Create(name)), update " +
                 "(properties Name / Comment), delete (confirmDelete when real). Blocks and subcharts are moved between partitions with ManageDccBlock / " +
-                "ManageDccChart properties.Partition. Default preview; no save or download. Current native policy; V4 native acceptance is pending.")]
+                "ManageDccChart properties.Partition. Default preview; no save or download. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDccChartPartition(
             string[] devicePath,
             string[] itemPath,
@@ -242,7 +244,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Hardware][WRITE] DCB libraries: read lists the DcbLibrary entries used by the drive object's charts (library name, " +
                 "version, DcbBlockType name / description); import calls ProjectLibrary.ImportDcbLibrary(filePath .zip) on V16-V20 and the " +
                 "DcbLibraryImporter service on V21. Reading drive DCB libraries requires V18+; V16/V17 support import only. Default preview; no save. " +
-                "Current native policy; V4 native acceptance is pending.")]
+                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDcbLibraries(
             [Description("action: the operation to perform - read | import.")] string action="read",
             string[] devicePath = null!,

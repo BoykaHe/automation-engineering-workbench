@@ -32,7 +32,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "exportInstructionData are refused with UNSUPPORTED_CAPABILITY before provider access: the SDK exposes no independent chart inventory, " +
                 "CompleteExport preflight preceded a V20 crash on a chartless PLC, and ExportInstructionData crashed V21. skipChartPreflight cannot bypass " +
                 "the crash guard. ExportInstructionData has no API on V18 (requires V19 or later). Imports remain available on V18 and later. Default " +
-                "preview; no save / compile / download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "preview; no save / compile / download. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
+                    "needed.")]
         public CallToolResult ExchangeCfcCharts(
             string softwarePath,
             [Description("action: the operation to perform - export | selectiveExport | import | exportInstructionData.")] string action,
@@ -57,7 +58,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the hash read back. Passwords are never logged. V18 and later refuse every protection action with UNSUPPORTED_CAPABILITY before provider " +
                 "access: the SDK exposes no independent chart inventory, CompleteExport preflight preceded a V20 crash on a chartless PLC, and unknown-chart " +
                 "GetChartProtection crashed V21. skipChartPreflight cannot bypass the crash guard. Default preview; no automatic save. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageCfcChartProtection(
             string softwarePath,
             [Description("chartName: chart path 'Root/Sub' (exact names).")] string chartName,

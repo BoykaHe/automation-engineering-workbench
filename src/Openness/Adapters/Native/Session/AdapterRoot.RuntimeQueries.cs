@@ -74,7 +74,35 @@ namespace TiaMcp.Adapters
                 }
                 return new PlcProcessQuery { ReleaseKey=ReleaseKey,Processes=rows.ToArray() };
             }
-            catch(Exception) { throw new InvalidOperationException("Portal process metadata read failed; no attachment attempted."); }
+            catch(Exception)
+            {
+                // OS observation only, after the failed Openness read: when every readable running Portal names another release
+                // (for example 21.01, V21.1, for key 21), report release-mismatch instead of the generic failure.
+                if(BeforeOperationFailure.OnlyOtherReleasesRunning(ReleaseKey,RunningPortalVersions()))
+                    throw BeforeOperationFailure.ReleaseMismatchRefusal(ReleaseKey);
+                throw new InvalidOperationException("Portal process metadata read failed; no attachment attempted.");
+            }
+        }
+
+        private static string? PortalFileVersion(Process os)
+        {
+            try { return os.MainModule?.FileVersionInfo.FileVersion; }
+            catch(Exception error) when(error is System.ComponentModel.Win32Exception || error is InvalidOperationException
+                || error is NotSupportedException || error is UnauthorizedAccessException)
+            { /* swallow(env-probe): an unreadable module version makes no release claim. */ return null; }
+        }
+
+        private static List<string?> RunningPortalVersions()
+        {
+            var versions=new List<string?>();
+            try
+            {
+                foreach(var os in Process.GetProcessesByName("Siemens.Automation.Portal"))
+                    using(os) versions.Add(PortalFileVersion(os));
+            }
+            catch(Exception error) when(error is InvalidOperationException || error is System.ComponentModel.Win32Exception)
+            { /* swallow(env-probe): an unavailable OS process list makes no release claim. */ }
+            return versions;
         }
         public PlcConnectReadiness ReadPortalConnectReadiness(int processId)
         {

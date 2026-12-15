@@ -79,7 +79,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             if (priorMutation) data["earlierMutationMayHaveChanged"] = true;
             return Result(tool, data,
                 HostBehavior.FailureError(kind, parameter, evidence, HostBehavior.AdmissionDiagnostic(exception), reason,
-                    nativeCallIssued ? "tool-call" : "tool-queue", diagnosticId: InvocationJournal.CorrelationId),
+                    nativeCallIssued ? "tool-call" : "tool-queue", diagnosticId: InvocationJournal.CorrelationId,
+                    reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(exception, tool)),
                 readCancelled ? Outcome.ReadFailed : HostBehavior.OutcomeOf(kind), HostBehavior.CompletenessOf(kind), writes, current);
         }
 
@@ -264,7 +265,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         {
             var warnings = new List<Warning>();
             if (current) warnings.Add(new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; V4 native acceptance is pending.", new Dictionary<string, JsonElement>()));
+                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                    JsonElement>()));
             if (completeness == Completeness.Partial) warnings.Add(new Warning(WarningCode.IncompleteData,
                 "The diagnostic observation is incomplete; inspect the retained evidence.", new Dictionary<string, JsonElement>()));
             var execution = HostBehavior.ExecutionOf(outcome, writes);

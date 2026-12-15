@@ -131,7 +131,8 @@ namespace TiaMcp.Logic.V4
             if (!HostFailurePolicy.KnownNoMutation(error) || HostFailurePolicy.PriorMutation(error) || HostFailurePolicy.WorkerOutcomeUnknown(error)
                 || HostFailurePolicy.Precondition(error) is not { } refusal) return null;
             return FailureError(refusal.IsArgument ? HostFailureKind.Argument : HostFailureKind.Precondition, refusal.ParamName,
-                FailureEvidence(refusal.GetType().Name), SafeDiagnostic(refusal.Message), condition: refusal.Condition);
+                FailureEvidence(refusal.GetType().Name), SafeDiagnostic(refusal.Message), condition: refusal.Condition,
+                reasonCategory: BeforeOperationFailure.Category(error));
         }
 
         internal static Error? DevicePathRefusal(Exception error, bool writes)
@@ -316,12 +317,14 @@ namespace TiaMcp.Logic.V4
         {
             if (body?["data"]?["applyBlocked"] is not JsonValue value || !value.TryGetValue<bool>(out var blocked) || !blocked) return null;
             return FailureError(HostFailureKind.Precondition, null, new Dictionary<string, JsonElement>(),
-                SafeDiagnostic((string?)body["data"]?["applyBlockedReason"]) ?? "This preview blocks apply before operation.");
+                SafeDiagnostic((string?)body["data"]?["applyBlockedReason"]) ?? "This preview blocks apply before operation.",
+                reasonCategory: BeforeOperationFailure.ProjectState);
         }
 
         internal static Error FailureError(HostFailureKind kind, string? parameter,
             IReadOnlyDictionary<string, JsonElement> evidence, string? nativeMessage = null, string? reason = null, string stage = "approval-precheck",
-            string? condition = null, string? diagnosticId = null, Func<string?, NotFoundDetails>? resolveMissingTarget = null)
+            string? condition = null, string? diagnosticId = null, Func<string?, NotFoundDetails>? resolveMissingTarget = null,
+            string? reasonCategory = null)
             => kind switch
             {
                 HostFailureKind.Argument =>
@@ -332,10 +335,10 @@ namespace TiaMcp.Logic.V4
                 // ISSUE-29: the project was closed in the TIA UI and the binding released: the existing PROJECT_NOT_BOUND refusal.
                 HostFailureKind.Precondition when condition == TiaMcp.Shared.SessionBehavior.ProjectClosedCondition =>
                     new Error(nativeMessage ?? TiaMcp.Shared.SessionBehavior.ProjectClosed, new ProjectNotBoundDetails()),
-                HostFailureKind.Precondition =>
+                HostFailureKind.Precondition when condition == "not-found" =>
                     new Error(nativeMessage ?? "The request precondition failed before operation.",
-                        condition == "not-found" ? resolveMissingTarget?.Invoke(parameter) ?? new NotFoundDetails(null)
-                            : new PreconditionFailedDetails(condition ?? "native-admission", null, parameter)),
+                        resolveMissingTarget?.Invoke(parameter) ?? new NotFoundDetails(null)),
+                HostFailureKind.Precondition => BeforeOperation(parameter, nativeMessage, condition, reasonCategory),
                 HostFailureKind.Cancelled => new Error("Request cancelled before operation.", new CancelledDetails(stage)),
                 HostFailureKind.Unknown =>
                     new Error("Only this call has an unknown outcome. Do not repeat this call. Read GetCallResult(requestId) and inspect its target. " +
@@ -346,6 +349,18 @@ namespace TiaMcp.Logic.V4
                     new Error("The native read could not be completed.",
                         new NativeOperationFailedDetails(null, nativeMessage ?? EvidenceMessage(evidence), evidence))
             };
+
+        // An untyped refusal before dispatch is condition before-operation with a value-free reasonCategory, never native text.
+        // A typed condition keeps its own message; release-mismatch also names its category.
+        internal static Error BeforeOperation(string? parameter, string? nativeMessage = null, string? condition = null, string? reasonCategory = null)
+        {
+            string? category = condition is null or BeforeOperationFailure.Condition
+                ? BeforeOperationFailure.IsCategory(reasonCategory) ? reasonCategory : BeforeOperationFailure.Internal
+                : condition == BeforeOperationFailure.ReleaseMismatchCondition ? BeforeOperationFailure.ReleaseMismatch : null;
+            return new Error(nativeMessage
+                    ?? (category != null ? BeforeOperationFailure.Message(category) : "The request precondition failed before operation."),
+                new PreconditionFailedDetails(condition ?? BeforeOperationFailure.Condition, null, parameter, category));
+        }
 
         private static string? EvidenceMessage(IReadOnlyDictionary<string, JsonElement> evidence)
             => evidence.TryGetValue("workerMessage", out var message) && message.ValueKind == JsonValueKind.String

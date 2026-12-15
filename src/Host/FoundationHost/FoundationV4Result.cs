@@ -167,6 +167,21 @@ internal static class FoundationV4Result
         return Wire(release, name, id, data, Outcome.RejectedBeforeOperation, Execution.NotStarted, Completeness.None,
             new Error(cause + " " + fix, new ResourceUnavailableDetails("tia-openness-environment")), false);
     }
+    // A runtime query refused by the same readiness report InitializeEnvironment returns: before-operation with reasonCategory
+    // environment, the report's cause and fix in the message and data.environment. Never a bare fallback.
+    internal static CallToolResult ReadinessPrecondition(string release, string name, string id, JsonObject readiness)
+    {
+        var environment = Object(readiness["environment"]);
+        string cause = readiness["cause"]?.GetValue<string>() ?? "TIA Openness environment is not ready.";
+        string fix = readiness["recommendedFix"]?.GetValue<string>() ?? "Run `tia doctor` to inspect the TIA Openness installation.";
+        environment["ready"] = false;
+        environment["cause"] = cause;
+        environment["recommendedFix"] = fix;
+        environment["recommendedFixZh"] = readiness["recommendedFixZh"]?.GetValue<string>() ?? fix;
+        var error = HostBehavior.BeforeOperation(null, reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Environment);
+        return Wire(release, name, id, new JsonObject { ["environment"] = environment }, Outcome.RejectedBeforeOperation, Execution.NotStarted,
+            Completeness.None, new Error(error.Message + " " + cause + " " + fix, error.Details), true);
+    }
     internal static CallToolResult HostSessionState(string release, string id, JsonObject data)
         => Wire(release, "GetSessionState", id, data, Outcome.Succeeded,
             Execution.ReadOnly, Completeness.Partial, null, true);
@@ -228,7 +243,9 @@ internal static class FoundationV4Result
         string? parameter = worker?.Parameter ?? TiaMcp.Shared.HostFailurePolicy.Parameter(exception);
         var kind = TiaMcp.Shared.HostFailurePolicy.Classify(exception, false, true,
             (exception as WorkerOperationException)?.Outcome, (exception as WorkerOperationException)?.Code);
-        return HostBehavior.FailureError(kind, parameter, Empty, message);
+        return HostBehavior
+            .FailureError(kind, parameter, Empty, message, reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure
+                .Category(exception, null, worker?.ExceptionType));
     }
 
     internal static CallToolResult Failure(string release, string name, string id, bool dispatched, bool mutation, JsonNode? evidence, Exception? exception =
@@ -337,7 +354,8 @@ internal static class FoundationV4Result
                     .AdmissionDiagnostic(exception, worker?.Code, worker?.Outcome, worker?.ExceptionType)
                     ?? (dispatched && nativeDiagnostic ? HostBehavior.SafeDiagnostic(exception.Message) : null),
                 reason, dispatched ? "tool-call" : "tool-queue", worker?.Condition ?? TiaMcp.Shared.HostFailurePolicy.Precondition(exception)?.Condition,
-                resolveMissingTarget: field => HostMcp.MissingTargetDetails(name, field)),
+                resolveMissingTarget: field => HostMcp.MissingTargetDetails(name, field),
+                reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(exception, name, exceptionType)),
             true);
     }
 

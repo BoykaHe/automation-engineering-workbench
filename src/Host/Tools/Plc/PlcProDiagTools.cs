@@ -24,7 +24,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "readComposition pages entries of the selected provider. " +
                 "FB.Supervisions exists from V15.1 and is outside this tool. Use ExchangePlcSupervisions for XLSX bulk exchange. " +
                 "Offline PLC for real writes; deletes need confirmDelete=true. " +
-                "Default preview; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Default preview; no save/compile/download. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
+                    "needed.")]
         public CallToolResult ManagePlcSupervision(
             string softwarePath,
             [Description("read | readComposition | createEntry | deleteEntry | setAttributes | exportSettings | importSettings. ")] string action,
@@ -53,7 +54,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][READ] Native CodeBlock.ExportProDIAGInfo: writes the alarm messages of one exact ProDiag FB (blockPath under " +
                 "BlockGroup or a unit's BlockGroup) as CSV files into an existing directoryPath on the TIA Portal machine and hashes the new files. Refused " +
                 "before the call unless the block is a ProDiag FB and consistent (compile first). Default dryRun=true; no project change. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ExportPlcProDiagInfo(
             string softwarePath,
             string blockPath,

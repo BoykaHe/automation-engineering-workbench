@@ -242,7 +242,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             bool writes = false, Paging? paging = null)
         {
             var warnings = new List<Warning> { new Warning(WarningCode.UnverifiedBehavior,
-                "Native behavior retains the current policy; V4 native acceptance is pending.", new Dictionary<string, JsonElement>()) };
+                "Native behavior retains the current policy; real-machine verification: see behaviorCapabilities; no approval needed.", new Dictionary<string,
+                    JsonElement>()) };
             if (data?["evidence"] is JsonObject nativeEvidence) warnings.AddRange(NativeResultState.Warnings(nativeEvidence, tool));
             if (data?["evidence"]?["readbackWarning"] is JsonValue readback)
                 warnings.Add(new Warning(WarningCode.NativeWarning, HostBehavior.SafeDiagnostic(readback.ToString()) ?? "Verification export failed.",

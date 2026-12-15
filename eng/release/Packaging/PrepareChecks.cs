@@ -260,7 +260,7 @@ internal static partial class ReleaseCommands
         foreach (var release in approval.GetProperty("releases").EnumerateObject())
             if (GetJsonInt(release.Value, "checksPassed") != 6 || GetJsonString(release.Value, "directWrite") != "refused-before-dispatch" ||
                 GetJsonString(release.Value, "CreateDevice") is not "readiness" &&
-                    GetJsonString(release.Value, "CreateDevice") != (release.Name is "14sp1" or "15.1" or "16" or "17" ? "approval" : "native-admission") ||
+                    GetJsonString(release.Value, "CreateDevice") != (release.Name is "14sp1" or "15.1" or "16" or "17" ? "approval" : "before-operation") ||
                 GetJsonString(release.Value, "stagingWrite") != "approval-refused-before-filesystem-write" || GetJsonString(release.Value, "read") != "succeeded" ||
                 GetJsonString(release.Value, "CallTool") != "refused-before-dispatch")
                 throw new ReleaseException("Foundation approval incomplete: " + release.Name);

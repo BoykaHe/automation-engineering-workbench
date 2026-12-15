@@ -49,10 +49,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 //    Openness — the old check said OK and the engine then died on first call),
                 //    engine/TIA version match, .NET Framework 4.8, and Windows MOTW blocking.
                 int? inUse = TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion;
-                int? detected = Engineering.DetectTiaMajorVersion();
                 string? firstEnvFixZh = null;
-                foreach (var c in TiaMcp.Shared.Runtime.EnvironmentDoctor
-                        .Run(TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion, inUse ?? detected))
+                foreach (var c in EnvironmentChecks(inUse))
                 {
                     if (!c.Ok && firstEnvFixZh == null) firstEnvFixZh = c.FixZh;
                     checks.Add(new DoctorCheck
@@ -159,6 +157,31 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 throw new McpProtocolException($"GetEnvironmentDiagnostics unexpected error: {ex.Message}", ex, McpErrorCode.InternalError);
             }
         }
+
+        // Each probe degrades to a failed check; one unavailable probe never fails the whole diagnosis.
+        private static List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> EnvironmentChecks(int? inUse)
+        {
+            int? detected = null;
+            if (inUse == null)
+                try { detected = Engineering.DetectTiaMajorVersion(); }
+                catch (Exception ex) when (ex is not OutOfMemoryException) /* swallow(env-probe): an unreadable install version names none */ { }
+            try { return TiaMcp.Shared.Runtime.EnvironmentDoctor.Run(TiaMcp.Versioning.TiaVersionCatalog.Get(HardwareContract.ReleaseKey).MajorVersion,
+                inUse ?? detected); }
+            catch (Exception ex) when (ex is not McpException and not OutOfMemoryException)
+            {
+                /* swallow(env-probe): the probe failure is reported as one failed check without its exception text */
+                return new List<TiaMcp.Shared.Runtime.EnvironmentDoctor.Check> { EnvironmentProbeUnavailable };
+            }
+        }
+
+        private const string ProbeDetail = "The installation and Openness checks could not complete in this host.";
+        private const string ProbeFix = "Call InitializeEnvironment for the host readiness report, or run `tia doctor` on this machine.";
+
+        internal static TiaMcp.Shared.Runtime.EnvironmentDoctor.Check EnvironmentProbeUnavailable => new()
+        {
+            Id = "environment-probe", Ok = false, NameEn = "TIA environment probe", NameZh = "TIA environment probe",
+            DetailEn = ProbeDetail, DetailZh = ProbeDetail, FixEn = ProbeFix, FixZh = TiaMcp.Shared.Runtime.EnvironmentDoctor.DefaultFixZh
+        };
 
         // A no-inline boundary prevents the no-TIA diagnostic path from JIT-resolving Portal's
         // Siemens.Engineering field types. This helper runs only after readiness is established.

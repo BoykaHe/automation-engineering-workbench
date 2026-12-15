@@ -39,7 +39,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Unsupported entries are skipped (Test Suite V17+, system V18+, application test sets V20+); all unsupported is refused. " +
                 "Writes run history and junit.xml under the data root, returns verdict totals and exitCode (0 passed, 3 failed/error, 4 skipped, " +
                 "5 unknown/incomplete). Long runs block tools/call; asynchronous execution and cancellation are not available. " +
-                "Real PLCSIM Advanced / Test Suite installation acceptance is pending.")]
+                "Real PLCSIM Advanced / Test Suite installation real-machine verification is open; no approval needed.")]
         public CallToolResult RunPlcTestLibrary(
             [Description("Optional exact case ids, at most 100; case-insensitive. Combined with the tags filter.")] string[]? ids = null,
             [Description("Optional tags, at most 32 of 1..64 characters; any case-insensitive match. Combined with ids.")] string[]? tags = null,
@@ -123,7 +123,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "overwrite=true. Delete returns the document for restoration. list filters tags (any match) and uses offset/limit; history is newest " +
                 "first; invalid run files remain visible and only the requested directory page is parsed. readRun latest selects the newest valid record. " +
                 "Unreadable runs return IO_FAILED naming the run. Incomplete runs return exitCode=5. Host files only; no TIA or PLCSIM calls. " +
-                "Stored Test Suite selections require V17+, system V18+, application test sets V20+ when executed. Real installation acceptance pending.")]
+                "Stored Test Suite selections require V17+, system V18+, application test sets V20+ when executed. Real installation real-machine " +
+                    "verification is open; no approval needed.")]
         public CallToolResult ManagePlcTestLibrary(
             [Description("list | read | save | delete | listRuns | readRun.")] string action,
             [Description("Case id; read/delete only. 1..64 letters, digits, dot, underscore or hyphen; starts with a letter or digit. " +

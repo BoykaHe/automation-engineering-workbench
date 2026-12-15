@@ -101,14 +101,14 @@ def assert_create_device_stopped(reply: dict, key: str, label: str, *, productio
     meta = body.get("meta") or {}
     require(is_error and body.get("ok") is False, f"{label}: refusal was not an MCP error: {body}")
     require(error.get("code") == "PRECONDITION_FAILED" and
-            (error.get("details") or {}).get("condition") == "native-admission",
-            f"{label}: missing portal did not stop native admission: {body}")
+            (error.get("details") or {}).get("condition") == "before-operation",
+            f"{label}: missing portal did not stop before operation: {body}")
     require(meta.get("outcome") == "rejected-before-operation" and meta.get("execution") == "not-started",
             f"{label}: operation was not proven to stop before dispatch: {body}")
     require("requiresSessionReset" not in meta, f"{label}: refusal contains the removed session-reset field")
     require(any(warning.get("code") == "APPROVAL_PRECHECK_REFUSED" for warning in meta.get("warnings", [])),
             f"{label}: no evidence that refusal preceded the approval card: {body}")
-    return "native-admission"
+    return "before-operation"
 
 
 def assert_foundation_write_stopped(reply: dict, label: str) -> str:
@@ -276,7 +276,7 @@ def run_engine(args) -> dict:
             assert_engine_read(rpc_call(rpc, "GetSessionState", {}, "read"), f"V{args.major} direct GetSessionState")
             count += 1
         results["direct"] = "refused-before-dispatch; read-succeeded"
-        results["CreateDevice"] = "native-admission; no approval card; not-started"
+        results["CreateDevice"] = "before-operation; no approval card; not-started"
 
     bridge_root, bridge_env = fresh_data_root(args.temp_root, f"engine-v{args.major}-calltool")
     with retained_on_failure(bridge_root):
@@ -401,7 +401,7 @@ def self_test() -> int:
         assert_create_device_stopped(refused, key, f"synthetic {key} native route")
     admission = json.loads(json.dumps(refused))
     admission["result"]["structuredContent"]["error"] = {
-        "code": "PRECONDITION_FAILED", "details": {"condition": "native-admission"}}
+        "code": "PRECONDITION_FAILED", "details": {"condition": "before-operation"}}
     admission["result"]["structuredContent"]["meta"]["warnings"] = [{"code": "APPROVAL_PRECHECK_REFUSED"}]
     for key in ("18", "19", "20", "21"):
         assert_create_device_stopped(admission, key, f"synthetic {key} forwarded route")

@@ -26,7 +26,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "counts and the connected library type version). With tablePath (Folder/Table): the table's top-level rules paged as records plus nested " +
                 "rule groups up to maxDepth (200 rules per group). Rule rows are typed per family (condition, operator, enabled, layout field, loop count, " +
                 "tag table, folder structure, program block / library references). Answers NotSupported without the SiVArc option. Never generates. Current " +
-                "native policy; V4 native acceptance is pending.")]
+                "native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult GetSivarcRuleTreeV4(
             [Description("category: screens | tags | advancedTags | alarms | copies | textLists.")] string category,
             string folderPath="",
@@ -55,7 +55,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "folders only) or table (*RuleTableComposition.Create(name), createFromType with typePath + typeVersion of a *RuleTableType in the project " +
                 "or an open global library (libraryName), Delete of empty non-default tables). path is Folder/Sub/Name relative to the family root. " +
                 "read returns the typed row. delete needs confirmDelete=true when dryRun=false. Default preview; real edits need the SiVArc licence; never " +
-                "generates or saves. Current native policy; V4 native acceptance is pending.")]
+                "generates or saves. Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageSivarcRuleContainerV4(
             string category,
             [Description("kind: folder | table.")] string kind,
@@ -100,7 +100,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "AlarmLibraryItem, TextlistLibraryItem, LibraryObject; null is passed through, but TIA refuses it for ProgramBlock ('may not be null', " +
                 "2.7.39 real project) - assign another block instead}. deviceSelection {PLC_1:true, HMI_RT_1:false} writes the PLC / HMI device columns " +
                 "(SetAttributes), deviceNames reads them. Screen rules also report GetLayoutFields(). Default preview; never generates or saves. Current " +
-                "native policy; V4 native acceptance is pending.")]
+                "native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageSivarcTableRuleV4(
             string category,
             string tablePath,
@@ -160,7 +160,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "service: tag definitions " +
                 "(name / value / comment), text definitions (name / expression / comment / multilingual text) and the V21 tag member settings " +
                 "(UseCommonConfiguration, CommonParameters, BlockParameters with acquisition cycle / mode). Answers NotSupported without the SiVArc option. " +
-                "Read-only. Current native policy; V4 native acceptance is pending.")]
+                "Read-only. Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ListSivarcBlockDefinitionsV4(
             string softwarePath,
             [Description("blockPath: Group/Subgroup/Name from GetSoftwareTree; root block: bare name. Available from V21. " +
@@ -184,7 +184,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "None|CyclicContinuous|CyclicInOperation|OnDemand, Comment; update; V21). delete needs confirmDelete when real. Default preview; real edits " +
                 "need the SiVArc licence; never saves. Available from V21 because accessing SivarcDataProvider definitions " +
                 "on earlier releases can crash TIA Portal. " +
-                "Current native policy; V4 native acceptance is pending.")]
+                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageSivarcBlockDefinitionV4(
             string softwarePath,
             [Description("blockPath: Group/Subgroup/Name from GetSoftwareTree; root block: bare name. Available from V21. " +
@@ -225,7 +225,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "libraryItemPath (project library or open global library via libraryName). Rows: instanceName, callPath, result (paged by maxResults). " +
                 "Requires a compiled PLC and the SiVArc option; read-only. Available from V21 because accessing the SiVArc definition " +
                 "subsystem on earlier releases can crash TIA Portal. " +
-                "Current native policy; V4 native acceptance is pending.")]
+                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ResolveSivarcExpressionV4(
             string softwarePath,
             [Description("blockPath: Group/Subgroup/Name from GetSoftwareTree; root block: bare name. Available from V21. " +
@@ -269,7 +269,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Import replaces the screen content with the file's layouts. Preview lists current items at risk. " +
                 "Classic import always requires allowRemoveScreenItems and provides no item diff. " +
                 "Unified import requires consent when items exist or cannot be read. " +
-                "screenName accepts an exact name or /Group/Screen path. Requires V21 and the SiVArc option. No project save. Native acceptance pending.")]
+                "screenName accepts an exact name or /Group/Screen path. Requires V21 and the SiVArc option. No project save. Real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageSivarcScreenLayoutV4(
             string softwarePath,
             [Description("screenName: exact screen name.")] string screenName,
@@ -295,7 +296,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][WRITE] Upgrade the SiVArc definitions of one PLC (SivarcDefinitionsUpgrader.Upgrade on the PlcSoftware: " +
                 "legacy SIVARCCOND / SIVARCTEXT functions become tag / text definitions in the block plug-ins). Returns warningCount and the recursive " +
                 "feedback messages. Default preview; NotSupported without the SiVArc option; never saves. Available from V21 because accessing " +
-                "the SiVArc definition subsystem on earlier releases can crash TIA Portal. Current native policy; V4 native acceptance is pending.")]
+                "the SiVArc definition subsystem on earlier releases can crash TIA Portal. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult UpgradeSivarcDefinitionsV4(
             [Description("softwarePath: PLC path from GetProjectTree. Available from V21. " +
                 "Definition access is disabled on V17 through V20.")] string softwarePath,
@@ -313,8 +315,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "| (AllTags|FullGeneration; None = project settings). Default preview; can create/replace HMI objects according to rules. plcSoftwarePaths " +
                 "selects the PLCs. When partners are readable, each HMI needs a connection to at least one selected PLC CPU item. " +
                 "unverifiedHmiDeviceNames lists HMIs whose partners could not be verified. Generation uses the owning PLC device names. Returns the " +
-                "typed SivarcGenerationResult with recursive feedback messages. No automatic save/compile/download. Current native policy; V4 native " +
-                "acceptance is pending.")]
+                "typed SivarcGenerationResult with recursive feedback messages. No automatic save/compile/download. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult GenerateSivarcV4(
             [Description("hmiDeviceName: exact HMI device name to generate for.")] string hmiDeviceName,
             [Description("plcSoftwarePaths: JSON array of PLC software paths included in the generation.")] string[] plcSoftwarePaths,

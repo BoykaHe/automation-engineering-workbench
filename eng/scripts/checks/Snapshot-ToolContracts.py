@@ -383,7 +383,7 @@ def capture(args):
                                 raise ValueError('Behavior entry absent from full roster: ' + entry)
                             if entry in disclosures and row['state'] == 'current':
                                 text = disclosures[entry]
-                                if 'behaviorPolicy=current' not in text or 'V4 native acceptance is pending' not in text:
+                                if 'behaviorPolicy=current' not in text or 'no approval needed' not in text:
                                     raise ValueError('Missing D1 description disclosure: ' + entry)
             snapshot.update(profile='plc-foundation', tools=rosters['full'],
                             liteTools=[tool['name'] for tool in rosters['lite']])

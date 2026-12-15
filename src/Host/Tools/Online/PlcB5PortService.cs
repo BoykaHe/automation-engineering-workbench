@@ -65,7 +65,8 @@ namespace TiaMcp.ToolPipeline.Siemens.Services
                     {
                         string? parameter = (string?)error["Evidence"]?["parameter"];
                         if (code == "INVALID_ARGUMENT") throw new AdapterPreconditionException(message, parameter);
-                        throw AdapterPreconditionException.Failed(message, (string?)error["Evidence"]?["condition"] ?? "native-admission", parameter);
+                        throw AdapterPreconditionException
+                            .Failed(message, (string?)error["Evidence"]?["condition"] ?? BeforeOperationFailure.Condition, parameter);
                     }
                 }
                 if (mayHaveChanged == true || writes && (bool?)reply["OutcomeUnknown"] == true)

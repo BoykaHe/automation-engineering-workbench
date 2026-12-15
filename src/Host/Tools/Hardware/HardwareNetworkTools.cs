@@ -46,7 +46,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name="ManageIoSystem"),
-                Description("[L2][Hardware][WRITE] Official IO system actions on the exact interface device item: create (IoController.CreateIoSystem(name), interface must be on a subnet and own no IO system; empty name = TIA default; a name already used by an IO system of the project is refused because CreateIoSystem would attach to it silently; verified as one new IO system on the interface's subnet), delete (IoSystem.Delete, needs confirmDelete), update (properties Name/Number + attributes dynamic attributes, each read back), connect (IoConnector.ConnectToIoSystem of the IO system named ioSystemName on subnetName; also DP master systems) and disconnect (IoConnector.DisconnectFromIoSystem). Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                Description("[L2][Hardware][WRITE] Official IO system actions on the exact interface device item: create " +
+                    "(IoController.CreateIoSystem(name), interface must be on a subnet and own no IO system; empty name = TIA default; a " +
+                    "name already used by an IO system of the project is refused because CreateIoSystem would attach to it silently; " +
+                    "verified as one new IO system on the interface's subnet), delete (IoSystem.Delete, needs confirmDelete), update " +
+                    "(properties Name/Number + attributes dynamic attributes, each read back), connect (IoConnector.ConnectToIoSystem of " +
+                    "the IO system named ioSystemName on subnetName; also DP master systems) and disconnect " +
+                    "(IoConnector.DisconnectFromIoSystem). Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
+                    "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageIoSystem(
             string[] devicePath,
             string[] itemPath,
@@ -93,7 +100,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "properties and dynamic attributes are read back) " +
                 "and addParticipant (DomainParticipants.Add of the NetworkInterface at participantDevicePath/participantItemPath; " +
                 "the API exposes no removal). Default dryRun=true; no save/compile/download. " +
-                "Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageNetworkDomain(
             string subnetName,
             [Description("kind: sync | mrp.")] string kind,
@@ -147,7 +154,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name="ManageTransferArea"),
-                Description("[L2][Hardware][WRITE] Transfer areas of the exact interface device item. kind=standard: create (TransferAreaComposition.Create(name, type[, positionNumber]); type is an official TransferAreaType such as IN/OUT/MS/CD/TM/F_PS and cannot be changed later), delete, update (properties Name/Direction/LocalToPartnerLength/PartnerToLocalLength + attributes), createMappingRule/updateMappingRule/deleteMappingRule (TransferAreaMappingRules: Begin/End/IoType/Offset via properties, Target via targetDevicePath/targetItemPath, ruleIndex for update/delete). kind=multicast (CCDX, DDX): create on the sender interface toward partnerDevicePath/partnerItemPath (optional name, length), createReceiver for senderName, delete (sender deletes all receivers), update (Name/Comment/DataLength). Target by exact name or positionNumber. Deletes need confirmDelete. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                Description("[L2][Hardware][WRITE] Transfer areas of the exact interface device item. kind=standard: create " +
+                    "(TransferAreaComposition.Create(name, type[, positionNumber]); type is an official TransferAreaType such as " +
+                    "IN/OUT/MS/CD/TM/F_PS and cannot be changed later), delete, update (properties " +
+                    "Name/Direction/LocalToPartnerLength/PartnerToLocalLength + attributes), " +
+                    "createMappingRule/updateMappingRule/deleteMappingRule (TransferAreaMappingRules: Begin/End/IoType/Offset via " +
+                    "properties, Target via targetDevicePath/targetItemPath, ruleIndex for update/delete). kind=multicast (CCDX, DDX): " +
+                    "create on the sender interface toward partnerDevicePath/partnerItemPath (optional name, length), createReceiver for " +
+                    "senderName, delete (sender deletes all receivers), update (Name/Comment/DataLength). Target by exact name or " +
+                    "positionNumber. Deletes need confirmDelete. Default dryRun=true; no save/compile/download. Native " +
+                    "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageTransferArea(
             string[] devicePath,
             string[] itemPath,
@@ -219,7 +235,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name="SetDeviceItemChannel"),
-                Description("[L2][Hardware][WRITE] SetAttribute on one exact channel (ChannelComposition.Find(channelType, channelIoType, channelNumber)) for the dynamic attributes in attributes; the CLR type is taken from the current value and every write is read back. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                Description("[L2][Hardware][WRITE] SetAttribute on one exact channel (ChannelComposition.Find(channelType, channelIoType, " +
+                    "channelNumber)) for the dynamic attributes in attributes; the CLR type is taken from the current value and every " +
+                    "write is read back. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; real-machine " +
+                    "verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult SetDeviceItemChannel(
             string[] devicePath,
             string[] itemPath,
@@ -244,7 +263,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name="ManageDeviceUserGroup"),
-                Description("[L2][Hardware][WRITE] Project device user groups (Project.DeviceGroups, DeviceUserGroup.Groups/Devices, UngroupedDevicesGroup): read (empty groupPath lists root devices, top-level groups and the ungrouped system group; a path lists that group), create (DeviceUserGroupComposition.Create, missing parents created), rename (one segment) and deleteEmpty. groupPath is an exact relative nested path. CreateFrom(MasterCopy) is not exposed. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                Description("[L2][Hardware][WRITE] Project device user groups (Project.DeviceGroups, DeviceUserGroup.Groups/Devices, " +
+                    "UngroupedDevicesGroup): read (empty groupPath lists root devices, top-level groups and the ungrouped system group; a " +
+                    "path lists that group), create (DeviceUserGroupComposition.Create, missing parents created), rename (one segment) " +
+                    "and deleteEmpty. groupPath is an exact relative nested path. CreateFrom(MasterCopy) is not exposed. Default " +
+                    "dryRun=true; no save/compile/download. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageDeviceUserGroup(
             string groupPath="",
             [Description("action: the operation to perform - read | create | rename | deleteEmpty.")] string action="read",
@@ -262,7 +286,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
 
         [McpServerTool(Name="ManagePortInterconnection"),
-                Description("[L2][Hardware][WRITE] Topology of one exact port device item (NetworkPort service): read lists ConnectedPorts with owner paths; connect/disconnect call NetworkPort.ConnectToPort/DisconnectFromPort with the partner port at partnerDevicePath/partnerItemPath and verify the ConnectedPorts count. TIA refuses ports of the same interface and second partners on ports without alternative partners. Default dryRun=true; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                Description("[L2][Hardware][WRITE] Topology of one exact port device item (NetworkPort service): read lists ConnectedPorts with " +
+                    "owner paths; connect/disconnect call NetworkPort.ConnectToPort/DisconnectFromPort with the partner port at " +
+                    "partnerDevicePath/partnerItemPath and verify the ConnectedPorts count. TIA refuses ports of the same interface and " +
+                    "second partners on ports without alternative partners. Default dryRun=true; no save/compile/download. Native " +
+                    "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManagePortInterconnection(
             string[] devicePath,
             string[] itemPath,
@@ -300,7 +328,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name = "ConnectDeviceNodesToProfinetSubnet"),
-                Description("[L1][Hardware] PREFERRED for PROFINET network setup. Finds the first IE/PROFINET node under two devices and connects both to subnetName: an existing subnet of that name in Project.Subnets is joined explicitly, otherwise it is created on the first node (Node.CreateAndConnectToSubnet). A node already attached to another subnet is refused before any write; success is the Node.ConnectedSubnet read-back of both nodes, and the HMI connections are read from the HMI software under the second root. Requires: ConnectPortal + OpenProject + both devices added. Typical: firstRootPath='PLC_1', secondRootPath='HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'. Verified for S7-1200 + KTP700 Basic PN. Native behaviorPolicy=current; V4 native acceptance is pending."
+                Description("[L1][Hardware] PREFERRED for PROFINET network setup. Finds the first IE/PROFINET node under two devices and connects " +
+                    "both to subnetName: an existing subnet of that name in Project.Subnets is joined explicitly, otherwise it is created " +
+                    "on the first node (Node.CreateAndConnectToSubnet). A node already attached to another subnet is refused before any " +
+                    "write; success is the Node.ConnectedSubnet read-back of both nodes, and the HMI connections are read from the HMI " +
+                    "software under the second root. Requires: ConnectPortal + OpenProject + both devices added. Typical: " +
+                    "firstRootPath='PLC_1', secondRootPath='HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'. Verified for S7-1200 + KTP700 Basic PN. " +
+                    "Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
             "execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. " +
@@ -336,7 +370,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name = "EnsureSubnet"),
-                Description("[L2][Hardware] Ensure an Industrial Ethernet/PROFINET subnet by anchoring on a real deviceItemPath from GetProjectTree/GetDeviceItemTree. An existing subnet of that name in Project.Subnets is reported without changes; otherwise the anchor's free IE node creates it (Node.CreateAndConnectToSubnet). An anchor node attached to another subnet is refused. Returns readback evidence (Project.Subnets, Node.ConnectedSubnet, node path, interface path). Does not guess paths. Native behaviorPolicy=current; V4 native acceptance is pending."
+                Description("[L2][Hardware] Ensure an Industrial Ethernet/PROFINET subnet by anchoring on a real deviceItemPath from " +
+                    "GetProjectTree/GetDeviceItemTree. An existing subnet of that name in Project.Subnets is reported without changes; " +
+                    "otherwise the anchor's free IE node creates it (Node.CreateAndConnectToSubnet). An anchor node attached to another " +
+                    "subnet is refused. Returns readback evidence (Project.Subnets, Node.ConnectedSubnet, node path, interface path). " +
+                    "Does not guess paths. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no " +
+                    "approval needed."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
             "execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. " +
@@ -358,7 +397,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }), expectedPlanHash, expectedProjectFile);
 
         [McpServerTool(Name = "AttachDeviceNodeToSubnet"),
-                Description("[L2][Hardware] Attach one real device network node to an existing PROFINET subnet (found in Project.Subnets) with Node.ConnectToSubnet and verify Node.ConnectedSubnet. A node already on that subnet is left unchanged; a node attached to another subnet is refused (no implicit disconnect). deviceItemPath must come from GetProjectTree/GetDeviceItemTree, interfaceIndex selects a discovered Industrial Ethernet/PROFINET node, and online/force operations are never used. Native behaviorPolicy=current; V4 native acceptance is pending."
+                Description("[L2][Hardware] Attach one real device network node to an existing PROFINET subnet (found in Project.Subnets) with " +
+                    "Node.ConnectToSubnet and verify Node.ConnectedSubnet. A node already on that subnet is left unchanged; a node " +
+                    "attached to another subnet is refused (no implicit disconnect). deviceItemPath must come from " +
+                    "GetProjectTree/GetDeviceItemTree, interfaceIndex selects a discovered Industrial Ethernet/PROFINET node, and " +
+                    "online/force operations are never used. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed."
                         +
             " Default dryRun=true returns a planHash for the normalized arguments and target identity; " +
             "execution requires dryRun=false, expectedPlanHash from this preview, and the exact bound expectedProjectFile. " +

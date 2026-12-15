@@ -145,7 +145,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Every variable is read before the write, written one by one, then read back and compared (items[].verified); a readback " +
                 "mismatch (e.g. the program overwrites the variable cyclically) is reported as an error, never as success. Values must be " +
                 "JSON bool/number/string scalars; structs/arrays are refused. The user needs 'write variables' permission. No force, no CPU " +
-                "mode change, no TIA project change. Native behaviorPolicy=current; V4 native acceptance is pending. The target host must " +
+                "mode change, no TIA project change. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed. " +
+                    "The target host must "
+                    +
                 "always be an IPv4 literal (no DNS lookup); when the online-target list is configured, it must also be listed.")]
         public CallToolResult WritePlcWebVarsV4(
             [Description("host: CPU web server address, e.g. '192.168.0.1' (optional :port, no scheme).")] string host,
@@ -320,7 +322,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "needs dryRun=false AND confirmModeChange=true; anything else is refused. After the request the mode is polled (up to ~10 s) " +
                 "and the readback is reported; an unconfirmed change is an error, not success. If the CPU is already in the requested mode " +
                 "nothing is sent. The user needs 'change operating mode' permission and the hardware mode selector must allow it. Never " +
-                "writes variables, never touches the TIA project. Native behaviorPolicy=current; V4 native acceptance is pending. The target " +
+                "writes variables, never touches the TIA project. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no " +
+                    "approval needed. The target "
+                    +
                 "host must always be an IPv4 literal (no DNS lookup); when the online-target list is configured, it must also be listed.")]
         public CallToolResult SetPlcWebOperatingModeV4(
             [Description("host: CPU web server address, e.g. '192.168.0.1' (optional :port, no scheme).")] string host,

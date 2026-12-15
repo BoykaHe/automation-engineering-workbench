@@ -141,7 +141,9 @@ internal static class PlcIoListAnalysis
     private static Meta Metadata(string? release, string id, Outcome outcome, Execution execution)
     {
         var details = new Dictionary<string, JsonElement>();
-        var warnings = new[] { new Warning(WarningCode.UnverifiedBehavior, "Native controller and tag-table export acceptance is pending.", details),
+        var warnings = new[] {
+            new Warning(WarningCode.UnverifiedBehavior, "Native controller and tag-table export real-machine verification is open; no approval needed.",
+                    details),
             new Warning(WarningCode.IncompleteData, Scope, details) };
         return new Meta(DateTimeOffset.UtcNow, release, Definition.Name, id, outcome, execution, BehaviorPolicy.Current, Completeness.Partial, null, warnings);
     }

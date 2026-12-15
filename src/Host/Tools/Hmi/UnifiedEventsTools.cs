@@ -22,7 +22,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ManageUnifiedEvent"),
                 Description("[L2][HMI-Unified][WRITE] Exact screen/control event or property event read/create/update/delete. Object JSON path. Updates " +
                 "preserve omitted script fields. Mutations need preview token. No Script SyntaxCheck, script execution, save/compile/download. Native " +
-                "behaviorPolicy=current; V4 native acceptance is pending.")]
+                "behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageUnifiedEventV4(
             string softwarePath,
             [Description("Property steps from Unified software to the event's screen or control, using the path inspected with GetUnifiedObjectEvents.")]

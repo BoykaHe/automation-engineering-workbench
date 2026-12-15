@@ -39,8 +39,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "culture/Copyright/Family/Version/Path/CreationTime/LastModified(By)/IsModified/IsWriteProtected/Size, HistoryEntries, UsedProducts), the " +
                 "Types folder tree (LibraryTypeFolder Status, each LibraryType with " +
                 "Guid/Namespace/DoNotUse/SetForUpdate/MinimumTargetDeviceVersion/Status/version summary) and the master copy tree (MasterCopy " +
-                "Author/CreationDate/ContentDescriptions). Bounded by maxDepth/maxItems; no modification. Current native policy; V4 native acceptance is " +
-                "pending.")]
+                "Author/CreationDate/ContentDescriptions). Bounded by maxDepth/maxItems; no modification. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult GetLibraryOverviewV4(
             string libraryName="",
             [Description("includeTypes: true also lists the types.")] bool includeTypes=true,
@@ -65,7 +65,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "ILibrary.FindType, or version GUID via FindVersion): type scalars incl. Status/DoNotUse/SetForUpdate/MinimumTargetDeviceVersion, " +
                 "GetSupportedExportFormats, and every version with " +
                 "State/IsDefault/Author/ModifiedDate/OriginalLibrary/Dependencies/Dependents/MasterCopiesContainingInstances (per-field failures captured; " +
-                "TIA may throw on InWork versions). Paginated versions; no modification. Current native policy; V4 native acceptance is pending.")]
+                "TIA may throw on InWork versions). Paginated versions; no modification. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult GetLibraryTypeV4(
             string libraryName="",
             string typePath="",
@@ -92,7 +93,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(LibraryType.UpdateProject per scopeSoftwarePaths entry: PLC / HMI / Unified HMI software paths). V21 Unified ScriptModuleType.Name writes " +
                 "are blocked due to reported native TIA crashes, including previews. Project-library SetForUpdate and property writes to protected global " +
                 "libraries are refused before setters. Default dryRun=true; preview does not prove native setter safety. No save/compile/download. Current " +
-                "native policy; V4 native acceptance is pending.")]
+                "native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageLibraryTypeV4(
             string typePath,
             [Description("action: the operation to perform - update | delete | updateLibrary | updateProject.")] string action,
@@ -148,7 +149,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="CheckLibraryUpdates"),
                 Description("[L2][Library][READ] Native ILibrary.UpdateCheck(project, updateCheckMode ReportOutOfDateOnly/ReportOutOfDateAndUpToDate) of the " +
                 "project library or an exact open global library against the bound project: the UpdateCheckResult message tree (Description, MessageParts, " +
-                "nested Messages) flattened with bounds. Read-only; nothing is updated. Current native policy; V4 native acceptance is pending.")]
+                "nested Messages) flattened with bounds. Read-only; nothing is updated. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult CheckLibraryUpdatesV4(
             string libraryName="",
             [Description("updateCheckMode: ReportOutOfDateOnly | ReportOutOfDateAndUpToDate.")] string updateCheckMode="ReportOutOfDateOnly",
@@ -176,7 +178,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "deleteUnusedVersionsMode and refuses non-default force/structure modes), harmonizeProject (HarmonizeProject with harmonizeOptions " +
                 "HarmonizeNames/HarmonizePaths; renames and moves instances) and cleanUp (ProjectLibrary.CleanUpLibrary with cleanUpMode " +
                 "PreserveDefaultVersionOfUnusedTypes/DeleteUnusedTypes, UserGlobalLibrary.CleanUpLibrary without mode). Real execution needs " +
-                "confirmChange=true; default dryRun=true; no save/compile/download. Current native policy; V4 native acceptance is pending.")]
+                "confirmChange=true; default dryRun=true; no save/compile/download. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult SynchronizeLibraryV4(
             [Description("action: the operation to perform - updateLibrary | updateProject | harmonizeProject | cleanUp.")] string action,
             [Description("selection: JSON array selecting the types / instances to synchronise (at least one type or folder; {folder: ''} selects the whole " +
@@ -234,7 +237,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Library][READ] Native detailed comparison of two library objects of the same kind (type: LibraryType.CompareTo; version: " +
                 "LibraryTypeVersion.CompareTo with leftVersion/rightVersion Major.Minor.Build; masterCopy: MasterCopy.CompareTo) across the project library " +
                 "and open global libraries: DetailedCompareResult.Properties rows (Description, DetailCompareStatus, LeftValue, RightValue) with a status " +
-                "summary; identical rows hidden unless includeIdentical. Read-only. Current native policy; V4 native acceptance is pending.")]
+                "summary; identical rows hidden unless includeIdentical. Read-only. Current native policy; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult CompareLibraryObjectsV4(
             [Description("kind: type | version | masterCopy.")] string kind,
             [Description("leftPath: 'Folder/Name' of the left object.")] string leftPath,
@@ -283,7 +287,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "without a V prefix. Release requires newVersion and official dependenciesMode. findInstances is read-only and requires exact " +
                 "targetSoftwarePath; discard removes the selected editable version. updateInstances requires exact targetSoftwarePath; native type update " +
                 "chooses its applicable versions, not necessarily version argument. dryRun=true default. No export, save, close or compile. Semantic " +
-                "validity/dependency impact determined by native TIA. Current native policy; V4 native acceptance is pending.")]
+                "validity/dependency impact determined by native TIA. Current native policy; real-machine verification: see behaviorCapabilities; no " +
+                    "approval needed.")]
         public CallToolResult ManageLibraryTypeVersionV4(
             [Description("Exact library type path, including its type folders.")] string typePath,
             [Description("Exact existing library type version in Major.Minor.Build form.")] string version,
@@ -330,8 +335,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="CreateLibraryMasterCopy"),
                 Description("[L2][Library][WRITE] Create a native master copy from an exact block/type/device/screen in an existing library folder. " +
                 "sourcePath is relative object path; for device use JSON array of exact group/station names. Empty libraryName=project library; otherwise " +
-                "already-open global library. dryRun=true default. Native IMasterCopySource required; no automatic save or close. Current native policy; V4 " +
-                "native acceptance is pending.")]
+                "already-open global library. dryRun=true default. Native IMasterCopySource required; no automatic save or close. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult CreateLibraryMasterCopyV4(
             [Description("sourceKind: block | type | device | screen.")] string sourceKind,
             [Description("sourcePath: 'Group/Name' of the source object.")] string sourcePath,
@@ -358,7 +363,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "device needs no software path. copyMode ThrowIfExists/Rename/Replace is V20+ PLC only; empty refuses name clashes on all releases. " +
                 "blockGroup checks destination parent group names only; blocks inside the copied group are not checked against PLC-wide names. " +
                 "copy destinationPath is a library folder; compare uses exact master-copy path. Mutations require the preview's expectedPlanHash and " +
-                "expectedProjectFile. Default preview; created objects read back; no automatic save or compile. Native acceptance is pending.")]
+                "expectedProjectFile. Default preview; created objects read back; no automatic save or compile. Real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageLibraryMasterCopyV4(
             [Description("sourcePath: 'Group/Name' of the source object.")] string sourcePath,
             [Description("action: the operation to perform - read | copy | compare | delete | instantiate.")] string action,
@@ -403,8 +409,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "LibraryTypeVersionComposition.CreateFromDocuments adds a version to that type (createOptions None fails natively if an in-work version " +
                 "exists, Override replaces it). STEP 7 documents need targetSoftwarePath + targetGroupKind (blocks/types) + targetGroupPath as target " +
                 "environment. importOptions None/SkipInactiveCultures/ActivateInactiveCultures. Returns TransferResultState, messages and the created " +
-                "type/version. Project library only (global libraries throw natively); default preview; no automatic save. Current native policy; V4 native " +
-                "acceptance is pending.")]
+                "type/version. Project library only (global libraries throw natively); default preview; no automatic save. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ImportLibraryTypeDocumentsV4(
             string filePath,
             string folderPath="",
@@ -441,8 +447,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "every library this Portal knows with path, type and IsOpen), create/open/openInfo (Open(GlobalLibraryInfo) by exact " +
                 "name)/retrieve/save/saveAs/close, and archive (UserGlobalLibrary.Archive(destinationDirectory, archiveName, archiveMode " +
                 "None/Compressed/DiscardRestorableData/DiscardRestorableDataAndCompressed); the library must be saved first). Exact expected name, new " +
-                "destination; preview by default. Close is explicit, never auto-save. Upgrade opening requires explicit ReadWrite. Current native policy; V4 " +
-                "native acceptance is pending.")]
+                "destination; preview by default. Close is explicit, never auto-save. Upgrade opening requires explicit ReadWrite. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageGlobalLibraryV4(
             [Description("action: the operation to perform - list | infos | create | open | openInfo | retrieve | save | saveAs | close | " +
                 "archive.")] string action,
@@ -472,7 +478,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         => _library.ManageGlobalLibrary(action,libraryName,filePath,destinationDirectory,openMode,upgrade,archiveName,archiveMode,dryRun);
         [McpServerTool(Name="ManageLibraryFolder"),
                 Description("[L2][Library][WRITE] Read/create/rename/delete exact types or masterCopies folder. Empty-folder deletion only, no recursive " +
-                "deletion or save. Default preview. Current native policy; V4 native acceptance is pending.")]
+                "deletion or save. Default preview. Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageLibraryFolderV4(
             [Description("folderKind: types | masterCopies.")] string folderKind,
             string folderPath,
@@ -497,7 +503,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ProbeGlobalLibrary"),
                 Description("[L2][HMI-Library]Open a TIA global library for the session release read-only/best-effort and list accessible master " +
                 "copies/types/folders through public/reflection APIs. It does not import library content. " +
-                "Current native policy; V4 native acceptance is pending.")]
+                "Current native policy; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ProbeGlobalLibraryV4(
             [Description("Full path to the session release library file or its containing folder.")] string libraryPath,
             [Description("maxItems: maximum items per list")] int maxItems = 500)

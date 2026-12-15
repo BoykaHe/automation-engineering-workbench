@@ -89,6 +89,44 @@ public sealed class PackagedNoTiaReadinessTests
         finally { Server.ApprovalWaitOverrideForTests = previousWait; }
     }
 
+    // NATIVE-DIAG-1: runtime queries are gated by the report InitializeEnvironment returns (here an installation only the host's
+    // readiness provider knows), never by a second default lookup; ready means no environment refusal.
+    [Theory, InlineData("17"), InlineData("21")]
+    public async Task Runtime_queries_use_the_InitializeEnvironment_readiness(string release)
+    {
+        using var files = new ApiFiles(release);
+        using var host = new Host(release, installedApi: files.InstalledApi);
+        using var data = new IsolatedData(host.Scratch);
+        var initialized = await host.Call("InitializeEnvironment", new JsonObject());
+        Assert.True((bool?)initialized["data"]?["ready"], initialized.ToJsonString());
+        foreach (var name in new[] { "GetSessionState", "ListPortalProcessProjects" })
+        {
+            var reply = await host.Call(name, new JsonObject());
+            // Readiness lets the call through; only the absent worker executable stops it, and the reply says so.
+            Assert.Equal("before-operation", (string?)reply["error"]?["details"]?["condition"]);
+            Assert.Equal("worker-start", (string?)reply["error"]?["details"]?["reasonCategory"]);
+            var lines = Directory.GetFiles(host.Scratch, "TiaMcpServer*.log", SearchOption.AllDirectories).SelectMany(File.ReadAllLines)
+                .Where(line => line.Contains("call-refused tool=\"" + name + "\"", StringComparison.Ordinal)).ToArray();
+            string logged = Assert.Single(lines);
+            Assert.Contains("requestId=\"" + (string?)reply["meta"]?["requestId"] + "\"", logged);
+            Assert.Contains("reasonCategory=\"worker-start\"", logged);
+            Assert.DoesNotContain(host.Scratch, logged);
+        }
+    }
+
+    // NATIVE-DIAG-1: a probe that cannot complete degrades to one failed check instead of INTERNAL_ERROR for the whole diagnosis.
+    [Theory, InlineData("17"), InlineData("21")]
+    public async Task Environment_diagnostics_degrade_per_probe(string release)
+    {
+        using var files = new ApiFiles(release);
+        using var host = new Host(release, installedApi: files.InstalledApi);
+        using var data = new IsolatedData(host.Scratch);
+        var reply = await host.Call("GetEnvironmentDiagnostics", new JsonObject());
+        Assert.NotEqual("INTERNAL_ERROR", (string?)reply["error"]?["code"]);
+        Assert.True((bool?)reply["ok"], reply.ToJsonString());
+        Assert.NotEmpty(reply["data"]!["checks"]!.AsArray());
+    }
+
     [Fact]
     public void Standalone_protocol_simulator_keeps_its_own_admission()
     {
@@ -282,8 +320,18 @@ public sealed class PackagedNoTiaReadinessTests
         var reply = await host.Call("GetSessionState", new JsonObject());
         Assert.True(reply["ok"]?.GetValue<bool>() == false, reply.ToJsonString());
         Assert.Equal("PRECONDITION_FAILED", (string?)reply["error"]?["code"]);
-        Assert.Equal("native-admission", (string?)reply["error"]?["details"]?["condition"]);
-        Assert.Null(reply["data"]);
+        Assert.Equal("before-operation", (string?)reply["error"]?["details"]?["condition"]);
+        Assert.Equal("environment", (string?)reply["error"]?["details"]?["reasonCategory"]);
+        Assert.Contains("not an approval, permission or certification gate", (string?)reply["error"]?["message"]);
+        // NATIVE-DIAG-1: the refusal carries the same readiness cause and fix InitializeEnvironment reports.
+        var environment = reply["data"]!["environment"]!;
+        string cause = (string)environment["cause"]!;
+        Assert.Contains(TiaMcp.Versioning.TiaVersionCatalog.Get(release).DisplayName, cause);
+        Assert.False((bool)environment["ready"]!);
+        Assert.Contains(cause, (string?)reply["error"]?["message"]);
+        Assert.Contains((string)environment["recommendedFix"]!, (string?)reply["error"]?["message"]);
+        var initialized = await host.Call("InitializeEnvironment", new JsonObject());
+        Assert.Equal(cause, (string?)initialized["data"]?["cause"]);
         Assert.Equal("rejected-before-operation", (string?)reply["meta"]?["outcome"]);
         Assert.Equal("not-started", (string?)reply["meta"]?["execution"]);
     }

@@ -24,7 +24,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "availability), connect (Connect(userName, password as SecureString - never logged, group, role, hostUrl, instance)), connectSso " +
                 "(ConnectSSO(hostUrl, instance, loginUrl, applicationId); without an active SSO session Teamcenter prompts in a browser), disconnect " +
                 "(Disconnect(info)). One connection per session; the info object stays in engine memory for ManageTeamcenterDataset / " +
-                "ManageTeamcenterWorkflow. Default preview; project unchanged. Current native policy; V4 native acceptance is pending.")]
+                "ManageTeamcenterWorkflow. Default preview; project unchanged. Current native policy; real-machine verification: see behaviorCapabilities; " +
+                    "no approval needed.")]
         public CallToolResult ManageTeamcenterConnection(
             [Description("action: the operation to perform - read | connect | connectSso | disconnect.")] string action="read",
             [Description("userName: user name.")] string userName="",
@@ -50,8 +51,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "T4TiaLibraryDataset, datasetName)), search (TcGatewaySearchAndDownloadProvider.Search(info, itemType Project | GlobalLibrary, " +
                 "tiaObjectName, itemId, itemName, revisionId; wildcards allowed, at least one of the three names) -> item ids with revision ids), download " +
                 "(Download(info, itemId, revisionId, itemType, localCacheOption Overwrite | DoNotOverwrite) -> starter file path in the Teamcenter cache; " +
-                "nothing is opened automatically). Default preview (search runs directly); the local project is unchanged. Current native policy; V4 native " +
-                "acceptance is pending.")]
+                "nothing is opened automatically). Default preview (search runs directly); the local project is unchanged. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageTeamcenterDataset(
             [Description("action: the operation to perform - checkout | checkin | cancelCheckout | search | download.")] string action,
             [Description("itemId: Teamcenter item id.")] string itemId="",
@@ -83,8 +84,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "teamcenterProject [..]} via ItemDetailsDelegate), saveAsNewRevision / saveAsNewRevisionWithProxyObject (revisionDetails {revisionId, " +
                 "comment} via RevisionDetailsDelegate; itemType names the mapped attribute type when customAttributes is given). customAttributes {name: " +
                 "value} sets mapped TeamcenterProperty values with SetValue + ErrorCallback before saving. Every save action saves the open object through " +
-                "the gateway and needs confirmSave=true; returns the native ItemInfo. Default preview. Current native policy; V4 native acceptance is " +
-                "pending.")]
+                "the gateway and needs confirmSave=true; returns the native ItemInfo. Default preview. Current native policy; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageTeamcenterWorkflow(
             [Description("action: the operation to perform - readCustomAttributes | save | saveWithProxyObject | saveToItem | saveToItemWithProxyObject | " +
                 "saveAsNewItem | saveAsNewItemWithProxyObject | saveAsNewRevision | saveAsNewRevisionWithProxyObject.")] string action,

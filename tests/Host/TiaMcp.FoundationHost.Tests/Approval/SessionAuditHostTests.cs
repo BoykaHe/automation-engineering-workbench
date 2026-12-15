@@ -313,8 +313,11 @@ public sealed class SessionAuditHostTests
         var error = HostBehavior.FailureError(HostFailureKind.Precondition, null, new Dictionary<string, JsonElement>(), refusal.Message, condition: condition);
         var details = Assert.IsType<PreconditionFailedDetails>(error.Details);
         Assert.Equal(condition, details.Condition);
-        Assert.Equal("native-admission", Assert.IsType<PreconditionFailedDetails>(
-            HostBehavior.FailureError(HostFailureKind.Precondition, null, new Dictionary<string, JsonElement>()).Details).Condition);
+        var fallback = Assert.IsType<PreconditionFailedDetails>(
+            HostBehavior.FailureError(HostFailureKind.Precondition, null, new Dictionary<string, JsonElement>()).Details);
+        Assert.Equal("before-operation", fallback.Condition);
+        Assert.Equal("internal", fallback.ReasonCategory);
+        Assert.Null(details.ReasonCategory);
     }
 }
 

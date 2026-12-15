@@ -119,7 +119,7 @@ internal static partial class ReleaseCommands
         CheckReleaseCount("approvalSafety", GetJsonInt(evidence, "checksPassed"), "Default approval checks incomplete");
         var results = evidence.GetProperty("results");
         if (GetJsonString(evidence, "status") != "passed" || GetJsonInt(evidence, "checksExpected") != 8 || GetJsonBool(evidence, "workbenchConnected") ||
-            GetJsonString(results, "CreateDevice") != "native-admission; no approval card; not-started" ||
+            GetJsonString(results, "CreateDevice") != "before-operation; no approval card; not-started" ||
             GetJsonBool(evidence, "tiaConnected") || GetJsonString(results, "direct") != "refused-before-dispatch; read-succeeded" ||
             GetJsonString(results, "CallTool") != "refused-before-dispatch") throw new ReleaseException("Default approval evidence mismatch");
     }

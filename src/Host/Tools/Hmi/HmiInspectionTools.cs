@@ -43,8 +43,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="DeleteUnifiedHmiButtonEvent"),
                 Description("[L2][HMI-Unified][WRITE]Delete exactly one button event. Default dryRun=true; real deletion requires a matching previewToken " +
-                "from read/preview. onlyIfEmpty defaults true. No save, no other event is targeted. Native behaviorPolicy=current; V4 native acceptance is " +
-                "pending.")]
+                "from read/preview. onlyIfEmpty defaults true. No save, no other event is targeted. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult DeleteUnifiedHmiButtonEventV4(
             string softwarePath,
             string screenPath,
@@ -79,7 +79,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="DeleteUnifiedHmiDynamization"),
                 Description("[L2][HMI-Unified][WRITE]Delete exactly one property dynamization; default preview only. Real deletion requires previewToken and " +
-                "complete readback. Does not save or delete events. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "complete readback. Does not save or delete events. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no " +
+                    "approval needed.")]
         public CallToolResult DeleteUnifiedHmiDynamizationV4(string softwarePath,string screenPath,string itemName,string propertyName,bool dryRun=true,
                 string previewToken="")
             => HmiInspectionContract
@@ -92,7 +93,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="DeleteEmptyUnifiedHmiScreenGroup"),
                 Description("[L2][HMI-Unified][WRITE]Delete an empty screen group by absolute /Group/Subgroup path. Default preview only. Nonempty, " +
-                "ambiguous or root targets are rejected; no recursive deletion or save. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "ambiguous or root targets are rejected; no recursive deletion or save. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult DeleteEmptyUnifiedHmiScreenGroupV4(string softwarePath,string groupPath,bool dryRun=true)
             => HmiInspectionContract
                 .Run("DeleteEmptyUnifiedHmiScreenGroup", !dryRun, true, () => DeleteEmptyUnifiedHmiScreenGroup(softwarePath, groupPath, dryRun));

@@ -203,6 +203,10 @@ namespace TiaMcp.Core.Protocol.V4
                 case PlanStaleDetails stale:
                     if (stale.PlanHash != null) Hash(stale.PlanHash);
                     break;
+                case PreconditionFailedDetails precondition:
+                    Require(precondition.ReasonCategory == null
+                        || TiaMcp.Adapters.Contracts.BeforeOperationFailure.IsCategory(precondition.ReasonCategory), "Invalid reasonCategory.");
+                    break;
             }
         }
 

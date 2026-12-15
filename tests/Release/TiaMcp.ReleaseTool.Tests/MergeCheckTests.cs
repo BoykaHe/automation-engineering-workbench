@@ -156,7 +156,7 @@ public sealed partial class MergeCheckTests
             File.WriteAllText(Path.Combine(directory, "result.json"), JsonSerializer.Serialize(new
             {
                 checksPassed = 8, checksExpected = 8, status = "passed", workbenchConnected = false, tiaConnected = false,
-                results = new { CreateDevice = "native-admission; no approval card; not-started",
+                results = new { CreateDevice = "before-operation; no approval card; not-started",
                     direct = "refused-before-dispatch; read-succeeded", CallTool = "refused-before-dispatch" }
             }));
         }

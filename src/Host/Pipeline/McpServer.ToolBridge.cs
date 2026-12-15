@@ -305,7 +305,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string? planCondition = HostBehavior.IsBatchImport(tool) && parameter == "expectedPlanHash"
                 ? TiaMcp.Shared.HostFailurePolicy.Precondition(error)?.Condition : null;
             return V4Result(tool, data, HostBehavior.FailureError(kind, parameter, evidence, message, stage: issued ? "tool-call" : "tool-queue",
-                    condition: planCondition),
+                    condition: planCondition, reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Category(error, tool)),
                 readCancelled ? Outcome.ReadFailed : HostBehavior.OutcomeOf(kind), readCancelled ? Execution.ReadOnly : HostBehavior.ExecutionOf(kind),
                 HostBehavior.CompletenessOf(kind), current: issued);
         }

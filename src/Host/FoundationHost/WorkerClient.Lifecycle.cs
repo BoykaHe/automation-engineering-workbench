@@ -50,41 +50,55 @@ internal sealed partial class WorkerClient
                 TiaMcp.Shared.SessionBehavior.PortalRequired, "session", false);
             if (process == null)
             {
-                if (FoundationPassiveDiagnostics.RequiresOpennessInstallation(this)
-                    && TiaMcp.Core.Protocol.Locations.DataLocations.Current.Net48WorkerDataRootRefusal() is string refusal)
-                    throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException(refusal, "worker-data-root", null);
-                if (!File.Exists(workerExe) || !Directory.Exists(apiDirectory))
-                    throw new FileNotFoundException("Select the compiled worker and authorized PublicAPI directory explicitly.");
-                var adapterFile=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(workerExe))!,"TiaMcp.Adapter."+releaseKey+".dll");
-                var workerHash=ArgumentRules.HashFile(workerExe,FileShare.Read);
-                var adapterHash=ArgumentRules.HashFile(adapterFile,FileShare.Read);
-                var nonce=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-                var start = new ProcessStartInfo(Path.GetFullPath(workerExe)) {
-                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                        StandardInputEncoding = new System.Text.UTF8Encoding(false), StandardOutputEncoding = new System.Text.UTF8Encoding(false),
-                        StandardErrorEncoding = new System.Text.UTF8Encoding(false)
-                };
-                foreach (var argument in new WorkerLaunchOptions(releaseKey, apiDirectory, nonce, WithUi, TiaPortalLocation).Arguments())
-                    start.ArgumentList.Add(argument);
-                start.Environment["TIA_MCP_WORKER_SPILLS_DIRECTORY"] = SpillsDirectory;
-                start.Environment[TiaMcp.Adapters.Contracts.ProjectFilePreset.WorkerVariable] = PresetProjectFile;
-                start.Environment["TIA_MCP_HOST_PROCESS_ID"] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                start.Environment["TIA_MCP_DIAGNOSTICS_DIRECTORY"] = TiaMcp.Core.Protocol.Locations.DataLocations.Current.DiagnosticsDirectory;
-                process = Process.Start(start) ?? throw new IOException("Worker failed to start."); WorkerJob.Bind(process); WorkerShutdown.Register(this);
-                Holders.TryAdd(this, 0);
-                attachAttempted = false;
-                LateResults.DescribeRunning = DescribeRunning;
-                process.ErrorDataReceived += (_, e) => { if (e.Data != null) ReceiveDiagnostic(e.Data); };
-                process.BeginErrorReadLine();
-                channel=new ChannelClient(process.StandardOutput.BaseStream,process.StandardInput.BaseStream,
-                    new ChannelIdentity(releaseKey,workerHash,adapterHash,process.Id,nonce)) {
-                    UnsettledRequests = UnsettledRequestIds, ObserveReplyTime = TiaMcp.Core.Protocol.ToolCallTiming.RecordWorkerReply,
-                    ObserveWriteDispatch = () => {
-                        DispatchJournal.NativeCallStarted();
-                        LateCalls.ObserveWriteDispatch(FoundationWorkerRequest.CorrelationId, FoundationWorkerRequest.ToolName);
-                    } };
+                try { StartProcess(); }
+                catch (Exception error) when (MarkWorkerStart(error)) { throw; }
             }
         }
+    }
+
+    // Marks a start failure for the value-free reasonCategory; the filter never catches.
+    private static bool MarkWorkerStart(Exception error)
+    {
+        if (error is not TiaMcp.Adapters.Contracts.AdapterPreconditionException)
+            TiaMcp.Adapters.Contracts.BeforeOperationFailure.Mark(error.Data, TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerStart);
+        return false;
+    }
+
+    private void StartProcess()
+    {
+        if (FoundationPassiveDiagnostics.RequiresOpennessInstallation(this)
+            && TiaMcp.Core.Protocol.Locations.DataLocations.Current.Net48WorkerDataRootRefusal() is string refusal)
+            throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException(refusal, "worker-data-root", null);
+        if (!File.Exists(workerExe) || !Directory.Exists(apiDirectory))
+            throw new FileNotFoundException("Select the compiled worker and authorized PublicAPI directory explicitly.");
+        var adapterFile=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(workerExe))!,"TiaMcp.Adapter."+releaseKey+".dll");
+        var workerHash=ArgumentRules.HashFile(workerExe,FileShare.Read);
+        var adapterHash=ArgumentRules.HashFile(adapterFile,FileShare.Read);
+        var nonce=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        var start = new ProcessStartInfo(Path.GetFullPath(workerExe)) {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardInputEncoding = new System.Text.UTF8Encoding(false), StandardOutputEncoding = new System.Text.UTF8Encoding(false),
+                StandardErrorEncoding = new System.Text.UTF8Encoding(false)
+        };
+        foreach (var argument in new WorkerLaunchOptions(releaseKey, apiDirectory, nonce, WithUi, TiaPortalLocation).Arguments())
+            start.ArgumentList.Add(argument);
+        start.Environment["TIA_MCP_WORKER_SPILLS_DIRECTORY"] = SpillsDirectory;
+        start.Environment[TiaMcp.Adapters.Contracts.ProjectFilePreset.WorkerVariable] = PresetProjectFile;
+        start.Environment["TIA_MCP_HOST_PROCESS_ID"] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        start.Environment["TIA_MCP_DIAGNOSTICS_DIRECTORY"] = TiaMcp.Core.Protocol.Locations.DataLocations.Current.DiagnosticsDirectory;
+        process = Process.Start(start) ?? throw new IOException("Worker failed to start."); WorkerJob.Bind(process); WorkerShutdown.Register(this);
+        Holders.TryAdd(this, 0);
+        attachAttempted = false;
+        LateResults.DescribeRunning = DescribeRunning;
+        process.ErrorDataReceived += (_, e) => { if (e.Data != null) ReceiveDiagnostic(e.Data); };
+        process.BeginErrorReadLine();
+        channel=new ChannelClient(process.StandardOutput.BaseStream,process.StandardInput.BaseStream,
+            new ChannelIdentity(releaseKey,workerHash,adapterHash,process.Id,nonce)) {
+            UnsettledRequests = UnsettledRequestIds, ObserveReplyTime = TiaMcp.Core.Protocol.ToolCallTiming.RecordWorkerReply,
+            ObserveWriteDispatch = () => {
+                DispatchJournal.NativeCallStarted();
+                LateCalls.ObserveWriteDispatch(FoundationWorkerRequest.CorrelationId, FoundationWorkerRequest.ToolName);
+            } };
     }
 
     private async Task<JsonNode?> Disconnect(CancellationToken token, bool forTakeover = false)

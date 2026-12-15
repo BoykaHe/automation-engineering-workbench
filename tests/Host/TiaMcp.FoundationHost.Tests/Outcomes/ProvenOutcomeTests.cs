@@ -60,7 +60,7 @@ public sealed class ProvenOutcomeTests
                 if (expected == "PRECONDITION_FAILED")
                 {
                     Assert.Equal("outputPath", (string?)details?["parameter"]);
-                    Assert.Equal(condition ?? "native-admission", (string?)details?["condition"]);
+                    Assert.Equal(condition ?? "before-operation", (string?)details?["condition"]);
                 }
             }
         }

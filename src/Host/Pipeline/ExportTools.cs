@@ -353,7 +353,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 var kind = TiaMcp.Shared.HostFailurePolicy.Classify(admission, false, !write);
                 return Reject(tool, HostBehavior.FailureError(kind, admission.ParamName, Evidence(data),
                     HostBehavior.AdmissionDiagnostic(admission), condition: admission.Condition,
-                    resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field)), data, current, write);
+                    resolveMissingTarget: field => McpServer.MissingTargetDetails(tool, field), reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure
+                        .Category(admission, tool)), data,
+                    current, write);
             }
             Error? error = null;
             for (Exception? cause = exception; cause != null; cause = cause.InnerException)

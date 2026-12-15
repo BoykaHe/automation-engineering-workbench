@@ -30,7 +30,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Classic][WRITE] Exact classic VB script or folder: read, export (new XML file, hashed), import (scriptPath=target " +
                 "folder; Override needs confirmDelete=true), delete (confirmDelete=true), createFolder/deleteFolder (empty only), setAttributes (advertised " +
                 "writable attributes, readback verified). No Create-from-code exists natively; new scripts come from XML import. Default preview; no " +
-                "save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "save/compile/download. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageClassicHmiScript(
             string softwarePath,
             [Description("scriptPath: 'Folder/Script' path of the script.")] string scriptPath,
@@ -49,8 +49,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name="ManageClassicHmiCycle"),
                 Description("[L2][HMI-Classic][WRITE] Classic HMI cycles: read (all or exact cycleName with advertised time/unit attributes), export (new " +
                 "XML file), import (Override needs confirmDelete=true), delete (confirmDelete=true; system cycles refused), setAttributes (readback " +
-                "verified). CycleComposition has no native Create. Default preview; no save/compile/download. Native behaviorPolicy=current; V4 native " +
-                "acceptance is pending.")]
+                "verified). CycleComposition has no native Create. Default preview; no save/compile/download. Native behaviorPolicy=current; " +
+                "real-machine verification: see behaviorCapabilities; no approval needed.")]
         public CallToolResult ManageClassicHmiCycle(
             string softwarePath,
             [Description("read | export | import | delete | setAttributes. ")] string action,
@@ -72,7 +72,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Classic][WRITE] Classic HMI text/graphic lists (listKind text/graphic): read (all or exact listName with advertised " +
                 "compositions), readEntries/createEntry/deleteEntry through an advertised compositionName (typeName from GetCreationInfos), export, import " +
                 "(Override needs confirmDelete=true), delete (confirmDelete=true), setAttributes. No native list Create; new lists arrive by XML import. " +
-                "Default preview; no save/compile/download. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "Default preview; no save/compile/download. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
+                    "needed.")]
         public CallToolResult ManageClassicHmiTextGraphicList(
             string softwarePath,
             [Description("listKind: text | graphic.")] string listKind,

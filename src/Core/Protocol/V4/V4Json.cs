@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -251,7 +252,9 @@ namespace TiaMcp.Core.Protocol.V4
                     throw new JsonException("error requires code, message and details.");
                 var code = codeJson.Deserialize<ErrorCode>(options);
                 if (!DetailTypes.TryGetValue(code, out var detailType)) throw new JsonException("Unknown error code.");
-                foreach (var property in detailType.GetProperties())
+                // A detail omitted when null (PRECONDITION_FAILED reasonCategory) is optional on read as well.
+                foreach (var property in detailType.GetProperties().Where(p => p.GetCustomAttributes(typeof(JsonIgnoreAttribute), false)
+                        .OfType<JsonIgnoreAttribute>().All(ignore => ignore.Condition != JsonIgnoreCondition.WhenWritingNull)))
                     if (!detailsJson.TryGetProperty(JsonNamingPolicy.CamelCase.ConvertName(property.Name), out _))
                         throw new JsonException("Missing error detail property: " + property.Name);
                 if (code == ErrorCode.ConfirmationRequired && (!detailsJson.TryGetProperty("reason", out _)

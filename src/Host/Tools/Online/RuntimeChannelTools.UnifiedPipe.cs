@@ -106,7 +106,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(dryRun=true): validates the writes and reads the CURRENT values (ReadTag) only. A real write needs dryRun=false AND confirmWrite=true; " +
                 "anything else is refused. After WriteTag the tags are read back and compared (items[].verified); a mismatch or a per-tag WriteTag error is " +
                 "reported as failure. Values: JSON bool/number/string scalars (the Runtime converts to the tag's data type). Local only; user must be in the " +
-                "'SIMATIC HMI' group. No TIA project change. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "'SIMATIC HMI' group. No TIA project change. Native behaviorPolicy=current; real-machine verification: see behaviorCapabilities; no approval " +
+                    "needed.")]
         public CallToolResult WriteUnifiedRuntimeTagsV4(
             [Description("writes: array of {name, value} writes; scalar values only, maximum 500.")] WriteValue[] writes,
             [Description("pipeName: named pipe of the Runtime; default \\\\.\\pipe\\HmiRuntime.")] string pipeName = RuntimeChannelsLogic.DefaultOpenPipeName,
@@ -334,7 +335,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Defaults to PREVIEW (dryRun=true): validates the JSON and shows the exact line that would be sent, nothing is sent. Read-only messages " +
                 "(Read*/Browse*) are sent with dryRun=false; any other message (WriteTag, WriteConfig, ...) additionally requires confirmWrite=true. " +
                 "Subscribe*/Unsubscribe* are refused (streaming). No readback verification is performed here; prefer " +
-                "GetUnifiedRuntimeTags/WriteUnifiedRuntimeTags for tags. Local only. Native behaviorPolicy=current; V4 native acceptance is pending.")]
+                "GetUnifiedRuntimeTags/WriteUnifiedRuntimeTags for tags. Local only. Native behaviorPolicy=current; real-machine verification: see " +
+                    "behaviorCapabilities; no approval needed.")]
         public CallToolResult UnifiedOpenPipeRequestV4(
             [Description("request: object containing message, params and optional clientCookie.")] OpenPipeRequest request,
             [Description("pipeName: named pipe of the Runtime; default \\\\.\\pipe\\HmiRuntime.")] string pipeName = RuntimeChannelsLogic.DefaultOpenPipeName,
