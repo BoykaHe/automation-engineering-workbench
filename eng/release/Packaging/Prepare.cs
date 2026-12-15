@@ -365,12 +365,12 @@ internal static class Prepare
     internal static void RequireReleasedWording(string root, string version)
     {
         string notes = PrereleaseNotes.NotesPath(version);
-        PrereleaseNotes.RequireReleasedWording(notes, File.ReadAllText(Path.Combine(root, notes)));
+        ReleasedWording.Require(notes, File.ReadAllText(Path.Combine(root, notes)));
         var entry = Regex.Match(File.ReadAllText(Path.Combine(root, "CHANGELOG.md")), @"(?ms)^## \[" + Regex.Escape(version) + @"\].*?(?=^## \[|\z)");
-        PrereleaseNotes.RequireReleasedWording("CHANGELOG.md " + version, entry.Value);
+        ReleasedWording.Require("CHANGELOG.md " + version, entry.Value);
         string link = $"(releases/v{version}.md)";
         foreach (var line in File.ReadLines(Path.Combine(root, "docs/README.md")).Where(line => line.Contains(link, StringComparison.Ordinal)))
-            PrereleaseNotes.RequireReleasedWording("docs/README.md", line);
+            ReleasedWording.Require("docs/README.md", line);
     }
 
     internal static void RequirePublicApi(string root, string apiRoot)

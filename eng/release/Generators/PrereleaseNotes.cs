@@ -60,14 +60,6 @@ internal static class PrereleaseNotes
         return split;
     }
 
-    /// <summary>Refuses public text that still calls the version a local candidate or unpublished, as v4.5.0 went out.</summary>
-    internal static void RequireReleasedWording(string source, string text)
-    {
-        var stale = Regex.Match(text, @"本地候选版|尚未发布|\bnot\s+yet\s+released\b|\blocal\s+candidate\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        if (stale.Success)
-            throw new ReleaseException($"{source} still says \"{stale.Value}\"; describe the published release before preparing or publishing it.");
-    }
-
     internal static string DraftBlock(string ledger, string checklist, RealMachineStatusGenerator.Table status,
         IReadOnlyList<Translation> translations, bool chinese)
     {

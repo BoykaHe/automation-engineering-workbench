@@ -578,6 +578,56 @@ public sealed class PrepareTests
         Assert.Equal("4.0.0-beta.6", Prepare.CreateContext(tree.Root, local, SuccessfulProbe).Version);
     }
 
+    [Theory]
+    [InlineData("**尚未**发布。")]
+    [InlineData("状态：__未发布__")]
+    [InlineData("4.6.0 尚未公开发布。")]
+    [InlineData("本版本尚未正式发布。")]
+    [InlineData("本地**候选**，仅供内部核对。")]
+    [InlineData("本地候选版支持 TIA Portal V21。")]
+    [InlineData("本版支持 TIA Portal V21，但尚未发布。")]
+    [InlineData("适用于 TIA Portal V21 的 4.6.0 尚未发布。")]
+    [InlineData("**Not yet** released.")]
+    [InlineData("This release is *unreleased*.")]
+    [InlineData("Version 4.6.0 for TIA Portal V21 is not yet published.")]
+    [InlineData("It has not yet been released.")]
+    [InlineData("It has not\nyet been publicly released.")]
+    [InlineData("This is a local release candidate for TIA Portal V21.")]
+    [InlineData("The Workbench supports TIA Portal V21 but is not yet released.")]
+    [InlineData("[Release notes](docs/releases/v4.6.0.md#english) (unreleased, dated for preparation).")]
+    [InlineData("- TIA Portal V22 尚未发布。\n- 尚未发布")]
+    public void StatusOfThisVersionIsStaleWording(string text) => Assert.NotNull(ReleasedWording.Find(text));
+
+    [Theory]
+    [InlineData("TIA Portal V22 尚未发布。")]
+    [InlineData("**TIA Portal V22** 尚未*正式*发布，本版不支持。")]
+    [InlineData("西门子尚未发布 V21 的下一个更新。")]
+    [InlineData("尚未发布的 V22 不在支持范围内。")]
+    [InlineData("Update 3 is not yet released by Siemens.")]
+    [InlineData("Version 4.1.2 of the CPU firmware is not yet released by Siemens.")]
+    [InlineData("This version does not support TIA Portal V22, which Siemens has not yet released.")]
+    [InlineData("The unreleased TIA Portal V22 is not supported.")]
+    [InlineData("V21.1 (not yet released) reports its own API version.")]
+    [InlineData("## [Unreleased]\n\n## [4.6.0] - 2027-01-10\n\n正式版。\n\n[Unreleased]: https://example.invalid/compare")]
+    [InlineData("2027-01-10 发布。上一版本为 4.5.0。")]
+    [InlineData("Released 2027-01-10. The previous release is 4.5.0.")]
+    [InlineData("部分工具尚未在真机上核对。 The check results are not yet included in the PDF report.")]
+    [InlineData("`prepare` refuses notes that contain `not yet released`.")]
+    [InlineData(PrereleaseNotes.Begin + "\n#### 未发布改动的验收边界\n#### Acceptance boundary for unreleased changes\n" + PrereleaseNotes.End)]
+    public void OtherStatementsAreNotStaleWording(string text) => Assert.Null(ReleasedWording.Find(text));
+
+    // Published text stays legal: the rule must not refuse ordinary release notes. Later versions may be drafted as candidates.
+    [Theory]
+    [InlineData("4.0.0-rc.8")]
+    [InlineData("4.0.0")]
+    [InlineData("4.1.0")]
+    [InlineData("4.2.0")]
+    [InlineData("4.3.0")]
+    [InlineData("4.4.0")]
+    [InlineData("4.4.5")]
+    [InlineData("4.5.0")]
+    public void PublishedReleaseTextPassesTheWordingCheck(string version) => Prepare.RequireReleasedWording(StaticCheckVectorTests.Root, version);
+
     [Fact]
     public void OlderChangelogEntriesMayKeepTheirCandidateWording()
     {
