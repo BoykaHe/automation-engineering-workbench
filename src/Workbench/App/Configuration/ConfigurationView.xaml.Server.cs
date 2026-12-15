@@ -60,31 +60,72 @@ namespace TiaOpenness.Gui.Configuration
             else ServerPort.Focus();
         }
 
-        private async Task OnNetwork()
+        private async Task OnNetwork() => await ConfigureNetworkPermission();
+
+        // The network permission flow (URL reservation and LocalSubnet firewall rule) with its preview before UAC. True when the
+        // elevated helper finished; false when the user cancelled or it failed (the failure is reported here).
+        private async Task<bool> ConfigureNetworkPermission()
         {
-            if (busy) return;
+            if (busy) return false;
             try
             {
                 string ip = AddressText; ReadEndpoint(out int port, bind: true);
-                if (TiaOpenness.Gui.Controls.WorkbenchMessageBox
-                        .Show(Window, Loc.Current["Config.NetworkPrompt"], Loc.Current["Config.Network"], MessageBoxButton.OKCancel, MessageBoxImage
-                            .Information) != MessageBoxResult
-                        .OK)
-                    return;
+                if (!(ConfirmNetwork ?? (message => TiaOpenness.Gui.Controls.WorkbenchMessageBox
+                        .Show(Window, message, Loc.Current["Config.Network"], MessageBoxButton.OKCancel, MessageBoxImage.Information)
+                        == MessageBoxResult.OK))(Loc.Current["Config.NetworkPrompt"] + "\n\n"
+                        + Loc.Current.T("Config.NetworkDetail", ConfigCore.Prefix(ip, port), ConfigCore.FirewallRuleName(ip, port), port)))
+                    return false;
                 var args = new[] { "--network", ip, port.ToString(), WindowsIdentity.GetCurrent().User?.Value ?? string.Empty };
                 var info = new ProcessStartInfo(Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty,
                     string.Join(" ", args.Select(ConfigCore.Quote))) {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                 SetBusy(true); SetStatus("Config.ConfiguringNetwork");
-                using (var process = Process.Start(info) ?? throw new InvalidOperationException(info.FileName))
-                {
-                    await Task.Run(() => process.WaitForExit());
-                    if (process.ExitCode != 0) throw new InvalidOperationException(Loc.Current["Config.NetworkIncomplete"]);
-                }
+                int exitCode = await (RunElevated ?? RunElevatedHelper)(info);
+                if (exitCode != 0) throw new InvalidOperationException(Loc.Current["Config.NetworkIncomplete"]);
                 SetStatus("Config.NetworkConfigured"); Append(Loc.Current["Config.NetworkReady"]);
+                return true;
             }
-            catch (Exception ex) { Report(ex); }
+            catch (Exception ex) { Report(ex); return false; }
             finally { SetBusy(false); }
+        }
+
+        private static async Task<int> RunElevatedHelper(ProcessStartInfo info)
+        {
+            using var process = Process.Start(info) ?? throw new InvalidOperationException(info.FileName);
+            await Task.Run(() => process.WaitForExit());
+            return process.ExitCode;
+        }
+
+        // Tests replace the preview answer and the elevated helper; the product shows the dialog and runs the helper with runas.
+        internal Func<string, bool>? ConfirmNetwork { get; set; }
+        internal Func<ProcessStartInfo, Task<int>>? RunElevated { get; set; }
+        internal Action? StartServiceOverride { get; set; }
+        internal Func<string, int, string>? ProbeService { get; set; }
+
+        // The setup wizard's VM sequence on this page's own flows: HTTP on the chosen address, the network permission with its
+        // preview and UAC, the service start, then the local /mcp/health and /mcp/ready probe. Returns the probe result, or null
+        // when the user cancelled or a step failed (the failure is reported on this page as usual).
+        internal async Task<string?> RunGuidedRemoteSetup(string address)
+        {
+            Model.IsRemote = true;
+            Model.Address = address;
+            if (!await ConfigureNetworkPermission()) return null;
+            try
+            {
+                if (server == null || server.HasExited) (StartServiceOverride ?? OnStartServer)();
+                string ip = AddressText; ReadEndpoint(out int port);
+                var probe = ProbeService ?? ConfigCore.TestRemote;
+                Exception? last = null;
+                // The host needs a moment before it listens.
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    try { return await Task.Run(() => probe(ip, port)); }
+                    catch (Exception ex) when (ex is System.Net.WebException or InvalidOperationException or IOException)
+                    { last = ex; await Task.Delay(500); }
+                }
+                throw new InvalidOperationException(Loc.Current.T("Config.GuidedProbeFailed", last?.Message ?? ""), last);
+            }
+            catch (Exception ex) { Report(ex); return null; }
         }
         private void OnStartServer()
         {

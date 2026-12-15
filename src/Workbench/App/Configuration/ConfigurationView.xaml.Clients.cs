@@ -285,21 +285,46 @@ namespace TiaOpenness.Gui.Configuration
             SetStatus("Config.Saved");
         }
 
-        private void SaveClients(bool remote)
+        private void SaveClients(bool remote) => WriteClients(Clients.ClientChoices.SelectedItems.Cast<ClientProfile>().ToList(), remote);
+
+        // The Clients page and the setup wizard write through here: the same confirmation, backups and first-connect record.
+        // Returns the applied writer for Undo, or null when the user cancelled the confirmation.
+        internal ClientConfigurationWriter? WriteClients(IReadOnlyList<ClientProfile> selected, bool remote)
         {
-            var selected = Clients.ClientChoices.SelectedItems.Cast<ClientProfile>().ToList();
             if (selected.Count == 0) throw new InvalidOperationException(Loc.Current["Config.SelectClientsFirst"]);
             string ip = ""; int port = 0;
             if (remote) { ip = AddressText; ReadEndpoint(out port, bind: true); }
             var writer = ClientConfigurationWriter.Prepare(selected, remote, ip, port, root, SelectedVersion, TiaPathText);
-            var dialog = new ClientsWriteConfirmation(selected.Count, string.Join(Loc.Current["Config.ListSeparator"], selected.Select(x => x.DisplayName)),
-                writer.FilesPreview, writer.MigrationPreview, remote);
+            if (!(ConfirmClientWrite ?? ShowClientWriteConfirmation)(writer)) return null;
+            ClientConfigurationWriter.Result result;
+            try { result = writer.Apply(Append); }
+            finally { writer.Record(FirstConnect, DateTimeOffset.UtcNow); }
+            if (result.Errors.Count > 0)
+                Report(new InvalidOperationException(Loc.Current.T("Config.SomeClientsNotSaved", string.Join("\n", result.Errors))));
+            else SetStatus("Config.ClientsConfigured", result.Saved);
+            return writer;
+        }
+
+        // Puts back the files of a write made through WriteClients and records the undone evidence.
+        internal void UndoClients(ClientConfigurationWriter writer)
+        {
+            var errors = writer.Undo();
+            writer.Record(FirstConnect, DateTimeOffset.UtcNow);
+            if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
+            SetStatus("Config.ClientsUndone");
+        }
+
+        internal FirstConnectStore FirstConnect { get; set; } = new();
+        internal Func<ClientConfigurationWriter, bool>? ConfirmClientWrite { get; set; }
+
+        private bool ShowClientWriteConfirmation(ClientConfigurationWriter writer)
+        {
+            var dialog = new ClientsWriteConfirmation(writer.Selected.Count,
+                string.Join(Loc.Current["Config.ListSeparator"], writer.Selected.Select(x => x.DisplayName)), writer.FilesPreview, writer.MigrationPreview,
+                writer.Remote);
             if (Window.IsVisible) dialog.Owner = Window;
             WorkbenchMessageBox.ShowModal(dialog);
-            if (dialog.DialogResult != true) return;
-            var result = writer.Apply(Append);
-            if (result.Errors.Count > 0) throw new InvalidOperationException(Loc.Current.T("Config.SomeClientsNotSaved", string.Join("\n", result.Errors)));
-            SetStatus("Config.ClientsConfigured", result.Saved);
+            return dialog.DialogResult == true;
         }
 
         internal void RepairRemoteClients()

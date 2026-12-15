@@ -291,6 +291,11 @@
                 <Button x:Name="OpenProjectPage" HorizontalAlignment="Right" Content="github.com/asckye/automation-engineering-workbench"
                   AutomationProperties.Name="{l:Tr Settings.Homepage}" Style="{StaticResource Primer.Link}" FontFamily="{DynamicResource Ui.FontMono}"/>
               </DockPanel>
+              <DockPanel Margin="0,6,0,0">
+                <TextBlock Text="{l:Tr Env.WizardTitle}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center"/>
+                <Button x:Name="ReopenSetupGuide" HorizontalAlignment="Right" Content="{l:Tr Env.WizardReopen}"
+                  AutomationProperties.Name="{l:Tr Env.WizardReopen}" Style="{StaticResource Primer.Link}"/>
+              </DockPanel>
               <Border Style="{StaticResource Primer.SettingsDivider}" Height="1" Margin="0,8"/>
               <TextBlock Text="{l:Tr Settings.SupportedReleases}" Style="{StaticResource Primer.Muted}"/>
               <TextBlock x:Name="SupportedReleases" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" Margin="0,4,0,10"/>

@@ -267,6 +267,8 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
 
+        internal static string FirewallRuleName(string address, int port) => "TIA-MCP-" + address + "-" + port;
+
         public static void ConfigureNetwork(string address, int port, string userSid)
         {
             string prefix = Prefix(address, port);
@@ -289,7 +291,7 @@ namespace TiaOpenness.Gui.Configuration
             string sddl = "D:(A;;GX;;;" + sid.Value + ")";
             if (!existing.Contains(sddl))
                 RunChecked(netsh, "http add urlacl " + Quote("url=" + prefix) + " " + Quote("sddl=" + sddl));
-            string rule = "TIA-MCP-" + address + "-" + port;
+            string rule = FirewallRuleName(address, port);
             try { TiaOpenness.Core.Environment.WindowsFirewallRule.Configure(rule, "TIA MCP TCP " + port, address, port); }
             catch (Exception ex) { throw new FirewallRuleConfigurationException(ex); }
         }

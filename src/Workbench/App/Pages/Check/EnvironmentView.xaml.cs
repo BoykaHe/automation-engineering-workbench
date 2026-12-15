@@ -16,6 +16,7 @@ public partial class EnvironmentView : UserControl
     public EnvironmentView()
     {
         InitializeComponent(); DataContext = null;
+        SetupWizard.RecheckRequested = Recheck;
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible || HasChecked) return;

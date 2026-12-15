@@ -13,6 +13,8 @@ namespace TiaOpenness.Gui.Configuration
         private readonly byte[]? original;
         private readonly string text;
         private byte[]? writtenHash;
+        // The directories Apply had to create for a new file, deepest first; Undo removes those that are empty again.
+        private string[] createdDirectories = Array.Empty<string>();
         public string Path { get; }
         public bool RequiresMigration { get; }
         public string TargetCommand { get; }
@@ -43,6 +45,7 @@ namespace TiaOpenness.Gui.Configuration
                 using (var backup = new FileStream(BackupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     backup.Write(original, 0, original.Length);
             }
+            if (original == null) createdDirectories = MissingDirectories(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path)));
             try { BeforeApply?.Invoke(); write(Path, text); }
             catch (Exception failure)
             {
@@ -62,13 +65,14 @@ namespace TiaOpenness.Gui.Configuration
         }
 
         // Puts the file back as it was before Apply: writes the original bytes again (the .bak_ backup stays on disk), or deletes
-        // the file Apply created. Refuses when the file no longer holds exactly the bytes Apply wrote, so a later edit is never lost.
+        // the file Apply created together with the directories Apply created for it while they are empty. Refuses when the file no
+        // longer holds exactly the bytes Apply wrote, so a later edit is never lost.
         public void Undo() { Undo((path, bytes) => ConfigCore.AtomicBytes(path, bytes, null)); }
 
         internal void Undo(Action<string, byte[]> write)
         {
             var written = writtenHash ?? throw new InvalidOperationException("Only an applied client configuration change can be undone.");
-            if (original == null) DeleteCreated(written);
+            if (original == null) { DeleteCreated(written); RemoveCreatedDirectories(); }
             else
             {
                 // Checked immediately before the atomic replace.
@@ -98,6 +102,33 @@ namespace TiaOpenness.Gui.Configuration
                     throw new IOException(Loc.Current.T("Config.UndoDeleteFailed", Path),
                         new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()));
             }
+        }
+
+        private static string[] MissingDirectories(string? directory)
+        {
+            var missing = new System.Collections.Generic.List<string>();
+            for (string? current = directory; !string.IsNullOrEmpty(current) && !Directory.Exists(current);
+                current = System.IO.Path.GetDirectoryName(current)) missing.Add(current);
+            return missing.ToArray();
+        }
+
+        // Deepest first. A directory that holds anything else, or is in use, stays, and so do its parents.
+        private void RemoveCreatedDirectories()
+        {
+            foreach (string directory in createdDirectories)
+            {
+                try
+                {
+                    if (!Directory.Exists(directory) || Directory.EnumerateFileSystemEntries(directory).Any()) break;
+                    Directory.Delete(directory, false);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    /* swallow(cleanup): the file is already removed; a directory that is in use or no longer empty stays */
+                    break;
+                }
+            }
+            createdDirectories = Array.Empty<string>();
         }
 
         [StructLayout(LayoutKind.Sequential)]

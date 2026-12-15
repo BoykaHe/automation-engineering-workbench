@@ -60,6 +60,7 @@ public partial class MainWindow : Window
             if (System.Array.IndexOf(args, "--tab") >= 0) Navigate(_model.IsVcTab ? "VersionControl" : _model.IsLogTab ? "Log" : "Engineering");
             else if (_model.SampleMode) Navigate("Engineering");
             else ShowConfiguration();
+            ShowSetupWizardNotice();
         };
     }
 

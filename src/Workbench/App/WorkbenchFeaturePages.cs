@@ -41,6 +41,7 @@ public partial class MainWindow
         FeaturePagesViewModel? previous = Features;
         Features = new FeaturePagesViewModel(Approvals, journal, audit, environment, _diagnostics, now);
         Features.CollaborationPage.Release = _model.SelectedReleaseKey;
+        ConfigureSetupWizard(Features.CheckPage.Wizard);
         CallDetailContent.DataContext = ApprovalsContent.DataContext = Features.CollaborationPage;
         EnvironmentContent.DataContext = Features.CheckPage;
         AuditContent.DataContext = Features.AuditPage;

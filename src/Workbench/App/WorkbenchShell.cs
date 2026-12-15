@@ -57,6 +57,7 @@ public partial class MainWindow
         InitializeFeaturePages();
         SettingsContent.Initialize(Approvals, _model.Panel);
         SettingsContent.CloseSettingsButton.Click += (_, _) => CloseSettings();
+        SettingsContent.ReopenSetupGuide.Click += (_, _) => OpenSetupWizard();
         if (_model.Panel != null) _model.Panel.PropertyChanged += OnShellSessionChanged;
         EngineeringSideContent.InspectionRulesRequested += OnInspectionRulesRequested;
         BlocksContent.TransferOptionsRequested += OnTransferOptionsRequested;
@@ -215,6 +216,9 @@ public partial class MainWindow
         if (sender == _model.Engineering && e.PropertyName is not (null or "" or nameof(EngineeringViewModel.LastCompile)
             or nameof(EngineeringViewModel.IsSample))) return;
         if (!HasProject && _page == "VersionControl") Navigate("Engineering", userNavigation: false);
+        // A changed session snapshot is first-connect evidence for the setup wizard's last step.
+        if (sender == _model.Panel && _page == "Environment" && Features.CheckPage.Wizard is { Visible: true, IsFirstConnection: true } wizard)
+            wizard.RefreshFirstConnection();
         UpdateShell();
         CommandManager.InvalidateRequerySuggested();
     }

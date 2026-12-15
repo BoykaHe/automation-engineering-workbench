@@ -535,9 +535,9 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
                 var page = window.EnvironmentContent;
                 Assert.Equal("✓", page.SummaryGlyph.Text);
                 Assert.Same(window.FindResource("Primer.ok"), page.SummaryGlyph.Foreground);
-                var help = Assert.Single(DesktopCapture.Descendants<Expander>(page),
-                    expander => Equals(expander.Header, Loc.Current["Env.FirstConnection"]));
-                help.IsExpanded = true;
+                // WIZ-3 replaced the first-connection expander with the setup guide; its access step shows the same help.
+                var help = Assert.Single(DesktopCapture.Descendants<Views.SetupWizardView>(page));
+                features.CheckPage.Wizard.GoTo(Gui.Configuration.SetupWizardStep.AllowList);
                 window.UpdateLayout();
                 Assert.Contains(DesktopCapture.Descendants<TextBlock>(help),
                     text => text.IsVisible && text.Text == Loc.Current["Env.FirstConnectionHelp"]);

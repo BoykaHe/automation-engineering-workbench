@@ -1,0 +1,142 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:TiaOpenness.Gui.ViewModels" xmlns:views="clr-namespace:TiaOpenness.Gui.Views"
+    xmlns:l="clr-namespace:TiaOpenness.Gui.Localization" x:Class="TiaOpenness.Gui.Views.SetupWizardView">
+  <StackPanel>
+    <!-- Put away: one line that opens the guide again at its saved step. -->
+    <Border x:Name="CollapsedBar" Style="{StaticResource Primer.Container}" Padding="12,8" Margin="0,0,0,16"
+        Visibility="{Binding Collapsed, Converter={StaticResource BoolToVisibility}}">
+      <DockPanel>
+        <Button x:Name="ReopenButton" DockPanel.Dock="Right" Content="{l:Tr Env.WizardReopen}" AutomationProperties.Name="{l:Tr Env.WizardReopen}"
+            Style="{StaticResource Primer.Button.Secondary.Small}" Click="OnReopen"/>
+        <TextBlock Text="{l:Tr Env.WizardCollapsed}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+    </Border>
+    <Border x:Name="WizardPanel" Style="{StaticResource Primer.Container}" Padding="16" Margin="0,0,0,16"
+        AutomationProperties.Name="{l:Tr Env.WizardTitle}" Visibility="{Binding Visible, Converter={StaticResource BoolToVisibility}}">
+      <StackPanel>
+        <DockPanel Margin="0,0,0,10">
+          <Button x:Name="DismissButton" DockPanel.Dock="Right" Content="{l:Tr Env.WizardDismiss}" AutomationProperties.Name="{l:Tr Env.WizardDismiss}"
+              Style="{StaticResource Primer.Button.Ghost.Small}" Click="OnDismiss"/>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Progress}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <TextBlock Text="{l:Tr Env.WizardTitle}" Style="{StaticResource Primer.ContainerTitle}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <!-- The stepper: one Tab stop, arrow keys move between steps. -->
+        <ListBox x:Name="StepList" ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep, Mode=TwoWay}"
+            AutomationProperties.Name="{l:Tr Env.WizardSteps}" Style="{StaticResource Primer.List}" ItemContainerStyle="{StaticResource Primer.SetupStep}"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyboardNavigation.DirectionalNavigation="Cycle">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:SetupWizardStepRow}">
+              <StackPanel Orientation="Horizontal" ToolTip="{Binding Title}">
+                <Border Style="{StaticResource Primer.StepIcon}" Tag="{Binding IconState}">
+                  <views:DecorativeGlyph Text="{Binding Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource Primer.Muted}" Margin="6,0,0,0" VerticalAlignment="Center" MaxWidth="120"
+                    TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Border Style="{StaticResource Primer.SettingsDivider}" Height="1" Margin="0,8,0,12"/>
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Style="{StaticResource Primer.DoctorStatusChip}" Tag="{Binding Tone}" VerticalAlignment="Top">
+            <TextBlock Text="{Binding ToneText}" Style="{StaticResource Primer.ToneText}" Tag="{Binding Tone}" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock x:Name="StepTitle" Text="{Binding Title}" Style="{StaticResource Primer.ContainerTitle}" TextWrapping="Wrap" Focusable="True"
+              KeyboardNavigation.IsTabStop="False"
+              FocusVisualStyle="{StaticResource Primer.Focus}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Status}"/>
+        </DockPanel>
+        <TextBlock x:Name="StepStatus" Text="{Binding Status}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <TextBlock Text="{Binding Explanation}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <TextBlock Text="{Binding Guidance}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+            Visibility="{Binding HasGuidance, Converter={StaticResource BoolToVisibility}}"/>
+        <!-- Step 7: where the service runs. -->
+        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsDeployment, Converter={StaticResource BoolToVisibility}}">
+          <RadioButton x:Name="SameMachine" GroupName="WizardDeployment" Content="{l:Tr Env.WizardSameMachine}" IsChecked="{Binding SameMachine, Mode=TwoWay}"
+              AutomationProperties.Name="{l:Tr Env.WizardSameMachine}" Style="{StaticResource Primer.Radio}"/>
+          <RadioButton x:Name="VirtualMachine" GroupName="WizardDeployment" Content="{l:Tr Env.WizardVirtualMachine}"
+              IsChecked="{Binding VirtualMachine, Mode=TwoWay}" AutomationProperties.Name="{l:Tr Env.WizardVirtualMachine}" Style="{StaticResource Primer.Radio}"
+              Margin="0,4,0,0"/>
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding ShowAddresses, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding AddressNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="AddressLabel" Text="{l:Tr Env.WizardAddress}" Style="{StaticResource Primer.Text}" Margin="0,6,0,0"/>
+            <ComboBox x:Name="AddressChoice" AutomationProperties.LabeledBy="{Binding ElementName=AddressLabel}" ItemsSource="{Binding Addresses}" SelectedItem="{Binding SelectedAddress, Mode=TwoWay}" DisplayMemberPath="Label"
+                AutomationProperties.Name="{l:Tr Env.WizardAddress}" Style="{StaticResource Primer.Select}" Margin="0,6,0,0" HorizontalAlignment="Left"
+                MinWidth="260"/>
+            <TextBlock Text="{l:Tr Env.WizardPathRules}" Style="{StaticResource Primer.Muted.textFaint}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+            <DockPanel Margin="0,8,0,0" Visibility="{Binding HasEndpoint, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock x:Name="EndpointLabel" Text="{l:Tr Env.WizardEndpoint}" Style="{StaticResource Primer.Muted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+              <TextBox x:Name="EndpointText" AutomationProperties.LabeledBy="{Binding ElementName=EndpointLabel}" Text="{Binding Endpoint, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Primer.MonoInput}"
+                  AutomationProperties.Name="{l:Tr Env.WizardEndpoint}"/>
+            </DockPanel>
+            <TextBlock Text="{l:Tr Env.WizardEndpointHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                Visibility="{Binding HasEndpoint, Converter={StaticResource BoolToVisibility}}"/>
+          </StackPanel>
+        </StackPanel>
+        <!-- Step 8: the client to configure. -->
+        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsClient, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="ClientLabel" Text="{l:Tr Env.WizardChooseClient}" Style="{StaticResource Primer.Text}"/>
+          <ComboBox x:Name="ClientChoice" AutomationProperties.LabeledBy="{Binding ElementName=ClientLabel}" ItemsSource="{Binding ClientCards}"
+              SelectedItem="{Binding SelectedClient, Mode=TwoWay}" DisplayMemberPath="DisplayName" AutomationProperties.Name="{l:Tr Env.WizardChooseClient}"
+              Style="{StaticResource Primer.Select}" Margin="0,4,0,0" HorizontalAlignment="Left" MinWidth="260"/>
+        </StackPanel>
+        <!-- Step 9: the five first-connect stages per configured client. -->
+        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsFirstConnection, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl x:Name="ClientRows" ItemsSource="{Binding ClientRows}" AutomationProperties.Name="{l:Tr Env.WizardFirstConnection}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:SetupWizardClientRow}">
+                <Border Style="{StaticResource Primer.DoctorRowSurface}" Margin="0,0,0,6">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Client}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold"/>
+                      <TextBlock Text="{l:Tr Env.WizardUnverified}" Style="{StaticResource Primer.Muted}" Margin="8,0,0,0"
+                          Visibility="{Binding Unverified, Converter={StaticResource BoolToVisibility}}"/>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Stages}" Margin="0,6,0,0">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:SetupWizardStageCell}">
+                          <Border Style="{StaticResource Primer.DoctorStatusChip}" Tag="{Binding Tone}" Margin="0,0,6,4" ToolTip="{Binding Evidence}"
+                              AutomationProperties.Name="{Binding AccessibleName}">
+                            <TextBlock Style="{StaticResource Primer.ToneText}" Tag="{Binding Tone}" VerticalAlignment="Center">
+                              <Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Status, Mode=OneWay}"/>
+                            </TextBlock>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding NextStep}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+                        Visibility="{Binding HasNextStep, Converter={StaticResource BoolToVisibility}}"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,4,0,0">
+            <Run Text="{l:Tr Env.WizardPromptHint}"/><Run Text="{Binding Prompt, Mode=OneWay}" FontFamily="{DynamicResource Ui.FontMono}"/>
+          </TextBlock>
+        </StackPanel>
+        <TextBlock x:Name="ActionResult" Text="{Binding ActionResult}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+            Visibility="{Binding HasActionResult, Converter={StaticResource BoolToVisibility}}"/>
+        <TextBlock Text="{l:Tr Session.OfflineDemo}" Style="{StaticResource Primer.Muted.textFaint}" TextWrapping="Wrap" Margin="0,8,0,0"
+            Visibility="{Binding OfflineNote, Converter={StaticResource BoolToVisibility}}"/>
+        <WrapPanel Margin="0,12,0,0">
+          <Button x:Name="PrimaryButton" Content="{Binding PrimaryLabel}" AutomationProperties.Name="{Binding PrimaryLabel}"
+              Style="{StaticResource Primer.Button.Primary.Small}" IsEnabled="{Binding CanPrimary}" Margin="0,0,8,4"
+              Visibility="{Binding HasPrimary, Converter={StaticResource BoolToVisibility}}" Click="OnPrimary"/>
+          <Button x:Name="SecondaryButton" Content="{Binding SecondaryLabel}" AutomationProperties.Name="{Binding SecondaryLabel}"
+              Style="{StaticResource Primer.Button.Secondary.Small}" IsEnabled="{Binding CanSecondary}" Margin="0,0,8,4"
+              Visibility="{Binding HasSecondary, Converter={StaticResource BoolToVisibility}}" Click="OnSecondary"/>
+          <Button x:Name="StepRecheck" Content="{l:Tr Env.WizardRecheck}" AutomationProperties.Name="{l:Tr Env.WizardRecheck}"
+              Style="{StaticResource Primer.Button.Secondary.Small}" Margin="0,0,8,4" Click="OnRecheck"/>
+          <Button x:Name="BackButton" Content="{l:Tr Env.WizardBack}" AutomationProperties.Name="{l:Tr Env.WizardBack}"
+              Style="{StaticResource Primer.Button.Ghost.Small}" IsEnabled="{Binding CanBack}" Margin="0,0,8,4" Click="OnBack"/>
+          <Button x:Name="NextButton" Content="{l:Tr Env.WizardNext}" AutomationProperties.Name="{l:Tr Env.WizardNext}"
+              Style="{StaticResource Primer.Button.Secondary.Small}" IsEnabled="{Binding CanNext}" Margin="0,0,0,4" Click="OnNext"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

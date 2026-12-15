@@ -98,6 +98,8 @@ internal static class FeaturePageFixtures
             [Row("port", CheckStatus.Pass, LocalizedText.Key("Env.Port"), "8765 available", "8765 空闲"), Row("url", CheckStatus.Warn, LocalizedText.Key("Env.Url"), "URL reservation missing", "尚未配置 URL 保留", "Configure network", "配置网络"), Row("firewall", CheckStatus.Fail, LocalizedText.Key("Env.Firewall"), "Inbound rule missing", "缺少入站规则", "View instructions", "查看说明")]),
         ];
         public IReadOnlyList<string> LogTail { get; } = ["20:41:21  Mapping done · 9 mapped", "20:41:23  → AI calls", "20:41:24  Write request · Claude Code", "20:41:31  Approved · req-f379", "20:41:33  → Audit log", "20:41:34  Execution done · req-f379", "20:41:35  Audit · hash chain intact", "20:41:37  → Environment check"];
+        public bool CanFix { get; init; } = true;
+        public IReadOnlyList<TiaOpenness.Core.Environment.EnvironmentFinding> Findings { get; set; } = [];
         internal int RecheckCount;
         internal string? FixedId;
         public LocalizedText Recheck() { RecheckCount++; return LocalizedText.Empty; }

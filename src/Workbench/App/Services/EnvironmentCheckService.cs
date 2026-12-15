@@ -23,6 +23,7 @@ public class EnvironmentCheckService : ObservableObject, IEnvironmentCheckServic
     private readonly bool _allowFix;
     private int _busy;
     public DateTimeOffset? LastChecked { get; private set; }
+    public bool CanFix => _allowFix;
     public Task Completion { get; private set; } = Task.CompletedTask;
     public IReadOnlyList<EnvironmentFinding> Findings { get; private set; } = [];
     public IReadOnlyList<EnvironmentGroup> Groups { get; private set; }

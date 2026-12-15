@@ -13,7 +13,10 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     private EnvironmentGroupRow[] _groups = [];
     private EnvironmentRow? _selectedEnvironment;
 
-    internal CheckViewModel(FeaturePageHost host) : base(host) { }
+    internal CheckViewModel(FeaturePageHost host) : base(host) { Wizard = new SetupWizardViewModel(this); }
+
+    /// <summary>The setup guide at the top of the page (WIZ-3).</summary>
+    public SetupWizardViewModel Wizard { get; }
 
     public IEnvironmentCheckService Environment => Host.Environment;
     public IDiagnosticBundleService Diagnostics => Host.Diagnostics;
@@ -101,7 +104,10 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
             Notify(nameof(EnvironmentGroups), nameof(EnvironmentSummary), nameof(EnvironmentTone), nameof(EnvironmentNeedsAction), nameof(EnvironmentAttention),
                 nameof(EnvironmentAttentionCount), nameof(EnvironmentCheckCount), nameof(EnvironmentPassedCount),
                 nameof(EnvironmentPendingCount), nameof(LogTail));
+            Wizard.OnChecksChanged();
         }
+        else if (Host.Changed(Host.Journal, nameof(ICallJournalService.Calls)) && Wizard.Step == Configuration.SetupWizardStep.FirstConnection)
+            Wizard.RefreshFirstConnection();
         if (Host.Changed(Diagnostics, nameof(IDiagnosticBundleService.Progress)))
         {
             var result = Diagnostics.Progress;
@@ -120,6 +126,7 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
         LoadEnvironment();
         Notify(nameof(EnvironmentGroups), nameof(EnvironmentSummary), nameof(EnvironmentTone), nameof(EnvironmentNeedsAction), nameof(EnvironmentAttention),
             nameof(EnvironmentAttentionCount));
+        Wizard.OnLanguageChanged();
     }
 
     internal override void OnReleaseChanged() => Raise(nameof(EnvironmentSnapshot));

@@ -102,6 +102,10 @@ public sealed record EnvironmentGroup(LocalizedText Name, IReadOnlyList<Environm
 public interface IEnvironmentCheckService : INotifyPropertyChanged
 {
     public DateTimeOffset? LastChecked => null;
+    // False in the offline demo: repairs (and the setup wizard's one-click steps) are shown but cannot run.
+    public bool CanFix => true;
+    // The raw findings behind Groups, unredacted, for the setup wizard (the .reg text and the port evidence).
+    public IReadOnlyList<TiaOpenness.Core.Environment.EnvironmentFinding> Findings => [];
     public IReadOnlyList<EnvironmentGroup> Groups { get; }
     public IReadOnlyList<string> LogTail { get; }
     public LocalizedText Recheck();

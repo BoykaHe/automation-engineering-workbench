@@ -43,6 +43,32 @@ internal sealed class HostLifecycleService(string dataRoot, string currentVersio
         start.Environment["TIA_MCP_WORKBENCH_STARTED"] = "1";
     }
 
+    // Every session snapshot (HostSession.Snapshot) the current user's hosts publish in their registrations, for first-connect
+    // evidence. Read only; a registration that cannot be read or belongs to another user is skipped.
+    internal IReadOnlyList<JsonObject> SessionSnapshots()
+    {
+        string directory = Path.Combine(dataRoot, "run", "hosts");
+        if (!Directory.Exists(directory)) return Array.Empty<JsonObject>();
+        var sessions = new List<JsonObject>();
+        foreach (string file in Directory.EnumerateFiles(directory, "*.json"))
+        {
+            try
+            {
+                if (new FileInfo(file).Length > OperatorProtocol.MaximumBytes) continue;
+                using var stream = McpSessionClient.OpenRegistration(file);
+                if (JsonNode.Parse(stream) is not JsonObject record || (int?)record["version"] != 1
+                    || (string?)record["userSid"] != LocalPipeSecurity.CurrentSid) continue;
+                sessions.AddRange((record["sessions"] as JsonArray ?? new JsonArray()).OfType<JsonObject>().Select(s => (JsonObject)s.DeepClone()));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+            {
+                /* swallow(enumerate-optional): a host can remove or rewrite its registration while it is read */
+                Trace.TraceInformation("Host registration unavailable ({0}): {1}", Path.GetFileName(file), error.GetType().Name);
+            }
+        }
+        return sessions;
+    }
+
     internal IReadOnlyList<VisibleHost> Discover()
     {
         string directory = Path.Combine(dataRoot, "run", "hosts");

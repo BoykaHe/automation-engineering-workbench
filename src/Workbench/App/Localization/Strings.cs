@@ -689,6 +689,7 @@ internal static partial class Strings
         ("Dialog.Error.Details",       "Details written to {0}", "详细信息已写入 {0}"),
         .. FeaturePageCatalogue,
         .. LibrariesCatalogue,
+        .. WizardCatalogue,
     ];
 
     public static readonly IReadOnlyDictionary<string, string> English = Build(static e => e.En);
