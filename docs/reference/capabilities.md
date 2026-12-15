@@ -47,6 +47,20 @@
 | 数据目录 | 包根由 `--bundle-root` 或 `TIA_MCP_BUNDLE_ROOT` 选择。日志和审计位于 `data/logs`，调用诊断包位于 `data/diagnostics`；PLC Tools Python 默认是 `%LOCALAPPDATA%\TiaMcp\ecosystem-python\Scripts\python.exe`。 |
 | 第三方复用 | 已接入的源码、伴随进程及其用途见[生态集成](ecosystem-tools.md)。外部候选不计作已实现工具。 |
 
+## 写入保护
+
+写操作和在线写操作受以下五道保护：
+
+1. **写前只读预检与人工审批**：写操作与在线写操作默认先执行只读预览预检，再进入工作台审批队列；派发前再次核对输入，每个决定记入 `data/logs/audit` 哈希链审计日志。
+2. **覆盖前检查并发修改**：覆盖 PLC 块、UDT 和变量表前，复核目标自预览以来是否被改动；有变化时拒绝写入并返回 `PLAN_STALE`。²
+3. **密码只在工作台输入**：在支持的凭据参数中填写 `workbench:<名称>`，其中 `<名称>` 是凭据名称；密码在工作台审批卡中输入，派发时替换，不经过 AI 客户端，日志只记录引用。
+4. **分阶段报告结果**：300 多个写工具在 `meta.stages` 中分别报告写入（`write`）、读回（`readback`）、编译（`compile`）、保存（`save`）、下载（`download`）和运行行为（`behavior`）。结果未知（`OUTCOME_UNKNOWN`）的写入不会自动重发，重试前先核对目标状态。
+5. **隔离实体 PLC**：在线写入必须给出明确的 IPv4 地址（可用 IPv4 白名单限制）；即使关闭写入审批，仍须工作台批准。下载到实体 PLC 还须确认物理目标。¹
+
+¹ `RunPlcCompanionTool` 运行自行选择主机的第三方工具；它始终需要工作台审批，配置了在线目标白名单时被拒绝。
+
+² `SeedProjectFromReference` 在 `overwrite=true` 时暂不复核被替换的 PLC 类型和块的状态；其计划哈希覆盖参数、参考文件和绑定的工程。HMI 导入 `ImportHmiScreen`、`ImportHmiTagTable`、`ImportHmiConnection`、`ImportHmiScreensFromDirectory`、`ImportHmiTagTablesFromDirectory` 和 Unified 导入（`ExchangeUnifiedTags`、`ExchangeUnifiedScriptModules`、`ImportUnifiedOpcUaAlarms`、`ImportUnifiedEngineeringList`）在 `overwrite=true` 时，计划哈希只绑定参数和绑定的工程，不复核被替换目标的状态。
+
 ## 如何判断验证到了哪一步
 
 | 证据 | 能证明什么 |
