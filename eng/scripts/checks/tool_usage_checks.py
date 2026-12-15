@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mcp_results import successful
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from release_tool_families import ENGINE_RELEASES, RELEASES
+from release_tool_families import ENGINE_RELEASES
 import xml.etree.ElementTree as ET
 
 
@@ -35,10 +35,10 @@ def check_generation_example(call, name, arguments):
     elif name == 'ManageStandardPackage':
         assert data['executed'] is False and data['id'] == arguments['newId'] and data['planHash']
     elif name == 'ValidateStandardPackage':
-        assert data['valid'] and len(data['selfChecks']) == len(RELEASES)
+        assert data['valid'] and len(data['selfChecks']) == 9
         assert all(c['errors'] == 0 and c['deterministic'] and c['nativeAcceptance'] == 'NOT RUN' for c in data['selfChecks'])
     elif name == 'DescribeStandardPackage':
-        assert data['cpuSelection']['default'] is False and len(data['coverage']) == len(RELEASES)
+        assert data['cpuSelection']['default'] is False and len(data['coverage']) == 9
     elif name == 'ManageMachineDescription':
         assert data['valid'] and data['executed'] is False and data['machineHash']
 

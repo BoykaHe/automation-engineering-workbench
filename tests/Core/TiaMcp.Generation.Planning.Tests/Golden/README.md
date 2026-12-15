@@ -1,7 +1,7 @@
 # Planner golden files
 
 The Basic and plain fixtures use the real `GenerationPlanner`. Ordinary test runs
-assert exact UTF-8 bytes in these files and check repeatability across all eight
+assert exact UTF-8 bytes in these files and check repeatability across all nine
 releases and four cultures.
 
 Regenerate from the repository root after running `generate-catalogs` and

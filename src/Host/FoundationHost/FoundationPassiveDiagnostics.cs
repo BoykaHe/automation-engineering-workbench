@@ -20,6 +20,10 @@ internal static class FoundationPassiveDiagnostics
     internal const string ScopeMarkers = "upstreamResponseCompatible, nativeCertified, host.productionAccepted, selectedRelease.catalogState and "
         + "probes.nativeAcceptance are fixed scope markers of this structural check. " + NotAGate
         + " Real-machine verification status: see the behavior ledger in data.behaviorCapabilities.";
+    // recommendedNextTool when the machine or the selected folder holds the other release of this major (V21 and V21.1).
+    private const string SelectRelease = "(select release key ";
+    internal static bool OtherReleaseInstalled(JsonObject readiness)
+        => ((string?)readiness["recommendedNextTool"])?.StartsWith(SelectRelease, StringComparison.Ordinal) == true;
     private const int RosterPageCharacters = 16384;
     internal readonly record struct InstallationLocation(string? Path, string? Source);
     internal static bool RequiresOpennessInstallation(IFoundationWorker worker)
@@ -61,7 +65,7 @@ internal static class FoundationPassiveDiagnostics
             : !installed
             ? $"请安装 TIA Portal {release.Label(true)} 并选择 Openness 选项，或将 TiaPortalLocation 设置为安装目录；运行 `tia doctor` 查看详情。"
             : groupOk ? "" : "请将当前 Windows 用户添加到本机“Siemens TIA Openness”组，注销并重新登录，然后重启 MCP 客户端。";
-        string next = other != null ? $"(select release key {other.Key})" : !installed ? "(install TIA Portal)" : !groupOk ? "EnsureOpennessUserGroup"
+        string next = other != null ? SelectRelease + other.Key + ")" : !installed ? "(install TIA Portal)" : !groupOk ? "EnsureOpennessUserGroup"
             : "ConnectPortal";
         string reason = ready ? "TIA Portal" + (release.RealMachineVerified ? "" : " " + release.Label(false))
             + " and Openness group are ready. Call ConnectPortal to connect to a TIA Portal process." : cause + " " + fix;

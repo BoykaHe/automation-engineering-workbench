@@ -225,8 +225,11 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
     });
 
     // ADR 0060 D2: 4.5 could save a V21.1 folder for release 21, because V21.1 also ships the V21 compatibility API. It is not started.
-    [Fact]
-    public void A_saved_V21_1_folder_does_not_start_release_21_with_the_Workbench() => wpf.Run(() =>
+    // The notice names V21.1 while that folder is there; once it is gone, nothing is installed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_saved_V21_1_folder_does_not_start_release_21_with_the_Workbench(bool installed) => wpf.Run(() =>
     {
         var window = Window();
         try
@@ -240,12 +243,15 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             Assert.NotNull(TiaMcp.Versioning.TiaVersionCatalog.Get("21").FindApiDirectory(install));
             ConfigCore.AtomicJson(Path.Combine(ConfigCore.StateDirectory, "http-v21.json"), new ServerSettings { ReleaseKey = "21",
                 Address = "127.0.0.1", Port = 8765, TiaPath = install });
+            if (!installed) Directory.Delete(install, true);
             page.DiscoverHosts = () => [];
             bool started = false;
             page.StartServiceOverride = () => started = true;
             WpfContext.Complete(window.StartServiceWithWorkbench());
             Assert.False(started);
-            Assert.Equal(Loc.Current.T("Config.AutoStartNotInstalled", "V21"), page.ServiceProblem.Text);
+            Assert.Equal(installed ? Loc.Current.T("Config.TiaOtherRelease", TiaVersionCatalog.Get("21.1").Label(Loc.Current.IsChinese), "V21")
+                : Loc.Current.T("Config.AutoStartNotInstalled", "V21"), page.ServiceProblem.Text);
+            Assert.Equal(page.ServiceProblem.Text, window.ToastMessage.Text);
         }
         finally { window.Close(); File.Delete(Path.Combine(ConfigCore.StateDirectory, "http-v21.json")); }
     });

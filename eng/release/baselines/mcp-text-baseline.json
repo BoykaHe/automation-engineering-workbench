@@ -3362,7 +3362,7 @@
       "line": 100,
       "cjk": 6,
       "literal": "\"（未经真机验证）\"",
-      "reason": "V211-B (ADR 0060): Chinese half of the bilingual release label and repair text, carried only in recommendedFixZh, DetailZh and FixZh fields and in the Workbench.",
+      "reason": "V211-B (ADR 0060): Chinese half of the bilingual release label and repair text, carried only in recommendedFixZh, DetailZh and FixZh fields, the worker refusal and the Workbench.",
       "dataCategory": "bilingual-table"
     },
     {

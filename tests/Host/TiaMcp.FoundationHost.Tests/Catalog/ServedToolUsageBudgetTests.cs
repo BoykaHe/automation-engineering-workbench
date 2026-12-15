@@ -23,7 +23,7 @@ public sealed class ServedToolUsageBudgetTests
             AssertCore(data);
         }
         // Only the core of CompareUnifiedGraphicSelections exceeds the payload limit on its registered releases.
-        string[] expected = release is "19" or "20" or "21" ? ["CompareUnifiedGraphicSelections"] : [];
+        string[] expected = release is "19" or "20" or "21" or "21.1" ? ["CompareUnifiedGraphicSelections"] : [];
         Assert.Equal(expected, oversized);
     }
 

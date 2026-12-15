@@ -12,6 +12,7 @@ internal static class CatalogApprovalBaselines
         ["19"] = new(622, 1, 39.23, 25.99),
         ["20"] = new(657, 1, 34.70, 21.88),
         ["21"] = new(734, 1, 35.48, 25.63),
+        ["21.1"] = new(681, 0, 38.84, 25.63),
     };
 
     internal static readonly string[] NoWritePairs = [
@@ -23,10 +24,17 @@ internal static class CatalogApprovalBaselines
         const string All = "14sp1 15.1 16 17 18 19 20 21";
         string version = release == "14sp1" ? "14 SP1" : release;
         var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+        // V21.1 has the V21 tools without the CFC, DCC and Test Suite families (ADR 0060 D4) and refuses like V21.
+        string row = release == "21.1" ? "21" : release;
         void Expect(string releases, string reason, params string[] pairs)
         {
-            if (!releases.Split(' ').Contains(release, StringComparer.Ordinal)) return;
-            foreach (string pair in pairs) expected.Add(pair, reason);
+            if (!releases.Split(' ').Contains(row, StringComparer.Ordinal)) return;
+            foreach (string pair in pairs)
+            {
+                string tool = pair[..pair.IndexOf('/')];
+                if (release != "21.1" || !TiaMcp.Adapters.Contracts.ReleaseToolFamilies.Contains(tool)
+                    || TiaMcp.Adapters.Contracts.ReleaseToolFamilies.Available(release, tool)) expected.Add(pair, reason);
+            }
         }
 
         Expect(All,

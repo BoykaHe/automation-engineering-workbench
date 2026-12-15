@@ -115,7 +115,7 @@ public sealed class CatalogApprovalSafetyTests(Xunit.Abstractions.ITestOutputHel
         Assert.True(cards > 0);
         Assert.True(cards >= measured.DeniedPairs, $"{release}: {cards} denied pairs; expected at least {measured.DeniedPairs}.");
         Assert.Equal(measured.EditorPairs, editorPairs);
-        Assert.Equal(release is "17" or "18" or "19" or "20" or "21", multiuserReadPairs > 0);
+        Assert.Equal(release is "17" or "18" or "19" or "20" or "21" or "21.1", multiuserReadPairs > 0);
     }
 
     internal static void AssertNoWritePairs(IEnumerable<string> actual) =>
@@ -155,7 +155,7 @@ public sealed class CatalogApprovalSafetyTests(Xunit.Abstractions.ITestOutputHel
         output.WriteLine($"Preview timing (info only): {CatalogApprovalBaselines.Releases[release].PreviewSeconds:F2} s.");
         output.WriteLine($"{release}: {pairs} previews in {elapsed.Elapsed.TotalSeconds:F2} s. (timing info only)");
         Assert.True(pairs > 0);
-        string[] candidateOperations = release == "21"
+        string[] candidateOperations = release is "21" or "21.1"
             ? ["(default)", "udt", "tagtable", "globaldb", "fc", "fb"]
             : ["(default)", "udt", "tagtable", "globaldb"];
         Assert.Equal(candidateOperations.Select(op => "BuildAndImportPlcArtifact/" + op).Order(StringComparer.Ordinal),

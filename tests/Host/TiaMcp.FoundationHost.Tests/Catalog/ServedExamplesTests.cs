@@ -146,7 +146,7 @@ public sealed class ServedExamplesTests(Xunit.Abstractions.ITestOutputHelper out
             var args = ParseExample(line);
             var error = new InputSchema(lookup[name].ProtocolTool.InputSchema).Validate(args, "arguments");
             Assert.True(error == null, release + "/" + name + ": " + error?.Message + " " + args);
-            if (release != "21") Assert.DoesNotContain(".ap21", args.GetRawText(), StringComparison.OrdinalIgnoreCase);
+            if (release is not ("21" or "21.1")) Assert.DoesNotContain(".ap21", args.GetRawText(), StringComparison.OrdinalIgnoreCase);
             var preview = await fixture.Call("PreviewToolCall", new { name, arguments = args });
             var example = preview["data"]?["example"];
             Assert.True(example != null, release + "/" + name + ": " + preview.ToJsonString());
@@ -378,7 +378,7 @@ public sealed class ServedExamplesTests(Xunit.Abstractions.ITestOutputHelper out
         Assert.Equal(@"C:\Examples\exports", (string?)Args("ExportPlcType")["exportDirectory"]);
         foreach (string name in new[] { "UploadStationFromPlc", "ScanAccessibleDevices" })
             Assert.Equal("<exact PG/PC interface name from ListTransferRoutes>", (string?)Args(name)["pgPcInterface"]);
-        Assert.Equal(release is "20" or "21" ? "read" : "write", (string?)Args("GetDriveParameters")["source"]);
+        Assert.Equal(release is "20" or "21" or "21.1" ? "read" : "write", (string?)Args("GetDriveParameters")["source"]);
         Assert.Equal("Digital", (string?)Args("SetDeviceItemChannel")["channelType"]);
         Assert.Equal("Input", (string?)Args("SetDeviceItemChannel")["channelIoType"]);
         Assert.Equal("PROFINET", (string?)Args("EnsureSubnet")["subnetType"]);

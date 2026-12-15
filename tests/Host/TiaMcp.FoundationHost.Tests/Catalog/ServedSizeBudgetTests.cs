@@ -108,7 +108,8 @@ public sealed class ServedSizeBudgetTests(ITestOutputHelper output)
             Assert.Null(validator.Validate(value, "envelope"));
         }
         var snapshots = ReadFixture("Workbench/V4RealEnvelopes.json").AsObject();
-        foreach (var release in Releases)
+        // Recorded envelopes exist for the releases captured on a real machine; V21.1 has none yet.
+        foreach (var release in Releases.Where(release => (string)release[0] != "21.1"))
         foreach (var row in snapshots[(string)release[0]]!.AsArray())
         {
             var envelope = row!["structuredContent"]!;

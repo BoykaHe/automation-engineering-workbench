@@ -53,7 +53,7 @@ use `objectKind=Block/Type`, `sourceKind=block/type`, `kind=plc*`, `action=conne
 ImportLibraryTypeDocuments target paths use the same preset. CompareProjects' target path remains a reviewed READ operand.
 InvokeObject/InvokeService refuse Software (including plcsoftware/plc_software/plc-software), Device and DeviceItem (including device_item/device-item)
 before approval while a PLC preset is set; Block/Type still use softwarePath. HMI targets and reviewed plural scopes/nested reference metadata remain explicit.
-The exact enforced list and reviewed exceptions are in ParameterPresets.SoftwareParameters and ReviewedSoftwareParameters; coverage scans all eight
+The exact enforced list and reviewed exceptions are in ParameterPresets.SoftwareParameters and ReviewedSoftwareParameters; coverage scans all nine
 schemas recursively for names ending SoftwarePath/SoftwarePaths or starting plc, case-insensitively.
 Read `GetSessionState.data.presets` and served schemas/examples after restarting the host. Unconditional fields are hidden;
 mixed selectors remain visible. Omitted values are injected, equal normalized values are accepted, and different values return

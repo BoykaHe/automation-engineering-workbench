@@ -6,7 +6,7 @@
 
 - 遵循[《工程开发规范》2.0](https://github.com/asckye/engineering-standards/tree/v2.0)的 `general/` 和 `desktop/`，等级 M（审批与数据安全按 L）；`mcp/` 是草稿，尚未采纳，MCP 和厂商 API 规则暂按 1.1 的领域 A、C；项目自己的选择和偏差见 [docs/standards/README.md](docs/standards/README.md)。任务说明按通用规范模板 T.4，完成按通用规范第 23 节的完成定义；只写主要功能，不做防御性堆砌和无目标的实验。
 - 规范在 `docs/standards/`（开发、设计、UI、安全、文档各一份，决定在 `docs/standards/decisions/`）；范围、任务状态和放行门槛见 [docs/plan/plan.md](docs/plan/plan.md)，当前状态见 [docs/plan/progress.md](docs/plan/progress.md)，操作步骤见 `docs/manuals/`，逐版缺口见 `docs/reference/openness-coverage.md`。机器地址、PID 和旧会话状态从当前环境确认，不从历史文档推断。
-- 工具示例、语言代码、参数来源、结果解释和官方出处统一在 `content/reference/tool-examples` 维护，由 `GetToolUsage` 按版本返回；兼容入口复用同一数据，不为个别问题新增规则文档。修改示例后先运行 `dotnet run --project eng/release -- generate-catalogs` 和 `dotnet run --project eng/release -- generate-tool-usage`，再构建并执行八版检索和功能检查。
+- 工具示例、语言代码、参数来源、结果解释和官方出处统一在 `content/reference/tool-examples` 维护，由 `GetToolUsage` 按版本返回；兼容入口复用同一数据，不为个别问题新增规则文档。修改示例后先运行 `dotnet run --project eng/release -- generate-catalogs` 和 `dotnet run --project eng/release -- generate-tool-usage`，再构建并执行九版检索和功能检查。
 - 本地 SDK、用户工程、设计交接和密钥不纳入发布。第三方来源和许可证保留；纯逻辑优先复用，共用代码与版本 API 差异分别维护。
 - 产品或测试源码变动后按 [docs/manuals/validation.md](docs/manuals/validation.md) 完成对应构建和检查。任何检查、断言和阈值只在维护者批准后才能删除、跳过或放宽。文档变动核对链接、路径、工具适用版本和引用；不手工改测试哈希。
 - 构建和发布自动化维护在 `eng/release`；不新增受跟踪的 `.ps1`、`.psm1`、`.bat` 或 `.cmd` 文件。运行二进制不进 Git；提交信息用英文，不添加 AI 署名。
@@ -30,7 +30,7 @@
 
 ### 验证
 
-- 实现代理不运行注册套件、完整 `merge-check`、`prepare` 或解决方案构建；只运行改动涉及的测试类和 Debug 项目构建，报告通过、失败与阻塞数。唯一例外：交回前运行一次 `dotnet run --project eng/release -- merge-check -Quick -MaxParallelism 4 -PublicApiRoot <主 checkout>\sdk`，事先按 [validation.md](docs/manuals/validation.md) 的 `-Quick` 一段设置 `TIA_MCP_DECODER_PYTHON`（解码器 Python）。它会构建受影响项目和八版发布表，只有这一条命令可以做这类构建；它不跑套件、不算合并门，也不代替主机检查。主导代理在主机运行其余检查，以 `dotnet run --project eng/release -- merge-check` 为合并门；发布前提前 `prepare`，维护者确认后 `publish-prepared`，没有 nightly。
+- 实现代理不运行注册套件、完整 `merge-check`、`prepare` 或解决方案构建；只运行改动涉及的测试类和 Debug 项目构建，报告通过、失败与阻塞数。唯一例外：交回前运行一次 `dotnet run --project eng/release -- merge-check -Quick -MaxParallelism 4 -PublicApiRoot <主 checkout>\sdk`，事先按 [validation.md](docs/manuals/validation.md) 的 `-Quick` 一段设置 `TIA_MCP_DECODER_PYTHON`（解码器 Python）。它会构建受影响项目和九版发布表，只有这一条命令可以做这类构建；它不跑套件、不算合并门，也不代替主机检查。主导代理在主机运行其余检查，以 `dotnet run --project eng/release -- merge-check` 为合并门；发布前提前 `prepare`，维护者确认后 `publish-prepared`，没有 nightly。
 - 替换代码路径时补对等测试；新命令至少真实运行一次；夹具使用真实格式的数据。
 - 主机套件以 `tests/test-suites.json` 为准，用 `dotnet run --project eng/release -- test-suites -Suite <name>` 执行并检查 trx 最低通过数和最大跳过数；沙箱用 `dotnet test <csproj> -c Debug --filter <测试类>`。未注册的控制台工程用 `dotnet run --project <csproj> -c Debug`，`dotnet test` 不执行其断言。
 - 文档变更和删除、移动或新增文件的任务都要运行 `dotnet run --project eng/release -- check-repository -NoBinaries`，核对链接、路径和交付必需文件。

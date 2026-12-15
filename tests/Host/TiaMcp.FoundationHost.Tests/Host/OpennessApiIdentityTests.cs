@@ -189,6 +189,25 @@ public sealed class OpennessApiIdentityTests : IDisposable
         Assert.Contains("select 21 (--release-key 21)", (string?)Report("21.1", "21")["recommendedFix"]);
         Assert.Contains("Install TIA Portal V21 ", (string?)Report("21")["recommendedFix"]);
         Assert.Contains("Install TIA Portal V20 ", (string?)Report("20", "21", "21.1")["recommendedFix"]);
+
+        // A runtime query reports a healthy installation of the other release as release-mismatch; everything else stays environment.
+        JsonNode Refusal(string key, JsonObject readiness)
+            => FoundationV4Result.ReadinessPrecondition(key, "ListPortalProcessProjects", "fixture", readiness).Structured()!["error"]!;
+        foreach (var (key, installed) in new[] { ("21", "21.1"), ("21.1", "21") })
+        {
+            var error = Refusal(key, Report(key, installed));
+            Assert.Equal("PRECONDITION_FAILED", (string?)error["code"]);
+            Assert.Equal("release-mismatch", (string?)error["details"]!["condition"]);
+            Assert.Equal("release-mismatch", (string?)error["details"]!["reasonCategory"]);
+            Assert.Contains("--release-key " + installed + ")", (string?)error["message"]);
+        }
+        var noGroup = FoundationPassiveDiagnostics.Readiness("21", null, null, _ => new(scratch, "registry"), () => false);
+        foreach (var (key, readiness) in new[] { ("21", Report("21")), ("21.1", Report("21.1")), ("20", Report("20", "21", "21.1")), ("21", noGroup) })
+        {
+            var error = Refusal(key, readiness);
+            Assert.Equal("before-operation", (string?)error["details"]!["condition"]);
+            Assert.Equal("environment", (string?)error["details"]!["reasonCategory"]);
+        }
     }
 
     // The host keeps the explicit folder of another release visible to readiness and never starts a worker on it.

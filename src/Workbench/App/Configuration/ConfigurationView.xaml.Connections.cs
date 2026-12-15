@@ -109,8 +109,13 @@ public sealed partial class ConfigurationView
                 ReportNotStarted(LocalizedText.Key("Config.AutoStartAlreadyRuns", running.HttpPrefix ?? "HTTP", running.Pid));
                 return;
             }
-            string? install = InstallPath(target.Release);
-            if (install == null) { ReportNotStarted(LocalizedText.Key("Config.AutoStartNotInstalled", ReleaseName(target.Release))); return; }
+            string? install = InstallPath(target.Release, out var other);
+            if (install == null)
+            {
+                ReportNotStarted(other == null ? LocalizedText.Key("Config.AutoStartNotInstalled", ReleaseName(target.Release))
+                    : LocalizedText.Key("Config.TiaOtherRelease", other.Label(Loc.Current.IsChinese), ReleaseName(target.Release)));
+                return;
+            }
             if (SelectedVersion != target.Release)
             {
                 if (CanUpdate?.Invoke() == false)
@@ -140,9 +145,11 @@ public sealed partial class ConfigurationView
     }
 
     // The TIA Portal folder of a release whose service can start: the saved one while it is still there, otherwise the one the scan found.
-    // Null when the release is gone from this computer or from this package.
-    private string? InstallPath(string key)
+    // Null when the release is gone from this computer or from this package; other is then the release that owns a folder still there
+    // (4.5 could save a V21.1 folder for release 21).
+    private string? InstallPath(string key, out TiaMcp.Versioning.TiaVersionDescriptor? other)
     {
+        other = null;
         var release = TiaMcp.Versioning.TiaVersionCatalog.Runnable.FirstOrDefault(entry => entry.Key == key);
         if (release == null || !File.Exists(TiaMcp.Core.Protocol.Locations.BundleLayout.WorkbenchHostPath(root, key, AppContext.BaseDirectory))) return null;
         string? saved = null;
@@ -150,8 +157,13 @@ public sealed partial class ConfigurationView
         try { if (File.Exists(file)) saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(file))?.TiaPath; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or FormatException)
         { /* swallow(probe-optional): a damaged file is reported when it is loaded; the scan still knows the folder */ }
-        return new[] { saved, DetectedReleasePath(key) }.FirstOrDefault(path => path is { Length: > 0 } && release.InstalledAs(path) == null
-            && release.FindApiDirectory(path) != null);
+        foreach (string? path in new[] { saved, DetectedReleasePath(key) })
+        {
+            if (path is not { Length: > 0 } || !Directory.Exists(path)) continue;
+            if (release.InstalledAs(path) is { } owner) other ??= owner;
+            else if (release.FindApiDirectory(path) != null) return path;
+        }
+        return null;
     }
 
     private static string ReleaseName(string key)

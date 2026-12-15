@@ -168,7 +168,8 @@ internal static class FoundationV4Result
             new Error(cause + " " + fix, new ResourceUnavailableDetails("tia-openness-environment")), false);
     }
     // A runtime query refused by the same readiness report InitializeEnvironment returns: before-operation with reasonCategory
-    // environment, the report's cause and fix in the message and data.environment. Never a bare fallback.
+    // environment, the report's cause and fix in the message and data.environment. Never a bare fallback. A healthy installation of
+    // the other release of this major is release-mismatch instead: there is nothing to repair, another release key serves it.
     internal static CallToolResult ReadinessPrecondition(string release, string name, string id, JsonObject readiness)
     {
         var environment = Object(readiness["environment"]);
@@ -178,9 +179,12 @@ internal static class FoundationV4Result
         environment["cause"] = cause;
         environment["recommendedFix"] = fix;
         environment["recommendedFixZh"] = readiness["recommendedFixZh"]?.GetValue<string>() ?? fix;
-        var error = HostBehavior.BeforeOperation(null, reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Environment);
+        bool mismatch = FoundationPassiveDiagnostics.OtherReleaseInstalled(readiness);
+        var error = mismatch
+            ? HostBehavior.BeforeOperation(null, cause + " " + fix, TiaMcp.Adapters.Contracts.BeforeOperationFailure.ReleaseMismatchCondition)
+            : HostBehavior.BeforeOperation(null, reasonCategory: TiaMcp.Adapters.Contracts.BeforeOperationFailure.Environment);
         return Wire(release, name, id, new JsonObject { ["environment"] = environment }, Outcome.RejectedBeforeOperation, Execution.NotStarted,
-            Completeness.None, new Error(error.Message + " " + cause + " " + fix, error.Details), true);
+            Completeness.None, mismatch ? error : new Error(error.Message + " " + cause + " " + fix, error.Details), true);
     }
     internal static CallToolResult HostSessionState(string release, string id, JsonObject data)
         => Wire(release, "GetSessionState", id, data, Outcome.Succeeded,

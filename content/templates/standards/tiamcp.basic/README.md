@@ -1,6 +1,6 @@
 # tiamcp.basic 1.0.0
 
-Format 1, MIT, eight PLC releases: 14sp1, 15.1, 16, 17, 18, 19, 20, 21.
+Format 1, MIT, nine PLC releases: 14sp1, 15.1, 16, 17, 18, 19, 20, 21, 21.1.
 Load the whole directory with StandardPackageLoader; every file is inventoried.
 See NOTICE.md for the retained MIT sources. No proprietary standards are bundled.
 

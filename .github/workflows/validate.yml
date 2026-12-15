@@ -44,7 +44,7 @@ jobs:
         run: |
           # Stop at the first failing command; otherwise only the last exit code fails the step.
           $PSNativeCommandUseErrorActionPreference = $true
-          # The host runs the full registered suite against all eight licensed SDKs.
+          # The host runs the full registered suite against all nine licensed SDKs.
           dotnet run --project eng/release -- test-suites -ResultsDirectory bin-build/ci-covered-results -Suite release-tool `
             -DotnetArg=--filter '-DotnetArg=Category!=RequiresSiemensSdk'
       - name: Release safety suites and production PLC name fixture

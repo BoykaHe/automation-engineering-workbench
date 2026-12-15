@@ -165,7 +165,7 @@ public sealed class B3HostPortsTests
             """,
     };
 
-    public static IEnumerable<object[]> Releases => new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21" }.Select(r => new object[] { r });
+    public static IEnumerable<object[]> Releases => new[] { "14sp1", "15.1", "16", "17", "18", "19", "20", "21", "21.1" }.Select(r => new object[] { r });
     [Theory, MemberData(nameof(Releases))]
     public async Task FindTools_summary_names_the_page(string release)
     {
@@ -203,7 +203,7 @@ public sealed class B3HostPortsTests
     [Theory, MemberData(nameof(Releases))]
     public void Whole_tool_availability_matches_the_implemented_API_routes(string release)
     {
-        int version = release == "14sp1" ? 14 : release == "15.1" ? 15 : int.Parse(release);
+        int version = TiaMcp.Versioning.TiaVersionCatalog.Get(release).MajorVersion;
         foreach (var pair in FirstRelease)
             Assert.Equal(version >= pair.Value, ReleaseToolFamilies.Available(release, pair.Key));
         foreach (string name in new[] { "ManageDeviceUserGroup", "PlugDeviceItem", "ManageIoSystem", "SetDeviceItemChannel",
@@ -498,7 +498,7 @@ public sealed class B3HostPortsTests
     [Theory, MemberData(nameof(Releases))]
     public void Version_branches_are_action_level_and_independent_of_attachment(string release)
     {
-        int version = release == "14sp1" ? 14 : release == "15.1" ? 15 : int.Parse(release);
+        int version = TiaMcp.Versioning.TiaVersionCatalog.Get(release).MajorVersion;
         foreach (var branch in new[] {
             ("ManagePlcBlockProtection", "read", "", 15), ("ListPlcSystemGroups", "", "", 14),
             ("CreatePlcInstanceDb", "", "", 15), ("SetPlcProgram", "", "", 18),
