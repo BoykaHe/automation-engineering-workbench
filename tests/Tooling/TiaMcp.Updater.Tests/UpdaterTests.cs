@@ -557,6 +557,8 @@ namespace TiaMcp.Updater.Tests
                 else if (path.Contains("PlcWorker")) add(path, "fixture-worker");
                 else if (path.StartsWith("runtime/studio/", StringComparison.Ordinal)) add(path, "fixture-studio");
                 else if (path.StartsWith("runtime/tools/TiaMcp.PluginLauncher", StringComparison.Ordinal)) add(path, "fixture-plugin-launcher");
+                else if (path.StartsWith("reference/samples/", StringComparison.Ordinal))
+                    addFile(path, Path.Combine(FindRepositoryRoot(), "content", path.Replace('/', Path.DirectorySeparatorChar)));
             }
             foreach (string file in Directory.EnumerateFiles(TiaMcp.Tests.Shared.DecoderRuntimeFixture.Ensure()))
                 addFile("runtime/decoder-python/" + Path.GetFileName(file), file);
