@@ -44815,6 +44815,23 @@
           "identifier": "1ae1a76ace89f728fb5d11aa255b04356ade11d675192d423f13b928a71cefa0-\u003Ea78e34d3c53ddbffda74a12294caec18f242d43c291feaee0422b12c0da0c87d"
         }
       ]
+    },
+    {
+      "task": "WIZ-2",
+      "maintainerDate": "2026-12-14",
+      "reason": "The stdio session-state wire golden gains the additive participants fields mcpSessionHash and toolsListedUtc, and the golden README lists their normalisation; no field removed.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/README.md",
+          "kind": "fixture-changed",
+          "identifier": "ae5f6f52a21f32e32dcfdd3f01b62a99fa60e01a35f9b4644d024322c89cdf2a-\u003E8f44b44393310c7cc45038ec3b854e268e2af137f1cb4601a6f364af52a48b2d"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/session-state-stdio.txt",
+          "kind": "fixture-changed",
+          "identifier": "e170b403b43a4294383cc1651d16c8927422f3376b6be784a838845fb151aaf7-\u003Edf37e3d72711a5f1d6396d29cefacc6fbe884490782b2711379ed46c498d8c3e"
+        }
+      ]
     }
   ]
 }
