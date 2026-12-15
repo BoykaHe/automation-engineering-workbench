@@ -47,7 +47,7 @@
 | [0033](0033-canonical-tool-parameters.md) | 统一工具参数形式并保留一代别名 | 已采纳 | 2026-11-04 | DES-4-P1 |
 | [0034](0034-no-session-lock.md) | 结果未知只影响本次调用，取消会话锁 | 已关闭 | 2026-11-15 | NO-LOCK |
 | [0035](0035-workbench-native-ide-dual-accent.md) | 工作台采用原生桌面 IDE 布局与双强调色工程色板 | 已采纳；布局与部分配色被 0036 取代，HTTP 密钥与保管库的移除由 0038 单独记录 | 2026-11-19 | — |
-| [0036](0036-workbench-final-ide-layout.md) | 工作台最终 IDE 布局：活动栏、命令面板、合并页面，审批红线不变 | 已采纳 | 2026-11-20 | — |
+| [0036](0036-workbench-final-ide-layout.md) | 工作台最终 IDE 布局：活动栏、命令面板、合并页面，审批红线不变 | 已采纳；一级页面数与客户端页由 0061 更改 | 2026-11-20 | — |
 | [0037](0037-undeclared-map-keys.md) | 未声明的映射键与原生诊断 | 已采纳 | 2026-11-13 | — |
 | [0038](0038-keyless-http-transport.md) | HTTP 传输不设访问密钥，局域网使用由用户在可信网络中自行启用 | 已采纳 | 2026-11-19、2026-11-23 | — |
 | [0039](0039-repository-rename-never-reuse-old-name.md) | GitHub 仓库改名为 automation-engineering-workbench，旧名永不再用 | 已采纳 | 2026-11-22 | RENAME-GH |
@@ -68,10 +68,11 @@
 | [0054](0054-no-check-loosening-without-approval.md) | 不删除、跳过、过滤或放宽任何检查，除非维护者批准 | 已采纳 | 2026-10-10 | B36 |
 | [0055](0055-workbench-credential-references.md) | 工作台凭据引用：密码只在工作台输入，不经过 AI | 已采纳 | 2026-12-02 | — |
 | [0056](0056-architecture-blueprint-refactor.md) | 全仓架构蓝图重构：内部换骨，外部不断连 | 已采纳 | 2026-12-05 | — |
-| [0057](0057-workbench-libraries-page-and-pick-list.md) | 工作台组件库页（Ctrl+8，只供人导航）与跨进程库块待用清单 | 已采纳 | 2026-12-08 | — |
+| [0057](0057-workbench-libraries-page-and-pick-list.md) | 工作台组件库页（Ctrl+8，只供人导航）与跨进程库块待用清单 | 已采纳；快捷键与页面数由 0061 更改 | 2026-12-08 | — |
 | [0058](0058-mcp-sdk-2-4-and-protocol-2026-07-28.md) | 升级官方 MCP C# SDK 2.4 与 MCP 2026-07-28，兼容旧客户端，HTTP 会话显式有状态（部分取代 ADR 0056 第 2 条的协议修订冻结） | 已采纳 | 2026-12-12 | — |
-| [0059](0059-workbench-plugins.md) | 工作台插件：TIA、VMware、EPLAN 按插件接入，用开关启停；受控插件与外部插件分开，外部插件经白名单转接层 | 已采纳 | 2026-12-14 | — |
+| [0059](0059-workbench-plugins.md) | 工作台插件：TIA、VMware、EPLAN 按插件接入，用开关启停；受控插件与外部插件分开，外部插件经白名单转接层 | 已采纳；关闭插件的含义由 0061 更改 | 2026-12-14 | — |
 | [0060](0060-native-v21-1-release-key.md) | V21.1 作为独立版本键 21.1 接入；V21 不再接受 V21.1 安装，不自动升级工程，首发不含 CFC、DCC、TestSuite 工具 | 已采纳 | 2026-12-14 | — |
+| [0061](0061-workbench-address-only.md) | 工作台只给出 MCP 地址，不再配置 AI 客户端；一级页面变为七个，本机服务不需要管理员权限 | 已采纳 | 2026-12-15 | — |
 
 ## 待补写的决定
 
