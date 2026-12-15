@@ -85,7 +85,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     internal void Refresh()
     {
         // Only a session that is in use says how things stand now. One that its client left behind, for a new session or for good, does not.
-        var live = _connections.Where(c => !Silent(c) && !_connections.Any(next => next.Client == c.Client && next.ConnectedUtc > c.LastActivityUtc)).ToArray();
+        var live = _connections.Where(c => !Silent(c)
+            && !(c.Client.Length > 0 && _connections.Any(next => next.Client == c.Client && next.ConnectedUtc > c.LastActivityUtc))).ToArray();
         bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
         ReadMayBeMissing = Running && connected && !read && _incomplete;
         // A failure that is there counts more than an earlier success.

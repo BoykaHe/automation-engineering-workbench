@@ -187,6 +187,10 @@ public sealed class McpPageTests(WpfContext wpf) : IDisposable
         failed = new("b", "codex", now.AddMinutes(-3), null, null, Call("failed", "TIA_NOT_RUNNING", now.AddMinutes(-2)));
         model.Show(true, "", [failed, new("c", "codex", now.AddMinutes(-1), now, null, null)]);
         Assert.Equal((Loc.Current.T("Config.StatusConnected", "codex"), FeatureTone.Success), (model.StatusText, model.StatusTone));
+        // Nothing tells two clients without a name apart from one that came back, so both count.
+        ServiceConnection Unnamed(ServiceConnection c) => new(c.SessionKey, "", c.ConnectedUtc, c.ToolsListedUtc, c.FirstRead, c.FailedRead);
+        model.Show(true, "", [Unnamed(failed), Unnamed(new("c", "codex", now.AddMinutes(-1), now, null, null))]);
+        Assert.Equal((Loc.Current.T("Config.StatusManyFailed", 2, 1), FeatureTone.Warning), (model.StatusText, model.StatusTone));
     });
 
     // With the long label of V21.1 the release part gives way, not the project.

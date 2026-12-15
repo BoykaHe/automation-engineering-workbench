@@ -23,7 +23,7 @@ public sealed partial class ConfigurationView
     private InstalledReleases here = InstalledReleases.Unknown;
     // The release stands in for this run only for one that was saved and is not installed now, for example on a drive that is absent.
     // Nothing is saved until the user selects a release.
-    private bool standsIn;
+    private bool standsIn, chosen;
     private readonly List<(string Key, string From, string To)> releaseChanges = [];
     private bool changingRelease;
     internal event EventHandler? InstalledChanged;
@@ -92,11 +92,16 @@ public sealed partial class ConfigurationView
     {
         if (!Model.Installed.Known || closing || changingRelease || LocksRelease || CanUpdate?.Invoke() == false) return;
         string from = SelectedVersion, to = Model.Installed.Resolve(from);
-        if (from == to) return;
-        var (address, port) = (Model.Address, Model.Port);
-        StandIn(from, to, ReleaseReason.Missing);
-        // AI clients know the address, not the release: it stays unless the installed release has a service of its own.
-        if (!loadExistingServer || !File.Exists(StatePath)) { Model.Address = address; Model.Port = port; }
+        if (from != to)
+        {
+            var (address, port) = (Model.Address, Model.Port);
+            StandIn(from, to, ReleaseReason.Missing);
+            // AI clients know the address, not the release: it stays unless the installed release has a service of its own.
+            if (!loadExistingServer || !File.Exists(StatePath)) { Model.Address = address; Model.Port = port; }
+        }
+        // Also when the Workbench starts nothing by itself, a start by hand must not replace the release of that setting.
+        if (!chosen && App.Settings is { StartServiceWithWorkbench: true, StartServiceTarget: { IsLocal: true } target } && !here.CanSelect(target.Release))
+            StandIn(target.Release, to, ReleaseReason.AutoStart);
     }
 
     private void StandIn(string from, string to, ReleaseReason reason)
@@ -134,10 +139,12 @@ public sealed partial class ConfigurationView
         StartServer.Focus();
     }
 
-    // The selected tile was clicked, also when it was selected already: from now on the release is the user's and is saved with its service.
+    // The user clicked a release, also one that was selected already, or chose its folder: from now on the release is the user's and is saved with its service.
     private void ChooseRelease()
     {
         standsIn = false;
+        // Before the scan nothing was offered yet, so the release the page opens with is no choice.
+        chosen = releaseDetections != null;
         releaseChanges.Clear();
         UpdateReleaseNote();
     }
@@ -157,6 +164,7 @@ public sealed partial class ConfigurationView
         foldersByHand[held] = path;
         RefreshReleaseDetections();
         string from = SelectedVersion;
+        if (Model.ReleaseEnabled) ChooseRelease();
         if (from != held && Model.ReleaseEnabled)
         {
             ChangeRelease(held);

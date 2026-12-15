@@ -284,8 +284,12 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
 
     // V21 is on a drive that is not there today. The real service starts with V20 on the same port, by itself and then by hand, and nothing that
     // was saved for V21 changes: tomorrow V21 starts again.
-    [Fact]
-    public void A_release_that_stands_in_for_this_run_writes_nothing_until_the_user_chooses_it() => wpf.Run(() =>
+    // Another host can keep the Workbench from starting anything by itself; the start by hand writes as little then.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void A_release_that_stands_in_for_this_run_writes_nothing_until_the_user_chooses_it(bool anotherHost, bool folder) => wpf.Run(() =>
     {
         string state = ConfigCore.StateDirectory;
         int port = FreePort();
@@ -308,21 +312,34 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             window.EnsureConfiguration(true, scratch);
             var page = window.Configuration!;
             page.RunElevated = _ => throw new InvalidOperationException("This test must not elevate.");
-            page.DiscoverHosts = () => [];
+            page.Model.IsRemote = false;
+            page.DiscoverHosts = () => anotherHost ? [new(4242, 1, "20", "host.exe", scratch, "http", "http://127.0.0.1:9999/", null, true, false)] : [];
             WpfContext.Complete(page.StartWithWorkbench()); Track(page);
-            Assert.Equal((true, "20", $"http://127.0.0.1:{port}/"), (page.HasRunningServer, page.SelectedReleaseKey, page.RunningPrefix()));
+            Assert.Equal((!anotherHost, "20"), (page.HasRunningServer, page.SelectedReleaseKey));
+            if (!anotherHost) Assert.Equal($"http://127.0.0.1:{port}/", page.RunningPrefix());
             Assert.Contains(Loc.Current.T("Config.AutoStartInstead", "V21", "V20"), page.Model.ReleaseNote);
             Assert.EndsWith(Loc.Current.T("Config.ReleaseThisRun", "V20"), page.Model.ReleaseNote);
             Assert.Equal(before, Saved());
-            Stop(page);
+            if (!anotherHost) Stop(page);
             int other = FreePort();
             page.Model.Port = other.ToString(); Click(page.StartServer); Track(page);
             Assert.Equal($"http://127.0.0.1:{other}/", page.RunningPrefix());
             Assert.Equal(before, Saved());
             Stop(page);
-            // The click on V20 is the user's choice; from then on its service and the start with the Workbench are saved.
-            Click(Tile(page, "20")); Click(page.StartServer); Track(page);
-            Assert.Equal((true, new Settings.ServiceStartTarget("20", "127.0.0.1", other)), (File.Exists(Path.Combine(state, "http-v20.json")),
+            // The click on V20, or the folder of V21, is the user's choice; from then on the service and the start with the Workbench are saved.
+            string choice = folder ? "21" : "20";
+            if (folder)
+            {
+                string portal = Path.Combine(scratch, "Portal V21");
+                Directory.Move(Install("21"), portal);
+                UseRealHost(); WpfContext.Complete(page.UseFolder(portal)); page.Model.Port = other.ToString();
+            }
+            else Click(Tile(page, "20"));
+            Assert.DoesNotContain(Loc.Current.T("Config.ReleaseThisRun", "V" + choice), page.Model.ReleaseNote);
+            Click(page.StartServer); Track(page);
+            Assert.True(page.Model.ServiceProblem.Length == 0, page.Model.ServiceProblem);
+            var saved = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(Path.Combine(state, "http-v" + choice + ".json")))!;
+            Assert.Equal((other, page.Model.TiaPath, new Settings.ServiceStartTarget(choice, "127.0.0.1", other)), (saved.Port, saved.TiaPath,
                 Settings.UiSettings.Load().StartServiceTarget));
             Stop(page);
         }
