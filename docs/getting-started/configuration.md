@@ -175,7 +175,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 实际执行默认等待工作台审批后才�
 
 ### 从 4.0 更新到后续版本
 
-先结束工程操作并保存需要保留的修改，关闭工作台、AI 中的 TIA 会话及 MCP 服务。交付目录可使用 **设置** 页中的 **检查更新**。随包 `runtime/tools/TiaMcp.Updater.exe` 检查下载校验和、备份到 `.previous`，替换交付文件后重新打开工作台；日志显示在更新器控制台。更新前会等待指定的工作台退出，并拒绝正在运行的引擎、FoundationHost或 worker。用户数据目录和未归更新器所有的文件会保留，`.previous` 最多保留两份。源码 Git 工作区使用仓库的开发流程，不由交付更新器覆盖。虚拟机服务端更新完成后重新启动服务。
+先结束工程操作并保存需要保留的修改，关闭工作台、AI 中的 TIA 会话及 MCP 服务。交付目录可使用 **设置** > **关于** 中的 **检查更新**；工作台首次显示 MCP 页或打开 **设置** 时会自动检查一次，可在同一位置关闭 **自动检查更新**。随包 `runtime/tools/TiaMcp.Updater.exe` 检查下载校验和、备份到 `.previous`，替换交付文件后重新打开工作台；日志显示在更新器控制台。更新前会等待指定的工作台退出，并拒绝正在运行的引擎、FoundationHost或 worker。用户数据目录和未归更新器所有的文件会保留，`.previous` 最多保留两份。源码 Git 工作区使用仓库的开发流程，不由交付更新器覆盖。虚拟机服务端更新完成后重新启动服务。
 
 无界面时从交付根目录运行 `runtime/tools/TiaMcp.Updater.exe -InstallRoot . -Check` 检查版本，去掉 `-Check` 执行更新，或运行 `runtime/tools/TiaMcp.Updater.exe -InstallRoot . -Rollback` 恢复最近一次更新前的备份。可用 `-Version vX.Y.Z` 选择版本、`-Force` 重装、`-Repository owner/name` 指定发布仓库、`-TimeoutSeconds n` 设置网络超时、`-WaitForPid n` 等待一个进程退出，成功后用 `-RelaunchConfigurator` 重新打开工作台。更新器使用随 Windows 提供的 .NET Framework 4.8，因此替换 `runtime` 中的 .NET 运行时不会影响正在运行的更新器；它会先复制自身和配置到临时目录，再对安装目录进行更新。
 

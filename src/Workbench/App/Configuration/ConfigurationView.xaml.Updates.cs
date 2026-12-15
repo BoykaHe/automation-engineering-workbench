@@ -39,6 +39,12 @@ namespace TiaOpenness.Gui.Configuration
             else
                 SetLocalizedText("UpdateInstalledItem", TextBlock.TextProperty, "Settings.EngineVersion", installed);
         }
+        // The startup check runs only while "check for updates automatically" is on; off sends no request at all.
+        private Task StartupUpdateCheck(bool automatic) => RunStartupCheck(automatic, () => { AutomaticChecksStarted++; return OnCheckUpdate(false); });
+        internal static Task RunStartupCheck(bool automatic, Func<Task> check) => automatic ? check() : Task.CompletedTask;
+        // Counts the automatic checks this process has started (before the source-checkout and installed-version tests), so tests can tell them apart.
+        internal static int AutomaticChecksStarted { get; private set; }
+
         private async Task OnCheckUpdate(bool explicitRequest)
         {
             if (UpdateCheck.IsSourceRepository(root)) return;

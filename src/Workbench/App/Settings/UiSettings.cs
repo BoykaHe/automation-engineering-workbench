@@ -18,6 +18,7 @@ public sealed class UiSettings
     private const string LanguageKey = "language";
     private const string ThemeKey = "theme";
     private const string AccentKey = "accent";
+    private const string AutoCheckUpdatesKey = "autoCheckUpdates";
 
     public AppLanguage Language { get; set; } = Loc.FromSystem();
 
@@ -26,6 +27,8 @@ public sealed class UiSettings
     public LowEffectsMode LowEffects { get; set; } = LowEffectsMode.Auto;
     public bool LeftPaneOpen { get; set; } = true;
     public bool WorkbenchControlEnabled { get; set; } = true;
+    /// <summary>Background update check at startup; a missing or unreadable value keeps it on.</summary>
+    public bool AutoCheckUpdates { get; set; } = true;
 
     public static string FilePath { get; } = TiaMcp.Core.Protocol.Locations.DataLocations.Current.UiFilePath;
 
@@ -61,6 +64,10 @@ public sealed class UiSettings
                 {
                     if (control.HasValue || !bool.TryParse(value, out var enabled)) valid = false;
                     else control = enabled;
+                }
+                else if (key == AutoCheckUpdatesKey)
+                {
+                    if (bool.TryParse(value, out var autoCheck)) settings.AutoCheckUpdates = autoCheck;
                 }
                 else if (key == "leftPaneOpen" && bool.TryParse(value, out var leftPaneOpen))
                 {
@@ -108,6 +115,7 @@ public sealed class UiSettings
                 writer.WriteLine($"{AccentKey}={Accent}");
                 writer.WriteLine($"leftPaneOpen={LeftPaneOpen}");
                 writer.WriteLine($"lowEffects={LowEffects}");
+                writer.WriteLine($"{AutoCheckUpdatesKey}={AutoCheckUpdates}");
                 writer.WriteLine($"workbenchControlEnabled={WorkbenchControlEnabled}");
                 writer.Flush();
                 file.Flush(true);

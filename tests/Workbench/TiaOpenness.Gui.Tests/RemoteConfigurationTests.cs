@@ -239,6 +239,26 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
         }
     });
 
+    // Opening Settings (or the MCP page) builds the configuration page, which starts the automatic update check; the switch gates that start.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void Automatic_update_check_follows_the_setting_when_the_configuration_page_is_created(bool automatic, int requests) => wpf.Run(() =>
+    {
+        _ = Engine;
+        string state = Directory.CreateDirectory(Path.Combine(root, "config")).FullName;
+        var owner = new MainWindow(ProjectPageTestSupport.Model(connected: false), false);
+        bool previousSetting = App.Settings.AutoCheckUpdates;
+        int before = ConfigurationView.AutomaticChecksStarted;
+        try
+        {
+            App.Settings.AutoCheckUpdates = automatic;
+            using var view = new ConfigurationView(owner, root, loadExisting: true, preview: null, serverStateDirectory: state);
+            Assert.Equal(requests, ConfigurationView.AutomaticChecksStarted - before);
+        }
+        finally { App.Settings.AutoCheckUpdates = previousSetting; owner.Close(); }
+    });
+
     [Fact]
     public void Detect_button_scans_in_background_and_shows_progress() => wpf.Run(() =>
     {

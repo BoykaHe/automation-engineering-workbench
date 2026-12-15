@@ -5,7 +5,7 @@
 ## 要点
 
 - 本产品没有遥测、使用统计或崩溃上报，也不调用任何 AI 服务。
-- 唯一不需要你或 AI 客户端发起的连接是工作台的更新检查，它从 GitHub 读取发布信息。
+- 唯一不需要你或 AI 客户端发起的连接是工作台的自动更新检查，它从 GitHub 读取发布信息；可在 **设置** > **关于** 中关闭 **自动检查更新**。
 - 其他出站连接都只在命令或工具调用要求时发生，目标是你或 AI 客户端提供的地址。
 - MCP 的 HTTP 端点没有认证，也不加密。HTTP 默认关闭，默认传输是 stdio。
 
@@ -15,20 +15,22 @@
 
 | 连接 | 目标 | 发生时机 | 发起方 | 怎样避免 |
 |---|---|---|---|---|
-| 工作台更新检查 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 工作台加载 MCP 页时（正常启动即加载），以及在 **设置** 中选择 **检查更新** 时 | 自动，或你 | 没有关闭开关。用防火墙阻止工作台的出站 HTTPS，工作台会显示“无法检查”并继续运行。 |
+| 工作台更新检查 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 第一次显示 MCP 页或第一次打开 **设置** 时（正常启动即触发），以及在 **设置** > **关于** 中选择 **检查更新** 时 | 自动，或你 | 在 **设置** > **关于** 中关闭 **自动检查更新**：自动触发都不再联网，只有选择 **检查更新** 才会联网。也可用防火墙阻止工作台的出站 HTTPS，工作台会显示“无法检查”并继续运行。 |
 | `CheckProductUpdate` 工具 | `api.github.com`；失败时改读 `github.com` 上的发布页 | 只在 AI 客户端调用该工具时 | AI 客户端 | 不调用该工具；它不能从工具目录中移除。 |
 | 更新器（`runtime/tools/TiaMcp.Updater.exe`） | `api.github.com`、`github.com` 和 GitHub 发布附件下载 | 你运行它，或在 **设置** 中选择 **更新服务…** 时 | 你 | 不运行更新器，改为自行下载并解压发布包。 |
-| S7 协议 | 工具参数中的 PLC 地址，TCP 端口 102 | AI 客户端调用 `ProbeS7CpuIdentity`、`GetPlcRunStateS7`、`GetPlcLiveValuesS7` 或 `SamplePlcLiveValuesS7` 时 | AI 客户端 | 使用在线目标白名单。 |
+| S7 协议 | 工具参数中的 PLC 地址，TCP 端口 102 | AI 客户端调用 `ProbeS7CpuIdentity`、`GetPlcRunStateS7`、`GetPlcLiveValuesS7`、`SamplePlcLiveValuesS7`、`MonitorPlcWatchTableS7`（`15.1` 至 `21`）或 `TraceTagCauseLive`（默认的 s7 通道）时 | AI 客户端 | 使用在线目标白名单。 |
 | OPC UA | 工具参数中的 `opc.tcp` 端点（默认端口 4840），匿名且不启用安全策略 | AI 客户端调用 `GetPlcLiveValuesOpcUa` 时 | AI 客户端 | 使用在线目标白名单。 |
-| S7 Web 服务器 API | 通过 HTTPS 连接工具参数中的 PLC 地址 | AI 客户端调用 `GetPlcWebVars`、`GetPlcWebDiagnostics`、`WritePlcWebVars` 或 `SetPlcWebOperatingMode` 时 | AI 客户端 | 使用在线目标白名单。 |
-| TIA Portal 在线功能 | 工具参数中的 PLC 地址，经 TIA Portal 的 PG/PC 接口 | AI 客户端调用 `ConnectOnlinePlc`、`DownloadPlc` 等在线工具时（`15.1` 至 `21`） | AI 客户端 | 使用在线目标白名单。 |
+| S7 Web 服务器 API | 通过 HTTPS 连接工具参数中的 PLC 地址；校验 CPU 证书，除非调用传入 `ignoreCertificateErrors=true` | AI 客户端调用 `GetPlcWebVars`、`GetPlcWebDiagnostics`、`WritePlcWebVars` 或 `SetPlcWebOperatingMode` 时 | AI 客户端 | 使用在线目标白名单。 |
+| TIA Portal 在线功能 | 工具参数中的 PLC 地址，经 TIA Portal 的 PG/PC 接口 | AI 客户端调用在线工具时：`ConnectOnlinePlc`、`DownloadPlc`（`15.1` 至 `21`），`CompareSoftwareToOnline`、`DisconnectOnlinePlc`（八个版本），以及 `ScanAccessibleDevices`（`19` 至 `21`，扫描所选 PG/PC 接口，不受白名单限制） | AI 客户端 | 使用在线目标白名单（只限带目标地址的调用）；不让 TIA Portal 保持在线连接。 |
 | PLC 伴随工具 | 取决于伴随命令，可能连接设备 | AI 客户端以 `mode=run` 调用 `RunPlcCompanionTool` 时 | AI 客户端 | 配置任意在线目标列表；配置列表后 `mode=run` 会被拒绝。 |
 | `tia install-plc-tools` | pip 使用的 Python 包索引（未另行配置时为 PyPI） | 你运行该命令时 | 你 | 不运行该命令；伴随工具是可选功能。 |
 | 远程 MCP 中继 | 客户端配置中 `--relay <url>` 的端点 | AI 客户端用该配置启动服务时 | 你 | 使用不带 `--relay` 的本机 stdio 配置。 |
 | 端点检查 | 已保存的 MCP 端点的 `/mcp/health`，以及你测试的端点 | 启动工作台后第一次打开 **环境检查** 时、生成诊断包时，以及在 MCP 页测试连接时 | 打开页面，或你 | 不保存远程端点。 |
 | **设置** 中的链接 | 在浏览器中打开 GitHub 发布页和项目主页 | 你选择链接时 | 你 | 不选择这些链接。 |
 
-更新检查发送的内容：一个 HTTPS `GET` 请求，User-Agent 中含产品版本。GitHub 能看到你的 IP 地址。不发送工程数据、路径或用户名。以 `--mock` 模式运行、从源码检出目录运行或不在已解压的交付包中运行时，工作台不做更新检查。
+更新检查发送的内容：一个 HTTPS `GET` 请求，User-Agent 中含产品版本。GitHub 能看到你的 IP 地址。不发送工程数据、路径或用户名。以 `--mock` 模式运行、从源码检出目录运行或不在已解压的交付包中运行时，工作台不做更新检查（`--mock` 下 **环境检查** 页的端点检查仍会运行）。
+
+代理：S7 Web 服务器 API、更新检查、更新器和 `CheckProductUpdate` 遵循系统代理或 `HTTP_PROXY`/`HTTPS_PROXY` 设置。stdio 中继对私有地址直连，不走代理。**环境检查** 页先直接探测每个已保存的端点，设置了代理时再经代理探测一次，因此代理能看到端点 URL。
 
 更新器在改动任何文件之前，先用同一发布中的 `.sha256` 文件核对下载的 ZIP。两个文件来自同一个 GitHub 发布，因此这项核对能发现下载损坏，不能发现被篡改的发布。
 
@@ -70,11 +72,11 @@ HTTP 默认关闭。默认传输是 stdio：AI 客户端在同一台电脑上启
 ## 完全离线运行
 
 1. 使用本机 stdio 客户端配置，不启用 HTTP，也不使用 `--relay`。
-2. 用 Windows 防火墙阻止交付包中程序的出站互联网访问，或使用不联网的电脑。工作台更新检查随后静默失败。
+2. 在 **设置** > **关于** 中关闭 **自动检查更新**，并用 Windows 防火墙阻止交付包中程序的出站互联网访问，或使用不联网的电脑。
 3. 不调用 `CheckProductUpdate`，不运行更新器，也不运行 `tia install-plc-tools`。
-4. 要让服务不连接任何设备，打开 **设置** > **安全与审批** > **在线目标 IPv4 白名单**，保持列表为空并选择 **保存在线目标**。此后全部在线目标都会被拒绝，包括 S7、OPC UA、Web API 和 TIA Portal 在线功能。
+4. 要让服务不连接任何设备，打开 **设置** > **安全与审批** > **在线目标 IPv4 白名单**，保持列表为空并选择 **保存在线目标**。此后带目标地址的在线调用都会被拒绝，包括 S7、OPC UA、Web API，以及 `ConnectOnlinePlc`、`DownloadPlc` 等 TIA Portal 在线功能。白名单不限制 `ScanAccessibleDevices`（扫描所选 PG/PC 接口），也不拦截使用 TIA Portal 已有在线连接的工具（例如 `CompareSoftwareToOnline`、`GetOnlineDriveParameters`、`SetPlcWatchTableModifyValue`），它们在 TIA Portal 在线时仍会运行；要完全不接触设备，请保持 TIA Portal 离线。
 
-离线时仍可使用：全部离线工程工具（读取和编辑块、变量、硬件和 HMI 对象，导入导出，编译）；交叉引用（`GetPlcCrossReferences` 适用于 `18`–`21`，`AnalyzePlcCrossReferences` 适用于全部八个版本）；`SearchOfflineHelp`，它检索本机安装的 TIA Portal 帮助和你放在 `data/manuals` 中的文本手册。没有 TIA Portal 时，可在交付包根目录运行 `TiaOpenness.exe --mock` 查看工作台；该模式显示模拟数据，不做更新检查。
+离线时仍可使用：全部离线工程工具（读取和编辑块、变量、硬件和 HMI 对象，导入导出，编译）；交叉引用（`GetPlcCrossReferences` 适用于 `18`–`21`，`AnalyzePlcCrossReferences` 适用于全部八个版本）；`SearchOfflineHelp`，它检索本机安装的 TIA Portal 帮助和你放在 `data/manuals` 中的文本手册。没有 TIA Portal 时，可在交付包根目录运行 `TiaOpenness.exe --mock` 查看工作台；该模式显示模拟数据，不做更新检查（**环境检查** 页的端点检查仍会运行）。
 
 ## 不改动任何内容地试用
 
@@ -84,11 +86,11 @@ HTTP 默认关闭。默认传输是 stdio：AI 客户端在同一台电脑上启
 
 - **写操作审批** 默认开启。`WRITE` 和 `ONLINE-WRITE` 工具的每次实际执行，以及保存或关闭工程，都在工作台等待你决定。拒绝每张审批卡或让它超时（默认 120 秒），调用会在开始前被拒绝。AI 客户端不能审批，也不能关闭审批。预览（`dryRun=true`）和读取工具不需要审批。用 `GetApprovalStatus` 查看当前状态。
 - **物理设备在线写入** 即使关闭写操作审批，仍须工作台中有人确认。
-- **在线目标白名单**：保存空列表以拒绝全部在线目标，或只列出仿真器地址。
-- **Claude Code 写保护钩子**：使用 Claude Code 插件时，每次工具调用前运行 `runtime/tools/TiaMcp.WriteGuard.exe`。未设置 `TIA_MCP_ALLOW_ONLINE_WRITE=1` 时，它拦截实际执行的 `ONLINE-WRITE` 调用，预览照常运行。要拦截更多类别，在 Claude Code 会话的环境中设置 `TIA_MCP_GUARD_DENY_OPERATIONS`，例如 `WRITE,FILE,EXECUTE,UI`。列表中的类别连预览也会被拦截，`TIA_MCP_ALLOW_ONLINE_WRITE` 不能解除。`TIA_MCP_WRITE_GUARD=0` 关闭钩子。其他 MCP 客户端不运行该钩子。
+- **在线目标白名单**：保存空列表以拒绝带目标地址的在线调用，或只列出仿真器地址。它不限制 `ScanAccessibleDevices`，也不拦截使用 TIA Portal 已有在线连接的工具。
+- **Claude Code 写保护钩子**：使用 Claude Code 插件时，每次工具调用前运行 `runtime/tools/TiaMcp.WriteGuard.exe`。未设置 `TIA_MCP_ALLOW_ONLINE_WRITE=1` 时，它拦截实际执行的 `ONLINE-WRITE` 调用，预览照常运行。要拦截更多类别，在 Claude Code 会话的环境中设置 `TIA_MCP_GUARD_DENY_OPERATIONS`，例如 `WRITE,FILE,EXECUTE,UI`。列表中的类别连预览也会被拦截，`TIA_MCP_ALLOW_ONLINE_WRITE` 不能解除。`TIA_MCP_WRITE_GUARD=0` 关闭钩子。钩子只检查本服务器（`tia-portal`）的工具调用，其他 MCP 客户端不运行它。
 - **只读工具**：`READ`、`OFFLINE` 和 `ONLINE` 类工具不改动工程或设备。`RunReadOnlyToolBatch` 可一次执行多个只读调用。各工具的操作类型见[工具矩阵](../reference/tool-matrix.md)。
 
-`FILE`、`EXECUTE` 和 `UI` 类工具不等待写操作审批。`FILE` 类工具在本机写文件，其中少数交换工具还能导入到已打开的工程；`EXECUTE` 类工具执行编译或检查；`UI` 类工具改变工作台或 TIA Portal 编辑器的显示。使用 Claude Code 时，把这些类别加入 `TIA_MCP_GUARD_DENY_OPERATIONS` 即可拦截。
+`FILE`、`EXECUTE` 和 `UI` 类工具一般不等待写操作审批。`FILE` 类工具在本机写文件；`EXECUTE` 类工具执行编译或检查；`UI` 类工具改变工作台或 TIA Portal 编辑器的显示。以下情形例外，仍须在工作台审批：导入到工程的交换工具（`Exchange*` 的 import）、写到输出文件夹之外的文件输出、带安全密码的编译、git 暂存或提交、`GetEnvironmentDiagnostics` 的 `fix=true`，以及 `EnsureOpennessUserGroup`。使用 Claude Code 时，把这些类别加入 `TIA_MCP_GUARD_DENY_OPERATIONS` 即可拦截。
 
 ## 发布完整性
 

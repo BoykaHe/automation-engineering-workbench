@@ -174,7 +174,7 @@ namespace TiaOpenness.Gui.Configuration
                 Guard(delegate { LoadServer(true); });
                 if (AddressText.Length == 0) Guard(LoadClient);
                 if (AddressText.Length == 0) Model.IsRemote = false;
-                var ignored = OnCheckUpdate(false);   // background; the band reports the outcome, nothing blocks
+                var ignored = StartupUpdateCheck(App.Settings.AutoCheckUpdates);   // background; the band reports the outcome, nothing blocks
             }
             else if (preview == null) {
                 Model.TiaPath = Path

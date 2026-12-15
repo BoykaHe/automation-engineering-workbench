@@ -274,6 +274,14 @@
                 <TextBlock x:Name="UpdateStateItem" Visibility="Collapsed" Margin="0,8,0,0" AutomationProperties.Name="{l:Tr Settings.Update}"
                   Text="{l:Tr Config.NotChecked}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"/>
               </DockPanel>
+              <DockPanel Margin="0,12,0,0">
+                <ToggleButton DockPanel.Dock="Right" x:Name="AutoCheckUpdates" AutomationProperties.Name="{l:Tr Settings.AutoCheckUpdates}"
+                  ToolTip="{l:Tr Settings.AutoCheckUpdatesHelp}" Style="{StaticResource Primer.Switch}" Click="OnAutoCheckUpdatesClick" Margin="12,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="{l:Tr Settings.AutoCheckUpdates}" FontWeight="SemiBold"/>
+                  <TextBlock Text="{l:Tr Settings.AutoCheckUpdatesHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+              </DockPanel>
             </StackPanel>
           </Border>
           <Border Style="{StaticResource Primer.Container}" Padding="16" Margin="0,16,0,0">

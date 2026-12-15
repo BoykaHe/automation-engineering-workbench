@@ -37,6 +37,7 @@ public partial class SettingsView : UserControl
         RuntimeText.Text = $".NET {Environment.Version.Major} WPF";
         VersionText.ToolTip = Loc.Current.T("Common.WorkbenchVersion", MainViewModel.AppVersion);
         LoadPaths();
+        AutoCheckUpdates.IsChecked = App.Settings.AutoCheckUpdates;
     }
 
     internal void Initialize(IApprovalService approvals, McpSessionPanel? session = null)
@@ -238,6 +239,18 @@ public partial class SettingsView : UserControl
     private void OnRetentionFolder(object sender, RoutedEventArgs e) { if (_audit != null) _audit.Run(_audit.Audit.OpenFolder); }
     private void OnGenerateDiagnostics(object sender, RoutedEventArgs e) => _check?.Export();
     private void OnOpenDiagnosticsFolder(object sender, RoutedEventArgs e) { if (_check != null) _check.Run(_check.Diagnostics.OpenFolder); }
+
+    private void OnAutoCheckUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        bool previous = App.Settings.AutoCheckUpdates;
+        App.Settings.AutoCheckUpdates = AutoCheckUpdates.IsChecked == true;
+        if (App.Settings.Save() is { } error)
+        {
+            App.Settings.AutoCheckUpdates = previous;
+            AutoCheckUpdates.IsChecked = previous;
+            NotifySettings(ToastKind.Error, LocalizedText.Literal(error));
+        }
+    }
 
     private void OnControlEnabledClick(object sender, RoutedEventArgs e)
     {

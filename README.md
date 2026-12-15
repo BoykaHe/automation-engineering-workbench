@@ -62,11 +62,12 @@ New to the workbench? Follow the [beginner guide (Chinese)](docs/getting-started
 ## Network and privacy
 
 - **No telemetry:** the product has no analytics or crash reporting and does not call any AI service.
-- **Automatic update check:** at normal startup the Workbench asks `api.github.com` (falling back to the `github.com` release page) for the latest release.
-  It sends only a request whose user agent contains the version. There is no setting to switch it off today; block it with a firewall if needed.
+- **Automatic update check:** the first time the MCP page is shown or Settings is opened (normal startup does this) the Workbench asks `api.github.com`
+  (falling back to the `github.com` release page) for the latest release. It sends only a request whose user agent contains the version.
+  Turn it off with **Settings** > **About** > **Check for updates automatically**; **Check updates** then runs only when you select it.
 - **Everything else only on request:** S7, OPC UA, S7 Web API and TIA Portal online calls go to the addresses in the tool call;
   a stdio relay goes to the URL in its client configuration; `tia install-plc-tools` uses pip; the updater and `CheckProductUpdate` contact GitHub.
-  An online target IPv4 allowlist in **Settings** can limit or refuse all PLC targets.
+  An online target IPv4 allowlist in **Settings** limits the calls that carry a target address (an empty list refuses them all); it does not limit `ScanAccessibleDevices` or tools that use an existing TIA Portal online connection.
 - **MCP HTTP:** off by default (stdio is the default). When on, it has no key and no encryption, listens on `127.0.0.1` unless you choose another address,
   and accepts only loopback, private, link-local or CGNAT addresses. Expose it only on a trusted LAN or a host-only VM network.
 - **Your AI client:** tool results, such as block source, tags and live values, go to the MCP client you connect and are subject to its privacy terms.
