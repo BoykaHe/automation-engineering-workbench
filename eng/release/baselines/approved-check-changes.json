@@ -44923,6 +44923,1478 @@
           "identifier": "TiaOpenness.Gui.Tests.McpOperatorFixture/Invoke( string name , CallToolRequestParams request , CancellationToken token ):df19e1daa66063217e6eb70a7cbbeb15184b92d40fbfe4d14c5675e4823679c4-\u003E3ae3a4346020ce75afe63fde8da7ab92f555728b8549b81e12e28202361a06cb"
         }
       ]
+    },
+    {
+      "task": "NO-CLIENTS, NATIVE-DIAG-1",
+      "maintainerDate": "2026-12-15",
+      "reason": "Remove the AI client page and its configuration (ADR 0061): 267 findings, including the configuration-page floor 517 to 252. Report failures before an operation by cause instead of as an approval gate: 26 findings. Reviewed independently.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Approval/SessionAuditHostTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "SessionAuditHostTests/Documented_refusals_are_precondition_failures_with_their_condition( string condition ):9ef79fc0d4dc7a4a98633e7b068a26d08589d19a1a4229c41f839c51dc25f7c9:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/V4ErrorDetails.json",
+          "kind": "fixture-changed",
+          "identifier": "4fc057ce6a4040abc233622d1453ea1dbb4d07e76fc5722e3980271b85008c86-\u003Edc78e604f7ffb446e9cdd0108b3bef90c3d2be944b6da562c410feaa4ab120c6"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/modern-stdio-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "f7962069c32ff9774c32cf6c72b8f46ac9fa537d80acd185a4429526f4a9982d-\u003Eee4ed0e8f4bd4a3812b319d853b8220c2dd38da6e6c46ce81308ceb98a119d80"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/modern-stdio-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "468e61ae3bf8b047e1da77ecdc04fdb4aa5f350a8cd4b6af7cecc3d83c07bee3-\u003Efd3b312aa4c3b824188fdff99bf17a782c42fdcbbe5b0e3a085a0f250bdb262f"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/modern-stdio-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "b9744acf07bfff2ee574cb030f600b8d194ec8408891dd9fc1530dc9221645ce-\u003E90aa33b35fc8125d47818eec55212d9b4c9bb08284c176e649a907dc01cb0bc4"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-calls-http-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "0e17cc518799069c051a73329bf5c1aee66debeb2b61801120442a9f3c0e58ab-\u003E671807973871191b4f07edf8462ed2917a4527dd01dc0643688db46ad0759a0c"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-calls-http-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "a87da072df6c03367a02d0229131c78d611e2b9867d276963e3adf905cf1074a-\u003E42d469c7efc8ff6265e45d6728a1bce5d018b0e83ecbb84db6df547e652da9b3"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-calls-http-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "9649fa9f951b52005af3ebb1c34c9e898036d4db72c88a1eb5ec778a38062e82-\u003Ed71588adf4bcc5c16155f544a8b5140a2ea347e6147b2422b7535a6631c3433f"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-calls-stdio-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "bb04ae8655d203def1f7575a2cf6d37b2dedd73a7871f01e470121b4442287a7-\u003E00e21402cb99b5d2c4624066869d7c44035baa02f146994e0544af4da1a15dc3"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-calls-stdio-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "91418ea3d69f2f95457fe4b5b792c17735e3565407a52d75fc21c179f510addd-\u003E8790a975500a7fc9444fe3b6e5a7da18cd08cd306a2338429a3f2b30247109b6"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-calls-stdio-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "348612fcb4d5eadc8eb57e1ea0ea1d4dc3183cd478e56db9462ed7e8e4818adb-\u003Efef61eb59e9e5c173debe2b35aece6813bd9692c87e9e0985f31a764cacfd957"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-exceptions-http.txt",
+          "kind": "fixture-changed",
+          "identifier": "b278c53e2f0b0426a12adb20393c4e9c00c31f38ccee88680e5f44a057140766-\u003E7aba5b053548663e367738ff69df866a41d11d10cd9da18cd6d9f31d16af4c34"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tool-exceptions-stdio.txt",
+          "kind": "fixture-changed",
+          "identifier": "918b69b096269a0dac0012886cfab0faf5a78bdfc05bb102c36c1b315c0f56dc-\u003E85c3eaeefc1be0e479fea5cb82c1342a3617c5e183bfa0aaa9171f1b95b3a7ad"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "ef5390888321ba5fd420cad534fbee818ca9b51803ecea575459d024cdc9789c-\u003E584e1809626775741e15eba0cacb985622903626511fe3fa339a8f1e7c803a94"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "428407b25edef0204c917a716bc37f0df6db311fe9cdff5a4cbf09d78e44ce1b-\u003Eef97f5a1106afd21488056bde2bf2a9e5d2b681ff04cca00b3c1fd0b8a5c279b"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "4a38442be58d271677e89fcf4f20b466381cadd1f92ecf501c7582be317bd94c-\u003E50b37b13b8c01d10b1beaafc3ca2d83c2a3e780c0237c3ea6698cd326b6cb73e"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Host/BehaviorParityTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "BehaviorParityTests/Untyped_worker_refusals_do_not_expose_native_messages( ):7ab5099124dc6863f020317be21a966e378f5ee2654daf6792032528033d9f3e:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Host/BehaviorParityTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "BehaviorParityTests/Untyped_worker_refusals_do_not_expose_native_messages( ):fe1c12ac40388788da8bcb66afb7db77d885b2a30c1fcf29d200f6d8001f7478:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Host/PackagedNoTiaReadinessTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "PackagedNoTiaReadinessTests/Session_read_stops_at_native_admission( string release ):d90fff2762da758425ecb342f3a3665a30deb888605e990b175455ffda4f022b:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Host/PackagedNoTiaReadinessTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "PackagedNoTiaReadinessTests/Session_read_stops_at_native_admission( string release ):f3ae55eff0d30827695793eeacebbdc59c65b7c80099ad10986e06d5cf0354a7:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Outcomes/ProvenOutcomeTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "ProvenOutcomeTests/Hmi_write_requires_typed_evidence_for_an_unchanged_refusal( string code , string ? typed , string expected , bool mayHaveChanged = false , bool outcomeUnknown = false , string ? condition = null ):0eeca61198bc4c07569a410b9c9f2d956c07db9dfdd68df2dce448a130973ffd:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Regression/FoundationCoverageRegressionTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "FoundationCoverageRegressionTests/Native_read_failure_and_untyped_issued_write_are_not_reclassified_by_message( ):30b74339a160b112c508acff9d19884ec78058da19eee136f8c0b67e0c7c92b8:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Worker/FoundationProcessLeaseTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "FoundationProcessLeaseTests/Both_host_kinds_preserve_only_the_exact_lease_refusal_text( string message ):4e5be1b6bbb473caefe0d68a52180699986bb3310ad3bb33216f9bf897fb2e5b:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.ToolPipeline.Tests/BehaviorDisclosureTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "BehaviorDisclosureTests/Batch_recovery_review_warning_survives_disclosure_and_duplicate_merging( ):b5f66e3a6b758defa42faa3e10e50ab4b78c913d80e00cb2c2cbada20a41cfac:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/MergeCheckTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.MergeCheckTests/WriteApprovalEvidence( string [  ] args ):a7c62d4682a95638d7eb7985eb38c5d6cf612b20c550ed44ec2a247c04b49850-\u003Eb992584d3f21ee253546db7c1b2e9bfe7f9d9cffd3340c44edbd13999c464b79"
+        },
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/ReleaseKeyedSites.txt",
+          "kind": "fixture-changed",
+          "identifier": "bfe0a44a968f09c29bc9530a8c7a497b9df50a45842b48b937e294c15468792e-\u003E9d466dbc748f7bd9f4fea9e276d374662a816ff8448f7379f2f887574e258a2e"
+        },
+        {
+          "path": "tests/TestFixtures/TiaMcp.PlcWorker.FaultFixture/Program.cs",
+          "kind": "helper-changed",
+          "identifier": "Program/Main( string [  ] args ):c7add0dc230fa245b053d8574ecc3e7ad340fbcb24f9dc07d6775887d954021a-\u003E7a95eff0f65c46ae495fe1be00e91aa2566213238491593f8704426ec5b961ab"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/BundleConfigurationTests( string temp ):34d9846731f40266c8d09c0459df43628679693ce9337bcad6ddbb76eb7cb985:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/NarrowWindowChecks( MainWindow window , ConfigurationView form , System . Windows . Controls . ContentControl connectionCard , string output ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):093c44e6aaf4d4611ff665126843c9a7f41402d7ff7901a3e268261d028e59e6:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):1df4f0f1bc447763a717b9bb5f491752409a5f1282d6ced25082175dab26edb6:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):25c3653e4644dd988cb97bfff7fe95d1c4f68eeb1d177db01bdef41b5eca4bdd:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):267be190e8178d8ace3e0033d2565594d19d5e97ba571b90968f45818e9ef3a0:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):6e3b0dd013d8fa6e7ffab5ee1d4a3e17aecbac47a7ee64df35a73043d1f52c95:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):72cb2772b91eaefda29448d512dad828231f64dd3250789c0a44c615e1399feb:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):7f9c6ea4fe343ff7f80e681eb64c708cf2ce12649f478c333710d3952001cccc:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):8d99ec9e431389b219e8170272503a204ea326a687f93e510c46756db84996a7:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):90ef05b7dd3d855a3f1c482abd350b2c570ceef85a09208b2e13f6c5238a5267:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):a6d045fdaceaf2e4c01c402ed02506b5469d2daa6f5fb052124ec30ed9630ea5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):eb2e4d1c6adb06e51cc0c09acb0af8eae20b6b753e03af6832efb655281a5f30:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):ef48479020c24b96d8ebb63730239e1b0a9cb74f98e8735f70a43c05fc0d9ce9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):fcd73cea1f89723c23fdc00cefec70c69c28330b180654c89c40b149aa4b691b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):ffc0eab4c31850c64e2015c38c17d9300b63f591239ffc532d9bbf2088c33646:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):03a9e73000969d756a351b6e484f2b47a17a6740bfe79b99ffbddf1d658a7fb7:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):1f083a096132ef6fa949e78d4042b43edfa496aee73a411cb9e35793e4a94b7d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):31da2c1708b7819b350f9e9672dc1cfce8a136601595379b4e8d80bbe8499831:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):31da2c1708b7819b350f9e9672dc1cfce8a136601595379b4e8d80bbe8499831:3"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):8c5bc50c44f8c6303606ab1faf045a983b31d7035e0caa0d5ee7b574d152ce49:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):a4558929b9b98521a18653befd2749f9de3dcd5a13ee93de648ccd5b4b2e0c59:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):c6e0769bc7602075f95415ff4c85176d087c7f55d9ec35b61bcd4df7073d1b4c:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):d066f99e77f8350357d10e89f1b8c1571a61961dbb75cfe83134ad515068fb2d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:3"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):fea4549e43bddd350fe35d6ce8e088d0f9377397aeb4fbea460861be82efe3f2:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/BundleConfigurationTests( string temp ):b2467665949aa3dd79e7d56bf62458de517da98d7259a1db5c3887f6968c73c0-\u003Eb66e728798feaa55bf383af728b024bd51d4a2a57b747aa6facd7f239d83caa5"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/NarrowWindowChecks( MainWindow window , ConfigurationView form , System . Windows . Controls . ContentControl connectionCard , string output ):77fcf0413693af1b163f98a84912fd2d9e8b8c30713ef67a73c75a0812a2090d-\u003E0438de07542506e5b27893a7f8faf58674b5ab3bf1d235d7355f3c509f6ab755"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/Run( Action \u003C bool , string \u003E check , Action \u003C string , string \u003E skip , string output ):41b5fdc8118125e07cf86c3966de1d503fbcb1b431277744f816866e76e45342-\u003E35f97bc41a420d110e9f4e990f829978b375d7d8f2140e6e846de2d288f2604c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Configuration.Tests/Tests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Configuration.Tests/WorkbenchUiTests( string output ):536d3b17e131a14585e538bf62c1b316949279108d16aa1a275313f7b1bbe92d-\u003Ea58d918c5e6abf17489da055655c1a46d29990e0b5a50fd6263c481e167342de"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Core.Tests/FirstConnectEvaluatorTests.cs",
+          "kind": "check-file-deleted",
+          "identifier": "file:2349cd7aaa0d0ae468a4920dcdc12c02618394aa850dfa713a13eea6c0ca1066"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Core.Tests/WorkbenchEnvironmentChecksTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Core.Tests.WorkbenchEnvironmentChecksTests.ProbeFixture/Context:a3c1f97ea77f7a2e32ff2f9632ca0939fc7acb11b2479d7245ee7a7800422637:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Core.Tests/WorkbenchEnvironmentChecksTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Core.Tests.WorkbenchEnvironmentChecksTests.ProbeFixture/Context:ea9503faf4e8445d740b346862513f89b7520e1fb2d60e36de4982ff648fc8f4:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/AccessibilityTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.AccessibilityTests/Boundaries_focus_badges_and_action_text_meet_AA( string theme ):5a32c05bf729ea5a260cd4a3f93fd0dc54b796c08cdb60b2efd2b1b0e47c09a3:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):deac62a1b17cec59bac2d5bed0b360a741c21e67a9884c7fae834b3b781e3c81:13:a86071f4dfdc6e23e2e3125dc6369e38f5335d5c44b49596201cf9837d0b9492-\u003E554e79e652b29f3a01dcf98e494b9928a1dc12cc83b83e730574c9b37ca6359f"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):0ea12ab6d8dda69ee41cef8796ff880c4f7542268ff179c509a5da2f6abc3a24:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):a6303b2638135a60bf00aa78eaeb3521d0e06c1634825499e4c19e52e0302a69:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):ab6c25def63a88b78fb5e3576713cae9df1baeca3ed28a78a4fd568aac66a103:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):b4420d8c46d53eb25aabf38cb7a11bdf4380dac7ccb26243ee8d1cc2cc5cf595:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):deac62a1b17cec59bac2d5bed0b360a741c21e67a9884c7fae834b3b781e3c81:14"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):deac62a1b17cec59bac2d5bed0b360a741c21e67a9884c7fae834b3b781e3c81:15"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/BindingPathTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.BindingPathTests/Every_workbench_panel_realizes_its_bindings_without_path_errors( AppLanguage language , AppTheme theme ):f0525ec21c5c9c882d17df6db9e759a404df20c90c0f94e948c3279f87ac3bac:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/CallJournalPanelTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.CallJournalPanelTests/Real_service_uses_saved_endpoint_and_ClientProfiles_without_decrypting_keys( ):40412857930cd6203c0b1c561754462050af006fa838d18455599b27465b5561"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ClientConfigurationUndoTests.cs",
+          "kind": "check-file-deleted",
+          "identifier": "file:6829fda3686beac72080e2a7973ffba1a4b4cd2099cb867d5df6efa499ba4656"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/FeaturePageTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.FeaturePageTests/Display_and_copy_redact_nested_secrets_and_malformed_json( ):f58ef9c1ee1e696b021713358870d98a7c784492a087aded2a3b13eb5237d316:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/FirstConnectStoreTests.cs",
+          "kind": "check-file-deleted",
+          "identifier": "file:b664006852ecaec733a7d4bd227b52c4a40aab52723387a4d8ed661fe0f6a537"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/OfflineDemoTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.OfflineDemoTests/Demo_entry_shows_only_offline_pages_and_cannot_open_configuration( string flag ):baf3e15b9530e5991ff4f5abf7ed4d4b573bf96a4083855c8308c5d29af07770:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectStateRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectStateRenderTests/Project_states_follow_session_documents_and_command_results( int width , int height , AppTheme theme , AppLanguage language , bool contrast ):1db481781e2c6ac6eaa4ea4d209a59bc7e9acb62a6084e71c6121bd2d6e796c6:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/ProjectStateRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.ProjectStateRenderTests/Project_states_follow_session_documents_and_command_results( int width , int height , AppTheme theme , AppLanguage language , bool contrast ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Address_picker_filters_local_adapters_rescans_and_copies_the_current_transport( ):0774449571e56caf64c00119ad9e27a0ea3e02c3a905f64182c8a15038fe2002:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Address_picker_filters_local_adapters_rescans_and_copies_the_current_transport( ):3032185a74f2039d0300fe6b54411fd1016a716d3cb0d6b91624da84d49af585:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Address_picker_filters_local_adapters_rescans_and_copies_the_current_transport( ):557fc6a5eb8b702517a9068622626289d07eca91e984aad7883327cfc5817b58:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Address_picker_filters_local_adapters_rescans_and_copies_the_current_transport( ):f3bf35093dda08660a6ec96c52a31f2feb87fec00fdd2e75e9cb584be14d27d8:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):1aa363308f8ca5e4da9593420408f084f82d47b97943e25c6d04bb022aeb07d7:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):34101029cb5d088ff3fbc6fae441f908589a488f679d0d3ab399b741908fc619:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):3ea2c60aac535147e2d2efe950dcb097b4c0da0796d97fa7d7097fe92d8181d3:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):636999573672f1e5b08ed98dfeaafee14c9a37fdaff44d45449ea3e9cd15bca7:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):813fc6c8ad8c00cac330dac3c10288e26160ad66e6d7e2d7be7330c506bc5ed4:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):8e02e0723d0df1e1567e9e78089eb73ac03ae4eef82c1fea30fffce5c9845a99:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):9a45992100e00bd0d6132a2ab1e0a91451b15839f82796f4336203d2b8411d33:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):a262a541ccae06f6c5397f4e9ebe8a38f4a704b2d4862b6e942706553c4b4940:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):b08b5934edbc2892de78ed5b0eda1bea203804f6d42bf63c54fb76288fad8b57:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):be74b184f5b3586a819a6ead23c80043ba7b795503feff984142680882ea57f9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):bf75420c5a1db69781f4ea43c2713ad67c39b85016fc36aed7d1746ea9da7afa:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):def6400792430c0c6fdd1579c6e180c478eb68776272d7e99058ecd99506d520:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):ed69de0b337c741983dc709e5930ba423a709093f3b3a3cde636fdf51f06215b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):f169c0899b127db6131a9f9d35c5660419f250e5544e8bf369969e63fda03413:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):f1a715d445abaedd5729583489fa623444216bb028a6945111381f9e63f66337:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):f25bed389468c8bbc3c8f622682acb98d0502b65143df54c947afae90c460052:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/VerifyAndCaptureWrite( MainWindow window , FrameworkElement host , string ? folder , string variant ):f9cb2e77ff36546beab91106429f77bbbbc1a1a2817c6d0f4243b83c7e57f9cd:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Client_write_footer_tracks_the_viewport_while_the_narrow_catalogue_scrolls( ):a1bd39904fdb87822245251a188ca34d911699e414a00e9a16e8df3cef6345b7"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Clients_tab_through_the_catalogue_before_write_and_keep_write_focus_on_resize( ):fc75edf6fe9b0a1bcb485126f9b9dea952928ebb2f60729a62a5d7f23faa17c2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Confirming_writes_the_reviewed_JSON_and_TOML_to_the_selected_files_only( ):37e4b2616f2648a125f4ed5402ac8f88da20f8108b32dc2b040e248e359b1507"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Service_and_client_design_states_keep_their_actions_and_confirm_the_actual_targets( string variant , int width , int height ):6ab97e2e2da6966c93d3e9ff02629a4cede3ef578669672b0fd3bfb3b181cf6c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.Design.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Shared_client_files_have_one_preview_and_keep_the_actual_schema( ):b98a61bb2c4fcde4020eee69f387aea3f76832c3e0a13e096758573194e53807"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):150daddc295d753e1d8da63b68fb8775ed5a35217203820c7e5f5a7cac2fc062:1:63a5af3cae12c68e06fb87ba8c677b1f44511134bbb412c29f7dc577d2928fd9-\u003Ee7d4ae7c84f754c79b5fc047982a7accc730df2195942c7ad1f37e6163b54b56"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):153964718977798420742481652dec40ce6e6be903ee6fd8ab63f26b5938fc7e:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):208155dadac2c1872cd6b51b67a677b917a7d6094a49353732d10e2a6a2c04ab:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):2b25b4966ee9f000edcd0a107310686c2440eaab799d047b814f51d2f7fa4824:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):2bb23b57195ced8ecba01e2e2ef7b5085875abc0e2ad9f69d8a5e94fe79ad1bd:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):6be0807b103e433ee883fed0bebecc8b94d527f3246fe2e3109d2b6d812ad296:1:63a5af3cae12c68e06fb87ba8c677b1f44511134bbb412c29f7dc577d2928fd9-\u003Ee7d4ae7c84f754c79b5fc047982a7accc730df2195942c7ad1f37e6163b54b56"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):763783c9b9e00ec92b7df6753b383a72d957b38de3c3b9ce90637b771adf6913:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):8d104fee4165c5bac1f068748ce7bf6fb1e13f516c5504eba054e5b76ae6b766:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):af9a35d83c6b85e6e972fad66ca4126dfa85aba50f3cf9698a75bf6a527fb57e:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):b9c0d26ce66084a995c124d3185d99829fde9c425c801426fd9ca7832d85332b:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):bdd3db387c03363b69c8216a4ddf38c714fb8b8c33a1770d8c2a353e9c0ddcaf:1:7afa9c30957606e9dd22946887a327d4d3c6a771f50be5f891837de9adabf7bb-\u003E99aeaaa2716228844c4c2d0f0cc2774050da9f3492d9ffcba0efb517e524c530"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):f316d35ae85c2dca46879edca572e6a6ed3dced194c72f5e3eda605859c28951:1:63a5af3cae12c68e06fb87ba8c677b1f44511134bbb412c29f7dc577d2928fd9-\u003Ee7d4ae7c84f754c79b5fc047982a7accc730df2195942c7ad1f37e6163b54b56"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):ff52261e0f93a468c9472b3cc0d200de2e271d904c6f0623fbb15999c2eed576:1:63a5af3cae12c68e06fb87ba8c677b1f44511134bbb412c29f7dc577d2928fd9-\u003Ee7d4ae7c84f754c79b5fc047982a7accc730df2195942c7ad1f37e6163b54b56"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):ff6a5924c40e92c2f398521f579d4305431fa645e9a046ced9e36c4fd2edd3a9:1:63a5af3cae12c68e06fb87ba8c677b1f44511134bbb412c29f7dc577d2928fd9-\u003Ee7d4ae7c84f754c79b5fc047982a7accc730df2195942c7ad1f37e6163b54b56"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Closing_cancels_a_running_scan_and_applies_nothing( ):47bdc467b9e9b48cf646707347ed57cf0899eb44999c634fb0903b6c0df87f9d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Closing_cancels_a_running_scan_and_applies_nothing( ):954539b6f00688316a0e38f0673762679617845f793d1e7e4090c0e4fee3ccd7:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Closing_cancels_a_running_scan_and_applies_nothing( ):f5b741cff3e78fcde9be047d44e442cf7c27faa9592bbcef2ec8ad8d02f729a2:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):009c0bbdcada083435e2459102fb9911210ae0d4c08720a137c3ca6180b1b9a6:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):111e45482161fffe76fdb55e8d9616b8d3b7c97c3a6aebf7ad973e952d430cb6:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):229991a7a8191766e53cb0c5b0d0eed0611603b1443ff6c0f19a972366a80aa4:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):3194dbcd3e0afb9902dbc6b93338125648744c0b941f00bf6ce45f670649f3bd:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):33d6b6f19ee11755d8ddcc7da8428f8836471ae66dbc62dd4888544d323388f2:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):3914ab1a4d754d2b3ee5535ddb8035a719ab72559200f89e9fb51cf8f9a45df5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):757229d752b4f0204ccd4e01fa9dddc89ac5e88fe431122b76fe39a6bf3b7557:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):928b365cf747beff2b4e884b9090b94634e6286182f0e8b74a426379fedcaefa:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):9a7d3ffaa4cd5df610f8346c242cf03b5e58f0a5c4802a53ef4acbea8c4049db:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):ab7286e419bd0dbb5693e94bcd3de07f10c25334630296fd462a2a2c73d3fff7:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):abd3770a44d4aeb68a5efe0380e7d34a6d32c0e221fba5c1a08923f7cf40a6a3:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):c5d4d80acacf119da1bf041b51ea8d675703e0ba1a928e23eeb447ab7f06bdff:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):cd47104c6270853c50cc75a269e0868751a317278ce98a5328f2eacf7951a8ee:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):d1a23f9fb778f8de67d6ff7024e4a00b8f8a7c34f106b41534eece099e8cc2dc:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):d46399e9b084f708c6abdd083f21896e5fcafdc4ba7a3f60988c68ec4fe55bce:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):f5b741cff3e78fcde9be047d44e442cf7c27faa9592bbcef2ec8ad8d02f729a2:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):067f64ca88e5c494e3600954107a0e29ed69a67e5aed0c59213b214a1b4a4d09:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):122f1d5e8fc02b08fc47662fd86ca8e18980b280b750e7fcb85191def3d7f607:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):252b9cdc2d8e20c52620c5f468b77b7d8d7197872f2990a3e78e264933bf605e:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):2b64b409cd2be88f9272a3d0b7498f50d20f348aa7c018ad6983095b57d08f6d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):32eb7ba4eeced6d99e58b0a2e13bb8d58d0f4471fca5d4dd0e859e38388d7c8a:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):35b5ae9aa36e77255ebf5e514453a6ff03b9935b0ee9ae8c74a673c904644085:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):40554e6d1ec0bbcb7f9b8ff10c1c03dd3f7faad48c04acdf228cdb13a6d9829a:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):458913637a657d22170741743044975d25320c269323df66508ce9f568be9f06:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):55b3023d22d834b7111322ed941f5514e5a4bfec930aea1ec5a7b1893395b255:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):5a1643128e71996503cbdb6d56765b66b9884dceba976869800e56e182cdbf77:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):5e2a2d9264b59c1c0142fb8fa871493ad91f8572838bf59b232111ca52bd90fb:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):5fcfee5b8d8d92d087110fb70a5783dceb66633164b50d10601c9cb40d2f5b9f:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):87751e7414a300420d25d9e961cd077de4bf1eabd2dbb12766c93aa2291a5187:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):8c311e64f7e64d4f530bdfd2c1ef4932e721328c2d19994b685118de35713c11:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):9567145ae7eababa51184ba23abecaacaebd8537b0d3cc34924bc6c4642ab980:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):995ba94e33bc2630b25752f63d1e93bd45f79011725ef087375f5e3f444039d5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):a2ef45f8d957ecf10c5f58c833d1cffc9cefb10ec4181e9882bf0aaee75721e3:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):b612d4d69e0469d9c540dc4b0fefcb75398065c867ed5d375276ad274ac36a3e:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):d9766a087f89d70c99615a4dc12eb8227daff8a8baff70d127b0fbf1262ab2ed:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):dc64991bf3a2ad9b537a2e20734628743365592028fcbca4eeb9ecb0951f2648:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):ee09346327fa9502ea7da3716b8e5b88f42aa643f048aa8dc6852c68f73613be:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_pages_render_in_both_languages_and_all_contrast_modes( int width , int height ):f5600c3f1283996b18eac523db41846f124780aba2b82da152f55f28125893fd:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Detect_button_scans_in_background_and_shows_progress( ):535a32aa9ecf8bc99e36e43aef15927cb561c6ac929f0917ecab387e280827db:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Health_status_follows_the_tested_endpoint_and_clears_when_the_target_changes( ):333524a331a86419cc1fab32fe0ca1ae29333560df1deb3ff465f2349c10b7f9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Health_status_follows_the_tested_endpoint_and_clears_when_the_target_changes( ):e1297bc942fa34c06b8695268722c5c35a7b48a4c4dc594025bae7f9f65ef5cb:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Installation_scan_runs_off_dispatcher_and_cancels_between_probes( bool cancel ):3194dbcd3e0afb9902dbc6b93338125648744c0b941f00bf6ce45f670649f3bd:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Installation_scan_runs_off_dispatcher_and_cancels_between_probes( bool cancel ):7456eacae5fa85d8fe1919fef0457c3f3e26753595b215465d085f397bde47dc:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Installation_scan_runs_off_dispatcher_and_cancels_between_probes( bool cancel ):7d8f3876b042cd01e9667241e4e6be10284222b53675ef1a78e9352669ac07df:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Installation_scan_runs_off_dispatcher_and_cancels_between_probes( bool cancel ):a1c90639c132652e3634b1a8ff01806c558fa7a584e8e25b4fd40d5b3d8e3fae:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Navigate( MainWindow window , RadioButton item ):0c2968d0669c48893131507e0830ff1ce14b104a01d5d79605de757f8eacbc3e:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Navigate( MainWindow window , RadioButton item ):7b941c25afdced6474af450abc17bd9b72f055a1025ec74061314833dd7f5657:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/ConfigurationWindow( List \u003C ClientProfile \u003E ? catalogue = null , bool running = false , string ? install = null , string log = \u0022\u0022 , InstallationScan ? scan = null ):2d57492954ab4bacda680d046aab3428d07a561b24ac1b0ff47ed3188dc66697-\u003E36cadd518861959dae76efd5b58fee7f33f769f1110a1c3f1750af135fafcd6b"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Health_status_follows_the_tested_endpoint_and_clears_when_the_target_changes( )/Probe:dc44bd031c2a4b014316e4135f696309d02526093974a08944263cc7faa33e28-\u003E4d3a619786a5484c2493e20ad912ff77869bcb791acf9ad0bd0af5c567389043"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Navigate( MainWindow window , RadioButton item ):d585318ea44f1da40edd0f1bb4f70e434bd8652d612011e2e2af19553015feb4-\u003E51c7f9d440ac6575221fb3ae2ffd3e33ae22eb9661e4fdeca79c9f97c2d54498"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-framework-changed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Configuration_page_opens_without_probing_on_the_dispatcher( bool changeSelection ):Theory-\u003EFact"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Detected_selection_and_automation_toggles_review_each_new_target_before_changing_selection( ):e59ae036940f8da16ad892f81c5588de8b0612a9895108a6dd4a74fb8188cfe7"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Every_client_schema_uses_stdio_relay_without_credentials( ):21247feec2a939035f4983a9d94161ceec4d1f61cc092bfd348ea1975510259c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Existing_remote_entries_require_confirmation_and_exact_backup( string client ):4e9338db93478fe59e26f15730466409b0bb361a686ece62693d095a28e33ff3"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Firewall_and_client_write_keep_their_prompts_and_cancel_preserves_the_target( ):325711c086ae631071736f27d960691cb5e6f118ec269626bc8e0795f2925607"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Mcp_and_clients_share_the_release_lock_transport_and_current_preview( ):09052320869dbc7f3a0d4bd259f80acd515f9572d3a11640e8f5eecc2e7292e6"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/RemoteConfigurationTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.RemoteConfigurationTests/Select_detected_preserves_selection_until_the_scan_finishes( ):d9584b6b8e8de45a7c27ac6e632d501e3bdbd312cfc661746f93917edc6846e5"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height ):0095c3f4b7c25044cc792215e80e6f09d986bdc2e01d1b765e808d644dad0eba:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height ):c857c74b145c4f50eea3a98cadf16693dfdca923b268018ff556508dcc53cefa:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height ):ddd6be8a46d13ca5f267890b559194ef8c3fb395eab8c3a471a2b9a8e2e36e8b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height ):ed00885456a9ecb4fe0781e7379068d8006c33198a0cce8ad57950c821d0e108:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height ):f3fececf4622f6269cd96607a3d77e144f5854baa1aadbf2a8291757c902b39a:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height )/shell:42a9e1a0b4621c99a729e5d0e8702b676dc974f8d134587f60ab0ae3a7618f50:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardFlowTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardFlowTests/The_guide_renders_every_role_and_its_failure_states( AppLanguage language , string theme , int width , int height )/Capture:f0cdf065af4d512fe13868bfe26ea5bb6d8cf80438cb4ad795facd6e59b8efd1-\u003Ec621f6b396b78dd563c34fc1449c49273d7096c2ee408c723d60ee32d845ca83"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/The_offline_demo_and_the_sample_disable_every_step_that_connects_or_changes_something( bool sample ):4dea453e31c396f5cda3e4abffb075c7f4d3e03c73ea503640c45062504396d2:1:fb301f9f90ce1546382428fd30e841f242eaaebab376eec93b3f1851a63602c6-\u003E430bb9b305d22688847c6fe473759185d8256f2de77450837061c8fb6671fb6c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/The_offline_demo_and_the_sample_disable_every_step_that_connects_or_changes_something( bool sample ):93b58bef2a70323e6a62eff999aa5dce0049f8f847517adbf5fde02c8ff5bb71:1:fb301f9f90ce1546382428fd30e841f242eaaebab376eec93b3f1851a63602c6-\u003E430bb9b305d22688847c6fe473759185d8256f2de77450837061c8fb6671fb6c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/The_offline_demo_and_the_sample_disable_every_step_that_connects_or_changes_something( bool sample ):99bc87f5bb59be7b6f0a62c9e6abb7e723eb414d92344c3abd5e00eecf4c710b:1:fb301f9f90ce1546382428fd30e841f242eaaebab376eec93b3f1851a63602c6-\u003E430bb9b305d22688847c6fe473759185d8256f2de77450837061c8fb6671fb6c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests.Shell/WriteClients( IReadOnlyList \u003C ClientProfile \u003E profiles , ( string Address , int Port ) ? remote ):6a4c6e84129d408b9e1ed4d7112c823a3df9469489db551e8ef68c7fd02dca33:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_declined_group_fix_shows_the_reason_and_can_be_repeated( ):a096a292d611d30fbd7952d7381e01282868e7993b586191c6a679c16a05cd04:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_role_shows_only_its_own_steps_and_survives_a_restart( SetupWizardRole role , string steps ):399cb9045e05c47d514d5d1f8afafa8a6d036fb0a8aa285121aebf4516627ec6:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_role_shows_only_its_own_steps_and_survives_a_restart( SetupWizardRole role , string steps ):4c8fc314d52a485df86f5e98d63216d42ea842665089f6901be2a2dd898e945c:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_setup_result_belongs_to_its_address_and_port_and_failures_stay_in_the_step( ):93b58bef2a70323e6a62eff999aa5dce0049f8f847517adbf5fde02c8ff5bb71:3"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_setup_result_belongs_to_its_address_and_port_and_failures_stay_in_the_step( ):99bc87f5bb59be7b6f0a62c9e6abb7e723eb414d92344c3abd5e00eecf4c710b:3"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Bundle( ):3338a923f82008f6fc4f5a2c4d8d681aa3b6719f4445303d5bef1f37603e716f:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/ConfiguredClients( string scratch , SetupWizardViewModel wizard ):3338a923f82008f6fc4f5a2c4d8d681aa3b6719f4445303d5bef1f37603e716f:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/ConfiguredClients( string scratch , SetupWizardViewModel wizard ):49ae263159289c8f70c74bf85654e62cecb33c8fdd2a50b6c6d4143b36517cad:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/ConfiguredClients( string scratch , SetupWizardViewModel wizard ):abbfb2360df3223432b7012aa613eefa3430ca382210534949d544dcba54e427:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Evidence_is_read_only_while_the_step_is_on_screen( ):c4b3e62f7382747909070ed2ac3734f8ea7a4ac8faec6cb6c2dc30b4f276a80b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Evidence_is_read_only_while_the_step_is_on_screen( ):c4b3e62f7382747909070ed2ac3734f8ea7a4ac8faec6cb6c2dc30b4f276a80b:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Evidence_is_read_only_while_the_step_is_on_screen( ):ddd6be8a46d13ca5f267890b559194ef8c3fb395eab8c3a471a2b9a8e2e36e8b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Evidence_is_read_only_while_the_step_is_on_screen( ):ddd6be8a46d13ca5f267890b559194ef8c3fb395eab8c3a471a2b9a8e2e36e8b:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Evidence_is_read_only_while_the_step_is_on_screen( ):de10b6e9f51719adf7db3b79291a763541ce42c0fdd41eabcb8b46f8b60c48bb:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/The_offline_demo_and_the_sample_disable_every_step_that_connects_or_changes_something( bool sample )/shell:42a9e1a0b4621c99a729e5d0e8702b676dc974f8d134587f60ab0ae3a7618f50:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_connection_file_that_cannot_be_saved_is_reported_and_the_client_file_can_still_be_undone( ):bea460bee9ec0ff8f05ef3b652e46b197f8a1aebc52018fa089c9b30841409d0"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_journal_larger_than_one_poll_still_shows_the_newest_query_and_a_full_one_says_so( ):cdb94d50f0e7bc7d31ed794579c1e7c39abf9f20c9d147d5c3a9a9bef9b6f16e"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_remote_client_write_records_the_hash_and_undo_restores_everything_it_created( ):fac27d149f14e8249bd383b169d1ddea1cc1fe4e6d506374c4e1f29d28d620b5"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/A_write_that_cannot_be_undone_does_not_block_an_older_write_to_another_file( ):14b6d175aeaa43e6a0feddd819672ba57d89b69d6916887f6981dc689f1a8f3b"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Every_next_step_has_its_own_text_and_the_suggested_prompt_ends_with_a_read_through_TIA( ):5ffa02aa7b72a1a130d1ba270c3a56ddf0edca8eb2da695107ab7422799b91b6"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/First_connection_rows_show_confirmed_unconfirmed_failed_and_outdated_stages( ):9ef3b038750ccee632105b8f2418db59884faaad202fc6bd9be3d9c6c9dfee58"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/On_the_host_only_the_write_and_the_probe_are_confirmed( ):e5bedbf48efb5f53a9dcf2e744fc5c63055a441ddfe3b233ec4e8f20a233cfbb"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/The_host_tests_the_address_before_the_client_and_never_configures_this_computer( ):2658349d1d36650b2c3170417990e636ee0c0f699b9e15a7d6ba394cfdc4dbb6"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Two_writes_are_undone_one_by_one_and_the_first_record_comes_back( ):02721b62e7325dc2df512013c1b7cb6830b5eb9582c3ffe26bd7b21e5af7df97"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/SetupWizardTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.SetupWizardTests/Undo_keeps_a_changed_connection_file_and_a_directory_that_is_in_use( ):94bb614c1abcb4bfa5cd325bb71092a4a48a6b2edfa644cff8eca10352e814bf"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StringsTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StringsTests/Redesigned_pages_keep_terminology_keys_and_use_service_wording( ):acdd6690b7326dee9464d89c937a2e7c70eb5330912fb69650bf9fbbca634cc5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StringsTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StringsTests/Redesigned_pages_keep_terminology_keys_and_use_service_wording( ):af7102c8fe2777a7546e74fd358fc18ed885a8967866534c8c98c4be92527518:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StringsTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.StringsTests/Chinese_entries_are_actually_translated( )/allowedToBeIdentical:cc1999c4737cf78ddbef95f32c9cf7957e55a8615e6829cb27ffb76bee2ecb21:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StringsTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StringsTests/Client_guidance_and_detection_switch_on_existing_profiles_and_bindings( AppLanguage initial ):c5c75ba7d4f79b93380afc58d5f8c0c724deae34bb2ba22a6324fc2da4d70624"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StringsTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StringsTests/Client_guidance_dialog_renders_in_the_selected_language( AppLanguage language ):c507beceb1651b42e96b345e5111dcb9a58de558d94ecf4acc2cccd729b07e4d"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StringsTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StringsTests/Configuration_exceptions_keep_types_localize_messages_and_preserve_files( AppLanguage language ):66cba9605974529e3eeb8b85e7fee94030ff5f21e9f20e768a0da49931994029"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StudioBundleLayoutTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StudioBundleLayoutTests/Every_client_and_release_preserves_server_url_auth_and_schema_during_migration( bool atomicWriter ):c2aaa4d648b1208cb0e86b80fcee52df48df9c7f8fd817f9a1c3c30a45d65f5d"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/StudioBundleLayoutTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.StudioBundleLayoutTests/Migration_refuses_missing_target_or_stale_preview_and_rolls_back_write_failure( ):c43573d541b5b3365cd81e8fb3b87b884c28aeeeb7dfe4eea0d9a5aea5a79cb6"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.Menu.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Rail_shortcuts_and_settings_keep_existing_actions_reachable( AppLanguage language , AppTheme theme ):0ad25d9a56e1aa0e2de11ef977d8427e5a0df8c63d230a3e73aabe11da77fd08:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.Menu.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Rail_shortcuts_and_settings_keep_existing_actions_reachable( AppLanguage language , AppTheme theme ):125a6363304f864258a2861a4122b2ca6f3c11c9c2cc8d9fb038f5840d8c0f74:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.Menu.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Rail_shortcuts_and_settings_keep_existing_actions_reachable( AppLanguage language , AppTheme theme ):b9e979138ef6e122f11504c876c479eb316d1ceea21a43289e7f62f97dd087a9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.Menu.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Rail_shortcuts_and_settings_keep_existing_actions_reachable( AppLanguage language , AppTheme theme ):bdc0b058bbf80bdfc6fc4e3f9a350526112e533ff1fc1c32f952768a87077683:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.Menu.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Rail_shortcuts_and_settings_keep_existing_actions_reachable( AppLanguage language , AppTheme theme ):d7dd1fe0be9d7e27c8faf7eee21183deee87300dd12dfaa293de87063b9ff26f:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.Menu.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Rail_shortcuts_and_settings_keep_existing_actions_reachable( AppLanguage language , AppTheme theme )/pages:350e771424d65aa55bc8a5662b4bafee28775c73124b9cc5af62af4556d04965:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):31da2c1708b7819b350f9e9672dc1cfce8a136601595379b4e8d80bbe8499831:1:554e79e652b29f3a01dcf98e494b9928a1dc12cc83b83e730574c9b37ca6359f-\u003Ee3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_localizes_new_messages_and_refreshes_current_status_without_rewriting_logs( AppLanguage language , string detection , string ready , string status ):2484b399b4d723fc24865f32a4fd0c2ba19f09cd4ba8d293bb1a5317c623d8cf:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_localizes_new_messages_and_refreshes_current_status_without_rewriting_logs( AppLanguage language , string detection , string ready , string status ):301876124ea29a622a9ef164ff30590821d33176cbc0639f70efbe6585ae70dc:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_localizes_new_messages_and_refreshes_current_status_without_rewriting_logs( AppLanguage language , string detection , string ready , string status ):9f6b48ff15f38cd31805286fe32e43233fcbc97449198cbd78f3bfc08731504c:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_localizes_new_messages_and_refreshes_current_status_without_rewriting_logs( AppLanguage language , string detection , string ready , string status ):9f7432ecc250b893ba3b37a364018e3d5f43f5b60e108a322d9664cc5ff4d568:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_localizes_new_messages_and_refreshes_current_status_without_rewriting_logs( AppLanguage language , string detection , string ready , string status ):f7baf96d8945b8ae5decbc207b1ea9bc857932a8acdfe536910fa9d081d9103b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_punctuation_comes_from_the_active_catalogue( AppLanguage language , string list , string error , string size , string reasons ):37fbff6ceac3467adf87f8b3c8b2b3d922f4b6d770156ab6230f18a0f2ffd16f:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_punctuation_comes_from_the_active_catalogue( AppLanguage language , string list , string error , string size , string reasons ):a5ade5526345694d5a188da76cfd0068dba5d673b8c1ac1690d7f325c084f794:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Configuration_punctuation_comes_from_the_active_catalogue( AppLanguage language , string list , string error , string size , string reasons ):de0b43007eea09bae54ff13aaa023388380577842ac2b6cf24594c9d4ce536a9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):0153842f7af66bd096c6e027f2e6db38ace27f8428729445b1e7a3c1178b960f:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):31da2c1708b7819b350f9e9672dc1cfce8a136601595379b4e8d80bbe8499831:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):35267d0eaa5907cf24472559111434a8192a5bb1be021948f05b7a7d4b8da18e:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):38e6686f6a3f7a6ae9018b6784983a724e8c734955c3e3a3dd03ec4781aab106:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):478deced2cd0ae140ef70cd209bc5331125bdadd642958e03d081a829cba9b20:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):7daf1e757d76075486bf3090723b0682f20834cffc23d35c1c09e896bc5105f9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):8b58ac6787cb9aac9ce47f097ae4b258888c19f5f3fff01c0c8ec183ff4c53ac:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):a4558929b9b98521a18653befd2749f9de3dcd5a13ee93de648ccd5b4b2e0c59:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):a4558929b9b98521a18653befd2749f9de3dcd5a13ee93de648ccd5b4b2e0c59:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):b02ae913e93af365bf4b20cd211dc40e5f0574e7962a4b9336d2dab90e6bcfaa:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):c4181f3238a38dea7714bc627b12cd1232e473d95339f9fab14ea97eb222fb60:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):cbde447e847e0358fe6935c3d381aa1470db91e3084cca93770b5ad6f913be5a:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):d3a5097bcba3ce8e5b5f560123f9d8ec9e7ff344c280455658ba6fa5795521c5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:3"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):d9797477944cef84905e3c13f5698dcd6eb075e5f8dc7c1a243e0b6dbd65018d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme ):e838209a219d87b7bb226195bbd94dcdaea5feb1b88ac6e8c242df577e1c801c:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/UnifiedDesktopTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.UnifiedDesktopTests/Hosted_configuration_uses_workbench_resources_in_both_directions( AppLanguage initialLanguage , AppTheme initialTheme , AppLanguage nextLanguage , AppTheme nextTheme )/AssertAppearance:05c0ac1b84a42cb94371e990e0fdfd9ae9647575cca1ec634f5cfee1c983238b-\u003E815687681daed9546e5ebadd2a6af62edd50ae770354e848372dfe9148c08c33"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchControlOverlayTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchControlOverlayTests/Every_palette_item_only_navigates_locates_or_sets_appearance( bool blockChecked ):95e2229fa7312c6ffdfc9fd4e9238f9be139f2cd073ee7a676e1e7d3a7cb11f3:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchControlOverlayTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchControlOverlayTests/Every_palette_item_only_navigates_locates_or_sets_appearance( bool blockChecked )/destinations:350e771424d65aa55bc8a5662b4bafee28775c73124b9cc5af62af4556d04965:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchControlOverlayTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchControlOverlayTests/Every_palette_item_only_navigates_locates_or_sets_appearance( bool blockChecked )/pages:492a0541741cd0526e469cadbe4724776c32577bd91c233fac469b7b3fa41980:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchControlTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchControlTests/Clients_is_a_human_navigation_target_outside_the_control_protocol( ):56629b497530ccc6faf83dce36e257e59062657ba33122bc0923c5e1f33b7ce7"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchDesignColors.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchDesignColors/Values:d96ff76aaed0c3d647500325d689772ea67dc6ec448f11bfeffd3500ffed69f9-\u003Edf5f107c5d7743fa1717b056da0e93312b7e0af9f528062a0158ee83908a6612"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFontStyleTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchFontStyleTests/Font_change_labels_keep_complete_words_across_every_page( int width , int height ):328451460c363b1c684b733b6282242b60e59e88e5ab78c4e20ed58c13300f89:1:7b38e87f0f6cb632252bd8edeecf7def2f9066d0c5dfb650c998204ebe15ab98-\u003E4d504aec97ec28bd3f1da0e809de61db20040d7513bbf7a27002aeb0b420e1cf"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFontStyleTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchFontStyleTests/Font_change_labels_keep_complete_words_across_every_page( int width , int height ):3a728b3d356d731343072762f678e1aa63217c559204374b44fc716d5199cf9d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchFontStyleTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchFontStyleTests/Catalog_client_names_wrap_only_between_words_without_truncation_and_sider_title_fits( int width , int height ):a0428e40c78836ce4062685f778358ce0df2c18b7bb32be2d64b7eadd8295774"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchMcpPrefillTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchMcpPrefillTests/Client_switch_requires_preview_and_never_writes_configuration_on_selection( ):21aa030da3cc423d75c4db059fe750bbcb3ee8d77f2c2738887a4810e0994b51"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/AssertConfigurationCards( MainWindow window , int height , string context ):54b817df938c9f63592e86b51e6ec332f30401b5bf0ac569fc53bb87ef38f93a:1:449b4ddfa03fdea47f3c5ea028786bbfedbc64d2d23e54c89fd168dfa778403a-\u003E004590a6b4ab93c1e96d84fa21df5275499220995a362b9e8b7107497a63a41c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/AssertConfigurationCards( MainWindow window , int height , string context ):79fadf244e476e63458d98def8d1160d2f9812ce249fa2d2555e051a31b58921:1:449b4ddfa03fdea47f3c5ea028786bbfedbc64d2d23e54c89fd168dfa778403a-\u003E004590a6b4ab93c1e96d84fa21df5275499220995a362b9e8b7107497a63a41c"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/Pages_stack_the_context_column_below_1200_px_and_clip_nothing( int width , int height ):fbd565d635cfcd28dd6e77eaee395beadd9ca0e250a0dd8dd23c1a4d0c10166c:1:24ff65d505996c43553341000973e5927f0d963a61684298bab41093a2b84ff5-\u003E7789d9d644c7f26f6555b8389decc465b93a28f0625731a3d02cb8a4cdffbd90"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/AssertConfigurationCards( MainWindow window , int height , string context ):0a32383e05d6a4dc17f135a612ee161d5cdfded285f83ac0b71db053cf8ea7ce:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/CapturedPages:350e771424d65aa55bc8a5662b4bafee28775c73124b9cc5af62af4556d04965:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/Pages:350e771424d65aa55bc8a5662b4bafee28775c73124b9cc5af62af4556d04965:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/AssertConfigurationCards( MainWindow window , int height , string context ):1f6863899700764f279874ed9cc5a80bc664cc9e44838f11c1b1539b579d76cc-\u003E518ea4650be32936c10e52de4a47b2f8a78177ec8df846fe83cfcba147f0934f"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchNarrowLayoutTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchNarrowLayoutTests/English_client_switch_names_wrap_without_truncation_and_keep_equal_row_heights( ):055e7b75c2e2ffb6b20873bfea5c247c5e16d3702ec36e9b012aa0eacd7fe109"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchPageCatalogueTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchPageCatalogueTests/Catalogue_holds_at_most_eight_flat_pages_in_rail_order( ):b2ec98d4a678e54a4f5ca7adf8e41f2a0f9cc31c0d5ffa6dfbd67c657d386e45:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchPageCatalogueTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchPageCatalogueTests/Views_light_the_same_rail_button_as_before_the_catalogue( ):baf41c200054160a5ee595104354c8efab10d823247ed9222a96a366477af4ef:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchPageCatalogueTests.cs",
+          "kind": "expectation-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchPageCatalogueTests/Modals_suppress_every_catalogue_shortcut_and_the_same_keys_as_before( )/expected:1ca873643013bc77cde4eb5ebb29e6a11862259537dbf3d5b59ddcd3054ebd5a:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderFeaturePagesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderFeaturePagesTests/Doctor_renders_failures_repairs_and_diagnostics_on_both_pages( AppLanguage language ):d5acb7ed995dc0411155ed6dc9c12117b652846e0a0dec95bae26ee4f88a1d33:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderFeaturePagesTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderFeaturePagesTests/Final_feature_views_use_the_design_sizes_and_actual_request_fields( int width , int height , AppTheme theme , AppLanguage language ):6471a80a224ed21261a3ffc9e9c002404cf55b0c302d8e4d46c9e103a3e3c274:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderFeaturePagesTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderFeaturePagesTests/Final_feature_views_use_the_design_sizes_and_actual_request_fields( int width , int height , AppTheme theme , AppLanguage language )/Render:2efec4a6f537d189163837c1e1fcc62632a0f449ca71d5467049af9a2712c578-\u003Efd42d2b396ba50e26efd1497f215fa42c21dc9bb3e3d0b828fdcac38a61440f9"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):31da2c1708b7819b350f9e9672dc1cfce8a136601595379b4e8d80bbe8499831:2"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):32b3a713d4dc04e17d4f58ffbdfb3585e9f31c4b4481ca2836493cd8465776ea:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):9740a304556d47d4eb9fc9db49a61020f9c700d7c1dc075e6e4c710c5940011b:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):b2cb9fd917158e1f3469aa773c5338a3d1f36daafa54ec863ed85b2034bca7c0:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):d63a0712ddbe1e7bd540efbe0c30bbb2e7c0b8a8ef88ac752c79171256ac0362:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchRenderTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):da98ea628274e0e078041d7847c8e885de6ab7777a82be5dd0b5e74315e85c25:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchShellDesignTests.Dialogs.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchShellDesignTests/CaptureNativeModals( MainWindow window , FrameworkElement host , string ? folder , string suffix ):f49fb64587fac3f85adc73ba1bf7b6aaba28db6efded2e7112772191c3c6ccfb-\u003E3407b9c6c307a46e03a50b6173c047686ea7748da814d539a90c5a8982123f68"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchToastTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchToastTests/Configuration_completion_uses_the_shell_without_an_inline_slot( string key , string file , string color ):20fc43d34fcb86c602863cf5106c8c4bf80e1c40f30b5110409e3d3d684ce0f5:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchToastTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchToastTests/Configuration_completion_uses_the_shell_without_an_inline_slot( string key , string file , string color ):2b1d5b1835ff5644649f362c8be61ea99440ea52b1c6e50ecd1dd6ffdb1d4ac8:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchToastTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchToastTests/Configuration_completion_uses_the_shell_without_an_inline_slot( string key , string file , string color ):97f1ef44deb1b604ac17212acb5a1ea8d11311954a00fbf19ce4acfc02186be9:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchToastTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchToastTests/Configuration_completion_uses_the_shell_without_an_inline_slot( string key , string file , string color ):fe273719e7ea53baebae4571004fbead6fc15be9eef63e0da6ea5c9f35a1258d:1"
+        },
+        {
+          "path": "tests/Workbench/TiaOpenness.Gui.Tests/WorkbenchToastTests.cs",
+          "kind": "test-removed",
+          "identifier": "TiaOpenness.Gui.Tests.WorkbenchToastTests/Client_guidance_failed_submission_and_busy_close_use_shell_feedback( string site , string color ):b1d09f46170216e4b72d8faca4d78287af96785e8a5d2f59a6886b5298fd2de1"
+        },
+        {
+          "path": "tests/test-suites.json",
+          "kind": "minimum-passed-lowered",
+          "identifier": "/configuration-page/minimumPassed:517-\u003E252"
+        }
+      ]
     }
   ]
 }
