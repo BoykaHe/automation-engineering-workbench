@@ -139,6 +139,16 @@ def checked(reply, release, name, mode):
     require(not paging or more or paging['complete'] is True, 'incomplete paging')
     return meta, data
 
+
+def complete_evidence(value):
+    """Reject truncated=true and any dataComplete other than true at every depth of one result, for every task."""
+    if isinstance(value, dict):
+        require(value.get('truncated') is not True, 'truncated evidence')
+        require(value.get('dataComplete', True) is True, 'incomplete evidence')
+    for child in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+        complete_evidence(child)
+
+
 def below(path, root):
     child, parent = PureWindowsPath(path), PureWindowsPath(root)
     require(child.is_absolute() and re.fullmatch('[A-Za-z]:', child.drive) and '..' not in child.parts
@@ -723,6 +733,9 @@ def verify(root, release, version, expected, seen, progress=None, only=None, sta
                 if mode in ('apply', 'refuse'):
                     confirm(name, catalog[name]['properties'], args, preview, state)
                 observe(task, name, mode, args, data, state)
+            # A paged result is judged on its last page: an earlier page is truncated only because the next one follows.
+            complete_evidence(data)
+
 
 def history():
     # RealMachineStatusGenerator.Table.Cells: runs already contain one worst result per tool and candidate.
@@ -1000,6 +1013,52 @@ def self_test():
             }
             self.v02_rejects(cases)
 
+        def test_every_task_rejects_truncated_or_incomplete_evidence(self):
+            flags = {'top truncated': (dict(truncated=True), 'truncated evidence'),
+                     'nested truncated': (dict(evidence=dict(truncated=True)), 'truncated evidence'),
+                     'row truncated': (dict(items=[dict(result=dict(truncated=True))]), 'truncated evidence'),
+                     'dataComplete false': (dict(evidence=dict(dataComplete=False)), 'incomplete evidence'),
+                     'dataComplete null': (dict(items=[dict(dataComplete=None)]), 'incomplete evidence')}
+            for release in RELEASES:
+                for task in TASKS:
+                    steps = list(plan((task,)))
+                    run_task(release, task, steps, {})
+                    run_task(release, task, steps, dict(evidence=dict(truncated=False, dataComplete=True), items=[dict(truncated=False)]))
+                    # Every step of the task, and every flag shape on at least one step of it.
+                    for step in range(max(len(steps), len(flags))):
+                        label = list(flags)[step % len(flags)]
+                        data, reason = flags[label]
+                        with self.subTest(release=release, task=task, step=steps[step % len(steps)], case=label):
+                            with self.assertRaisesRegex(Blocked, reason):
+                                run_task(release, task, steps, data, step % len(steps))
+
+        def test_v02_rejects_flags_outside_the_workspace_evidence(self):
+            def flag(index, **values):
+                return lambda rows: rows[index]['envelope']['data'].setdefault('evidence', {}).update(values)
+            self.v02_rejects({
+                'create truncated': (flag(1, truncated=True), 'truncated evidence'),
+                'list dataComplete=false': (flag(7, dataComplete=False), 'incomplete evidence'),
+                'session dataComplete=false': (flag(8, dataComplete=False), 'incomplete evidence'),
+            })
+
+        def test_paged_search_is_judged_on_its_last_page(self):
+            def page(offset, following, truncated):
+                reply = sample()
+                reply['data'] = dict(items=[dict(typeIdentifier=str(offset))], meta=dict(truncated=truncated))
+                reply['meta'].update(tool='SearchHardwareCatalog', requestId='page%d' % offset,
+                                     completeness='partial' if following else 'complete',
+                                     paging=dict(offset=offset, nextOffset=following, complete=following is None))
+                return json.dumps(dict(task='RT-H01', arguments=dict(keyword='CPU', limit=8, offset=offset), reply=reply))
+            for truncated in (False, True):
+                lines = iter([page(0, 8, True), page(8, None, truncated)])
+                data = next(records(lines, '21', schemas('21'), set(), only=('H01',)))[4]
+                self.assertEqual([row['typeIdentifier'] for row in data['items']], ['0', '8'])
+                if truncated:
+                    with self.assertRaisesRegex(Blocked, 'truncated evidence'):
+                        complete_evidence(data)
+                else:
+                    complete_evidence(data)
+
         def v02_rejects(self, cases):
             for release in RELEASES:
                 for label, (change, reason) in cases.items():
@@ -1098,6 +1157,28 @@ def self_test():
             (folder / 'run.json').write_text(json.dumps(dict(expected, release=release, tiaVersion=release + '.0', date='2026-12-14',
                                                              runId=run, isolated=True, reviews={'RT-V02': review})), encoding='utf-8')
             verify(Path(temp), release, release + '.0', expected, set(), only=('V02',), start=start)
+
+    def run_task(release, task, steps, data, flagged=None):
+        """Drive one task through verify() with the tool-specific checks stubbed; only step `flagged` carries data."""
+        import tempfile
+        from unittest import mock
+
+        def rows(*_):
+            for index, (_, name, mode) in enumerate(steps):
+                yield task, name, mode, dict(dryRun=mode == 'preview'), data if flagged in (None, index) else {}, 'sample'
+        expected = dict(package='4.6.0', commit='a' * 40, zipSha256='b' * 64)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / ('V' + release)
+            folder.mkdir()
+            (folder / 'calls.jsonl').touch()
+            note = folder / ('RT-' + task + '.md')
+            note.write_text('RT-' + task + ' ' + expected['zipSha256'] + ' sample\n', encoding='utf-8')
+            review = dict(status='verified', sha256=digest(note), maintainerApproved=True, targetKind='plcsim')
+            (folder / 'run.json').write_text(json.dumps(dict(expected, release=release, tiaVersion=release + '.0', date='2026-12-14',
+                                                             runId='example', isolated=True, reviews={'RT-' + task: review})), encoding='utf-8')
+            stubs = {name: lambda *_: None for name in ('observe', 'confirm', 'confirm_target', 'version_control', 'print')}
+            with mock.patch.dict(globals(), stubs, records=rows):
+                verify(Path(temp), release, release + '.0', expected, set())
 
     def sample():
         return dict(schemaVersion=4, ok=True, error=None, data={'ready': True},
