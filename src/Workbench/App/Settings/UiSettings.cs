@@ -19,6 +19,7 @@ public sealed class UiSettings
     private const string ThemeKey = "theme";
     private const string AccentKey = "accent";
     private const string AutoCheckUpdatesKey = "autoCheckUpdates";
+    private const string StartServiceKey = "startServiceWithWorkbench";
 
     public AppLanguage Language { get; set; } = Loc.FromSystem();
 
@@ -29,6 +30,8 @@ public sealed class UiSettings
     public bool WorkbenchControlEnabled { get; set; } = true;
     /// <summary>Background update check at startup; a missing or unreadable value keeps it on.</summary>
     public bool AutoCheckUpdates { get; set; } = true;
+    /// <summary>Start the MCP service on this computer's own address when the Workbench starts. Off unless an undamaged file says on.</summary>
+    public bool StartServiceWithWorkbench { get; set; }
 
     public static string FilePath { get; } = TiaMcp.Core.Protocol.Locations.DataLocations.Current.UiFilePath;
 
@@ -42,7 +45,7 @@ public sealed class UiSettings
         try
         {
             bool valid = true;
-            bool? control = null;
+            bool? control = null, startService = null;
 
             foreach (var line in File.ReadAllLines(path, new UTF8Encoding(false, true)))
             {
@@ -69,6 +72,11 @@ public sealed class UiSettings
                 {
                     if (bool.TryParse(value, out var autoCheck)) settings.AutoCheckUpdates = autoCheck;
                 }
+                else if (key == StartServiceKey)
+                {
+                    if (startService.HasValue || !bool.TryParse(value, out var start)) valid = false;
+                    else startService = start;
+                }
                 else if (key == "leftPaneOpen" && bool.TryParse(value, out var leftPaneOpen))
                 {
                     settings.LeftPaneOpen = leftPaneOpen;
@@ -87,6 +95,8 @@ public sealed class UiSettings
             }
             // Save writes the switch last, so a file without it may be one that lost its end: a person's "off" must not turn into "on".
             settings.WorkbenchControlEnabled = valid && control == true;
+            // The same rule: only a whole file starts something by itself.
+            settings.StartServiceWithWorkbench = valid && control.HasValue && startService == true;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         { return settings; }
@@ -117,6 +127,7 @@ public sealed class UiSettings
                 writer.WriteLine($"leftPaneOpen={LeftPaneOpen}");
                 writer.WriteLine($"lowEffects={LowEffects}");
                 writer.WriteLine($"{AutoCheckUpdatesKey}={AutoCheckUpdates}");
+                writer.WriteLine($"{StartServiceKey}={StartServiceWithWorkbench}");
                 writer.WriteLine($"workbenchControlEnabled={WorkbenchControlEnabled}");
                 writer.Flush();
                 file.Flush(true);

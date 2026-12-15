@@ -413,10 +413,11 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
             Assert.DoesNotContain("8766", clients.JsonText.Text);
             mcp.LocalNav.IsChecked = true;
             mcp.TiaPath.Text = @"C:\fixture\Local Portal";
-            Assert.Equal(Loc.Current.T("Config.LocalStatus", "V21"), mcp.TransportStatus.Text);
+            Assert.Equal(Loc.Current["Config.HttpStopped"], mcp.TransportStatus.Text);
+            Assert.Equal("http://127.0.0.1:bad/mcp", mcp.LinkEndpoint.Text);
             Assert.Same(mcp.FindResource("Primer.ok"), mcp.Clients.TargetDot.Fill);
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
-            Assert.Equal(Visibility.Collapsed, mcp.ServerPane.Visibility);
+            Assert.Equal((Visibility.Visible, Visibility.Collapsed), (mcp.ServerPane.Visibility, mcp.AddressField.Visibility));
             mcp.HostList.Items.Add(new VisibleHost(37, 1, "21", Engine, root, "stdio", null, "1.0", false, false));
             Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
             mcp.HostList.Items.Clear();
@@ -554,11 +555,13 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
                 Assert.Equal(caption, title);
                 Assert.Contains(messages, text => text.Contains(expectedText, StringComparison.Ordinal));
             }
+            // Only a network address needs the permission.
+            mcp.ServerAddress.Text = "192.168.56.10";
             CheckPrompt(() => Click(mcp.Network), Loc.Current["Config.Network"], Loc.Current["Config.NetworkPrompt"]);
             Navigate(window, window.RailClients);
             var target = (ClientProfile)mcp.Clients.ClientChoices.SelectedItems[0]!;
             Directory.CreateDirectory(Path.GetDirectoryName(target.Path)!);
-            const string original = """{"servers":{"other":{"command":"keep.exe"},"tia-portal-vm":{"url":"http://127.0.0.1:8765/mcp"}}}""";
+            const string original = """{"servers":{"other":{"command":"keep.exe"},"tia-portal-vm":{"url":"http://192.168.56.10:8765/mcp"}}}""";
             File.WriteAllText(target.Path, original);
             CheckPrompt(() => Click(mcp.Clients.SaveClient), Loc.Current.T("Config.ConfirmWrite", 1), target.Path);
             Navigate(window, window.RailMcp);
@@ -759,6 +762,19 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
         }
         finally { Loc.Current.Language = previous; }
     });
+
+    // A service of this computer that is not started is no fault of the network; a silent remote one still is.
+    [Theory]
+    [InlineData("http://127.0.0.1:8765/mcp", 0, "LocalStopped", EnvironmentFindingStatus.Info)]
+    [InlineData("http://127.0.0.1:8765/mcp", 200, "Pass", EnvironmentFindingStatus.Pass)]
+    [InlineData("http://192.168.1.10:8765/mcp", 0, "Fail", EnvironmentFindingStatus.Fail)]
+    public void A_stopped_local_service_is_not_reported_as_an_unreachable_endpoint(string endpoint, int answer, string result, EnvironmentFindingStatus status)
+    {
+        var policy = new RemoteProxyPolicy(_ => null, new WebProxy(), _ => [IPAddress.Parse("192.0.2.10")]);
+        var finding = ProxyConnectionInspector.Inspect([endpoint], _ => null, policy, (_, _) => answer, "WinINET: fixture");
+        Assert.Equal((result, status), (finding.Result, finding.Status));
+        Assert.Equal(status == EnvironmentFindingStatus.Fail, EnvironmentCheckCatalogue.Row(finding).CanRepair);
+    }
 
     [Fact]
     public async Task Reachability_probes_use_real_HTTP_without_sending_an_access_key()

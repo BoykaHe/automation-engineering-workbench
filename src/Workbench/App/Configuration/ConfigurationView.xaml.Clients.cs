@@ -154,7 +154,7 @@ namespace TiaOpenness.Gui.Configuration
             string message = Loc.Current["Pages.ClientWritePreview"] + "\n\n" + profile.DisplayName + "\n" + profile.Path
                 + "\n" + Loc.Current.T("Pages.ClientBackupPreview", profile.Path)
                 + "\n\n" + Loc.Current["Config.Transport"] + ": " + (Remote ? "HTTP" : "stdio")
-                + "\n" + ServiceEndpoint + "\n" + Loc.Current["Calls.SecretPlaceholder"];
+                + "\n" + EnteredEndpoint + "\n" + Loc.Current["Calls.SecretPlaceholder"];
             return WorkbenchMessageBox
                 .Show(Window, message, Loc.Current["Pages.ClientEnable"], MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK;
         }
@@ -210,25 +210,24 @@ namespace TiaOpenness.Gui.Configuration
             LinkServer.Text = Loc.Current.T("Common.McpPortal", TiaVersionCatalog.Get(SelectedVersion).DisplayName);
             bool running = DisplayRunning;
             string address = AddressText;
-            bool http = remote && address.Length > 0;
+            string? serving = RunningPrefix();
+            bool http = serving != null || address.Length > 0;
             EndpointScheme.Text = http ? "http://" : "";
-            EndpointAddress.Text = http ? EndpointHost(address) + ":" + PortText : ServiceEndpoint;
+            EndpointAddress.Text = serving != null ? new Uri(serving).Authority : http ? EndpointHost(address) + ":" + PortText : ServiceEndpoint;
             EndpointPath.Text = http ? "/mcp" : "";
-            LinkState.Text = Loc.Current[!remote ? "Config.Local" : running ? "Config.Running" : "Config.Idle"];
-            ServiceStateChip.Tag = !remote || running ? FeatureTone.Success : FeatureTone.Muted;
+            LinkState.Text = Loc.Current[running ? "Config.Running" : "Config.Idle"];
+            ServiceStateChip.Tag = running ? FeatureTone.Success : FeatureTone.Muted;
             StartServer.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
             StopServer.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             var release = TiaVersionCatalog.Get(SelectedVersion);
-            TransportStatus.Text = !remote ? Loc.Current.T("Config.LocalStatus", release.DisplayName)
-                : running ? Loc.Current.T("Config.HttpRunning", listeningPort) : Loc.Current["Config.HttpStopped"];
+            TransportStatus.Text = running ? Loc.Current.T("Config.HttpRunning", listeningPort) : Loc.Current["Config.HttpStopped"];
             TransportStatus.ToolTip = LinkState.Text;
             string statusBrush = remote && !running ? "Primer.textFaint" : "Primer.ok";
             Clients.TargetDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, statusBrush);
-            Clients.TargetEndpoint.Text = remote ? ServiceEndpoint : "STDIO · TIA " + release.DisplayName;
-            CopyEndpoint.IsEnabled = http && System.Net.IPAddress.TryParse(address, out var ip)
+            Clients.TargetEndpoint.Text = remote ? EnteredEndpoint : "STDIO · TIA " + release.DisplayName;
+            CopyEndpoint.IsEnabled = serving != null || http && System.Net.IPAddress.TryParse(address, out var ip)
                 && ip.ToString().Equals(address, StringComparison.OrdinalIgnoreCase)
                 && int.TryParse(PortText, out int port) && port is > 0 and <= 65535;
-            UpdateStdioCommand();
             UpdateJsonPreview();
             if (ServiceStateChanged != null) ServiceStateChanged(this, EventArgs.Empty);
         }
@@ -265,7 +264,7 @@ namespace TiaOpenness.Gui.Configuration
             if (!File.Exists(path)) return;
             var settings = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(path)) ?? new ServerSettings();
             ConfigCore.EndpointPrefix(settings.Address, settings.Port);
-            Model.Address = settings.Address; Model.Port = settings.Port.ToString();
+            ApplyEndpoint(settings);
         }
         // Save endpoint settings on the client machine even when the service is installed on a different machine.
         private void OnSaveBoth()

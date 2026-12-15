@@ -624,7 +624,7 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
         {
             Directory.CreateDirectory(Root);
             Context = new() { BundleRoot = Root, DataRoot = Path.Combine(Root, "user-data"), UserFallback = true,
-                ConfigDirectory = Path.Combine(Root, "config"), LogsDirectory = Path.Combine(Root, "logs"), HttpPrefix = "http://127.0.0.1:8765/" };
+                ConfigDirectory = Path.Combine(Root, "config"), LogsDirectory = Path.Combine(Root, "logs"), HttpPrefix = "http://192.168.56.10:8765/" };
         }
         public void Dispose() => Directory.Delete(Root, true);
         private static string FindRoot()

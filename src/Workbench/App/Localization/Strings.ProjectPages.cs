@@ -103,7 +103,6 @@ internal static partial class Strings
         ("Pages.ClientEnable", "Include client", "包含此客户端"),
         ("Pages.SaveBoth", "Save both sides (_W)", "保存两端配置（_W）"),
         ("Pages.TestConnection", "Test connection (_T)", "测试连接（_T）"),
-        ("Pages.ServiceOnDemand", "On demand", "按需启动"),
         ("Pages.ClearSelection", "Clear selection (_C)", "清除选择（_C）"),
         ("Pages.ExportXml", "Export SimaticML (_E)", "导出 SimaticML（_E）"),
         ("Pages.ExportSource", "Export source (_E)", "导出源文件（_E）"),

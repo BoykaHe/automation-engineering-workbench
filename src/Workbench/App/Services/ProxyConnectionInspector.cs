@@ -46,7 +46,7 @@ internal static class ProxyConnectionInspector
             evidence.Add(name + "=" + SafeProxy(environment(name) ?? ""));
         evidence.Add("NO_PROXY=" + (environment("no_proxy") ?? environment("NO_PROXY") ?? "<unset>"));
         evidence.Add(winInet);
-        bool captured = false, failed = false;
+        bool captured = false, failed = false, stopped = false;
         foreach (string value in endpoints.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var endpoint = HttpEndpoint.Parse(value);
@@ -55,15 +55,18 @@ internal static class ProxyConnectionInspector
             bool proxied = proxy != endpoint;
             captured |= proxied;
             int direct = probe(healthEndpoint, null), viaProxy = proxied ? probe(healthEndpoint, proxy) : direct;
-            failed |= direct != 200 && viaProxy != 200;
+            // A service of this computer that does not answer is usually just not started; the MCP page shows that.
+            bool silent = direct != 200 && viaProxy != 200;
+            if (endpoint.IsLoopback) stopped |= silent; else failed |= silent;
             evidence.Add(Loc.Current.T("Env.ProxyEvidence", endpoint.AbsoluteUri,
                 proxied ? SafeProxy(proxy.AbsoluteUri) : Loc.Current["Env.ProxyDirect"],
                 direct, viaProxy, policy.IsBypassed(endpoint) ? Loc.Current["Env.ProxyDirect"] : Loc.Current["Env.ProxySystem"]));
         }
         evidence.Add(Loc.Current["Env.FixProxyRemote"]);
         return new EnvironmentFinding("proxy-remote", failed ? EnvironmentFindingStatus.Fail : captured || endpoints.Length == 0 ? EnvironmentFindingStatus
-                .Guidance : EnvironmentFindingStatus.Pass,
-            failed ? "Fail" : captured ? "ProxyCaptured" : endpoints.Length == 0 ? "NoEndpoint" : "Pass", string.Join("\n", evidence));
+                .Guidance : stopped ? EnvironmentFindingStatus.Info : EnvironmentFindingStatus.Pass,
+            failed ? "Fail" : captured ? "ProxyCaptured" : endpoints.Length == 0 ? "NoEndpoint" : stopped ? "LocalStopped" : "Pass", string
+                .Join("\n", evidence));
     }
 
     internal static int Probe(Uri endpoint, Uri? proxy)

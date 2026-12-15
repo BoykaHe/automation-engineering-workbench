@@ -68,9 +68,6 @@ namespace TiaOpenness.Gui.Configuration
             Clients.RelayNote.Visibility = remote ? Visibility.Visible : Visibility.Collapsed;
             Clients.RelayNote.ToolTip = remote ? Loc.Current["Config.RelayMode"] : null;
             UpdateHostsCard();
-            AddressRow.IsEnabled = remote;
-            ServerActions.IsEnabled = remote;
-            TestClient.IsEnabled = remote;
             SaveBoth.IsEnabled = remote && !busy;
             UpdateLink();
         }
@@ -106,6 +103,12 @@ namespace TiaOpenness.Gui.Configuration
         }
         private void Report(Exception ex)
         {
+            if (ex is PortUnavailableException port)
+            {
+                Append(port.Text.Resolve());
+                NotifyServiceProblem(port.Text, port);
+                return;
+            }
             string message = ex.GetBaseException().Message;
             var http = ex as HttpListenerException;
             if (http != null) message = Loc.Current.T("Config.HttpListenFailed", http.NativeErrorCode, message);
@@ -113,7 +116,7 @@ namespace TiaOpenness.Gui.Configuration
             if (web != null)
             {
                 var response = web.Response as HttpWebResponse;
-                message = Loc.Current.T("Config.ConnectionFailed", message);
+                message = Remote ? Loc.Current.T("Config.ConnectionFailed", message) : Loc.Current.T("Config.LocalNotAnswering", AddressText, PortText);
                 if (response != null) response.Close();
             }
             Append(message);

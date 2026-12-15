@@ -177,7 +177,7 @@ public sealed partial class UnifiedDesktopTests(WpfContext wpf)
                 Assert.Equal(Loc.Current.IsChinese ? "MCP 服务" : "MCP Server", ((TextBlock)window.FindName("CurrentPageTitle")).Text);
                 Assert.Equal(Loc.Current["Config.LocalTitle"], ((RadioButton)page.FindName("LocalNav")).ToolTip);
                 Assert.Equal(Loc.Current["Config.NoSelection"], Text("LinkClient"));
-                Assert.Equal(Loc.Current["Config.Local"], Text("LinkState"));
+                Assert.Equal(Loc.Current["Config.Idle"], Text("LinkState"));
 
                 void FlushBindings() => window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
                 string Text(string name) => name switch

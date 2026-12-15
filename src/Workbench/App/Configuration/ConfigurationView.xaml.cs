@@ -52,13 +52,15 @@ namespace TiaOpenness.Gui.Configuration
         private bool DisplayRunning => preview?.Running ?? HasRunningServer;
         public bool HasRunningServer { get { return server != null && !server.HasExited; } }
         public bool LocksRelease { get { return busy || HasRunningServer; } }
-        public string ServiceStateKey { get { return !Remote ? "Config.Local" : DisplayRunning ? "Config.Running" : "Config.Idle"; } }
-        public string ServiceEndpoint
+        public string ServiceStateKey { get { return DisplayRunning ? "Config.Running" : "Config.Idle"; } }
+        /// <summary>Where the service of this window answers; while none runs, where it would start with the fields as they are.</summary>
+        public string ServiceEndpoint => RunningPrefix() is { } running ? running + "mcp" : EnteredEndpoint;
+        private string EnteredEndpoint
         {
             get
             {
                 string address = AddressText;
-                return !Remote ? Loc.Current["Config.LocalAddress"] : address.Length == 0 ? Loc.Current["Config.NoAddress"]
+                return address.Length == 0 ? Loc.Current["Config.NoAddress"]
                     : "http://" + EndpointHost(address) + ":" + PortText + "/mcp";
             }
         }
@@ -88,7 +90,7 @@ namespace TiaOpenness.Gui.Configuration
         private readonly SettingsView settingsPage;
         private readonly AsyncCommand stopServiceThenClose;
         private readonly bool loadExistingServer;
-        private string AddressText => Model.Address.Trim();
+        private string AddressText => Remote ? Model.Address.Trim() : ConfigCore.LoopbackAddress;
         private string PortText => Model.Port.Trim();
         private string TiaPathText => Model.TiaPath.Trim();
         private string SelectedVersion
@@ -101,7 +103,7 @@ namespace TiaOpenness.Gui.Configuration
             }
         }
         private string StatePath => Path.Combine(serverStateDirectory ?? ConfigCore.StateDirectory, "http-v" + SelectedVersion + ".json");
-        // Both transports use the same configuration page.
+        // A network address for another computer; otherwise the service listens on this computer's own address.
         private bool Remote => Model.IsRemote;
 
         public ConfigurationView(Window owner, string bundleRoot, bool loadExisting = true)
@@ -111,6 +113,7 @@ namespace TiaOpenness.Gui.Configuration
         {
             this.preview = preview;
             RunningPrefix = () => HasRunningServer ? listeningPrefix : null;
+            RunningService = () => HasRunningServer ? serverIdentity : null;
             this.serverStateDirectory = serverStateDirectory;
             Window = owner;
             root = preview == null ? TiaMcp.Core.Protocol.Locations.BundleLayout.RequireWorkbenchRoot(AppContext.BaseDirectory, bundleRoot) : bundleRoot;
@@ -123,7 +126,6 @@ namespace TiaOpenness.Gui.Configuration
                     ?? TiaOpenness.Core.Environment.WorkbenchReleaseSelection.DefaultKey(root, Array.Empty<string>()),
                 TestConnection = Command(OnTestClient),
                 CopyEndpoint = Command(() => CopyConnection(ServiceEndpoint)),
-                CopyStdio = Command(() => CopyConnection(StdioCommand.Text)),
                 CopyClientJson = Command(() => {
                     CopyClientText(Clients.JsonText.Text);
                     Notify(ToastKind.Success, LocalizedText.Key("Config.FormatCopied", PreviewFormatName), "copy");
@@ -132,6 +134,8 @@ namespace TiaOpenness.Gui.Configuration
                 SaveConnection = Command(OnSaveBoth),
                 StartService = Command(OnStartServer),
                 StopService = Command(OnStopServer),
+                EditPort = Command(EditPort),
+                SaveStartWithWorkbench = Command(SaveStartWithWorkbench),
                 ConfigureNetwork = Command(OnNetwork),
                 BrowseInstallation = Command(BrowseInstallation),
                 DetectInstallation = Command(() => StartInstallationScan(explicitRequest: true)),
@@ -142,6 +146,7 @@ namespace TiaOpenness.Gui.Configuration
                 OpenReleases = Command(OpenReleasePage),
                 OpenProjectPage = Command(() => OpenPage("https://github.com/" + UpdateCheck.Repository)),
             };
+            Model.StartWithWorkbench = App.Settings.StartServiceWithWorkbench;
             stopServiceThenClose = Command(StopServiceThenClose);
             // Set before the XAML loads, so its bindings attach to the model while the page is built.
             DataContext = Model;
@@ -156,7 +161,9 @@ namespace TiaOpenness.Gui.Configuration
             Run(BrowseTia, Model.BrowseInstallation);
             Run(DetectTia, Model.DetectInstallation);
             Run(CopyEndpoint, Model.CopyEndpoint);
-            Run(CopyStdio, Model.CopyStdio);
+            Run(StartWithWorkbenchSwitch, Model.SaveStartWithWorkbench);
+            Run(ChangePort, Model.EditPort);
+            IsVisibleChanged += (_, _) => _ = RefreshConnectionsAsync();
             Run(SaveBoth, Model.SaveConnection);
             Run(StartServer, Model.StartService);
             Run(StopServer, Model.StopService);
@@ -175,6 +182,7 @@ namespace TiaOpenness.Gui.Configuration
                 Window.Height = MainWindow.ClampStartupDimension(Window.Height, Window.MinHeight, workArea.Height);
                 Guard(delegate { LoadServer(true); });
                 if (AddressText.Length == 0) Guard(LoadClient);
+                // Nothing saved anywhere: most users have TIA Portal and the AI client on one computer.
                 if (AddressText.Length == 0) Model.IsRemote = false;
                 var ignored = StartupUpdateCheck(App.Settings.AutoCheckUpdates);   // background; the band reports the outcome, nothing blocks
             }
@@ -223,7 +231,7 @@ namespace TiaOpenness.Gui.Configuration
                     break;
                 case nameof(ConfigurationViewModel.TiaPath):
                     pendingTiaPathRelease = null;
-                    UpdateAssemblyStatus(); UpdateStdioCommand(); UpdateJsonPreview();
+                    UpdateAssemblyStatus(); UpdateJsonPreview();
                     break;
                 case nameof(ConfigurationViewModel.ReleaseKey):
                     Guard(delegate { LoadServer(loadExistingServer); });
@@ -255,6 +263,7 @@ namespace TiaOpenness.Gui.Configuration
         private void UpdateLanguage()
         {
             Mode(Remote); UpdateInstructions(); UpdateDetectionLabel(); UpdateReleaseCounts(); UpdateLastTest(); UpdateLogCount();
+            Model.ServiceProblem = serviceProblem.Resolve(); Model.Connections.Refresh();
             foreach (var update in localizedText.Values) update();
         }
 
@@ -344,6 +353,7 @@ namespace TiaOpenness.Gui.Configuration
             Window.Closing -= OnClosing;
             Loc.Current.LanguageChanged -= OnLanguageChanged;
             CancelOnClose();
+            ConnectionReader.Dispose();
             if (server != null && server.HasExited) { server.Dispose(); server = null; }
         }
 

@@ -57,7 +57,7 @@
                         <StackPanel Orientation="Horizontal">
                           <TextBlock Text="{l:Tr Config.LocalTile}" FontSize="{DynamicResource Ui.FontSize.13}" FontWeight="SemiBold"
                               Foreground="{DynamicResource Primer.text}"/>
-                          <TextBlock Text="STDIO" Margin="6,0,0,0" VerticalAlignment="Center" Style="{StaticResource Primer.Mono.textFaint}"
+                          <TextBlock Text="127.0.0.1" Margin="6,0,0,0" VerticalAlignment="Center" Style="{StaticResource Primer.Mono.textFaint}"
                               FontSize="{DynamicResource Ui.FontSize.11}"/>
                         </StackPanel>
                       </DockPanel>
@@ -89,12 +89,11 @@
                 </Grid>
               </Border>
             </ux:PageHeadPanel>
-            <Border x:Name="ServerPane" Style="{StaticResource Primer.NetworkPanel}" AutomationProperties.Name="{l:Tr Config.HttpService}"
-                Visibility="{Binding IsChecked,ElementName=RemoteNav,Converter={StaticResource BoolToVisibility}}">
+            <Border x:Name="ServerPane" Style="{StaticResource Primer.NetworkPanel}" AutomationProperties.Name="{l:Tr Config.HttpService}">
               <StackPanel>
                 <ux:PageHeadPanel Margin="12,8" Spacing="8">
                   <WrapPanel x:Name="AddressRow">
-                    <StackPanel Margin="0,0,8,0">
+                    <StackPanel x:Name="AddressField" Margin="0,0,8,0" Visibility="{Binding IsRemote,Converter={StaticResource BoolToVisibility}}">
                       <Label x:Name="AccessibleLabel3" Target="{Binding ElementName=ServerAddress}" Content="{l:Tr Access.FieldConfigIpv4}"
                           Style="{StaticResource Primer.FormLabel}"/>
                       <StackPanel Orientation="Horizontal">
@@ -117,9 +116,10 @@
                   </WrapPanel>
                   <WrapPanel x:Name="ServerActions" VerticalAlignment="Bottom">
                     <Button x:Name="Network" Content="{l:Tr Config.Firewall}" AutomationProperties.Name="{l:Tr Config.Firewall}"
-                        Style="{StaticResource Primer.Button.Secondary.Medium}"/>
+                        Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="0,0,6,0"
+                        Visibility="{Binding IsRemote,Converter={StaticResource BoolToVisibility}}"/>
                     <Button x:Name="TestClient" Content="{l:Tr Pages.TestConnection}" AutomationProperties.Name="{l:Tr Pages.TestConnection}"
-                        Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="6,0,0,0"/>
+                        Style="{StaticResource Primer.Button.Secondary.Medium}"/>
                   </WrapPanel>
                 </ux:PageHeadPanel>
                 <TextBlock x:Name="EndpointError" Foreground="{DynamicResource Ant.colorError}" TextWrapping="Wrap"
@@ -150,26 +150,67 @@
                           Style="{StaticResource Primer.Button.Danger.Medium}" IsEnabled="False" Visibility="Collapsed"/>
                       <Button x:Name="SaveBoth" Content="{l:Tr Pages.SaveBoth}" ContentTemplate="{StaticResource Primer.CommandText}"
                           AutomationProperties.Name="{l:Tr Pages.SaveBoth}"
-                          Style="{StaticResource Primer.Button.Secondary.Small}" Margin="0,0,6,0" IsDefault="True"/>
+                          Style="{StaticResource Primer.Button.Secondary.Small}" Margin="0,0,6,0" IsDefault="{Binding IsRemote}"
+                          Visibility="{Binding IsRemote,Converter={StaticResource BoolToVisibility}}"/>
                     </WrapPanel>
                   </ux:PageHeadPanel>
                 </Border>
+                <DockPanel Margin="12,8" Visibility="{Binding HasServiceProblem,Converter={StaticResource BoolToVisibility}}">
+                  <Button x:Name="ChangePort" DockPanel.Dock="Right" Content="{l:Tr Config.ChangePort}" Margin="8,0,0,0"
+                      AutomationProperties.Name="{l:Tr Config.ChangePort}" Style="{StaticResource Primer.Button.Secondary.Small}"
+                      Visibility="{Binding PortInUse,Converter={StaticResource BoolToVisibility}}"/>
+                  <TextBlock x:Name="ServiceProblem" Text="{Binding ServiceProblem}" Foreground="{DynamicResource Ant.colorError}" TextWrapping="Wrap"
+                      VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+                <DockPanel x:Name="StartWithWorkbenchRow" Margin="12,8" Visibility="{Binding IsRemote,Converter={StaticResource NotBoolToVisibility}}">
+                  <ToggleButton x:Name="StartWithWorkbenchSwitch" DockPanel.Dock="Right" IsChecked="{Binding StartWithWorkbench,Mode=TwoWay}"
+                      AutomationProperties.Name="{l:Tr Config.StartWithWorkbench}" ToolTip="{l:Tr Config.StartWithWorkbenchHelp}"
+                      AutomationProperties.HelpText="{l:Tr Config.StartWithWorkbenchHelp}" Style="{StaticResource Primer.Switch}" Margin="12,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="{l:Tr Config.StartWithWorkbench}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{l:Tr Config.StartWithWorkbenchHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+                        Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="ConnectionsPanel" Margin="12,4,12,8" DataContext="{Binding Connections}"
+                    Visibility="{Binding Running,Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="{l:Tr Config.ConnectionsTitle}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                  <ItemsControl x:Name="ConnectionStages" ItemsSource="{Binding Stages}" Focusable="False"
+                      AutomationProperties.Name="{l:Tr Config.ConnectionsTitle}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:SetupWizardStageCell}">
+                        <Border Style="{StaticResource Primer.DoctorStatusChip}" Tag="{Binding Tone}" Margin="0,0,6,4" ToolTip="{Binding Evidence}"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                          <TextBlock Style="{StaticResource Primer.ToneText}" Tag="{Binding Tone}" VerticalAlignment="Center">
+                            <Run Text="{Binding Name,Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Status,Mode=OneWay}"/>
+                          </TextBlock>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl x:Name="ConnectionRows" ItemsSource="{Binding Rows}" Focusable="False"
+                      AutomationProperties.Name="{l:Tr Config.ConnectionsTitle}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:ServiceConnectionRow}">
+                        <StackPanel Margin="0,4,0,0" AutomationProperties.Name="{Binding AccessibleName}">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Client}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{l:Tr Env.WizardUnverified}" Style="{StaticResource Primer.Muted}" Margin="8,0,0,0"/>
+                          </StackPanel>
+                          <TextBlock Text="{Binding Times}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock x:Name="ConnectionNextStep" Text="{Binding NextStep}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                      TextTrimming="None" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"
+                      Visibility="{Binding HasNextStep,Converter={StaticResource BoolToVisibility}}"/>
+                  <TextBlock Text="{l:Tr Config.KeepWorkbenchOpen}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+                      Margin="0,6,0,0"/>
+                </StackPanel>
               </StackPanel>
             </Border>
-            <DockPanel Margin="0,10,0,0" Visibility="{Binding IsChecked,ElementName=LocalNav,Converter={StaticResource BoolToVisibility}}">
-              <StackPanel x:Name="StdioReady" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
-                  Visibility="{Binding IsEnabled,ElementName=CopyStdio,Converter={StaticResource BoolToVisibility}}">
-                <Ellipse Style="{StaticResource Primer.StatusDot}" Tag="{x:Static vm:FeatureTone.Success}" Margin="0,0,5,0"/>
-                <TextBlock Text="{l:Tr Pages.Ready}" Style="{StaticResource Primer.Muted}"/>
-              </StackPanel>
-              <Button x:Name="CopyStdio" HorizontalContentAlignment="Left" Margin="8,0,0,0" Style="{StaticResource Primer.IdeToolButton}"
-                  AutomationProperties.Name="{l:Tr Config.CopyStdio}">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="⧉" Style="{StaticResource Primer.Muted}" Margin="4,0"/>
-                  <TextBlock x:Name="StdioCommand" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" TextTrimming="None"/>
-                </DockPanel>
-              </Button>
-            </DockPanel>
           </StackPanel>
         </ContentControl>
         <Border x:Name="InstallationCard" Style="{StaticResource Primer.Container}" Margin="0,16,0,0" Padding="20">
@@ -239,7 +280,7 @@
                         <TextBlock Text="{l:Tr Config.Service}" Style="{StaticResource Primer.Muted}"/>
                         <TextBlock x:Name="LinkServer" Style="{StaticResource Primer.ListValue}"/>
                       </DockPanel>
-                      <TextBlock x:Name="Transport" Text="{Binding TransportName}" Style="{StaticResource Primer.ListValue}"/>
+                      <TextBlock x:Name="Transport" Text="HTTP" Style="{StaticResource Primer.ListValue}"/>
                     </StackPanel>
                   </Border>
                 </Expander>

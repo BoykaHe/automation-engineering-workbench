@@ -61,6 +61,7 @@ public partial class MainWindow : Window
             else if (_model.SampleMode) Navigate("Engineering");
             else ShowConfiguration();
             ShowSetupWizardNotice();
+            _ = StartServiceWithWorkbench();
         };
     }
 

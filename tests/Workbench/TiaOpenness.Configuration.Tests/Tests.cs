@@ -356,6 +356,8 @@ namespace TiaOpenness.Gui.Configuration
                 window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Render);
                 AssertShellLabels(false);
                 Assert(form.FindName("MenuBar") == null, "configuration has no second menu");
+                // The picker view above shares this view's radio group while neither is in a window, which had left this one in the local mode.
+                form.RemoteNav.IsChecked = true;
                 Assert(((System.Windows.Controls.Button)form.FindName("SaveBoth")).Visibility == System.Windows.Visibility.Visible,
                     "save both is a visible page action");
                 Loc.Current.Language = AppLanguage.Chinese;
@@ -387,13 +389,13 @@ namespace TiaOpenness.Gui.Configuration
                     && form.AddressRow.IsVisible,
                     "remote mode shows the client actions band and the address row");
                 form.CapturePage(Path.Combine(output, "local.png"), 1);
-                // Local mode preserves configuration values while disabling HTTP-only operations.
-                Assert(((System.Windows.Controls.TextBlock)form.FindName("LinkEndpoint")).Text.StartsWith("stdio")
-                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "stdio", "local mode reports the stdio transport");
+                // Local mode preserves configuration values and uses this computer's own address.
+                Assert(((System.Windows.Controls.TextBlock)form.FindName("LinkEndpoint")).Text == "http://127.0.0.1:8765/mcp"
+                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "idle", "local mode reports the loopback service");
                 Assert(((System.Windows.Controls.Border)clients.FindName("ClientActionsBand")).Visibility == System.Windows.Visibility.Visible
-                    && !form.AddressRow.IsEnabled && !form.ServerActions.IsEnabled
-                    && form.ServerPane.Visibility == System.Windows.Visibility.Collapsed,
-                    "local mode hides the HTTP card and disables address and service actions");
+                    && form.AddressField.Visibility == System.Windows.Visibility.Collapsed && form.Network.Visibility == System.Windows.Visibility.Collapsed
+                    && form.SaveBoth.Visibility == System.Windows.Visibility.Collapsed && form.ServerPort.IsVisible && form.StartServer.IsVisible,
+                    "local mode hides the address and network actions and keeps the port and service actions");
                 form.CapturePage(Path.Combine(output, "remote.png"), 0);
                 window.Navigate("Clients"); window.UpdateLayout();
                 var list = (System.Windows.Controls.ListBox)clients.FindName("ClientChoices");
@@ -453,7 +455,7 @@ namespace TiaOpenness.Gui.Configuration
                 ((System.Windows.Controls.RadioButton)form.FindName("LocalNav")).IsChecked = true;
                 Assert(((System.Windows.Controls.TextBlock)window.FindName("CurrentPageTitle")).Text == "MCP 服务"
                     && (string)((System.Windows.Controls.RadioButton)form.FindName("LocalNav")).ToolTip == "同一台电脑，一次完成"
-                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "stdio", "Chinese local mode is localized");
+                    && ((System.Windows.Controls.TextBlock)form.FindName("LinkState")).Text == "空闲", "Chinese local mode is localized");
                 Loc.Current.Language = AppLanguage.English;
                 window.Dispatcher.Invoke(delegate { }, System.Windows.Threading.DispatcherPriority.Render);
                 Assert(((System.Windows.Controls.RadioButton)form.FindName("LocalNav")).IsChecked == true

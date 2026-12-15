@@ -45,8 +45,9 @@ internal sealed class HostLifecycleService(string dataRoot, string currentVersio
 
     // Every session snapshot (HostSession.Snapshot) the current user's running hosts publish in their registrations, for
     // first-connect evidence. Read only. A registration that cannot be read, belongs to another user or names a process that is
-    // gone or is another program now (the same identity check as Discover) is skipped.
-    internal IReadOnlyList<JsonObject> SessionSnapshots()
+    // gone or is another program now (the same identity check as Discover) is skipped. With a host, only the sessions of exactly that
+    // process: the process id and the start time both match.
+    internal IReadOnlyList<JsonObject> SessionSnapshots((int Pid, long StartTicks)? only = null)
     {
         string directory = Path.Combine(dataRoot, "run", "hosts");
         if (!Directory.Exists(directory)) return Array.Empty<JsonObject>();
@@ -59,6 +60,7 @@ internal sealed class HostLifecycleService(string dataRoot, string currentVersio
                 using var stream = McpSessionClient.OpenRegistration(file);
                 if (JsonNode.Parse(stream) is not JsonObject record || (int?)record["version"] != 1
                     || (string?)record["userSid"] != LocalPipeSecurity.CurrentSid) continue;
+                if (only is { } host && ((int?)record["pid"] != host.Pid || (long?)record["startTicks"] != host.StartTicks)) continue;
                 using (VerifiedProcess(new VisibleHost((int?)record["pid"] ?? 0, (long?)record["startTicks"] ?? 0, "", (string?)record["imagePath"] ?? "",
                     "", "", null, null, false, false))) { }
                 sessions.AddRange((record["sessions"] as JsonArray ?? new JsonArray()).OfType<JsonObject>().Select(s => (JsonObject)s.DeepClone()));

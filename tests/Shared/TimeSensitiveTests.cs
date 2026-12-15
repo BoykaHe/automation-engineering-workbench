@@ -53,6 +53,7 @@ namespace TiaMcp.Tests.Shared
             ["TiaOpenness.Gui.Tests.WorkbenchToastTests"] = "Keyboard focus and dismissal in the toast host.",
             ["TiaOpenness.Gui.Tests.WorkbenchControlOverlayTests"] = "Keyboard focus, traversal and preview input in workbench overlays.",
             ["TiaOpenness.Gui.Tests.SetupWizardFocusTests"] = "Keyboard focus and stepper traversal in the setup guide.",
+            ["TiaOpenness.Gui.Tests.LocalServiceTests"] = "Real host processes protected by hang guards, and focus on the port field.",
             ["TiaOpenness.Gui.Tests.ApprovalServiceTests"] = "Pipe connection and approval delivery protected by hang guards.",
             ["TiaOpenness.Gui.Tests.WorkbenchControlPipeTests"] = "Pipe connection and response protected by hang guards.",
             ["TiaOpenness.Gui.Tests.WorkbenchControlTests"] = "Blocked-dispatcher ordering and pipe deadlines.",

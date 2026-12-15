@@ -163,13 +163,11 @@ public sealed partial class RemoteConfigurationTests
             Click(mcp.CopyEndpoint);
             Assert.Equal("http://10.0.2.5:8765/mcp", copied);
             mcp.LocalNav.IsChecked = true;
-            Assert.Equal(Visibility.Visible, mcp.StdioReady.Visibility);
-            Click(mcp.CopyStdio);
-            Assert.Equal(string.Join(" ", ConfigCore.LocalArguments(Engine, "21", mcp.TiaPath.Text).Prepend(Engine).Select(ConfigCore.Quote)), copied);
-            mcp.Version.SelectedValue = "17";
-            WpfContext.Drain();
-            Assert.False(mcp.CopyStdio.IsEnabled);
-            Assert.Equal(Visibility.Collapsed, mcp.StdioReady.Visibility);
+            Click(mcp.CopyEndpoint);
+            Assert.Equal("http://127.0.0.1:8765/mcp", copied);
+            // The network address typed before is kept for the other mode.
+            mcp.RemoteNav.IsChecked = true;
+            Assert.Equal("10.0.2.5", mcp.ServerAddress.Text);
         }
         finally { window.Close(); }
     });

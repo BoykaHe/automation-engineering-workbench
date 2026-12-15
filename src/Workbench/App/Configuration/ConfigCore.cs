@@ -17,6 +17,14 @@ using TiaOpenness.Gui.Localization;
 
 namespace TiaOpenness.Gui.Configuration
 {
+    // The service cannot listen on its port. OwnService: the listener is an MCP service of this product, for example one left running after
+    // the Workbench ended unexpectedly.
+    internal sealed class PortUnavailableException(LocalizedText text, bool ownService = false) : Exception(text.Resolve())
+    {
+        internal LocalizedText Text { get; } = text;
+        internal bool OwnService { get; } = ownService;
+    }
+
     internal sealed class FirewallRuleConfigurationException(Exception cause) : Exception(cause.Message, cause) { }
 
     public sealed class ServerSettings
@@ -195,6 +203,22 @@ namespace TiaOpenness.Gui.Configuration
                 "--transport", "http", "--http-prefix", Prefix(settings.Address, settings.Port), "--logging", "1" }.Select(Quote));
         }
 
+        // The address of the service for clients on this computer. It needs no administrator rights, URL reservation or firewall rule.
+        internal const string LoopbackAddress = "127.0.0.1";
+        internal static bool IsLoopback(string address) => IPAddress.TryParse(address, out var ip) && IPAddress.IsLoopback(ip);
+
+        // Binds and listens as Kestrel does for the host, with the same socket defaults, and closes the socket again. Success means the host
+        // can listen there now. Only for loopback: listening on another address can make Windows ask about the firewall.
+        internal static SocketError TryListen(string address, int port)
+        {
+            var ip = IPAddress.Parse(address);
+            if (!IPAddress.IsLoopback(ip)) throw new ArgumentException("A loopback address is required.", nameof(address));
+            using var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+            try { socket.Bind(new IPEndPoint(ip, port)); socket.Listen(); return SocketError.Success; }
+            catch (SocketException refused) { return refused.SocketErrorCode; }
+        }
+
+        // The network address: HTTP.sys answers whether this user may use the URL, as before the service listened with Kestrel.
         public static void CheckListener(string prefix)
         {
             using (var listener = new HttpListener())

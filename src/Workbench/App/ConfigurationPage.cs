@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -59,6 +60,19 @@ public partial class MainWindow
         }
     }
 
+    // Off by default. Nothing here may keep the window from opening.
+    internal Task StartServiceWithWorkbench()
+    {
+        if (!App.Settings.StartServiceWithWorkbench || _model.OfflineDemo) return Task.CompletedTask;
+        try { EnsureConfiguration(); return Configuration?.StartWithWorkbench() ?? Task.CompletedTask; }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            ShowToast(ToastKind.Error, LocalizedText.Key("Config.AutoStartFailed", error.Message), "service-start",
+                title: LocalizedText.Key("Config.NeedsAttention"));
+            return Task.CompletedTask;
+        }
+    }
+
     internal void ShowEngineering() => Navigate("Engineering");
 
     private void OnConfigurationReleaseChanged(object? sender, EventArgs e)
@@ -91,7 +105,7 @@ public partial class MainWindow
     {
         var state = Configuration?.ServiceStateKey ?? "Config.Idle";
         var release = TiaMcp.Versioning.TiaVersionCatalog.Get(_model.SelectedReleaseKey);
-        var status = state == "Config.Local" ? Loc.Current["Pages.ServiceOnDemand"] : Loc.Current[state];
+        var status = Loc.Current[state];
         string service = Loc.Current.T("Shell.McpStatus", status);
         System.Windows.Automation.AutomationProperties.SetHelpText(RailMcp, service);
         if (_sessionPopover != null) SetServiceHelp(_sessionPopover.SwitchVersion, service);

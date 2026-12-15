@@ -26,7 +26,7 @@ internal static partial class Strings
         ("Shell.GroupHelp", "Attaching to a local TIA Portal process is unavailable. Join the group and sign in again.",
             "无法附着本机 TIA Portal 进程。加入用户组并重新登录后即可恢复。"),
         ("Shell.GroupLogonHelp", "Sign out of Windows and sign back in to use the new membership.", "请注销 Windows 并重新登录以使用新的组成员资格。"),
-        ("Shell.PortOwners", "{0} is using TCP {1}. Remote AI clients cannot connect.", "{0} 正在占用 TCP {1}，远程 AI 客户端无法连接。"),
+        ("Shell.PortOwners", "{0} is using TCP {1}. AI clients cannot connect.", "{0} 正在占用 TCP {1}，AI 客户端无法连接。"),
         ("Shell.OpenDoctor", "Open environment checks →", "前往环境检查修复 →"),
         ("Shell.PortUsed", "HTTP listener port {0} is in use", "HTTP 监听端口 {0} 已被占用"),
         ("Shell.PortHelp", "Another listener is using this endpoint.", "其他进程正在占用此监听端点。"),

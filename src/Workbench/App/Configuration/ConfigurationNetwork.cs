@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -81,24 +80,6 @@ public sealed partial class ConfigurationView
         menu.Items.Add(rescan);
         ScanAddresses.ContextMenu = menu;
         menu.IsOpen = true;
-    }
-
-    private void UpdateStdioCommand()
-    {
-        if (Remote) return;
-        try
-        {
-            string engine = ConfigCore.Engine(root, SelectedVersion);
-            StdioCommand.Text = string.Join(" ", ConfigCore.LocalArguments(engine, SelectedVersion, Model.TiaPath).Prepend(engine).Select(ConfigCore.Quote));
-            CopyStdio.ToolTip = StdioCommand.Text;
-            CopyStdio.IsEnabled = true;
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
-        {
-            StdioCommand.Text = Loc.Current.T("Config.EngineNotFound", TiaMcp.Versioning.TiaVersionCatalog.Get(SelectedVersion).DisplayName);
-            CopyStdio.ToolTip = ex.Message;
-            CopyStdio.IsEnabled = false;
-        }
     }
 
     private void CopyConnection(string value)

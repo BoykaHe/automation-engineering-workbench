@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using TiaOpenness.Core;
+using TiaOpenness.Gui.Common;
+using TiaOpenness.Gui.Localization;
+
+namespace TiaOpenness.Gui.ViewModels;
+
+/// <summary>One AI client session. The name is the client's own; Times says what it did and when, in local time.</summary>
+public sealed record ServiceConnectionRow(string Client, string Times)
+{
+    public string AccessibleName => Client + " · " + Loc.Current["Env.WizardUnverified"] + " · " + Times;
+}
+
+/// <summary>
+/// Whether AI clients reach the service this window runs: the service answers, a session exists, the tools were listed and a first read
+/// succeeded. Live values from that service only; nothing is stored.
+/// </summary>
+public sealed class ServiceConnectionsViewModel : ObservableObject
+{
+    private bool? _answers;
+    private string _answer = "";
+    private IReadOnlyList<ServiceConnection> _connections = [];
+
+    /// <summary>This window runs a service; without one there is nothing to show.</summary>
+    public bool Running { get; private set; }
+    /// <summary>The running service answered the last time it was asked.</summary>
+    public bool Answers => Running && _answers == true;
+    public IReadOnlyList<SetupWizardStageCell> Stages { get; private set; } = [];
+    public IReadOnlyList<ServiceConnectionRow> Rows { get; private set; } = [];
+    public string NextStep { get; private set; } = "";
+    public bool HasNextStep => NextStep.Length > 0;
+    /// <summary>All four stages are confirmed.</summary>
+    public bool Complete => Stages.Count > 0 && Stages.All(stage => stage.Tone == FeatureTone.Success);
+
+    /// <summary>A service process started; nothing is known about it yet.</summary>
+    internal void Start() { Running = true; _answers = null; _answer = ""; _connections = []; Refresh(); }
+    internal void Stop() { if (!Running) return; Running = false; _answers = null; _answer = ""; _connections = []; Refresh(); }
+    internal void Show(bool answers, string answer, IReadOnlyList<ServiceConnection> connections)
+    {
+        Running = true; _answers = answers; _answer = answer; _connections = connections;
+        Refresh();
+    }
+
+    /// <summary>Builds the texts in the current language.</summary>
+    internal void Refresh()
+    {
+        bool connected = _connections.Count > 0, listed = _connections.Any(c => c.ToolsListedUtc != null), read = _connections.Any(c => c.FirstRead != null);
+        bool failed = !read && _connections.Any(c => c.FailedRead != null);
+        SetupWizardStageCell[] stages = !Running ? [] : [
+            Cell(Loc.Current["Env.WizardStageService"], _answers == true, _answers == false, _answer),
+            Cell(Loc.Current["Env.WizardStageSession"], connected, false, ""), Cell(Loc.Current["Env.WizardStageTools"], listed, false, ""),
+            Cell(Loc.Current["Env.WizardStageRead"], read, failed, ReadEvidence(read))];
+        var rows = _connections.Select(Row).ToArray();
+        // The same list instances stop the page from being rebuilt and read out again every few seconds.
+        if (!stages.SequenceEqual(Stages)) Stages = stages;
+        if (!rows.SequenceEqual(Rows)) Rows = rows;
+        NextStep = !Running ? "" : _answers == null ? Loc.Current["Config.ServiceStarting"] : _answers == false ? _answer : read ? ""
+            : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Env.WizardNextListTools"]
+            : Loc.Current[failed ? "Env.WizardNextCheckFailedRead" : "Config.ReadSomething"];
+        Raise(string.Empty);
+    }
+
+    private string ReadEvidence(bool read)
+    {
+        var call = read ? _connections.Select(c => c.FirstRead).OfType<JournalCall>().OrderBy(c => c.Time).First()
+            : _connections.Select(c => c.FailedRead).OfType<JournalCall>().OrderBy(c => c.Time).LastOrDefault();
+        return call == null ? "" : Read(call);
+    }
+
+    private static SetupWizardStageCell Cell(string name, bool confirmed, bool failed, string evidence) => new(name,
+        Loc.Current[confirmed ? "Env.WizardConfirmed" : failed ? "Env.WizardFailed" : "Env.WizardUnconfirmed"],
+        confirmed ? FeatureTone.Success : failed ? FeatureTone.Warning : FeatureTone.Unchecked, evidence);
+
+    private static ServiceConnectionRow Row(ServiceConnection connection) => new(
+        connection.Client.Length > 0 ? connection.Client : Loc.Current["Config.UnnamedClient"],
+        string.Join(" · ", new[] {
+            connection.ConnectedUtc is { } connected ? Loc.Current.T("Config.ConnectedAt", Time(connected)) : "",
+            connection.ToolsListedUtc is { } listed ? Loc.Current.T("Config.ToolsListedAt", Time(listed)) : "",
+            (connection.FirstRead ?? connection.FailedRead) is { } call ? Read(call) : "" }.Where(text => text.Length > 0)));
+
+    private static string Read(JournalCall call) => call.Outcome == "succeeded" ? Loc.Current.T("Config.FirstReadAt", Time(call.Time), call.Tool)
+        : Loc.Current.T("Config.FailedReadAt", Time(call.Time), call.Tool, call.ErrorCode.Length > 0 ? call.ErrorCode : call.Outcome);
+    private static string Time(DateTimeOffset utc) => utc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+}

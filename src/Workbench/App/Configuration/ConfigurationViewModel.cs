@@ -1,6 +1,7 @@
 using System.Linq;
 using TiaMcp.Versioning;
 using TiaOpenness.Gui.Common;
+using TiaOpenness.Gui.ViewModels;
 
 namespace TiaOpenness.Gui.Configuration;
 
@@ -19,6 +20,8 @@ public sealed class ConfigurationViewModel : ObservableObject
     private string port = "8765";
     private string tiaPath = "";
     private UpdateInfo? latestUpdate;
+    private string serviceProblem = "";
+    private bool portInUse, startWithWorkbench;
 
     /// <summary>Catalogue key of the selected release (the version picker's <c>SelectedValue</c>).</summary>
     public string? ReleaseKey
@@ -36,20 +39,13 @@ public sealed class ConfigurationViewModel : ObservableObject
 
     public bool ReleaseEnabled { get => releaseEnabled; set => Set(ref releaseEnabled, value); }
 
-    /// <summary>HTTP (remote) mode; stdio (local) otherwise. RemoteNav binds it; the view keeps LocalNav opposite.</summary>
-    public bool IsRemote
-    {
-        get => remote;
-        set
-        {
-            if (!Set(ref remote, value)) return;
-            Raise(nameof(TransportName));
-        }
-    }
+    /// <summary>
+    /// The service listens on a network address for another computer; otherwise on this computer's own address. RemoteNav binds it;
+    /// the view keeps LocalNav opposite.
+    /// </summary>
+    public bool IsRemote { get => remote; set => Set(ref remote, value); }
 
-    public string TransportName => remote ? "HTTP" : "stdio";
-
-    /// <summary>Endpoint address as typed; validation happens where the endpoint is used.</summary>
+    /// <summary>Network address as typed; validation happens where the endpoint is used. This computer's own address is never typed.</summary>
     public string Address { get => address; set => Set(ref address, value ?? ""); }
 
     /// <summary>Endpoint port as typed, so an invalid entry stays visible and is reported where it is used.</summary>
@@ -57,12 +53,20 @@ public sealed class ConfigurationViewModel : ObservableObject
 
     public string TiaPath { get => tiaPath; set => Set(ref tiaPath, value ?? ""); }
 
+    /// <summary>Why the service did not start or ended by itself; empty otherwise.</summary>
+    public string ServiceProblem { get => serviceProblem; internal set { if (Set(ref serviceProblem, value)) Raise(nameof(HasServiceProblem)); } }
+    public bool HasServiceProblem => serviceProblem.Length > 0;
+    /// <summary>The problem is a port another program uses, so the page offers to change it.</summary>
+    public bool PortInUse { get => portInUse; internal set => Set(ref portInUse, value); }
+    /// <summary>Start the service on this computer's own address together with the Workbench.</summary>
+    public bool StartWithWorkbench { get => startWithWorkbench; set => Set(ref startWithWorkbench, value); }
+    public ServiceConnectionsViewModel Connections { get; } = new();
+
     /// <summary>Last successful update check.</summary>
     public UpdateInfo? LatestUpdate { get => latestUpdate; set => Set(ref latestUpdate, value); }
 
     public required AsyncCommand TestConnection { get; init; }
     public required AsyncCommand CopyEndpoint { get; init; }
-    public required AsyncCommand CopyStdio { get; init; }
     public required AsyncCommand CopyClientJson { get; init; }
     /// <summary>Writes the selected client configuration files.</summary>
     public required AsyncCommand WriteClients { get; init; }
@@ -70,6 +74,8 @@ public sealed class ConfigurationViewModel : ObservableObject
     public required AsyncCommand SaveConnection { get; init; }
     public required AsyncCommand StartService { get; init; }
     public required AsyncCommand StopService { get; init; }
+    public required AsyncCommand EditPort { get; init; }
+    public required AsyncCommand SaveStartWithWorkbench { get; init; }
     public required AsyncCommand ConfigureNetwork { get; init; }
     public required AsyncCommand BrowseInstallation { get; init; }
     public required AsyncCommand DetectInstallation { get; init; }

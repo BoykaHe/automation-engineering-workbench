@@ -102,6 +102,14 @@ namespace TiaOpenness.Core.Environment
         public const char EvidenceSeparator = '\t';
         public int ProcessId { get; } = processId;
         public string ProcessName => processName;
+        // Whether this listener can be the one a program meets at that address: the same address or a wildcard. A listener on another
+        // address of this computer uses the same port number without a conflict.
+        public bool Covers(System.Net.IPAddress address) => Address is not { } listener || listener.Equals(address)
+            || listener.Equals(System.Net.IPAddress.Any) || listener.Equals(System.Net.IPAddress.IPv6Any);
+        internal bool OnLoopback => Address is { } listener && System.Net.IPAddress.IsLoopback(listener);
+        // "127.0.0.1:8765" or "[::1]:8765"; null for anything else.
+        private System.Net.IPAddress? Address => endpoint.LastIndexOf(':') is > 0 and var port
+            && System.Net.IPAddress.TryParse(endpoint.Substring(0, port).Trim('[', ']'), out var listener) ? listener : null;
         public string? ExecutablePath { get; } = executablePath;
         public override string ToString() => FormattableString.Invariant(
             $"{endpoint} PID={ProcessId} {processName}{EvidenceSeparator}({ExecutablePath ?? "path unavailable"})");
@@ -261,6 +269,13 @@ namespace TiaOpenness.Core.Environment
                 if (id == "port")
                 {
                     var owners = sources.PortOwners(prefix.Port);
+                    if (prefix.IsLoopback && System.Net.IPAddress.TryParse(prefix.Host.Trim('[', ']'), out var loopback))
+                    {
+                        // Windows gives a connection to the listener of the exact address, so a wildcard listener beside it does not matter.
+                        // Both loopback addresses count, because a client can reach either one as "localhost".
+                        var local = owners.Where(owner => owner.OnLoopback).ToArray();
+                        owners = local.Length > 0 ? local : owners.Where(owner => owner.Covers(loopback)).ToArray();
+                    }
                     string evidence = context.HttpPrefix + "\n" + context.HttpConfigurationPath;
                     if (owners.Length == 0) return Known(true, evidence);
                     evidence += "\n" + string.Join("\n", owners);
@@ -268,6 +283,8 @@ namespace TiaOpenness.Core.Environment
                     return ownService ? Finding(EnvironmentFindingStatus.Pass, "OwnService", evidence)
                         : Finding(EnvironmentFindingStatus.Fail, "PortUsed", evidence);
                 }
+                // Only this computer reaches a loopback address: Kestrel needs no URL reservation there and the firewall does not filter it.
+                if (prefix.IsLoopback) return Finding(EnvironmentFindingStatus.Info, "Loopback", context.HttpPrefix + "\n" + context.HttpConfigurationPath);
                 bool? present = id == "url"
                     ? sources.UrlReserved(context.HttpPrefix ?? string.Empty) : sources.FirewallAllowed(context.HttpPrefix ?? string.Empty);
                 return present.HasValue ? Known(present.Value, context.HttpPrefix + "\n" + context.HttpConfigurationPath)

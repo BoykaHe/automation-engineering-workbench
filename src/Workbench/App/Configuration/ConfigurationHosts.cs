@@ -27,7 +27,11 @@ public sealed partial class ConfigurationView
         _ = RefreshHostListAsync();
     }
     // The timer runs the same controlled command as the Refresh button; the command reports a failure.
-    private void RefreshHostsTick(object? sender, EventArgs args) => Model.RefreshHosts.Execute(null);
+    private void RefreshHostsTick(object? sender, EventArgs args)
+    {
+        Model.RefreshHosts.Execute(null);
+        _ = RefreshConnectionsAsync();
+    }
     private async Task RefreshHostListAsync()
     {
         if (hosts == null || refreshingHosts || closing) return;
@@ -58,11 +62,12 @@ public sealed partial class ConfigurationView
         catch (Exception error) { Report(error); }
     }
 
-    private async Task ChangeHost(VisibleHost host, bool restart)
+    internal async Task ChangeHost(VisibleHost host, bool restart)
     {
         if (host.CallInProgress) throw new InvalidOperationException(Loc.Current["Hosts.Busy"]);
         // Make a restart concrete and validate it before stopping a running process.
         System.Diagnostics.ProcessStartInfo? start = null;
+        ServerSettings? restarted = null;
         string restartEndpoint = "";
         if (restart)
         {
@@ -74,9 +79,10 @@ public sealed partial class ConfigurationView
             restartEndpoint = prefix;
             if (settings.EffectiveReleaseKey != host.ReleaseKey || host.HttpPrefix != null && prefix != host.HttpPrefix)
                 throw new InvalidOperationException(Loc.Current["Hosts.ConfigMismatch"]);
-            start = new(ConfigCore.Engine(root, host.ReleaseKey), ConfigCore.Arguments(settings, root))
-                { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true };
-            HostLifecycleService.PrepareWorkbenchHost(start);
+            // A restart of this window's service, or of one left running for the selected release while this window runs none, becomes this
+            // window's service again: its stop button, its connections and the question before closing then apply to it.
+            if (host.ReleaseKey == SelectedVersion && (!HasRunningServer || server?.Id == host.Pid)) restarted = settings;
+            start = ServiceStart(settings, host.ReleaseKey, owned: restarted != null);
         }
         string prompt = Loc.Current.T("Hosts.Confirm", host.Display);
         if (start != null) prompt += "\n\n" + Loc.Current.T("Hosts.RestartTarget", restartEndpoint, start.FileName);
@@ -90,9 +96,10 @@ public sealed partial class ConfigurationView
                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK).Task;
             if (start != null)
             {
-                using var process = await HostLifecycleService.Restart(host, start, confirmForce: ConfirmForce);
+                var process = await HostLifecycleService.Restart(host, start, OwnShutdown(host), ConfirmForce);
+                if (restarted != null) OwnService(process, restarted); else process.Dispose();
             }
-            else await HostLifecycleService.Stop(host, confirmForce: ConfirmForce);
+            else await HostLifecycleService.Stop(host, OwnShutdown(host), ConfirmForce);
             if (restart) SetStatus("Hosts.Restarted", host.Display);
             else SetStatus("Hosts.Stopped", host.Display);
             await RefreshHostListAsync();

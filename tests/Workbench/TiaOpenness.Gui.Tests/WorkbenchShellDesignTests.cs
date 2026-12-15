@@ -286,7 +286,8 @@ public sealed partial class WorkbenchShellDesignTests(WpfContext wpf)
             {
                 window.ConfigureFeaturePages(new FeaturePageFixtures.Journal(), new FeaturePageFixtures.Audit(), environment);
                 WpfContext.ShowWindow(window);
-                const string evidence = "http://127.0.0.1:8123/mcp/\nfixture.json";
+                // A network address: a loopback problem stays in the local mode (LocalServiceTests).
+                const string evidence = "http://192.168.56.10:8123/mcp/\nfixture.json";
                 var membership = EnvironmentCheckCatalogue.Row(new("membership", Core.Environment.EnvironmentFindingStatus.Fail, "NewLogon", ""));
                 var port = EnvironmentCheckCatalogue.Row(
                     new("port", Core.Environment.EnvironmentFindingStatus.Fail, "PortUsed", evidence + "\nfixture (PID 17)"));

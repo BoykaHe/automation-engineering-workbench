@@ -337,7 +337,9 @@ public static class EnvironmentCheckCatalogue
             _ => null,
         };
         return new(finding.Id, status, Name(finding.Id), result, action ?? LocalizedText.Empty,
-            LocalizedText.Key("Env.CheckDetail", result, Fix(finding.Id, finding.Result == "NewLogon"), evidence))
+            LocalizedText.Key("Env.CheckDetail", result,
+                finding.Result is "Loopback" or "LocalStopped" ? LocalizedText.Key("Env.NothingToDo") : Fix(finding.Id, finding.Result == "NewLogon"),
+                    evidence))
             { Evidence = evidence, Issue = issue, CanRepair = allowFix && action.HasValue };
     }
 
@@ -380,7 +382,7 @@ public static class EnvironmentCheckCatalogue
         },
         "Unknown" => "Env.Unknown", "NewLogon" => "Env.NewLogon",
         "NotReady" => "Env.NotReady",
-        "OwnService" => "Env.OwnService",
+        "OwnService" => "Env.OwnService", "Loopback" => "Env.LoopbackNoPermission", "LocalStopped" => "Env.LocalServiceStopped",
         "OtherUser" => "Env.TiaOtherUser", "NotRunning" => "Env.TiaNotRunning", "LikelyElevated" => "Env.TiaLikelyElevated",
         "ProxyCaptured" => "Env.ProxyCaptured",
         "FixFailed" => "Env.FixFailed",

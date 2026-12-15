@@ -44,8 +44,15 @@ namespace TiaOpenness.Gui.Configuration
             var settings = ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(StatePath)) ?? new ServerSettings();
             ConfigCore.EndpointPrefix(settings.Address, settings.Port);
             if (settings.EffectiveReleaseKey != SelectedVersion) throw new InvalidDataException(Loc.Current["Config.SavedReleaseMismatch"]);
-            Model.TiaPath = settings.TiaPath ?? ""; Model.Address = settings.Address; Model.Port = settings.Port.ToString();
+            Model.TiaPath = settings.TiaPath ?? ""; ApplyEndpoint(settings);
             Append(Loc.Current.T("Config.ServerLoaded", SelectedVersion));
+        }
+        // A saved service on this computer's own address belongs to the local mode, which has no address to type.
+        private void ApplyEndpoint(ServerSettings settings)
+        {
+            bool local = settings.Address == ConfigCore.LoopbackAddress;
+            Model.Address = local ? "" : settings.Address; Model.Port = settings.Port.ToString();
+            Model.IsRemote = !local;
         }
         private ServerSettings Settings()
         {
@@ -58,7 +65,7 @@ namespace TiaOpenness.Gui.Configuration
         }
         internal async Task ReviewNetworkIssue(bool firewall, Uri? checkedEndpoint)
         {
-            Model.IsRemote = true;
+            Model.IsRemote = checkedEndpoint is not { IsLoopback: true };
             if (firewall && checkedEndpoint != null && Network.IsEnabled && int.TryParse(Model.Port, out var port)
                 && port == checkedEndpoint.Port && string.Equals(AddressText, checkedEndpoint.Host, StringComparison.OrdinalIgnoreCase))
                 await OnNetwork();
@@ -77,6 +84,7 @@ namespace TiaOpenness.Gui.Configuration
         private async Task<bool> ConfigureNetworkPermission(string change = "")
         {
             string ip = AddressText; ReadEndpoint(out int port, bind: true);
+            if (ConfigCore.IsLoopback(ip)) { SetStatus("Env.LoopbackNoPermission"); return true; }
             string preview = Loc.Current["Config.NetworkPrompt"] + "\n\n" + change
                 + Loc.Current.T("Config.NetworkDetail", ConfigCore.Prefix(ip, port), ConfigCore.FirewallRuleName(ip, port), port)
                 + "\n\n" + Loc.Current["Config.NetworkExposure"] + "\n\n" + Loc.Current["Config.AskAdministrator"];
@@ -207,13 +215,16 @@ namespace TiaOpenness.Gui.Configuration
 
         private async Task<GuidedSetupResult> Probe(string address, int port)
         {
-            var probe = ProbeService ?? ConfigCore.TestRemote;
-            try { return new(true, await Task.Run(() => probe(address, port))); }
+            var result = await Task.Run(() => Ask(address, port));
+            if (!result.Ready) Append(result.Detail);
+            return result;
+        }
+
+        private GuidedSetupResult Ask(string address, int port)
+        {
+            try { return new(true, (ProbeService ?? ConfigCore.TestRemote)(address, port)); }
             catch (Exception ex) when (ex is WebException or InvalidOperationException or IOException)
-            {
-                Append(ex.GetBaseException().Message);
-                return new(false, ProbeFailure(ex, address, port), ex.GetBaseException().Message);
-            }
+            { return new(false, ProbeFailure(ex, address, port), ex.GetBaseException().Message); }
         }
 
         // "Refused" means the computer is there but nothing listens; "no answer" means it was not reached at all.
@@ -221,6 +232,7 @@ namespace TiaOpenness.Gui.Configuration
         {
             if (error is not WebException web) return error.Message;
             if (web.Response is HttpWebResponse response) return Loc.Current.T("Config.GuidedNotService", address, port, (int)response.StatusCode);
+            if (ConfigCore.IsLoopback(address)) return Loc.Current.T("Config.LocalNotAnswering", address, port);
             return Loc.Current.T(web.GetBaseException() is System.Net.Sockets.SocketException {
                 SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused } ? "Config.GuidedRefused" : "Config.GuidedUnreachable", address, port);
         }
@@ -260,14 +272,46 @@ namespace TiaOpenness.Gui.Configuration
         private void OnStartServer()
         {
             if (server != null && !server.HasExited) throw new InvalidOperationException(Loc.Current["Config.ServiceAlreadyStarted"]);
-            var settings = Settings(); ConfigCore.CheckListener(ConfigCore.Prefix(settings.Address, settings.Port));
-            ConfigCore.AtomicJson(StatePath, settings);
-            var info = new ProcessStartInfo(ConfigCore.Engine(root, SelectedVersion), ConfigCore.Arguments(settings, root)) {
+            ShowServiceProblem(LocalizedText.Empty);
+            try
+            {
+                var settings = Settings();
+                CheckPort(settings.Address, settings.Port);
+                SaveServiceSettings(settings);
+                var process = new Process { StartInfo = ServiceStart(settings, SelectedVersion, owned: true) };
+                try { if (!process.Start()) throw new InvalidOperationException(Loc.Current["Config.ServiceNotStarted"]); }
+                catch { process.Dispose(); throw; }
+                OwnService(process, settings);
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                ShowServiceProblem(ProblemText(error), NeedsAnotherPort(error));
+                throw;
+            }
+        }
+
+        // An unchanged file only gets a new time, which tells the environment check what was started last. Starting with the Workbench would
+        // otherwise leave another backup file every time.
+        private void SaveServiceSettings(ServerSettings settings)
+        {
+            if (File.Exists(StatePath) && File.ReadAllText(StatePath) == ConfigCore.Json().Serialize(settings))
+                File.SetLastWriteTimeUtc(StatePath, DateTime.UtcNow);
+            else ConfigCore.AtomicJson(StatePath, settings);
+        }
+
+        private ProcessStartInfo ServiceStart(ServerSettings settings, string release, bool owned)
+        {
+            var info = new ProcessStartInfo(ConfigCore.Engine(root, release), ConfigCore.Arguments(settings, root)) {
                 WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true,
-                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
+                RedirectStandardOutput = owned, RedirectStandardError = owned, RedirectStandardInput = owned };
+            if (owned) info.StandardOutputEncoding = info.StandardErrorEncoding = Encoding.UTF8;
             HostLifecycleService.PrepareWorkbenchHost(info);
-            var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+            return info;
+        }
+
+        // Takes over a service process started with ServiceStart(owned): its log, its state on the page and its end.
+        private void OwnService(Process process, ServerSettings settings)
+        {
             process.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (e.Data != null) Append(e.Data); };
             process.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (e.Data != null) Append(e.Data); };
             process.Exited += delegate {
@@ -279,21 +323,30 @@ namespace TiaOpenness.Gui.Configuration
                 if (exitCode.HasValue) Append(Loc.Current.T("Config.ServiceExited", exitCode.Value));
                 if (!closing) Window.Dispatcher
                     .BeginInvoke(new Action(delegate {
-                            if (closing) return; StartServer.IsEnabled = true; StopServer.IsEnabled = false;
+                            // After a restart this is the end of the previous process.
+                            if (closing || server != process) return; StartServer.IsEnabled = true; StopServer.IsEnabled = false;
                             SetReleaseEnabled(CanUpdate?.Invoke() ?? true);
-                            if (exitCode is not null and not 0) Notify(ToastKind.Error, LocalizedText.Key("Config.ServiceExited", exitCode));
+                            if (exitCode is not null and not 0)
+                            {
+                                ShowServiceProblem(LocalizedText.Key("Config.ServiceExited", exitCode));
+                                Notify(ToastKind.Error, LocalizedText.Key("Config.ServiceExited", exitCode));
+                            }
                             else SetStatus("Config.ServiceStopped");
+                            Model.Connections.Stop();
                             ServiceStatus(false);
                         }));
             };
-            try { if (!process.Start()) throw new InvalidOperationException(Loc.Current["Config.ServiceNotStarted"]); }
-            catch { process.Dispose(); throw; }
             listeningPort = settings.Port; listeningPrefix = ConfigCore.Prefix(settings.Address, settings.Port);
             server = process;
+            try { serverIdentity = (process.Id, process.StartTime.ToUniversalTime().Ticks); }
+            catch (InvalidOperationException) /* swallow(probe-optional): the service already ended; its end is reported by Exited */ { serverIdentity = null; }
+            ShowServiceProblem(LocalizedText.Empty);
+            Model.Connections.Start();
             StartServer.IsEnabled = false; StopServer.IsEnabled = true; Model.ReleaseEnabled = false;
             process.BeginOutputReadLine(); process.BeginErrorReadLine(); SetStatus("Config.ServiceRunning");
             ServiceStatus(true);
-            Append(Loc.Current["Config.CheckListening"]);
+            Append(Loc.Current[ConfigCore.IsLoopback(settings.Address) ? "Config.KeepWorkbenchOpen" : "Config.CheckListening"]);
+            process.EnableRaisingEvents = true;
         }
         private async Task OnStopServer()
         {
@@ -312,15 +365,29 @@ namespace TiaOpenness.Gui.Configuration
             SetBusy(true);
             try
             {
-                Func<VisibleHost, Task>? requestShutdown = identity.PipeName != null ? null : async _ => {
-                    await process.StandardInput.WriteLineAsync("tiamcp.host-control/1 shutdown");
-                    await process.StandardInput.FlushAsync();
-                };
-                await HostLifecycleService.Stop(identity, requestShutdown, target => Window.Dispatcher.InvokeAsync(() => WorkbenchMessageBox.Show(Window,
+                await HostLifecycleService.Stop(identity, OwnShutdown(identity), target => Window.Dispatcher.InvokeAsync(() => WorkbenchMessageBox.Show(Window,
                     Loc.Current.T("Hosts.ForceConfirm", target.Display), Loc.Current["Hosts.Stop"],
                     MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK).Task);
             }
             finally { SetBusy(false); }
+        }
+        // The service of this window can also be asked through its input, when its control pipe does not answer. Null for any other host.
+        private Func<VisibleHost, Task>? OwnShutdown(VisibleHost host)
+        {
+            if (server is not { } process || process.Id != host.Pid) return null;
+            return async target => {
+                try
+                {
+                    if (target.PipeName != null) { await HostLifecycleService.RequestShutdown(target); return; }
+                }
+                catch (Exception error) when (error is IOException or TimeoutException or OperationCanceledException)
+                {
+                    /* swallow(native-fallback): the input line below asks the same host to stop */
+                    Trace.TraceInformation("Host control pipe unavailable: {0}", error.GetType().Name);
+                }
+                await process.StandardInput.WriteLineAsync("tiamcp.host-control/1 shutdown");
+                await process.StandardInput.FlushAsync();
+            };
         }
         // A running service vetoes this close; the controlled command stops it and closes the window again.
         private void OnClosing(object? sender, CancelEventArgs e)

@@ -62,7 +62,8 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                     var installationState = (ContentControl)window.Configuration.FindName("DetectionChip");
                     var serviceState = (ContentControl)window.Configuration.FindName("ServiceStateChip");
                     var mcp = window.Configuration;
-                    Assert.Equal(state.Local ? Visibility.Collapsed : Visibility.Visible, mcp.ServerPane.Visibility);
+                    Assert.Equal(Visibility.Visible, mcp.ServerPane.Visibility);
+                    Assert.Equal(state.Local ? Visibility.Collapsed : Visibility.Visible, mcp.AddressField.Visibility);
                     Assert.Equal(Visibility.Visible, mcp.HostsCard.Visibility);
                     Assert.False(mcp.InstallDetails.IsExpanded);
                     Assert.True(mcp.ModeHead.TranslatePoint(new Point(0, mcp.ModeHead.ActualHeight), host).Y
@@ -108,7 +109,7 @@ public sealed class WorkbenchRenderTests(WpfContext wpf)
                         RemoteConfigurationTests.CheckPageColumns(mcp.Clients.ClientsScroll, mcp.Clients.ClientActionsBand, host, host.ActualWidth, 392);
                         window.Navigate("Mcp"); WpfContext.Drain(); host.UpdateLayout();
                     }
-                    string serviceStatus = state.Local ? Loc.Current["Pages.ServiceOnDemand"] : Loc.Current[state.Running ? "Config.Running" : "Config.Idle"];
+                    string serviceStatus = Loc.Current[state.Running ? "Config.Running" : "Config.Idle"];
                     Assert.Equal(Loc.Current.T("Shell.McpStatus", serviceStatus), System.Windows.Automation.AutomationProperties.GetHelpText(window.RailMcp));
                     var release = TiaMcp.Versioning.TiaVersionCatalog.Get(((MainViewModel)window.DataContext).SelectedReleaseKey);
                     Assert.Equal(release.DisplayName + " · " + release.OwnerApartment + "   " + Loc.Current["Shell.NoProjectFile"],

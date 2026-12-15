@@ -575,6 +575,43 @@ public sealed class WorkbenchEnvironmentChecksTests
         Assert.Equal(0, calls);
     }
 
+    // Only this computer reaches 127.0.0.1: no URL reservation, no firewall rule and no administrator are involved, so nothing is asked.
+    [Theory]
+    [InlineData("url", "http://127.0.0.1:8765/")]
+    [InlineData("firewall", "http://127.0.0.1:8765/")]
+    [InlineData("url", "http://[::1]:8765/")]
+    [InlineData("firewall", "http://[::1]:8765/")]
+    public void A_loopback_service_needs_no_network_permission(string id, string prefix)
+    {
+        var fixture = new ProbeFixture();
+        fixture.Context.HttpPrefix = prefix;
+        fixture.Sources.UrlReserved = _ => throw new InvalidOperationException("No reservation is read for a loopback address.");
+        fixture.Sources.FirewallAllowed = _ => throw new InvalidOperationException("No firewall rule is read for a loopback address.");
+        var finding = fixture.Check(id);
+        Assert.Equal((EnvironmentFindingStatus.Info, "Loopback"), (finding.Status, finding.Result));
+        Assert.Contains(prefix, finding.Evidence);
+    }
+
+    [Theory]
+    // A listener on another address of this computer uses the same number without a conflict.
+    [InlineData("192.168.1.20:8765", null, "Pass")]
+    [InlineData("0.0.0.0:8765", null, "PortUsed")]
+    [InlineData("127.0.0.1:8765", null, "PortUsed")]
+    [InlineData("192.168.1.20:8765", "127.0.0.1:8765", "OwnService")]
+    [InlineData("0.0.0.0:8765", "127.0.0.1:8765", "OwnService")]
+    [InlineData("[::1]:8765", "127.0.0.1:8765", "PortUsed")]
+    public void A_loopback_port_is_judged_by_the_listeners_a_local_client_can_meet(string foreign, string own, string expected)
+    {
+        var fixture = new ProbeFixture();
+        fixture.Context.HttpPrefix = "http://127.0.0.1:8765/";
+        var owners = new List<PortOwner> { new(foreign, 34, "nginx", @"C:\nginx\nginx.exe") };
+        if (own != null) owners.Add(new(own, 12, "host", EnvironmentBundleFiles.Host(fixture.Context.BundleRoot, "21")));
+        fixture.Sources.PortOwners = _ => [.. owners];
+        var finding = fixture.Check("port");
+        Assert.Equal(expected, finding.Result);
+        Assert.Equal(expected == "PortUsed" ? EnvironmentFindingStatus.Fail : EnvironmentFindingStatus.Pass, finding.Status);
+    }
+
     private sealed class ProbeFixture
     {
         public const string CurrentSid = "S-1-5-21-1000-2000-3000-1001";
@@ -590,8 +627,9 @@ public sealed class WorkbenchEnvironmentChecksTests
         public EnvironmentCheckContext Context { get; } = new()
         {
             BundleRoot = Path.GetFullPath("fake-bundle"), DataRoot = Path.GetFullPath("user-data"),
-            ConfigDirectory = Path.GetFullPath("actual-config"), LogsDirectory = Path.GetFullPath("actual-logs"), HttpPrefix = "http://127.0.0.1:8765/",
-            RemoteEndpoints = ["http://127.0.0.1:8765/mcp"],
+            ConfigDirectory = Path.GetFullPath("actual-config"), LogsDirectory = Path.GetFullPath("actual-logs"),
+            // A network address, as in a virtual machine: only there the URL reservation and the firewall count.
+            HttpPrefix = "http://192.168.56.10:8765/", RemoteEndpoints = ["http://192.168.56.10:8765/mcp"],
         };
         public EnvironmentProbeSources Sources { get; }
         public ProbeFixture() => Sources = new()
