@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-15
+
+[版本说明](docs/releases/v4.6.0.md) · [Release notes](docs/releases/v4.6.0.md#english).
+
 ### Added
 
 - Releases include a CycloneDX 1.5 SBOM (`.cdx.json`) next to the ZIP and `.sha256`. It lists the shipped NuGet packages, the .NET and Python runtimes and the vendored sources with versions, licenses and file hashes. The release notes on GitHub state the SBOM hash and the result of the NuGet dependency scan, which does not cover the bundled .NET and Python runtimes or the vendored sources, and the README describes the build from source to release package (#33).

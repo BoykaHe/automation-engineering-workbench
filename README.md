@@ -153,10 +153,10 @@ All eight runtimes and the Workbench build against the official SDKs; functional
 
 ## Development
 
-`master` is the maintained branch; runtime binaries are release assets, not Git files. With the documented SDK layout and the pinned companion Python environment, run this from a clean checkout to build and package all eight releases with the version in `eng/msbuild/Version.props` (currently `4.5.0`):
+`master` is the maintained branch; runtime binaries are release assets, not Git files. With the documented SDK layout and the pinned companion Python environment, run this from a clean checkout to build and package all eight releases with the version in `eng/msbuild/Version.props` (currently `4.6.0`):
 
 ```powershell
-dotnet run --project eng/release -- prepare -Version 4.5.0 -BuildOnly -PublicApiRoot <SDK-root> -Python <python.exe>
+dotnet run --project eng/release -- prepare -Version 4.6.0 -BuildOnly -PublicApiRoot <SDK-root> -Python <python.exe>
 ```
 
 `-BuildOnly` compiles and packages all eight releases without running the full validation gates or creating a publishable candidate.
