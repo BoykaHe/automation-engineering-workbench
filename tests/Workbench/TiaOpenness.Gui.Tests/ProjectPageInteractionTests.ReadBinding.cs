@@ -105,6 +105,77 @@ public sealed partial class ProjectPageInteractionTests
         Assert.Equal(Loc.Current["Project.ReadBindingChanged"], error.Message);
     }
 
+    // Before our own notice the previous project gets another epoch: still the previous project, and the notice is still ours.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_new_epoch_of_the_previous_project_does_not_end_the_wait_for_our_notice(bool duringTheOpen)
+    {
+        string? notice = OtherProject;
+        var session = ReadLoopSession((session, tool, args) =>
+        {
+            if (tool == "OpenProject" && duringTheOpen) session.Epoch++;
+            if (tool == "ListPlcBlocks" && !args.ContainsKey("cursor") && notice != null) { session.BoundFile = notice; session.Epoch++; }
+        });
+        using var client = new McpProjectClient(session) { ProcessId = session.ProcessId };
+        await client.OpenProjectAsync(OtherProject);
+        if (!duringTheOpen) session.Epoch++;
+        Assert.Equal(2, (await client.ListBlocksAsync("Line/PLC")).Count);
+
+        notice = DocumentSession.Project;
+        var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => client.ListBlocksAsync("Line/PLC"));
+        Assert.Equal(Loc.Current["Project.ReadBindingChanged"], error.Message);
+    }
+
+    // The client's own process number may be unset or left over from another TIA process; the bound project is bound all the same.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5150)]
+    public async Task Reopening_the_bound_project_keeps_its_reads_checked(int process)
+    {
+        var session = ReadLoopSession((session, tool, _) => { if (tool == "ListPlcBlocks") session.BoundFile = OtherProject; });
+        using var client = new McpProjectClient(session) { ProcessId = process };
+        await client.OpenProjectAsync(DocumentSession.Project.Replace('\\', '/').ToUpperInvariant());
+        var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => client.ListBlocksAsync("Line/PLC"));
+        Assert.Equal(Loc.Current["Project.ReadBindingChanged"], error.Message);
+    }
+
+    // The workspaces and their status are two reads, and the compare may run much later than the list.
+    [Theory]
+    [InlineData("ListVersionControlWorkspaces", false)]
+    [InlineData("GetVersionControlStatus", false)]
+    [InlineData("GetVersionControlStatus", true)]
+    [InlineData("", true)]
+    public void Version_control_shows_no_status_of_the_project_switched_to(string tool, bool deferred) => wpf.Run(() =>
+    {
+        bool switching = !deferred;
+        var session = new DocumentSession((name, _) => name == "ListVersionControlWorkspaces"
+            ? """{"evidence":{"workspaces":[{"name":"git","rootPath":"D:\\workspace"}]}}"""
+            : """{"evidence":{"total":1,"differing":1,"objects":[{"name":"Main","compareState":"Unequal"}]}}""");
+        session.BeforeResponse = (name, _, _) => { if (switching && name == tool) session.BoundFile = OtherProject; return Task.CompletedTask; };
+        using var activity = new WorkbenchActivity();
+        using var model = new VersionControlViewModel(new McpVersionControlClient(new McpProjectClient(session)), new FakeDialogService(), activity,
+            () => null);
+        WpfContext.Complete(model.RefreshWorkspaceAsync(requested: false, compare: !deferred));
+        if (deferred)
+        {
+            Assert.Single(model.Workspaces);
+            if (tool.Length == 0) session.BoundFile = OtherProject;
+            switching = true;
+            WpfContext.Complete(model.EnsureStatusAsync());
+        }
+        Assert.Equal(Loc.Current["Project.ReadBindingChanged"], activity.Status);
+        Assert.Empty(model.VcStatusItems);
+        Assert.False(model.HasStatus);
+        Assert.Equal(tool == "ListVersionControlWorkspaces" ? 0 : 1, model.Workspaces.Count);
+        Assert.Equal(tool == "GetVersionControlStatus" ? 2 : 1, session.Calls.Count);
+
+        // A refresh reads both from the project bound now.
+        switching = false;
+        WpfContext.Complete(model.VcRefreshAsync());
+        Assert.True(model.HasStatus);
+    });
+
     [Theory]
     [InlineData("GetProjectTree", "Plc")]
     [InlineData("ListPlcBlocks", "Plc")]

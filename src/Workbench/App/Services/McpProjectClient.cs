@@ -178,21 +178,27 @@ public sealed partial class McpProjectClient : IProjectClient
         : InvalidOperationException(message ?? Loc.Current["Project.BindingChanged"]);
 
     // The host may answer an open or attach of this client before its binding notice. Until then the session still names the previous
-    // project, and a read pins nothing: that notice is this client's own open, not a switch by another one.
-    private string? supersededBinding;
-    private string? BindingText() => Session.State?["binding"]?.ToJsonString();
-    private void Opened(string file, string? before)
-        => supersededBinding = before != null && BindingText() == before && CurrentBinding() is { } now
-            && (now.ProcessId != ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) || now.FileKey != ProjectFileKey(file)) ? before : null;
+    // project, and a read pins nothing: that notice is this client's own open, not a switch by another one. Only another session,
+    // process or file ends the wait; a new epoch of the previous project does not. An open runs in the session's own process, so
+    // only an attach names one to compare. Reopening the bound project under a spelling no rule maps to it (an 8.3 alias) keeps
+    // waiting, so the next switch is then taken for the notice.
+    private BindingPin? superseded;
+    private void Opened(string file, BindingPin? before, int? process = null)
+        => superseded = before != null && Holds(before) && (before.FileKey != ProjectFileKey(file)
+            || process is { } id && before.ProcessId != id.ToString(System.Globalization.CultureInfo.InvariantCulture)) ? before : null;
 
     // The same for the steps of a read: its pages and rows all come from one project, or the read stops.
+    // Limit: a read reply names no project, process or epoch, so this compares the session state the host pushes. A notice that arrives
+    // after the reply is seen at the next step; one that arrives after the last reply is not seen by this read, only by the reload the
+    // notice itself starts. Closing that gap needs a binding epoch in the reply's meta, which is a contract change.
     private BindingPin? PinRead(BindingPin? pin)
     {
         if (pin == null)
         {
-            if (supersededBinding != null && BindingText() == supersededBinding) return null;
-            supersededBinding = null;
-            return CurrentBinding();
+            var current = CurrentBinding();
+            if (superseded != null && (current == null || Holds(superseded))) return null;
+            superseded = null;
+            return current;
         }
         return Holds(pin) ? pin : throw new BindingChangedException(Loc.Current["Project.ReadBindingChanged"]);
     }
@@ -284,14 +290,14 @@ public sealed partial class McpProjectClient : IProjectClient
         ProjectInfo? project = null;
         if (!string.IsNullOrWhiteSpace(file))
         {
-            string? before = BindingText();
+            var before = CurrentBinding();
             if (Supports("AttachOpenProject", "mode"))
             {
                 var arguments = CandidateProcess(selected[0]); arguments["projectPath"] = file; arguments["reuseOpen"] = true;
                 await Write("AttachOpenProject", arguments, expectedProject: file);
             }
             else await Read("AttachOpenProject", new() { ["projectName"] = Path.GetFileNameWithoutExtension(file), ["expectedProjectFile"] = file });
-            Opened(file, before);
+            Opened(file, before, pid);
             ExpectedProjectFile = file; project = new() { Path = file, Name = Path.GetFileNameWithoutExtension(file) };
         }
         return new() { Connected = true, OpennessVersion = (string?)Session.State?["releaseKey"] ?? "", OpenProject = project! };
@@ -307,7 +313,7 @@ public sealed partial class McpProjectClient : IProjectClient
     }
     public async Task<ProjectInfo> OpenProjectAsync(string path)
     {
-        string? before = BindingText();
+        var before = CurrentBinding();
         if (Supports("OpenProject", "projectPath"))
         {
             var processes = await Read("ListPortalProcessProjects");

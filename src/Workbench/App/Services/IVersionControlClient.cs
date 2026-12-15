@@ -9,6 +9,8 @@ public interface IVersionControlClient : IDisposable
 {
     public bool CanRead { get; }
     public bool CanWrite { get; }
+    /// <inheritdoc cref="IProjectClient.TrackProject"/>
+    public Action TrackProject() => static () => { };
     public Task<bool> VcSupportedAsync();
     public Task<List<WorkspaceInfo>> VcListWorkspacesAsync();
     public Task<WorkspaceInfo> VcCreateWorkspaceAsync(string name, string folderPath);

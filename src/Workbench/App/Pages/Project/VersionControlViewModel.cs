@@ -322,6 +322,8 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
         await CompareWorkspaceAsync(requested: false);
     }
 
+    // The project the shown workspaces came from; their status must come from it too, also when the compare runs later.
+    private Action _sameProject = static () => { };
     private Task? _refresh;
     private int _projectGeneration;
     private bool _statusPending;
@@ -333,6 +335,7 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
         _statusPending = false;
         if (!_client.CanRead) { ClearPresentation(); return; }
         int generation = _projectGeneration;
+        var sameProject = _client.TrackProject();
         bool supported = await _client.VcSupportedAsync();
         if (_projectGeneration != generation) return;
         VcSupported = supported;
@@ -352,6 +355,8 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
 
         var workspaces = await _client.VcListWorkspacesAsync();
         if (_projectGeneration != generation) return;
+        sameProject();
+        _sameProject = sameProject;
         foreach (var workspace in workspaces) Workspaces.Add(workspace);
         SelectedWorkspace = Workspaces.FirstOrDefault(w => w.Name == selectedName) ?? Workspaces.FirstOrDefault();
 
@@ -420,8 +425,11 @@ public sealed class VersionControlViewModel : ObservableObject, IDisposable
         var workspace = SelectedWorkspace;
         HasStatus = false;
         Raise(nameof(ModifiedLabel));
+        var sameProject = _sameProject;
+        sameProject();
         var report = await _client.VcStatusAsync(workspace?.Name, changedOnly: !VcShowAll);
         if (workspace != SelectedWorkspace) return;
+        sameProject();
         _reportedTotal = report.Total;
         _unverifiedEqual = report.UnverifiedEqual;
         Raise(nameof(MappedCount)); Raise(nameof(AllMappingsLabel));

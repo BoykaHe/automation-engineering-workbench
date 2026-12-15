@@ -104,6 +104,7 @@ internal sealed class McpVersionControlClient(McpProjectClient project) : IVersi
         project.Verify(pin);
         return await project.Read(tool, arguments);
     }
+    public Action TrackProject() => project.TrackProject();
     public Task<bool> VcSupportedAsync() => Task.FromResult(CanRead);
     public async Task<List<WorkspaceInfo>> VcListWorkspacesAsync()
     {
