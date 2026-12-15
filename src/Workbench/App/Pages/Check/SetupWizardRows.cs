@@ -46,6 +46,12 @@ internal interface ISetupWizardShell
     public ServiceConnectionsViewModel? Connections { get; }
     public Task RefreshConnectionsAsync();
     public IReadOnlyList<AdapterAddress> Addresses();
+    /// <summary>Uses another installed release; refused while a session or the service holds the present one.</summary>
+    public void SelectRelease(string key);
+    /// <summary>Asks Windows to bring the TIA Portal window, or the question it waits with, to the front. Nothing in it is operated.</summary>
+    public void ShowTiaWindow();
+    /// <summary>Opens the document with the entries for each AI client.</summary>
+    public void OpenConnectionGuide();
     public void Copy(string text);
 }
 
@@ -82,12 +88,14 @@ public sealed class SetupWizardStepRow(SetupWizardStep step, int number) : Obser
 {
     public SetupWizardStep Step { get; } = step;
     public int Number { get; } = number;
+    /// <summary>The goal of the step; the list shows its short name.</summary>
     public string Title { get; private set; } = "";
+    public string ShortTitle => SetupWizardViewModel.ShortTitle(Step);
     public FeatureTone Tone { get; private set; } = FeatureTone.Unchecked;
     public bool Current { get; private set; }
     public string Glyph => Tone == FeatureTone.Success ? "✓" : Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public string IconState => Current ? "Current" : Tone == FeatureTone.Success ? "Done" : "Wait";
-    public string AccessibleName => Number + ". " + Title + " · " + Loc.Current[SetupWizardViewModel.ToneKey(Tone)];
+    public string AccessibleName => Number + ". " + ShortTitle + " · " + Loc.Current[SetupWizardViewModel.ToneKey(Tone)];
 
     internal void Update(string title, FeatureTone tone, bool current)
     {
@@ -98,5 +106,8 @@ public sealed class SetupWizardStepRow(SetupWizardStep step, int number) : Obser
 
 public sealed record SetupWizardAddress(string Address, string Adapter, string Description)
 {
-    public string Label => Address + " · " + Adapter + (Description.Length > 0 && Description != Adapter ? " · " + Description : "");
+    /// <summary>The most likely one of several; the user can choose another.</summary>
+    public bool Suggested { get; init; }
+    public string Label => Address + (Suggested ? " (" + Loc.Current["Env.OneClickSuggested"] + ")" : "") + " · " + Adapter
+        + (Description.Length > 0 && Description != Adapter ? " · " + Description : "");
 }

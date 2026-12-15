@@ -23,7 +23,7 @@ public sealed partial class SetupWizardViewModel
     /// <summary>The service of this window is the one this step is about.</summary>
     public bool ShowConnections => (_step is SetupWizardStep.Connect or SetupWizardStep.Finish) && _role != SetupWizardRole.Host && RoleUrl.Length > 0;
     /// <summary>The view refreshes the evidence on a timer while this is true.</summary>
-    internal bool EvidenceVisible => Active && ShowConnections;
+    internal bool EvidenceVisible => Active && ShowConnections && (!_oneClick || OneClick.IsDone);
 
     /// <summary>Completes when the running refresh is done.</summary>
     internal Task EvidenceRefresh { get; private set; } = Task.CompletedTask;

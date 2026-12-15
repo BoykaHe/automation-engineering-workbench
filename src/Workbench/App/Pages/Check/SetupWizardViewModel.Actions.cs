@@ -21,6 +21,7 @@ public sealed partial class SetupWizardViewModel
     private readonly Dictionary<SetupWizardStep, string> _results = [];
     private bool _portEdited, _fixRunning, _hypervisorHost;
     private GuidedSetupResult? _setup, _probe, _answer;
+    internal GuidedSetupResult? Setup => _setup;
     // The address behind a successful test of the text as it is now.
     private (string Address, int Port)? _tested;
     private SetupWizardAddress? _address;
@@ -54,6 +55,8 @@ public sealed partial class SetupWizardViewModel
     public string SecondaryLabel => ActionLabel(SecondaryAction);
     public bool HasPrimary => PrimaryAction != SetupWizardAction.None;
     public bool HasSecondary => SecondaryAction != SetupWizardAction.None;
+    public bool CanCopyReg => SecondaryAction == SetupWizardAction.CopyReg;
+    public bool ShowSecondary => HasSecondary && !CanCopyReg;
     public bool CanPrimary => !_busy && CanRun(PrimaryAction);
     public bool CanSecondary => !_busy && CanRun(SecondaryAction);
 
@@ -73,7 +76,7 @@ public sealed partial class SetupWizardViewModel
         _ => "Env.WizardCopyPrompt",
     }];
 
-    private bool CanRun(SetupWizardAction action) => action switch
+    internal bool CanRun(SetupWizardAction action) => action switch
     {
         SetupWizardAction.None => false,
         SetupWizardAction.Continue => _role is not (SetupWizardRole.None or SetupWizardRole.Sample),
@@ -143,14 +146,14 @@ public sealed partial class SetupWizardViewModel
     /// The running service when it is the one this role sets up. A virtual machine's service must be reachable from the host, and the
     /// service for an AI client on this computer stays on 127.0.0.1; the other kind is no progress of this guide.
     /// </summary>
-    private string RoleUrl => Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var url) && url.IsLoopback == (_role == SetupWizardRole.SameComputer)
+    internal string RoleUrl => Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var url) && url.IsLoopback == (_role == SetupWizardRole.SameComputer)
         ? ServiceUrl : "";
 
     /// <summary>Completes when the running check of the service is done.</summary>
     internal Task ServiceCheck { get; private set; } = Task.CompletedTask;
-    private void CheckService()
+    private void CheckService(bool working = false)
     {
-        if (Shell == null || ServiceUrl.Length == 0 || !Active || !ServiceCheck.IsCompleted) return;
+        if (Shell == null || ServiceUrl.Length == 0 || !Active && !working || !ServiceCheck.IsCompleted) return;
         ServiceCheck = Run(Shell);
         async Task Run(ISetupWizardShell shell)
         {
@@ -228,9 +231,12 @@ public sealed partial class SetupWizardViewModel
                 shell.Navigate("Mcp");
                 return "";
             case SetupWizardAction.JoinGroup:
-                return JoinGroup().Resolve();
+                // The one-button setup named this change before its button was clicked.
+                return JoinGroup(confirm: !OneClick.Running).Resolve();
             case SetupWizardAction.AttachTia:
-                string attached = await AttachMessage(await shell.AttachProcessAsync());
+                LastAttach = null;
+                LastAttach = await shell.AttachProcessAsync();
+                string attached = await AttachMessage(LastAttach);
                 // The access check reads the registry, so it shows at once whether the choice was remembered.
                 _page.Run(_page.Environment.Recheck);
                 return attached;
@@ -284,17 +290,28 @@ public sealed partial class SetupWizardViewModel
     /// Adds the current user to the Openness group, for this guide and for the repair button of the check row: nothing elevated runs
     /// before the user has seen exactly what changes and how to undo it.
     /// </summary>
-    internal LocalizedText JoinGroup()
+    internal LocalizedText JoinGroup(bool confirm = true)
     {
         if (SampleMode) return LocalizedText.Key("Env.WizardSampleBlocked");
         if (Shell is not { } shell || !_page.Environment.CanFix) return _page.Environment.Fix("membership");
-        string user = CurrentUser();
-        string message = Loc.Current.T("Env.WizardJoinConfirm", GroupName, user, "net localgroup \"" + GroupName + "\" \"" + user + "\" /add")
-            + "\n\n" + Loc.Current["Config.AskAdministrator"];
-        if (!shell.Confirm(message, Loc.Current["Env.WizardJoinGroup"])) return LocalizedText.Key("Env.WizardCancelled");
+        if (confirm && !shell.Confirm(JoinDetail, Loc.Current["Env.WizardJoinGroup"])) return LocalizedText.Key("Env.WizardCancelled");
         _fixRunning = true;
         return _page.Environment.Fix("membership");
     }
+
+    /// <summary>The exact change that joining the group makes, and how to undo it.</summary>
+    internal string JoinDetail
+    {
+        get
+        {
+            string user = CurrentUser();
+            return Loc.Current.T("Env.WizardJoinConfirm", GroupName, user, "net localgroup \"" + GroupName + "\" \"" + user + "\" /add")
+                + "\n\n" + Loc.Current["Config.AskAdministrator"];
+        }
+    }
+
+    /// <summary>The outcome of the last connection to TIA Portal.</summary>
+    internal FirstAttachResult? LastAttach { get; private set; }
 
     private async Task<string> AttachMessage(FirstAttachResult result)
     {
@@ -350,19 +367,25 @@ public sealed partial class SetupWizardViewModel
 
     // Inside a virtual machine the network cards have ordinary names, so a name cannot recommend one: a single address is selected,
     // and with several the user compares them with the host's.
-    private void ScanAddresses()
+    internal void ScanAddresses()
     {
         var all = Shell?.Addresses() ?? [];
         _hypervisorHost = all.Any(a => a.HypervisorHost);
         _addresses = all.Where(a => a.Eligible).OrderBy(a => a.Name, StringComparer.Ordinal)
             .Select(a => new SetupWizardAddress(a.Address.ToString(), a.Name, a.Description)).Distinct().ToArray();
+        // The one-button setup proposes the address saved before, else the network made for the host, else the one with a gateway.
+        var likely = all.Where(a => a.Eligible).OrderByDescending(a => a.Address.ToString() == Shell?.SavedService?.Address)
+            .ThenByDescending(a => a.Recommended).ThenByDescending(a => a.Gateway).FirstOrDefault(a => a.Recommended || a.Gateway
+                || a.Address.ToString() == Shell?.SavedService?.Address);
+        if (_oneClick && _addresses.Count > 1)
+            _addresses = _addresses.Select(a => a.Address == likely?.Address.ToString() ? a with { Suggested = true } : a).ToArray();
         var kept = _addresses.FirstOrDefault(a => a.Address == _address?.Address);
         if (kept == null) _setup = null;
         // A service that was set up before keeps its address and port, so clients that use them keep working.
         var saved = Shell?.SavedService;
         if (!_portEdited && saved is { } service) _port = service.Port;
         kept ??= _addresses.FirstOrDefault(a => a.Address == saved?.Address);
-        _address = kept ?? (_addresses.Count == 1 ? _addresses[0] : null);
+        _address = kept ?? (_addresses.Count == 1 ? _addresses[0] : _addresses.FirstOrDefault(a => a.Suggested));
     }
 
     // "http://192.168.56.10:8765/mcp", "192.168.56.10:8765" or "192.168.56.10"; null for anything else.

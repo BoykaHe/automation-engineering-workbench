@@ -53,7 +53,7 @@
 
 1. 安装对应版本的西门子 TIA Portal、Openness 组件及许可证，并将当前 Windows 账户加入 `Siemens TIA Openness` 用户组。
 2. 从 [Releases](https://github.com/asckye/automation-engineering-workbench/releases) 下载交付 ZIP 及其 `.sha256` 校验文件，完整解压到较短的固定本地目录。
-3. 运行 `TiaOpenness.exe`，在 **检查** 页确认环境就绪。
+3. 运行 `TiaOpenness.exe`。在 **检查** 页选择 AI 客户端的位置，点击 **一键配置**；完成后页面给出要填进 AI 客户端的地址。第 4 步是手动完成同样的配置。
 4. 在 **MCP** 页选择本机 TIA 版本和连接拓扑（**本机直连** 或 **虚拟机 / 远程**），启动服务并复制服务地址。在 AI 客户端中把该地址添加为 HTTP（Streamable HTTP）类型的 MCP 服务，不需要密钥。使用期间保持工作台打开。各客户端的写法见[配置指南](docs/getting-started/configuration.md#在-ai-客户端中填写地址)。
 5. 让 AI 客户端处理已打开的工程；或切换到 **项目** 页，绑定工程与 PLC，自己浏览、导出、导入、编译和保存。常用提示词见[中文任务指南](docs/guides/task-guide.zh-CN.md)。
 

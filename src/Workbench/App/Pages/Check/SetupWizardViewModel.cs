@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Principal;
+using System.Threading.Tasks;
 using TiaOpenness.Core.Environment;
 using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Configuration;
@@ -21,13 +22,23 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     private SetupWizardRole _role;
     private SetupWizardStep _step = SetupWizardStep.Path;
     private bool _dismissed, _awaitingLogon, _busy, _pageVisible = true;
+    // The one-button setup is on screen; the steps are its fallback.
+    private bool _oneClick = true;
+    private TaskCompletionSource? _checksDone;
+    private object? _checksBefore;
 
     internal SetupWizardViewModel(CheckViewModel page)
     {
         _page = page;
+        OneClick = new OneClickSetupViewModel(this);
         BuildSteps();
         RefreshAll();
     }
+
+    /// <summary>The same steps behind one button.</summary>
+    public OneClickSetupViewModel OneClick { get; }
+    public bool ShowOneClick => Visible && _oneClick;
+    public bool ShowStepByStep => Visible && !_oneClick;
 
     internal ISetupWizardShell? Shell { get; set; }
     internal SetupWizardStore Store { get; set; } = new(null);
@@ -42,7 +53,10 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         var state = Store.Load();
         if (state != null)
         {
-            (_role, _step, _dismissed, _awaitingLogon) = state;
+            (_role, _step, _dismissed, _awaitingLogon, _) = state;
+            // A guide in the middle of its steps goes on there. One that was put away or never answered starts with the button.
+            _oneClick = state.OneClick || state.Dismissed || state.Role == SetupWizardRole.None;
+            OneClick.Load(resume: state is { OneClick: true, AwaitingLogon: true });
             BuildSteps();
             _page.OnRoleChanged();
         }
@@ -54,7 +68,8 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     /// <summary>Stores the current place, so the next start is no longer a first launch. False when it could not be stored.</summary>
     internal bool MarkSeen(bool putAway = false) { _dismissed |= putAway; RefreshAll(); return Save(); }
 
-    private bool Save() => Store.Save(new SetupWizardState(_role, _step, _dismissed, _awaitingLogon));
+    internal void SaveOneClick() => Save();
+    private bool Save() => Store.Save(new SetupWizardState(_role, _step, _dismissed, _awaitingLogon, _oneClick));
 
     /// <summary>The page shows this guide. While it is hidden or put away, nothing is read or evaluated.</summary>
     internal bool PageVisible
@@ -64,7 +79,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         {
             if (_pageVisible == value) return;
             _pageVisible = value;
-            if (value) { EnterStep(); RefreshAll(); }
+            if (value) { EnterStep(); OneClick.OnShown(); RefreshAll(); }
         }
     }
     internal bool Active => _pageVisible && !_dismissed;
@@ -85,6 +100,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         get => Steps[Index];
         set { if (value != null && value.Step != _step) GoTo(value.Step); }
     }
+    /// <summary>The first question moves on with its own button.</summary>
+    public bool ShowNext => ShowSteps && !IsPath;
+    public string NextLabel => Loc.Current[CanNext && Tone != FeatureTone.Success ? "Env.WizardSkip" : "Env.WizardNext"];
+    public bool IsAllowList => _step == SetupWizardStep.AllowList;
+    /// <summary>The picture of the question TIA Portal will ask, until it was answered for good.</summary>
+    public bool ShowQuestion => IsAllowList && Tone != FeatureTone.Success;
     public string Progress => ShowSteps ? Loc.Current.T("Env.WizardProgress", Index + 1, Steps.Count) : "";
     public string Title => StepTitle(_step);
     public string Explanation => Loc.Current[_step switch
@@ -205,6 +226,14 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         }
     }
     public bool HasGuidance => Guidance.Length > 0;
+    /// <summary>The message under the step's content: why it is open and what to do, or that it is done.</summary>
+    public bool ShowMessage => !IsPath;
+    // The .reg import is the way around a connection that does not work, so it stands in that section.
+    public bool ShowMessageGuidance => HasGuidance && !IsAllowList;
+    // What TIA Portal answered says more than the setting that is still missing.
+    public bool ShowStatus => !(IsAllowList && HasActionResult && Tone != FeatureTone.Success);
+    public bool ShowRecheck => !IsPath && !IsAllowList;
+    public string MessageGlyph => Tone switch { FeatureTone.Success => "✓", FeatureTone.Warning or FeatureTone.Error => "!", _ => "" };
     public bool SampleMode => Shell?.SampleMode == true;
     public bool FixesAvailable => _page.Environment.CanFix && !SampleMode;
     /// <summary>True while the checks run again.</summary>
@@ -235,6 +264,20 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         SetupWizardStep.Endpoint => "Env.WizardEndpointStep",
         SetupWizardStep.Service => "Env.WizardService",
         _ => "Env.WizardConnect",
+    }];
+
+    internal static string ShortTitle(SetupWizardStep step) => Loc.Current[step switch
+    {
+        SetupWizardStep.Path => "Env.StepPath",
+        SetupWizardStep.Release => "Env.StepRelease",
+        SetupWizardStep.Framework => "Env.StepFramework",
+        SetupWizardStep.Membership => "Env.StepMembership",
+        SetupWizardStep.TiaUser => "Env.StepTiaUser",
+        SetupWizardStep.AllowList => "Env.StepAllowList",
+        SetupWizardStep.Deployment or SetupWizardStep.Service => "Env.StepService",
+        SetupWizardStep.Finish => "Env.StepFinish",
+        SetupWizardStep.Endpoint => "Env.StepEndpoint",
+        _ => "Env.StepConnect",
     }];
 
     private static string? CheckId(SetupWizardStep step) => step switch
@@ -298,7 +341,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public bool HasRoleConflict => RoleConflict.Length > 0;
 
     /// <summary>Opens the guide at its first question; the current role stays until another one is chosen.</summary>
-    internal void AskRoleAgain() { _step = SetupWizardStep.Path; Reopen(); }
+    internal void AskRoleAgain() { _step = SetupWizardStep.Path; _oneClick = false; Reopen(); }
 
     private string _roleConflict = "";
     /// <summary>The service of this window started or stopped: the checks that count can change.</summary>
@@ -317,7 +360,8 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public bool ShowJoinedSession => _step == SetupWizardStep.AllowList && Shell?.SessionJoined == true;
 
     /// <summary>Answers "what is this computer?". The steps follow the role; nothing on this computer changes.</summary>
-    public void ChooseRole(SetupWizardRole role)
+    public void ChooseRole(SetupWizardRole role) { _oneClick = false; SetRole(role); }
+    internal void SetRole(SetupWizardRole role)
     {
         if (_role == role) return;
         _role = role; _step = SetupWizardStep.Path;
@@ -348,6 +392,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public void GoTo(SetupWizardStep step)
     {
         if (!Steps.Any(row => row.Step == step)) return;
+        _oneClick = false;
         // A result that is still on its way stays with the step it belongs to.
         if (step != _step) _results.Remove(_step);
         _step = step;
@@ -357,14 +402,69 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         StepPresented?.Invoke(this, EventArgs.Empty);
     }
 
-    // Reads what the open step shows; nothing is read while the guide is not on screen.
-    private void EnterStep()
+    /// <summary>Leaves the one-button setup for its steps, at the step that needs the user.</summary>
+    public void LeaveOneClick(SetupWizardStep? step = null)
     {
-        if (!Active) return;
+        if (OneClick.Running) return;
+        GoTo(step is { } wanted && Steps.Any(row => row.Step == wanted) ? wanted : SetupWizardStep.Path);
+    }
+
+    /// <summary>Returns to the one-button setup. What the steps did stays done.</summary>
+    public void OpenOneClick()
+    {
+        _oneClick = true;
+        OneClick.Reset();
+        Save();
+        OneClick.OnShown();
+        RefreshAll();
+        StepPresented?.Invoke(this, EventArgs.Empty);
+    }
+
+    // The one-button setup works on a step although its page is not on screen: the user may look elsewhere meanwhile.
+    internal async Task EnterForOneClick(SetupWizardStep step)
+    {
+        _step = step;
+        EnterStep(working: true);
+        await ServiceCheck;
+    }
+
+    /// <summary>Completes when the next check run or repair has its results.</summary>
+    internal Task NextChecks()
+    {
+        if (_checksDone == null) (_checksDone, _checksBefore) = (new(TaskCreationOptions.RunContinuationsAsynchronously), _page.Environment.Groups);
+        return _checksDone.Task;
+    }
+    internal Task RecheckAsync()
+    {
+        var done = NextChecks();
+        _page.Run(_page.Environment.Recheck);
+        return done;
+    }
+    internal bool HasChecks => _page.EnvironmentRows.Any(row => row.Check.Status is not (CheckStatus.Unchecked or CheckStatus.Checking));
+    internal IReadOnlyList<string> InstalledKeys => Finding("installations")?.ReleaseStates.Keys.ToArray() ?? [];
+    internal string SelectedRelease => _page.Host.Release;
+    internal string SelectedReleaseName => ReleaseName;
+    internal string? MembershipResult => Finding("membership")?.Result;
+    internal FeatureTone ToneOf(SetupWizardStep step) => StepTone(step);
+    internal string ResultOf(SetupWizardStep step) => _results.GetValueOrDefault(step, "");
+
+    /// <summary>What a step says about itself: its state and what to do.</summary>
+    internal string Reason(SetupWizardStep step)
+    {
+        var open = _step;
+        _step = step;
+        try { return string.Join("\n", new[] { Status, Guidance }.Where(text => text.Length > 0)); }
+        finally { _step = open; }
+    }
+
+    // Reads what the open step shows; nothing is read while the guide is not on screen.
+    private void EnterStep(bool working = false)
+    {
+        if (!Active && !working) return;
         _copiedAddress = "";
         if (_step == SetupWizardStep.Deployment) ScanAddresses();
         if (_step == SetupWizardStep.Service) LoadLocalPort();
-        if (_step is SetupWizardStep.Deployment or SetupWizardStep.Finish or SetupWizardStep.Service or SetupWizardStep.Connect) CheckService();
+        if (_step is SetupWizardStep.Deployment or SetupWizardStep.Finish or SetupWizardStep.Service or SetupWizardStep.Connect) CheckService(working);
         if (_step == SetupWizardStep.Endpoint) LoadEndpoint();
         RefreshEvidence();
     }
@@ -384,9 +484,17 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             else if (_awaitingLogon && (membership is "Fail" or "FixFailed" || Row("membership")?.Check.Status == CheckStatus.Pass))
             { _awaitingLogon = false; Save(); }
             if (_step is SetupWizardStep.Service or SetupWizardStep.Connect or SetupWizardStep.Deployment or SetupWizardStep.Finish) EnterStep();
+            // A late notice of the run before has the same results and does not answer a wait that began after it.
+            if (_checksDone is { } done && !ReferenceEquals(_checksBefore, _page.Environment.Groups)) { _checksDone = null; done.SetResult(); }
+            OneClick.OnChecksChanged();
         }
         RefreshAll();
     }
+
+    /// <summary>The checks that the one-button setup repairs while its card is open.</summary>
+    internal IReadOnlyCollection<string> ChecksInHand => Shell == null || !ShowOneClick || !FixesAvailable || OneClick.Release == null ? []
+        : _role == SetupWizardRole.VirtualMachine ? ["membership", "openness-allowlist", "url", "firewall"] : ["membership", "openness-allowlist"];
+    private int _inHand;
 
     internal void RefreshAll()
     {
@@ -396,6 +504,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         // The same list instance keeps the keyboard focus on a link while the evidence refreshes.
         if (!open.SequenceEqual(OpenSteps)) OpenSteps = open;
         foreach (var row in Steps) row.Update(StepTitle(row.Step), StepTone(row.Step), row.Step == _step);
+        OneClick.Refresh();
+        // Each role has its own number of checks, so the count tells when the list has to change.
+        if (_inHand != ChecksInHand.Count) { _inHand = ChecksInHand.Count; _page.OnRoleChanged(); }
         Raise(string.Empty);
     }
 

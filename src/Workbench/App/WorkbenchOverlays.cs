@@ -39,14 +39,15 @@ public partial class MainWindow
             if (PageUnavailable(id) == null) items.Add(new(title, detail, () => Navigate(id), alias));
         }
 
-        void RailPage(RadioButton rail, string title)
+        void RailPage(RadioButton rail, string title, string alias = "")
         {
-            Page((string)rail.Tag, title, AutomationProperties.GetAcceleratorKey(rail), (string)rail.Content);
+            Page((string)rail.Tag, title, AutomationProperties.GetAcceleratorKey(rail), (string)rail.Content + alias);
         }
         RailPage(RailEngineering, HasProject ? Loc.Current["Shell.Engineering"] + " · " + ProjectFileName : Loc.Current["Shell.Engineering"]);
         RailPage(RailAgent, Loc.Current["Shell.Approvals"]);
         RailPage(RailMcp, Loc.Current["Desktop.Configuration"]);
-        RailPage(RailEnvironment, Loc.Current["Shell.Environment"]);
+        // The setup guide is the first thing on this page.
+        RailPage(RailEnvironment, Loc.Current["Shell.Environment"], " " + Loc.Current["Env.WizardTitle"] + " " + Loc.Current["Env.OneClickTitle"]);
         RailPage(RailAudit, Loc.Current["Shell.Audit"]);
         RailPage(RailLog, Loc.Current["Shell.Logs"]);
         RailPage(RailLibraries, Loc.Current["Shell.Libraries"]);

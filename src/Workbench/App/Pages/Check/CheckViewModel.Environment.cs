@@ -21,7 +21,9 @@ public sealed partial class CheckViewModel
         {
             var release = TiaVersionCatalog.Get(Host.Release);
             var redactor = new DiagnosticRedactor();
-            string Result(string id) => EnvironmentRows.FirstOrDefault(row => row.Check.Id == id)?.Result ?? Loc.Current["Env.Unchecked"];
+            string Result(string id) => EnvironmentRows.FirstOrDefault(row => row.Check.Id == id) is { } row
+                // The note about the setup above belongs to the list beside it, not to the snapshot or its copy.
+                ? row.InHand ? row.Check.Result.Resolve() : row.Result : Loc.Current["Env.Unchecked"];
             KeyValuePair<string, string> Row(string label, string value) => new(label, redactor.Redact(value).Text);
             return [
                 Row(Loc.Current["Env.System"], RuntimeInformation.OSDescription),
@@ -39,7 +41,7 @@ public sealed partial class CheckViewModel
             .Concat(EnvironmentSnapshot.Select(row => row.Key + " · " + row.Value)).ToList();
         foreach (var row in EnvironmentRows)
         {
-            lines.Add(row.Name + " · " + row.Result);
+            lines.Add(row.Name + " · " + (row.InHand ? row.Check.Result.Resolve() : row.Result));
             if (!row.Passed && row.Check.Evidence.Length > 0)
                 lines.AddRange(row.Check.Evidence.ReplaceLineEndings("\n").Split('\n').Select(line => "  " + line));
         }

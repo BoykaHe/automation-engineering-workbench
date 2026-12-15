@@ -41,7 +41,8 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     internal void LoadEnvironment()
     {
         var notNeeded = Wizard.ChecksNotNeeded;
-        _groups = Environment.Groups.Select(g => new EnvironmentGroupRow(g) { NotNeeded = notNeeded }).ToArray();
+        var inHand = Wizard.ChecksInHand;
+        _groups = Environment.Groups.Select(g => new EnvironmentGroupRow(g) { NotNeeded = notNeeded, InHand = inHand }).ToArray();
         RefreshEnvironmentSelection();
     }
     /// <summary>The setup guide's role changed: the same results, judged by what this computer needs.</summary>
@@ -53,8 +54,12 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     private EnvironmentCheck[] NeededChecks()
     {
         var notNeeded = Wizard.ChecksNotNeeded;
-        return Environment.Groups.SelectMany(g => g.Rows).Where(r => !notNeeded.Contains(r.Id)).ToArray();
+        var inHand = Wizard.ChecksInHand;
+        return Environment.Groups.SelectMany(g => g.Rows).Where(r => !notNeeded.Contains(r.Id)).Select(r => Waiting(r, inHand)).ToArray();
     }
+    // A failed check that the one-button setup takes care of is open, not an alarm.
+    internal static EnvironmentCheck Waiting(EnvironmentCheck check, IReadOnlyCollection<string> inHand)
+        => inHand.Contains(check.Id) && check.Status is (CheckStatus.Warn or CheckStatus.Fail) ? check with { Status = CheckStatus.Unchecked } : check;
     private void NotifyEnvironment() => Notify(nameof(EnvironmentGroups), nameof(EnvironmentSummary), nameof(EnvironmentTone), nameof(EnvironmentNeedsAction),
         nameof(EnvironmentAttention), nameof(EnvironmentAttentionCount), nameof(EnvironmentCheckCount), nameof(EnvironmentPassedCount),
         nameof(EnvironmentPendingCount), nameof(LogTail));
@@ -71,9 +76,12 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     }
     public int EnvironmentCheckCount => EnvironmentRows.Count(r => !r.NotNeeded);
     public int EnvironmentPassedCount => EnvironmentRows.Count(r => r.Passed);
-    public int EnvironmentPendingCount => EnvironmentRows.Count(r => !r.NotNeeded && r.Check.Status is (CheckStatus.Unchecked or CheckStatus.Checking));
+    public int EnvironmentPendingCount => EnvironmentRows.Count(r => !r.NotNeeded
+        && (r.InHand || r.Check.Status is CheckStatus.Unchecked or CheckStatus.Checking));
     public string EnvironmentSummary => EnvironmentTone == FeatureTone.Success
-        ? Loc.Current.T("Env.AllPassedCount", EnvironmentPassedCount) : CheckSummary(NeededChecks());
+        ? Loc.Current.T("Env.AllPassedCount", EnvironmentPassedCount)
+        : !EnvironmentNeedsAction && EnvironmentRows.Count(r => r.InHand) is > 0 and var open ? Loc.Current.T("Env.OneClickInHandCount", open)
+        : CheckSummary(NeededChecks());
     public FeatureTone EnvironmentTone => EnvironmentNeedsAction ? FeatureTone.Error : CheckTone(NeededChecks());
     /// <summary>Shows the warning Alert above the groups while any check warns or fails.</summary>
     public bool EnvironmentNeedsAction => EnvironmentAttentionCount > 0;
@@ -114,7 +122,8 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
         if (Host.IsDirty(Environment))
         {
             LoadEnvironment();
-            if (Host.Raised(Environment, nameof(IEnvironmentCheckService.LogTail)))
+            // The one-button setup checks several times and shows each result itself.
+            if (Host.Raised(Environment, nameof(IEnvironmentCheckService.LogTail)) && !Wizard.OneClick.Running)
             {
                 var checks = NeededChecks();
                 var kind = checks.Any(row => row.Status == CheckStatus.Fail) ? ToastKind.Error

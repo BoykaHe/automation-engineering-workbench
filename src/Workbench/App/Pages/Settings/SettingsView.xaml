@@ -293,6 +293,8 @@
               </DockPanel>
               <DockPanel Margin="0,6,0,0">
                 <TextBlock Text="{l:Tr Env.WizardTitle}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center"/>
+                <Button x:Name="OpenSetupSteps" DockPanel.Dock="Right" Content="{l:Tr Env.WizardStepByStep}" Margin="16,0,0,0"
+                  AutomationProperties.Name="{l:Tr Env.WizardStepByStep}" Style="{StaticResource Primer.Link}"/>
                 <Button x:Name="ReopenSetupGuide" HorizontalAlignment="Right" Content="{l:Tr Env.WizardReopen}"
                   AutomationProperties.Name="{l:Tr Env.WizardReopen}" Style="{StaticResource Primer.Link}"/>
               </DockPanel>

@@ -144,6 +144,21 @@ namespace TiaOpenness.Core.Environment
             finally { Marshal.FreeHGlobal(table); }
         }
 
+        // What the firmware says about itself. It only preselects an answer of the setup guide, so an unknown machine is not virtual.
+        public static bool IsVirtualMachine()
+        {
+            const string bios = @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS";
+            try
+            {
+                string text = Microsoft.Win32.Registry.GetValue(bios, "SystemManufacturer", "") + " "
+                    + Microsoft.Win32.Registry.GetValue(bios, "SystemProductName", "");
+                return new[] { "VMware", "VirtualBox", "Virtual Machine", "QEMU", "KVM", "Xen", "Parallels" }
+                    .Any(name => text.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            { /* swallow(env-probe): without the firmware names nothing is preselected */ return false; }
+        }
+
         // Read only: the owner SID and session of each TIA Portal process beside the current user and session.
         internal static PortalOwnership PortalOwners()
         {

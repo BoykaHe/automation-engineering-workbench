@@ -16,7 +16,8 @@ namespace TiaOpenness.Gui.Configuration
     // whose AI client uses that virtual machine, or it has no TIA Portal and shows the sample project.
     public enum SetupWizardRole { None, SameComputer, VirtualMachine, Host, Sample }
 
-    public sealed record SetupWizardState(SetupWizardRole Role, SetupWizardStep Step, bool Dismissed, bool AwaitingLogon);
+    // OneClick: the one-button setup was on screen instead of the steps. Files of 4.6.0 and 4.6.1 do not say.
+    public sealed record SetupWizardState(SetupWizardRole Role, SetupWizardStep Step, bool Dismissed, bool AwaitingLogon, bool OneClick = false);
 
     // The setup guide's place in data\config\setup-wizard.json under the data root: the computer's role,
     // the current step, whether the user put the guide away and whether the group step waits for a new Windows logon.
@@ -61,7 +62,8 @@ namespace TiaOpenness.Gui.Configuration
                     name = (role == SetupWizardRole.Host ? SetupWizardStep.Endpoint : SetupWizardStep.Service).ToString();
                 if (!Enum.TryParse<SetupWizardStep>(name, out var step) || !StepsOf(role).Contains(step))
                     return new SetupWizardState(SetupWizardRole.None, SetupWizardStep.Path, dismissed, false);
-                return new SetupWizardState(role, step, dismissed, (bool?)root["awaitingLogon"] == true);
+                return new SetupWizardState(role, step, dismissed, (bool?)root["awaitingLogon"] == true,
+                    (bool?)root["oneClick"] == true);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
                 or FormatException)
@@ -78,7 +80,7 @@ namespace TiaOpenness.Gui.Configuration
             if (FilePath == null) return true;
             var root = new JsonObject {
                 ["version"] = FormatVersion, ["role"] = state.Role.ToString(), ["step"] = state.Step.ToString(), ["dismissed"] = state.Dismissed,
-                ["awaitingLogon"] = state.AwaitingLogon };
+                ["awaitingLogon"] = state.AwaitingLogon, ["oneClick"] = state.OneClick };
             try
             {
                 ConfigCore.AtomicBytes(FilePath, ConfigCore.TextBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })), null);

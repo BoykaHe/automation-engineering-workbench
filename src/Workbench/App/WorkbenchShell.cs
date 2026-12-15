@@ -58,6 +58,7 @@ public partial class MainWindow
         SettingsContent.Initialize(Approvals, _model.Panel);
         SettingsContent.CloseSettingsButton.Click += (_, _) => CloseSettings();
         SettingsContent.ReopenSetupGuide.Click += (_, _) => OpenSetupWizard();
+        SettingsContent.OpenSetupSteps.Click += (_, _) => { OpenSetupWizard(); Features.CheckPage.Wizard.LeaveOneClick(); };
         if (_model.Panel != null) _model.Panel.PropertyChanged += OnShellSessionChanged;
         EngineeringSideContent.InspectionRulesRequested += OnInspectionRulesRequested;
         BlocksContent.TransferOptionsRequested += OnTransferOptionsRequested;

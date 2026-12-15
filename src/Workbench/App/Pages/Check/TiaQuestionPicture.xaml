@@ -1,0 +1,26 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="clr-namespace:TiaOpenness.Gui.Views" xmlns:l="clr-namespace:TiaOpenness.Gui.Localization" x:Class="TiaOpenness.Gui.Views.TiaQuestionPicture"
+    Focusable="False" IsHitTestVisible="False" AutomationProperties.Name="{l:Tr Env.OneClickPicture}">
+  <!-- A drawing, not a control: nothing here can be clicked, and a screen reader reads its description only. -->
+  <StackPanel MaxWidth="440" HorizontalAlignment="Left">
+    <Border Style="{StaticResource Primer.Picture}">
+      <StackPanel>
+        <views:DecorativeGlyph Text="{l:Tr Env.OneClickPictureTitle}" Foreground="{DynamicResource Primer.textMuted}"
+            FontSize="{DynamicResource Ui.FontSize.12}" Margin="14,8"/>
+        <Border Style="{StaticResource Primer.SettingsDivider}" Height="1"/>
+        <views:DecorativeGlyph Text="{l:Tr Env.OneClickPictureText}" Foreground="{DynamicResource Primer.textMuted}" TextWrapping="Wrap" TextTrimming="None"
+            Margin="14,12,14,10"/>
+        <StackPanel Orientation="Horizontal" Margin="14,0,14,12">
+          <views:DecorativeGlyph Text="{l:Tr Env.OneClickYes}" Foreground="{DynamicResource Primer.textMuted}" Margin="0,0,20,0" VerticalAlignment="Center"/>
+          <views:DecorativeGlyph Text="→" Foreground="{DynamicResource Primer.text}" FontWeight="SemiBold" Margin="0,0,6,0" VerticalAlignment="Center"/>
+          <Border Style="{StaticResource Primer.PictureMark}">
+            <views:DecorativeGlyph Text="{l:Tr Env.OneClickYesToAll}" Foreground="{DynamicResource Primer.text}" FontWeight="SemiBold"/>
+          </Border>
+          <views:DecorativeGlyph Text="{l:Tr Env.OneClickNo}" Foreground="{DynamicResource Primer.textMuted}" Margin="20,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <views:DecorativeGlyph Text="{l:Tr Env.OneClickPictureCaption}" Foreground="{DynamicResource Primer.textMuted}" FontSize="{DynamicResource Ui.FontSize.12}"
+        Margin="0,6,0,0"/>
+  </StackPanel>
+</UserControl>

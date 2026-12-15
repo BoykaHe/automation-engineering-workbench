@@ -261,14 +261,73 @@
     <Setter Property="ToolTip" Value="{Binding Detail}"/>
     <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="ux:ContrastSelection.Active" Value="False"/></Trigger></Style.Triggers>
   </Style>
-  <!-- One step of the setup guide's stepper. The step icon shows the state; the pill marks the selected step. -->
+  <!-- The four rows of the one-button setup: the sign says what the colour says. -->
+  <Style x:Key="Primer.OneClickIcon" TargetType="Border" BasedOn="{StaticResource Primer.StepIcon}">
+    <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Working"><Setter Property="BorderBrush" Value="{DynamicResource Ant.colorPrimary}"/></DataTrigger>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Attention"><Setter Property="BorderBrush" Value="{DynamicResource Ant.colorWarningBorder}"/></DataTrigger>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Done">
+        <Setter Property="BorderBrush" Value="{DynamicResource Ant.colorSuccessBorder}"/>
+        <Setter Property="Background" Value="{DynamicResource Primer.okBg}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Primer.ok}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Failed">
+        <Setter Property="BorderBrush" Value="{DynamicResource Ant.colorErrorBorder}"/>
+        <Setter Property="Background" Value="{DynamicResource Ant.colorErrorBg}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Ant.colorError}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <!-- The message of a setup step: red with the reason and the fix, green when the step is done. -->
+  <Style x:Key="Primer.SetupMessage" TargetType="Border" BasedOn="{StaticResource Primer.Note}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Success">
+        <Setter Property="Background" Value="{DynamicResource Primer.okBg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Ant.colorSuccessBorder}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Primer.ok}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Warning">
+        <Setter Property="Background" Value="{DynamicResource Ant.colorErrorBg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Ant.colorErrorBorder}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Ant.colorError}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="Error">
+        <Setter Property="Background" Value="{DynamicResource Ant.colorErrorBg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Ant.colorErrorBorder}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Ant.colorError}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <!-- The drawing of TIA Portal's question: flat and without button colours, so that nobody clicks it. -->
+  <Style x:Key="Primer.Picture" TargetType="Border" BasedOn="{StaticResource Primer.Container}">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+  <Style x:Key="Primer.PictureMark" TargetType="Border">
+    <Setter Property="Padding" Value="6,2"/>
+    <Setter Property="BorderThickness" Value="0,0,0,2"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Primer.text}"/>
+  </Style>
+  <!-- The steps stand beside their content; a narrow window shows "Step n of m" above it instead. -->
+  <Style x:Key="Primer.SetupStepList" TargetType="ListBox" BasedOn="{StaticResource Primer.List}">
+    <Setter Property="MinWidth" Value="150"/>
+    <Setter Property="Margin" Value="0,0,24,0"/>
+    <Style.Triggers><Trigger Property="ux:Ux.Narrow" Value="True"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+  </Style>
+  <Style x:Key="Primer.SetupStepProgress" TargetType="TextBlock" BasedOn="{StaticResource Primer.Muted}">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Style.Triggers><Trigger Property="ux:Ux.Narrow" Value="True"><Setter Property="Visibility" Value="Visible"/></Trigger></Style.Triggers>
+  </Style>
+  <!-- One step of the setup guide. The step icon shows the state; the pill marks the selected step. -->
   <Style x:Key="Primer.SetupStep" TargetType="ListBoxItem">
     <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource Primer.Focus}"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="MinHeight" Value="28"/>
     <Setter Property="Padding" Value="4,2,10,2"/>
-    <Setter Property="Margin" Value="0,0,4,4"/>
+    <Setter Property="Margin" Value="0,0,0,2"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
       <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="14">
         <ContentPresenter VerticalAlignment="Center"/>

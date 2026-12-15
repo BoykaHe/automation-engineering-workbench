@@ -16,6 +16,7 @@ namespace TiaOpenness.Gui.Configuration;
 
 internal sealed record AdapterAddress(string Name, string Description, NetworkInterfaceType Type, OperationalStatus Status, IPAddress Address)
 {
+    internal bool Gateway { get; init; }
     private bool Matches(string text) => Name.Contains(text, StringComparison.OrdinalIgnoreCase)
         || Description.Contains(text, StringComparison.OrdinalIgnoreCase);
 
@@ -32,9 +33,11 @@ internal sealed record AdapterAddress(string Name, string Description, NetworkIn
         && !IPAddress.IsLoopback(Address) && Address.GetAddressBytes() is not [169, 254, _, _] && RemoteProxyPolicy.BindAddressAllowed(Address);
 
     internal static IEnumerable<AdapterAddress> Scan() => Scan(NetworkInterface.GetAllNetworkInterfaces(),
-        nic => nic.GetIPProperties().UnicastAddresses.Select(ip => ip.Address));
+        nic => nic.GetIPProperties().UnicastAddresses.Select(ip => ip.Address),
+        nic => nic.GetIPProperties().GatewayAddresses.Any(gateway => gateway.Address.AddressFamily == AddressFamily.InterNetwork));
 
-    internal static IEnumerable<AdapterAddress> Scan(IEnumerable<NetworkInterface> adapters, Func<NetworkInterface, IEnumerable<IPAddress>> readUnicast)
+    internal static IEnumerable<AdapterAddress> Scan(IEnumerable<NetworkInterface> adapters, Func<NetworkInterface, IEnumerable<IPAddress>> readUnicast,
+        Func<NetworkInterface, bool>? hasGateway = null)
     {
         foreach (var nic in adapters)
         {
@@ -43,7 +46,9 @@ internal sealed record AdapterAddress(string Name, string Description, NetworkIn
             {
                 var status = nic.OperationalStatus;
                 if (status != OperationalStatus.Up) continue;
-                addresses = readUnicast(nic).Select(ip => new AdapterAddress(nic.Name, nic.Description, nic.NetworkInterfaceType, status, ip)).ToArray();
+                bool gateway = hasGateway?.Invoke(nic) == true;
+                addresses = readUnicast(nic).Select(ip => new AdapterAddress(nic.Name, nic.Description, nic.NetworkInterfaceType, status, ip)
+                    { Gateway = gateway }).ToArray();
             }
             catch (Exception ex) when (ex is NetworkInformationException or SocketException or UnauthorizedAccessException)
             {

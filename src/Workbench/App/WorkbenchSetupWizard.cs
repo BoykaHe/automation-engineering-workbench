@@ -31,6 +31,8 @@ public partial class MainWindow
     // First launch only: one sticky notice that opens the wizard. Saving the state marks the first launch as seen.
     internal void ShowSetupWizardNotice()
     {
+        // After the sign-out the setup asked for, its page reads the checks again and goes on.
+        if (Features.CheckPage.Wizard.OneClick.ResumePending) Navigate("Environment");
         if (!_wizardFirstLaunch) return;
         _wizardFirstLaunch = false;
         bool configured = SetupWizardStore.HasExistingSetup(WizardConfigDirectory);
@@ -107,6 +109,12 @@ public partial class MainWindow
         public Task RefreshConnectionsAsync() => window.Configuration?.RefreshConnectionsAsync(shownElsewhere: true) ?? Task.CompletedTask;
 
         public IReadOnlyList<AdapterAddress> Addresses() => (window.Configuration?.ReadAddresses ?? AdapterAddress.Scan)().ToArray();
+
+        public void SelectRelease(string key) => window._model.SelectedReleaseKey = key;
+
+        public void ShowTiaWindow() => Services.TiaPortalWindow.BringToFront();
+
+        public void OpenConnectionGuide() => Page().Model.OpenConnectionGuide.Execute(null);
 
         public void Copy(string text) => window.Features.CheckPage.CopyText(text);
 

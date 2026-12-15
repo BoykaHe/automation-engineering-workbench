@@ -1,0 +1,199 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:TiaOpenness.Gui.ViewModels" xmlns:views="clr-namespace:TiaOpenness.Gui.Views" xmlns:ux="clr-namespace:TiaOpenness.Gui.Controls"
+    xmlns:l="clr-namespace:TiaOpenness.Gui.Localization" x:Class="TiaOpenness.Gui.Views.OneClickSetupView" Focusable="False">
+  <!-- One question, one button. Each screen says one thing; the order and the texts are the maintainer's (2026-12-15). -->
+  <Border x:Name="OneClickPanel" Style="{StaticResource Primer.Container}" Padding="24,20" Margin="0,0,0,16" AutomationProperties.Name="{l:Tr Env.WizardTitle}">
+    <StackPanel>
+      <DockPanel>
+        <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="{l:Tr Env.WizardDismiss}" AutomationProperties.Name="{l:Tr Env.WizardDismiss}"
+            Style="{StaticResource Primer.Button.Ghost.Small}" Margin="12,0,0,0" VerticalAlignment="Top" Click="OnClose"
+            Visibility="{Binding CanClose, Converter={StaticResource BoolToVisibility}}"/>
+        <TextBlock x:Name="ScreenTitle" Text="{Binding Title}" Style="{StaticResource Primer.ContainerTitle}" FontSize="{DynamicResource Ui.FontSize.18}"
+            TextWrapping="Wrap" TextTrimming="None" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{StaticResource Primer.Focus}"/>
+      </DockPanel>
+
+      <!-- 1. The question. -->
+      <StackPanel x:Name="StartPage" Visibility="{Binding IsStart, Converter={StaticResource BoolToVisibility}}">
+        <WrapPanel Margin="0,4,0,0">
+          <TextBlock x:Name="Found" Text="{Binding Subtitle}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+              VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Subtitle}"/>
+          <ComboBox x:Name="ReleaseChoice" ItemsSource="{Binding Releases}" SelectedItem="{Binding Release, Mode=TwoWay}" DisplayMemberPath="Name"
+              AutomationProperties.LabeledBy="{Binding ElementName=Found}" AutomationProperties.Name="{l:Tr Env.StepRelease}" Style="{StaticResource Primer.Select}" MinWidth="90" Margin="10,0,0,0"
+              Visibility="{Binding SeveralReleases, Converter={StaticResource BoolToVisibility}}"/>
+        </WrapPanel>
+        <StackPanel Visibility="{Binding AskWhere, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="WhereLabel" Text="{l:Tr Env.OneClickWhere}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold" Margin="0,18,0,8"/>
+          <UniformGrid x:Name="WhereCards" Rows="1" Margin="-5,0" AutomationProperties.LabeledBy="{Binding ElementName=WhereLabel}"
+              KeyboardNavigation.DirectionalNavigation="Cycle">
+            <RadioButton x:Name="HereCard" GroupName="OneClickWhere" IsChecked="{Binding Here, Mode=OneWay}" Style="{StaticResource Primer.Tile}"
+                ContentTemplate="{x:Null}" HorizontalContentAlignment="Stretch" Padding="14,12" Margin="5,0" Click="OnHere"
+                AutomationProperties.Name="{l:Tr Env.OneClickHere}" AutomationProperties.HelpText="{l:Tr Env.OneClickHereHelp}">
+              <DockPanel>
+                <views:DecorativeGlyph DockPanel.Dock="Right" Text="✓" Foreground="{DynamicResource Primer.accent}" FontWeight="SemiBold" VerticalAlignment="Top"
+                    Visibility="{Binding Here, Converter={StaticResource BoolToVisibility}}"/>
+              <StackPanel>
+                <TextBlock Text="{l:Tr Env.OneClickHere}" FontWeight="SemiBold" Foreground="{DynamicResource Primer.text}" TextWrapping="Wrap" TextTrimming="None"/>
+                <TextBlock Text="{l:Tr Env.OneClickHereHelp}" Style="{StaticResource Primer.Muted}" FontWeight="Normal" TextWrapping="Wrap" TextTrimming="None"
+                    Margin="0,3,0,0"/>
+              </StackPanel>
+              </DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="ElsewhereCard" GroupName="OneClickWhere" IsChecked="{Binding Elsewhere, Mode=OneWay}" Style="{StaticResource Primer.Tile}"
+                ContentTemplate="{x:Null}" HorizontalContentAlignment="Stretch" Padding="14,12" Margin="5,0" Click="OnElsewhere"
+                AutomationProperties.Name="{l:Tr Env.OneClickElsewhere}" AutomationProperties.HelpText="{l:Tr Env.OneClickElsewhereHelp}">
+              <DockPanel>
+                <views:DecorativeGlyph DockPanel.Dock="Right" Text="✓" Foreground="{DynamicResource Primer.accent}" FontWeight="SemiBold" VerticalAlignment="Top"
+                    Visibility="{Binding Elsewhere, Converter={StaticResource BoolToVisibility}}"/>
+              <StackPanel>
+                <TextBlock Text="{l:Tr Env.OneClickElsewhere}" FontWeight="SemiBold" Foreground="{DynamicResource Primer.text}" TextWrapping="Wrap"
+                    TextTrimming="None"/>
+                <TextBlock Text="{l:Tr Env.OneClickElsewhereHelp}" Style="{StaticResource Primer.Muted}" FontWeight="Normal" TextWrapping="Wrap"
+                    TextTrimming="None" Margin="0,3,0,0"/>
+              </StackPanel>
+              </DockPanel>
+            </RadioButton>
+          </UniformGrid>
+          <StackPanel Margin="0,12,0,0" Visibility="{Binding ChooseAddress, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock x:Name="AddressLabel" Text="{l:Tr Env.OneClickAddress}" Style="{StaticResource Primer.Text}"/>
+            <ComboBox x:Name="AddressChoice" ItemsSource="{Binding Guide.Addresses}" SelectedItem="{Binding Guide.SelectedAddress, Mode=TwoWay}"
+                DisplayMemberPath="Label" AutomationProperties.LabeledBy="{Binding ElementName=AddressLabel}" AutomationProperties.Name="{l:Tr Env.WizardAddress}"
+                Style="{StaticResource Primer.Select}" HorizontalAlignment="Left" MinWidth="260" Margin="0,4,0,0"/>
+            <Expander x:Name="AddressHelp" Style="{StaticResource Primer.Expander}" HorizontalContentAlignment="Left" Padding="0,4,0,0" Margin="0,4,0,0"
+                AutomationProperties.Name="{l:Tr Env.OneClickAddressHow}">
+              <Expander.Header>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{l:Tr Env.OneClickAddressHow}" Style="{StaticResource Primer.Text}" Foreground="{DynamicResource Primer.accent}"
+                      VerticalAlignment="Center"/>
+                  <Path Style="{StaticResource Primer.ExpanderChevron}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Expander.Header>
+              <TextBlock Text="{Binding Guide.AddressNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"/>
+            </Expander>
+          </StackPanel>
+          <TextBlock x:Name="NoAddressNote" Text="{l:Tr Env.WizardNoAddress}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+              Margin="0,12,0,0" Visibility="{Binding NoAddress, Converter={StaticResource BoolToVisibility}}"/>
+          <StackPanel Margin="0,14,0,0" Visibility="{Binding Elsewhere, Converter={StaticResource BoolToVisibility}}">
+            <Expander x:Name="NetworkDetails" Style="{StaticResource Primer.Expander}" HorizontalContentAlignment="Left" Padding="0,4,0,0"
+                AutomationProperties.Name="{l:Tr Env.OneClickNetwork}">
+              <Expander.Header>
+                <WrapPanel>
+                  <TextBlock x:Name="NetworkLine" Text="{l:Tr Env.OneClickNetwork}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+                      VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBlock Text="{l:Tr Env.OneClickNetworkMore}" Style="{StaticResource Primer.Text}" Foreground="{DynamicResource Primer.accent}"
+                      VerticalAlignment="Center"/>
+                  <Path Style="{StaticResource Primer.ExpanderChevron}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                </WrapPanel>
+              </Expander.Header>
+              <TextBlock x:Name="NetworkExposure" Text="{Binding Guide.NetworkExposure}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+                  TextTrimming="None"/>
+            </Expander>
+          </StackPanel>
+          <TextBlock x:Name="ChangeLine" Text="{Binding ChangeText}" ToolTip="{Binding ChangeDetail}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+              TextTrimming="None" Margin="0,10,0,0" AutomationProperties.HelpText="{Binding ChangeDetail, TargetNullValue=''}"
+              AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding ChangeText}"
+              Visibility="{Binding HasChangeText, Converter={StaticResource BoolToVisibility}}"/>
+          <TextBlock Text="{Binding Guide.BlockedNote}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,10,0,0"
+              Visibility="{Binding Guide.HasBlockedNote, Converter={StaticResource BoolToVisibility}}"/>
+          <WrapPanel HorizontalAlignment="Right" Margin="0,18,0,0">
+            <TextBlock x:Name="StartHint" Text="{Binding StartHint}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <Button x:Name="ManualButton" Content="{l:Tr Env.OneClickManual}" AutomationProperties.Name="{l:Tr Env.OneClickManual}"
+                Style="{StaticResource Primer.Button.Ghost.Medium}" Margin="0,0,8,0" Click="OnManual"/>
+            <Button x:Name="StartButton" Content="{l:Tr Env.OneClickStart}" AutomationProperties.Name="{l:Tr Env.OneClickStart}" IsEnabled="{Binding CanStart}"
+                AutomationProperties.HelpText="{Binding StartHint}" Style="{StaticResource Primer.Button.Primary.Medium}" Click="OnStart"/>
+          </WrapPanel>
+        </StackPanel>
+        <WrapPanel x:Name="NoTiaActions" Margin="0,16,0,0" Visibility="{Binding NoTia, Converter={StaticResource BoolToVisibility}}">
+          <Button x:Name="SampleButton" Content="{l:Tr Env.WizardOpenSample}" AutomationProperties.Name="{l:Tr Env.WizardOpenSample}"
+              Style="{StaticResource Primer.Button.Primary.Medium}" Margin="0,0,8,6" Click="OnSample"/>
+          <Button x:Name="HostPathButton" Content="{l:Tr Env.OneClickHostPath}" AutomationProperties.Name="{l:Tr Env.OneClickHostPath}"
+              Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="0,0,8,6" Click="OnHostPath"/>
+          <Button x:Name="FolderButton" Content="{l:Tr Env.WizardOpenMcp}" AutomationProperties.Name="{l:Tr Env.WizardOpenMcp}"
+              Style="{StaticResource Primer.Button.Ghost.Medium}" Margin="0,0,0,6" Click="OnChooseFolder"/>
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- 2. The four rows; a failed one says why and what to do. -->
+      <StackPanel x:Name="RunningPage" Margin="0,14,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+        <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{Binding Title}"
+            AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Progress}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:OneClickRow}">
+              <StackPanel Margin="0,0,0,12" AutomationProperties.Name="{Binding AccessibleName}">
+                <DockPanel>
+                  <Border Style="{StaticResource Primer.OneClickIcon}" Tag="{Binding State}">
+                    <views:DecorativeGlyph Text="{Binding Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Word}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                  <TextBlock Text="{Binding Title}" Style="{StaticResource Primer.Text}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </DockPanel>
+                <Border Style="{StaticResource Primer.Alert.Error}" Margin="34,8,0,0" Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="{Binding Reason}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"/>
+                </Border>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <WrapPanel HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}">
+          <Button x:Name="FixManuallyButton" Content="{l:Tr Env.OneClickManual}" AutomationProperties.Name="{l:Tr Env.OneClickManual}"
+              Style="{StaticResource Primer.Button.Ghost.Medium}" Margin="0,0,8,0" Click="OnFixManually"/>
+          <Button x:Name="RetryButton" Content="{l:Tr Env.OneClickRetry}" AutomationProperties.Name="{l:Tr Env.OneClickRetry}" IsEnabled="{Binding CanStart}"
+              Style="{StaticResource Primer.Button.Primary.Medium}" Click="OnStart"/>
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- 3. What only a person can do. -->
+      <StackPanel x:Name="SignOutPage" Visibility="{Binding IsSignOut, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{l:Tr Env.OneClickSignOutHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0"/>
+        <Button x:Name="SignOutManualButton" Content="{l:Tr Env.OneClickManual}" AutomationProperties.Name="{l:Tr Env.OneClickManual}"
+            Style="{StaticResource Primer.Button.Ghost.Medium}" HorizontalAlignment="Right" Margin="0,16,0,0" Click="OnFixManually"/>
+      </StackPanel>
+      <TextBlock x:Name="StartTiaPage" Text="{l:Tr Env.OneClickStartTiaHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+          Margin="0,8,0,0" Visibility="{Binding IsStartTia, Converter={StaticResource BoolToVisibility}}"/>
+      <StackPanel x:Name="TiaDialogPage" Visibility="{Binding IsTiaDialog, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{l:Tr Env.OneClickDialogHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0"
+            Visibility="{Binding YesOnly, Converter={StaticResource NotBoolToVisibility}}"/>
+        <Border x:Name="YesOnlyNote" Style="{StaticResource Primer.Alert.Warning}" Margin="0,12,0,0"
+            Visibility="{Binding YesOnly, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <Button x:Name="ConnectAgainButton" DockPanel.Dock="Right" Content="{l:Tr Env.OneClickConnectAgain}" Margin="12,0,0,0" VerticalAlignment="Center"
+                AutomationProperties.Name="{l:Tr Env.OneClickConnectAgain}" Style="{StaticResource Primer.Button.Primary.Small}" Click="OnConnectAgain"/>
+            <TextBlock Text="{l:Tr Env.OneClickYesOnly}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+        <views:TiaQuestionPicture Margin="0,16,0,0" HorizontalAlignment="Left"/>
+        <WrapPanel Margin="0,14,0,0">
+          <TextBlock Text="{l:Tr Env.OneClickNoWindow}" Style="{StaticResource Primer.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <Button x:Name="ShowTiaButton" Content="{l:Tr Env.OneClickShowTia}" AutomationProperties.Name="{l:Tr Env.OneClickShowTia}"
+              Style="{StaticResource Primer.Link}" Padding="0" MinHeight="24" Click="OnShowTia"/>
+        </WrapPanel>
+      </StackPanel>
+      <Button x:Name="CancelButton" Content="{l:Tr Env.OneClickCancel}" AutomationProperties.Name="{l:Tr Env.OneClickCancel}" IsEnabled="{Binding CanCancel}"
+          Style="{StaticResource Primer.Button.Secondary.Medium}" HorizontalAlignment="Right" Margin="0,12,0,0" Click="OnCancel"
+          Visibility="{Binding Running, Converter={StaticResource BoolToVisibility}}"/>
+
+      <!-- 4. The address for the AI client. -->
+      <StackPanel x:Name="DonePage" Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="DoneLabel" Text="{l:Tr Env.OneClickDoneHelp}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+            Margin="0,8,0,0"/>
+        <DockPanel Margin="0,10,0,0">
+          <TextBlock x:Name="AddressCopied" DockPanel.Dock="Right" Text="{l:Tr Config.AddressCopied}" Style="{StaticResource Primer.Text}"
+              Foreground="{DynamicResource Primer.ok}" VerticalAlignment="Center" Margin="10,0,0,0"
+              Visibility="{Binding Guide.AddressCopied, Converter={StaticResource BoolToVisibility}}"/>
+          <Button x:Name="CopyAddress" DockPanel.Dock="Right" Content="{l:Tr Config.CopyAddress}" AutomationProperties.Name="{l:Tr Config.CopyAddress}"
+              Style="{StaticResource Primer.Button.Primary.Medium}" IsEnabled="{Binding Guide.CanCopyAddress}" Margin="8,0,0,0" Click="OnCopy"/>
+          <TextBox x:Name="AddressText" Text="{Binding Address, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Primer.MonoInput}"
+              AutomationProperties.LabeledBy="{Binding ElementName=DoneLabel}" AutomationProperties.Name="{l:Tr Env.WizardEndpoint}"/>
+        </DockPanel>
+        <views:ServiceConnectionLine x:Name="Connection" Margin="0,14,0,0" DataContext="{Binding Guide.Connections}"/>
+        <TextBlock x:Name="ApprovalOffLine" Text="{l:Tr Config.ApprovalOff}" Style="{StaticResource Primer.Text}" Foreground="{DynamicResource Primer.warn}"
+            TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0" Visibility="{Binding ApprovalOff, Converter={StaticResource BoolToVisibility}}"/>
+        <DockPanel Margin="0,16,0,0">
+          <Button x:Name="FinishButton" DockPanel.Dock="Right" Content="{l:Tr Env.OneClickFinish}" AutomationProperties.Name="{l:Tr Env.OneClickFinish}"
+              Style="{StaticResource Primer.Button.Secondary.Medium}" Click="OnClose"/>
+          <Button x:Name="HowButton" Content="{l:Tr Config.ConnectGuide}" AutomationProperties.Name="{l:Tr Config.ConnectGuideName}"
+              ToolTip="{l:Tr Config.ConnectGuideName}" Style="{StaticResource Primer.Link}" Padding="0" MinHeight="24" HorizontalAlignment="Left" Click="OnHow"/>
+        </DockPanel>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

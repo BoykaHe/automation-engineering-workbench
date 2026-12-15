@@ -589,6 +589,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
     [Theory]
     [InlineData(AppLanguage.English, "Light", 1200, 780)]
     [InlineData(AppLanguage.Chinese, "Light", 1200, 780)]
+    [InlineData(AppLanguage.Chinese, "Dark", 1200, 780)]
     [InlineData(AppLanguage.Chinese, "Light", 1024, 640)]
     [InlineData(AppLanguage.Chinese, "HighContrast", 1200, 780)]
     public void The_guide_renders_every_role_and_its_failure_states(AppLanguage language, string theme, int width, int height)
@@ -596,7 +597,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
     {
         var themes = ThemeManager.Current;
         var previous = (themes.Theme, themes.HighContrastOverride);
-        themes.HighContrastOverride = theme == "HighContrast"; themes.Theme = AppTheme.Light;
+        themes.HighContrastOverride = theme == "HighContrast"; themes.Theme = theme == "Dark" ? AppTheme.Dark : AppTheme.Light;
         using var trace = new BindingPathTests.BindingTrace();
         var environment = new FeaturePageFixtures.Environment();
         var window = Window(FakeProjectClient.Model(new FakeDialogService()), environment);
@@ -627,6 +628,7 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
                 WorkbenchRenderTests.SaveRender(host, Path.Combine(output, $"guide-{name}-{language}-{theme}-{width}.png"), width, height);
             }
             wizard.PageVisible = true;
+            wizard.LeaveOneClick();
             window.Navigate("Environment");
             Capture("0-question");
 

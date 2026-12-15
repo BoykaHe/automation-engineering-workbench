@@ -21,6 +21,7 @@ public partial class SetupWizardView : UserControl
     public SetupWizardView()
     {
         InitializeComponent();
+        OneClick.Closed = () => ReopenButton.Focus();
         DataContextChanged += (_, e) =>
         {
             if (_model != null) { _model.StepPresented -= OnStepPresented; _model.PropertyChanged -= OnModelChanged; }
@@ -79,6 +80,8 @@ public partial class SetupWizardView : UserControl
     private void OnBack(object sender, RoutedEventArgs e) => Model.Back();
     private void OnNext(object sender, RoutedEventArgs e) => Model.Next();
     private void OnDismiss(object sender, RoutedEventArgs e) { Model.Dismiss(); ReopenButton.Focus(); }
+    private void OnOneClick(object sender, RoutedEventArgs e) => Model.OpenOneClick();
+    private void OnShowTia(object sender, RoutedEventArgs e) => Model.Shell?.ShowTiaWindow();
     private void OnReopen(object sender, RoutedEventArgs e) => Model.Reopen();
     private void OnRecheck(object sender, RoutedEventArgs e)
     {
@@ -105,6 +108,7 @@ public partial class SetupWizardView : UserControl
     private void PresentStep() => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
     {
         if (!IsVisible) return;
+        if (Model.ShowOneClick) { OneClick.FocusTitle(); return; }
         if (WizardPanel.Visibility == Visibility.Visible) StepTitle.Focus();
         AccessibleStatus.Announce(StepStatus);
     }));

@@ -750,6 +750,10 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         }
         public IReadOnlyList<AdapterAddress> Addresses() => Found;
         public void Copy(string text) => Copied = text;
+        internal Action<string>? OnSelectRelease;
+        public void SelectRelease(string key) { Log.Add("release " + key); OnSelectRelease?.Invoke(key); }
+        public void ShowTiaWindow() => Log.Add("show tia");
+        public void OpenConnectionGuide() => Log.Add("connection guide");
     }
 }
 
@@ -806,7 +810,7 @@ public sealed class SetupWizardFocusTests(WpfContext wpf)
             var first = (ListBoxItem)view.StepList.ItemContainerGenerator.ContainerFromIndex(0);
             first.Focus();
             var source = PresentationSource.FromVisual(first)!;
-            first.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Right) { RoutedEvent = Keyboard.KeyDownEvent });
+            first.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent });
             WpfContext.Drain();
             Assert.Equal(SetupWizardStep.Release, wizard.Step);
             Assert.Same(view.StepList.ItemContainerGenerator.ContainerFromIndex(1), FocusManager.GetFocusedElement(window));
