@@ -39,19 +39,22 @@ namespace TiaOpenness.Core.Environment
         /// <summary>
         /// Whether the Workbench's rule lets computers of the local subnet in, and the name of an enabled block rule that stops the service all
         /// the same, because Windows prefers block rules. Both come from one pass over the rules and count only for the network of the address.
-        /// Null values: the rules cannot be read.
+        /// Null values: the rules cannot be read. Windows does not list every network, for example not that of a virtual network card; every
+        /// active profile counts then, and NetworkKnown says that a block rule may be meant for another network.
         /// </summary>
-        public static (bool? Allowed, string? BlockedBy) Read(string name, string address, int port, string? program)
+        public static (bool? Allowed, string? BlockedBy, bool NetworkKnown) Read(string name, string address, int port, string? program)
         {
             object? policy = null, rules = null;
             try
             {
                 policy = Create("HNetCfg.FwPolicy2");
                 rules = Get(policy, "Rules");
-                return rules == null ? (null, null)
-                    : Read(rules, NetworkProfile(address) ?? Number(policy, "CurrentProfileTypes"), name, address, port, program);
+                if (rules == null) return (null, null, false);
+                int? profile = NetworkProfile(address);
+                var (allowed, blocked) = Read(rules, profile ?? Number(policy, "CurrentProfileTypes"), name, address, port, program);
+                return (allowed, blocked, profile != null);
             }
-            catch (Exception) /* swallow(env-probe): a firewall COM/API failure leaves rule status unknown to diagnostics */ { return (null, null); }
+            catch (Exception) /* swallow(env-probe): a firewall COM/API failure leaves rule status unknown to diagnostics */ { return (null, null, false); }
             finally { Release(rules); Release(policy); }
         }
 
@@ -134,12 +137,12 @@ namespace TiaOpenness.Core.Environment
         [ComImport, Guid("DCB00005-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
         private interface INetworkConnection
         {
-            [return: MarshalAs(UnmanagedType.IDispatch)] object GetNetwork();
-            bool IsConnectedToInternet { [return: MarshalAs(UnmanagedType.VariantBool)] get; }
-            bool IsConnected { [return: MarshalAs(UnmanagedType.VariantBool)] get; }
-            int GetConnectivity();
-            Guid GetConnectionId();
-            Guid GetAdapterId();
+            [return: MarshalAs(UnmanagedType.IDispatch)] public object GetNetwork();
+            public bool IsConnectedToInternet { [return: MarshalAs(UnmanagedType.VariantBool)] get; }
+            public bool IsConnected { [return: MarshalAs(UnmanagedType.VariantBool)] get; }
+            public int GetConnectivity();
+            public Guid GetConnectionId();
+            public Guid GetAdapterId();
         }
 
         private static string Text(object rule, string property) => Convert.ToString(Get(rule, property)) ?? "";

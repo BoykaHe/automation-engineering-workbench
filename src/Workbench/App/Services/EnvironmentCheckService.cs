@@ -325,6 +325,7 @@ public static class EnvironmentCheckCatalogue
         {
             "Unknown" => LocalizedText.Key("Env.CheckUnknown", Name(finding.Id)),
             "Blocked" => LocalizedText.Key("Env.FirewallBlocked", (finding.Evidence ?? "").Split('\n')[^1]),
+            "MaybeBlocked" => LocalizedText.Key("Env.FirewallMaybeBlocked", (finding.Evidence ?? "").Split('\n')[^1]),
             "PortUsed" when issue?.Endpoint is { } endpoint => LocalizedText.Key("Env.PortInUse", endpoint.Port),
             "Fail" when issue is { Id: "firewall", Endpoint: { } endpoint } => LocalizedText.Key("Env.FirewallPortMissing", endpoint.Port),
             _ => LocalizedText.Key(ResultKey(finding)),
@@ -384,7 +385,7 @@ public static class EnvironmentCheckCatalogue
         "NotReady" => "Env.NotReady",
         "OwnService" => "Env.OwnService", "Loopback" => "Env.LoopbackNoPermission", "LocalStopped" => "Env.LocalServiceStopped",
         "OtherUser" => "Env.TiaOtherUser", "NotRunning" => "Env.TiaNotRunning", "LikelyElevated" => "Env.TiaLikelyElevated",
-        "ProxyCaptured" => "Env.ProxyCaptured", "Blocked" => "Env.FirewallBlocked", "Taken" => "Env.UrlTaken",
+        "ProxyCaptured" => "Env.ProxyCaptured", "Blocked" => "Env.FirewallBlocked", "MaybeBlocked" => "Env.FirewallMaybeBlocked", "Taken" => "Env.UrlTaken",
         "FixFailed" => "Env.FixFailed",
         "Fallback" => "Env.Fallback", "PortUsed" => "Env.PortUsed", "NoEndpoint" => "Env.NoEndpoint", _ => "Env.Guidance",
     };

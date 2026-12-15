@@ -165,9 +165,10 @@ namespace TiaOpenness.Core.Environment
         public Func<string, bool?> UrlReserved { get; set; } = _ => throw Unconfigured();
         public Func<string, bool?> FirewallAllowed { get; set; } = _ => throw Unconfigured();
         // The same rule, and the name of one that blocks the host program or the port: empty without one, null when the rules cannot be read.
-        private Func<string, string?, (bool? Allowed, string? BlockedBy)>? firewall;
-        public Func<string, string?, (bool? Allowed, string? BlockedBy)> Firewall
-        { get => firewall ?? ((prefix, _) => (FirewallAllowed(prefix), "")); set => firewall = value; }
+        // NetworkKnown: Windows lists the network of the address, so the block rule is certainly meant for it.
+        private Func<string, string?, (bool? Allowed, string? BlockedBy, bool NetworkKnown)>? firewall;
+        public Func<string, string?, (bool? Allowed, string? BlockedBy, bool NetworkKnown)> Firewall
+        { get => firewall ?? ((prefix, _) => (FirewallAllowed(prefix), "", true)); set => firewall = value; }
         public Func<string, bool> UrlTaken { get; set; } = _ => false;
         // Openness firewall AllowList (read only): the entry for one application name, null when absent.
         public Func<string, AllowListEntry?>? AllowListEntry { get; set; }
@@ -295,8 +296,9 @@ namespace TiaOpenness.Core.Environment
                 {
                     string? program = string.IsNullOrEmpty(context.BundleRoot) ? null
                         : EnvironmentBundleFiles.SelectHost(context.BundleRoot, context.ReleaseKey, sources.FileExists);
-                    var (allowed, blocked) = sources.Firewall(context.HttpPrefix ?? string.Empty, program);
-                    if (blocked is { Length: > 0 }) return Finding(EnvironmentFindingStatus.Fail, "Blocked", about + "\n" + blocked);
+                    var (allowed, blocked, known) = sources.Firewall(context.HttpPrefix ?? string.Empty, program);
+                    if (blocked is { Length: > 0 }) return known ? Finding(EnvironmentFindingStatus.Fail, "Blocked", about + "\n" + blocked)
+                        : Finding(EnvironmentFindingStatus.Unknown, "MaybeBlocked", about + "\n" + blocked);
                     present = blocked == null ? null : allowed;
                 }
                 else if ((present = sources.UrlReserved(context.HttpPrefix ?? string.Empty)) == false && sources.UrlTaken(context.HttpPrefix ?? string.Empty))

@@ -58,9 +58,13 @@ internal interface ISetupWizardShell
     public void Copy(string text);
 }
 
-/// <summary>BlockedBy: the name of a firewall rule that blocks the service. UrlTaken: another Windows user holds the reservation. NotReadReason: why
-/// nothing could be read. A class, so that no empty value exists beside the ones made here.</summary>
-public sealed record NetworkPermission(bool? Url, bool? Firewall, string BlockedBy = "", bool UrlTaken = false, string NotReadReason = "")
+/// <summary>
+/// BlockedBy: the name of a firewall rule that blocks the service. MaybeBlockedBy: one that can be meant for another network, because Windows
+/// does not list the network of the address. UrlTaken: another Windows user holds the reservation. NotReadReason: why nothing could be read.
+/// A class, so that no empty value exists beside the ones made here.
+/// </summary>
+public sealed record NetworkPermission(bool? Url, bool? Firewall, string BlockedBy = "", bool UrlTaken = false, string NotReadReason = "",
+    string MaybeBlockedBy = "")
 {
     internal static NetworkPermission NotRead(string reason) => new(null, null, NotReadReason: reason);
 }

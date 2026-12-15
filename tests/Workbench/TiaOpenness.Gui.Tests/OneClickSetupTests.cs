@@ -281,6 +281,23 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
             (setup.Rows[2].State, setup.Rows[2].Reason));
     });
 
+    // Windows does not list the network of many virtual cards, so nobody knows whether the block rule is meant for it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_block_rule_on_an_unlisted_network_is_named_and_stops_nothing(bool ready) => wpf.Run(() =>
+    {
+        var computer = new Computer(SetupWizardRole.VirtualMachine) { MaybeBlockedBy = "Some rule" };
+        if (!ready) computer.Break(OneClickPart.Service, "change");
+        using var pages = Pages(computer);
+        var setup = Guide(pages, computer).OneClick;
+        setup.Choose(SetupWizardRole.VirtualMachine); setup.Start(); Complete(setup);
+        Assert.Equal((OneClickPhase.Done, OneClickState.NotChecked), (setup.Phase, setup.Rows[2].State));
+        Assert.Equal(Loc.Current.T("Env.FirewallMaybeBlocked", "Some rule"), setup.NotCheckedText);
+        // A service that is ready otherwise stays untouched.
+        Assert.Equal(ready ? 0 : 1, computer.Shell.Log.Count);
+    });
+
     [Fact]
     public void A_rule_that_cannot_be_read_is_not_called_fine() => wpf.Run(() =>
     {
@@ -784,7 +801,7 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         internal bool SignOutNeeded, OtherUser, OwnTia, HoldsTia;
         // The URL reservation and the firewall rule of the network address, and whether the elevated helper really makes them.
         internal bool Url = true, Firewall = true, HelperWorks = true, TiaInFront = true, OtherReleaseAllowed = true;
-        internal string User = "S-1-5-21-1", Id = "computer 1", BlockedBy = "";
+        internal string User = "S-1-5-21-1", Id = "computer 1", BlockedBy = "", MaybeBlockedBy = "";
         internal bool UrlTaken, Readable = true;
         internal DateTimeOffset Now = SetupWizardTests.Now;
         internal volatile bool TiaRuns = true;
@@ -896,7 +913,8 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
             public Task<NetworkPermission> ReadNetworkPermissionAsync(string address, string port)
                 => Task.FromResult<NetworkPermission>(address != "192.168.56.10" ? new(false, false)
                     : NotRead.Length > 0 ? NetworkPermission.NotRead(NotRead)
-                    : new(computer.Url, computer.Readable ? computer.Firewall : null, computer.BlockedBy, computer.UrlTaken));
+                    : new(computer.Url, computer.Readable ? computer.Firewall : null, computer.BlockedBy, computer.UrlTaken,
+                        MaybeBlockedBy: computer.MaybeBlockedBy));
             public void OpenConnectionGuide() => Log.Add("connection guide");
             public IReadOnlyList<AdapterAddress> Addresses() => [.. computer.Cards.Select((address, index) => new AdapterAddress("Ethernet" + index,
                 "Intel(R) 82574L", NetworkInterfaceType.Ethernet, OperationalStatus.Up, IPAddress.Parse(address)) { Gateway = address == computer.Gateway })];

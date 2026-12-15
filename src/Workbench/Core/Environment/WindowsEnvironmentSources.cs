@@ -297,7 +297,7 @@ namespace TiaOpenness.Core.Environment
             return allowed;
         }
 
-        private static (bool? Allowed, string? BlockedBy) Firewall(string prefix, string? program)
+        private static (bool? Allowed, string? BlockedBy, bool NetworkKnown) Firewall(string prefix, string? program)
         {
             var uri = new Uri(prefix);
             // Canonical IPv4 is validated by the configuration service before this method.

@@ -102,7 +102,9 @@ public sealed class OneClickSetupViewModel : ObservableObject
     /// <summary>After a cancelled question there is nothing left to press.</summary>
     public bool ShowCancel => Running && !IsDialogCancelled;
     /// <summary>The URL reservation or the firewall rule could not be read, so the last page does not claim that they are fine.</summary>
-    public string NotCheckedText => Loc.Current["Env.OneClickNetworkNotChecked"] + (_permission?.NotReadReason is { Length: > 0 } reason ? "\n" + reason : "");
+    public string NotCheckedText => _permission?.MaybeBlockedBy is { Length: > 0 } rule
+        ? Loc.Current.T("Env.FirewallMaybeBlocked", rule) : Loc.Current["Env.OneClickNetworkNotChecked"]
+            + (_permission?.NotReadReason is { Length: > 0 } reason ? "\n" + reason : "");
     /// <summary>What no check here can see: a firewall that ignores the rule, or another security program.</summary>
     public string StillNoClient => Elsewhere && Uri.TryCreate(Address, UriKind.Absolute, out var url)
         ? Loc.Current.T("Env.OneClickStillNoClient", url.Port) : "";
@@ -402,16 +404,16 @@ public sealed class OneClickSetupViewModel : ObservableObject
             // The checks are new. What would change beyond the list on the page needs another click.
             if (!WithinList(_agreed)) { Reset(stopped: true); _changedSince = true; return; }
             // Everything that is fine already is ticked at once.
-            foreach (var row in Rows) if (Confirmed(row.Part)) row.Update(OneClickState.Done);
+            foreach (var row in Rows) if (Confirmed(row.Part)) row.Update(Finished(row.Part));
             foreach (var row in Rows)
             {
                 stop.Token.ThrowIfCancellationRequested();
                 current = row;
-                if (row.State == OneClickState.Done) continue;
+                if (row.State is OneClickState.Done or OneClickState.NotChecked) continue;
                 row.Update(OneClickState.Working);
                 _guide.RefreshAll();
                 if (!await Configure(row, stop.Token)) return;
-                row.Update(row.Part == OneClickPart.Service && Elsewhere && !Reachable ? OneClickState.NotChecked : OneClickState.Done);
+                row.Update(Finished(row.Part));
                 changed = true;
                 if (_phase != OneClickPhase.Running) Present(OneClickPhase.Running);
             }
@@ -439,6 +441,10 @@ public sealed class OneClickSetupViewModel : ObservableObject
             Present(completed ? OneClickPhase.Done : _phase);
         }
     }
+
+    // A block rule that may be meant for another network does not stop the setup, and the row does not call it fine either.
+    private OneClickState Finished(OneClickPart part) => part == OneClickPart.Service && Elsewhere
+        && (!Reachable || _permission is { MaybeBlockedBy.Length: > 0 }) ? OneClickState.NotChecked : OneClickState.Done;
 
     private void Reset(bool stopped)
     {

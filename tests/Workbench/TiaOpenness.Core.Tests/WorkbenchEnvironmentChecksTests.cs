@@ -578,6 +578,7 @@ public sealed class WorkbenchEnvironmentChecksTests
 
     [Theory]
     [InlineData("firewall", "block", EnvironmentFindingStatus.Fail, "Blocked")]
+    [InlineData("firewall", "block on an unlisted network", EnvironmentFindingStatus.Unknown, "MaybeBlocked")]
     [InlineData("firewall", "unreadable", EnvironmentFindingStatus.Unknown, "Unknown")]
     [InlineData("firewall", "", EnvironmentFindingStatus.Pass, "Pass")]
     [InlineData("url", "taken", EnvironmentFindingStatus.Fail, "Taken")]
@@ -586,10 +587,11 @@ public sealed class WorkbenchEnvironmentChecksTests
     {
         var fixture = new ProbeFixture();
         if (id == "url") { fixture.Sources.UrlReserved = _ => false; fixture.Sources.UrlTaken = _ => state == "taken"; }
-        else fixture.Sources.Firewall = (_, _) => (true, state == "unreadable" ? null : state == "block" ? "Some rule" : "");
+        else fixture.Sources.Firewall = (_, _) => (true, state == "unreadable" ? null : state.StartsWith("block", StringComparison.Ordinal) ? "Some rule" : "",
+            state == "block");
         var finding = fixture.Check(id);
         Assert.Equal((status, result), (finding.Status, finding.Result));
-        if (state == "block") Assert.EndsWith("\nSome rule", finding.Evidence);
+        if (state.StartsWith("block", StringComparison.Ordinal)) Assert.EndsWith("\nSome rule", finding.Evidence);
     }
 
     // Only this computer reaches 127.0.0.1: no URL reservation, no firewall rule and no administrator are involved, so nothing is asked.

@@ -133,8 +133,9 @@ namespace TiaOpenness.Gui.Configuration
         {
             var sources = WindowsEnvironmentSources.Create();
             bool? url = sources.UrlReserved(prefix);
-            var (allowed, blocked) = sources.Firewall(prefix, program);
-            return new(url, blocked == null ? null : allowed, blocked ?? "", url == false && sources.UrlTaken(prefix));
+            var (allowed, blocked, known) = sources.Firewall(prefix, program);
+            return new(url, blocked == null ? null : allowed, known ? blocked ?? "" : "", url == false && sources.UrlTaken(prefix),
+                MaybeBlockedBy: known ? "" : blocked ?? "");
         };
         internal async Task<NetworkPermission> ReadNetworkPermission(string address, string port)
         {
