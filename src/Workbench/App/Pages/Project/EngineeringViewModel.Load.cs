@@ -19,7 +19,9 @@ public sealed partial class EngineeringViewModel
 {
     public async Task LoadDevicesAsync(string projectName)
     {
+        var sameProject = Client.TrackProject();
         var devices = await Client.ListDevicesAsync();
+        sameProject();
         EmptyDeviceList = devices.Count == 0;
         Devices.Clear();
         foreach (var device in devices) Devices.Add(device);
@@ -59,6 +61,7 @@ public sealed partial class EngineeringViewModel
 
         var device = SelectedDevice;
         var deviceId = device.Id ?? "";
+        var sameProject = Client.TrackProject();
         if (SelectedDevice.Category == "Hmi")
         {
             int generation = ++_readGeneration;
@@ -67,9 +70,11 @@ public sealed partial class EngineeringViewModel
             {
                 var screens = await Client.ListScreensAsync(deviceId);
                 if (generation != _readGeneration) return;
+                sameProject();
                 Screens = screens ?? []; HmiScreens = screens?.Count; Raise(nameof(Screens)); Raise(nameof(HmiScreens));
                 var counts = await Client.HmiCountsAsync(device);
                 if (generation != _readGeneration) return;
+                sameProject();
                 (HmiTags, HmiAlarms) = counts; Raise(nameof(HmiTags)); Raise(nameof(HmiAlarms));
             });
             return;
@@ -80,6 +85,7 @@ public sealed partial class EngineeringViewModel
         {
             var blocks = await Client.ListBlocksAsync(deviceId);
             if (request != _readGeneration) return;
+            sameProject();
             string? focusedPath = FocusedBlock?.Path;
             foreach (var row in Blocks) row.PropertyChanged -= OnRowChanged;
             Blocks.Clear();
@@ -94,7 +100,9 @@ public sealed partial class EngineeringViewModel
             RebuildTree();
             _activity.SetStatus("Status.BlocksIn", kind: null, blocks.Count, deviceId);
             var units = await Client.ListUnitsAsync(deviceId);
-            if (request == _readGeneration) { _units = units; FilterUnits(); }
+            if (request != _readGeneration) return;
+            sameProject();
+            _units = units; FilterUnits();
         }, deviceId);
     }
 }

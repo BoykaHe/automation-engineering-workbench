@@ -30,6 +30,11 @@ public interface IProjectClient : IDisposable
     public Task<SessionState> DisconnectAsync();
     public Task<ProjectInfo> OpenProjectAsync(string path);
     public Task SaveProjectAsync();
+    /// <summary>
+    /// Starts a load of several reads. The returned check throws once the session, TIA process or project is no longer the one the load
+    /// started with, so the page never shows parts of two projects. A client without a shared session has nothing to check.
+    /// </summary>
+    public Action TrackProject() => static () => { };
     public Task<List<DeviceInfo>> ListDevicesAsync();
     public Task<List<BlockInfo>> ListBlocksAsync(string deviceId);
     public Task<IReadOnlyList<SoftwareUnitInfo>> ListUnitsAsync(string plc) => Task.FromResult<IReadOnlyList<SoftwareUnitInfo>>([]);

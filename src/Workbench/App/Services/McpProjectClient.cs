@@ -174,7 +174,35 @@ public sealed partial class McpProjectClient : IProjectClient
         return pin;
     }
 
-    internal sealed class BindingChangedException() : InvalidOperationException(Loc.Current["Project.BindingChanged"]);
+    internal sealed class BindingChangedException(string? message = null)
+        : InvalidOperationException(message ?? Loc.Current["Project.BindingChanged"]);
+
+    // The host may answer an open or attach of this client before its binding notice. Until then the session still names the previous
+    // project, and a read pins nothing: that notice is this client's own open, not a switch by another one.
+    private string? supersededBinding;
+    private string? BindingText() => Session.State?["binding"]?.ToJsonString();
+    private void Opened(string file, string? before)
+        => supersededBinding = before != null && BindingText() == before && CurrentBinding() is { } now
+            && (now.ProcessId != ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) || now.FileKey != ProjectFileKey(file)) ? before : null;
+
+    // The same for the steps of a read: its pages and rows all come from one project, or the read stops.
+    private BindingPin? PinRead(BindingPin? pin)
+    {
+        if (pin == null)
+        {
+            if (supersededBinding != null && BindingText() == supersededBinding) return null;
+            supersededBinding = null;
+            return CurrentBinding();
+        }
+        return Holds(pin) ? pin : throw new BindingChangedException(Loc.Current["Project.ReadBindingChanged"]);
+    }
+
+    /// <inheritdoc/>
+    public Action TrackProject()
+    {
+        var pin = PinRead(null);
+        return () => pin = PinRead(pin);
+    }
 
     /// <summary>
     /// One spelling per project file, as the host's write digest compares them: the absolute Windows path with one
@@ -256,12 +284,14 @@ public sealed partial class McpProjectClient : IProjectClient
         ProjectInfo? project = null;
         if (!string.IsNullOrWhiteSpace(file))
         {
+            string? before = BindingText();
             if (Supports("AttachOpenProject", "mode"))
             {
                 var arguments = CandidateProcess(selected[0]); arguments["projectPath"] = file; arguments["reuseOpen"] = true;
                 await Write("AttachOpenProject", arguments, expectedProject: file);
             }
             else await Read("AttachOpenProject", new() { ["projectName"] = Path.GetFileNameWithoutExtension(file), ["expectedProjectFile"] = file });
+            Opened(file, before);
             ExpectedProjectFile = file; project = new() { Path = file, Name = Path.GetFileNameWithoutExtension(file) };
         }
         return new() { Connected = true, OpennessVersion = (string?)Session.State?["releaseKey"] ?? "", OpenProject = project! };
@@ -277,6 +307,7 @@ public sealed partial class McpProjectClient : IProjectClient
     }
     public async Task<ProjectInfo> OpenProjectAsync(string path)
     {
+        string? before = BindingText();
         if (Supports("OpenProject", "projectPath"))
         {
             var processes = await Read("ListPortalProcessProjects");
@@ -285,6 +316,7 @@ public sealed partial class McpProjectClient : IProjectClient
             await Write("OpenProject", arguments, expectedProject: path);
         }
         else await Write("OpenProject", new() { ["path"] = path });
+        Opened(path, before);
         ExpectedProjectFile = path; return new() { Path = path, Name = Path.GetFileNameWithoutExtension(path) };
     }
     public async Task SaveProjectAsync() => await Write("SaveProject", new());
@@ -309,15 +341,18 @@ public sealed partial class McpProjectClient : IProjectClient
     public async Task<(int? Tags, int? Alarms)> HmiCountsAsync(DeviceInfo hmi)
     {
         int? tags = null, alarms = null;
+        var pin = PinRead(null);
         if (Supports("ListHmiTags", "softwarePath"))
         {
             var inventory = await Read("ListHmiTags", new() { ["softwarePath"] = hmi.Id });
             tags = (inventory["items"] as JsonArray)?.Count;
+            pin = PinRead(pin);
         }
         if (hmi.TypeName == "WinCC Unified" && Supports("GetUnifiedAlarmCommon", "category"))
         {
             var inventory = await Read("GetUnifiedAlarmCommon", new() { ["softwarePath"] = hmi.Id, ["category"] = "discreteAlarms", ["limit"] = 1 });
             alarms = (int?)inventory["evidence"]?["expectedCount"];
+            PinRead(pin);
         }
         return (tags, alarms);
     }
@@ -328,15 +363,18 @@ public sealed partial class McpProjectClient : IProjectClient
             || !TiaMcp.Adapters.Contracts.OpennessApi.PlcUnits.Includes((string?)Session.State?["releaseKey"] ?? "")) return [];
         var units = new List<SoftwareUnitInfo>();
         int offset = 0;
+        BindingPin? pin = null;
         while (true)
         {
             JsonObject data;
+            pin = PinRead(pin);
             try { data = await Read("ListPlcSoftwareUnits", new() { ["softwarePath"] = plc, ["offset"] = offset, ["includeContents"] = true }); }
             catch (InvalidOperationException error) when (offset == 0 && Equals(error.Data["McpErrorCode"], "UNSUPPORTED_CAPABILITY"))
             {
                 // The release advertises units even when this PLC has no PlcUnitProvider. The host receipt retains the capability result.
                 return [];
             }
+            pin = PinRead(pin);
             var page = data["evidence"] ?? data;
             foreach (var row in (page["records"] as JsonArray ?? []).Select(Decode).OfType<JsonObject>())
             {
@@ -443,6 +481,7 @@ public sealed partial class McpProjectClient : IProjectClient
     public async Task<List<TagInfo>> ListPlcTagsAsync(string plc, string table, bool includeUnits, CancellationToken token = default)
     {
         bool supportsUnits = Supports("ListPlcTags", "includeUnits");
+        var pin = PinRead(null);
         // Older releases require a table for each declaration read. Their table inventory returns root names.
         var tables = new List<string> { table };
         if (table.Length == 0 && !(supportsUnits && includeUnits))
@@ -456,6 +495,7 @@ public sealed partial class McpProjectClient : IProjectClient
         {
             var args = new Dictionary<string, object?> { ["plc"] = plc, ["table"] = path };
             if (supportsUnits) args["includeUnits"] = includeUnits;
+            pin = PinRead(pin);
             var data = await Read("ListPlcTags", args, token);
             foreach (var item in data["items"]!.AsArray())
             {
@@ -465,19 +505,21 @@ public sealed partial class McpProjectClient : IProjectClient
                     Comment = (string?)item["comment"] ?? "" });
             }
         }
+        PinRead(pin);
         return tags;
     }
 
-    public async Task<List<BlockInfo>> ListBlocksAsync(string deviceId) => (await ListBlocksAsync(deviceId, null, pinned: false)).Blocks;
+    public async Task<List<BlockInfo>> ListBlocksAsync(string deviceId) => (await ListBlocksAsync(deviceId, null, PinRead)).Blocks;
 
-    // A pinned listing checks the binding before each page and after the last, so its pages come from one project.
-    private async Task<(List<BlockInfo> Blocks, BindingPin? Pin)> ListBlocksAsync(string deviceId, BindingPin? pin, bool pinned)
+    // The listing checks the binding before each page and after the last, so its pages come from one project. The caller's check says
+    // whether a change stops a batch or a read.
+    private async Task<(List<BlockInfo> Blocks, BindingPin? Pin)> ListBlocksAsync(string deviceId, BindingPin? pin, Func<BindingPin?, BindingPin?> check)
     {
         var result = new List<BlockInfo>();
         string? cursor = null;
         do
         {
-            if (pinned) pin = Pin(pin);
+            pin = check(pin);
             var arguments = new Dictionary<string, object?> { ["softwarePath"] = deviceId, ["limit"] = 100 };
             if (cursor != null) arguments["cursor"] = cursor;
             var envelope = await ReadEnvelopeAsync("ListPlcBlocks", arguments);
@@ -485,8 +527,7 @@ public sealed partial class McpProjectClient : IProjectClient
                 result.Add(Block(block, (string?)block["path"] ?? Escape((string?)block["name"] ?? "")));
             cursor = (string?)envelope["meta"]?["paging"]?["nextCursor"];
         } while (!string.IsNullOrEmpty(cursor));
-        if (pinned) pin = Pin(pin);
-        return (result, pin);
+        return (result, check(pin));
     }
     public Task<ExportResult> ExportBlocksAsync(string deviceId, IEnumerable<string> blocks, string outputDirectory, ExportFormat format)
         => ExportAsync(deviceId, blocks, outputDirectory, format, CancellationToken.None);
@@ -502,7 +543,7 @@ public sealed partial class McpProjectClient : IProjectClient
             var sourcePaths = blocks.ToArray();
             if (sourcePaths.Length == 0)
             {
-                (var listed, pin) = await ListBlocksAsync(deviceId, pin, pinned: true);
+                (var listed, pin) = await ListBlocksAsync(deviceId, pin, Pin);
                 sourcePaths = listed.Select(b => b.Path).OfType<string>().ToArray();
             }
             string filePath = Path.Combine(outputDirectory, "blocks.scl");
@@ -520,7 +561,7 @@ public sealed partial class McpProjectClient : IProjectClient
         var paths = blocks.ToArray();
         if (paths.Length == 0)
         {
-            (var listed, pin) = await ListBlocksAsync(deviceId, pin, pinned: true);
+            (var listed, pin) = await ListBlocksAsync(deviceId, pin, Pin);
             paths = listed.Select(b => b.Path).OfType<string>().ToArray();
         }
         var result = new ExportResult { OutputDirectory = outputDirectory, Requested = paths.Length };
@@ -733,10 +774,13 @@ public sealed partial class McpProjectClient : IProjectClient
     }
     public async Task<InspectionReport> InspectAsync(string deviceId, string? blockNamePattern)
     {
-        var blocks = await ListBlocksAsync(deviceId);
+        var (blocks, pin) = await ListBlocksAsync(deviceId, null, PinRead);
         var facts = new List<BlockInfo>();
         foreach (var block in blocks)
+        {
             facts.Add(Block(await Read("GetPlcBlockInfo", new() { ["softwarePath"] = deviceId, ["blockPath"] = block.Path }), block.Path ?? ""));
+            pin = PinRead(pin);
+        }
         return InspectionEngine.Run(deviceId, facts, new InspectionOptions { BlockNamePattern = blockNamePattern }, referencedNames: null);
     }
     public void Dispose() { Session.Detached -= OnDetached; }

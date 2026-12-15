@@ -239,6 +239,9 @@ internal static partial class Strings
             "当前没有绑定会话、TIA 进程和项目。请先附加或打开项目，再重试。"),
         ("Project.BindingChanged", "The session, TIA process or project changed during the batch. It stopped; nothing was retried or rolled back.",
             "批处理期间会话、TIA 进程或项目已变化，批处理已停止；未重试，也未回滚。"),
+        ("Project.ReadBindingChanged", "The project was switched during the read: the session, TIA process or project changed. Reading stopped; "
+            + "reload the page.",
+            "读取期间工程已切换：会话、TIA 进程或项目已变化。读取已停止，请重新读取。"),
         ("Project.BatchNotRun", "Not executed. {0}", "未执行。{0}"),
         ("Project.BatchEarlierFailure", "An earlier file failed, so the batch stopped.", "前面的文件失败，批处理已停止。"),
         ("Project.BatchEarlierUnknown", "An earlier file's result is unknown, so the batch stopped.", "前面文件的结果未知，批处理已停止。"),

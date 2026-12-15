@@ -234,7 +234,7 @@ public sealed partial class EngineeringViewModel
         Raise(nameof(SourceLines)); Raise(nameof(SourceStatus)); Raise(nameof(LineCountLabel));
     }
 
-    private async Task ResolveLadderMetadataAsync(string plc, int request, CancellationToken token)
+    private async Task ResolveLadderMetadataAsync(string plc, int request, Action sameProject, CancellationToken token)
     {
         var networks = Networks;
         var calls = networks.SelectMany(n => n.Rungs).Where(r => r.IsBox).Select(r => r.Box).Distinct(StringComparer.OrdinalIgnoreCase);
@@ -246,6 +246,7 @@ public sealed partial class EngineeringViewModel
             try { interfaces[call] = await Client.ReadInterfaceAsync(plc, targets[0].Path, token); }
             catch (Exception error) when (!token.IsCancellationRequested) { _activity.Append(error.Message); }
             if (token.IsCancellationRequested || request != _sourceRequest) return;
+            sameProject();
         }
 
         IReadOnlyList<TagInfo> tags = [];
@@ -255,6 +256,7 @@ public sealed partial class EngineeringViewModel
             try { tags = await Client.ListPlcTagsAsync(plc, "", includeUnits: false, token); }
             catch (Exception error) when (!token.IsCancellationRequested) { _activity.Append(error.Message); }
             if (request != _sourceRequest) return;
+            sameProject();
         }
         string? Section(int _, string block, string pin) => interfaces.TryGetValue(block, out var members)
             ? members.FirstOrDefault(m => string.Equals(m.Name, pin, StringComparison.OrdinalIgnoreCase))?.Section : null;
@@ -278,8 +280,10 @@ public sealed partial class EngineeringViewModel
         {
             try
             {
+                var sameProject = Client.TrackProject();
                 var logic = await Client.ReadBlockLogicAsync(plc.Id ?? "", row.Path, token);
                 if (request != _sourceRequest) return;
+                sameProject();
                 string source = logic.Readable;
                 if (string.IsNullOrWhiteSpace(source))
                 {
@@ -304,7 +308,7 @@ public sealed partial class EngineeringViewModel
                     _activity.Append(diagramError, WorkbenchActivity.Severity.Warning);
                     _activity.Notify(ToastKind.Warning, LocalizedText.Key("Project.LadderLayoutUnavailable"), "block-diagram");
                 }
-                if (!token.IsCancellationRequested && Networks.Count != 0) await ResolveLadderMetadataAsync(plc.Id ?? "", request, token);
+                if (!token.IsCancellationRequested && Networks.Count != 0) await ResolveLadderMetadataAsync(plc.Id ?? "", request, sameProject, token);
                 if (request != _sourceRequest) return;
                 if (SourceLines.Count == 1) _activity.SetStatus("Project.OneLine", kind: null);
                 else _activity.SetStatus("Project.Lines", kind: null, SourceLines.Count);
