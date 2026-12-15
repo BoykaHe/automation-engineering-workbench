@@ -701,7 +701,8 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         foreach (var release in TiaVersionCatalog.Runnable) Put("runtime/v" + release.Key + "/" + BundleLayout.GetProduct(release.Key).Executable);
     }
 
-    public void Dispose() { if (Directory.Exists(scratch)) Directory.Delete(scratch, true); }
+    // A page's last check can still be reading the simulated installation.
+    public void Dispose() => TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(scratch);
 
     internal sealed class Shell : ISetupWizardShell
     {

@@ -629,6 +629,7 @@ public sealed partial class RemoteConfigurationTests(WpfContext wpf) : IDisposab
 
     public void Dispose()
     {
-        if (Directory.Exists(root)) Directory.Delete(root, true);
+        // The page's last folder check can still be reading the simulated installation.
+        TestPaths.DeleteDirectoryBestEffort(root);
     }
 }

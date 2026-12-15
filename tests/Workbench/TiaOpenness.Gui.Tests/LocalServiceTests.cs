@@ -1119,6 +1119,7 @@ public sealed class LocalServiceTests(WpfContext wpf) : IDisposable
             if (!process.HasExited) { process.Kill(entireProcessTree: true); process.WaitForExit(); }
             process.Dispose();
         }
-        if (Directory.Exists(scratch)) Directory.Delete(scratch, true);
+        // The page's last folder check can still be reading the simulated installation.
+        TestPaths.DeleteDirectoryBestEffort(scratch);
     }
 }

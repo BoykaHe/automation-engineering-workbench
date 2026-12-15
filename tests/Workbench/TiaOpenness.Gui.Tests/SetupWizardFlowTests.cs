@@ -753,7 +753,8 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         return page;
     }
 
-    public void Dispose() { if (Directory.Exists(scratch)) Directory.Delete(scratch, true); }
+    // A page's last check can still be reading the simulated installation.
+    public void Dispose() => TiaMcp.Tests.Shared.TestPaths.DeleteDirectoryBestEffort(scratch);
 
     private sealed class Card(string name, string description, NetworkInterfaceType type, params string[] addresses) : NetworkInterface
     {
