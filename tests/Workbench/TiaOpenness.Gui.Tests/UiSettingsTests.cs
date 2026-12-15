@@ -121,6 +121,21 @@ public sealed class UiSettingsTests : IDisposable
         Assert.False(UiSettings.Load(_path).WorkbenchControlEnabled);
     }
 
+    // The switch is the last line Save writes. A file cut short before it must not turn a person's "off" back into the default "on".
+    [Fact]
+    public void A_file_that_lost_its_last_line_keeps_control_off()
+    {
+        Assert.Null(new UiSettings { WorkbenchControlEnabled = false, AutoCheckUpdates = false }.Save(_path));
+        var lines = File.ReadAllLines(_path);
+        Assert.Equal("workbenchControlEnabled=False", lines[^1]);
+        File.WriteAllLines(_path, lines[..^1]);
+        var loaded = UiSettings.Load(_path);
+        Assert.False(loaded.WorkbenchControlEnabled);
+        Assert.False(loaded.AutoCheckUpdates);
+        File.Delete(_path);
+        Assert.True(UiSettings.Load(_path).WorkbenchControlEnabled);
+    }
+
     [Fact]
     public void Crash_report_displays_the_same_id_as_the_utc_redacted_log()
     {

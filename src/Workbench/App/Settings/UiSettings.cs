@@ -85,6 +85,7 @@ public sealed class UiSettings
                 }
                 else if (key is LanguageKey or ThemeKey or AccentKey or "lowEffects" or "leftPaneOpen") valid = false;
             }
+            // Save writes the switch last, so a file without it may be one that lost its end: a person's "off" must not turn into "on".
             settings.WorkbenchControlEnabled = valid && control == true;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)

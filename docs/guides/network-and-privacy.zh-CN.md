@@ -28,7 +28,7 @@
 | 端点检查 | 已保存的 MCP 端点的 `/mcp/health`，以及你测试的端点 | 启动工作台后第一次打开 **环境检查** 时、生成诊断包时，以及在 MCP 页测试连接时 | 打开页面，或你 | 不保存远程端点。 |
 | **设置** 中的链接 | 在浏览器中打开 GitHub 发布页和项目主页 | 你选择链接时 | 你 | 不选择这些链接。 |
 
-更新检查发送的内容：一个 HTTPS `GET` 请求，User-Agent 中含产品版本。GitHub 能看到你的 IP 地址。不发送工程数据、路径或用户名。以 `--mock` 模式运行、从源码检出目录运行或不在已解压的交付包中运行时，工作台不做更新检查（`--mock` 下 **环境检查** 页的端点检查仍会运行）。
+更新检查发送的内容：一个 HTTPS `GET` 请求，失败时再请求一次发布页。工作台的 User-Agent 为 `TiaMcpConfigurator/<版本>`（如 `TiaMcpConfigurator/4.5.0.0`），`CheckProductUpdate` 为 `TiaMcpServer/<版本>`；更新器固定为 `TiaMcp-Update-Engine/1`，不含产品版本。因此 GitHub 能看到你的 IP 地址和已安装的版本。检查只读取发布信息，不下载任何文件；不发送工程数据、路径或用户名。以 `--mock` 模式运行、从源码检出目录运行或不在已解压的交付包中运行时，工作台不做更新检查（`--mock` 下 **环境检查** 页的端点检查仍会运行）。
 
 代理：更新检查、`CheckProductUpdate` 和 S7 Web 服务器 API 使用系统代理；在 .NET 10 进程中还遵循 `HTTP_PROXY`/`HTTPS_PROXY`。更新器（.NET Framework）只使用 Windows 系统代理。stdio 中继对私有地址直连，不走代理。**环境检查** 页先直接探测每个已保存的端点，设置了代理时再经代理探测一次，因此代理能看到端点 URL。
 
@@ -72,7 +72,7 @@ HTTP 默认关闭。默认传输是 stdio：AI 客户端在同一台电脑上启
 ## 完全离线运行
 
 1. 使用本机 stdio 客户端配置，不启用 HTTP，也不使用 `--relay`。
-2. 在 **设置** > **关于与更新** 中关闭 **自动检查更新**，并用 Windows 防火墙阻止交付包中程序的出站互联网访问，或使用不联网的电脑。默认开启，全新安装第一次启动会在你打开开关之前发出一次检查。要避免它，第一次启动前在界面偏好文件（`data\ui\ui.settings`；交付目录不可写时为 `%LOCALAPPDATA%\TiaOpennessStudio\ui.settings`）中加入一行 `autoCheckUpdates=False`（键名区分大小写，值 `False` 或 `false` 均可）。文件不存在时新建它，并同时写入 `workbenchControlEnabled=true`，否则 AI 控制工作台界面会被视为关闭；或者第一次启动时用防火墙阻止出站访问或保持断网。
+2. 在 **设置** > **关于与更新** 中关闭 **自动检查更新**，并用 Windows 防火墙阻止交付包中程序的出站互联网访问，或使用不联网的电脑。默认开启，全新安装第一次启动会在你打开开关之前发出一次检查。要避免它，第一次启动前在界面偏好文件（`data\ui\ui.settings`；交付目录不可写时为 `%LOCALAPPDATA%\TiaOpennessStudio\ui.settings`）中加入一行 `autoCheckUpdates=False`（键名区分大小写，值 `False` 或 `false` 均可）。文件不存在时新建它，并同时写入 `workbenchControlEnabled=true`：文件存在却缺少这一行时，工作台无法区分“没写”和“文件尾部丢失”，为避免把你关闭过的开关恢复为开启，会把 **允许 AI 控制工作台界面** 视为关闭（文件不存在时为默认的开启）。也可以之后在 **设置** > **安全与审批** 中重新打开该开关。或者第一次启动时用防火墙阻止出站访问或保持断网。
 3. 不调用 `CheckProductUpdate`，不运行更新器，也不运行 `tia install-plc-tools`。
 4. 要让服务不连接任何设备，打开 **设置** > **安全与审批** > **在线目标 IPv4 白名单**，保持列表为空并选择 **保存在线目标**。此后带目标地址的在线调用都会被拒绝，包括 S7、OPC UA、Web API，以及 `ConnectOnlinePlc`、`DownloadPlc` 等 TIA Portal 在线功能。白名单不限制 `ScanAccessibleDevices`（扫描所选 PG/PC 接口），也不拦截使用 TIA Portal 已有在线连接的工具（例如 `CompareSoftwareToOnline`、`GetOnlineDriveParameters`、`ManageOnlineDriveFunctions`），它们在 TIA Portal 在线时仍会运行；要完全不接触设备，请保持 TIA Portal 离线。
 
