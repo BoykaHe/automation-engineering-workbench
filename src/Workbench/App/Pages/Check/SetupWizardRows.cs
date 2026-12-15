@@ -31,6 +31,8 @@ internal interface ISetupWizardShell
     public Task<GuidedSetupResult> ProbeRemoteAsync(string address, string port);
     /// <summary>The URL of the service this window runs; empty while it runs none.</summary>
     public string ServiceEndpoint { get; }
+    /// <summary>The address and port the service of the selected release was last started with; null when none is saved.</summary>
+    public (string Address, string Port)? SavedService { get; }
     /// <summary>The address and port the MCP page holds.</summary>
     public (string Address, string Port) SavedEndpoint { get; }
     public IReadOnlyList<ClientProfile> ClientCards { get; }

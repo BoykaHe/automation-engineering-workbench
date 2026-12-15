@@ -19,7 +19,7 @@ public sealed partial class SetupWizardViewModel
     private string _port = DefaultPort, _endpointText = "";
     // What the last action of a step said. It is shown only on that step and dropped with the role.
     private readonly Dictionary<SetupWizardStep, string> _results = [];
-    private bool _fixRunning, _hasWrite, _hypervisorHost;
+    private bool _portEdited, _fixRunning, _hasWrite, _hypervisorHost;
     private GuidedSetupResult? _setup, _probe, _answer;
     // The address behind a successful test of the text as it is now.
     private (string Address, int Port)? _tested;
@@ -119,7 +119,7 @@ public sealed partial class SetupWizardViewModel
     public string Port
     {
         get => _port;
-        set { if (_port == value) return; _port = value; _setup = null; RefreshAll(); }
+        set { if (_port == value) return; _port = value; _portEdited = true; _setup = null; RefreshAll(); }
     }
     public string AddressNote => _addresses.Count switch
     {
@@ -348,6 +348,10 @@ public sealed partial class SetupWizardViewModel
             .Select(a => new SetupWizardAddress(a.Address.ToString(), a.Name, a.Description)).Distinct().ToArray();
         var kept = _addresses.FirstOrDefault(a => a.Address == _address?.Address);
         if (kept == null) _setup = null;
+        // A service that was set up before keeps its address and port, so clients that use them keep working.
+        var saved = Shell?.SavedService;
+        if (!_portEdited && saved is { } service) _port = service.Port;
+        kept ??= _addresses.FirstOrDefault(a => a.Address == saved?.Address);
         _address = kept ?? (_addresses.Count == 1 ? _addresses[0] : null);
     }
 

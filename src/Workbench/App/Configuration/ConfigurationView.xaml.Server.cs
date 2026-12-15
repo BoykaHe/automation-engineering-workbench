@@ -74,10 +74,10 @@ namespace TiaOpenness.Gui.Configuration
 
         // The network permission flow (URL reservation and LocalSubnet firewall rule) with its preview before UAC. True when the
         // elevated helper finished, false when the user cancelled the preview; a failure is thrown.
-        private async Task<bool> ConfigureNetworkPermission()
+        private async Task<bool> ConfigureNetworkPermission(string change = "")
         {
             string ip = AddressText; ReadEndpoint(out int port, bind: true);
-            string preview = Loc.Current["Config.NetworkPrompt"] + "\n\n"
+            string preview = Loc.Current["Config.NetworkPrompt"] + "\n\n" + change
                 + Loc.Current.T("Config.NetworkDetail", ConfigCore.Prefix(ip, port), ConfigCore.FirewallRuleName(ip, port), port)
                 + "\n\n" + Loc.Current["Config.NetworkExposure"] + "\n\n" + Loc.Current["Config.AskAdministrator"];
             if (!(ConfirmNetwork ?? (message => WorkbenchMessageBox.Show(Window, message, Loc.Current["Config.Network"], MessageBoxButton.OKCancel,
@@ -118,15 +118,56 @@ namespace TiaOpenness.Gui.Configuration
         // The URL prefix of the service this window runs; null while it runs none.
         internal Func<string?> RunningPrefix { get; set; }
 
+        // The address and port the service was last started with for the selected release; null when none is saved.
+        internal (string Address, string Port)? SavedService()
+        {
+            try
+            {
+                if (!File.Exists(StatePath) || ConfigCore.Json().Deserialize<ServerSettings>(File.ReadAllText(StatePath)) is not { Address.Length: > 0 } saved)
+                    return null;
+                return (saved.Address, saved.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or FormatException)
+            {
+                /* swallow(probe-optional): a damaged file is reported by this page itself; the guide then has nothing to propose */
+                return null;
+            }
+        }
+
+        // Runs a step of the setup guide on this page's fields and puts the fields back unless the step keeps them.
+        private async Task<GuidedSetupResult> WithGuideFields(string address, string port, Func<Task<(GuidedSetupResult Result, bool Keep)>> step)
+        {
+            var (remote, oldAddress, oldPort) = (Model.IsRemote, Model.Address, Model.Port);
+            bool keep = false;
+            try
+            {
+                Model.IsRemote = true; Model.Address = address; Model.Port = port;
+                (var result, keep) = await step();
+                return result;
+            }
+            finally { if (!keep) { Model.Address = oldAddress; Model.Port = oldPort; Model.IsRemote = remote; } }
+        }
+
         // The setup guide's sequence inside the virtual machine, on this page's own flows: check the settings and the port, stop a
         // service that runs on another address, ask for the network permission (preview, then UAC), start the service and probe
         // /mcp/health and /mcp/ready. The message says what happened; nothing elevated runs before the checks pass.
         internal async Task<GuidedSetupResult> RunGuidedRemoteSetup(string address, string port)
         {
             if (busy) return new(false, Loc.Current["Config.WaitForOperation"]);
+            // Once the service runs on the new address, that address is the saved one and stays, even if the probe fails.
+            return await WithGuideFields(address, port, async () =>
+            {
+                var result = await RunGuidedSetup();
+                return (result, result.Ready || RunningPrefix() is { } running && running == ConfigCore.Prefix(address, int.Parse(port,
+                    System.Globalization.CultureInfo.InvariantCulture)));
+            });
+        }
+
+        private async Task<GuidedSetupResult> RunGuidedSetup()
+        {
             try
             {
-                Model.IsRemote = true; Model.Address = address; Model.Port = port;
+                var saved = SavedService();
                 Settings();
                 string prefix = ReadEndpoint(out int number, bind: true);
                 string? running = RunningPrefix();
@@ -142,7 +183,10 @@ namespace TiaOpenness.Gui.Configuration
                     await (StopServiceOverride ?? OnStopServer)();
                     if (RunningPrefix() != null) return new(false, Loc.Current.T("Config.GuidedStillRunning", running));
                 }
-                if (!await ConfigureNetworkPermission()) return new(false, Loc.Current["Config.GuidedCancelled"]);
+                string now = AddressText + ":" + PortText;
+                string change = saved is { } old && old.Address + ":" + old.Port != now
+                    ? Loc.Current.T("Config.GuidedAddressChange", old.Address + ":" + old.Port, now) + "\n\n" : "";
+                if (!await ConfigureNetworkPermission(change)) return new(false, Loc.Current["Config.GuidedCancelled"]);
                 if (RunningPrefix() == null) (StartServiceOverride ?? OnStartServer)();
                 return new(true, await ProbeUntilReady(AddressText, number));
             }
@@ -201,14 +245,17 @@ namespace TiaOpenness.Gui.Configuration
         // computer's URL reservations, firewall and service are not touched.
         internal async Task<GuidedSetupResult> ProbeRemoteEndpoint(string address, string port)
         {
-            try
+            return await WithGuideFields(address, port, async () =>
             {
-                Model.IsRemote = true; Model.Address = address; Model.Port = port;
-                // The client write has the same address rule, so a tested address can always be written.
-                ReadEndpoint(out int number, bind: true);
-                return await Probe(address, number);
-            }
-            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException) { return new(false, ex.Message); }
+                try
+                {
+                    // The client write has the same address rule, so a tested address can always be written.
+                    ReadEndpoint(out int number, bind: true);
+                    var result = await Probe(address, number);
+                    return (result, result.Ready);
+                }
+                catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException) { return (new(false, ex.Message), false); }
+            });
         }
         private void OnStartServer()
         {

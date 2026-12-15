@@ -890,6 +890,7 @@ public sealed class SetupWizardTests(WpfContext wpf) : IDisposable
         public Task DisconnectTiaAsync() { Log.Add("disconnect"); HoldsTia = false; return Task.CompletedTask; }
         public Task<GuidedSetupResult> ProbeServiceAsync() => Task.FromResult(Answer);
         public (string Address, string Port) SavedEndpoint => ("", "");
+        public (string Address, string Port)? SavedService { get; set; }
         public bool Confirm(string message, string title) { OnConfirm?.Invoke(); Message = message; return Accept; }
         public Task OpenSampleAsync() { Log.Add("sample"); return Task.CompletedTask; }
         public void Navigate(string page) => Log.Add("page " + page);

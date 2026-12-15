@@ -334,6 +334,49 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         finally { window.Close(); }
     });
 
+    // A service set up before: its address and port are proposed, a change is spelled out, and a cancelled change leaves no trace.
+    [Theory]
+    [InlineData("same")]
+    [InlineData("cancelled")]
+    [InlineData("changed")]
+    public void A_saved_service_is_proposed_and_a_change_of_it_is_confirmed(string scenario) => wpf.Run(() =>
+    {
+        var window = Window(FakeProjectClient.Model(new FakeDialogService()), new FeaturePageFixtures.Environment());
+        string? file = null;
+        try
+        {
+            var page = Configuration(window);
+            file = Path.Combine(ConfigCore.StateDirectory, "http-v" + page.SelectedReleaseKey + ".json");
+            ConfigCore.AtomicJson(file, new ServerSettings { Address = "192.168.56.11", Port = 9100, ReleaseKey = page.SelectedReleaseKey });
+            page.Model.IsRemote = false; page.Model.Address = "10.1.1.1"; page.Model.Port = "7000";
+            page.ReadAddresses = () => AdapterAddress.Scan([new Card("Ethernet0", "Intel(R) 82574L", "192.168.56.10"),
+                new Card("Ethernet1", "Intel(R) 82574L #2", "192.168.56.11")], card => ((Card)card).Addresses);
+            string preview = "";
+            string? running = null;
+            page.ConfirmNetwork = message => { preview = message; return scenario != "cancelled"; };
+            page.RunElevated = _ => Task.FromResult(0);
+            page.RunningPrefix = () => running;
+            page.StartServiceOverride = () => running = "http://" + page.Model.Address + ":" + page.Model.Port + "/";
+            page.ProbeService = (_, _) => "ready";
+            var wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.VirtualMachine);
+            wizard.GoTo(SetupWizardStep.Deployment);
+            Assert.Equal(("192.168.56.11", "9100"), (wizard.SelectedAddress!.Address, wizard.Port));
+            if (scenario != "same") { wizard.SelectedAddress = wizard.Addresses[0]; wizard.Port = "9200"; }
+            WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            string change = Loc.Current.T("Config.GuidedAddressChange", "192.168.56.11:9100", "192.168.56.10:9200");
+            Assert.Equal(scenario != "same", preview.Contains(change, StringComparison.Ordinal));
+            Assert.Equal(scenario switch
+            {
+                "same" => (true, "192.168.56.11", "9100"), "changed" => (true, "192.168.56.10", "9200"), _ => (false, "10.1.1.1", "7000"),
+            },
+                (page.Model.IsRemote, page.Model.Address, page.Model.Port));
+            // What the user typed in the guide stays there.
+            Assert.Equal(scenario == "same" ? "9100" : "9200", wizard.Port);
+        }
+        finally { window.Close(); if (file != null) File.Delete(file); }
+    });
+
     [Fact]
     public void The_host_probe_fills_the_connection_and_touches_no_service_or_network() => wpf.Run(() =>
     {
@@ -351,7 +394,10 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
             wizard.ChooseRole(SetupWizardRole.Host);
             wizard.GoTo(SetupWizardStep.Endpoint);
             wizard.EndpointText = "http://192.168.56.10:9000/mcp";
+            page.Model.IsRemote = false; page.Model.Address = "10.1.1.1"; page.Model.Port = "7000";
             WpfContext.Complete(wizard.Execute(wizard.PrimaryAction));
+            // A failed test leaves the MCP page as it was.
+            Assert.Equal((false, "10.1.1.1", "7000"), (page.Model.IsRemote, page.Model.Address, page.Model.Port));
             Assert.Equal((Loc.Current.T("Config.GuidedUnreachable", "192.168.56.10", "9000"), FeatureTone.Warning), (wizard.Status, wizard.Tone));
             // A refused connection is another problem than no answer: the computer is there, the service is not.
             refused = true;

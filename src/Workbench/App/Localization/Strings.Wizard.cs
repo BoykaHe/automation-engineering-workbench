@@ -148,8 +148,8 @@ internal static partial class Strings
             "无法确认 TIA Portal 是否已释放。如果 AI 客户端无法连接，请重启工作台。"),
         ("Env.WizardSessionJoined",
             "The Workbench panel is joined to an existing session, for example one of an AI client. The guide does nothing in it. Detach the panel first; " +
-            "an AI client’s session keeps running.",
-            "工作台面板已加入一个现有会话（例如 AI 客户端的会话），向导不会在其中执行任何操作。请先释放面板，AI 客户端的会话会继续运行。"),
+            "an AI client’s session keeps running. A session the Workbench created itself ends when it is detached, and TIA Portal is disconnected.",
+            "工作台面板已加入一个现有会话（例如 AI 客户端的会话），向导不会在其中执行任何操作。请先释放面板，AI 客户端的会话会继续运行。如果是工作台自己创建的会话，释放后会结束，并断开 TIA Portal。"),
         ("Env.WizardChangeRole", "Change the answer", "更改用途"),
         ("Env.WizardConflictTia", "TIA Portal is installed on this computer, so its checks are shown although the chosen use does not need them.",
             "这台电脑装有 TIA Portal，与所选用途不符，因此显示相关检查。"),
@@ -273,6 +273,8 @@ internal static partial class Strings
             "端口 {0} 已被 {1} 占用。请填写其他端口后重试。没有更改任何内容。"),
         ("Config.GuidedRestart", "The service runs on {0} and must restart on {1}.", "服务正在 {0} 运行，需要停止并改在 {1} 启动。"),
         ("Config.GuidedStillRunning", "The service still runs on {0}. Stop it before using another address.", "服务仍在 {0} 运行，请先停止再使用其他地址。"),
+        ("Config.GuidedAddressChange", "The service address changes: {0} → {1}. Clients that use the old address must be updated.",
+            "服务地址将更改：{0} → {1}。使用旧地址的客户端需要更新配置。"),
         ("Config.GuidedCancelled", "Cancelled. The network was not changed and the service was not started.", "已取消。网络设置没有更改，服务没有启动。"),
         ("Config.GuidedUnreachable",
             "{0} does not answer on port {1}. Check that the virtual machine is running, that the address is right and " +

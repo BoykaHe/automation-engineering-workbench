@@ -88,6 +88,8 @@ public partial class MainWindow
 
         public string ServiceEndpoint => window.Configuration?.RunningPrefix() is { } prefix ? prefix + "mcp" : "";
 
+        public (string Address, string Port)? SavedService => window.Configuration?.SavedService();
+
         public (string Address, string Port) SavedEndpoint => window.Configuration?.Model is { IsRemote: true } model
             ? (model.Address.Trim(), model.Port.Trim()) : ("", "");
 
