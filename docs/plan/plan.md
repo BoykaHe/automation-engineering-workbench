@@ -81,7 +81,7 @@
 | 批次 | 内容 | 验收 | 状态 |
 |---|---|---|---|
 | 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT 与配置向导（见下）。TRUST-DOC-1、SBOM-1（issue #33）。DIAG-FEEDBACK（见下方“4.6 待办与候选”）。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | 除下列两项外已合并（`552985a12`）：LADDER-1、SAMPLE-1（PLC 部分）、WIZ-1 至 WIZ-3、诊断修复 NATIVE-DIAG-1、TRUST-DOC-1、SBOM-1、小修复批、USAGE-STATS、README 改版；客户端页已按 [ADR 0061](../standards/decisions/0061-workbench-address-only.md) 取消。待做：SAMPLE-1c（HMI 与自洽重导，需 VM）、DIAG-FEEDBACK |
-| 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 按 [ADR 0060](../standards/decisions/0060-native-v21-1-release-key.md) 分三步：V211-A 精确版本键与 V211-B 第九个版本在 `feat/V211` 上单独合并，V211-C 真机验证（需要 V21.1 环境）未开始 |
+| 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 按 [ADR 0060](../standards/decisions/0060-native-v21-1-release-key.md) 分三步：V211-A 精确版本键与 V211-B 第九个版本已合并（2026-12-15），随 4.6.0 发布；V211-C 真机验证（需要 V21.1 环境）未开始 |
 | 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 未开始；4.6.0 之后先做组件库浏览页和演示包入口（见下） |
 
 ARCH-LAYER-2 等架构尾项随相关改动处理，不单开批次。
@@ -167,7 +167,7 @@ MCP-BINDING-HANDLE 为候选，有用户需要时再立项，不并入 NODE-1。
 
 ## 4.6 待办与候选
 
-4.6 各批引用的未完成项，以及其余仍未开始、排队、提议或推迟的项。每项开工前对照当时的 master 核实前提，写 T.4 任务说明；改变公开 schema、说明或断言的批次用正式工具重抓八版契约基线，并按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 单独登记批准。
+4.6 各批引用的未完成项，以及其余仍未开始、排队、提议或推迟的项。每项开工前对照当时的 master 核实前提，写 T.4 任务说明；改变公开 schema、说明或断言的批次用正式工具重抓九版契约基线，并按 [ADR 0043](../standards/decisions/0043-recording-maintainer-approvals.md) 单独登记批准。
 
 | 编号 | 一句话内容 | 状态/前提 |
 |---|---|---|
@@ -187,18 +187,18 @@ MCP-BINDING-HANDLE 为候选，有用户需要时再立项，不并入 NODE-1。
 | FEAT-PROD-d 扩展 | `data/manuals/` 下 PDF 手册的章节与页码索引 | 引入 PDF 库前按第三方依赖规范单独评估 |
 | FEAT-GUIDE-a 余档 | `guidelineProfile` 预留档 `safety-f`、`s7-migration`、`cybersecurity-diag`；软件单元规则 | 未开始；软件单元规则推迟（2026-12-07 决定不做 VM 取样） |
 | CAND-VCI-FILTER | 版本控制状态与同步按块名或工作区路径过滤 | 4.6-B，维护者同意（2026-12-11）；V16–V19 按对象耗时须真机测量 |
-| CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（离线） | 4.6-B，维护者同意（2026-12-11）；先调研八版 Openness 差异 |
+| CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（离线） | 4.6-B，维护者同意（2026-12-11）；先调研九版 Openness 差异 |
 | CAND-VCI-BASELINE | 版本控制本地基线，跳过全量比较 | 暂缓，CAND-VCI-FILTER 真机测量后再定 |
 | CAND-SM-TEXTLIST | 状态机步号与步注释转 HMI 文本列表 | 候选 |
 | CAND-ECO-QOCFICK | 生态目录下次刷新时核实并补录 qocfick-dotcom/siemens-tia-portal-mcp 等仓库 | 随下次生态目录刷新 |
 | CAND-HMI-PANEL-DOWNLOAD | HMI 下载到面板 | 候选，不排期；需要真实面板回归 |
-| DIAG-FEEDBACK | 工作台人话故障诊断、脱敏反馈单与诊断包 `report.html`；八版契约不变，不向审计链写只读或预览噪音 | 4.6-C，随 COMMUNITY-RUN-1 共用脱敏与提交流程 |
+| DIAG-FEEDBACK | 工作台人话故障诊断、脱敏反馈单与诊断包 `report.html`；九版契约不变，不向审计链写只读或预览噪音 | 4.6-C，随 COMMUNITY-RUN-1 共用脱敏与提交流程 |
 | MCP-BINDING-HANDLE | HTTP 为只说 2026-07-28 的客户端签发不透明绑定句柄（ADR 0058 D1 方案 B） | 候选，有用户需要时再立项，不并入 NODE-1 |
 | ARCH-LAYER-2 | 收口 ARCH-LAYER-1 列出的 9 条越层引用例外，迁到合适目录后删除对应例外 | 4.6 候选，随相关改动处理 |
 | ARCH-TAIL-2 余项 | `Strings.cs` 改为属性后按页面拆分 | 4.6 候选 |
 | TOOL-JSON-1 | 发布工具不再用正则读取产品源码，改读构建输出的 JSON 表 | 未开始 |
 | PERF-CATALOG-1 | `CatalogApprovalSafetyTests` 接近挂起上限：脱敏正则、审计重开文件、测试里启动 git 三处热点 | 未开始；正则改动须经安全审查 |
-| V21.1 精确键 | 4.6-A 接入前把精确版本键传到 Engineering 和 EnvironmentDoctor | 随 4.6-A |
+| V21.1 精确键 | 4.6-A 接入前把精确版本键传到 Engineering 和 EnvironmentDoctor | 已随 4.6-A 合并（2026-12-15） |
 | WB-RELEASE-PICK | 工作台以本机安装的 TIA 版本为准，规则见上文 4.6 一节 | 已决定（2026-12-15），计划在 4.6.0 前、V21.1 合并后实施；合并前不写入发布说明 |
 | RO-FIELD-1 | 说明 `GetSessionState` 的 `approval.readOnly`：它表示工具不能更改审批开关，不表示会话只读。增加说明文字，不改字段名（契约不变） | 已决定（2026-12-15，issue #32 的后续），未开始 |
 | LAD-SYMBOLS-1 | 梯形图符号与 TIA Portal 一致：线圈画成两段开口弧，符号旁的导线不加粗，所有视图一次改完 | 推迟（维护者 2026-12-15 决定），等 issue #34 报告者提供 TIA 截图和导出 XML |

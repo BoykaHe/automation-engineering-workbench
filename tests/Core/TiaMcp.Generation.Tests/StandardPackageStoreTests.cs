@@ -75,7 +75,7 @@ namespace TiaMcp.Generation.Tests
         {
             var result = store.Validate("tiamcp.basic", "1.0.0");
             Assert.True(result["valid"]!.GetValue<bool>());
-            Assert.Equal(8, result["selfChecks"]!.AsArray().Count);
+            Assert.Equal(9, result["selfChecks"]!.AsArray().Count);
             Assert.All(result["selfChecks"]!.AsArray(), check => {
                 Assert.Equal(0, check!["errors"]!.GetValue<int>());
                 Assert.True(check["deterministic"]!.GetValue<bool>());

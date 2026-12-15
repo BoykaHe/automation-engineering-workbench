@@ -6192,7 +6192,7 @@
                     },
                     "dryRun": true,
                     "expectedPlanHash": "<planHash from the identical Alarm_1 single-tool preview>",
-                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
                   }
                 },
                 {
@@ -6216,7 +6216,7 @@
                     },
                     "dryRun": true,
                     "expectedPlanHash": "<planHash from the identical Alarm_2 single-tool preview>",
-                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
                   }
                 }
               ]
@@ -21741,7 +21741,7 @@
             "requiresBinding": true
           },
           "expectedProjectFile": {
-            "exampleValue": "C:\\Projects\\Example\\Example.ap21",
+            "exampleValue": "C:\\Projects\\Example\\Example.ap{extension}",
             "meaning": "Exact absolute bound project file from the preview targetIdentity; use the matching release extension.",
             "requiresBinding": true
           }
@@ -21826,7 +21826,7 @@
               },
               "dryRun": false,
               "expectedPlanHash": "<planHash from alarmCreateWithTexts>",
-              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
             }
           },
           "executePreviewedDelete": {
@@ -21836,7 +21836,7 @@
               "action": "delete",
               "dryRun": false,
               "expectedPlanHash": "<planHash from connectionDelete>",
-              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
             }
           }
         },
@@ -37501,7 +37501,7 @@
             "requiresBinding": true
           },
           "expectedProjectFile": {
-            "exampleValue": "C:\\Projects\\Example\\Example.ap21",
+            "exampleValue": "C:\\Projects\\Example\\Example.ap{extension}",
             "meaning": "Exact absolute bound project file from the preview targetIdentity; use the matching release extension.",
             "requiresBinding": true
           }
@@ -37586,7 +37586,7 @@
               },
               "dryRun": false,
               "expectedPlanHash": "<planHash from alarmCreateWithTexts>",
-              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
             }
           },
           "executePreviewedDelete": {
@@ -37596,7 +37596,7 @@
               "action": "delete",
               "dryRun": false,
               "expectedPlanHash": "<planHash from connectionDelete>",
-              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+              "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
             }
           }
         },
@@ -38542,7 +38542,7 @@
                     },
                     "dryRun": true,
                     "expectedPlanHash": "<planHash from the identical Alarm_1 single-tool preview>",
-                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
                   }
                 },
                 {
@@ -38566,7 +38566,7 @@
                     },
                     "dryRun": true,
                     "expectedPlanHash": "<planHash from the identical Alarm_2 single-tool preview>",
-                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap21"
+                    "expectedProjectFile": "C:\\Projects\\Example\\Example.ap{extension}"
                   }
                 }
               ]

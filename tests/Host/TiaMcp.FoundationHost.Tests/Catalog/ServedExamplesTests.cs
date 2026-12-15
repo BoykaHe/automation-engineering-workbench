@@ -146,7 +146,8 @@ public sealed class ServedExamplesTests(Xunit.Abstractions.ITestOutputHelper out
             var args = ParseExample(line);
             var error = new InputSchema(lookup[name].ProtocolTool.InputSchema).Validate(args, "arguments");
             Assert.True(error == null, release + "/" + name + ": " + error?.Message + " " + args);
-            if (release is not ("21" or "21.1")) Assert.DoesNotContain(".ap21", args.GetRawText(), StringComparison.OrdinalIgnoreCase);
+            if (release == "21.1") Assert.DoesNotMatch(@"(?i)\.ap21(?!_1)", args.GetRawText());
+            else if (release != "21") Assert.DoesNotContain(".ap21", args.GetRawText(), StringComparison.OrdinalIgnoreCase);
             var preview = await fixture.Call("PreviewToolCall", new { name, arguments = args });
             var example = preview["data"]?["example"];
             Assert.True(example != null, release + "/" + name + ": " + preview.ToJsonString());
