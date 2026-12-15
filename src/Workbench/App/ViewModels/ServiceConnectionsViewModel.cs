@@ -56,6 +56,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
     public FeatureTone StatusTone { get; private set; }
     /// <summary>What to do, only after something failed or while nothing has connected for <see cref="WaitGrace"/>.</summary>
     public string Advice { get; private set; } = "";
+    /// <summary>The service answers, and no client has connected for <see cref="WaitGrace"/>.</summary>
+    public bool WaitedLong { get; private set; }
     public bool HasAdvice => Advice.Length > 0;
     /// <summary>The four stages as text, for the description of the status line.</summary>
     public string StageSummary => string.Join("; ", Stages.Select(stage => stage.AccessibleName));
@@ -106,8 +108,8 @@ public sealed class ServiceConnectionsViewModel : ObservableObject
             : !connected ? Loc.Current["Config.ConnectClient"] : !listed ? Loc.Current["Config.ListTools"]
             : Loc.Current[failed ? "Config.CheckFailedRead" : "Config.ReadSomething"];
         (StatusText, StatusTone) = Status(live, failures);
-        bool waitedLong = _waitingSince is { } since && Now() - since >= WaitGrace;
-        Advice = _answers == false || failed || waitedLong ? NextStep : ReadMayBeMissing ? Loc.Current["Config.CallsIncomplete"] : "";
+        WaitedLong = Running && _waitingSince is { } since && Now() - since >= WaitGrace;
+        Advice = _answers == false || failed || WaitedLong ? NextStep : ReadMayBeMissing ? Loc.Current["Config.CallsIncomplete"] : "";
         Raise(string.Empty);
     }
 

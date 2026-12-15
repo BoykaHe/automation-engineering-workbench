@@ -41,6 +41,8 @@ internal static partial class Strings
             "点击之后情况有变化，所以没有自动继续。请核对下面的更改，再点击一次。"),
         ("Env.OneClickChangedSince", "Something changed since the page showed this list. Nothing was changed. Check the new list and click again.",
             "页面显示之后情况有变化，没有做任何更改。请核对新的列表，再点击一次。"),
+        ("Env.OneClickStillNoClient", "Still no connection? Check whether the firewall or security software of this computer blocks port {0}.",
+            "还是连不上？请检查这台电脑的防火墙或安全软件是否拦截了端口 {0}。"),
         ("Env.OneClickNetworkNotChecked",
             "The firewall rule or the address permission could not be read, so it was not checked whether the other computer gets in.",
             "无法读取防火墙规则或地址权限，因此没有检查另一台电脑能否连接。"),

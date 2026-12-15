@@ -27,8 +27,7 @@ namespace TiaOpenness.Core.Environment
             PortalOwners = PortalOwners,
             ResolveFinalPath = ResolveFinalPath,
             UrlReserved = UrlReserved,
-            FirewallAllowed = FirewallAllowed,
-            FirewallBlocked = (prefix, program) => WindowsFirewallRule.BlockedBy(new Uri(prefix).Host, new Uri(prefix).Port, program),
+            Firewall = Firewall,
             UrlTaken = UrlTaken,
             AllowListEntry = name => ReadAllowListEntry(OpennessAllowList.RegistryKey + "\\" + name + @"\Entry"),
             RegisteredEntries = key => OpennessAllowList.ReadEntries(key, ReadSubKeyNames, ReadAllowListEntry),
@@ -298,12 +297,11 @@ namespace TiaOpenness.Core.Environment
             return allowed;
         }
 
-        private static bool? FirewallAllowed(string prefix)
+        private static (bool? Allowed, string? BlockedBy) Firewall(string prefix, string? program)
         {
             var uri = new Uri(prefix);
             // Canonical IPv4 is validated by the configuration service before this method.
-            string address = uri.Host;
-            return WindowsFirewallRule.IsAllowed("TIA-MCP-" + address + "-" + uri.Port, address, uri.Port);
+            return WindowsFirewallRule.Read("TIA-MCP-" + uri.Host + "-" + uri.Port, uri.Host, uri.Port, program);
         }
 
         [StructLayout(LayoutKind.Sequential)]

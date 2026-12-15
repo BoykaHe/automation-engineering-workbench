@@ -7,6 +7,8 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading;
 
 namespace TiaOpenness.Core.Environment
@@ -34,75 +36,126 @@ namespace TiaOpenness.Core.Environment
 
         public static string LegacyDisplayName(int port) => "TIA MCP TCP " + port.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>True when the Workbench's rule lets computers of the local subnet in now; null when the rules cannot be read.</summary>
-        public static bool? IsAllowed(string name, string address, int port)
-            => Read<bool?>((rules, active) => IsAllowed(rules, active, name, address, port), null);
-
-        internal static bool IsAllowed(object rules, int activeProfiles, string name, string address, int port)
-        {
-            bool allowed = false;
-            foreach (object rule in (IEnumerable)rules)
-            {
-                try
-                {
-                    if (!allowed && IsSameRule(Text(rule, "Name"), Text(rule, "LocalAddresses"), name, LegacyDisplayName(port), address))
-                        allowed = Matches(Convert.ToBoolean(Get(rule, "Enabled")), Number(rule, "Direction"), Number(rule, "Action"),
-                            Number(rule, "Protocol"), Text(rule, "LocalPorts"), Text(rule, "LocalAddresses"),
-                            port.ToString(System.Globalization.CultureInfo.InvariantCulture), address)
-                            // The rule can have been narrowed since the Workbench made it.
-                            && (Number(rule, "Profiles") & activeProfiles) == activeProfiles
-                            && Text(rule, "ApplicationName").Length == 0 && Text(rule, "ServiceName").Length == 0
-                            && RemoteSubnet(Text(rule, "RemoteAddresses"));
-                }
-                finally { Release(rule); }
-            }
-            return allowed;
-        }
-
         /// <summary>
-        /// The name of an enabled block rule that stops this service although the Workbench's own rule allows it: Windows prefers block rules.
-        /// Empty when there is none, null when the rules cannot be read.
+        /// Whether the Workbench's rule lets computers of the local subnet in, and the name of an enabled block rule that stops the service all
+        /// the same, because Windows prefers block rules. Both come from one pass over the rules and count only for the network of the address.
+        /// Null values: the rules cannot be read.
         /// </summary>
-        public static string? BlockedBy(string address, int port, string? program)
-            => Read<string?>((rules, active) => BlockedBy(rules, active, address, port, program), null);
-
-        internal static string BlockedBy(object rules, int activeProfiles, string address, int port, string? program)
-        {
-            string found = "";
-            foreach (object rule in (IEnumerable)rules)
-            {
-                try
-                {
-                    if (found.Length > 0 || !Convert.ToBoolean(Get(rule, "Enabled")) || Number(rule, "Action") != 0 || Number(rule, "Direction") != 1
-                        || (Number(rule, "Profiles") & activeProfiles) == 0 || Text(rule, "ServiceName").Length > 0) continue;
-                    int protocol = Number(rule, "Protocol");
-                    string application = System.Environment.ExpandEnvironmentVariables(Text(rule, "ApplicationName"));
-                    if (protocol is 6 or 256 && (application.Length == 0 || string.Equals(application, program, StringComparison.OrdinalIgnoreCase))
-                        && (protocol == 256 || CoversPort(Text(rule, "LocalPorts"), port)) && Covers(Text(rule, "LocalAddresses"), address)
-                        && (RemoteSubnet(Text(rule, "RemoteAddresses")) || Covers(Text(rule, "RemoteAddresses"), address)))
-                        found = Text(rule, "Name") is { Length: > 0 } name ? name : "?";
-                }
-                finally { Release(rule); }
-            }
-            return found;
-        }
-
-        private static T Read<T>(Func<object, int, T> read, T unreadable)
+        public static (bool? Allowed, string? BlockedBy) Read(string name, string address, int port, string? program)
         {
             object? policy = null, rules = null;
             try
             {
                 policy = Create("HNetCfg.FwPolicy2");
                 rules = Get(policy, "Rules");
-                return rules == null ? unreadable : read(rules, Number(policy, "CurrentProfileTypes"));
+                return rules == null ? (null, null)
+                    : Read(rules, NetworkProfile(address) ?? Number(policy, "CurrentProfileTypes"), name, address, port, program);
             }
-            catch (Exception) /* swallow(env-probe): a firewall COM/API failure leaves rule status unknown to diagnostics */ { return unreadable; }
+            catch (Exception) /* swallow(env-probe): a firewall COM/API failure leaves rule status unknown to diagnostics */ { return (null, null); }
             finally { Release(rules); Release(policy); }
         }
 
+        internal static (bool Allowed, string BlockedBy) Read(object rules, int profiles, string name, string address, int port, string? program)
+        {
+            bool allowed = false;
+            string blocked = "";
+            foreach (object rule in (IEnumerable)rules)
+            {
+                try
+                {
+                    allowed = allowed || Allows(rule, profiles, name, address, port);
+                    if (blocked.Length == 0 && Blocks(rule, profiles, address, port, program))
+                        blocked = Text(rule, "Name") is { Length: > 0 } found ? found : "?";
+                }
+                finally { Release(rule); }
+            }
+            return (allowed, blocked);
+        }
+
+        private static bool Allows(object rule, int profiles, string name, string address, int port)
+            => IsSameRule(Text(rule, "Name"), Text(rule, "LocalAddresses"), name, LegacyDisplayName(port), address)
+                && Matches(Convert.ToBoolean(Get(rule, "Enabled")), Number(rule, "Direction"), Number(rule, "Action"), Number(rule, "Protocol"),
+                    Text(rule, "LocalPorts"), Text(rule, "LocalAddresses"), port.ToString(System.Globalization.CultureInfo.InvariantCulture), address)
+                // The rule can have been narrowed since the Workbench made it.
+                && (Number(rule, "Profiles") & profiles) == profiles && Text(rule, "ApplicationName").Length == 0
+                && Text(rule, "ServiceName").Length == 0 && Text(rule, "LocalAppPackageId").Length == 0 && ForCurrentUser(rule)
+                && RemoteSubnet(Text(rule, "RemoteAddresses"));
+
+        private static bool Blocks(object rule, int profiles, string address, int port, string? program)
+        {
+            if (!Convert.ToBoolean(Get(rule, "Enabled")) || Number(rule, "Action") != 0 || Number(rule, "Direction") != 1
+                || (Number(rule, "Profiles") & profiles) == 0 || Text(rule, "ServiceName").Length > 0
+                || Text(rule, "LocalAppPackageId").Length > 0 || !ForCurrentUser(rule)) return false;
+            int protocol = Number(rule, "Protocol");
+            string application = System.Environment.ExpandEnvironmentVariables(Text(rule, "ApplicationName"));
+            return protocol is 6 or 256 && (application.Length == 0 || string.Equals(application, program, StringComparison.OrdinalIgnoreCase))
+                && (protocol == 256 || CoversPort(Text(rule, "LocalPorts"), port)) && Covers(Text(rule, "LocalAddresses"), address)
+                && (RemoteSubnet(Text(rule, "RemoteAddresses")) || Covers(Text(rule, "RemoteAddresses"), address));
+        }
+
+        // The firewall profile of the network this address is in; null when Windows does not say, and then every active profile counts.
+        private static int? NetworkProfile(string address)
+        {
+            object? manager = null, connections = null;
+            try
+            {
+                string? adapter = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(nic =>
+                    nic.GetIPProperties().UnicastAddresses.Any(entry => entry.Address.ToString() == address))?.Id;
+                if (!Guid.TryParse(adapter, out var id) || Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")) is not { } type) return null;
+                manager = Activator.CreateInstance(type);
+                connections = manager == null ? null : Invoke(manager, "GetNetworkConnections");
+                return connections == null ? null : NetworkProfile(connections, id);
+            }
+            catch (Exception) /* swallow(env-probe): without the network list every active profile counts */ { return null; }
+            finally { Release(connections); Release(manager); }
+        }
+
+        private static int? NetworkProfile(object connections, Guid adapter)
+        {
+            int? profile = null;
+            foreach (object connection in (IEnumerable)connections)
+            {
+                object? network = null;
+                try
+                {
+                    if (profile != null || ((INetworkConnection)connection).GetAdapterId() != adapter) continue;
+                    network = Invoke(connection, "GetNetwork");
+                    if (network != null) profile = ProfileOf(Number(network, "GetCategory", BindingFlags.InvokeMethod));
+                }
+                finally { Release(network); Release(connection); }
+            }
+            return profile;
+        }
+
+        // The network list says public 0, private 1, domain 2; the firewall domain 1, private 2, public 4.
+        internal static int? ProfileOf(int category) => category switch { 0 => 4, 1 => 2, 2 => 1, _ => null };
+
+        // The adapter id is a GUID, which late binding cannot return. The methods before it only keep their places in the table.
+        [ComImport, Guid("DCB00005-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+        private interface INetworkConnection
+        {
+            [return: MarshalAs(UnmanagedType.IDispatch)] object GetNetwork();
+            bool IsConnectedToInternet { [return: MarshalAs(UnmanagedType.VariantBool)] get; }
+            bool IsConnected { [return: MarshalAs(UnmanagedType.VariantBool)] get; }
+            int GetConnectivity();
+            Guid GetConnectionId();
+            Guid GetAdapterId();
+        }
+
         private static string Text(object rule, string property) => Convert.ToString(Get(rule, property)) ?? "";
-        private static int Number(object rule, string property)
-            => Convert.ToInt32(Get(rule, property), System.Globalization.CultureInfo.InvariantCulture);
+        private static int Number(object rule, string property, BindingFlags operation = BindingFlags.GetProperty)
+            => Convert.ToInt32(InvokeMember(rule, property, operation, null), System.Globalization.CultureInfo.InvariantCulture);
+
+        // Security programs limit rules to the programs of one account, for example of a sandbox user. The service runs as the current user.
+        private static bool ForCurrentUser(object rule)
+        {
+            string users = Text(rule, "LocalUserAuthorizedList");
+            if (users.Length == 0) return true;
+            using var identity = WindowsIdentity.GetCurrent();
+            var principal = new WindowsPrincipal(identity);
+            return new RawSecurityDescriptor(users).DiscretionaryAcl?.OfType<CommonAce>().Any(ace => ace.AceQualifier == AceQualifier.AccessAllowed
+                && (ace.SecurityIdentifier.Equals((object?)identity.User) || principal.IsInRole(ace.SecurityIdentifier))) == true;
+        }
 
         private static bool Any(string list) => list.Length == 0 || Entries(list).Contains("*");
         private static bool RemoteSubnet(string remote) => Any(remote) || Entries(remote).Contains("LocalSubnet", StringComparer.OrdinalIgnoreCase);

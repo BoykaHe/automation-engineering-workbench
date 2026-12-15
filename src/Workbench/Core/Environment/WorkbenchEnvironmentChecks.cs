@@ -164,8 +164,10 @@ namespace TiaOpenness.Core.Environment
         public Func<string, string?>? ResolveFinalPath { get; set; }
         public Func<string, bool?> UrlReserved { get; set; } = _ => throw Unconfigured();
         public Func<string, bool?> FirewallAllowed { get; set; } = _ => throw Unconfigured();
-        // The name of a rule that blocks the host program or the port; empty without one, null when the rules cannot be read.
-        public Func<string, string?, string?> FirewallBlocked { get; set; } = (_, _) => "";
+        // The same rule, and the name of one that blocks the host program or the port: empty without one, null when the rules cannot be read.
+        private Func<string, string?, (bool? Allowed, string? BlockedBy)>? firewall;
+        public Func<string, string?, (bool? Allowed, string? BlockedBy)> Firewall
+        { get => firewall ?? ((prefix, _) => (FirewallAllowed(prefix), "")); set => firewall = value; }
         public Func<string, bool> UrlTaken { get; set; } = _ => false;
         // Openness firewall AllowList (read only): the entry for one application name, null when absent.
         public Func<string, AllowListEntry?>? AllowListEntry { get; set; }
@@ -287,18 +289,17 @@ namespace TiaOpenness.Core.Environment
                 }
                 // Only this computer reaches a loopback address: Kestrel needs no URL reservation there and the firewall does not filter it.
                 if (prefix.IsLoopback) return Finding(EnvironmentFindingStatus.Info, "Loopback", context.HttpPrefix + "\n" + context.HttpConfigurationPath);
-                bool? present = id == "url"
-                    ? sources.UrlReserved(context.HttpPrefix ?? string.Empty) : sources.FirewallAllowed(context.HttpPrefix ?? string.Empty);
                 string about = context.HttpPrefix + "\n" + context.HttpConfigurationPath;
+                bool? present;
                 if (id == "firewall")
                 {
                     string? program = string.IsNullOrEmpty(context.BundleRoot) ? null
                         : EnvironmentBundleFiles.SelectHost(context.BundleRoot, context.ReleaseKey, sources.FileExists);
-                    string? blocked = sources.FirewallBlocked(context.HttpPrefix ?? string.Empty, program);
-                    if (blocked == null) present = null;
-                    else if (blocked.Length > 0) return Finding(EnvironmentFindingStatus.Fail, "Blocked", about + "\n" + blocked);
+                    var (allowed, blocked) = sources.Firewall(context.HttpPrefix ?? string.Empty, program);
+                    if (blocked is { Length: > 0 }) return Finding(EnvironmentFindingStatus.Fail, "Blocked", about + "\n" + blocked);
+                    present = blocked == null ? null : allowed;
                 }
-                else if (present == false && sources.UrlTaken(context.HttpPrefix ?? string.Empty))
+                else if ((present = sources.UrlReserved(context.HttpPrefix ?? string.Empty)) == false && sources.UrlTaken(context.HttpPrefix ?? string.Empty))
                     return Finding(EnvironmentFindingStatus.Fail, "Taken", about);
                 return present.HasValue ? Known(present.Value, context.HttpPrefix + "\n" + context.HttpConfigurationPath)
                     : Finding(EnvironmentFindingStatus.Unknown, "Unknown", context.HttpPrefix + "\n" + context.HttpConfigurationPath);

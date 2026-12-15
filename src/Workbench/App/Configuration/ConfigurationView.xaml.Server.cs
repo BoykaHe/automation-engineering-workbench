@@ -132,9 +132,9 @@ namespace TiaOpenness.Gui.Configuration
         internal Func<string, string, NetworkPermission> ReadPermission { get; set; } = (prefix, program) =>
         {
             var sources = WindowsEnvironmentSources.Create();
-            bool? url = sources.UrlReserved(prefix), firewall = sources.FirewallAllowed(prefix);
-            string? blocked = sources.FirewallBlocked(prefix, program);
-            return new(url, blocked == null ? null : firewall, blocked ?? "", url == false && sources.UrlTaken(prefix));
+            bool? url = sources.UrlReserved(prefix);
+            var (allowed, blocked) = sources.Firewall(prefix, program);
+            return new(url, blocked == null ? null : allowed, blocked ?? "", url == false && sources.UrlTaken(prefix));
         };
         internal async Task<NetworkPermission> ReadNetworkPermission(string address, string port)
         {
@@ -142,7 +142,7 @@ namespace TiaOpenness.Gui.Configuration
             try { return await Task.Run(() => ReadPermission(ConfigCore.EndpointPrefix(address,
                 int.Parse(port, System.Globalization.CultureInfo.InvariantCulture)), ConfigCore.Engine(root, release))); }
             catch (Exception error) when (error is not OutOfMemoryException)
-            { /* swallow(env-probe): what cannot be read counts as missing, and the setup then asks for it */ Append(error.Message); return default; }
+            { /* swallow(env-probe): what cannot be read counts as missing, and the setup then asks for it */ Append(error.Message); return NetworkPermission.NotRead(error.Message); }
         }
 
         // Tests replace only the dialogs, the elevated helper and the process and socket layer below.

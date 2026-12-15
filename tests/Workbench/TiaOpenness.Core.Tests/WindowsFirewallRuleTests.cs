@@ -113,7 +113,7 @@ public sealed class WindowsFirewallRuleTests
         if (state == "one remote computer") rule.RemoteAddresses = "192.168.1.1/255.255.255.255";
         if (state == "other port") rule.LocalPorts = "9000";
         Rule[] rules = state == "none" ? [] : state.StartsWith("narrow", StringComparison.Ordinal) ? [rule, Made()] : [rule];
-        Assert.Equal(allowed, WindowsFirewallRule.IsAllowed(rules, 6, Name, Address, Port));
+        Assert.Equal(allowed, WindowsFirewallRule.Read(rules, 6, Name, Address, Port, null).Allowed);
     }
 
     [Theory]
@@ -131,6 +131,9 @@ public sealed class WindowsFirewallRuleTests
     [InlineData("disabled", false)]
     [InlineData("allows", false)]
     [InlineData("one remote computer", false)]
+    [InlineData("other account", false)]
+    [InlineData("own account", true)]
+    [InlineData("store app", false)]
     public void A_block_rule_for_the_program_or_the_port_is_found(string state, bool blocks)
     {
         const string program = @"C:\Workbench\runtime\v21\TiaMcp.FoundationHost.exe";
@@ -152,8 +155,36 @@ public sealed class WindowsFirewallRuleTests
             case "disabled": rule.Enabled = false; break;
             case "allows": rule.Action = 1; break;
             case "one remote computer": rule.RemoteAddresses = "10.9.9.9"; break;
+            // As a sandbox writes it: every program of one account, everywhere but on this computer.
+            case "other account":
+                (rule.ApplicationName, rule.Protocol, rule.RemoteAddresses, rule.LocalUserAuthorizedList) = (null, 256,
+                    "0.0.0.0-126.255.255.255,128.0.0.0-255.255.255.255", "O:LSD:(A;;CC;;;S-1-5-21-1-2-3-1003)");
+                break;
+            case "own account":
+                rule.LocalUserAuthorizedList = "O:LSD:(A;;CC;;;" + System.Security.Principal.WindowsIdentity.GetCurrent().User + ")"; break;
+            case "store app": rule.LocalAppPackageId = "S-1-15-2-1"; break;
         }
-        Assert.Equal(blocks ? "tiamcp.foundationhost" : "", WindowsFirewallRule.BlockedBy(new[] { Made(), rule }, 6, Address, Port, program));
+        Assert.Equal(blocks ? "tiamcp.foundationhost" : "", WindowsFirewallRule.Read(new[] { Made(), rule }, 6, Name, Address, Port, program).BlockedBy);
+    }
+
+    // The address is in the private network; what applies to public ones does not matter for it.
+    [Fact]
+    public void Only_the_network_of_the_address_counts()
+    {
+        Assert.Equal(new int?[] { 4, 2, 1, null }, new[] { 0, 1, 2, 3 }.Select(WindowsFirewallRule.ProfileOf));
+        Rule allow = Made(), block = Made();
+        allow.Profiles = 2; (block.Name, block.Action, block.Profiles) = ("block", 0, 4);
+        Assert.Equal((true, ""), WindowsFirewallRule.Read(new[] { allow, block }, 2, Name, Address, Port, null));
+        Assert.Equal((false, "block"), WindowsFirewallRule.Read(new[] { allow, block }, 4, Name, Address, Port, null));
+    }
+
+    [Fact]
+    public void The_rules_are_read_once()
+    {
+        int passes = 0;
+        IEnumerable<object> Rules() { passes++; yield return Made(); }
+        Assert.Equal((true, ""), WindowsFirewallRule.Read(Rules(), 6, Name, Address, Port, null));
+        Assert.Equal(1, passes);
     }
 
     private static Rule Made()
@@ -323,6 +354,8 @@ public sealed class WindowsFirewallRuleTests
         public string? ServiceName { get; set; }
         public int Protocol { get; set; }
         public string? LocalPorts { get; set; }
+        public string? LocalUserAuthorizedList { get; set; }
+        public string? LocalAppPackageId { get; set; }
         public string? LocalAddresses { get; set; }
         public string? RemoteAddresses { get; set; }
         public int Direction { get; set; }

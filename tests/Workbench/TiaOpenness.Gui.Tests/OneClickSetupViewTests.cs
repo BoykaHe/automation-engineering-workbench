@@ -96,6 +96,14 @@ public sealed class OneClickSetupViewTests(WpfContext wpf)
             Assert.Equal(computer.Endpoint, view.AddressText.Text);
             Assert.True(view.AddressText.ExtentWidth <= view.AddressText.ViewportWidth + 1, "The address is cut off.");
             Assert.Equal(Visibility.Collapsed, view.ApprovalOffLine.Visibility);
+            // Nothing here sees every firewall. When nobody connects for a minute, the page says where to look.
+            Assert.Equal(Visibility.Collapsed, view.StillNoClientLine.Visibility);
+            computer.Shell.Clock += ServiceConnectionsViewModel.WaitGrace;
+            computer.Shell.Live.Show(true, "", []);
+            Capture("8-done-nobody-connects");
+            Assert.Equal((Visibility.Visible, Loc.Current.T("Env.OneClickStillNoClient", 8765)),
+                (view.StillNoClientLine.Visibility, view.StillNoClientLine.Text));
+            computer.Shell.Live.Start(); computer.Shell.Live.Show(true, "", []);
             computer.Shell.ApprovalEnabled = false;
             Capture("8-done-approval-off");
             Assert.Equal(Visibility.Visible, view.ApprovalOffLine.Visibility);

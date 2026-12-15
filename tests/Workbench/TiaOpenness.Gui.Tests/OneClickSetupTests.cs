@@ -290,6 +290,11 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         setup.Choose(SetupWizardRole.VirtualMachine); setup.Start(); Complete(setup);
         Assert.Equal((OneClickPhase.Done, OneClickState.NotChecked, true), (setup.Phase, setup.Rows[2].State, setup.NetworkNotChecked));
         Assert.Equal(Loc.Current["Env.OneClickStateNotChecked"], setup.Rows[2].Word);
+        // A read that failed altogether brings its reason.
+        computer.Shell.NotRead = "the host program is missing"; computer.Recheck(); WpfContext.Drain();
+        setup.Guide.OpenOneClick(); setup.Start(); Complete(setup);
+        Assert.Equal((OneClickPhase.Done, OneClickState.NotChecked), (setup.Phase, setup.Rows[2].State));
+        Assert.EndsWith("the host program is missing", setup.NotCheckedText);
     });
 
     // The access check fails for any installed release. Another release's entry is no failure of this setup.
@@ -857,8 +862,10 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         {
             internal List<string> Log { get; } = [];
             internal string? ServiceReason;
+            internal string NotRead = "";
             internal Action<string>? OnSelectRelease;
-            internal ServiceConnectionsViewModel Live { get; } = new();
+            internal DateTimeOffset Clock = SetupWizardTests.Now;
+            internal ServiceConnectionsViewModel Live => field ??= new() { Now = () => Clock };
             public bool ApprovalEnabled { get; set; } = true;
             public bool SampleMode { get; init; }
             public string ServiceEndpoint { get; set; } = "";
@@ -888,6 +895,7 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
             public bool ShowTiaWindow() { Log.Add("show tia"); return computer.TiaInFront; }
             public Task<NetworkPermission> ReadNetworkPermissionAsync(string address, string port)
                 => Task.FromResult<NetworkPermission>(address != "192.168.56.10" ? new(false, false)
+                    : NotRead.Length > 0 ? NetworkPermission.NotRead(NotRead)
                     : new(computer.Url, computer.Readable ? computer.Firewall : null, computer.BlockedBy, computer.UrlTaken));
             public void OpenConnectionGuide() => Log.Add("connection guide");
             public IReadOnlyList<AdapterAddress> Addresses() => [.. computer.Cards.Select((address, index) => new AdapterAddress("Ethernet" + index,

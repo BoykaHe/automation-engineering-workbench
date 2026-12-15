@@ -291,6 +291,23 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         finally { window.Close(); }
     });
 
+    // The host program of the release is missing from the package. The permission is then not checked, with that reason, and nothing breaks.
+    [Fact]
+    public void A_permission_that_cannot_be_read_says_why() => wpf.Run(() =>
+    {
+        var window = Window(ProjectPageTestSupport.Model(connected: false, release: "21"), new FeaturePageFixtures.Environment());
+        try
+        {
+            var page = Configuration(window);
+            string engine = ConfigCore.Engine(scratch, page.SelectedReleaseKey);
+            File.Delete(engine);
+            var read = page.ReadNetworkPermission("192.168.56.10", "8765"); WpfContext.Complete(read);
+            Assert.Equal((null, null, "", false), (read.Result.Url, read.Result.Firewall, read.Result.BlockedBy, read.Result.UrlTaken));
+            Assert.Contains(engine, read.Result.NotReadReason);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void An_open_sample_blocks_the_connection() => wpf.Run(() =>
     {

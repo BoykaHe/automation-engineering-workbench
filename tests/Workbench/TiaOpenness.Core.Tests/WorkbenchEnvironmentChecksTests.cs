@@ -586,7 +586,7 @@ public sealed class WorkbenchEnvironmentChecksTests
     {
         var fixture = new ProbeFixture();
         if (id == "url") { fixture.Sources.UrlReserved = _ => false; fixture.Sources.UrlTaken = _ => state == "taken"; }
-        else fixture.Sources.FirewallBlocked = (_, _) => state == "unreadable" ? null : state == "block" ? "Some rule" : "";
+        else fixture.Sources.Firewall = (_, _) => (true, state == "unreadable" ? null : state == "block" ? "Some rule" : "");
         var finding = fixture.Check(id);
         Assert.Equal((status, result), (finding.Status, finding.Result));
         if (state == "block") Assert.EndsWith("\nSome rule", finding.Evidence);

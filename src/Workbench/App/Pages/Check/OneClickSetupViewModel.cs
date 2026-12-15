@@ -23,7 +23,7 @@ public sealed class OneClickRow(OneClickPart part) : ObservableObject
     public OneClickState State { get; private set; }
     /// <summary>Why the row failed and what to do; empty otherwise.</summary>
     public string Reason { get; private set; } = "";
-    public bool HasReason => Reason.Length > 0;
+    public bool HasReason => State == OneClickState.Failed && Reason.Length > 0;
     public string Title => Loc.Current[Part switch
     {
         OneClickPart.Runtime => "Env.OneClickRuntime",
@@ -102,6 +102,10 @@ public sealed class OneClickSetupViewModel : ObservableObject
     /// <summary>After a cancelled question there is nothing left to press.</summary>
     public bool ShowCancel => Running && !IsDialogCancelled;
     /// <summary>The URL reservation or the firewall rule could not be read, so the last page does not claim that they are fine.</summary>
+    public string NotCheckedText => Loc.Current["Env.OneClickNetworkNotChecked"] + (_permission?.NotReadReason is { Length: > 0 } reason ? "\n" + reason : "");
+    /// <summary>What no check here can see: a firewall that ignores the rule, or another security program.</summary>
+    public string StillNoClient => Elsewhere && Uri.TryCreate(Address, UriKind.Absolute, out var url)
+        ? Loc.Current.T("Env.OneClickStillNoClient", url.Port) : "";
     public bool NetworkNotChecked => Rows.Any(row => row.State == OneClickState.NotChecked);
     public bool CanCancel => Running && !_stopping;
     /// <summary>TIA Portal still asks although the user cancelled; only the answer there or its time limit closes the question.</summary>
