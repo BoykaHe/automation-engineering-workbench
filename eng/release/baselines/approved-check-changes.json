@@ -44844,6 +44844,48 @@
           "identifier": "TiaMcp.Updater.Tests.Fixture/AddDeliveryLayout( Action \u003C string , string \u003E add , Action \u003C string , string \u003E addFile ):3d580c48cf72575e5b1b1b1e7723280ff5f3f069ad8d6012851b316a894b313e-\u003E37398b69c7e2e13c443e6d86b19770b2749626ed04d5c51d4b7485d8dbbc0d96"
         }
       ]
+    },
+    {
+      "task": "SBOM-1",
+      "maintainerDate": "2026-12-15",
+      "reason": "Releases carry the CycloneDX SBOM as a third asset: three exact asset counts rise from 2 to 3, two exact name lists gain the SBOM, and two fixture helpers add SBOM and scan data. No check was removed or relaxed.",
+      "items": [
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PrepareChecksTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PrepareChecksTests/Package( PrepareContext context ):527a8806ce27e8b5540e856e44a8eac908fd483f0c9c3f360c356a82ff8a22fc-\u003E632b11009311221f4a902821190acd3d95f99a3293463655bd519d487d6941ec"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests/FailedUploadRetriesAndVerifiedZipIsNotUploadedAgain( ):29bf99ddee4273cb4821d99dce80c29929cb1653aac0598df883b4973ff36539:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests/FinalPublishesAsLatestFromThePreparedDraft( ):e4d73028a4d1c60b5e20a93a7723a27f6ea853c055fd5901d166159503021b99:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests/FirstZipUploadFailureIsRetriedAndBothAssetsAreVerified( ):29bf99ddee4273cb4821d99dce80c29929cb1653aac0598df883b4973ff36539:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests/UploadCreatesOrReusesADraftAndRemovesStaleDuplicates( bool reuse ):f945761cfc9a3abc63ffe5017d144ee7a5c146206a20ad40a84452bab1c23813:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests/VerifiedDuplicatesAreRemovedWithoutReuploadingTheVerifiedFiles( ):29bf99ddee4273cb4821d99dce80c29929cb1653aac0598df883b4973ff36539:1"
+        },
+        {
+          "path": "tests/Release/TiaMcp.ReleaseTool.Tests/PublishPreparedTests.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.ReleaseTool.Tests.PublishPreparedTests.Fixture/EnsureAssets( ):221e18c66d26fce17e39f792a2c30c7342a2eef347618f110ec2435bf3dfdf34-\u003Eb1f24cdc2d874721f33de225b4fdb75a3442b728964da2b686d386934de0fd4c"
+        }
+      ]
     }
   ]
 }
