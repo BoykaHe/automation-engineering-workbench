@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-15
+
+[版本说明](docs/releases/v4.6.1.md) · [Release notes](docs/releases/v4.6.1.md#english).
+
 ### Fixed
 
 - A server started without a TIA Portal location now starts its worker in the installation that the environment check finds through the registry or the default folder. Before, the check reported ready, but every call that needs TIA Portal failed with `worker-start`: in the setup guide, in the Workbench's own session, in stdio clients, in the Claude Code plugin and on the command line, on all releases. Versions 4.0.0 to 4.6.0 are affected; there, set the user environment variable `TiaPortalLocation` to the installation folder and restart the program.
