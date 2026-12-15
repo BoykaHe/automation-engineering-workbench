@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -50,6 +51,9 @@ namespace TiaMcp.Logic.Documentation
 
         // ---- manifest ----
 
+        private static readonly Regex CutWarning = new Regex("^Help index (size|page) cap (?:of )?([0-9]{1,18}) (?:bytes )?reached in ",
+            RegexOptions.CultureInvariant);
+
         // Reads the manifest; a corrupt, foreign or older-format manifest empties the cache (only when this call owns the cache lock).
         private List<ManifestEntry> LoadManifest(string helpDirectory, OfflineHelpBuildResult result, bool owner)
         {
@@ -83,8 +87,12 @@ namespace TiaMcp.Logic.Documentation
                         string Part(int i) => parts[i]?.GetValue<string>() ?? throw new InvalidDataException("Bad top-level node.");
                         entry.Tops.Add(new TocNode { Id = Part(0), ParentId = Part(1), Title = Part(2) });
                     }
+                    entry.Cut = item["cut"]?.GetValue<string>() ?? string.Empty;
+                    entry.CutLimit = item["cutLimit"]?.GetValue<long>() ?? 0;
+                    entry.CutTotal = item["cutTotal"]?.GetValue<long>() ?? 0;
                     entries.Add(entry);
                 }
+                foreach (var entry in entries) if (entry.Cut.Length == 0) ReadCutFromWarnings(entry, entries);
                 return entries;
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or InvalidDataException)
@@ -109,14 +117,32 @@ namespace TiaMcp.Logic.Documentation
             }
         }
 
+        // Releases before the cut fields (4.5.0) recorded a zip cut off by a cap only in its warnings.
+        private static void ReadCutFromWarnings(ManifestEntry entry, List<ManifestEntry> entries)
+        {
+            foreach (string warning in entry.Skipped)
+            {
+                var match = CutWarning.Match(warning);
+                if (!match.Success || !long.TryParse(match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out long limit)) continue;
+                bool size = match.Groups[1].Value == "size";
+                entry.Cut = size ? HelpIndexReason.IndexSizeLimit : HelpIndexReason.IndexPageLimit;
+                entry.CutLimit = limit;
+                entry.CutTotal = size ? entries.Sum(e => e.Bytes) : entries.Sum(e => (long)e.Pages);
+            }
+        }
+
         private bool SaveManifest(string helpDirectory, List<ManifestEntry> entries, OfflineHelpBuildResult result)
         {
             var zips = new JsonArray();
             foreach (var entry in entries)
-                zips.Add(new JsonObject {
+            {
+                var item = new JsonObject {
                     ["path"] = entry.Path, ["name"] = entry.Name, ["size"] = entry.Size, ["modified"] = entry.Modified, ["segment"] = entry.Segment,
                     ["pages"] = entry.Pages, ["bytes"] = entry.Bytes, ["skipped"] = new JsonArray(entry.Skipped.Select(s => (JsonNode)s!).ToArray()),
-                    ["tops"] = new JsonArray(entry.Tops.Select(t => (JsonNode)new JsonArray(t.Id, t.ParentId, t.Title)).ToArray()) });
+                    ["tops"] = new JsonArray(entry.Tops.Select(t => (JsonNode)new JsonArray(t.Id, t.ParentId, t.Title)).ToArray()) };
+                if (entry.Cut.Length != 0) { item["cut"] = entry.Cut; item["cutLimit"] = entry.CutLimit; item["cutTotal"] = entry.CutTotal; }
+                zips.Add(item);
+            }
             var root = new JsonObject {
                 ["format"] = FormatVersion, ["release"] = ReleaseKey, ["culture"] = Culture, ["helpDirectory"] = helpDirectory, ["zips"] = zips };
             string? failure = WriteAtomic(Path.Combine(CacheDirectory, ManifestName), Encoding.UTF8.GetBytes(root.ToJsonString()));

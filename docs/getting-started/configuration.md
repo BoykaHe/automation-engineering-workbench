@@ -145,8 +145,29 @@ Foundation 的单项软件工具接受工程树中的精确 `softwarePath`，也
 
 `SearchOfflineHelp` 在本机检索两类资料，不联网，也不需要 Openness 选件：
 
-- 当前版本已安装的 TIA Portal 帮助，位于 `<TIA 安装目录>\Help\<语言>\*.zip`。V20/V21 已核实此布局；V14 SP1–V19 尚未核实，布局不符时返回 `helpAvailable=false` 和原因。安装目录依次取环境变量 `TiaPortalLocation`（文件夹名须与当前版本一致，例如 `Portal V21`）、注册表和默认的 `Program Files\Siemens\Automation\Portal V<版本>`，只采用含 `Help` 文件夹的候选；UNC 路径、网络驱动器和链接（联接点）不读取。首次检索时建立索引，每次调用最多用 20 秒，索引保存在数据根的 `cache\help`；返回 `indexComplete=false` 时再调用一次即可继续。
+- 当前版本已安装的 TIA Portal 帮助，位于 `<TIA 安装目录>\Help\<语言>\*.zip`。V20/V21 已核实此布局；V14 SP1–V19 尚未核实，布局不符时返回 `helpAvailable=false` 和原因。安装目录依次取环境变量 `TiaPortalLocation`（文件夹名须与当前版本一致，例如 `Portal V21`）、注册表和默认的 `Program Files\Siemens\Automation\Portal V<版本>`，只采用含 `Help` 文件夹的候选；UNC 路径、网络驱动器和链接（联接点）不读取。首次检索时建立索引，每次调用最多用 20 秒，索引保存在数据根的 `cache\help`。返回 `indexComplete=false` 时按[索引未完成时](#索引未完成时)处理。
 - 数据根 `manuals` 文件夹（含子文件夹）中你自己的笔记：只读 `.md` 和 `.txt`，最多 200 个文件，每个不超过 8 MiB，合计不超过 64 MiB；Markdown 标题作为章节路径。文件夹为空或不存在时不提示。这些笔记是用户数据，不随交付包发布，也不写入示例；只放你有权使用的内容，不要放入西门子 PDF 或帮助文件。
+
+### 索引未完成时
+
+`indexComplete=false` 时，已建索引的部分照常检索；没有命中不代表本机没有安装这部分帮助。`helpIndex` 中的 `reason` 给出原因，`retryable` 说明再调用一次是否有用；`indexBytes`、`indexBytesLimit`、`pages`、`pagesLimit` 是当前用量和上限。
+
+| `reason` | `retryable` | 处理 |
+|---|---|---|
+| `time-budget` | `true` | 本次 20 秒已用完，再调用一次继续 |
+| `file-unavailable` | `true` | 有帮助文件或索引文件被占用、拒绝访问或损坏，稍后再调用一次 |
+| `busy` | `true` | 另一个进程正在使用索引，稍后再调用一次 |
+| `index-size-limit` | `false` | 索引大小已到上限，按下文调高 |
+| `index-page-limit` | `false` | 页数已到固定上限 300000，不能调高 |
+| `cache-unavailable` | `false` | 索引无法保存，检查数据根 `cache\help` 的写权限和磁盘空间 |
+
+索引大小上限用环境变量 `TIA_MCP_HELP_INDEX_MB` 设置，单位 MiB，默认 256，范围 64–2048，对每个版本、语言和安装目录的索引分别计算。不是整数或超出范围时使用默认值，并在 `data.warnings` 中提示。调高上限的步骤：
+
+1. 在 Windows 用户环境变量中设置，例如 `TIA_MCP_HELP_INDEX_MB=1024`。由 AI 客户端以 stdio 启动宿主时，也可写在该条目的 `env` 中。
+2. 停止 MCP 服务，关闭并重新打开工作台，再启动服务；工作台启动的服务沿用工作台的环境变量。以 stdio 启动时重启客户端。
+3. 再次检索，直到 `indexComplete=true`。索引从原处继续，不必删除 `cache\help`；在旧上限处只建了一部分的帮助文件会完整重建。
+
+调低上限后，已有索引仍可使用，只是不再增加。
 
 ## V4 结果、审批与审计
 

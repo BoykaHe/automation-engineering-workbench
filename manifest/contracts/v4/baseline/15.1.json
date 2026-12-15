@@ -20928,7 +20928,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "7d42f18549cf8aab9604c974559a64eabe24601872ce3419920c9e5b113834f3",
+      "descriptionSha256": "fbe189c2ade644e9744e96d58746830c3d3aa0989040c131497967a5fc640e71",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

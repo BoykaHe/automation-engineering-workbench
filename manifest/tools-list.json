@@ -3256,7 +3256,7 @@
         "culture",
         "limit"
       ],
-      "description": "[L1][Guide][READ] Search the locally installed TIA Portal help and the user's text manuals in data/manuals (.md/.txt) by instruction, parameter, status code (16#80C4) or Chinese words. Returns ranked hits with title, chapter path and a short excerpt. The first call builds a local index within a time budget; indexComplete=false means call again for the rest. No TIA help: source=tiaHelp is RESOURCE_UNAVAILABLE, all returns manuals only. Offline; no Openness calls. Examples: GetToolUsage(toolName).",
+      "description": "[L1][Guide][READ] Search the locally installed TIA Portal help and the user's text manuals in data/manuals (.md/.txt) by instruction, parameter, status code (16#80C4) or Chinese words. Returns ranked hits with title, chapter path and a short excerpt. The first call builds a local index within a time budget; indexComplete=false with helpIndex.retryable=true means call again for the rest; retryable=false means a limit or the cache stops the index: the indexed part is searchable, and no hit does not mean the help is not installed. No TIA help: source=tiaHelp is RESOURCE_UNAVAILABLE, all returns manuals only. Offline; no Openness calls. Examples: GetToolUsage(toolName).",
       "example": "{\"query\":\"MB_CLIENT 16#80C4\",\"source\":\"manuals\"}"
     },
     {

@@ -16,17 +16,36 @@ using TiaMcp.Adapters.Contracts;
 
 namespace TiaMcp.Logic.Documentation
 {
+    // Why indexComplete is false (closed set; empty when the index is complete).
+    public static class HelpIndexReason
+    {
+        public const string TimeBudget = "time-budget";
+        public const string IndexSizeLimit = "index-size-limit";
+        public const string IndexPageLimit = "index-page-limit";
+        // A help zip or index segment is locked, denied or damaged; a later call reads or rebuilds it.
+        public const string FileUnavailable = "file-unavailable";
+        public const string Busy = "busy";
+        // The cache folder cannot be written or is refused, so no progress is kept.
+        public const string CacheUnavailable = "cache-unavailable";
+
+        public static bool Retryable(string reason) => reason is TimeBudget or FileUnavailable or Busy;
+    }
+
     public sealed class OfflineHelpBuildResult
     {
         public bool HelpAvailable { get; internal set; }
         public string Reason { get; internal set; } = string.Empty;
         public string Culture { get; internal set; } = string.Empty;
-        public bool IndexComplete { get; internal set; }
+        public bool IndexComplete => HelpAvailable && IncompleteReason.Length == 0;
+        // A HelpIndexReason; empty when the index is complete.
+        public string IncompleteReason { get; internal set; } = string.Empty;
         public int ZipsTotal { get; internal set; }
         public int ZipsIndexed { get; internal set; }
         public int ZipsRead { get; internal set; }
         public int Pages { get; internal set; }
         public long IndexBytes { get; internal set; }
+        public long IndexBytesLimit { get; internal set; }
+        public int PagesLimit { get; internal set; }
         // Segment files opened and hit pages read by the last search.
         public int SegmentsOpened { get; internal set; }
         public int PagesLoaded { get; internal set; }
@@ -95,7 +114,8 @@ namespace TiaMcp.Logic.Documentation
 
         public OfflineHelpBuildResult Build(CancellationToken cancellation = default)
         {
-            var result = new OfflineHelpBuildResult { Culture = Culture };
+            var result = new OfflineHelpBuildResult {
+                Culture = Culture, IndexBytesLimit = limits.MaximumIndexBytes, PagesLimit = limits.MaximumPages };
             string? directory = HelpDirectory(result);
             if (directory == null) return result;
             result.HelpAvailable = true;
@@ -103,36 +123,48 @@ namespace TiaMcp.Logic.Documentation
             {
                 try
                 {
+                    // The reason if the next step throws; replaced by the outcome below.
+                    result.IncompleteReason = HelpIndexReason.FileUnavailable;
                     var zips = Zips(directory, result);
+                    result.IncompleteReason = HelpIndexReason.CacheUnavailable;
                     result.ZipsTotal = zips.Count;
                     Guard(CacheDirectory);
                     Directory.CreateDirectory(CacheDirectory);
                     Guard(CacheDirectory);
                     using var processLock = TryLock(result);
-                    bool owner = processLock != null, saved = true, capReached = false;
+                    bool owner = processLock != null, saved = true;
+                    string unfinished;
                     var entries = LoadManifest(directory, result, owner);
                     entries.RemoveAll(e => !zips.Any(z => Same(e, z)) || !SegmentPresent(e));
                     if (owner)
                     {
                         DeleteUnreferenced(entries);
-                        try { capReached = Extend(directory, entries, zips, result, cancellation); }
+                        try { unfinished = Extend(entries, zips, result, cancellation); }
                         finally { saved = SaveManifest(directory, entries, result); }
+                    }
+                    else
+                    {
+                        // Waiting for the other process does not help an index that is already at its cap.
+                        unfinished = zips.Any(z => Pending(entries, z)) ? ReachedCap(entries) : entries.Find(e => e.Cut.Length != 0)?.Cut ?? string.Empty;
+                        if (unfinished.Length == 0) unfinished = HelpIndexReason.Busy;
                     }
                     result.ZipsIndexed = entries.Count;
                     result.Pages = entries.Sum(e => e.Pages);
                     result.IndexBytes = entries.Sum(e => e.Bytes);
-                    result.IndexComplete = owner && saved && !capReached && entries.Count == zips.Count;
+                    // Without a saved manifest nothing indexed now is kept, so that reason comes before all others.
+                    result.IncompleteReason = saved ? unfinished : HelpIndexReason.CacheUnavailable;
+                    if (unfinished == HelpIndexReason.IndexPageLimit) result.Warnings.Add("Help index page cap " + limits.MaximumPages + " reached.");
+                    if (unfinished == HelpIndexReason.IndexSizeLimit)
+                        result.Warnings.Add("Help index size cap of " + limits.MaximumIndexBytes + " bytes reached.");
                     foreach (var entry in entries) result.Warnings.AddRange(entry.Skipped);
                 }
                 catch (HelpLocationException ex)
                 {
                     result.HelpAvailable = false;
-                    result.IndexComplete = false;
                     result.Reason = "Help index location refused: " + ex.Message;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
                 {
-                    result.IndexComplete = false;
                     result.Warnings.Add("The help index could not be updated now (" + ex.GetType().Name + "): " + ex.Message);
                 }
             }
@@ -200,7 +232,9 @@ namespace TiaMcp.Logic.Documentation
                                 Source = "tiaHelp", Title = hit.Title, ChapterPath = nodes.Chapter(hit.TocId, segment), File = entries[entry].Name,
                                 PageId = hit.PageId, Score = Math.Round(score, 3), Excerpt = DocumentationRanking.Excerpt(hit.Text, best, excerptLength) });
                         });
-                    if (failed.All.Count != 0) result.IndexComplete = false;
+                    // A segment that could not be read is work for the next call, also when the index is otherwise at a cap.
+                    if (failed.All.Count != 0 && !HelpIndexReason.Retryable(result.IncompleteReason)
+                        && result.IncompleteReason != HelpIndexReason.CacheUnavailable) result.IncompleteReason = HelpIndexReason.FileUnavailable;
                     if (failed.Damaged.Count != 0) Drop(directory, failed.Damaged, processLock != null, result);
                 }
                 catch (HelpLocationException ex) { Unreadable(ex); }
@@ -210,7 +244,7 @@ namespace TiaMcp.Logic.Documentation
 
             void Unreadable(Exception ex)
             {
-                result.IndexComplete = false;
+                result.IncompleteReason = ex is HelpLocationException ? HelpIndexReason.CacheUnavailable : HelpIndexReason.FileUnavailable;
                 result.Warnings.Add("The help index could not be read now (" + ex.GetType().Name + "): " + ex.Message);
             }
         }
@@ -247,7 +281,6 @@ namespace TiaMcp.Logic.Documentation
         // Removes damaged segments and their manifest entries (only with the cache lock); the zips are indexed again by the next build.
         private void Drop(string directory, List<ManifestEntry> damaged, bool owner, OfflineHelpBuildResult result)
         {
-            result.IndexComplete = false;
             if (!owner) return;
             var entries = LoadManifest(directory, result, true);
             entries.RemoveAll(m => damaged.Any(d => d.Segment == m.Segment));
@@ -400,7 +433,7 @@ namespace TiaMcp.Logic.Documentation
             }
         }
 
-        private enum ZipOutcome { Done, Retry, CapReached }
+        private enum ZipOutcome { Done, OutOfTime, ZipUnavailable, SegmentNotWritten, PageCap, SizeCap }
 
         internal sealed class ZipBudget
         {
@@ -427,6 +460,10 @@ namespace TiaMcp.Logic.Documentation
             internal int Pages;
             internal long Bytes;
             internal List<string> Skipped = new List<string>();
+            // Set when a cap cut this zip off: the cap (HelpIndexReason), its value then, and the index total (bytes or pages) it left.
+            internal string Cut = string.Empty;
+            internal long CutLimit;
+            internal long CutTotal;
             // Toc nodes whose parent is outside this zip (the package's top level), for chapter paths across zips.
             internal List<TocNode> Tops = new List<TocNode>();
         }

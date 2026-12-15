@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using TiaMcp.Logic;
 using TiaMcp.Logic.Documentation;
@@ -861,6 +862,275 @@ namespace TiaMcp.Generation.Tests
             var result = Docs().Search("SPACE_Word", "manuals");
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), clock.Elapsed.ToString());
             Assert.Single(result.Hits);
+        }
+
+        // Six zips named A-F with three pages each; page n of zip X holds the word "<X>PAGE<n>_Word".
+        private void WriteCapHelp()
+        {
+            Directory.CreateDirectory(Culture("en-US"));
+            foreach (char zip in "ABCDEF") WriteCapZip(zip, 3);
+        }
+
+        private void WriteCapZip(char zip, int pages)
+        {
+            var entries = new Dictionary<string, byte[]>();
+            for (int i = 1; i <= pages; i++)
+                entries["90000000008" + zip + "/90000000008" + i + ".htm"] = Page("none", "Invented page " + zip + i,
+                    zip + "PAGE" + i + "_Word " + new string('x', 400) + ".");
+            WriteZip(Culture("en-US"), "Synth" + zip + "enUS.zip", entries);
+        }
+
+        private JsonObject IndexOf(OfflineDocumentationLimits limits, out DocumentationSearchResult result, string query = "APAGE1_Word")
+        {
+            result = Docs(limits).Search(query, "tiaHelp");
+            return result.ToJson()["helpIndex"]!.AsObject();
+        }
+
+        private static void AssertReason(string reason, bool retryable, DocumentationSearchResult result)
+        {
+            var json = result.ToJson();
+            Assert.False((bool)json["indexComplete"]!);
+            Assert.Equal(reason, (string?)json["helpIndex"]!["reason"]);
+            Assert.Equal(retryable, (bool?)json["helpIndex"]!["retryable"]);
+        }
+
+        // Index size of the first `zips` zips plus some room for a part of the next one.
+        private long SizeCapInsideZip(int zips)
+        {
+            var sizes = new List<long>();
+            foreach (char zip in "ABCDEF".Substring(0, zips))
+            {
+                string only = Path.Combine(root, "measure-" + zip, "Portal V21");
+                string folder = Directory.CreateDirectory(Path.Combine(only, "Help", "en-US")).FullName;
+                File.Copy(Path.Combine(Culture("en-US"), "Synth" + zip + "enUS.zip"), Path.Combine(folder, "Synth" + zip + "enUS.zip"));
+                sizes.Add(Docs(install: only).Help("en-US").Build().IndexBytes);
+            }
+            return sizes.Sum() + sizes[0] / 2;
+        }
+
+        [Fact]
+        public void A_complete_index_gives_its_size_and_limits_without_a_reason()
+        {
+            WriteCapHelp();
+            var index = IndexOf(new OfflineDocumentationLimits(), out var result);
+            Assert.True(result.Help!.IndexComplete);
+            Assert.False(index.ContainsKey("reason"));
+            Assert.False(index.ContainsKey("retryable"));
+            Assert.Equal(result.Help.IndexBytes, (long?)index["indexBytes"]);
+            Assert.True(result.Help.IndexBytes > 0);
+            Assert.Equal(256L * 1024 * 1024, (long?)index["indexBytesLimit"]);
+            Assert.Equal(300_000, (int?)index["pagesLimit"]);
+        }
+
+        [Fact]
+        public void A_used_up_time_budget_is_retryable()
+        {
+            WriteCapHelp();
+            var limits = new FakeTime().Limits(4);
+            IndexOf(limits, out var first);
+            AssertReason("time-budget", true, first);
+            Assert.Equal(1, first.Help!.ZipsIndexed);
+            IndexOf(limits, out var second);
+            AssertReason("time-budget", true, second);
+            Assert.True(second.Help!.ZipsIndexed > first.Help.ZipsIndexed);
+            // The budget also ends inside the last missing zip.
+            for (int i = 0; i < 10 && !second.Help!.IndexComplete; i++)
+            {
+                AssertReason("time-budget", true, second);
+                IndexOf(limits, out second);
+            }
+            Assert.True(second.Help!.IndexComplete);
+        }
+
+        [Fact]
+        public void The_size_cap_is_not_retryable_and_a_raised_cap_completes_the_cut_off_zip()
+        {
+            WriteCapHelp();
+            long cap = SizeCapInsideZip(2);
+            var limits = new OfflineDocumentationLimits { MaximumIndexBytes = cap };
+            var index = IndexOf(limits, out var first);
+            AssertReason("index-size-limit", false, first);
+            Assert.Equal(3, first.Help!.ZipsRead);
+            Assert.Equal(cap, (long?)index["indexBytesLimit"]);
+            Assert.Contains(first.Warnings, w => w == "Help index size cap of " + cap + " bytes reached.");
+            Assert.Single(first.Hits);
+            for (int i = 0; i < 3; i++)
+            {
+                IndexOf(limits, out var again);
+                AssertReason("index-size-limit", false, again);
+                Assert.Equal(0, again.Help!.ZipsRead);
+                Assert.Equal(first.Help.ZipsIndexed, again.Help.ZipsIndexed);
+                Assert.Equal(first.Help.IndexBytes, again.Help.IndexBytes);
+                Assert.Equal(first.Warnings, again.Warnings);
+            }
+            IndexOf(limits, out var lost, "CPAGE3_Word");
+            Assert.Empty(lost.Hits);
+
+            // Zips A and B are kept; C (cut off) and D-F are read.
+            IndexOf(new OfflineDocumentationLimits(), out var raised, "CPAGE3_Word");
+            Assert.True(raised.Help!.IndexComplete);
+            Assert.Equal(4, raised.Help.ZipsRead);
+            Assert.Equal(18, raised.Help.Pages);
+            Assert.Single(raised.Hits);
+            Assert.Empty(raised.Warnings);
+            IndexOf(new OfflineDocumentationLimits(), out var settled);
+            Assert.Equal(0, settled.Help!.ZipsRead);
+            Assert.Equal(6, Directory.GetFiles(Docs().Help("en-US").CacheDirectory, "*.seg").Length);
+
+            // A lower cap keeps the complete index usable.
+            IndexOf(limits, out var lowered, "FPAGE3_Word");
+            Assert.True(lowered.Help!.IndexComplete);
+            Assert.Single(lowered.Hits);
+        }
+
+        [Fact]
+        public void The_cut_off_part_stays_searchable_until_its_replacement_is_written()
+        {
+            WriteCapHelp();
+            IndexOf(new OfflineDocumentationLimits { MaximumPages = 8 }, out var first, "CPAGE2_Word");
+            AssertReason("index-page-limit", false, first);
+            Assert.Single(first.Hits);
+            using (new FileStream(Path.Combine(Culture("en-US"), "SynthCenUS.zip"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                IndexOf(new OfflineDocumentationLimits(), out var locked, "CPAGE2_Word");
+                AssertReason("file-unavailable", true, locked);
+                Assert.Single(locked.Hits);
+                Assert.Equal(3, locked.Help!.ZipsRead);
+            }
+            IndexOf(new OfflineDocumentationLimits(), out var complete, "CPAGE3_Word");
+            Assert.True(complete.Help!.IndexComplete);
+            Assert.Equal(1, complete.Help.ZipsRead);
+            Assert.Single(complete.Hits);
+        }
+
+        [Theory]
+        [InlineData(6)]
+        [InlineData(8)]
+        public void The_page_cap_is_not_retryable(int pages)
+        {
+            WriteCapHelp();
+            var limits = new OfflineDocumentationLimits { MaximumPages = pages };
+            IndexOf(limits, out var first);
+            AssertReason("index-page-limit", false, first);
+            Assert.Equal(pages, first.Help!.Pages);
+            Assert.Contains(first.Warnings, w => w == "Help index page cap " + pages + " reached.");
+            IndexOf(limits, out var second);
+            AssertReason("index-page-limit", false, second);
+            Assert.Equal(0, second.Help!.ZipsRead);
+            Assert.Equal(first.Warnings, second.Warnings);
+        }
+
+        [Fact]
+        public void A_cap_inside_the_last_zip_stays_incomplete_on_later_calls()
+        {
+            WriteCapHelp();
+            var limits = new OfflineDocumentationLimits { MaximumPages = 17 };
+            for (int i = 0; i < 2; i++)
+            {
+                IndexOf(limits, out var result);
+                AssertReason("index-page-limit", false, result);
+                Assert.Equal(6, result.Help!.ZipsIndexed);
+            }
+        }
+
+        [Fact]
+        public void A_locked_zip_is_retryable_unless_the_cap_is_reached()
+        {
+            WriteCapHelp();
+            using (new FileStream(Path.Combine(Culture("en-US"), "SynthAenUS.zip"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                IndexOf(new OfflineDocumentationLimits { MaximumPages = 8 }, out var capped);
+                AssertReason("index-page-limit", false, capped);
+                IndexOf(new OfflineDocumentationLimits(), out var below);
+                AssertReason("file-unavailable", true, below);
+                Assert.Equal(5, below.Help!.ZipsIndexed);
+            }
+            IndexOf(new OfflineDocumentationLimits(), out var complete);
+            Assert.True(complete.Help!.IndexComplete);
+        }
+
+        [Fact]
+        public void An_index_held_by_another_process_is_busy_unless_the_cap_is_reached()
+        {
+            WriteCapHelp();
+            var capped = new OfflineDocumentationLimits { MaximumPages = 8 };
+            IndexOf(capped, out _);
+            using (new FileStream(Path.Combine(Docs().Help("en-US").CacheDirectory, "build.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite,
+                FileShare.None))
+            {
+                IndexOf(new OfflineDocumentationLimits(), out var busy);
+                AssertReason("busy", true, busy);
+                Assert.Equal(0, busy.Help!.ZipsRead);
+                Assert.Single(busy.Hits);
+                IndexOf(capped, out var atCap);
+                AssertReason("index-page-limit", false, atCap);
+            }
+        }
+
+        [Fact]
+        public void A_manifest_that_cannot_be_saved_is_not_retryable()
+        {
+            WriteCapHelp();
+            IndexOf(new OfflineDocumentationLimits(), out _);
+            WriteCapZip('F', 2);
+            IndexOf(new OfflineDocumentationLimits { ReplaceManifest = (_, _) => throw new IOException("Manifest replacement blocked.") }, out var blocked);
+            AssertReason("cache-unavailable", false, blocked);
+        }
+
+        [Fact]
+        public void A_damaged_segment_is_retryable_even_at_the_cap()
+        {
+            WriteCapHelp();
+            var limits = new OfflineDocumentationLimits { MaximumPages = 8 };
+            IndexOf(limits, out _);
+            string segment = Directory.GetFiles(Docs().Help("en-US").CacheDirectory, "*.seg")[0];
+            byte[] bytes = File.ReadAllBytes(segment);
+            bytes[0] = 0;
+            File.WriteAllBytes(segment, bytes);
+            IndexOf(limits, out var damaged);
+            AssertReason("file-unavailable", true, damaged);
+            IndexOf(limits, out var rebuilt);
+            AssertReason("index-page-limit", false, rebuilt);
+            Assert.Equal(8, rebuilt.Help!.Pages);
+        }
+
+        [Fact]
+        public void A_zip_changed_at_the_size_cap_is_indexed_again()
+        {
+            WriteCapHelp();
+            var limits = new OfflineDocumentationLimits { MaximumIndexBytes = SizeCapInsideZip(2) };
+            IndexOf(limits, out _);
+            WriteZip(Culture("en-US"), "SynthAenUS.zip", new Dictionary<string, byte[]> {
+                ["900000000080/900000000080.htm"] = Page("none", "Invented changed page", "CHANGED_Word.") });
+            for (int i = 0; i < 10; i++)
+            {
+                IndexOf(limits, out var result, "CHANGED_Word");
+                Assert.Single(result.Hits);
+                AssertReason("index-size-limit", false, result);
+                if (i > 0) Assert.Equal(0, result.Help!.ZipsRead);
+            }
+        }
+
+        // The 4.5.0 manifest has no cut fields, only the entry's warning.
+        [Fact]
+        public void A_capped_index_written_by_4_5_0_is_recognised_and_continued()
+        {
+            WriteCapHelp();
+            var limits = new OfflineDocumentationLimits { MaximumIndexBytes = SizeCapInsideZip(2) };
+            IndexOf(limits, out var first);
+            string path = Path.Combine(Docs().Help("en-US").CacheDirectory, OfflineHelpIndex.ManifestName);
+            var manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            foreach (var zip in manifest["zips"]!.AsArray())
+                foreach (string field in new[] { "cut", "cutLimit", "cutTotal" }) zip!.AsObject().Remove(field);
+            File.WriteAllText(path, manifest.ToJsonString());
+            IndexOf(limits, out var capped);
+            AssertReason("index-size-limit", false, capped);
+            Assert.Equal(0, capped.Help!.ZipsRead);
+            Assert.Equal(first.Help!.ZipsIndexed, capped.Help.ZipsIndexed);
+            IndexOf(new OfflineDocumentationLimits(), out var raised, "CPAGE3_Word");
+            Assert.True(raised.Help!.IndexComplete);
+            Assert.Equal(4, raised.Help.ZipsRead);
+            Assert.Single(raised.Hits);
         }
 
         [Fact]

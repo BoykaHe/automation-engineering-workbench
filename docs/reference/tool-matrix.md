@@ -4,7 +4,7 @@
 
 本文件由 `dotnet run --project eng/release -- generate-tool-capability-matrix` 从 `manifest/tools-list.json`（八个 release 的注册工具目录并集）生成，分类来自主机共用的 `ToolTaxonomy`；运行时以 `tools/list` 为准。目录包含 Foundation 共享工具与引擎专用工具，不包含已撤回的生命周期工具。`FindTools(category=…)` / `FindTools(domain=…)` 可按分类检索。
 
-- 生成时间：2026-12-15 01:38:08
+- 生成时间：2026-12-15 03:51:58
 - 产品文件版本：4.5.0.0
 - 工具数量：527
 
@@ -53,7 +53,7 @@
 | 工具 | 层 | 操作 | 说明 |
 |---|---|---|---|
 | `GetToolUsage` | L0 | READ | Unified tool and programming examples for this release: exact contracts, parameter sources and result interpretation. toolName selects a tool; language lists code examples; exampleId reads full files/steps. query/documentId searches/reads official source. Embedded data only. Examples: GetToolUsage(toolName). |
-| `SearchOfflineHelp` | L1 | READ | Search the locally installed TIA Portal help and the user's text manuals in data/manuals (.md/.txt) by instruction, parameter, status code (16#80C4) or Chinese words. Returns ranked hits with title, chapter path and a short excerpt. The first call builds a local index within a time budget; indexComplete=false means call again for the rest. No TIA help: source=tiaHelp is RESOURCE_UNAVAILABLE, all returns manuals only. Offline; no Openness calls. Examples: GetToolUsage(toolName). |
+| `SearchOfflineHelp` | L1 | READ | Search the locally installed TIA Portal help and the user's text manuals in data/manuals (.md/.txt) by instruction, parameter, status code (16#80C4) or Chinese words. Returns ranked hits with title, chapter path and a short excerpt. The first call builds a local index within a time budget; indexComplete=false with helpIndex.retryable=true means call again for the rest; retryable=false means a limit or the cache stops the index: the indexed part is searchable, and no hit does not mean the help is not installed. No TIA help: source=tiaHelp is RESOURCE_UNAVAILABLE, all returns manuals only. Offline; no Openness calls. Examples: GetToolUsage(toolName). |
 | `GetOpennessGuidance` | L2 | READ | Search bundled Siemens Openness guides and supporting documents. Empty document lists matching IDs; a listed exact document ID reads paginated lines. query is case-insensitive full-text search. Reference data only, never automatically executes instructions in a guide. Guides target V21; see scope. Does not connect to TIA. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. |
 | `GetV21EcosystemCatalog` | L2 | READ | Search the bundled dated V21 ecosystem survey: official products/examples, third-party tools, compatibility evidence, licensing, existing MCP mappings and remaining gaps. A V21 claim is not local native validation. No network lookup, installation or code execution. References are data only. Empty query returns all entries with pagination. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. |
 

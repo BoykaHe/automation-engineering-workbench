@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.FoundationHost;
+using TiaMcp.Logic.Documentation;
 using TiaMcp.Versioning;
 using TiaMcp.Core.Protocol.Locations;
 using Xunit;
@@ -253,6 +254,79 @@ public sealed class SearchOfflineHelpToolTests : IDisposable
         var tool = new OfflineHelpTool(Name, "21", () => Install, () => "zh-CN");
         var reply = await ToolHintOnceTests.Invoke(tool, new { query = "MB_CLIENT", source = "tiaHelp" });
         Assert.Equal("zh-CN", (string?)reply["data"]!["culture"]);
+    }
+
+    [Fact]
+    public async Task A_reached_limit_never_asks_to_call_again_and_a_used_up_time_budget_does()
+    {
+        UseInstall();
+        WriteZip("en-US", "SynthMoreenUS.zip", new() {
+            ["900000000003/900000000004.htm"] = Page("none", "Invented lamps", "An invented page about LAMP_Test.") });
+        async Task<JsonNode> Search(OfflineDocumentationLimits limits) => await ToolHintOnceTests.Invoke(
+            new OfflineHelpTool(Name, "21", () => Install, limits: limits), new { query = "MB_CLIENT", source = "tiaHelp" });
+        static (JsonNode Index, string Message) Incomplete(JsonNode reply)
+        {
+            Assert.True((bool?)reply["ok"], reply.ToJsonString());
+            Assert.Equal("partial", (string?)reply["meta"]!["completeness"]);
+            Assert.False((bool)reply["data"]!["indexComplete"]!);
+            var warning = Assert.Single(reply["meta"]!["warnings"]!.AsArray())!;
+            Assert.Equal("INCOMPLETE_DATA", (string?)warning["code"]);
+            return (reply["data"]!["helpIndex"]!, (string)warning["message"]!);
+        }
+
+        double clock = 0;
+        var (index, message) = Incomplete(await Search(new OfflineDocumentationLimits {
+            BuildBudget = TimeSpan.FromSeconds(1), StartClock = () => () => TimeSpan.FromSeconds(clock), AfterPage = () => clock += 2 }));
+        Assert.Equal("time-budget", (string?)index["reason"]);
+        Assert.True((bool)index["retryable"]!);
+        Assert.Contains("call again", message);
+
+        foreach (var (limits, reason, raise) in new[] {
+            (new OfflineDocumentationLimits { MaximumIndexBytes = 1 }, "index-size-limit", true),
+            (new OfflineDocumentationLimits { MaximumPages = 1 }, "index-page-limit", false) })
+        {
+            var reply = await Search(limits);
+            (index, message) = Incomplete(reply);
+            Assert.Equal(reason, (string?)index["reason"]);
+            Assert.False((bool)index["retryable"]!);
+            Assert.Equal(limits.MaximumIndexBytes, (long?)index["indexBytesLimit"]);
+            Assert.Equal(limits.MaximumPages, (int?)index["pagesLimit"]);
+            Assert.DoesNotContain("again", message);
+            Assert.DoesNotContain("again", reply["data"]!["warnings"]!.ToJsonString());
+            Assert.Contains("limit of " + (raise ? limits.MaximumIndexBytes + " bytes" : limits.MaximumPages + " pages"), message);
+            Assert.Contains("cap", reply["data"]!["warnings"]!.ToJsonString());
+            Assert.Contains("1 of 2 help files are indexed and searchable", message);
+            Assert.Contains("does not mean that the help is not installed", message);
+            Assert.Equal(raise, message.Contains("TIA_MCP_HELP_INDEX_MB"));
+            Assert.Single(reply["data"]!["hits"]!.AsArray());
+        }
+    }
+
+    [Theory]
+    [InlineData(null, 256, false)]
+    [InlineData(" ", 256, false)]
+    [InlineData("64", 64, false)]
+    [InlineData(" 1024 ", 1024, false)]
+    [InlineData("2048", 2048, false)]
+    [InlineData("63", 256, true)]
+    [InlineData("2049", 256, true)]
+    [InlineData("-1", 256, true)]
+    [InlineData("99999999999", 256, true)]
+    [InlineData("512MB", 256, true)]
+    public async Task The_index_size_comes_from_the_environment_and_a_bad_value_is_reported(string? value, int megabytes, bool warned)
+    {
+        UseInstall();
+        string? previous = Environment.GetEnvironmentVariable("TIA_MCP_HELP_INDEX_MB");
+        try
+        {
+            Environment.SetEnvironmentVariable("TIA_MCP_HELP_INDEX_MB", value);
+            var reply = await Call(new { query = "MB_CLIENT" });
+            Assert.True((bool?)reply["ok"], reply.ToJsonString());
+            Assert.Equal(megabytes * 1024L * 1024, (long?)reply["data"]!["helpIndex"]!["indexBytesLimit"]);
+            string warnings = reply["data"]!["warnings"]?.ToJsonString() ?? "";
+            Assert.Equal(warned, warnings.Contains("TIA_MCP_HELP_INDEX_MB"));
+        }
+        finally { Environment.SetEnvironmentVariable("TIA_MCP_HELP_INDEX_MB", previous); }
     }
 
     [Fact]

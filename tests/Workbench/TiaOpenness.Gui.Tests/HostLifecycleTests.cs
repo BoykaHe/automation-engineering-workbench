@@ -128,7 +128,9 @@ public sealed class HostLifecycleTests
             var client = DataLocations.Resolve(output, null!, local, temp);
             var start = new ProcessStartInfo("unused-fixture-host");
             start.Environment.Remove("TIA_MCP_DATA_DIRECTORY");
+            start.Environment["TIA_MCP_HELP_INDEX_MB"] = "512";
             HostLifecycleService.PrepareWorkbenchHost(start);
+            Assert.Equal("512", start.Environment["TIA_MCP_HELP_INDEX_MB"]);
             start.Environment.TryGetValue("TIA_MCP_DATA_DIRECTORY", out string? configured);
             var workbench = DataLocations.Resolve(output, configured!, local, temp);
             Assert.Null(configured);

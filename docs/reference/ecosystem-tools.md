@@ -26,7 +26,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 调用默认先由 工作台 审批再派发；
 | 工具 | 使用范围与结果判断 |
 |---|---|
 | `GetOpennessGuidance` | 检索随包固定版本官方指南；对调用示例优先用 `GetToolUsage`。 |
-| `SearchOfflineHelp` | 离线检索本机已安装的 TIA Portal 帮助和数据根 `manuals` 中用户自己的 `.md`/`.txt` 笔记，按指令名、参数、状态码或中文词返回标题、章节路径和简短摘录；不需要 Openness 选件。帮助布局只在 V20/V21 核实，`indexComplete=false` 时再调用一次。见[配置说明](../getting-started/configuration.md#离线帮助与自备手册)。 |
+| `SearchOfflineHelp` | 离线检索本机已安装的 TIA Portal 帮助和数据根 `manuals` 中用户自己的 `.md`/`.txt` 笔记，按指令名、参数、状态码或中文词返回标题、章节路径和简短摘录；不需要 Openness 选件。帮助布局只在 V20/V21 核实，`indexComplete=false` 时看 `helpIndex.retryable`：`true` 再调用一次，`false` 表示已到上限或缓存不可写，重复调用无效。见[配置说明](../getting-started/configuration.md#离线帮助与自备手册)。 |
 | `PlanArtifactImportOrder` | 根据输入依赖生成导入顺序，不执行导入。 |
 | `RenderPlcVisualDiff` | 单块 SimaticML 结构比较及 LAD 并排 SVG/HTML；不宣称支持全部语言图形差异。 |
 | `RenderPlcBlock` / `RenderPlcProgramAtlas` | 从精确版本导出证据生成静态单块梯形图或程序图册；不在线编辑或下载，且不覆盖已存在的输出文件。图册中的检查结论是证据说明，不代表原生验收。 |

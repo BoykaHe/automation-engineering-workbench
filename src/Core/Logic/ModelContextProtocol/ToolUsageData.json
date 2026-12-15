@@ -38158,7 +38158,7 @@
           "validation": "Offline checks with synthetic help zips in the verified V20/V21 layout and authored manuals; the help layout of V14 SP1-V19 is not yet verified. No Openness calls.",
           "resultReading": [
             "hits[] are ranked by score: source (tiaHelp or manuals), title, chapterPath, a short excerpt, file and pageId. Open the topic in the TIA Portal help or the manual for the full text.",
-            "indexComplete=false means the help index is still being built within the per-call time budget; call again to search the remaining help files. helpIndex counts zips and pages.",
+            "indexComplete=false: helpIndex.reason says why and helpIndex.retryable whether another call helps. Retryable (call again): time-budget, file-unavailable, busy. Not retryable: index-size-limit (raise TIA_MCP_HELP_INDEX_MB and restart the MCP service), index-page-limit, cache-unavailable; the indexed part is searchable and no hit does not mean the help is not installed. helpIndex counts zips, pages and bytes with their limits.",
             "helpAvailable=false with helpReason means no help was searched (installation not found, layout not recognised or culture not installed); source=all still returns manual hits. manualsAvailable=false means data/manuals holds no readable notes. notRun lists sources that were not searched; warnings lists skipped files."
           ]
         },
@@ -75328,7 +75328,7 @@
           "validation": "Offline checks with synthetic help zips in the verified V20/V21 layout and authored manuals; the help layout of V14 SP1-V19 is not yet verified. No Openness calls.",
           "resultReading": [
             "hits[] are ranked by score: source (tiaHelp or manuals), title, chapterPath, a short excerpt, file and pageId. Open the topic in the TIA Portal help or the manual for the full text.",
-            "indexComplete=false means the help index is still being built within the per-call time budget; call again to search the remaining help files. helpIndex counts zips and pages.",
+            "indexComplete=false: helpIndex.reason says why and helpIndex.retryable whether another call helps. Retryable (call again): time-budget, file-unavailable, busy. Not retryable: index-size-limit (raise TIA_MCP_HELP_INDEX_MB and restart the MCP service), index-page-limit, cache-unavailable; the indexed part is searchable and no hit does not mean the help is not installed. helpIndex counts zips, pages and bytes with their limits.",
             "helpAvailable=false with helpReason means no help was searched (installation not found, layout not recognised or culture not installed); source=all still returns manual hits. manualsAvailable=false means data/manuals holds no readable notes. notRun lists sources that were not searched; warnings lists skipped files."
           ]
         },

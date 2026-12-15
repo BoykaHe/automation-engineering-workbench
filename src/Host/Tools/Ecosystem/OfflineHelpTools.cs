@@ -23,19 +23,23 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         private readonly string release;
         private readonly Func<string?> installRoot;
         private readonly Func<string> uiCulture;
+        private readonly OfflineDocumentationLimits? limits;
 
-        internal OfflineHelpTools(string release, Func<string?> installRoot, Func<string>? uiCulture = null)
+        internal OfflineHelpTools(string release, Func<string?> installRoot, Func<string>? uiCulture = null, OfflineDocumentationLimits? limits = null)
         {
             this.release = release;
             this.installRoot = installRoot;
+            this.limits = limits;
             this.uiCulture = uiCulture ?? (() => CultureInfo.CurrentUICulture.Name);
         }
 
         [McpServerTool(Name = "SearchOfflineHelp"),
                 Description("[L1][Guide][READ] Search the locally installed TIA Portal help and the user's text manuals in data/manuals " +
                 "(.md/.txt) by instruction, parameter, status code (16#80C4) or Chinese words. Returns ranked hits with title, chapter path " +
-                "and a short excerpt. The first call builds a local index within a time budget; indexComplete=false means call again for " +
-                "the rest. No TIA help: source=tiaHelp is RESOURCE_UNAVAILABLE, all returns manuals only. Offline; no Openness calls.")]
+                "and a short excerpt. The first call builds a local index within a time budget; indexComplete=false with " +
+                "helpIndex.retryable=true means call again for the rest; retryable=false means a limit or the cache stops the index: the indexed " +
+                "part is searchable, and no hit does not mean the help is not installed. No TIA help: source=tiaHelp is " +
+                "RESOURCE_UNAVAILABLE, all returns manuals only. Offline; no Openness calls.")]
         public CallToolResult SearchOfflineHelp(
             [Description("Words to find, 1-256 characters: instruction or parameter names, status codes, or Chinese terms.")] string query,
             [Description("all searches TIA help and manuals; tiaHelp or manuals searches one.")] string source = "all",
@@ -59,7 +63,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             string? root = source is "all" or "tiaHelp" ? installRoot() : null;
             OfflineDocumentation documentation;
-            try { documentation = OfflineDocumentation.ForCurrentData(root, release); }
+            try { documentation = OfflineDocumentation.ForCurrentData(root, release, limits); }
             catch (Exception ex) when (ex is ArgumentException || ex is IOException)
             {
                 return Reply(null, DataDirectoryUnavailable(ex), Outcome.RejectedBeforeOperation, Execution.NotStarted, Completeness.None,
@@ -78,7 +82,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 {
                     completeness = Completeness.Partial;
                     warnings.Add(new Warning(WarningCode.IncompleteData,
-                        "The TIA help index is not complete yet; call again to search the remaining help files.",
+                        Incomplete(result.Help),
                         new Dictionary<string, JsonElement>()));
                 }
             }
@@ -102,6 +106,30 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 outcome = Outcome.ReadFailed; completeness = Completeness.None;
             }
             return Reply(data, error, outcome, execution, completeness, warnings);
+        }
+
+        // Only a retryable reason asks for another call.
+        private static string Incomplete(OfflineHelpBuildResult help)
+        {
+            string searched = help.ZipsIndexed + " of " + help.ZipsTotal + " help files are indexed and searchable; no hit does not mean that the help is "
+                + "not installed. ";
+            const long megabyte = 1024 * 1024;
+            bool highest = help.IndexBytesLimit >= OfflineDocumentationLimits.HighestIndexMegabytes * megabyte;
+            return help.IncompleteReason switch
+            {
+                HelpIndexReason.FileUnavailable => "Some help files could not be read now; call again to search them.",
+                HelpIndexReason.Busy => "Another process is using the TIA help index; call again to search the remaining help files.",
+                HelpIndexReason.IndexSizeLimit => "The TIA help index reached its size limit of " + help.IndexBytesLimit + " bytes. " + searched
+                    + "Repeating the search adds nothing. " + (highest ? "This is the highest limit." : "To index the rest, set the environment variable "
+                    + OfflineDocumentationLimits.IndexMegabytesVariable + " to a higher value (MiB, default "
+                    + OfflineDocumentationLimits.DefaultIndexMegabytes + ", at most " + OfflineDocumentationLimits.HighestIndexMegabytes
+                    + ") and restart the MCP service."),
+                HelpIndexReason.IndexPageLimit => "The TIA help index reached its fixed limit of " + help.PagesLimit + " pages. " + searched
+                    + "Repeating the search adds nothing.",
+                HelpIndexReason.CacheUnavailable => "The TIA help index could not be saved, so repeating the search does not complete it. " + searched
+                    + "Check free space and write access of cache\\help in the data directory.",
+                _ => "The TIA help index is not complete yet; call again to search the remaining help files.",
+            };
         }
 
         // Set by the Foundation wrapper from the request's CancellationToken for the duration of one call.

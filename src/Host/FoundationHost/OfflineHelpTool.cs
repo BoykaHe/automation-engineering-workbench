@@ -1,6 +1,7 @@
 using System.Reflection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using TiaMcp.Logic.Documentation;
 using TiaMcp.ToolPipeline.ModelContextProtocol;
 
 namespace TiaMcp.FoundationHost;
@@ -10,9 +11,10 @@ internal sealed class OfflineHelpTool : McpServerTool
 {
     private readonly McpServerTool inner;
     private readonly OfflineHelpTools target;
-    internal OfflineHelpTool(string name, string release, Func<string?>? installRoot = null, Func<string>? uiCulture = null)
+    internal OfflineHelpTool(string name, string release, Func<string?>? installRoot = null, Func<string>? uiCulture = null,
+        OfflineDocumentationLimits? limits = null)
     {
-        target = new OfflineHelpTools(release, installRoot ?? (() => TiaInstallRoot.Find(release).Path), uiCulture);
+        target = new OfflineHelpTools(release, installRoot ?? (() => TiaInstallRoot.Find(release).Path), uiCulture, limits);
         var method = typeof(OfflineHelpTools).GetMethods().Single(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name == name);
         inner = DeclaredToolMetadata.Create(name, method, _ => target, out _, release);
     }

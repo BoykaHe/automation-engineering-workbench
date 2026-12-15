@@ -30,8 +30,15 @@ namespace TiaMcp.Logic.Documentation
                 json["helpAvailable"] = Help.HelpAvailable;
                 if (!Help.HelpAvailable) json["helpReason"] = Help.Reason;
                 if (Help.HelpAvailable) json["indexComplete"] = Help.IndexComplete;
-                json["helpIndex"] = new JsonObject {
-                    ["zipsTotal"] = Help.ZipsTotal, ["zipsIndexed"] = Help.ZipsIndexed, ["zipsRead"] = Help.ZipsRead, ["pages"] = Help.Pages };
+                var index = new JsonObject {
+                    ["zipsTotal"] = Help.ZipsTotal, ["zipsIndexed"] = Help.ZipsIndexed, ["zipsRead"] = Help.ZipsRead, ["pages"] = Help.Pages,
+                    ["pagesLimit"] = Help.PagesLimit, ["indexBytes"] = Help.IndexBytes, ["indexBytesLimit"] = Help.IndexBytesLimit };
+                if (Help.HelpAvailable && !Help.IndexComplete)
+                {
+                    index["reason"] = Help.IncompleteReason;
+                    index["retryable"] = HelpIndexReason.Retryable(Help.IncompleteReason);
+                }
+                json["helpIndex"] = index;
             }
             if (ManualsSearched) json["manualsAvailable"] = ManualsAvailable;
             else notRun.Add("manuals");
@@ -64,11 +71,11 @@ namespace TiaMcp.Logic.Documentation
             Manuals = new ManualIndex(Path.Combine(DataRoot, "manuals"), this.limits);
         }
 
-        // The bundle data root (DataLocations.Current.Root), as used by the standard package store.
-        public static OfflineDocumentation ForCurrentData(string? installRoot, string releaseKey)
+        // The bundle data root (DataLocations.Current.Root), as used by the standard package store; the index size comes from the environment.
+        public static OfflineDocumentation ForCurrentData(string? installRoot, string releaseKey, OfflineDocumentationLimits? limits = null)
             =>
                 new OfflineDocumentation(installRoot, releaseKey, DataLocations.Current.Root
-                    ?? throw new IOException("The bundle data directory is unavailable."));
+                    ?? throw new IOException("The bundle data directory is unavailable."), limits ?? OfflineDocumentationLimits.FromEnvironment());
 
         public OfflineHelpIndex Help(string culture) => new OfflineHelpIndex(installRoot, ReleaseKey, culture, DataRoot, limits);
 
@@ -97,6 +104,7 @@ namespace TiaMcp.Logic.Documentation
             var hits = new List<DocumentationHit>();
             if (source != "manuals")
             {
+                if (limits.ConfigurationWarning != null) result.Warnings.Add(limits.ConfigurationWarning);
                 var help = Help(culture);
                 result.Help = help.Build(cancellation);
                 hits.AddRange(help.Search(terms, limit, limits.MaximumExcerptCharacters, result.Help, cancellation));
