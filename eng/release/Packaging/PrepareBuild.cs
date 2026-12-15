@@ -238,7 +238,7 @@ internal sealed class PrepareBuild
     {
         Build("tests/Host/TiaMcp.Harness/TiaMcp.Harness.csproj", "harness");
         var fixtures = new List<Project>();
-        foreach (var unit in PlcWorkerFixtures.Builds(CatalogJson.EngineKeys))
+        foreach (var unit in PlcWorkerFixtures.Builds(PlcWorkerFixtures.Keys))
         {
             var props = string.Join(';', new[] { "TiaReleaseKey=" + unit.Release,
                 "SiemensEngineeringDirectory=" + Path.Combine(context.PublicApiRoot, ReleaseCommands.PlcWorkerApi(unit.Release).Directory) }
@@ -248,7 +248,7 @@ internal sealed class PrepareBuild
             fixtures.Add(project);
         }
         BuildTable("plc-fixtures", fixtures);
-        foreach (var unit in PlcWorkerFixtures.Builds(CatalogJson.EngineKeys))
+        foreach (var unit in PlcWorkerFixtures.Builds(PlcWorkerFixtures.Keys))
         {
             var worker = unit.Worker(Path.Combine(context.Logs, "plc-fixtures"));
             RequireWorkerMetadata(WorkerAssemblyMetadata.Read(worker), unit.Release, fixture: true, policy: null, worker);
