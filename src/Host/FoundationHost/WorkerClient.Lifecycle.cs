@@ -58,8 +58,9 @@ internal sealed partial class WorkerClient
     }
 
     // Marks a start failure for the value-free reasonCategory and the host log. A typed refusal keeps its own category.
-    private static void MarkWorkerStart(Exception error, string stage)
+    private void MarkWorkerStart(Exception error, string stage)
     {
+        error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.ApiSourceKey] = apiSource;
         error.Data[TiaMcp.Adapters.Contracts.BeforeOperationFailure.StartStageKey] = stage;
         if (error is not TiaMcp.Adapters.Contracts.AdapterPreconditionException)
             TiaMcp.Adapters.Contracts.BeforeOperationFailure.Mark(error.Data, TiaMcp.Adapters.Contracts.BeforeOperationFailure.WorkerStart);
@@ -94,19 +95,37 @@ internal sealed partial class WorkerClient
         }
     }
 
+    // Nothing was found, or the explicit folder holds no API: readiness' own cause and fix, as an environment problem.
+    private TiaMcp.Adapters.Contracts.AdapterPreconditionException NoApiDirectory()
+    {
+        var report = FoundationPassiveDiagnostics.Readiness(releaseKey, TiaPortalLocation, null, InstallationProbe, () => true);
+        string message = (string?)report["recommendedReason"] + " " + (string?)report["recommendedFixZh"];
+        if (FoundationPassiveDiagnostics.OtherReleaseInstalled(report))
+            return TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(message,
+                TiaMcp.Adapters.Contracts.BeforeOperationFailure.ReleaseMismatchCondition, null);
+        var refusal = TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(message,
+            TiaMcp.Adapters.Contracts.BeforeOperationFailure.Condition, null);
+        TiaMcp.Adapters.Contracts.BeforeOperationFailure.Mark(refusal.Data, TiaMcp.Adapters.Contracts.BeforeOperationFailure.Environment);
+        return refusal;
+    }
+
     private void StartProcess(ref string stage)
     {
+        apiSource = null;
         if (FoundationPassiveDiagnostics.RequiresOpennessInstallation(this)
             && TiaMcp.Core.Protocol.Locations.DataLocations.Current.Net48WorkerDataRootRefusal() is string refusal)
             throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException(refusal, "worker-data-root", null);
         // ADR 0060 D2: the folder of another release of this major is refused before any file check; a typed refusal, not a start failure.
         stage = "release";
         var release = TiaMcp.Versioning.TiaVersionCatalog.Get(releaseKey);
-        if ((release.InstalledAs(apiDirectory) ?? release.InstalledAs(TiaPortalLocation)) is { } other)
+        var api = ApiLocation();
+        apiSource = api.Source ?? "none";
+        if ((release.InstalledAs(api.Path) ?? release.InstalledAs(TiaPortalLocation)) is { } other)
             throw TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed(other.SelectInsteadOf(release, false) + " "
                 + other.SelectInsteadOf(release, true), TiaMcp.Adapters.Contracts.BeforeOperationFailure.ReleaseMismatchCondition, null);
         stage = !File.Exists(workerExe) ? "worker-file" : "api-directory";
-        if (!File.Exists(workerExe) || !Directory.Exists(apiDirectory))
+        if (File.Exists(workerExe) && api.Path == null) throw NoApiDirectory();
+        if (!File.Exists(workerExe) || !Directory.Exists(api.Path))
             throw new FileNotFoundException("Select the compiled worker and authorized PublicAPI directory explicitly.");
         var adapterFile=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(workerExe))!,"TiaMcp.Adapter."+releaseKey+".dll");
         stage = File.Exists(adapterFile) ? "hash" : "adapter-file";
@@ -119,7 +138,7 @@ internal sealed partial class WorkerClient
                 StandardInputEncoding = new System.Text.UTF8Encoding(false), StandardOutputEncoding = new System.Text.UTF8Encoding(false),
                 StandardErrorEncoding = new System.Text.UTF8Encoding(false)
         };
-        foreach (var argument in new WorkerLaunchOptions(releaseKey, apiDirectory, nonce, WithUi, TiaPortalLocation).Arguments())
+        foreach (var argument in new WorkerLaunchOptions(releaseKey, api.Path, nonce, WithUi, TiaPortalLocation).Arguments())
             start.ArgumentList.Add(argument);
         start.Environment["TIA_MCP_WORKER_SPILLS_DIRECTORY"] = SpillsDirectory;
         start.Environment[TiaMcp.Adapters.Contracts.ProjectFilePreset.WorkerVariable] = PresetProjectFile;

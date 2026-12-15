@@ -186,7 +186,9 @@ internal static partial class ReleaseCommands
         PrepareCheckJob Python(string name, string script, string[] args, bool bundled = false, Action<CommandResult>? validate = null) =>
             Command(name, context.Python, [Path.Combine(root, "eng/scripts/checks", script), .. args], bundled, validate);
         jobs.Add(Python("product-smoke", "Test-ReleaseSmoke.py", ["--runtime-root", Path.Combine(bundle, "runtime"), "--public-api-root", context.PublicApiRoot,
-            "--temp-root", temp, "--output", Path.Combine(context.Logs, "smoke.json")], bundled: true));
+            "--temp-root", temp, "--output", Path.Combine(context.Logs, "smoke.json"),
+            .. PlcWorkerFixtures.Keys.SelectMany(key => new[] { "--worker", key, ReleasePlcFixture(context.Logs, key),
+                Path.Combine(context.PublicApiRoot, PlcWorkerApi(key).Directory) })], bundled: true));
         jobs.Add(Python("relocated-bundle", "Test-RelocatedBundle.py", ["--bundle-root", bundle, "--public-api-root", context.PublicApiRoot], bundled: true));
         foreach (var (name, exe, args) in new[]
         {

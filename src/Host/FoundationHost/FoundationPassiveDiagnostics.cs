@@ -29,8 +29,9 @@ internal static class FoundationPassiveDiagnostics
     internal static bool RequiresOpennessInstallation(IFoundationWorker worker)
         => worker is IFoundationSessionWorker { Bundled: true } || worker is WorkerClient client && client.IsReleasePlcWorker();
     internal static JsonObject Readiness(string releaseKey) => Readiness(releaseKey, (string?)null, (string?)null);
-    internal static JsonObject Readiness(string releaseKey, string? hostApiDirectory, string? hostApiDirectorySource)
-        => Readiness(releaseKey, hostApiDirectory, hostApiDirectorySource, FindTiaInstallation, CurrentUserInOpennessGroup);
+    internal static JsonObject Readiness(string releaseKey, string? hostApiDirectory, string? hostApiDirectorySource,
+        Func<string, InstallationLocation>? installationProbe = null)
+        => Readiness(releaseKey, hostApiDirectory, hostApiDirectorySource, installationProbe ?? FindTiaInstallation, CurrentUserInOpennessGroup);
     internal static JsonObject Readiness(string releaseKey, Func<string, string?> installationProbe, Func<bool> groupProbe)
         => Readiness(releaseKey, null, null, key => {
             var path = installationProbe(key);
@@ -55,7 +56,8 @@ internal static class FoundationPassiveDiagnostics
         string cause = other != null
             ? $"TIA Portal {other.Label(false)} is installed; release key {release.Key} does not use it."
             : !installed
-            ? $"TIA Portal {release.Label(false)} or its Openness API files were not found."
+            ? $"TIA Portal {release.Label(false)} or its Openness API files were not found"
+                + (string.IsNullOrWhiteSpace(hostApiDirectory) ? "." : " in the folder this server was started with.")
             : groupOk ? "" : "Current user is not in the required Siemens TIA Openness group.";
         string fix = other != null ? other.SelectInsteadOf(release, false)
             : !installed
@@ -104,9 +106,17 @@ internal static class FoundationPassiveDiagnostics
     internal static InstallationLocation FindTiaInstallation(string releaseKey)
     {
         var release = TiaVersionCatalog.Get(releaseKey);
-        return TiaInstallRoot.Find(release, (root, source) => TiaMcp.Shared.OpennessEnvironment.NamesRelease(root, source, release.Key)
-            ? ExactApiPath(release, root) : null);
+        return TiaInstallRoot.Find(release, Accept(release));
     }
+
+    internal static InstallationLocation FindTiaInstallation(string releaseKey, TiaInstallRoot.MachineView machine)
+    {
+        var release = TiaVersionCatalog.Get(releaseKey);
+        return TiaInstallRoot.Find(release, Accept(release), machine);
+    }
+
+    private static Func<string?, string, string?> Accept(TiaVersionDescriptor release)
+        => (root, source) => TiaMcp.Shared.OpennessEnvironment.NamesRelease(root, source, release.Key) ? ExactApiPath(release, root) : null;
 
     private static string? ExactApiPath(TiaVersionDescriptor release, string? root)
     {

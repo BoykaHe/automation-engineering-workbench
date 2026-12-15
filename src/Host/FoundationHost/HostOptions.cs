@@ -39,6 +39,9 @@ internal sealed class HostOptions
     public string? WorkerTimeoutConfig { get; init; }
     public bool WithUi { get; init; }
     public string? TiaPortalLocation { get; init; }
+    // The installation lookup that readiness and the worker start share when no API directory is configured. Tests substitute the machine.
+    internal Func<string, FoundationPassiveDiagnostics.InstallationLocation> InstallationProbe { get; set; }
+        = FoundationPassiveDiagnostics.FindTiaInstallation;
     public string Profile { get; init; } = "lite";
     public string? HostCommand { get; init; }
     public IReadOnlyDictionary<string, string> Presets { get; init; } = TiaMcp.Logic.V4.ParameterPresets.Empty;
@@ -176,6 +179,7 @@ internal sealed class HostOptions
                 if (!string.IsNullOrWhiteSpace(location)) apiSource = "environment";
             }
             // The folder of another release of this major stays visible to readiness, which names that release (ADR 0060 D2).
+            // Otherwise it stays empty: a wrong option is refused, and without an option the installation is looked up when a worker starts.
             api = version.FindApiDirectory(location) ?? (version.InstalledAs(location) != null ? location : "");
         }
         return new HostOptions {

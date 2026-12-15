@@ -17,6 +17,8 @@ namespace TiaMcp.Adapters.Contracts
         public const string CategoryKey = "foundationBeforeOperationCategory";
         // Value-free start facts for the host log only: the stage that failed and the exit code of a worker that died.
         public const string StartStageKey = "foundationStartStage";
+        // Where the API directory came from: host-option, environment, registry, default-folder or none.
+        public const string ApiSourceKey = "foundationApiSource";
         public const string ExitCodeKey = "foundationWorkerExitCode";
         public const string WorkerExceptionTypeKey = "foundationWorkerExceptionType";
         public const string WorkerHResultKey = "foundationWorkerHResult";

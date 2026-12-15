@@ -11,7 +11,8 @@ namespace TiaMcp.FoundationHost;
 internal sealed partial class WorkerClient
 {
     internal JsonObject Readiness(Func<JsonObject> environment)
-        => WorkerSdkFixture.Readiness(workerExe, releaseKey, apiDirectory, environment);
+        => WorkerSdkFixture.Readiness(workerExe, releaseKey,
+            WorkerSdkFixture.Ready(workerExe, releaseKey) ? ApiLocation().Path ?? "" : "", environment);
 
     private JsonObject SupervisorEnvironment() => SupervisorReadiness?.Invoke()
         ?? Readiness(() => FoundationPassiveDiagnostics.Readiness(releaseKey, apiDirectory, null));
@@ -219,8 +220,8 @@ internal sealed partial class WorkerClient
         }
     }
     private bool CanStartForStatus() => !Bundled
-        || !string.IsNullOrWhiteSpace(apiDirectory) && Directory.Exists(apiDirectory)
-            && FoundationPassiveDiagnostics.Readiness(releaseKey, apiDirectory, null)["environment"]?["tiaInstallPath"] != null;
+        || ApiLocation().Path is { } api && Directory.Exists(api)
+            && FoundationPassiveDiagnostics.Readiness(releaseKey, api, null)["environment"]?["tiaInstallPath"] != null;
     internal async Task RefreshHostState(bool startForStatus, CancellationToken token)
     {
         // ReadState is the worker's cached lifecycle state, not a native lookup.

@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A server started without a TIA Portal location now starts its worker in the installation that the environment check finds through the registry or the default folder. Before, the check reported ready, but every call that needs TIA Portal failed with `worker-start`: in the setup guide, in the Workbench's own session, in stdio clients, in the Claude Code plugin and on the command line, on all releases. Versions 4.0.0 to 4.6.0 are affected; there, set the user environment variable `TiaPortalLocation` to the installation folder and restart the program.
+- 未指定 TIA Portal 位置的服务现在使用环境检查通过注册表或默认目录找到的安装来启动工作进程。此前检查显示就绪，但所有需要 TIA Portal 的调用都以 `worker-start` 失败：配置向导、工作台自建会话、stdio 客户端、Claude Code 插件和命令行均受影响，涉及所有版本。4.0.0 至 4.6.0 存在此问题；这些版本可将用户环境变量 `TiaPortalLocation` 设为安装目录，然后重新启动程序。
+- A folder given with `--tia-portal-location` that does not contain the Openness API of the selected release is always refused. Before, the environment check could report another installation as ready instead.
+- `--tia-portal-location` 指定的目录不含所选版本的 Openness API 时一律拒绝。此前环境检查可能改用另一处安装并报告就绪。
+- When no installation is found, the refusal is an environment problem with its fix, and the setup guide shows the reason and the fix of a refused connection instead of "An operation precondition was not met."
+- 找不到安装时，拒绝信息按环境问题给出处理方法；配置向导在连接被拒绝时显示原因和处理方法，不再只显示“不满足操作前提条件”。
+
 ## [4.6.0] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.0.md) · [Release notes](docs/releases/v4.6.0.md#english).

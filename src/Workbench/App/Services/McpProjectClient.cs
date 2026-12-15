@@ -92,6 +92,7 @@ public sealed partial class McpProjectClient : IProjectClient
                 throw new CompilerErrors(envelope);
             var failure = new InvalidOperationException(code + ": " + ToolResultText.Error(code) + " " + (string?)envelope["error"]?["message"]);
             failure.Data["McpErrorCode"] = code;
+            failure.Data["McpErrorRefusal"] = ToolResultText.Refusal(envelope);
             failure.Data["McpErrorCondition"] = (string?)(envelope["error"]?["details"] as JsonObject)?["condition"];
             failure.Data[McpExecution] = (string?)envelope["meta"]?["execution"];
             // A failed VCI apply may have written files and mappings first; its data says which.

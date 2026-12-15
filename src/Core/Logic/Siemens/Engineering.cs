@@ -225,9 +225,11 @@ namespace TiaMcp.Logic.Siemens
             // 1. Explicit CLI override (--tia-portal-location). Highest priority — needed when TIA
             //    is installed at a non-default location (e.g. D:\app\TIA20\Portal V20) and the
             //    registry/env var path is wrong or absent.
-            if (!string.IsNullOrWhiteSpace(overridePath) && Directory.Exists(overridePath))
+            //    A wrong path is refused, never replaced by a found installation, as in readiness and at the worker start.
+            if (!string.IsNullOrWhiteSpace(overridePath))
             {
-                return release?.InstalledAs(overridePath) == null ? overridePath : null; // ADR 0060 D2: V21.1 has its own release key
+                // ADR 0060 D2: V21.1 has its own release key
+                return Directory.Exists(overridePath) && release?.InstalledAs(overridePath) == null ? overridePath : null;
             }
 
             // 2. The shared installation lookup (issue #31, TiaMcp.Shared.OpennessEnvironment.InstallCandidates): TiaPortalLocation,

@@ -46,6 +46,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
     internal readonly HashSet<string> Refused = [];
     // details.condition of a refused call, for example openness-access-denied.
     internal string RefusalCondition = "fixture";
+    internal string? RefusalCategory;
+    internal JsonObject? RefusalEnvironment;
     // The host answers, but no TIA Portal process is visible to it.
     internal bool NoProcesses;
     // Runs when a tool call arrives, before its answer.
@@ -362,6 +364,8 @@ internal sealed class McpOperatorFixture : IAsyncDisposable
                 ["requestId"] = Guid.NewGuid().ToString("N"), ["outcome"] = code == null ? "succeeded" : "rejected-before-operation",
                 ["execution"] = code == null ? "read-only" : "not-started", ["behaviorPolicy"] = "not-applicable",
                 ["completeness"] = "complete", ["paging"] = null, ["warnings"] = new JsonArray() } };
+        if (code == "PRECONDITION_FAILED" && RefusalCategory != null) envelope["error"]!["details"]!["reasonCategory"] = RefusalCategory;
+        if (code == "PRECONDITION_FAILED" && RefusalEnvironment != null) data["environment"] = RefusalEnvironment.DeepClone();
         if (code == "NATIVE_OPERATION_FAILED")
         {
             envelope["error"]!["details"] = new JsonObject { ["nativeCode"] = null, ["nativeMessage"] = "Synchronization refused",

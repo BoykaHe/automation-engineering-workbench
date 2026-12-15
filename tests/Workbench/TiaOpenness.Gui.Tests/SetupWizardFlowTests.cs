@@ -104,6 +104,50 @@ public sealed class SetupWizardFlowTests(WpfContext wpf) : IDisposable
         finally { leftBehind?.Dispose(); wpf.Run(() => window!.Close()); await client!.DisposeAsync(); }
     }
 
+    // HOTFIX-API-DIR: the step shows why the call was refused and what to do, in the language of the Workbench, not the error code's
+    // sentence. The first call already fails when the worker cannot start.
+    [Theory]
+    [InlineData("worker-start", AppLanguage.Chinese, "TIA 工作进程无法启动")]
+    [InlineData("worker-start", AppLanguage.English, "The TIA worker process could not start")]
+    [InlineData("environment", AppLanguage.Chinese, "请安装 TIA Portal V21")]
+    [InlineData("environment", AppLanguage.English, "were not found. Install TIA Portal V21")]
+    [InlineData(null, AppLanguage.English, "fixture refusal")]
+    public async Task A_refused_connection_shows_its_reason_and_fix(string? category, AppLanguage language, string expected)
+    {
+        await using var fixture = new McpOperatorFixture("21");
+        fixture.Refused.Add("ListPortalProcessProjects");
+        fixture.RefusalCategory = category;
+        fixture.RefusalCondition = category == null ? "fixture" : "before-operation";
+        if (category == "environment") fixture.RefusalEnvironment = new() { ["cause"] = "TIA Portal V21 or its Openness API files were not found.",
+            ["recommendedFix"] = "Install TIA Portal V21 with the Openness option.", ["recommendedFixZh"] = "请安装 TIA Portal V21 并选择 Openness 选项。" };
+        McpSessionClient? client = null; MainWindow? window = null; SetupWizardViewModel? wizard = null;
+        Task run = Task.CompletedTask;
+        AppLanguage previous = default;
+        wpf.Run(() =>
+        {
+            previous = Loc.Current.Language;
+            Loc.Current.Language = language;
+            var model = new MainViewModel(new McpProjectClient(client = fixture.Client()), new FakeDialogService());
+            window = Window(model, new FeaturePageFixtures.Environment());
+            model.SelectedReleaseKey = "21";
+            wizard = window.Features.CheckPage.Wizard;
+            wizard.ChooseRole(SetupWizardRole.SameComputer);
+            wizard.GoTo(SetupWizardStep.AllowList);
+            run = wizard.Execute(wizard.PrimaryAction);
+        });
+        try
+        {
+            await run.WaitAsync(TimeSpan.FromSeconds(60));
+            wpf.Run(() =>
+            {
+                Assert.StartsWith(Loc.Current["Env.WizardAttachFailed"], wizard!.ActionResult);
+                Assert.Contains(expected, wizard.ActionResult);
+                Assert.DoesNotContain(Loc.Current["Engine.Error.PreconditionFailed"], wizard.ActionResult);
+            });
+        }
+        finally { wpf.Run(() => { Loc.Current.Language = previous; window!.Close(); }); await client!.DisposeAsync(); }
+    }
+
     // The worker holds its lease file while it is connected and lets go when its host exits, as FoundationProcessLease does.
     [Fact]
     public async Task Each_click_connects_again_in_a_new_session_and_frees_TIA_before_a_client_connects()

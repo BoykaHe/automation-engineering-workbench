@@ -4,6 +4,7 @@ The SDK-only installation fixture has no TIA executable. GUI launchers and the
 updater have no MCP roster; their startup checks use argument validation/help.
 """
 import argparse
+from contextlib import contextmanager
 import importlib.util
 import json
 from pathlib import Path
@@ -33,6 +34,33 @@ def assert_environment(reply, key):
                  f"V{key}: InitializeEnvironment did not answer with a V4 envelope")
 
 
+@contextmanager
+def host_without_location(exe, key, worker, env, stderr_path):
+    command = [str(exe), "--release-key", key, "--worker-exe", str(worker), "--transport", "stdio", "--logging", "0", "--profile", "full"]
+    host = gate.FoundationStdio(command, env, stderr_path)
+    try:
+        gate.require("result" in host.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
+                                                         "clientInfo": {"name": "release-smoke", "version": "1"}}), f"V{key}: initialize failed")
+        host.rpc("notifications/initialized", notification=True)
+        yield host
+    finally:
+        host.close()
+
+
+def check_worker_without_location(exe, key, worker, public_api, env, root):
+    """HOTFIX-API-DIR: the Workbench, stdio clients and the plugin start the host without a location option.
+
+    The installation appears only after the host has started, so nothing read at its start names the PublicAPI directory and the
+    worker start must look it up, as it does for a registry or default-folder installation.
+    """
+    suffix = {"14sp1": "14", "15.1": "15_1"}.get(key, key)
+    env = dict(env, TiaPortalLocation=str(root / "sdk-only-fixtures" / f"Portal V{suffix}"), TIA_MCP_PLC_WORKER_SDK_READY="1")
+    with host_without_location(exe, key, worker, env, root / "stderr-worker.log") as host:
+        installed = gate.resources.sdk_only_installation(public_api, key, root)
+        gate.require(str(installed) == env["TiaPortalLocation"], f"V{key}: unexpected fixture installation {installed}")
+        gate.assert_engine_read(host.rpc("tools/call", {"name": "GetSessionState", "arguments": {}}), f"V{key} worker without a location")
+
+
 def run(args):
     started = time.monotonic()
     results = {}
@@ -45,7 +73,9 @@ def run(args):
                 assert_environment(host.rpc("tools/call", {"name": "InitializeEnvironment", "arguments": {}}), key)
                 stopped = gate.assert_foundation_write_stopped(host.rpc("tools/call", {
                     "name": gate.FOUNDATION_WRITE[0], "arguments": gate.FOUNDATION_WRITE[1]}), f"V{key} smoke")
-        results[key] = {"checksPassed": 4, "transport": "stdio", "stoppedBy": stopped, "tiaConnected": False}
+            worker, public_api = args.workers[key]
+            check_worker_without_location(exe, key, worker, public_api, env, root)
+        results[key] = {"checksPassed": 5, "transport": "stdio", "stoppedBy": stopped, "tiaConnected": False}
     for name, exe, arguments, expected in (
         ("studio", args.runtime_root / "studio/TiaOpenness.exe", ["--network", "127.0.0.1", "not-a-port", "S-1-5-18"], 1),
         ("configurator", args.runtime_root.parent / "TiaOpenness.exe", ["--network", "127.0.0.1", "not-a-port", "S-1-5-18"], 0),
@@ -58,7 +88,7 @@ def run(args):
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             gate.require(reply.returncode == expected, f"{name}: startup check exited {reply.returncode}: {reply.stdout} {reply.stderr}")
         results[name] = {"checksPassed": 1, "startup": "help" if name == "updater" else "argument-validation", "mcp": "not-applicable"}
-    result = {"status": "passed", "checksPassed": len(args.releases) * 4 + 3, "products": results, "elapsedSeconds": time.monotonic() - started}
+    result = {"status": "passed", "checksPassed": len(args.releases) * 5 + 3, "products": results, "elapsedSeconds": time.monotonic() - started}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result))
@@ -84,10 +114,15 @@ if __name__ == "__main__":
     parser.add_argument("--releases", nargs="+", choices=RELEASES, default=list(RELEASES))
     for name in ("runtime-root", "public-api-root", "temp-root", "output"):
         parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--worker", nargs=3, action="append", default=[], metavar=("KEY", "EXE", "PUBLIC_API"),
+                        help="the SDK fixture worker and the PublicAPI directory of one release")
     options = parser.parse_args()
     if options.self_test:
         self_test()
     else:
         if any(getattr(options, name.replace("-", "_")) is None for name in ("runtime-root", "public-api-root", "temp-root", "output")):
             parser.error("runtime-root, public-api-root, temp-root and output are required")
+        options.workers = {key: (Path(exe).resolve(), Path(api).resolve()) for key, exe, api in options.worker}
+        if not set(options.releases) <= options.workers.keys():
+            parser.error("every release needs its --worker")
         run(options)

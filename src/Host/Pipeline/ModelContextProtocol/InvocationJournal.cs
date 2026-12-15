@@ -86,6 +86,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 + Field("exceptionType", reportedExceptionType ?? cause.GetType().Name)
                 + Field("hResult", reportedExceptionType != null ? null
                     : "0x" + cause.HResult.ToString("X8", System.Globalization.CultureInfo.InvariantCulture))
+                + Field("apiSource", Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.ApiSourceKey) as string)
                 + (cause is System.ComponentModel.Win32Exception native ? Number("win32", native.NativeErrorCode) : "")
                 + (Mark(TiaMcp.Adapters.Contracts.BeforeOperationFailure.ExitCodeKey) is int exit
                     ? Number("exitCode", exit) + Field("exitCodeHex", "0x" + exit.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)) : "")

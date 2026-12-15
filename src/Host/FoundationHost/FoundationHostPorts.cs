@@ -169,8 +169,9 @@ internal static class FoundationHostPorts
                     throw new NotSupportedException("Use Windows administration to configure the Siemens TIA Openness group on this release.");
                 case "assemblies":
                     var assemblies = new JsonArray();
-                    if (Directory.Exists(apiDirectory))
-                        foreach (var path in Directory.GetFiles(apiDirectory!, "Siemens.Engineering*.dll"))
+                    string? api = string.IsNullOrWhiteSpace(apiDirectory) && worker is WorkerClient plc ? plc.ApiLocation().Path : apiDirectory;
+                    if (Directory.Exists(api))
+                        foreach (var path in Directory.GetFiles(api, "Siemens.Engineering*.dll"))
                         {
                             var identity = System.Reflection.AssemblyName.GetAssemblyName(path);
                             assemblies.Add(new JsonObject { ["name"] = identity.Name, ["version"] = identity.Version?.ToString(), ["location"] = path });

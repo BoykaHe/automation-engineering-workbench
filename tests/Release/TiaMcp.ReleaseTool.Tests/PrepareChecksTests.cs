@@ -346,6 +346,10 @@ public sealed class PrepareChecksTests
             Assert.Contains(calls, call => call.Args.Contains(Path.Combine(bundle, $"runtime/v{key}/worker/TiaMcp.Adapter.{key}.dll")));
             Assert.Contains(calls, call => call.Args.Contains(key + "=" + Path.Combine(bundle, $"runtime/v{key}/TiaMcp.FoundationHost.exe")));
         }
+        // The packaged hosts must start a worker without a location option on every release.
+        var smoke = Assert.Single(calls, call => call.Args.Any(arg => arg.EndsWith("Test-ReleaseSmoke.py", StringComparison.Ordinal))).Args;
+        Assert.Equal(PlcWorkerFixtures.Keys, smoke.Select((arg, index) => (arg, index)).Where(row => row.arg == "--worker")
+            .Select(row => smoke[row.index + 1]));
         Assert.Equal(9, calls.Count(call => call.Args.Contains("capture")));
         Assert.Equal(9, calls.Count(call => call.Args.Contains("compare")));
     }

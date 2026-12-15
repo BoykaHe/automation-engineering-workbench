@@ -40,7 +40,10 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
         Options = options;
         release = TiaVersionCatalog.Get(options.ReleaseKey);
         options.ConfigureEngineeringResolver();
-        var readiness = FoundationPassiveDiagnostics.Readiness(options.ReleaseKey, options.ApiDirectory, options.ApiDirectorySource);
+        // An explicit location without this release's API is refused here as at the worker start, never replaced by a found installation.
+        var readiness = FoundationPassiveDiagnostics.Readiness(options.ReleaseKey,
+            string.IsNullOrWhiteSpace(options.ApiDirectory) ? options.TiaPortalLocation : options.ApiDirectory, options.ApiDirectorySource,
+            options.InstallationProbe);
         string? installed = (string?)readiness["environment"]?["tiaInstallPath"];
         apiDirectory = release.FindApiDirectory(options.ApiDirectory) ?? release.FindApiDirectory(installed!)
             ?? (release.InstalledAs(options.ApiDirectory) != null ? options.ApiDirectory : "");
@@ -113,7 +116,8 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
         if (!Options.NativeEnabled)
             throw new InvalidOperationException("Worker observations are unavailable with --offline; rerun doctor without --offline for --fix.");
         var plc = new WorkerClient(Options.ReleaseKey, Options.WorkerExe, apiDirectory, true, Options.WorkerTimeoutSeconds, Options.WorkerTimeoutConfig)
-            { Bundled = Options.BundledWorker, SharedSession = true, TiaPortalLocation = Options.TiaPortalLocation };
+            { Bundled = Options.BundledWorker, SharedSession = true, TiaPortalLocation = Options.TiaPortalLocation,
+                InstallationProbe = Options.InstallationProbe };
         worker = plc;
         observe = name => plc.Observe(name, new JsonObject(), CancellationToken.None).GetAwaiter().GetResult();
         call = name => plc.Call(name, new JsonObject(), CancellationToken.None).GetAwaiter().GetResult();

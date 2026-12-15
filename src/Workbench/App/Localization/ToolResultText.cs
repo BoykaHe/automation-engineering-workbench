@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using TiaOpenness.Core;
 
 namespace TiaOpenness.Gui.Localization;
@@ -48,6 +49,20 @@ public static class ToolResultText
         "INTERNAL_ERROR" => Loc.Current["Engine.Error.InternalError"],
         _ => string.Empty
     };
+
+    // Why a call was refused and what to do about it: the readiness report's cause and fix, else the reason category, else the service's
+    // own message. The sentence for the error code alone says neither.
+    internal static string Refusal(JsonObject envelope)
+    {
+        var error = envelope["error"] as JsonObject;
+        if ((envelope["data"] as JsonObject)?["environment"] is JsonObject environment && (string?)environment["recommendedFix"] is { Length: > 0 } fix)
+            return Loc.Current.Language == AppLanguage.Chinese && (string?)environment["recommendedFixZh"] is { Length: > 0 } chinese
+                ? chinese : ((string?)environment["cause"] + " " + fix).Trim();
+        string? category = (string?)(error?["details"] as JsonObject)?["reasonCategory"];
+        if (category == "worker-start") return Loc.Current["Engine.Reason.WorkerStart"];
+        if (category == "process-discovery") return Loc.Current["Engine.Reason.ProcessDiscovery"];
+        return (string?)error?["message"] is { Length: > 0 } message ? message : Error((string?)error?["code"] ?? "");
+    }
 
     public static string Error(HostToolResult result) => result.ErrorCode is null ? string.Empty : Error(result.ErrorCode);
 }

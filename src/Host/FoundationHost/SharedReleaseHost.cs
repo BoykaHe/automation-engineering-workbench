@@ -110,17 +110,19 @@ internal static class SharedReleaseHost
 
     internal static (string? Directory, string? Source) ReadinessInstallation(HostOptions options)
     {
-        if (!options.PublicApiOption)
+        if (!options.PublicApiOption && !string.IsNullOrWhiteSpace(options.ApiDirectory))
             return (options.ApiDirectory, options.ApiDirectorySource);
-        string? installation = string.IsNullOrWhiteSpace(options.TiaPortalLocation) ? null
-            : TiaMcp.Versioning.TiaVersionCatalog.Get(options.ReleaseKey).FindApiDirectory(options.TiaPortalLocation);
-        return (installation, installation == null ? null : "host-option");
+        if (string.IsNullOrWhiteSpace(options.TiaPortalLocation)) return (null, null);
+        // A folder without this release's API stays visible: readiness refuses it and never takes a found installation instead.
+        return (TiaMcp.Versioning.TiaVersionCatalog.Get(options.ReleaseKey).FindApiDirectory(options.TiaPortalLocation) ?? options.TiaPortalLocation,
+            "host-option");
     }
 
     internal static WorkerClient CreateWorker(HostOptions options) =>
         new WorkerClient(options.ReleaseKey, options.WorkerExe, options.ApiDirectory, options.NativeEnabled, options.WorkerTimeoutSeconds, options
             .WorkerTimeoutConfig)
         { Bundled = options.BundledWorker, WithUi = options.WithUi, TiaPortalLocation = options.TiaPortalLocation,
+            ApiDirectorySource = options.ApiDirectorySource, InstallationProbe = options.InstallationProbe,
             PresetProjectFile = options.Presets.GetValueOrDefault("expectedProjectFile"),
             SharedSession = ReleaseCatalogData.Releases[options.ReleaseKey].SharedSession };
 
@@ -138,7 +140,8 @@ internal static class SharedReleaseHost
             var (installation, installationSource) = ReadinessInstallation(options);
             Func<System.Text.Json.Nodes.JsonObject> readiness = () =>
             {
-                var report = worker.Readiness(() => FoundationPassiveDiagnostics.Readiness(options.ReleaseKey, installation, installationSource));
+                var report = worker.Readiness(() => FoundationPassiveDiagnostics.Readiness(options.ReleaseKey, installation, installationSource,
+                    options.InstallationProbe));
                 report["environment"]!["transport"] = options.Transport;
                 return report;
             };

@@ -359,9 +359,9 @@ public sealed class SessionViewModel : ObservableObject, IDisposable
             {
                 // The guide shows the reason in its step; the activity log keeps the service's own words.
                 _activity.AppendLocalized("Log.Error", error.Message);
-                string code = error.Data["McpErrorCode"] as string ?? "", condition = error.Data["McpErrorCondition"] as string ?? "";
+                string condition = error.Data["McpErrorCondition"] as string ?? "";
                 result = condition == "openness-access-denied" ? new(FirstAttachOutcome.AccessDenied)
-                    : new(FirstAttachOutcome.Failed, code.Length > 0 ? ToolResultText.Error(code) : "");
+                    : new(FirstAttachOutcome.Failed, error.Data["McpErrorRefusal"] as string ?? "");
             }
             finally
             {
