@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Microsoft.Win32.SafeHandles;
 using TiaOpenness.Gui.Localization;
 
 namespace TiaOpenness.Gui.Configuration
@@ -76,17 +78,39 @@ namespace TiaOpenness.Gui.Configuration
             writtenHash = null;
         }
 
-        // The handle shares only delete access, so no other writer can open the file between the hash check and the delete.
+        // One handle with read and delete access and no sharing: nobody can write, rename over or delete the file while it is
+        // hashed, and the delete is set on that same handle, so the file that was verified is the file that is removed.
         private void DeleteCreated(byte[] written)
         {
             if (!File.Exists(Path)) throw ChangedSince();
-            using (var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Delete))
+            const uint genericRead = 0x80000000, delete = 0x00010000, openExisting = 3;
+            using var handle = CreateFile(Path, genericRead | delete, 0, IntPtr.Zero, openExisting, 0, IntPtr.Zero);
+            if (handle.IsInvalid)
+                throw new IOException(Loc.Current.T("Config.UndoDeleteFailed", Path),
+                    new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()));
+            using (var stream = new FileStream(handle, FileAccess.Read))
+            using (var sha = SHA256.Create())
             {
-                using (var sha = SHA256.Create())
-                    if (!sha.ComputeHash(stream).SequenceEqual(written)) throw ChangedSince();
-                File.Delete(Path);
+                if (!sha.ComputeHash(stream).SequenceEqual(written)) throw ChangedSince();
+                const int fileDispositionInfo = 4;
+                var disposition = new FileDispositionInformation { DeleteFile = true };
+                if (!SetFileInformationByHandle(handle, fileDispositionInfo, ref disposition, Marshal.SizeOf<FileDispositionInformation>()))
+                    throw new IOException(Loc.Current.T("Config.UndoDeleteFailed", Path),
+                        new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()));
             }
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FileDispositionInformation { [MarshalAs(UnmanagedType.U1)] public bool DeleteFile; }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security, uint mode, uint flags, IntPtr template);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool SetFileInformationByHandle(SafeFileHandle file, int informationClass, ref FileDispositionInformation information,
+            int size);
 
         private IOException ChangedSince() => new IOException(Loc.Current.T("Config.UndoChangedSince", Path));
 

@@ -58,7 +58,7 @@ public sealed class ClientConfigurationUndoTests(WpfContext wpf) : IDisposable
         change.Apply(true);
         byte[] written = File.ReadAllBytes(profile.Path);
         using (new FileStream(profile.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
-            Assert.ThrowsAny<IOException>(change.Undo);
+            Assert.Equal(Loc.Current.T("Config.UndoDeleteFailed", profile.Path), Assert.Throws<IOException>(change.Undo).Message);
         Assert.Equal(written, File.ReadAllBytes(profile.Path));
         change.Undo();
         Assert.False(File.Exists(profile.Path));
