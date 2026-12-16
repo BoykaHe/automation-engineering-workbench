@@ -43,12 +43,14 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["sdGraphicalCall"] = "The wiring of LAD and FBD calls in .s7dcl files is not read. Export the block as SimaticML.",
             ["unreadLanguage"] = "The wiring of calls in this network language is not read.",
             ["writtenByProgram"] = "The program writes this tag itself, so the model must not drive it. Wire the block to the tag that is read first.",
+            ["mayBeWritten"] = "The exports do not prove that the program only reads this tag, so the model does not drive it. See writtenBy.",
             ["instanceDbMember"] = "The operand belongs to an instance DB; the call of that instance overwrites it.",
         };
 
         private sealed class Tags
         {
             internal readonly HashSet<string> Names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            internal readonly PlcTagAddresses Addresses = new PlcTagAddresses();
             internal readonly HashSet<string> Constants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -77,7 +79,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             var analyzer = new PlcLibraryContractAnalyzer(libraries);
             var tags = new Tags();
             var notRead = new JsonArray();
-            var writes = new PlcProgramWrites();
+            var writes = new PlcProgramWrites(tags.Addresses);
             var names = Read(directory, analyzer, tags, writes, notRead);
             var calls = analyzer.Calls();
             writes.Complete(analyzer.Section);
@@ -118,15 +120,20 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (written.By != null)
                 {
                     foreach (var (id, _) in entry.Components) ids.Remove(id);
-                    row["writtenBy"] = written.By;
-                    NotModelled(row, "writtenByProgram", written.Pin, Wired(call, written.Pin).Symbol);
+                    row["writtenBy"] = written.By.Value.Place;
+                    NotModelled(row, written.By.Value.Certain ? "writtenByProgram" : "mayBeWritten", written.Pin, Wired(call, written.Pin).Symbol);
                     continue;
                 }
                 modelled.Add(entry);
             }
-            RequireDistinctTargets(modelled);
+            RequireDistinctTargets(modelled, tags.Addresses);
             RequireLimits(modelled);
-            CheckSmokeWrites(modelled, writes);
+            CheckSmokeWrites(modelled, writes, tags.Addresses);
+            string unaddressed = string.Join(", ", modelled.SelectMany(m => Definition(m).OutputTags.Select(pin => Wired(m.Call, pin)))
+                .Where(o => !analyzer.IsGlobalDb(o.Root) && tags.Addresses.Of(o.Path) == null).Select(o => o.Root)
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.Ordinal));
+            if (unaddressed.Length != 0)
+                writes.NotSeen("no I, Q or M address in an exported tag table, so a second tag at the same address is not found: " + unaddressed);
 
             var result = new JsonObject { ["counts"] = new JsonObject { ["libraryCalls"] = selected.Count(c => c.Card != null),
                 ["components"] = modelled.Sum(m => m.Components.Count), ["notModelled"] = notModelled.Count } };
@@ -141,9 +148,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             result["limits"] = new JsonArray(
                 "Each template is the library author's simplification with times from the card. A passed run checks the program against this model; "
                     + "it says nothing about the machine and must not be used as evidence for a safety function.",
-                "Calls are not checked for being reached from an OB. The model drives no tag that the read exports write. Writes elsewhere cannot be seen: "
-                    + "in the places of writesNotSeen, in blocks that are not exported, from an HMI, through pointers, PEEK and POKE, or through InOut pins "
-                    + "of instructions and a second tag at the same address.");
+                "Calls are not checked for being reached from an OB.",
+                "The model drives a tag only when every access to it in the read networks is a proven read. writesNotSeen names the places where a write "
+                    + "could not be excluded. Writes elsewhere cannot be seen: blocks that are neither exported nor called, the HMI, other controllers.");
             return result;
 
             (string? Pin, string? Reason) FirstProblem(PlcLibraryContractAnalyzer.LibraryCall call, IEnumerable<string> pins) =>
@@ -248,22 +255,26 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["without"] = without };
         }
 
-        private static void RequireDistinctTargets(List<Modelled> modelled)
+        private static void RequireDistinctTargets(List<Modelled> modelled, PlcTagAddresses addresses)
         {
-            var drivers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var drivers = new List<(PlcLibraryContractAnalyzer.Operand Tag, string Driver)>();
             foreach (var entry in modelled)
                 foreach (string pin in Definition(entry).OutputTags)
                 {
-                    string tag = Wired(entry.Call, pin).Symbol, driver = Describe(entry) + " pin " + pin;
-                    if (drivers.TryGetValue(tag, out var other))
-                        throw AdapterPreconditionException.Failed("Two models would drive the tag " + tag + ": " + other + " and " + driver
+                    var tag = Wired(entry.Call, pin);
+                    string driver = Describe(entry) + " pin " + pin;
+                    var other = drivers.FirstOrDefault(d => addresses.Same(d.Tag.Path, tag.Path, out bool certain) && certain);
+                    if (other.Tag != null)
+                        throw AdapterPreconditionException.Failed("Two models would drive the tag " + tag.Symbol
+                            + (other.Tag.Symbol.Equals(tag.Symbol, StringComparison.OrdinalIgnoreCase) ? "" : " (the same address as " + other.Tag.Symbol + ")")
+                            + ": " + other.Driver + " and " + driver
                             + ". Select one of the calling blocks with blocks or correct the wiring.", "duplicate-model-target", "blocks");
-                    drivers.Add(tag, driver);
+                    drivers.Add((tag, driver));
                 }
         }
 
         // A step may write only a tag that neither the program nor a model sets, and not a tag that the same steps check.
-        private static void CheckSmokeWrites(List<Modelled> modelled, PlcProgramWrites writes)
+        private static void CheckSmokeWrites(List<Modelled> modelled, PlcProgramWrites writes, PlcTagAddresses addresses)
         {
             var driven = modelled.SelectMany(m => Definition(m).OutputTags.Select(pin => Wired(m.Call, pin).Path)).ToArray();
             foreach (var entry in modelled.Where(m => m.SmokeProblem.Reason == null && m.Simulation["smoke"] is JsonArray))
@@ -273,9 +284,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (string pin in steps.Where(s => s["write"] != null).SelectMany(LibrarySimulation.StepPins))
                 {
                     var path = Wired(entry.Call, pin).Path;
-                    string? reason = writes.Find(path) != null ? "A step would write a tag that the program writes itself."
-                        : driven.Any(tag => PathPart.Overlap(tag, path)) ? "A step would write a tag that a model drives."
-                        : read.Any(tag => PathPart.Overlap(tag, path)) ? "A step would write the tag that the steps check." : null;
+                    string? reason = writes.Find(path) != null ? "A step would write a tag that the program writes itself or may write."
+                        : driven.Any(tag => addresses.Same(tag, path, out _)) ? "A step would write a tag that a model drives."
+                        : read.Any(tag => addresses.Same(tag, path, out _)) ? "A step would write the tag that the steps check." : null;
                     if (reason == null) continue;
                     entry.SmokeProblem = (pin, reason);
                     break;
@@ -366,6 +377,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return new HashSet<string>(blocks.Keys, StringComparer.OrdinalIgnoreCase);
         }
 
+        private static string TagAttribute(XElement tag, string name) => Child(Child(tag, "AttributeList"), name)?.Value.Trim() ?? "";
+
         private static void TagNames(XDocument xml, Tags tags)
         {
             foreach (var element in xml.Descendants())
@@ -373,7 +386,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var target = element.Name.LocalName == "SW.Tags.PlcTag" ? tags.Names
                     : element.Name.LocalName == "SW.Tags.PlcUserConstant" ? tags.Constants : null;
                 string name = target == null ? "" : Child(Child(element, "AttributeList"), "Name")?.Value.Trim() ?? "";
-                if (name.Length != 0) target!.Add(name);
+                if (name.Length == 0) continue;
+                target!.Add(name);
+                if (target == tags.Names) tags.Addresses.Add(name, TagAttribute(element, "DataTypeName"), TagAttribute(element, "LogicalAddress"));
             }
         }
     }

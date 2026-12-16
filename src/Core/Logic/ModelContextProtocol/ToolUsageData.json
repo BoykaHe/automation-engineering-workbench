@@ -37578,7 +37578,7 @@
             "components lists each model with its calling block, instance, library block and operands. fromCard holds the times of the library card: change them in data.scenario when the real device differs.",
             "Read notModelled before the run: each call there has a reason, explained under reasons, and the pin. These actuators get no simulated feedback.",
             "smoke.source says whether the steps come from the cards. With none the scenario asserts nothing: add write, waitUntil and assert steps.",
-            "The model never drives a tag that the read exports write: such a call is listed as writtenByProgram with the place in writtenBy. writesNotSeen names places whose writes the exports cannot show, such as a called block that is not exported; check them before the run.",
+            "The model never drives a tag that the read exports write: such a call is listed as writtenByProgram, or as mayBeWritten when the exports do not prove that the access is a read, with the place in writtenBy. Two tags at one address count as one when their tag tables are exported. writesNotSeen names places whose writes the exports cannot show, such as a called block that is not exported; check them before the run.",
             "notRead names exports that were left out, notChecked what the call search did not cover. A passed run checks the program against the model, not the machine."
           ]
         },
@@ -55125,7 +55125,7 @@
             "components lists each model with its calling block, instance, library block and operands. fromCard holds the times of the library card: change them in data.scenario when the real device differs.",
             "Read notModelled before the run: each call there has a reason, explained under reasons, and the pin. These actuators get no simulated feedback.",
             "smoke.source says whether the steps come from the cards. With none the scenario asserts nothing: add write, waitUntil and assert steps.",
-            "The model never drives a tag that the read exports write: such a call is listed as writtenByProgram with the place in writtenBy. writesNotSeen names places whose writes the exports cannot show, such as a called block that is not exported; check them before the run.",
+            "The model never drives a tag that the read exports write: such a call is listed as writtenByProgram, or as mayBeWritten when the exports do not prove that the access is a read, with the place in writtenBy. Two tags at one address count as one when their tag tables are exported. writesNotSeen names places whose writes the exports cannot show, such as a called block that is not exported; check them before the run.",
             "notRead names exports that were left out, notChecked what the call search did not cover. A passed run checks the program against the model, not the machine."
           ]
         },

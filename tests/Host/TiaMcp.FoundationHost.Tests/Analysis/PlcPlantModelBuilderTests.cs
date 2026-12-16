@@ -10,7 +10,7 @@ using TiaMcp.Logic.Testing;
 using Xunit;
 
 [Collection(BundleSelectionCollection.Name)]
-public sealed class PlcPlantModelBuilderTests : IDisposable
+public sealed partial class PlcPlantModelBuilderTests : IDisposable
 {
     private const string Name = "BuildPlcPlantModel";
     private readonly string root = Directory.CreateTempSubdirectory("plant-model-").FullName;
@@ -301,14 +301,6 @@ public sealed class PlcPlantModelBuilderTests : IDisposable
         Assert.DoesNotContain("look like", result["notChecked"]!.ToJsonString(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void A_call_the_reader_does_not_reach_is_reported_by_the_second_count()
-    {
-        // The title of a region is no code for the reader; the simpler count takes it for a call and says so.
-        Save("Station.scl", Station("", "    REGION \"DB_Motor1\"(old)\n    \"X\" := TRUE;\n    END_REGION"));
-        Assert.Contains("1 places look like a block call, 0 were read", Build()["notChecked"]!.ToJsonString(), StringComparison.Ordinal);
-    }
-
     public static TheoryData<string, string> Writers => new()
     {
         { "call", Motor("DB_Other1", Global("B2"), Global("B1")) },
@@ -367,7 +359,6 @@ public sealed class PlcPlantModelBuilderTests : IDisposable
         Assert.Equal(2, result["components"]!.AsArray().Count);
         string unseen = result["writesNotSeen"]!.ToJsonString();
         Assert.Contains("FC_Elsewhere", unseen, StringComparison.Ordinal);
-        Assert.Contains("absolute address", unseen, StringComparison.Ordinal);
         Assert.Contains("Writes elsewhere cannot be seen", result["limits"]!.ToJsonString(), StringComparison.Ordinal);
 
         Save("Writer.scl", Station("", "    \"DB_Io\".In[#i] := TRUE;").Replace("\"Station\"", "\"Writer\""));

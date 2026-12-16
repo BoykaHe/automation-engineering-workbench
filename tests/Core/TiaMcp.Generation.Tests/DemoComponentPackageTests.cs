@@ -133,35 +133,108 @@ public sealed class DemoComponentPackageTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(other, StandardPackageStore.DemoPackageId)));
     }
 
+    private string Old => Path.Combine(UserRoot, StandardPackageStore.DemoPackageId, "1.0.0");
+    private const string Kept = StandardPackageStore.DemoPackageId + "-edited";
+
+    // The demo of 4.6.5: the current one without the plant-model templates. edit stands for a change by the user.
+    private void InstallOldDemo(Action<JsonObject>? edit = null)
+    {
+        var package = Store.DemoPackage();
+        var files = package.FileNames.ToDictionary(name => name, package.ReadFile, StringComparer.Ordinal);
+        var library = JsonNode.Parse(files["library.json"])!.AsObject();
+        foreach (var type in library["types"]!.AsArray()) type!.AsObject().Remove("simulation");
+        edit?.Invoke(library);
+        files["library.json"] = CanonicalJson.Encode(CanonicalJson.Parse(library.ToJsonString()));
+        var manifest = JsonNode.Parse(files["package.json"])!;
+        manifest["version"] = "1.0.0";
+        foreach (var file in manifest["files"]!.AsArray()) file!["sha256"] = CanonicalJson.HashBytes(files[(string)file["path"]!]);
+        files["package.json"] = CanonicalJson.Encode(CanonicalJson.Parse(manifest.ToJsonString()));
+        foreach (var file in files)
+        {
+            string path = Path.Combine(Old, file.Key);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, file.Value);
+        }
+    }
+
+    private void Switch(string action, string version)
+    {
+        var plan = Store.Manage(action, StandardPackageStore.DemoPackageId, version, "", "", "", "", true, "");
+        Store.Manage(action, StandardPackageStore.DemoPackageId, version, "", "", "", "", false, (string)plan["planHash"]!);
+    }
+
+    private JsonObject[] Demos() => Store.List()["items"]!.AsArray().Select(r => r!.AsObject())
+        .Where(r => ((string)r["id"]!).StartsWith(StandardPackageStore.DemoPackageId, StringComparison.Ordinal)).ToArray();
+
+    [Fact]
+    public void An_edited_demo_stays_as_a_library_of_its_own()
+    {
+        InstallOldDemo(library => library["types"]![0]!["title"] = new JsonObject { ["en-US"] = "My valve", ["zh-CN"] = "My valve" });
+        byte[] edited = File.ReadAllBytes(Path.Combine(Old, "library.json"));
+        var result = InstallDemo(Store);
+        Assert.True((bool?)result["replaces"]![0]!["edited"]);
+        Assert.Equal([(StandardPackageStore.DemoPackageId, "1.1.0", true), (Kept, "1.0.0", false)],
+            Demos().Select(r => ((string)r["id"]!, (string)r["version"]!, (bool)r["enabledForAi"]!)).OrderBy(r => r.Item1, StringComparer.Ordinal));
+        Assert.Equal(edited, File.ReadAllBytes(Path.Combine(UserRoot, Kept, "1.0.0", "library.json")));
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public void A_file_in_use_leaves_the_old_demo_complete_and_the_retry_works(bool edited)
+    {
+        InstallOldDemo(edited ? library => library["types"]![0]!["title"] = new JsonObject { ["en-US"] = "My valve", ["zh-CN"] = "My valve" } : null);
+        Store.AddPending("lib:tiamcp.demo-components/FB_MotorDol");
+        string hash = Store.Load(StandardPackageStore.DemoPackageId, "1.0.0").ContentHash, state = File.ReadAllText(StateFile);
+        using (new FileStream(Path.Combine(Old, "sources", "plc", "FB_MotorDol.scl"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<IOException>(() => InstallDemo(Store));
+        Assert.Equal(hash, Store.Load(StandardPackageStore.DemoPackageId, "1.0.0").ContentHash);
+        Assert.Equal(state, File.ReadAllText(StateFile));
+        Assert.Single(Demos());
+
+        // A failure after the old package stepped aside puts it back as well.
+        var failing = Store;
+        failing.DemoBeforePublish = () => throw new IOException("disk full");
+        Assert.Throws<IOException>(() => InstallDemo(failing));
+        Assert.Equal(hash, Store.Load(StandardPackageStore.DemoPackageId, "1.0.0").ContentHash);
+        Assert.Equal(state, File.ReadAllText(StateFile));
+
+        InstallDemo(Store);
+        Assert.Equal(edited ? 2 : 1, Demos().Length);
+        Assert.True((bool?)Demos().Single(r => (string?)r["version"] == "1.1.0")["enabledForAi"]);
+    }
+
+    [Fact]
+    public void The_switch_is_taken_as_the_user_last_set_it()
+    {
+        // An entry for 1.1.0 is left from an earlier installation; the user then switched the old demo on.
+        InstallOldDemo();
+        File.WriteAllText(StateFile, """{"disabled":["tiamcp.demo-components@1.1.0"],"schemaVersion":1}""");
+        var preview = Store.InstallDemoComponents(true, "");
+        Switch("disable", "1.0.0");
+        Switch("enable", "1.0.0");
+        Assert.True((bool?)Store.InstallDemoComponents(false, (string)preview["planHash"]!)["enabledForAi"]);
+        Assert.True((bool?)Assert.Single(Demos())["enabledForAi"]);
+
+        Directory.Delete(Path.Combine(UserRoot, StandardPackageStore.DemoPackageId), true);
+        InstallOldDemo();
+        preview = Store.InstallDemoComponents(true, "");
+        Switch("disable", "1.0.0");
+        Assert.False((bool?)Store.InstallDemoComponents(false, (string)preview["planHash"]!)["enabledForAi"]);
+        Assert.False((bool?)Assert.Single(Demos())["enabledForAi"]);
+    }
+
     [Theory, InlineData(true), InlineData(false)]
     public void An_older_demo_is_replaced_and_keeps_its_switch_and_the_picks(bool enabled)
     {
-        // The current package under an older version number stands for the former demo.
-        string old = Path.Combine(UserRoot, StandardPackageStore.DemoPackageId, "1.0.0");
-        var package = Store.DemoPackage();
-        foreach (string name in package.FileNames)
-        {
-            string path = Path.Combine(old, name);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            byte[] bytes = package.ReadFile(name);
-            if (name == "package.json")
-            {
-                var manifest = JsonNode.Parse(bytes)!;
-                manifest["version"] = "1.0.0";
-                bytes = CanonicalJson.Encode(CanonicalJson.Parse(manifest.ToJsonString()));
-            }
-            File.WriteAllBytes(path, bytes);
-        }
+        InstallOldDemo();
+        string old = Old;
         const string pick = "lib:tiamcp.demo-components/FB_MotorDol";
         Store.AddPending(pick);
-        if (!enabled)
-        {
-            var disable = Store.Manage("disable", StandardPackageStore.DemoPackageId, "1.0.0", "", "", "", "", true, "");
-            Store.Manage("disable", StandardPackageStore.DemoPackageId, "1.0.0", "", "", "", "", false, (string)disable["planHash"]!);
-        }
+        if (!enabled) Switch("disable", "1.0.0");
         Assert.True(StandardPackageStore.IsOlderDemo(StandardPackageStore.DemoPackageId, "1.0.0"));
         var result = InstallDemo(Store);
         Assert.Equal("1.0.0", (string?)Assert.Single(result["replaces"]!.AsArray())!["version"]);
+        Assert.False((bool?)result["replaces"]![0]!["edited"]);
+        Assert.Single(Demos());
         Assert.False(Directory.Exists(old));
         var row = Store.List()["items"]!.AsArray().Single(r => (string?)r!["id"] == StandardPackageStore.DemoPackageId)!;
         Assert.Equal((StandardPackageStore.DemoPackageVersion, enabled), ((string?)row["version"], (bool?)row["enabledForAi"]));

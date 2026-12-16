@@ -132,7 +132,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     site.InstanceName = PathPart.Text(instancePath);
                     if (instancePath.Any(part => part.Index == PathPart.Any)) site.Problem = "variableInstance";
                     if (!scl && !graphical) site.Problem = "unreadLanguage";
-                    site.Conditional = scl ? conditional.Contains(info) : graphical && EnabledBySignal(info);
+                    site.Conditional = conditional.Contains(info) || graphical && EnabledBySignal(info);
                     site.LocalInstance = instance != null && (string?)instance.Attribute("Scope") != "GlobalVariable";
                     if (call.Callee.Length != 0) { site.Callee = call.Callee; called.Add(call.Callee); }
                     else if (call.InstancePath?.Length > 0 && !call.LocalInstance) { site.PendingDb = call.InstancePath!; site.Instance = true; }
@@ -222,7 +222,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var tokens = PlcSemanticHazardAnalyzer.Tokens(network, out _, new HashSet<string>());
                 for (int i = 0; i < tokens.Count; i++)
                 {
-                    if (tokens[i].Name && ControlStart.Contains(tokens[i].Text)) depth++;
+                    if (tokens[i].Name && (ControlStart.Contains(tokens[i].Text) || JumpStatement.Contains(tokens[i].Text)
+                        || !scl && JumpPart.IsMatch(tokens[i].Text))) depth++;
                     else if (tokens[i].Name && ControlEnd.Contains(tokens[i].Text)) depth--;
                     if (!tokens[i].Is("(") || PathPart.Before(tokens, i) is not { } found) continue;
                     var site = TextSite(doc, tokens[found.Start], found.Path, scl);

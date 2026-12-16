@@ -16,7 +16,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static readonly HashSet<string> ControlEnd = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { "END_IF", "END_CASE", "END_FOR", "END_WHILE", "END_REPEAT" };
         private static readonly Regex ArrayPrefix = new Regex(@"\A(?:Array\s*\[[^\]]*\]\s*of\s+)+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        private static readonly Regex Masked = new Regex("\"[^\"\\n]*\"|//[^\\n]*|\\(\\*[\\s\\S]*?\\*\\)|/\\*[\\s\\S]*?\\*/|'(?:\\$.|''|[^'$])*'|\\{[^}]*\\}",
+        private static readonly Regex Masked =
+            new Regex("\"[^\"\\n]*\"|//[^\\n]*|\\(\\*[\\s\\S]*?\\*\\)|/\\*[\\s\\S]*?\\*/|'(?:\\$.|''|[^'$])*'|\\{[^}]*\\}|(?i:\\bREGION(?![\\w.])[^\\n]*)",
             RegexOptions.CultureInvariant);
         private static readonly Regex CallLike =
             new Regex("(?:\"[^\"\\n]*\"|#\\w+|\\])(?:\\s*\\.\\s*(?:\\w+|\"[^\"\\n]*\"))*\\s*\\(", RegexOptions.CultureInvariant);
@@ -45,19 +46,32 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static HashSet<XElement> ConditionalCalls(XElement block)
         {
             var calls = new HashSet<XElement>();
-            foreach (var text in block.Descendants().Where(e => e.Name.LocalName == "StructuredText"))
+            bool jumped = false;
+            foreach (var text in block.Descendants().Where(e => e.Name.LocalName is "StructuredText" or "FlgNet"))
             {
-                int depth = 0;
+                if (text.Name.LocalName == "FlgNet")
+                {
+                    if (jumped) calls.UnionWith(text.Descendants().Where(e => e.Name.LocalName == "CallInfo"));
+                    jumped |= text.Descendants().Any(e => e.Name.LocalName == "Part" && JumpPart.IsMatch((string?)e.Attribute("Name") ?? ""));
+                    continue;
+                }
+                int depth = jumped ? 1 : 0;
                 foreach (var element in text.Descendants())
                 {
                     string token = element.Name.LocalName == "Token" ? (string?)element.Attribute("Text") ?? "" : "";
-                    if (ControlStart.Contains(token)) depth++;
+                    // The level of a return is never closed: everything behind it is conditional.
+                    if (ControlStart.Contains(token) || JumpStatement.Contains(token)) depth++;
                     else if (ControlEnd.Contains(token)) depth--;
                     else if (depth > 0 && element.Name.LocalName == "CallInfo") calls.Add(element);
+                    jumped |= JumpStatement.Contains(token);
                 }
             }
             return calls;
         }
+
+        // Behind a jump or a return nothing is certain to run.
+        private static readonly Regex JumpPart = new Regex(@"\A(?:Jump|Jmp|Return|Ret\z|Switch)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly HashSet<string> JumpStatement = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "RETURN", "GOTO" };
 
         private static bool EnabledBySignal(XElement info)
         {
@@ -89,6 +103,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             {
                 site.PendingDb = path[0].Name;
                 site.InstanceMember = MemberPath(path.Skip(1));
+                if (!bare) called.Add(site.PendingDb);
                 return site;
             }
             string type = MemberType(doc.Members, MemberPath(path), instances: true);
@@ -113,12 +128,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
         /// <summary>The interface section of a pin. callee is written as in the program: a block name, "DB" or #Instance. Null: block not known.</summary>
         internal string? Section(string caller, string callee, string pin)
         {
+            // "DB".Timer.TON(...), #Timer(...) of type TON_TIME and "IEC_Timer_0_DB"(...): the pins of the system instance are known.
+            bool SystemPin(string type) => PlcInstructionInputs.Instance(pin) && PlcOfflineReferences.ReferenceIndex.IecInstanceType.IsMatch(type);
+            if (SystemPin(callee.Substring(callee.LastIndexOf('.') + 1).Trim('"', '#'))) return "Input";
             if (callee.StartsWith("#", StringComparison.Ordinal))
                 callee = members.TryGetValue(caller, out var own) ? TypeName(MemberType(own, callee.Substring(1), instances: true)) : "";
             else if (callee.IndexOf("\".", StringComparison.Ordinal) is var dot && dot > 0)
                 callee = members.TryGetValue(callee.Substring(1, dot - 1), out var db) ? TypeName(MemberType(db, callee.Substring(dot + 2))) : "";
             else callee = callee.Trim('"');
             if (instanceDbs.TryGetValue(callee, out var fb)) callee = fb;
+            if (SystemPin(callee)) return "Input";
             if (cards.TryGetValue(callee, out var card) && card.Json["interface"] is System.Text.Json.Nodes.JsonObject pins)
                 return Find(pins, pin).Section switch { "inOut" => "InOut", "in" => "Input", "out" => "Output", _ => "" };
             return members.TryGetValue(callee, out var list)

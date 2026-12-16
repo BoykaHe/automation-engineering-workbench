@@ -419,7 +419,8 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         Execute(model, model.InstallDemo);
         Assert.False(model.HasFailure, model.Failure);
         Assert.False(model.DemoOutdated);
-        Assert.StartsWith("1.1.0", Assert.Single(model.Libraries).Summary, StringComparison.Ordinal);
+        // The changed version number makes it an edited package, which is kept next to the new one.
+        Assert.Equal(["1.0.0", "1.1.0"], model.Libraries.Select(library => library.Summary[..5]).Order(StringComparer.Ordinal));
         Assert.Contains(Loc.Current["Libraries.DemoUpdated"], activity.Log);
     }));
 
