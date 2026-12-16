@@ -10,6 +10,10 @@ implementations list one block per SCL, S7DCL or SimaticML file. Reference local
 global library types by `library` and `typePath`. Siemens library files are never packaged.
 Libraries start enabled for AI use. `ManageStandardPackage` saves switch changes in
 `data/standards/library-state.json`.
+The Workbench writes the operator's pick list to the same file: `schemaVersion` is then 2 and
+`pending` holds up to 16 distinct `lib:<packageId>/<name>` references. An empty list returns the
+file to version 1. `GetSessionState` reports the picks of enabled libraries in
+`data.libraries.pending`.
 
 Library types may also carry search and reuse fields: `title`, `description`, `returnType` (FC only),
 `requires` (type ids of the same package that a type without sources needs) and, in component

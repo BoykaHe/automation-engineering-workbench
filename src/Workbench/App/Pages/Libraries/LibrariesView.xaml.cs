@@ -39,15 +39,26 @@ public partial class LibrariesView : UserControl
     {
         const double list = 90, blocks = 180;
         LibraryPaneRow.MinHeight = SwitchPane.ActualHeight + list;
-        double least = LibraryPaneRow.MinHeight + StackGap.Height.Value + (StackRow.Height.IsStar ? blocks : 0);
+        double least = LibraryPaneRow.MinHeight + StackGap.Height.Value + (StackRow.Height.IsStar
+            ? blocks + (PickPane.Visibility == Visibility.Visible ? PickPane.ActualHeight : 0) : 0);
         LibraryPanes.Height = Math.Max(least, PanesScroll.ActualHeight - LibraryPanes.Margin.Top - LibraryPanes.Margin.Bottom);
+    }
+
+    private void OnCopyReference(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is LibrariesViewModel { SelectedBlock: { } block } model) Copy(model, block.Block.Reference);
     }
 
     private void OnCopyId(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not SiemensLibraryRow row || DataContext is not LibrariesViewModel model) return;
-        try { CopyText(row.EntryId); }
+        Copy(model, row.EntryId);
+    }
+
+    private void Copy(LibrariesViewModel model, string text)
+    {
+        try { CopyText(text); }
         catch (ExternalException error) { model.CopyFailed(error.Message); return; }
-        model.IdCopied(row.EntryId);
+        model.IdCopied(text);
     }
 }

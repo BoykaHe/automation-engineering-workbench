@@ -39,6 +39,11 @@ public sealed record LibraryInventory(IReadOnlyList<ComponentLibrary> Libraries,
 /// <summary>The blocks a search found, as (library key, block name); <paramref name="Truncated"/> when the store returned only the first.</summary>
 public sealed record LibraryMatches(IReadOnlySet<(string Library, string Block)> Blocks, bool Truncated);
 
+/// <summary>What the AI gets of a picked block: it, nothing because its library is off or gone, or nothing because the list is too long.</summary>
+public enum LibraryPickState { Sent, Unavailable, NotSent }
+
+public sealed record LibraryPick(string Reference, LibraryPickState State);
+
 /// <summary>The component libraries on this computer. Every member reads or writes the disk; callers run it off the UI thread.</summary>
 public interface ILibraryCatalog
 {
@@ -48,6 +53,11 @@ public interface ILibraryCatalog
     public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token);
     /// <summary>Installs the built-in demo library, switched off for the AI; refused when it is already installed.</summary>
     public void InstallDemo();
+    /// <summary>The pick list in its order, as the next session state shows it to the AI. Each change returns the new list.</summary>
+    public IReadOnlyList<LibraryPick> ReadPicks();
+    public IReadOnlyList<LibraryPick> AddPick(string reference);
+    public IReadOnlyList<LibraryPick> RemovePick(string reference);
+    public IReadOnlyList<LibraryPick> ClearPicks();
     /// <summary>Replaces a damaged switch file; every library stays off for the AI.</summary>
     public void RepairSwitches();
 }

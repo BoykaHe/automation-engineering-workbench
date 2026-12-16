@@ -44,7 +44,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
             Panel = new McpSessionPanel(_mcp, () => SelectedReleaseKey, Activity, Session.ApplySharedStateAsync);
             project.ResultChanged += OnMcpResult;
         }
-        Libraries = new LibrariesViewModel(libraries ?? new LibraryCatalogService(), client as McpProjectClient, Activity);
+        Libraries = new LibrariesViewModel(libraries ?? new LibraryCatalogService(), client as McpProjectClient, Activity, dialogs,
+            () => Engineering is { SelectedDevice: { Category: "Plc", Id: { } plc }, FocusedBlock: { Kind: "FB" or "FC" } block }
+                ? new(plc, block.Path, block.Name) : null);
         Engineering.ComponentLibraryChanged += Libraries.OnLibrarySaved;
         Session.PropertyChanged += OnSessionChanged;
         Engineering.PropertyChanged += OnEngineeringChanged;

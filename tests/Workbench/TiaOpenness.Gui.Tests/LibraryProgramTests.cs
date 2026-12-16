@@ -164,7 +164,7 @@ public sealed class LibraryProgramTests(WpfContext wpf)
         ("fc.document", "FC", "FC_S42_Lad.s7dcl", ""), ("fc.calc", "FC", "FC_B2_Calc.s7dcl", ""),
     ];
 
-    private static void Install(string user)
+    internal static void Install(string user)
     {
         string basic = Path.Combine(Repository, "content", "templates", "standards", "tiamcp.basic");
         string folder = Path.Combine(user, "line.conveyor", "1.0.0");
@@ -211,6 +211,10 @@ public sealed class LibraryProgramTests(WpfContext wpf)
         public LibraryMatches Search(string query) => store.Search(query);
         public void InstallDemo() => store.InstallDemo();
         public void RepairSwitches() => store.RepairSwitches();
+        public IReadOnlyList<LibraryPick> ReadPicks() => store.ReadPicks();
+        public IReadOnlyList<LibraryPick> AddPick(string reference) => store.AddPick(reference);
+        public IReadOnlyList<LibraryPick> RemovePick(string reference) => store.RemovePick(reference);
+        public IReadOnlyList<LibraryPick> ClearPicks() => store.ClearPicks();
         internal int Running, MostRunning;
         public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token)
         {
@@ -239,7 +243,7 @@ public sealed class LibraryProgramTests(WpfContext wpf)
             test(model, catalog);
         }));
 
-    private static void Render(ILibraryCatalog catalog, int width, int height, Action<MainWindow, Border> test)
+    internal static void Render(ILibraryCatalog catalog, int width, int height, Action<MainWindow, Border> test)
     {
         var fake = new FakeProjectClient();
         var model = new MainViewModel(fake, new FakeDialogService(), versionControl: fake, libraries: catalog);
@@ -472,6 +476,25 @@ public sealed class LibraryProgramTests(WpfContext wpf)
         var empty = LibraryProgram.From(new() { Format = "SimaticML", Language = "LAD", Text = document.ToString() }, Row());
         Assert.Equal("这个块没有网络。", empty.Notice.Resolve());
         Assert.Empty(empty.Lines);
+    });
+
+    [Fact]
+    public void Drawing_that_fails_keeps_the_listing_for_the_network_or_the_block() => wpf.RunWithLanguage(AppLanguage.Chinese, () =>
+    {
+        // One network with more elements than a drawing may have: the others are drawn.
+        string xml = Conveyor();
+        var document = XDocument.Parse(xml);
+        document.Descendants(Flg + "Parts").First().Add(Enumerable.Range(1000, PlcProgramRenderer.MaxElements + 1).Select(id => Part(id, "Contact")));
+        var one = LibraryProgram.From(new() { Format = "SimaticML", Language = "LAD", Text = document.ToString() }, Row());
+        Assert.Equal([false, true, true], one.Networks.Select(network => network.HasDiagram));
+        Assert.True(one.Networks[0].DiagramUnavailable);
+        Assert.NotEmpty(one.Networks[0].Rungs);
+        // A comment line that looks like a network header with a number no integer holds stops the drawing of the whole block.
+        string comment = "按启动后自保持\n── 程序段 99999999999999 · 旧编号  [LAD]";
+        var none = LibraryProgram.From(new() { Format = "SimaticML", Language = "LAD", Text = xml.Replace("按启动后自保持，停止或故障时停机。", comment) }, Row());
+        Assert.Equal(Loc.Current["Project.LadderLayoutUnavailable"], none.Notice.Resolve());
+        Assert.Empty(none.Networks);
+        Assert.Contains(none.Lines, line => line.StartsWith("── 程序段 3", StringComparison.Ordinal));
     });
 
     [Fact]

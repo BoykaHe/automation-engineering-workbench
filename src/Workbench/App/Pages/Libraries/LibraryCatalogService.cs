@@ -58,6 +58,21 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
         packages.InstallDemoComponents(false, (string)preview["planHash"]!);
     }
 
+    public IReadOnlyList<LibraryPick> ReadPicks() => Picks(store => store.ReadPending());
+    public IReadOnlyList<LibraryPick> AddPick(string reference) => Picks(store => store.AddPending(reference));
+    public IReadOnlyList<LibraryPick> RemovePick(string reference) => Picks(store => store.RemovePending(reference));
+    public IReadOnlyList<LibraryPick> ClearPicks() => Picks(store => store.ClearPending());
+
+    private IReadOnlyList<LibraryPick> Picks(Func<StandardPackageStore, JsonObject> change)
+    {
+        var packages = _store();
+        var list = change(packages);
+        // The same reader the session state uses, with its size limit.
+        var sent = Strings(StandardPackageStore.PendingForSession(packages.UserRoot)?["pending"]);
+        return Objects(list["pending"]).Select(row => new LibraryPick(Text(row, "ref"), (bool?)row["available"] != true ? LibraryPickState.Unavailable
+            : sent.Contains(Text(row, "ref")) ? LibraryPickState.Sent : LibraryPickState.NotSent)).ToArray();
+    }
+
     public void RepairSwitches() => _store().RepairLibraryState();
 
     private static ComponentLibrary Library(JsonObject row) => new(Text(row, "id"), Text(row, "version"), Languages(row["manifest"]?["title"]),

@@ -8,6 +8,10 @@
 
 - On the **Libraries** page each block has a **Program** tab with its source from the package: LAD and FBD drawn as on the Project page, SCL with colours and line numbers, data types as a member table. It is read-only. LAD and FBD stored as an `.s7dcl` document are shown as text with their titles and comments. Missing, protected or unsupported programs are named as such.
 - **组件库** 页的每个库块新增 **程序** 页签，显示组件库里的源码：LAD 和 FBD 与项目页画法相同，SCL 带颜色和行号，数据类型显示为成员表。以 `.s7dcl` 文件保存的 LAD 和 FBD 显示为带标题和注释的文字。只读。没有源码、受保护或不支持的程序会明确说明。
+- The **Libraries** page keeps a list of up to 16 blocks for the AI to prefer. Blocks the AI does not get are marked with the reason. The reference of a block can be copied.
+- **组件库** 页新增待用清单，最多 16 个希望 AI 优先使用的块；AI 看不到的块会标明原因。库块的引用可以复制。
+- Compare an FB or FC with a library block from the **Libraries** page or the **Project** page: the open project block or an exported file. The result lists missing pins, different types and points to improve. It needs an MCP session and changes nothing.
+- 可以从 **组件库** 页或 **项目** 页把 FB 或 FC 与库块对比，对比对象是当前打开的工程块或导出文件。结果列出缺少的引脚、不同的类型和可以改进的地方。需要 MCP 会话，不更改任何内容。
 
 ## [4.6.3] - 2026-12-15
 

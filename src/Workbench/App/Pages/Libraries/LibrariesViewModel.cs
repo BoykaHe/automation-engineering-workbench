@@ -33,7 +33,8 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
     private int _read, _query;
     private bool _shown, _loading, _applying, _disposed;
 
-    internal LibrariesViewModel(ILibraryCatalog catalog, McpProjectClient? host, WorkbenchActivity activity)
+    internal LibrariesViewModel(ILibraryCatalog catalog, McpProjectClient? host, WorkbenchActivity activity, IDialogService? dialogs = null,
+        Func<ProjectCompareBlock?>? projectBlock = null)
     {
         _catalog = catalog; _host = host; _activity = activity;
         Refresh = new(() =>
@@ -44,6 +45,8 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
         Switch = new(SwitchAsync, () => SwitchBlocker == null && SelectedLibrary != null && !_activity.Busy);
         InstallDemo = new(InstallDemoAsync, () => !_activity.Busy);
         RepairSwitches = new(RepairSwitchesAsync, () => !_activity.Busy);
+        InitializePicks();
+        InitializeCompare(dialogs, projectBlock);
         Loc.Current.LanguageChanged += OnLanguageChanged;
         _activity.PropertyChanged += OnActivityChanged;
         if (_host == null) return;
@@ -89,7 +92,7 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
     public LibraryBlockRow? SelectedBlock
     {
         get => _selectedBlock;
-        set { if (!_applying && value != null && Set(ref _selectedBlock, value)) OpenProgram(); }
+        set { if (!_applying && value != null && Set(ref _selectedBlock, value)) OpenSelected(); }
     }
     public bool HasSelectedBlock => _selectedBlock != null;
 
@@ -149,10 +152,12 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
         Loading = true;
         try
         {
-            var inventory = await Task.Run(_catalog.Read);
+            int writes = _pickWrites;
+            var (inventory, picks) = await Task.Run(() => (_catalog.Read(), _catalog.ReadPicks()));
             if (read != _read) return false;
             _inventory = inventory;
             ForgetProgram();
+            if (writes == _pickWrites) _picks = picks;
             Fail(ref _readFailure, LocalizedText.Empty);
             // The blocks may have changed under a search, so it runs again on the new list.
             if (_search.Trim().Length != 0) await (Searching = SearchAsync());
@@ -203,6 +208,7 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
         try { Raise(nameof(Libraries)); }
         finally { _applying = false; }
         Select(Libraries.FirstOrDefault(row => row.Library.Key == library) ?? Libraries.FirstOrDefault(), block);
+        ShowPicks();
         foreach (string name in new[] { nameof(Issues), nameof(HasIssues), nameof(HasSwitchFault), nameof(CanRepairSwitches),
             nameof(SwitchFault), nameof(SwitchFaultLocation), nameof(HasLibraries), nameof(IsEmpty), nameof(SearchNote), nameof(HasSearchNote) }) Raise(name);
 
@@ -227,6 +233,13 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
         Raise(nameof(HasSelectedBlock));
         Raise(nameof(EnabledForAi));
         Switch.RaiseCanExecuteChanged();
+        OpenSelected();
+    }
+
+    private void OpenSelected()
+    {
+        ShowPickOfSelection();
+        CompareBlock.RaiseCanExecuteChanged();
         OpenProgram();
     }
 

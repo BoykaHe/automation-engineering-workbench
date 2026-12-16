@@ -46,4 +46,5 @@ public sealed class WpfDialogService : IDialogService
 
     public LibraryIdentity? AskLibraryIdentity(LibraryIdentity proposal) => Views.LibrarySaveDialog.AskIdentity(proposal);
     public bool ReviewLibrarySave(LibrarySaveReview review) => Views.LibrarySaveDialog.Review(review);
+    public void ShowLibraryCompare(ViewModels.LibraryCompareViewModel model) => Views.LibraryCompareDialog.Show(model);
 }

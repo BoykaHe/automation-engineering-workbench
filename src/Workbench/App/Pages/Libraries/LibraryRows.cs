@@ -13,7 +13,7 @@ public sealed class LibraryRow(ComponentLibrary library, IReadOnlyList<LibraryBl
     internal ComponentLibrary Library { get; } = library;
     /// <summary>The blocks the current search leaves, program blocks before data types.</summary>
     internal IReadOnlyList<LibraryBlockRow> Shown { get; } = shown;
-    public string Title { get; } = Text(library.Title) is { Length: > 0 } title ? title : library.Id;
+    public string Title { get; } = Name(library);
     public string Summary { get; } = string.Join(" · ", new[] { library.Version, library.License, Count(library) }.Where(part => part.Length != 0));
     public string AiState { get; } = library.EnabledForAi ? Loc.Current["Libraries.AiOn"] : Loc.Current["Libraries.AiOff"];
     public bool EnabledForAi { get; } = library.EnabledForAi;
@@ -24,6 +24,8 @@ public sealed class LibraryRow(ComponentLibrary library, IReadOnlyList<LibraryBl
         int types = library.Blocks.Count(block => block.Kind == "UDT"), blocks = library.Blocks.Count - types;
         return types == 0 ? Loc.Current.T("Libraries.BlockCount", blocks) : Loc.Current.T("Libraries.BlockAndTypeCount", blocks, types);
     }
+
+    internal static string Name(ComponentLibrary library) => Text(library.Title) is { Length: > 0 } title ? title : library.Id;
 
     /// <summary>The text in the interface language, else in any language the package has.</summary>
     internal static string Text(IReadOnlyDictionary<string, string> texts)
@@ -78,7 +80,7 @@ public sealed class LibraryBlockRow
 
     private static string List(IEnumerable<string> names) => string.Join(Loc.Current.IsChinese ? "、" : ", ", names);
 
-    private static string Direction(string section) => section switch
+    internal static string Direction(string section) => section switch
     {
         "in" => Loc.Current["Libraries.PinIn"],
         "out" => Loc.Current["Libraries.PinOut"],

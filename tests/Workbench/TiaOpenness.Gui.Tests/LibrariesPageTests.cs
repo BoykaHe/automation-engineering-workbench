@@ -67,6 +67,10 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         public void RepairSwitches() => throw new InvalidOperationException("not used");
         public void InstallDemo() => throw new InvalidOperationException("not used");
         public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token) => null;
+        public IReadOnlyList<LibraryPick> ReadPicks() => [];
+        public IReadOnlyList<LibraryPick> AddPick(string reference) => throw new InvalidOperationException("not used");
+        public IReadOnlyList<LibraryPick> RemovePick(string reference) => throw new InvalidOperationException("not used");
+        public IReadOnlyList<LibraryPick> ClearPicks() => throw new InvalidOperationException("not used");
         internal static LibraryMatches Matches(ComponentLibrary[] libraries, string query) => new(libraries.SelectMany(library => library.Blocks
             .Where(block => block.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(block => (library.Id + "@" + library.Version, block.Name)))
             .ToHashSet(), false);

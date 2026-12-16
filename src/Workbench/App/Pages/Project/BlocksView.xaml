@@ -40,6 +40,10 @@
                   Content="{l:Tr Project.SaveToLibrary}" AutomationProperties.Name="{l:Tr Project.SaveToLibrary}"
                   AutomationProperties.HelpText="{Binding Engineering.SaveToLibraryHint}" ToolTip="{Binding Engineering.SaveToLibraryHint}"
                   ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
+                <Button x:Name="CompareWithLibrary" DockPanel.Dock="Right" Command="{Binding Libraries.CompareFromProject}"
+                  Content="{l:Tr Project.CompareWithLibrary}" AutomationProperties.Name="{l:Tr Project.CompareWithLibrary}"
+                  AutomationProperties.HelpText="{l:Tr Project.CompareWithLibraryHelp}" ToolTip="{l:Tr Project.CompareWithLibraryHelp}"
+                  Style="{StaticResource Primer.IdeToolButton}"/>
                 <StackPanel x:Name="TextActions" DockPanel.Dock="Right" Orientation="Horizontal">
                   <TextBlock Text="{Binding Engineering.LineCountLabel}" Style="{StaticResource Project.Caption}" Margin="8,0"/>
                   <Button x:Name="CopySource" Click="OnCopySource" Content="{l:Tr Project.CopySource}" AutomationProperties.Name="{l:Tr Project.CopySource}"

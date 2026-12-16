@@ -30,4 +30,6 @@ public interface IDialogService
     public LibraryIdentity? AskLibraryIdentity(LibraryIdentity proposal) => null;
     /// <summary>"存入外挂库": the package preview before publishing; false cancels.</summary>
     public bool ReviewLibrarySave(LibrarySaveReview review) => false;
+    /// <summary>"对比": the choice of the two blocks and the result; returns when the dialog closes.</summary>
+    public void ShowLibraryCompare(ViewModels.LibraryCompareViewModel model) { }
 }

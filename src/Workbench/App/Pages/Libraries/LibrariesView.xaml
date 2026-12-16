@@ -114,6 +114,31 @@
               <TextBlock x:Name="SearchNote" DockPanel.Dock="Top" Text="{Binding SearchNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
                 TextTrimming="None" Margin="14,10" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding SearchNote}"
                 Visibility="{Binding HasSearchNote, Converter={StaticResource BoolToVisibility}}"/>
+              <Border x:Name="PickPane" DockPanel.Dock="Bottom" Style="{StaticResource Primer.FooterStrip}" Padding="14,8,8,8"
+                SizeChanged="OnPanesSizeChanged" Visibility="{Binding HasPicks, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <Button x:Name="ClearPicksButton" DockPanel.Dock="Right" Content="{l:Tr Libraries.ClearPicks}"
+                      AutomationProperties.Name="{l:Tr Libraries.ClearPicks}" Command="{Binding ClearPicks}" Style="{StaticResource Primer.IdeToolButton}"/>
+                    <TextBlock Text="{Binding PickTitle}" Style="{StaticResource Primer.SectionLabel}" ToolTip="{l:Tr Libraries.PickHelp}"/>
+                  </DockPanel>
+                  <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <ItemsControl x:Name="PickList" ItemsSource="{Binding Picks}" Focusable="False" AutomationProperties.Name="{Binding PickTitle}">
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <DockPanel MinHeight="28">
+                          <Button DockPanel.Dock="Right" Content="×" AutomationProperties.Name="{Binding RemoveName}" ToolTip="{Binding RemoveName}"
+                            AutomationProperties.HelpText="{Binding State}" Command="{Binding Remove}" VerticalAlignment="Center"
+                            Style="{StaticResource Primer.IdeToolButton}"/>
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding StateLabel}" ToolTip="{Binding State}" Style="{StaticResource Primer.Text.warn}"
+                            FontSize="{DynamicResource Ui.FontSize.Caption}" Margin="8,0,4,0"
+                            Visibility="{Binding HasState, Converter={StaticResource BoolToVisibility}}"/>
+                          <TextBlock Text="{Binding Name}" Style="{StaticResource Primer.Mono.text}" ToolTip="{Binding Reference}"/>
+                        </DockPanel>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </Border>
               <ListBox x:Name="BlockList" ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedBlock, Mode=TwoWay}"
                 IsSynchronizedWithCurrentItem="False" AutomationProperties.Name="{l:Tr Libraries.Cards}"
                 Style="{StaticResource Primer.VirtualList}" ItemContainerStyle="{StaticResource Primer.JournalTableItem}">
@@ -158,6 +183,16 @@
                   </TextBlock>
                 </WrapPanel>
               </DockPanel>
+              <WrapPanel DockPanel.Dock="Top" Margin="11,0,16,8">
+                <Button x:Name="PickButton" Content="{Binding PickLabel}" AutomationProperties.Name="{Binding PickLabel}" Command="{Binding TogglePick}"
+                  AutomationProperties.HelpText="{Binding PickHint}" ToolTip="{Binding PickHint}" ToolTipService.ShowOnDisabled="True"
+                  Style="{StaticResource Primer.IdeToolButton}"/>
+                <Button x:Name="CopyReference" Content="{l:Tr Libraries.CopyReference}" AutomationProperties.Name="{l:Tr Libraries.CopyReference}"
+                  Click="OnCopyReference" Style="{StaticResource Primer.IdeToolButton}"/>
+                <Button x:Name="CompareButton" Content="{l:Tr Libraries.Compare}" AutomationProperties.Name="{l:Tr Libraries.Compare}"
+                  Command="{Binding CompareBlock}" AutomationProperties.HelpText="{l:Tr Libraries.CompareHelp}" ToolTip="{l:Tr Libraries.CompareHelp}"
+                  ToolTipService.ShowOnDisabled="True" Style="{StaticResource Primer.IdeToolButton}"/>
+              </WrapPanel>
               <Grid>
                 <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="True"
                   IsTabStop="True" AutomationProperties.Name="{l:Tr Libraries.Detail}"
