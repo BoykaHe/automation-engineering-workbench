@@ -87,6 +87,15 @@ internal static class VciFilterFixture
         Record("uncheckedNone", Status(new[] { "Missing" }));
         Record("uncheckedPreview", Sync(true, new[] { "FB_*" }));
         Record("uncheckedApply", Sync(false, new[] { "FB_*" }));
+        // The plain .NET exception counts only when it names the mapping, as in the status of V20 and V21.
+#if OPENNESS_VCI_MODERN
+        refused.NameError = new ObjectDisposedException(nameof(MappedObject));
+#else
+        refused.NameError = new ObjectDisposedException(nameof(WorkspaceMapping));
+#endif
+        Record("uncheckedPlainDisposed", Status(new[] { "Main" }));
+        refused.NameError = new ObjectDisposedException("TiaPortal");
+        Record("portalDisposed", Status(new[] { "Main" }));
         refused.NameError = new EndOfStreamException("The worker connection closed.");
         Record("connectionLost", Sync(false, new[] { "FB_*" }));
         return replies;

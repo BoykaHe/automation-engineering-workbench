@@ -165,6 +165,14 @@ public sealed class VciExportFrameworkTests
         Assert.Contains("could not be checked against the filter", (string?)none["error"]!["message"]);
         Assert.Empty(replies["uncheckedNone"]!["calls"]!.AsObject());
 
+        // The plain ObjectDisposedException names the mapping (unchecked) or another object (the call ends).
+        var plain = Status("uncheckedPlainDisposed");
+        Assert.True((bool?)plain["ok"]);
+        Assert.Contains("PLC_1_Motors_Refused", Strings(plain["data"]!["evidence"]!["filter"]!["unchecked"]));
+        Assert.Equal(new[] { "Main" }, replies["uncheckedPlainDisposed"]!["calls"]!.AsObject().Select(call => call.Key));
+        Assert.False((bool?)Status("portalDisposed")["ok"]);
+        Assert.Empty(replies["portalDisposed"]!["calls"]!.AsObject());
+
         // A lost connection is not an unreadable name: the call ends before a comparison, and its reply still carries the filter.
         Assert.False((bool?)Sync("connectionLost", false)["ok"]);
         Assert.Empty(replies["connectionLost"]!["calls"]!.AsObject());

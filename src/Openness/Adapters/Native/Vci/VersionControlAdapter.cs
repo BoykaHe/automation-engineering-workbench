@@ -141,17 +141,18 @@ namespace TiaMcp.Adapters.Native.Vci
             string root = SafeRoot(workspace);
             var folders = new Dictionary<object, ProjectFolder>();
             var selected = WorkspaceMappings(workspace).Where(mapping => filter.Select(
-                () => FilterNames(() => ProjectNames(mapping, folders)), () => FilterNames(() => WorkspaceNames(root, mapping)),
+                () => FilterNames(mapping, () => ProjectNames(mapping, folders)), () => FilterNames(mapping, () => WorkspaceNames(root, mapping)),
                 () => SafeName(mapping))).ToList();
             filter.RequireSelection();
             return selected;
         }
 
         // A disposed object (a disconnected mapping) and an ordinary refused read leave this mapping unchecked. A lost connection ends the call.
-        private static string[]? FilterNames(Func<string[]> read)
+        private static string[]? FilterNames(MappedObject mapping, Func<string[]> read)
         {
             try { return read(); }
-            catch (Exception error) when (NativeRefusalProbe.AllowsRefusalProof(error) || HmiReadPolicy.DisposedObjectOnly(error))
+            catch (Exception error) when (NativeRefusalProbe.AllowsRefusalProof(error) || HmiReadPolicy.DisposedObjectOnly(error)
+                || NativeRefusalProbe.DisposedTarget(mapping, error))
             { /* swallow(probe-optional): the reply names the mapping as not checked against the filter. */ return null; }
         }
 
