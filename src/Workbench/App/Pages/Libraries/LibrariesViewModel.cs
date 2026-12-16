@@ -105,7 +105,7 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
         new("LBC", "109792175", Loc.Current["Libraries.SiemensLbc"]),
         new("LGF", "109479728", Loc.Current["Libraries.SiemensLgf"]),
         new("LPMLV2022", "109821198", Loc.Current["Libraries.SiemensLpml"]),
-        new("LAxisCtrl", "109925893", Loc.Current["Libraries.SiemensAxis"]),
+        new("LAxisCtrl", "109749348", Loc.Current["Libraries.SiemensAxis"]),
         new("LSINAExt", "109747655", Loc.Current["Libraries.SiemensSina"]),
         new("LCommSuite", "109780503", Loc.Current["Libraries.SiemensComm"]),
     ];
