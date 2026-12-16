@@ -343,7 +343,7 @@ namespace TiaMcp.Logic.Exchange
             {
                 var chosen = new SortedDictionary<string, (string Text, string Owner, bool Shared)>(StringComparer.OrdinalIgnoreCase);
                 var replaced = new SortedDictionary<string, (string Text, string Owner)>(StringComparer.OrdinalIgnoreCase);
-                foreach (var view in at.Views.Reverse())
+                foreach (var view in Enumerable.Reverse(at.Views))
                 {
                     var element = ElementComment(view);
                     if (element != null) readElements.Add(element);
