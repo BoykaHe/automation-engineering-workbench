@@ -33,6 +33,8 @@ namespace TiaMcp.Adapters
                 if (request.Operation == "BuildAndImportPlcArtifact"
                     && error.GetBaseException() is AdapterPreconditionException { ParamName: "expectedPlanHash", Condition: string condition })
                     reply.Failure.Evidence["condition"] = condition;
+                if (error is AdapterPreconditionException { Condition: AdapterPreconditionException.FolderNotWritableCondition } folder)
+                    reply.Failure.Evidence["condition"] = folder.Condition;
                 StepFailureStatus.RecordTarget(error, reply.Failure.Evidence);
                 reply.MayHaveChanged = adapter.MutationStarted; reply.OutcomeUnknown = adapter.MutationStarted;
                 if (request.Operation == "MovePlcBlockToGroup") reply.Failure.Evidence["deleteStarted"] = adapter.MutationStarted;

@@ -245,7 +245,8 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
             try
             {
                 foreach (string id in WorkbenchEnvironmentChecks.Ids)
-                    foreach (string result in new[] { "Pass", "Fail", "Unknown", "NewLogon", "Fallback", "PortUsed", "NoEndpoint", "Guidance" })
+                    foreach (string result in new[] { "Pass", "Fail", "Unknown", "NewLogon", "Fallback", "ProtectedFolder",
+                        "PortUsed", "NoEndpoint", "Guidance" })
                     {
                         var finding = new EnvironmentFinding(id, EnvironmentFindingStatus.Fail, result, "path");
                         var row = EnvironmentCheckCatalogue.Row(finding);
@@ -259,6 +260,24 @@ public sealed class EnvironmentServicesTests(WpfContext wpf)
                             { Assert.NotEmpty(text.Resolve()); Assert.DoesNotContain("[Env.", text.Resolve()); }
                         }
                     }
+            }
+            finally { Loc.Current.Language = previous; }
+        });
+    }
+
+    [Fact]
+    public void A_protected_product_folder_names_the_effect_and_the_way_out()
+    {
+        wpf.Run(() =>
+        {
+            var previous = Loc.Current.Language;
+            try
+            {
+                Loc.Current.Language = AppLanguage.English;
+                var row = EnvironmentCheckCatalogue.Row(new("data", EnvironmentFindingStatus.Guidance, "ProtectedFolder", "folder"));
+                Assert.Equal(Services.CheckStatus.Warn, row.Status);
+                Assert.Contains("go to your user folder", row.Result.Resolve());
+                Assert.Contains("not Program Files", row.Detail.Resolve());
             }
             finally { Loc.Current.Language = previous; }
         });

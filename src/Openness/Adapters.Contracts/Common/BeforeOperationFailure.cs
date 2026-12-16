@@ -46,7 +46,7 @@ namespace TiaMcp.Adapters.Contracts
                     return refusal.Condition switch
                     {
                         ReleaseMismatchCondition => ReleaseMismatch,
-                        "worker-data-root" => Environment,
+                        "worker-data-root" or AdapterPreconditionException.FolderNotWritableCondition => Environment,
                         "worker-faulted" => WorkerStart,
                         _ => ProjectState
                     };

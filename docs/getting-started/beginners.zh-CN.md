@@ -24,7 +24,7 @@
 ## 2. 下载、解压和准备环境
 
 1. 从[发布页](https://github.com/asckye/automation-engineering-workbench/releases)选择标有 **Pre-release** 的 4.0 beta，下载交付包 ZIP 和同名 `.sha256`。预发布不会成为 Latest；GitHub 的 `Source code` 压缩包不含运行二进制。
-2. 完整解压，建议放在固定位置，例如 `D:\TIA-MCP`。打开后应能看见 `TiaOpenness.exe`、`runtime`、`docs`、`reference` 和 `manifest`。如果外面还有一层同名文件夹，继续进入这一层；下文的“包根目录”指能看见这些内容的文件夹。
+2. 完整解压，建议放在固定位置，例如 `D:\TIA-MCP`，不要放在 `C:\Program Files` 等需要管理员权限才能写入的位置。打开后应能看见 `TiaOpenness.exe`、`runtime`、`docs`、`reference` 和 `manifest`。如果外面还有一层同名文件夹，继续进入这一层；下文的“包根目录”指能看见这些内容的文件夹。
 3. 在安装 TIA 的电脑上检查下面的依赖。不要只复制宿主或工作台的 EXE，它们需要同目录下的 DLL、适配器和示例文件。
 4. 用 TIA 打开一个练习工程，确认 TIA 自己能正常查看和编译。首次练习建议使用工程副本，并只打开这一份目标工程。
 

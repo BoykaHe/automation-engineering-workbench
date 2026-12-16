@@ -12,6 +12,33 @@ namespace TiaMcp.Adapters.Contracts.Tests;
 
 public sealed class PlcArtifactRefusalTests
 {
+    [Theory, InlineData(true), InlineData(false)]
+    public void Block_logic_export_names_the_folder_that_TIA_cannot_write(bool writable)
+    {
+        var engine = new PathEngine("21");
+        var root = engine.Plc.BlockGroup;
+        root.Blocks.Add(new Block { Name = "Main", Parent = root, IsConsistent = true });
+        string folder = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
+        // The stand-in writes, then TIA's localized refusal follows without a distinguishing type or HRESULT.
+        root.AfterBlockExport = _ => throw new InvalidOperationException("Localized export refusal.");
+        if (!writable) plcpathfixture::TiaMcp.Core.Protocol.Locations.DataLocations.Protected.Value = folder;
+        try
+        {
+            var error = Assert.ThrowsAny<Exception>(() => engine.DescribePlcBlockLogic("Main", folder));
+            if (writable) Assert.Equal("ExportFailed", Assert.IsType<PlcSoftwareException>(error).Code);
+            else
+            {
+                var refusal = Assert.IsType<AdapterPreconditionException>(error);
+                Assert.Equal(AdapterPreconditionException.FolderNotWritableCondition, refusal.Condition);
+                Assert.Contains(folder, refusal.Message);
+                Assert.Contains("not Program Files", refusal.Message);
+                root.AfterBlockExport = _ => throw new ObjectDisposedException("portal");
+                Assert.IsType<PlcSoftwareException>(Assert.ThrowsAny<Exception>(() => engine.DescribePlcBlockLogic("Main", folder)));
+            }
+        }
+        finally { plcpathfixture::TiaMcp.Core.Protocol.Locations.DataLocations.Protected.Value = null; Directory.Delete(folder, true); }
+    }
+
     [Fact]
     public void Directory_block_import_uses_the_selected_canonical_path()
     {

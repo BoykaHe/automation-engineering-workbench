@@ -12,7 +12,6 @@ namespace TiaMcp.Adapters
             string path=locations.RecoveryAttemptedPath;
             try
             {
-                if(locations.Root==null) throw new IOException("No writable data root is available.");
                 TiaMcp.Shared.NativeExportPolicy.CheckWritableDirectory(path);
             }
             catch(Exception error) when(error is IOException || error is UnauthorizedAccessException)
@@ -24,8 +23,7 @@ namespace TiaMcp.Adapters
         internal static string Directory()
         {
             Precheck();
-            var root=TiaMcp.Core.Protocol.Locations.DataLocations.Current.Root;
-            var path=Path.Combine(root!,"recovery","plc-import-"+Guid.NewGuid().ToString("N"));
+            var path=Path.Combine(TiaMcp.Core.Protocol.Locations.DataLocations.Current.RecoveryAttemptedPath,"plc-import-"+Guid.NewGuid().ToString("N"));
             try
             {
                 for(var ancestor=new DirectoryInfo(path);ancestor!=null;ancestor=ancestor.Parent)

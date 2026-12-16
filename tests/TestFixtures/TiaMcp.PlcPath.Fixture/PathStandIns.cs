@@ -334,6 +334,8 @@ namespace TiaMcp.Core.Protocol.Locations
         internal static DataLocations Current { get; } = new();
         internal string RecoveryAttemptedPath => AppContext.BaseDirectory;
         internal string TempDirectory => AppContext.BaseDirectory;
+        internal static readonly System.Threading.AsyncLocal<string?> Protected = new();
+        internal string? FolderTiaCannotWrite(string folder) => Protected.Value == folder ? folder : null;
     }
 }
 namespace TiaMcp.Adapters

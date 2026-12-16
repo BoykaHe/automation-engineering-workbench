@@ -44,7 +44,13 @@ namespace TiaMcp.Adapters.Native.Plc
                     File.Delete(exportPath);
                 }
 
-                PlcBlockPrimitives.Export(block, new FileInfo(TiaMcp.Shared.NativeInputPolicy.FullPath(exportPath)), ExportOptions.None);
+                try { PlcBlockPrimitives.Export(block, new FileInfo(TiaMcp.Shared.NativeInputPolicy.FullPath(exportPath)), ExportOptions.None); }
+                catch (Exception error) when (!HmiReadPolicy.ConnectionUnavailable(error) && TiaMcp.Core.Protocol.Locations.DataLocations.Current
+                    .FolderTiaCannotWrite(Path.GetDirectoryName(exportPath)!) is string folder)
+                {
+                    // TIA Portal names this refusal only in localized text, so the rights of the folder decide.
+                    throw AdapterPreconditionException.FolderNotWritable(folder);
+                }
                 _session.RecordExportPath(exportPath);
 
                 return block;

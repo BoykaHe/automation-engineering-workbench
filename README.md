@@ -52,7 +52,7 @@ Each TIA release has its own host, `runtime/v<key>/TiaMcp.FoundationHost.exe --r
 ## Quick start
 
 1. Install the matching Siemens TIA Portal release, Openness and licenses, and add your Windows account to the `Siemens TIA Openness` group.
-2. Download the delivery ZIP and its `.sha256` file from [Releases](https://github.com/asckye/automation-engineering-workbench/releases), and extract the whole archive to a short, permanent folder.
+2. Download the delivery ZIP and its `.sha256` file from [Releases](https://github.com/asckye/automation-engineering-workbench/releases), and extract the whole archive to a short, permanent folder that you can write to without administrator rights, not `C:\Program Files`.
 3. Run `TiaOpenness.exe`. On the **Doctor** page, choose where your AI client runs and select **Set up**; it prepares everything and shows the address for the AI client. Step 4 does the same by hand.
 4. On **MCP**, select your TIA Portal release and topology (**Local Direct** or **VM / Remote**), start the service and copy its address. Add the address to your AI client as an HTTP (Streamable HTTP) MCP server, without a key. The Workbench must stay open. [How to enter it (Chinese)](docs/getting-started/configuration.md#在-ai-客户端中填写地址).
 5. Ask your AI client to work on the open project, or switch to **Project**, bind the project and PLC, and browse, export, import, compile and save yourself. Ready-to-copy prompts are in the [task guide (Chinese)](docs/guides/task-guide.zh-CN.md).

@@ -368,6 +368,20 @@ public sealed class WorkbenchEnvironmentChecksTests
         Assert.Contains(fixture.Context.ConfigDirectory, data.Evidence); Assert.Contains(fixture.Context.LogsDirectory, data.Evidence);
     }
 
+    // Issue 37: exports move to the user folder; the page says so instead of reporting a writable product folder.
+    [Theory, InlineData(true), InlineData(false)]
+    public void A_product_folder_without_write_access_for_normal_programs_is_one_finding(bool userFallback)
+    {
+        var fixture = new ProbeFixture();
+        fixture.Context.UserFallback = userFallback;
+        fixture.Context.ProtectedFolder = "protected-product-folder"; fixture.Context.OutputRoot = "user-exports";
+        var data = fixture.Check("data");
+        Assert.Equal((EnvironmentFindingStatus.Guidance, "ProtectedFolder"), (data.Status, data.Result));
+        Assert.Contains("protected-product-folder", data.Evidence); Assert.Contains("user-exports", data.Evidence);
+        fixture.Sources.Writable = _ => false;
+        Assert.Equal(EnvironmentFindingStatus.Fail, fixture.Check("data").Status);
+    }
+
     // WIZ-1: Openness attaches only to a TIA Portal of the same user in the same Windows session.
     [Theory]
     [InlineData("same", EnvironmentFindingStatus.Pass, "Pass")]

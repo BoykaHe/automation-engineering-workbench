@@ -135,6 +135,12 @@ namespace TiaMcp.Logic.V4
                 reasonCategory: BeforeOperationFailure.Category(error));
         }
 
+        // The message names the product folder: the user has to act on exactly that one.
+        internal static Error? FolderRefusal(Exception error)
+            => !HostFailurePolicy.PriorMutation(error)
+                && HostFailurePolicy.Precondition(error) is { Condition: AdapterPreconditionException.FolderNotWritableCondition } refusal
+                ? new Error(refusal.Message, new AccessDeniedDetails("export-folder", null)) : null;
+
         internal static Error? DevicePathRefusal(Exception error, bool writes)
         {
             if (HostFailurePolicy.PriorMutation(error)) return null;

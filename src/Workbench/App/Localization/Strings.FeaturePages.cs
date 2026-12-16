@@ -299,6 +299,10 @@ internal static partial class Strings
         ("Env.Unknown", "Could not determine", "无法确定"),
         ("Env.NewLogon", "Group membership takes effect after you sign out and sign back in.", "账户已加入用户组，注销并重新登录后权限才会生效。"),
         ("Env.Fallback", "User data directory in use", "正在使用用户数据目录"),
+        ("Env.ProtectedFolder",
+                "Normal programs such as TIA Portal cannot write to the product folder. Exports and temporary files go to your user folder, unless " +
+                "TIA_MCP_DATA_DIRECTORY is set.",
+                "TIA Portal 等普通程序不能写入产品文件夹。导出和临时文件改存到你的用户目录；设置了 TIA_MCP_DATA_DIRECTORY 时除外。"),
         ("Env.PortUsed", "Port is in use", "端口已被占用"),
         ("Env.OwnService", "This workbench’s MCP service is listening on the configured TCP port.", "本工作台的 MCP 服务正在监听配置的 TCP 端口。"),
         ("Env.LoopbackNoPermission", "Not needed: the service uses this computer’s own address 127.0.0.1, which other computers cannot reach.",
@@ -391,6 +395,12 @@ internal static partial class Strings
                 "The evidence lists the actual data, config and log directories. A read-only installation uses user storage. Grant write access to that user " +
                 "directory or set TIA_MCP_DATA_DIRECTORY to a writable absolute path and restart. Reports are saved in its reports subdirectory.",
                 "证据列出实际 data、配置和日志目录。只读安装使用用户存储。请授予该用户目录写权限，或将 TIA_MCP_DATA_DIRECTORY 设置为可写绝对路径后重启；诊断包保存到其 reports 子目录。"),
+        ("Env.FixProtectedFolder",
+                "Move the product folder to a place where you can write without administrator rights, not Program Files, and start the Workbench from there. " +
+                "If you set TIA_MCP_DATA_DIRECTORY, that folder stays in use: choose one that you can write to. The evidence lists the folder and where " +
+                    "exports go.",
+                "把产品文件夹移到不需要管理员权限就能写入的位置（不要放在 Program Files），再从那里启动工作台。如果设置了 TIA_MCP_DATA_DIRECTORY，" +
+                "该目录会继续使用，请改为可写入的目录。证据列出该文件夹和导出文件的实际位置。"),
         ("Env.FixPort",
                 "Inspect the listed PID/process. If it is the expected MCP host, keep it running; otherwise choose another port on the MCP page or stop the " +
                 "owning application yourself.",

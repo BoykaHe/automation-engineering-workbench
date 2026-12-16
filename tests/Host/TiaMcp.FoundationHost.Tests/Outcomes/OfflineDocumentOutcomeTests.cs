@@ -284,6 +284,26 @@ public sealed class OfflineDocumentOutcomeTests
         Assert.Equal("not-started", (string?)body["meta"]?["execution"]);
     }
 
+    [Theory, InlineData("render"), InlineData("compare")]
+    public void Block_export_names_the_folder_that_TIA_cannot_write(string tool)
+    {
+        const string folder = @"C:\Program Files\Workbench\data\temp";
+        using var worker = new DirectoryImportRegressionTests.Worker((operation, _) => {
+            Assert.Equal("plc-analysis.ExportBlockDocument", operation);
+            return JsonNode.Parse(TiaMcp.PlcWorker.WorkerJson.Serialize(new TiaMcp.Adapters.Contracts.BlockDocumentExportReply {
+                Status = TiaMcp.Adapters.Contracts.AdapterPreconditionException.FolderNotWritableCondition, MayHaveChanged = false,
+                Message = TiaMcp.Adapters.Contracts.AdapterPreconditionException.FolderNotWritable(folder).Message }));
+        });
+        var services = TiaMcp.FoundationHost.FoundationHostPorts.CreateServices(worker, "21", () => new JsonObject(), null);
+        using var pipeline = new TiaMcp.FoundationHost.ToolHostPipeline("21", services, []);
+        using var session = pipeline.EnterSession();
+        var body = (tool == "render" ? new Host.PlcDocumentationTools().RenderPlcBlockDocumentV4(softwarePath: "PLC", blockPath: "Main")
+            : new Host.OfflineAnalysisTools().ComparePlcBlockDocumentsV4("", "", "PLC", "Main", "Other")).Structured()!;
+        Assert.Equal("ACCESS_DENIED", (string?)body["error"]!["code"]);
+        Assert.Contains(folder, (string?)body["error"]!["message"]);
+        Assert.Equal("rejected-before-operation", (string?)body["meta"]!["outcome"]);
+    }
+
     [Fact]
     public void Refusal_of_the_second_export_cannot_settle_the_whole_comparison()
     {

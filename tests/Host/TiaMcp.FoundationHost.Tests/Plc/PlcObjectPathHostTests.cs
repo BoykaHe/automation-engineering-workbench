@@ -301,6 +301,28 @@ public sealed class PlcObjectPathHostTests
         }
     }
 
+    // Issue 37: before, the reply was PRECONDITION_FAILED with "An internal host error occurred".
+    [Fact]
+    public void Describe_block_logic_names_the_folder_that_TIA_cannot_write()
+    {
+        using var selected = Host.HardwareContract.UseRelease("21");
+        using var worker = new HardwareAddressingAdmissionTests.UnboundWorker();
+        using var session = new HardwareAddressingAdmissionTests.SessionFixture(worker, "21");
+        const string folder = @"C:\Program Files\Workbench\data\temp";
+        var refusal = AdapterPreconditionException.FolderNotWritable(folder);
+        var service = new Services.PlcOrganisationPortService((_, _) => JsonSerializer.SerializeToNode(new PlcSoftwareReply {
+            Failure = new PlcSoftwareFailure { Code = nameof(AdapterPreconditionException), Message = refusal.Message,
+                Evidence = new Dictionary<string, object?> { ["status"] = StepFailureStatus.Of(refusal), ["condition"] = refusal.Condition,
+                    ["nativeMessage"] = refusal.Message, ["mayHaveChanged"] = false } }
+        }), () => true, () => "fixture.ap21");
+        var body = new Host.PlcReadModifyTools(service).DescribeBlockLogicV4("PLC", "Main").Structured()!;
+        Assert.Equal("ACCESS_DENIED", (string?)body["error"]!["code"]);
+        Assert.Contains(folder, (string?)body["error"]!["message"]);
+        Assert.Contains("TIA_MCP_DATA_DIRECTORY", (string?)body["error"]!["message"]);
+        Assert.Equal("rejected-before-operation", (string?)body["meta"]!["outcome"]);
+        Assert.Equal("environment", BeforeOperationFailure.Category(refusal));
+    }
+
     private static Services.PlcOrganisationPortService CreateService(PathEngine engine, string release)
         => new((_, arguments) => {
             var request = JsonSerializer.Deserialize<PlcSoftwareRequest>(arguments["request"]!.ToJsonString())!;

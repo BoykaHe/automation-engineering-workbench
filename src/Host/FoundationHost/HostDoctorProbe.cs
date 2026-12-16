@@ -88,8 +88,23 @@ internal sealed class HostDoctorProbe : IHostDoctorProbe, IDisposable
             }
         }
         string executable = Options.WorkerExe;
-        return EnvironmentDoctor.RunHost(Options.ReleaseKey, DetectedRelease, assemblies,
+        var checks = EnvironmentDoctor.RunHost(Options.ReleaseKey, DetectedRelease, assemblies,
             new[] { AppContext.BaseDirectory, Path.GetDirectoryName(executable)! }, startup);
+        if (ProtectedFolder(TiaMcp.Core.Protocol.Locations.DataLocations.Current) is { } folder) checks.Add(folder);
+        return checks;
+    }
+
+    // A finding only: the service works, but TIA Portal cannot write its exports there. Null when normal programs can write to the product folder.
+    internal static EnvironmentDoctor.Check? ProtectedFolder(TiaMcp.Core.Protocol.Locations.DataLocations data)
+    {
+        if (data.ProtectedFolder is not { } folder) return null;
+        string detail = "Normal programs such as TIA Portal cannot write to " + folder + ". " + (data.OutputRootIsKept
+            ? "TIA_MCP_DATA_DIRECTORY selects it, so it stays in use and exports can fail."
+            : "Exports and temporary files go to the user folder instead: " + data.OutputRoot);
+        const string fix = "Move the product folder to a place where you can write without administrator rights, not Program Files, "
+            + "or set TIA_MCP_DATA_DIRECTORY to such a folder. Then restart.";
+        return new EnvironmentDoctor.Check { Id = "product-folder", Ok = false, Gating = false, NameEn = "Product folder", NameZh = "Product folder",
+            DetailEn = detail, DetailZh = detail, FixEn = fix, FixZh = fix };
     }
 
     public bool Group(bool fix)

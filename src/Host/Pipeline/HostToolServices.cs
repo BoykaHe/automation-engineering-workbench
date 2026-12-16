@@ -37,6 +37,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var response = ((IHostToolServices)McpServer.Worker).Call("plc-analysis.ExportBlockDocument", new JsonObject {
                 ["softwarePath"] = softwarePath, ["blockPath"] = blockPath
             }, McpServer.WorkerDispatchCancellation).GetAwaiter().GetResult()!.AsObject();
+            if ((string?)response["Status"] == TiaMcp.Adapters.Contracts.AdapterPreconditionException.FolderNotWritableCondition)
+            {
+                var refusal = TiaMcp.Adapters.Contracts.AdapterPreconditionException.Failed((string)response["Message"]!, (string)response["Status"]!, null);
+                refusal.Data["foundationKnownNoMutation"] = true;
+                throw refusal;
+            }
             if (response["Status"] != null)
             {
                 var error = new TiaMcpServer.Siemens.PortalException(

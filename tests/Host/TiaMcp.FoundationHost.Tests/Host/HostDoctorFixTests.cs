@@ -347,6 +347,27 @@ public sealed class HostDoctorFixTests : IDisposable
         Assert.Equal(detail, (string?)row["detail"]);
     }
 
+    [Theory, InlineData(false), InlineData(true)]
+    public void Doctor_reports_a_product_folder_that_normal_programs_cannot_write(bool configured)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "tia-doctor-folder-" + Guid.NewGuid().ToString("N"));
+        string bundle = Path.Combine(root, "bundle"), output = Path.Combine(bundle, "runtime", "v21"), local = Path.Combine(root, "local");
+        Directory.CreateDirectory(output); Directory.CreateDirectory(Path.Combine(bundle, "manifest"));
+        File.WriteAllText(Path.Combine(bundle, "manifest", "package-manifest.json"), "{}");
+        try
+        {
+            TiaMcp.Core.Protocol.Locations.DataLocations Resolve(Func<string, bool?> normal) => TiaMcp.Core.Protocol.Locations.DataLocations
+                .Resolve(output, configured ? Path.Combine(bundle, "data") : null!, local, root, normal);
+            Assert.Null(HostDoctorProbe.ProtectedFolder(Resolve(_ => true)));
+            var check = HostDoctorProbe.ProtectedFolder(Resolve(folder => !folder.StartsWith(bundle, StringComparison.OrdinalIgnoreCase)))!;
+            Assert.Equal(("product-folder", false, false), (check.Id, check.Ok, check.Gating));
+            Assert.Contains(Path.Combine(bundle, "data", "temp"), check.DetailEn);
+            Assert.Contains(configured ? "TIA_MCP_DATA_DIRECTORY" : Path.Combine(local, "TiaMcp", "exports"), check.DetailEn);
+            Assert.Contains("not Program Files", check.FixEn);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     private static FakeProbe Probe(string scenario) => scenario switch
     {
         "worker-refusal" => new FakeProbe(_ => throw new ArgumentException("HostObserve only accepts read-only observations.")),

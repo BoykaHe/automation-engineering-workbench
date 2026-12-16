@@ -239,7 +239,8 @@ public static class EnvironmentServiceContext
         {
             ReleaseKey = releaseKey,
             BundleRoot = BundleLayout.RequireWorkbenchRoot(AppContext.BaseDirectory), DataRoot = root,
-            UserFallback = data.Root == null, ConfigDirectory = data.ConfigDirectory, LogsDirectory = data.LogsDirectory,
+            UserFallback = data.Root == null, ProtectedFolder = data.ProtectedFolder, OutputRoot = data.OutputRoot,
+            ConfigDirectory = data.ConfigDirectory, LogsDirectory = data.LogsDirectory,
             DiagnosticsDirectory = data.DiagnosticsDirectory, AuditDirectory = data.AuditDirectory,
             LogReadRoots = data.LogReadRoots, AuditReadRoots = data.AuditReadRoots,
         };
@@ -339,7 +340,8 @@ public static class EnvironmentCheckCatalogue
         };
         return new(finding.Id, status, Name(finding.Id), result, action ?? LocalizedText.Empty,
             LocalizedText.Key("Env.CheckDetail", result,
-                finding.Result is "Loopback" or "LocalStopped" ? LocalizedText.Key("Env.NothingToDo") : Fix(finding.Id, finding.Result == "NewLogon"),
+                finding.Result is "Loopback" or "LocalStopped" ? LocalizedText.Key("Env.NothingToDo")
+                    : finding.Result == "ProtectedFolder" ? LocalizedText.Key("Env.FixProtectedFolder") : Fix(finding.Id, finding.Result == "NewLogon"),
                     evidence))
             { Evidence = evidence, Issue = issue, CanRepair = allowFix && action.HasValue };
     }
@@ -387,6 +389,7 @@ public static class EnvironmentCheckCatalogue
         "OtherUser" => "Env.TiaOtherUser", "NotRunning" => "Env.TiaNotRunning", "LikelyElevated" => "Env.TiaLikelyElevated",
         "ProxyCaptured" => "Env.ProxyCaptured", "Blocked" => "Env.FirewallBlocked", "MaybeBlocked" => "Env.FirewallMaybeBlocked", "Taken" => "Env.UrlTaken",
         "FixFailed" => "Env.FixFailed",
+        "ProtectedFolder" => "Env.ProtectedFolder",
         "Fallback" => "Env.Fallback", "PortUsed" => "Env.PortUsed", "NoEndpoint" => "Env.NoEndpoint", _ => "Env.Guidance",
     };
 }

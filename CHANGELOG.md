@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- With the product folder in a protected place such as `C:\Program Files` and the service started as administrator, TIA Portal could not write exports and `DescribePlcBlockLogic` reported an internal error. Exports, temporary files, reports and recovery backups now go to the user folder when normal programs cannot write to the product folder. If TIA still cannot write, tools that read block logic return `ACCESS_DENIED` with the folder and what to do. The **Doctor** page and `doctor` show the finding (#37).
+- 产品文件夹位于 `C:\Program Files` 等受保护位置且服务以管理员身份启动时，TIA Portal 无法写入导出文件，`DescribePlcBlockLogic` 报告内部错误。现在普通程序不能写入产品文件夹时，导出、临时文件、报告和恢复备份改存到用户目录。TIA 仍不能写入时，读取块逻辑的工具返回 `ACCESS_DENIED`，并给出目录和处理办法。**检查** 页和 `doctor` 会显示该问题（#37）。
+
 ## [4.6.2] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.2.md) · [Release notes](docs/releases/v4.6.2.md#english).

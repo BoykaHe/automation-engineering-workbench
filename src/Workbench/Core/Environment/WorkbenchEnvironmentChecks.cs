@@ -90,6 +90,9 @@ namespace TiaOpenness.Core.Environment
         public string[]? LogReadRoots { get; set; }
         public string[]? AuditReadRoots { get; set; }
         public bool UserFallback { get; set; }
+        // The product folder that normal programs cannot write to, and where its exports go instead.
+        public string? ProtectedFolder { get; set; }
+        public string? OutputRoot { get; set; }
         public string? HttpPrefix { get; set; }
         public string? HttpConfigurationPath { get; set; }
         public string? HttpEndpointError { get; set; }
@@ -245,10 +248,12 @@ namespace TiaOpenness.Core.Environment
                     return listed == true ? Finding(EnvironmentFindingStatus.Fail, "NewLogon", check.Detail)
                         : listed == false ? Known(false, check.Detail) : Finding(EnvironmentFindingStatus.Unknown, "Unknown", check.Detail);
                 }
-                if (id == "data") return sources.Writable(context.DataRoot ?? string.Empty)
-                    ? Finding(EnvironmentFindingStatus.Pass, context.UserFallback ? "Fallback" : "Pass", context.DataRoot + "\n" + context.ConfigDirectory
-                            + "\n" + context.LogsDirectory)
-                    : Known(false, context.DataRoot);
+                if (id == "data") return !sources.Writable(context.DataRoot ?? string.Empty) ? Known(false, context.DataRoot)
+                    : context.ProtectedFolder != null
+                    ? Finding(EnvironmentFindingStatus.Guidance, "ProtectedFolder", context.ProtectedFolder + "\n" + context.OutputRoot + "\n"
+                        + context.DataRoot)
+                    : Finding(EnvironmentFindingStatus.Pass, context.UserFallback ? "Fallback" : "Pass", context.DataRoot + "\n" + context.ConfigDirectory
+                            + "\n" + context.LogsDirectory);
                 if (id == "runtime" || id.StartsWith("engine-", StringComparison.Ordinal))
                 {
                     if (string.IsNullOrEmpty(context.BundleRoot)) return Finding(EnvironmentFindingStatus.Unknown, "Unknown");

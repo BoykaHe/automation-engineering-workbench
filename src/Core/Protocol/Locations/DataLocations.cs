@@ -6,6 +6,7 @@ using System.IO;
 using System.Security;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace TiaMcp.Core.Protocol.Locations
@@ -46,24 +47,33 @@ namespace TiaMcp.Core.Protocol.Locations
         private readonly Lazy<string> configDirectory;
         private readonly Lazy<string> outputRoot;
         private readonly Lazy<string> uiFilePath;
+        // TIA Portal runs without elevation. It writes the files of every export itself, so its folders need that right as well.
+        private readonly Func<string, bool?> normalProgramCanWrite;
+        private readonly Lazy<string> tempDirectory, reportsDirectory, recoveryDirectory;
 
         public static readonly System.Threading.AsyncLocal<DataLocations> OverrideForTests = new System.Threading.AsyncLocal<DataLocations>();
         public static DataLocations Current => OverrideForTests.Value ?? ProcessLocations.Value;
         public string Root { get; }
-        public string RecoveryAttemptedPath => Path.Combine(Root ?? primaryDataRoot ?? AppContext.BaseDirectory, "recovery");
+        public string RecoveryAttemptedPath => recoveryDirectory.Value;
         public string WorkbenchDataDirectory => Root ?? Path.Combine(localApplicationData, "TiaOpennessStudio", "data");
         public string LocalApplicationDataDirectory => localApplicationData;
         public static string RoamingApplicationDataDirectory => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         public static string UserProfileDirectory => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         public string SystemTempDirectory => temporaryDirectory;
 
-        private DataLocations(string root, string localApplicationData, string temporaryDirectory, bool explicitDataRoot = false, string primaryDataRoot = null)
+        private DataLocations(string root, string localApplicationData, string temporaryDirectory, bool explicitDataRoot = false, string primaryDataRoot = null,
+            Func<string, bool?> normalProgramCanWrite = null)
         {
             Root = root;
             this.primaryDataRoot = primaryDataRoot ?? root;
             this.localApplicationData = localApplicationData;
             this.temporaryDirectory = temporaryDirectory;
             this.explicitDataRoot = explicitDataRoot;
+            this.normalProgramCanWrite = normalProgramCanWrite ?? NormalProgramRights.CanWrite;
+            tempDirectory = new Lazy<string>(() => TiaFolder("temp", temporaryDirectory));
+            reportsDirectory = new Lazy<string>(() => TiaFolder("reports", Path.Combine(temporaryDirectory, "TiaMcpReports")));
+            recoveryDirectory = new Lazy<string>(() => TiaFolder("recovery", FallbackPath(localApplicationData, "TiaMcp/recovery")
+                ?? Path.Combine(this.primaryDataRoot ?? AppContext.BaseDirectory, "recovery")));
             configDirectory = new Lazy<string>(PrepareConfig);
             outputRoot = new Lazy<string>(PrepareOutputRoot);
             uiFilePath = new Lazy<string>(PrepareUi);
@@ -95,7 +105,8 @@ namespace TiaMcp.Core.Protocol.Locations
         }
 
         // Explicit inputs let offline tests exercise isolated layouts without changing the host cache.
-        public static DataLocations Resolve(string baseDirectory, string configured, string localApplicationData, string temporaryDirectory)
+        public static DataLocations Resolve(string baseDirectory, string configured, string localApplicationData, string temporaryDirectory,
+            Func<string, bool?> normalProgramCanWrite = null)
         {
             string root = null, primary = null;
             if (!string.IsNullOrWhiteSpace(configured))
@@ -117,7 +128,68 @@ namespace TiaMcp.Core.Protocol.Locations
                     if (CanWrite(primary)) root = primary;
                 }
             }
-            return new DataLocations(root, localApplicationData, temporaryDirectory, !string.IsNullOrWhiteSpace(configured), primary);
+            return new DataLocations(root, localApplicationData, temporaryDirectory, !string.IsNullOrWhiteSpace(configured), primary,
+                normalProgramCanWrite);
+        }
+
+        // A configured data root is never replaced; ProtectedFolder reports it.
+        private string TiaFolder(string folder, string fallback)
+        {
+            string primary = At(folder, null);
+            return primary != null && (explicitDataRoot || NormalProgramCanWrite(primary) != false) ? primary : fallback;
+        }
+
+        // Null when the access list does not decide; the write probe of this process then stands. Nothing is created to find out.
+        private bool? NormalProgramCanWrite(string folder) => normalProgramCanWrite(ExistingFolder(folder));
+
+        private static string ExistingFolder(string folder)
+        {
+            while (!Directory.Exists(folder) && Path.GetDirectoryName(folder) is string parent) folder = parent;
+            return folder;
+        }
+
+        // Only an elevated process has more rights than TIA Portal. A server decides with its own accounts, which a local token does not hold.
+        public static bool AccessListDecides(string folder, bool elevated)
+        {
+            if (!elevated) return false;
+            string path = folder.Replace('/', '\\');
+            if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return false;
+            if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) path = path.Substring(4);
+            if (path.StartsWith(@"\\", StringComparison.Ordinal)) return false;
+            string drive = Path.GetPathRoot(path);
+            return !string.IsNullOrEmpty(drive) && new DriveInfo(drive).DriveType != DriveType.Network;
+        }
+
+        // The product folder for which normal programs, TIA Portal among them, have no write access. Null when there is none.
+        public string ProtectedFolder => Root == null ? primaryDataRoot
+            : new[] { At("temp", null), At("reports", null), At("recovery", null), PrimaryOutputRoot }
+                .FirstOrDefault(folder => NormalProgramCanWrite(folder) == false);
+
+        // A configured data root stays in use even when it is the protected folder.
+        public bool OutputRootIsKept => explicitDataRoot;
+
+        // After a failed export: the folder when TIA Portal has no write access to it, otherwise null. The per-call folder is named by its parent.
+        public string FolderTiaCannotWrite(string folder)
+        {
+            folder = Path.GetFullPath(folder);
+            if (!(NormalProgramCanWrite(folder) is bool allowed ? !allowed : WriteDenied(ExistingFolder(folder)))) return null;
+            string temp = Path.GetFullPath(tempDirectory.Value);
+            return folder.StartsWith(temp, StringComparison.OrdinalIgnoreCase) ? temp : folder;
+        }
+
+        private static void Probe(string directory)
+        {
+            var probe = Path.Combine(directory, ".write-probe-" + Guid.NewGuid().ToString("N"));
+            using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
+                stream.WriteByte(0);
+        }
+
+        // Only refused access: a full disk or a lost connection is not a matter of rights.
+        private static bool WriteDenied(string directory)
+        {
+            try { Probe(directory); return false; }
+            catch (UnauthorizedAccessException) /* swallow(env-probe): refused access is the answer */ { return true; }
+            catch (IOException) /* swallow(env-probe): the failed operation keeps its own error */ { return false; }
         }
 
         private static bool CanWrite(string directory)
@@ -125,9 +197,7 @@ namespace TiaMcp.Core.Protocol.Locations
             try
             {
                 Directory.CreateDirectory(directory);
-                var probe = Path.Combine(directory, ".write-probe-" + Guid.NewGuid().ToString("N"));
-                using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
-                    stream.WriteByte(0);
+                Probe(directory);
                 return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException) /* swallow(logging-failure): probe failure selects a purpose fallback; the final write failure is reported */
@@ -144,9 +214,11 @@ namespace TiaMcp.Core.Protocol.Locations
         public string LeasesDirectory => At(LeaseFolder, Path.Combine(localApplicationData, "TiaMcp", FallbackLeaseFolder));
         public string ConfigDirectory => configDirectory.Value;
         public string OutputRoot => outputRoot.Value;
+        private string PrimaryOutputRoot => Root == null ? null : Path.Combine(explicitDataRoot ? Root : Path.GetDirectoryName(Root), "exports");
         private string PrepareOutputRoot()
         {
-            string primary = Root == null ? null : Path.Combine(explicitDataRoot ? Root : Path.GetDirectoryName(Root), "exports");
+            string primary = PrimaryOutputRoot;
+            if (primary != null && !explicitDataRoot && NormalProgramCanWrite(primary) == false) primary = null;
             try { return WritableDirectory(primary, FallbackPath(localApplicationData, "TiaMcp/exports"), "IO_FAILED"); }
             catch (IOException) /* swallow(env-probe): no usable output root means every caller target needs approval */ { return null; }
         }
@@ -284,10 +356,10 @@ namespace TiaMcp.Core.Protocol.Locations
             catch (System.ComponentModel.Win32Exception) /* swallow(logging-failure): retain a file when its process start time cannot be inspected */ { return true; }
             catch (SecurityException) /* swallow(logging-failure): retain a file when process inspection is denied */ { return true; }
         }
-        public string ReportsDirectory => At("reports", Path.Combine(temporaryDirectory, "TiaMcpReports"));
+        public string ReportsDirectory => reportsDirectory.Value;
         public string TestLibraryDirectory => At("test-library", Path.Combine(localApplicationData, "TiaMcp", "test-library"));
         public string TestRunsDirectory => At("test-runs", Path.Combine(localApplicationData, "TiaMcp", "test-runs"));
-        public string TempDirectory => Ensure(At("temp", temporaryDirectory));
+        public string TempDirectory => Ensure(tempDirectory.Value);
         public string WorkerSpillsDirectory => Ensure(At(SpillFolder, Path.Combine(localApplicationData, "TiaMcp", SpillFolder)));
 
         // Longest worker-written relative file per use, in UTF-16 units. For a user-chosen
@@ -410,5 +482,67 @@ namespace TiaMcp.Core.Protocol.Locations
                 Trace.TraceInformation("Keeping existing settings: " + ex.Message);
             }
         }
+    }
+
+    // Whether the current user's programs can add files to a folder when they run without elevation. An elevated process asks the
+    // access list with the unelevated token that Windows links to its own. Null without such a token, on a server or when unreadable.
+    internal static class NormalProgramRights
+    {
+        private const int ElevationType = 18, LinkedToken = 19, FullElevation = 2, IdentificationLevel = 1;
+        private const uint DuplicateAndQuery = 0x000A, OwnerGroupAndAccessList = 7, AddFilesAndFolders = 6;
+
+        internal static bool? CanWrite(string directory)
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return null;
+            IntPtr own = IntPtr.Zero, linked = IntPtr.Zero, token = IntPtr.Zero;
+            try
+            {
+                if (!OpenProcessToken(GetCurrentProcess(), DuplicateAndQuery, out own)) return null;
+                bool elevated = GetTokenInformation(own, ElevationType, out IntPtr type, IntPtr.Size, out _) && type.ToInt64() == FullElevation;
+                if (!DataLocations.AccessListDecides(directory, elevated)) return null;
+                GetFileSecurityW(directory, OwnerGroupAndAccessList, null, 0, out uint length);
+                if (length == 0) return null;
+                var descriptor = new byte[length];
+                if (!GetFileSecurityW(directory, OwnerGroupAndAccessList, descriptor, length, out _)
+                    || !GetTokenInformation(own, LinkedToken, out linked, IntPtr.Size, out _)
+                    || !DuplicateToken(linked, IdentificationLevel, out token)) return null;
+                var mapping = new GenericMapping { Read = 0x120089, Write = 0x120116, Execute = 0x1200A0, All = 0x1F01FF };
+                var privileges = new byte[256];
+                uint privilegesLength = (uint)privileges.Length;
+                return AccessCheck(descriptor, token, AddFilesAndFolders, ref mapping, privileges, ref privilegesLength, out _, out bool allowed)
+                    ? allowed : (bool?)null;
+            }
+            finally
+            {
+                foreach (var handle in new[] { own, linked, token })
+                    if (handle != IntPtr.Zero) CloseHandle(handle);
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GenericMapping { internal uint Read, Write, Execute, All; }
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool GetFileSecurityW(string path, uint information, byte[] descriptor, uint length, out uint needed);
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool GetTokenInformation(IntPtr token, int information, out IntPtr value, int length, out int needed);
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool DuplicateToken(IntPtr token, int level, out IntPtr duplicate);
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool AccessCheck(byte[] descriptor, IntPtr token, uint desired, ref GenericMapping mapping, byte[] privileges,
+            ref uint privilegesLength, out uint granted, out bool allowed);
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetCurrentProcess();
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern bool CloseHandle(IntPtr handle);
     }
 }

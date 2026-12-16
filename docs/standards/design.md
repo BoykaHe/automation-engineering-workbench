@@ -304,7 +304,10 @@ runtime/v<发布键>/        （九个发布键相同）
 | `generation` | 生成计划产物、运行记录、已消费声明（第 8 节） | 宿主 | 需要数据根，否则生成工具报错 |
 | `worker-spills` | 超大 worker 回复的临时转存（第 5 节） | worker 写入，宿主校验后删除 | `%LOCALAPPDATA%\TiaMcp\worker-spills` |
 | `reports` | 未指定输出目录时的诊断报告与图集 | 宿主、工作台 | `%TEMP%\TiaMcpReports` |
+| `recovery` | 覆盖导入和移动块之前的恢复备份 | TIA Portal | `%LOCALAPPDATA%\TiaMcp\recovery` |
 | `temp` | 临时文件、默认脚手架和模拟项目 | 宿主、工作台 | `%TEMP%` |
+
+TIA Portal 不以管理员身份运行，并自行写入导出文件。因此 `temp`、`reports`、`recovery` 和包根 `exports` 除了本进程可写，还要求同一用户的普通程序可写（只有提权进程在本机磁盘上才按访问控制列表和关联的未提权令牌判断；未提权进程和网络路径只看实际写入探测）；不满足时只有这些目录改用上表的位置（`exports` 为 `%LOCALAPPDATA%\TiaMcp\exports`），其余目录不变。显式数据根不替换，由 **检查** 页和 `doctor` 报告。
 
 导入暂存在包根 `staging/<会话>/<批次>/`，按会话分目录。
 

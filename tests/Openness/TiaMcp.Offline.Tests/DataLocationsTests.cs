@@ -247,6 +247,121 @@ namespace TiaMcp.Core.Protocol.Tests
             AssertFallback(Resolve(output: Temp));
         }
 
+        // An elevated service can write to Program Files; TIA Portal, which writes the exports, cannot (issue 37).
+        [Fact]
+        public void Folders_TIA_writes_leave_a_bundle_that_normal_programs_cannot_write()
+        {
+            bool? Normal(string folder) => !folder.StartsWith(Bundle, StringComparison.OrdinalIgnoreCase);
+            var locations = DataLocations.Resolve(Output, null!, Local, Temp, Normal);
+            Assert.Equal(Path.Combine(Bundle, "data"), locations.Root);
+            Assert.Equal(Path.Combine(Local, "TiaMcp", "exports"), locations.OutputRoot);
+            Assert.Equal(Temp, locations.TempDirectory);
+            Assert.Equal(Path.Combine(Temp, "TiaMcpReports"), locations.ReportsDirectory);
+            Assert.Equal(Path.Combine(Local, "TiaMcp", "recovery"), locations.RecoveryAttemptedPath);
+            Assert.Equal(Path.Combine(Bundle, "data", "config"), locations.ConfigDirectory);
+            Assert.Equal(Path.Combine(Bundle, "data", "temp"), locations.ProtectedFolder);
+            Assert.False(Directory.Exists(Path.Combine(Bundle, "exports")));
+            Assert.False(Directory.Exists(Path.Combine(Bundle, "data", "temp")));
+            Assert.Null(locations.FolderTiaCannotWrite(Path.Combine(Temp, "call")));
+            Assert.Equal(Path.Combine(Bundle, "caller"), locations.FolderTiaCannotWrite(Path.Combine(Bundle, "caller")));
+            Assert.Null(DataLocations.Resolve(Output, null!, Local, Temp, _ => true).ProtectedFolder);
+            Assert.Equal(Path.Combine(Local, "TiaMcp", "recovery"), Resolve(output: Temp).RecoveryAttemptedPath);
+        }
+
+        [Fact]
+        public void A_configured_data_root_is_kept_and_reported_when_normal_programs_cannot_write()
+        {
+            string configured = Path.Combine(scratch, "configured");
+            var locations = DataLocations.Resolve(Output, configured, Local, Temp, _ => false);
+            Assert.Equal(Path.Combine(configured, "exports"), locations.OutputRoot);
+            Assert.Equal(Path.Combine(configured, "temp"), locations.TempDirectory);
+            Assert.Equal(Path.Combine(configured, "reports"), locations.ReportsDirectory);
+            Assert.Equal(Path.Combine(configured, "recovery"), locations.RecoveryAttemptedPath);
+            Assert.Equal(Path.Combine(configured, "temp"), locations.ProtectedFolder);
+            Assert.True(locations.OutputRootIsKept);
+            Assert.Equal(Path.Combine(configured, "temp"), locations.FolderTiaCannotWrite(Path.Combine(configured, "temp", "call")));
+        }
+
+        // A folder on a workgroup server grants SERVER\user, an account the local token does not hold, and writing works.
+        [Fact]
+        public void Foreign_accounts_in_the_access_list_do_not_move_the_folders_of_an_unelevated_process()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            bool elevated = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+                .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+            if (elevated) return; // The elevated side is covered with given rights above.
+            var temp = Directory.CreateDirectory(Path.Combine(Bundle, "data", "temp"));
+            var foreign = new System.Security.AccessControl.DirectorySecurity();
+            foreign.SetAccessRuleProtection(true, false);
+            foreign.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                new System.Security.Principal.SecurityIdentifier("S-1-5-21-1-2-3-1001"),
+                System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+            var original = temp.GetAccessControl().GetSecurityDescriptorSddlForm(System.Security.AccessControl.AccessControlSections.Access);
+            temp.SetAccessControl(foreign);
+            try
+            {
+                var locations = Resolve();
+                Assert.Null(locations.ProtectedFolder);
+                Assert.Equal(Path.Combine(Bundle, "data", "reports"), locations.ReportsDirectory);
+                Assert.Equal(temp.FullName, locations.TempDirectory);
+            }
+            finally
+            {
+                var restored = new System.Security.AccessControl.DirectorySecurity();
+                restored.SetSecurityDescriptorSddlForm(original, System.Security.AccessControl.AccessControlSections.Access);
+                temp.SetAccessControl(restored);
+            }
+        }
+
+        [Theory]
+        [InlineData(@"\\server\share\bundle", true, false)]
+        [InlineData("//server/share/bundle", true, false)]
+        [InlineData(@"\\?\UNC\server\share\bundle", true, false)]
+        [InlineData(null, true, true)]
+        [InlineData(null, false, false)]
+        public void Only_an_elevated_process_reads_the_access_list_and_never_on_a_server(string? folder, bool elevated, bool decides)
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            Assert.Equal(decides, DataLocations.AccessListDecides(folder ?? scratch, elevated));
+            if (folder == null) Assert.Equal(decides, DataLocations.AccessListDecides(@"\\?\" + scratch, elevated));
+        }
+
+        [Fact]
+        public void Undecided_rights_keep_the_folders_and_name_none_after_another_failure()
+        {
+            var locations = DataLocations.Resolve(Output, null!, Local, Temp, _ => null);
+            Assert.Equal(Path.Combine(Bundle, "exports"), locations.OutputRoot);
+            Assert.Equal(Path.Combine(Bundle, "data", "temp"), locations.TempDirectory);
+            Assert.Null(locations.ProtectedFolder);
+            Assert.Null(locations.FolderTiaCannotWrite(Path.Combine(locations.TempDirectory, "call")));
+        }
+
+        // The real rights, read from an access list that this test sets on its own folder only.
+        [Fact]
+        public void Write_access_of_normal_programs_comes_from_the_access_list()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            var locations = Resolve();
+            var folder = Directory.CreateDirectory(Path.Combine(scratch, "read-only"));
+            Assert.Null(locations.FolderTiaCannotWrite(folder.FullName));
+            var original = folder.GetAccessControl();
+            var readOnly = new System.Security.AccessControl.DirectorySecurity();
+            readOnly.SetAccessRuleProtection(true, false);
+            readOnly.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null),
+                System.Security.AccessControl.FileSystemRights.ReadAndExecute, System.Security.AccessControl.AccessControlType.Allow));
+            folder.SetAccessControl(readOnly);
+            string target = Path.Combine(folder.FullName, "not-created");
+            try { Assert.Equal(target, locations.FolderTiaCannotWrite(target)); }
+            finally
+            {
+                var restored = new System.Security.AccessControl.DirectorySecurity();
+                restored.SetSecurityDescriptorSddlForm(original.GetSecurityDescriptorSddlForm(System.Security.AccessControl.AccessControlSections.Access),
+                    System.Security.AccessControl.AccessControlSections.Access);
+                folder.SetAccessControl(restored);
+            }
+        }
+
         private void AssertFallback(DataLocations locations)
         {
             Assert.Null(locations.Root);

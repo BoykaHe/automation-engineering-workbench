@@ -56,6 +56,12 @@ namespace TiaMcp.Adapters
                 if (!error.IsArgument && error.ParamName == "blockPath") error.Data["nativeMessage"] = error.Message;
                 throw;
             }
+            catch (Exception error) when (outputStarted && !HmiReadPolicy.ConnectionUnavailable(error)
+                && TiaMcp.Core.Protocol.Locations.DataLocations.Current.FolderTiaCannotWrite(tempDir) is string folder)
+            {
+                return new BlockDocumentExportReply { Status = AdapterPreconditionException.FolderNotWritableCondition, MayHaveChanged = false,
+                    Message = AdapterPreconditionException.FolderNotWritable(folder).Message };
+            }
             catch (Exception error)
             {
                 // Preserve authored engineering errors from the existing resolver.

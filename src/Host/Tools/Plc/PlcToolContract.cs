@@ -61,7 +61,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         internal static CallToolResult Failure(string tool, Exception exception, bool writes, bool current)
         {
-            if (HostBehavior.DevicePathRefusal(exception, writes) is { } deviceRefusal)
+            if ((HostBehavior.DevicePathRefusal(exception, writes) ?? HostBehavior.FolderRefusal(exception)) is { } deviceRefusal)
                 return Result(tool, null, deviceRefusal, Outcome.RejectedBeforeOperation, Completeness.None, current);
             JsonObject? moveEvidence = null;
             for (Exception? cause = exception; cause != null; cause = cause.InnerException)

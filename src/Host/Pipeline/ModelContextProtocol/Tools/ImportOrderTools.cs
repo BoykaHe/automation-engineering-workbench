@@ -138,6 +138,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     Outcome.RejectedBeforeOperation, Completeness.None, current);
             if (error is Rejected rejected)
                 return Result(tool, null, rejected.Error, Outcome.RejectedBeforeOperation, Completeness.None, current);
+            if (HostBehavior.FolderRefusal(error) is { } folder)
+                return Result(tool, null, folder, Outcome.RejectedBeforeOperation, Completeness.None, current);
             // AdapterPreconditionException is thrown only before the first native mutation (for example the SimaticML
             // import window or overwrite=false on an existing target), so it is a typed refusal, not an unknown write.
             if (HostFailurePolicy.Precondition(error) is TiaMcp.Adapters.Contracts.AdapterPreconditionException precondition)

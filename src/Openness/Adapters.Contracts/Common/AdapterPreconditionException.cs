@@ -15,6 +15,12 @@ namespace TiaMcp.Adapters.Contracts
         public static AdapterPreconditionException OutputParentMissing(string parameter)
             => new AdapterPreconditionException("Output parent must already exist.", parameter, false) { Condition = "output-parent-missing" };
 
+        public const string FolderNotWritableCondition = "tia-folder-not-writable";
+        public static AdapterPreconditionException FolderNotWritable(string folder)
+            => Failed("TIA Portal has no write access to the folder " + folder + ", so it could not write the export. Nothing in the project changed. "
+                + "Move the product folder to a place where you can write without administrator rights (not Program Files), or set "
+                + "TIA_MCP_DATA_DIRECTORY to such a folder. Then start the Workbench and the service again.", FolderNotWritableCondition, null);
+
         public static AdapterPreconditionException NotFound(string message, string? parameter = null)
             => new AdapterPreconditionException(message, parameter, false) { Condition = "not-found" };
 
