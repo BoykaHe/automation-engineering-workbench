@@ -519,7 +519,9 @@ public sealed class NoLockTests
         try
         {
             using var worker = new WorkerClient(release, exe, api, true) { Bundled = false };
-            await Assert.ThrowsAsync<FileNotFoundException>(() => worker.Observe("status", new(), CancellationToken.None));
+            var missing = await Assert.ThrowsAsync<TiaMcp.Adapters.Contracts.AdapterPreconditionException>(
+                () => worker.Observe("status", new(), CancellationToken.None));
+            Assert.Contains("--tia-portal-location", missing.Message);
             Assert.Null(worker.OperatorSnapshot()["pid"]);
             Assert.False(worker.Faulted);
             Assert.False(worker.WorkerFaulted);
