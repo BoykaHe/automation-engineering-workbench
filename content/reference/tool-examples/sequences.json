@@ -2991,6 +2991,238 @@
     ]
   },
   {
+    "id": "sequence/library-plant-model-plc-foundation",
+    "topic": "library-plant-model",
+    "purpose": "Turn the library blocks called in a station into a PLCSIM Advanced plant model, preview it and save it as a test.",
+    "preconditions": "A component library whose blocks have a simulation template is enabled. The blocks, instance DBs, global DBs and PLC tag tables of one PLC are exported to one directory.",
+    "notes": "The model is the library author's simplification. A passed run checks the program against the model; it proves nothing about the machine and is no evidence for a safety function. Operands that go through block parameters are not traced: such calls are listed in notModelled.",
+    "releaseKeys": [
+      "14sp1",
+      "15.1",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "21.1"
+    ],
+    "profile": "plc-foundation",
+    "kind": "call-sequence",
+    "validation": "Offline checks only; PLCSIM Advanced run NOT RUN.",
+    "steps": [
+      {
+        "tool": "ListStandardPackages",
+        "arguments": {
+          "query": "valve"
+        },
+        "expect": "The card of a block that can be modelled has a simulation field."
+      },
+      {
+        "tool": "BuildPlcPlantModel",
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "expect": "Check operands and fromCard of every component, then notModelled, notRead and smoke.source."
+      },
+      {
+        "tool": "RunPlcSimAdvancedTestScenario",
+        "arguments": {
+          "scenario": {
+            "instance": "PLC_1",
+            "mode": "singleStep",
+            "plantModel": {
+              "cycleMs": 10,
+              "components": [
+                {
+                  "id": "DB_Valve1",
+                  "kind": "cylinder",
+                  "extend": "Y_Open",
+                  "retract": "Y_Close",
+                  "extendedSensor": "B_Open",
+                  "retractedSensor": "B_Closed",
+                  "travelMs": 1000
+                }
+              ]
+            },
+            "steps": [
+              {
+                "cycles": 2
+              },
+              {
+                "assert": {
+                  "B_Open": false,
+                  "B_Closed": true
+                },
+                "note": "Without an open command the valve stays closed."
+              }
+            ]
+          },
+          "dryRun": true
+        },
+        "expect": "Pass data.scenario of the previous step. The plan shows the number of components and bound tags."
+      },
+      {
+        "tool": "ManagePlcTestLibrary",
+        "arguments": {
+          "action": "save",
+          "testCase": {
+            "schemaVersion": 1,
+            "id": "station-plant-model",
+            "title": "Station actuators follow their commands",
+            "kind": "plcsimScenario",
+            "scenario": {
+              "instance": "PLC_1",
+              "mode": "singleStep",
+              "plantModel": {
+                "cycleMs": 10,
+                "components": [
+                  {
+                    "id": "DB_Valve1",
+                    "kind": "cylinder",
+                    "extend": "Y_Open",
+                    "retract": "Y_Close",
+                    "extendedSensor": "B_Open",
+                    "retractedSensor": "B_Closed",
+                    "travelMs": 1000
+                  }
+                ]
+              },
+              "steps": [
+                {
+                  "cycles": 2
+                },
+                {
+                  "assert": {
+                    "B_Open": false,
+                    "B_Closed": true
+                  },
+                  "note": "Without an open command the valve stays closed."
+                }
+              ]
+            }
+          }
+        },
+        "expect": "The case is stored; RunPlcTestLibrary runs it later with approval."
+      }
+    ]
+  },
+  {
+    "id": "sequence/library-plant-model",
+    "topic": "library-plant-model",
+    "purpose": "Turn the library blocks called in a station into a PLCSIM Advanced plant model, preview it and save it as a test.",
+    "preconditions": "A component library whose blocks have a simulation template is enabled. The blocks, instance DBs, global DBs and PLC tag tables of one PLC are exported to one directory.",
+    "notes": "The model is the library author's simplification. A passed run checks the program against the model; it proves nothing about the machine and is no evidence for a safety function. Operands that go through block parameters are not traced: such calls are listed in notModelled.",
+    "releaseKeys": [
+      "20",
+      "21",
+      "21.1"
+    ],
+    "profile": "full-engine",
+    "kind": "call-sequence",
+    "validation": "Offline checks only; PLCSIM Advanced run NOT RUN.",
+    "steps": [
+      {
+        "tool": "ListStandardPackages",
+        "arguments": {
+          "query": "valve"
+        },
+        "expect": "The card of a block that can be modelled has a simulation field."
+      },
+      {
+        "tool": "BuildPlcPlantModel",
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "expect": "Check operands and fromCard of every component, then notModelled, notRead and smoke.source."
+      },
+      {
+        "tool": "RunPlcSimAdvancedTestScenario",
+        "arguments": {
+          "scenario": {
+            "instance": "PLC_1",
+            "mode": "singleStep",
+            "plantModel": {
+              "cycleMs": 10,
+              "components": [
+                {
+                  "id": "DB_Valve1",
+                  "kind": "cylinder",
+                  "extend": "Y_Open",
+                  "retract": "Y_Close",
+                  "extendedSensor": "B_Open",
+                  "retractedSensor": "B_Closed",
+                  "travelMs": 1000
+                }
+              ]
+            },
+            "steps": [
+              {
+                "cycles": 2
+              },
+              {
+                "assert": {
+                  "B_Open": false,
+                  "B_Closed": true
+                },
+                "note": "Without an open command the valve stays closed."
+              }
+            ]
+          },
+          "dryRun": true
+        },
+        "expect": "Pass data.scenario of the previous step. The plan shows the number of components and bound tags."
+      },
+      {
+        "tool": "ManagePlcTestLibrary",
+        "arguments": {
+          "action": "save",
+          "testCase": {
+            "schemaVersion": 1,
+            "id": "station-plant-model",
+            "title": "Station actuators follow their commands",
+            "kind": "plcsimScenario",
+            "scenario": {
+              "instance": "PLC_1",
+              "mode": "singleStep",
+              "plantModel": {
+                "cycleMs": 10,
+                "components": [
+                  {
+                    "id": "DB_Valve1",
+                    "kind": "cylinder",
+                    "extend": "Y_Open",
+                    "retract": "Y_Close",
+                    "extendedSensor": "B_Open",
+                    "retractedSensor": "B_Closed",
+                    "travelMs": 1000
+                  }
+                ]
+              },
+              "steps": [
+                {
+                  "cycles": 2
+                },
+                {
+                  "assert": {
+                    "B_Open": false,
+                    "B_Closed": true
+                  },
+                  "note": "Without an open command the valve stays closed."
+                }
+              ]
+            }
+          }
+        },
+        "expect": "The case is stored; RunPlcTestLibrary runs it later with approval."
+      }
+    ]
+  },
+  {
     "id": "sequence/device-add-foundation",
     "topic": "device-add-foundation",
     "purpose": "Add one exact catalog device to the explicitly bound V19 project.",

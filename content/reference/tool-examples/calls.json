@@ -6777,6 +6777,49 @@
         ],
         "note": "Bind leftFilePath and rightFilePath to the two XML revisions. ExportPlcBlock returns the exact path in data.outputFile. V18 planned and readback XML comparisons passed in rows 57 and 58 and returned INVALID_ARGUMENT in row 59. V14 SP1 (rows 26–27), V19 (row 150), V20 (rows 59, 66, 73) and V21 (rows 80, 84, 92) recorded refusals involving DBs with UDT members or before/after recovery files."
       },
+      "BuildPlcPlantModel": {
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "parameters": {
+          "directory": {
+            "meaning": "Directory with the exports of one PLC: the calling blocks, global DBs, instance DBs and PLC tag tables.",
+            "tools": [
+              "ExportPlcBlocks",
+              "ExportPlcTagTables"
+            ],
+            "requiresBinding": true
+          },
+          "cycleMs": {
+            "meaning": "Cycle time of the PLC in ms. Read it from the CPU properties or the diagnostics; a wrong value makes the model too fast or too slow."
+          },
+          "instance": {
+            "meaning": "Name of the PLCSIM Advanced instance that runs the program.",
+            "tools": [
+              "ListPlcSimAdvancedInstances"
+            ],
+            "requiresBinding": true
+          },
+          "blocks": {
+            "exampleValue": [
+              "FB_Station1"
+            ],
+            "meaning": "Calling blocks to model. Use it when the whole PLC has more than 32 components or 64 tags.",
+            "requiresBinding": true
+          }
+        },
+        "operations": {},
+        "validation": "Offline checks with exports and PlcPlantModel; a run on PLCSIM Advanced is NOT RUN.",
+        "note": "Enable a component library whose blocks have a simulation template first; the demo components have one for the motor and the valve. Pass data.scenario unchanged to RunPlcSimAdvancedTestScenario with dryRun=true, or save it with ManagePlcTestLibrary.",
+        "resultReading": [
+          "components lists each model with its calling block, instance, library block and operands. fromCard holds the times of the library card: change them in data.scenario when the real device differs.",
+          "Read notModelled before the run: each call there has a reason, explained under reasons, and the pin. These actuators get no simulated feedback.",
+          "smoke.source says whether the steps come from the cards. With none the scenario asserts nothing: add write, waitUntil and assert steps.",
+          "notRead names exports that were left out, notChecked what the call search did not cover. A passed run checks the program against the model, not the machine."
+        ]
+      },
       "ComparePlcBlockWithLibrary": {
         "arguments": {
           "libraryBlock": "lib:example.components/FB_Valve2Pos",
@@ -7362,6 +7405,29 @@
             "meaning": "Words from the block name, title, description or pin names; empty lists packages.",
             "exampleValue": "valve",
             "requiresBinding": false
+          },
+          "orderNumber": {
+            "meaning": "Order number of one module or drive. Copy slotOrderNumber from GetDeviceAddressing or OrderNumber from AnalyzePlcIoList.",
+            "exampleValue": "6SL3210-5HB10-1xFx",
+            "tools": [
+              "GetDeviceAddressing",
+              "AnalyzePlcIoList"
+            ]
+          },
+          "typeIdentifier": {
+            "meaning": "Type identifier of the module; a GSD device has one that starts with GSD:.",
+            "exampleValue": "OrderNumber:6SL3210-5HB10-1xFx/V5.2.3/S210",
+            "tools": [
+              "GetDeviceAddressing",
+              "AnalyzePlcIoList"
+            ]
+          },
+          "telegramNumber": {
+            "meaning": "Telegram number of the drive object from ListDriveObjects(includeTelegrams=true). Leave it at 0 when it is not known.",
+            "exampleValue": 105,
+            "tools": [
+              "ListDriveObjects"
+            ]
           }
         },
         "operations": {
@@ -7371,13 +7437,22 @@
               "query": "valve"
             },
             "meaning": "Search enabled component libraries for reusable blocks; returns interface cards."
+          },
+          "hardware": {
+            "argumentsMode": "complete",
+            "arguments": {
+              "orderNumber": "6SL3210-5HB10-1xFx",
+              "telegramNumber": 105
+            },
+            "meaning": "List the library blocks whose own hardware rule names this drive."
           }
         },
         "note": "Call with no arguments to list the validated standard packages, or with query to search enabled component libraries. Offline inventory. Repository packages are read-only; exact installed id/version and canonical hashes are returned.",
         "validation": "Offline contract and regression checks; native acceptance NOT RUN. No Openness calls.",
         "resultReading": [
           "Read ok/error and meta.outcome/execution. data.contentHash binds every package resource; data.machineHash binds the complete canonical machine. A preview has executed=false. Inputs/target changes invalidate data.planHash; re-preview before execution.",
-          "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source."
+          "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source. simulation is the plant-model template for BuildPlcPlantModel.",
+          "With orderNumber, typeIdentifier or telegramNumber, data.matches holds only blocks whose own hardware rule matches, most conditions first. matchedRule shows the rule, the matched conditions and those not checked because no value was given; telegramTypeRef names the data type of the telegram. It is the recommendation of the library author, not proof that the block fits the drive."
         ]
       },
       "SearchOfflineHelp": {
@@ -22600,6 +22675,7 @@
         "validation": "Read-only composition on all nine releases. Native acceptance NOT RUN.",
         "note": "Bind the PLC software and CPU paths to the intended project before calling. Report files use a fresh session directory. On V16–V21 unitName defaults to the PLC root. To select a standard unit, bind its exact name from GetSoftwareTree, for example Unit1.",
         "resultReading": [
+          "data.libraryMatches is present only when an enabled component library has hardware rules. It lists the library blocks that its author recommends for a module, the rule that matched and the conditions that were not checked, for example the telegram number.",
           "Open the four paths in data.files. io-list.xlsx contains every row, while data.rows contains the first 500. Check rowsTruncated, counts and commentCulture.",
           "Inspect addressConflicts for overlapping tags or modules, tagsWithoutHardware for unmatched I/Q tags, and hardwareWithoutTags for uncovered ranges. Review aliases against the design.",
           "On a partial outcome inspect notRead for each failed export, unreadable attribute or address. Scope covers this controller and selected tag-table group. An empty list is not proof that wiring is complete."
@@ -24245,6 +24321,49 @@
         "note": "Bind leftFilePath and rightFilePath to the two XML revisions. ExportPlcBlock returns the exact path in data.outputFile. V18 planned and readback XML comparisons passed in rows 57 and 58 and returned INVALID_ARGUMENT in row 59. V14 SP1 (rows 26–27), V19 (row 150), V20 (rows 59, 66, 73) and V21 (rows 80, 84, 92) recorded refusals involving DBs with UDT members or before/after recovery files.",
         "resultReading": [
           "An .awl side adds signature. Inspect added, removed, typeChanged, sectionChanged and orderChanged for top-level Input, Output, InOut and Return members."
+        ]
+      },
+      "BuildPlcPlantModel": {
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "parameters": {
+          "directory": {
+            "meaning": "Directory with the exports of one PLC: the calling blocks, global DBs, instance DBs and PLC tag tables.",
+            "tools": [
+              "ExportPlcBlocks",
+              "ExportPlcTagTables"
+            ],
+            "requiresBinding": true
+          },
+          "cycleMs": {
+            "meaning": "Cycle time of the PLC in ms. Read it from the CPU properties or the diagnostics; a wrong value makes the model too fast or too slow."
+          },
+          "instance": {
+            "meaning": "Name of the PLCSIM Advanced instance that runs the program.",
+            "tools": [
+              "ListPlcSimAdvancedInstances"
+            ],
+            "requiresBinding": true
+          },
+          "blocks": {
+            "exampleValue": [
+              "FB_Station1"
+            ],
+            "meaning": "Calling blocks to model. Use it when the whole PLC has more than 32 components or 64 tags.",
+            "requiresBinding": true
+          }
+        },
+        "operations": {},
+        "validation": "Offline checks with exports and PlcPlantModel; a run on PLCSIM Advanced is NOT RUN.",
+        "note": "Enable a component library whose blocks have a simulation template first; the demo components have one for the motor and the valve. Pass data.scenario unchanged to RunPlcSimAdvancedTestScenario with dryRun=true, or save it with ManagePlcTestLibrary.",
+        "resultReading": [
+          "components lists each model with its calling block, instance, library block and operands. fromCard holds the times of the library card: change them in data.scenario when the real device differs.",
+          "Read notModelled before the run: each call there has a reason, explained under reasons, and the pin. These actuators get no simulated feedback.",
+          "smoke.source says whether the steps come from the cards. With none the scenario asserts nothing: add write, waitUntil and assert steps.",
+          "notRead names exports that were left out, notChecked what the call search did not cover. A passed run checks the program against the model, not the machine."
         ]
       },
       "ComparePlcBlockWithLibrary": {
@@ -44382,6 +44501,29 @@
             "meaning": "Words from the block name, title, description or pin names; empty lists packages.",
             "exampleValue": "valve",
             "requiresBinding": false
+          },
+          "orderNumber": {
+            "meaning": "Order number of one module or drive. Copy slotOrderNumber from GetDeviceAddressing or OrderNumber from AnalyzePlcIoList.",
+            "exampleValue": "6SL3210-5HB10-1xFx",
+            "tools": [
+              "GetDeviceAddressing",
+              "AnalyzePlcIoList"
+            ]
+          },
+          "typeIdentifier": {
+            "meaning": "Type identifier of the module; a GSD device has one that starts with GSD:.",
+            "exampleValue": "OrderNumber:6SL3210-5HB10-1xFx/V5.2.3/S210",
+            "tools": [
+              "GetDeviceAddressing",
+              "AnalyzePlcIoList"
+            ]
+          },
+          "telegramNumber": {
+            "meaning": "Telegram number of the drive object from ListDriveObjects(includeTelegrams=true). Leave it at 0 when it is not known.",
+            "exampleValue": 105,
+            "tools": [
+              "ListDriveObjects"
+            ]
           }
         },
         "operations": {
@@ -44391,13 +44533,22 @@
               "query": "valve"
             },
             "meaning": "Search enabled component libraries for reusable blocks; returns interface cards."
+          },
+          "hardware": {
+            "argumentsMode": "complete",
+            "arguments": {
+              "orderNumber": "6SL3210-5HB10-1xFx",
+              "telegramNumber": 105
+            },
+            "meaning": "List the library blocks whose own hardware rule names this drive."
           }
         },
         "note": "Call with no arguments to list the validated standard packages, or with query to search enabled component libraries. Offline inventory. Repository packages are read-only; exact installed id/version and canonical hashes are returned.",
         "validation": "Offline contract and regression checks; native acceptance NOT RUN. No Openness calls.",
         "resultReading": [
           "Read ok/error and meta.outcome/execution. data.contentHash binds every package resource; data.machineHash binds the complete canonical machine. A preview has executed=false. Inputs/target changes invalidate data.planHash; re-preview before execution.",
-          "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source."
+          "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source. simulation is the plant-model template for BuildPlcPlantModel.",
+          "With orderNumber, typeIdentifier or telegramNumber, data.matches holds only blocks whose own hardware rule matches, most conditions first. matchedRule shows the rule, the matched conditions and those not checked because no value was given; telegramTypeRef names the data type of the telegram. It is the recommendation of the library author, not proof that the block fits the drive."
         ]
       },
       "SearchOfflineHelp": {
@@ -46474,6 +46625,7 @@
         "validation": "Read-only composition on all nine releases. Native acceptance NOT RUN.",
         "note": "Bind the PLC software and CPU paths to the intended project before calling. Report files use a fresh session directory. On V16–V21 unitName defaults to the PLC root. To select a standard unit, bind its exact name from GetSoftwareTree, for example Unit1.",
         "resultReading": [
+          "data.libraryMatches is present only when an enabled component library has hardware rules. It lists the library blocks that its author recommends for a module, the rule that matched and the conditions that were not checked, for example the telegram number.",
           "Open the four paths in data.files. io-list.xlsx contains every row, while data.rows contains the first 500. Check rowsTruncated, counts and commentCulture.",
           "Inspect addressConflicts for overlapping tags or modules, tagsWithoutHardware for unmatched I/Q tags, and hardwareWithoutTags for uncovered ranges. Review aliases against the design.",
           "On a partial outcome inspect notRead for each failed export, unreadable attribute or address. Scope covers this controller and selected tag-table group. An empty list is not proof that wiring is complete."

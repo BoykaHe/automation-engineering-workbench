@@ -97,10 +97,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
             "The TIA Portal public API does not expose CPU operating mode — check the CPU front panel LEDs or HMI for RUN/STOP status.",
 
             // Offline builders
+            "Only a PLC tag or a global DB member wired directly to a pin is used; parameters are not traced through blocks.",
+            "Steps come only from the cards.",
             ": V20 withdraws this V21-format composer until an import of its output on V20 is verified",
             "Not safe for concurrently hostile filesystem mutation.",
 
             // Hardware and HMI
+            "With hardware rules in an enabled component library, libraryMatches names the blocks their author recommends for a module.",
             "Any exact OrderNumber catalog row is admitted, including ET 200SP CPUs, other PLCs and HMI panels; family is a descriptive label only. No "
                 + "approximate/default/family fallback, insertion probing or retries.",
             "Native Find has no server-side limit/cancellation. No insertion, compatibility probe, catalog repair or launch.",

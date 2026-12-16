@@ -62,6 +62,8 @@ public sealed class DemoComponentPackageTests : IDisposable
         Assert.All(cards, c => Assert.Null(c!["unresolved"]));
         var analog = cards.Single(c => (string?)c!["name"] == "FB_AnalogIn")!;
         Assert.Contains("FC_BasicScaleLimit", analog["requires"]!.AsArray().Select(r => (string?)r));
+        Assert.Equal(new[] { "FB_MotorDol", "FB_Valve2Pos" },
+            cards.Where(c => c!["simulation"] != null).Select(c => (string?)c!["name"]).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -78,7 +80,7 @@ public sealed class DemoComponentPackageTests : IDisposable
         bool observed = false;
         store.DemoBeforePublish = () =>
         {
-            Assert.Equal("""{"disabled":["tiamcp.demo-components@1.0.0"],"schemaVersion":1}""", File.ReadAllText(StateFile));
+            Assert.Equal("""{"disabled":["tiamcp.demo-components@1.1.0"],"schemaVersion":1}""", File.ReadAllText(StateFile));
             Assert.False(Directory.Exists(Target));
             observed = true;
         };

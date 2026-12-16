@@ -337,6 +337,7 @@
         "AnalyzePlcSclSource",
         "AuditEngineeringExports",
         "BuildPlcAliasAlarmLad",
+        "BuildPlcPlantModel",
         "ComparePlcBlockDocuments",
         "ComparePlcBlockWithLibrary",
         "ConvertEngineeringTable",
@@ -1408,7 +1409,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "e4f2c7f6fa2090d5d5caf963d1747732096dba9488158e4a21db9b441a0639fe",
+      "descriptionSha256": "a73f717d2fa8453008d381f89e301845726427d1a17d51e1de3ec74e1b01c3ac",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9022,6 +9023,48 @@
       },
       "listedDescriptionSha256": "2bfde6c43ea00ecccd173f104c32a4fbdf05a8064a9201ff356823a5244b4129",
       "name": "BuildPlcLadFcBlock",
+      "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "descriptionSha256": "1a85be7e3a6b4b2a0c8cc2b0002258f999b8fb51f64159ae901191bf4e7c0316",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "description": "Names of the calling blocks to model, for example one station FB. Omit to model every call.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cycleMs": {
+            "description": "Cycle time of the PLC in ms, 1..10000. The model advances by this time in every cycle.",
+            "type": "integer"
+          },
+          "directory": {
+            "description": "Absolute directory with the block exports of one PLC (.xml, .s7dcl or .scl), read recursively. Include the global DBs, instance DBs and PLC tag tables.",
+            "type": "string"
+          },
+          "instance": {
+            "description": "Name of the PLCSIM Advanced instance to write into the scenario.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "directory",
+          "cycleMs",
+          "instance"
+        ],
+        "type": "object"
+      },
+      "listedDescriptionSha256": "e17e8a7c3e3c1c88fdac56973cf3c58c65d6dbd9d79d9a8aff31cc1e77df5ff3",
+      "name": "BuildPlcPlantModel",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
     {
@@ -28697,19 +28740,34 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "6edf81822504fed24f3c88b007b44a1f5d0b3175ecc3cd213c57bfaa1c8d5c3c",
+      "descriptionSha256": "46b567971e202f1fa11b4a4f3b231c05667c5aadf5b80fa5807081b6ba05fb8a",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "orderNumber": {
+            "default": "",
+            "description": "Order number of a module or drive, for example 6SL3210-5HB10-1xFx, from the hardware tools. Lists only library blocks whose own rule names it.",
+            "type": "string"
+          },
           "query": {
             "default": "",
             "description": "Optional search over enabled component libraries (1-200 characters; every whitespace-separated term must match a block name, type id, title, description or pin). Empty lists packages.",
+            "type": "string"
+          },
+          "telegramNumber": {
+            "default": 0,
+            "description": "Telegram number of the drive from ListDriveObjects. 0 means not known: such rules are then reported as not checked.",
+            "type": "integer"
+          },
+          "typeIdentifier": {
+            "default": "",
+            "description": "Type identifier of the module, OrderNumber:... or GSD:..., from the hardware tools.",
             "type": "string"
           }
         },
         "type": "object"
       },
-      "listedDescriptionSha256": "06dd03ecc434d56cf7e0092eba4a7596b5fc2d56fddb88c1bf7d0b1552c07d71",
+      "listedDescriptionSha256": "e0ae69d054cea7ed01973c3fed85ca494a3913f2e92bf37f0a41ffb82e5d1668",
       "name": "ListStandardPackages",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },

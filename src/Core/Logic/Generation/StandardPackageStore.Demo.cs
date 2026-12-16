@@ -11,7 +11,7 @@ namespace TiaMcp.Logic.Generation
     public sealed partial class StandardPackageStore
     {
         public const string DemoPackageId = "tiamcp.demo-components";
-        public const string DemoPackageVersion = "1.0.0";
+        public const string DemoPackageVersion = "1.1.0";
         private const string DemoSourcePackage = "tiamcp.basic";
         private const string DemoNextStep = "Repeat with dryRun=false and expectedPlanHash set to planHash.";
 
@@ -20,6 +20,20 @@ namespace TiaMcp.Logic.Generation
             "fb.valve2Pos", "fb.motorDol", "fb.digitalSensor", "fb.analogIn", "fc.scaleLimit",
             "udt.valve2poshmi", "udt.valve2posstatus", "udt.motordolhmi", "udt.motordolstatus", "udt.digitalsensorhmi", "udt.digitalsensorstatus",
             "udt.analoginhmi", "udt.analoginstatus", "udt.basicStatus" };
+
+        // Plant-model templates of the two demo actuators. The times are typical values, not measured ones.
+        private static readonly IReadOnlyDictionary<string, string> DemoSimulations = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["fb.motorDol"] = "{\"components\":[{\"kind\":\"feedback\",\"command\":{\"pin\":\"Run\"},\"feedback\":{\"pin\":\"Feedback\"},"
+                + "\"onDelayMs\":100,\"offDelayMs\":100}],"
+                + "\"smoke\":[{\"cycles\":2},{\"assert\":{\"Run\":false,\"Feedback\":false},\"note\":\"Without a start command the motor is off.\"}],"
+                + "\"note\":\"The contactor reports back 100 ms after the command.\"}",
+            ["fb.valve2Pos"] = "{\"components\":[{\"kind\":\"cylinder\",\"extend\":{\"pin\":\"OpenCommand\"},\"retract\":{\"pin\":\"CloseCommand\"},"
+                + "\"extendedSensor\":{\"pin\":\"OpenFeedback\"},\"retractedSensor\":{\"pin\":\"ClosedFeedback\"},\"travelMs\":1000}],"
+                + "\"smoke\":[{\"cycles\":2},{\"assert\":{\"OpenFeedback\":false,\"ClosedFeedback\":true},"
+                + "\"note\":\"Without an open command the valve stays closed.\"}],"
+                + "\"note\":\"The valve starts closed and travels for 1 s.\"}"
+        };
 
         // Runs after the state file marks the demo disabled and before the package directory is published; tests observe the order.
         internal Action? DemoBeforePublish { get; set; }
@@ -106,8 +120,10 @@ namespace TiaMcp.Logic.Generation
                 var pins = source["interface"]!.DeepClone().AsObject();
                 // A caller does not connect the static members of a block; only a data type lists them.
                 if ((string?)source["kind"] != "UDT") pins.Remove("static");
-                types.Add(new JsonObject { ["id"] = id, ["kind"] = source["kind"]!.DeepClone(), ["version"] = source["version"]!.DeepClone(),
-                    ["interface"] = pins, ["implementations"] = implementations });
+                var type = new JsonObject { ["id"] = id, ["kind"] = source["kind"]!.DeepClone(), ["version"] = source["version"]!.DeepClone(),
+                    ["interface"] = pins, ["implementations"] = implementations };
+                if (DemoSimulations.TryGetValue(id, out var simulation)) type["simulation"] = JsonNode.Parse(simulation);
+                types.Add(type);
             }
             foreach (var file in files.OrderBy(f => f.Key, StringComparer.Ordinal))
                 sources.Add(new JsonObject { ["path"] = file.Key, ["source"] = DemoSourcePackage + "/" + file.Key, ["license"] = "MIT",

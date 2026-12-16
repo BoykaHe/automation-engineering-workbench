@@ -19,6 +19,10 @@
 - 梯形图中，不同信号的连线可能重叠（例如接到同一个块两个输入的触点），看起来像短接。现在每个信号有自己的竖线，连线也不再穿过指令或文字；这类网络会画得更宽。带反馈的网络中，指令不再互相重叠。无法这样绘制的网络会注明连线可能重叠。
 - The Workbench could stop with an error when a list was refreshed while a screen reader or another accessibility tool was active.
 - 屏幕阅读器等辅助工具运行时，工作台刷新列表偶尔会报错；现已修复。
+- New offline tool `BuildPlcPlantModel` (all nine releases, through `FindTools`): it builds a PLCSIM Advanced scenario with a plant model from the component-library blocks called in a directory of exports. A library card can describe the actuator behind a block (`simulation`); the operands wired in the program supply the tags. Every call that cannot be modelled is listed with the reason. The built-in demo components, now version 1.1.0, have templates for the motor and the valve. To get them, remove the old demo package and create it again. A passed run checks the program against the model, not the machine.
+- 新增离线工具 `BuildPlcPlantModel`（九个版本，经 `FindTools` 调用）：从导出目录中的组件库块调用生成带被控对象模型的 PLCSIM Advanced 场景。库卡片可用 `simulation` 描述块所控制的执行机构，变量取自程序中的实际接线；无法建模的调用逐个给出原因。内置演示组件升为 1.1.0，电机和两位阀带有模板；要使用它们，先移除旧的演示包再重新生成。仿真通过只说明程序与模型配合正确，不能证明设备正确。
+- A library card can name the hardware it is meant for (`hardwareMatch`: order number, GSD type identifier, telegram number). `AnalyzePlcIoList` then returns `libraryMatches` for the modules of the project, and `ListStandardPackages` accepts `orderNumber`, `typeIdentifier` and `telegramNumber`. The reply shows the rule and the conditions that were not checked. It is the recommendation of the library author; no rules for Siemens drive libraries are included.
+- 库卡片可用 `hardwareMatch` 写明适用的硬件（订货号、GSD 类型标识、报文号）。此时 `AnalyzePlcIoList` 为工程中的模块返回 `libraryMatches`，`ListStandardPackages` 新增 `orderNumber`、`typeIdentifier` 和 `telegramNumber` 参数。回复给出匹配的规则和未核对的条件。这是库作者的推荐；产品不附带西门子驱动库的规则。
 
 ## [4.6.5] - 2026-12-16
 

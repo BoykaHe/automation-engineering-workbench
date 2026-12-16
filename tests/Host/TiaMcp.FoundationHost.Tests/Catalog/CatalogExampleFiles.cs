@@ -195,6 +195,18 @@ internal sealed class CatalogExampleFiles(string release, string fixtureRoot, st
                         .WriteAllText(Path.Combine(path, "Main.xml"),
                             $"<Document><Engineering version='{Version}'/><SW.Blocks.OB ID='0'><AttributeList><Name>Main</Name><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList></SW.Blocks.OB></Document>");
                     break;
+                case ("BuildPlcPlantModel", "directory"):
+                    File.WriteAllText(Path.Combine(path, "FB_Station1.scl"), """
+                        FUNCTION_BLOCK "FB_Station1"
+                        VERSION : 0.1
+                        VAR
+                            Valve : "FB_Valve2Pos";
+                        END_VAR
+                        BEGIN
+                            #Valve(OpenFeedback := "B_Open", ClosedFeedback := "B_Closed", OpenCommand => "Y_Open", CloseCommand => "Y_Close");
+                        END_FUNCTION_BLOCK
+                        """);
+                    break;
                 case ("ValidateClassicHmiMinimalPackageFiles" or "ValidateClassicHmiMinimalPackagePlcSync", "path"):
                     TiaMcp.Logic.ModelContextProtocol.ClassicHmiMinimalPackageBuilder.WriteFiles("""
                         {"name":"Fixture","screenDesign":{"screen":{"name":"Overview","width":800,"height":480},

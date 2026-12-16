@@ -387,9 +387,9 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         Assert.False(model.HasFailure, model.Failure);
         var demo = Assert.Single(model.Libraries);
         Assert.Equal("演示组件", demo.Title);
-        Assert.Equal("1.0.0 · MIT · 5 个块，9 个类型", demo.Summary);
+        Assert.Equal("1.1.0 · MIT · 5 个块，9 个类型", demo.Summary);
         Assert.False(demo.EnabledForAi);
-        Assert.Contains("tiamcp.demo-components@1.0.0", File.ReadAllText(Path.Combine(user, "library-state.json")));
+        Assert.Contains("tiamcp.demo-components@1.1.0", File.ReadAllText(Path.Combine(user, "library-state.json")));
         Assert.Contains(Loc.Current["Libraries.DemoInstalled"], activity.Log);
         Execute(model, model.InstallDemo);
         Assert.Equal("没有生成演示组件包：The demo component package is already installed.", model.Failure);
@@ -559,6 +559,8 @@ public sealed class LibrariesPageTests(WpfContext wpf)
                  "inOut":[{"name":"Drive","type":"UDT_Missing","role":"Drive"}]},
                "callContract":{"trigger":{"pin":"Start","kind":"risingEdge"},"requiredObClasses":["ProgramCycle"],
                  "mutuallyExclusivePins":[["Start","Speed"]],"recommendedDefaults":{"Speed":"5"} },
+               "simulation":{"components":[{"kind":"feedback","command":{"pin":"Busy"},"feedback":{"pin":"Start"} }]},
+               "hardwareMatch":[{"orderNumberPrefix":"6SL3210"}],
                "implementations":[{"releases":{{releases}},"kind":"sclSource","files":["FB_Lift.scl"]}]},
               {"id":"fc.sum","kind":"FC","version":"1.0.0","interface":{"in":[{"name":"Other","type":"Int","role":"Other"}]},
                "implementations":[{"releases":{{releases}},"kind":"sclSource","files":["FC_Sum.scl"]}]}],

@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using System.Xml;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Logic.Exchange;
+using TiaMcp.Logic.Generation;
+using TiaMcp.Logic.ModelContextProtocol;
 using TiaMcp.Core.Protocol.V4;
 
 namespace TiaMcp.FoundationHost;
@@ -17,7 +19,8 @@ internal static class PlcIoListAnalysis
     private const int RowLimit = 500;
     internal static readonly Definition Definition = new("AnalyzePlcIoList", "AnalyzePlcIoList",
         "[L2][Hardware][READ] Align PLC tags with hardware addresses in a read-only call. Writes io-list.xlsx, address-conflicts.csv, "
-        + "tags-without-hardware.csv and hardware-without-tags.csv in a fresh session directory. " + Scope,
+        + "tags-without-hardware.csv and hardware-without-tags.csv in a fresh session directory. "
+        + "With hardware rules in an enabled component library, libraryMatches names the blocks their author recommends for a module. " + Scope,
         [
             new Argument("softwarePath", Description: FoundationTools.ExactSoftwarePath),
             new Argument("devicePath", "array", Description: "Exact device name segments from GetProjectTree for the CPU station."),
@@ -104,12 +107,18 @@ internal static class PlcIoListAnalysis
             files.Add(name, path);
         }
         var counts = new Dictionary<string, int>(list.Counts) { ["notRead"] = notRead.Count, ["selectedTables"] = items.Count, ["readTables"] = tables.Count };
-        var report = new {
+        object report = new {
             softwarePath = (string)export["SoftwarePath"]!, controllerPath = meta["ownerPath"],
             groupPath = (string)export["GroupPath"]!, recursive = (bool)export["Recursive"]!, unitName = (string?)values["unitName"] ?? "",
             exportDirectory = directory, files, counts, rows = list.Rows.Take(RowLimit), rowsTruncated = list.Rows.Count > RowLimit,
             list.AddressConflicts, list.TagsWithoutHardware, list.HardwareWithoutTags, notRead, list.CommentCulture, scope = Scope
         };
+        if (LibraryMatches(hardware, PlcLibraryContractAnalyzer.LoadEnabled()) is { } libraryMatches)
+        {
+            var extended = JsonNode.Parse(V4Json.Serialize(report))!.AsObject();
+            extended["libraryMatches"] = libraryMatches;
+            report = extended;
+        }
         int notAttempted = items.Count(item => (string?)item!["Status"] == "not-attempted");
         int failedTables = items.Count - tables.Count - notAttempted;
         // Attribute and address evidence alone has no failed table operation.
@@ -118,6 +127,32 @@ internal static class PlcIoListAnalysis
             new PartialFailureDetails(succeeded, failedTables, notAttempted));
         return Envelope.Create(report, error, Metadata(release, id, error == null ? Outcome.Succeeded : Outcome.Partial,
             error == null ? Execution.Completed : Execution.Partial));
+    }
+
+    // One row for each module that a hardware rule of an enabled library matches. Null without such rules: the reply then has no field for it.
+    internal static JsonArray? LibraryMatches(IEnumerable<IoHardwareRange> hardware, LibraryIndex? libraries)
+    {
+        if (libraries == null || !LibraryHardwareMatch.HasRules(libraries.Cards)) return null;
+        // The highest enabled version of each block, as for every lib: reference.
+        var cards = libraries.Cards.Where(card => libraries.Find(card.Reference) == card).ToArray();
+        var rows = new JsonArray();
+        static string ModulePath(IoHardwareRange range) =>
+            string.Join("/", (range.SlotPath.Length > 0 ? range.SlotPath : range.OwnerPath).Select(ObjectPathEncoding.EncodeSegment));
+        foreach (var module in hardware.GroupBy(ModulePath, StringComparer.Ordinal))
+        {
+            var slot = module.First();
+            var matches = LibraryHardwareMatch.Find(cards, new LibraryHardwareMatch.Module(slot.OrderNumber, slot.TypeIdentifier));
+            if (matches.Length == 0) continue;
+            rows.Add(new JsonObject { ["module"] = module.Key, ["orderNumber"] = slot.OrderNumber, ["typeIdentifier"] = slot.TypeIdentifier,
+                ["recommendations"] = new JsonArray(matches.Select(match =>
+                {
+                    var row = match.Json();
+                    row["libraryBlock"] = match.Card.Reference;
+                    row["version"] = match.Card.Version;
+                    return (JsonNode)row;
+                }).ToArray()) });
+        }
+        return rows;
     }
 
     private static async Task<JsonObject> ExportTables(IFoundationWorker worker, JsonObject values, string directory, int maxTables, CancellationToken token)

@@ -668,6 +668,9 @@
     },
     "AnalyzePlcCrossReferences": {
       "input": "READ; existing XML export plus offline reference engine. Retained session exports, bounded ordinary software/group scope. No native CrossReferenceService, compile or save. Always partial; inspect export and indexing failures. Blocks not exported are not analysed."
+    },
+    "BuildPlcPlantModel": {
+      "input": "OFFLINE; one directory of PLC exports and the enabled component-library cards. No TIA, PLCSIM or network calls; writes nothing."
     }
   }
 }

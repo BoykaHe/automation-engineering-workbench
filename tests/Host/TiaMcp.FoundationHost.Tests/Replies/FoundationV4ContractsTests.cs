@@ -318,8 +318,9 @@ public sealed class FoundationV4ContractsTests
     // FEAT-LIB-b2 adds ComparePlcBlockWithLibrary on every release.
     // FEAT-LIB-d adds ExtractComponentLibrary on every release.
     // FEAT-PROD-d adds SearchOfflineHelp on every release.
-    [InlineData("14sp1", 291)] [InlineData("15.1", 332)] [InlineData("16", 358)]
-    [InlineData("17", 381)] [InlineData("18", 406)] [InlineData("19", 482)]
+    // FEAT-MECH-a adds BuildPlcPlantModel on every release.
+    [InlineData("14sp1", 292)] [InlineData("15.1", 333)] [InlineData("16", 359)]
+    [InlineData("17", 382)] [InlineData("18", 407)] [InlineData("19", 483)]
     public async Task EveryRegisteredEntryHasOneNameTypedSchemaAndV4Rejection(string release, int count)
     {
         var worker = new FakeWorker();

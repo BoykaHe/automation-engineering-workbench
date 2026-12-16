@@ -46,6 +46,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["BuildPlcFcBlock"] = "host",
                 ["BuildPlcGlobalDb"] = "host",
                 ["BuildPlcLadFcBlock"] = "host",
+                ["BuildPlcPlantModel"] = "host",
                 ["BuildPlcSymbolManifestFromPath"] = "host",
                 ["BuildPlcTagTable"] = "host",
                 ["BuildPlcUdt"] = "host",
