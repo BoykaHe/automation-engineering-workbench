@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Workbench and HTML atlas, parallel LAD contacts now stay together when tall EN/ENO blocks are connected in series. Independent branches on either side of the blocks use their own row spacing.
+- 修复工作台和 HTML 图册中并联触点被多引脚串联指令框推到 LAD 网络底部的问题。EN/ENO 串联指令两侧的独立支路现在分别计算行间距。
+
 ## [4.6.5] - 2026-12-16
 
 [版本说明](docs/releases/v4.6.5.md) · [Release notes](docs/releases/v4.6.5.md#english).

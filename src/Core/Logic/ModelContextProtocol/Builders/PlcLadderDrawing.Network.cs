@@ -207,12 +207,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     compact = false;
             }
             int height = 22;
-            foreach (var row in nodes.GroupBy(n => n.Row).OrderBy(g => g.Key))
+            foreach (var (row, y, nextTop) in BranchRows(nodes, layout))
             {
-                int above = row.Max(n => n.Above), below = row.Max(n => n.Below);
                 foreach (var node in row)
                 {
-                    node.Y = height + above;
+                    node.Y = y;
                     node.Left = node.X - (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
                     node.Right = node.X + (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
                     node.Top = node.Y - HeaderHeight(node) - 16;
@@ -223,7 +222,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         foreach (var pin in node.Side(output)) pin.Y = node.Y + index++ * node.Pitch;
                     }
                 }
-                height += above + below + 28;
+                height = Math.Max(height, nextTop);
             }
             height = Math.Max(120, height + 12);
             var b = new StringBuilder();
@@ -243,6 +242,46 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (target != null) b.Append("</a>");
             }
             return b.Append("</svg>").ToString();
+        }
+
+        // The shared traversal numbers branches across the entire network. A box in series
+        // separates two local stacks only if no wire or terminal continuation can bypass it.
+        private static IEnumerable<(IEnumerable<DiagramNode> row, int y, int nextTop)> BranchRows(List<DiagramNode> nodes, LadNetworkLayout layout)
+        {
+            if (nodes.Count == 0) yield break;
+            int firstRow = nodes.Min(n => n.Row);
+            int mainY = 22 + nodes.Where(n => n.Row == firstRow).Max(n => n.Above);
+            var dividers = new List<int>();
+            // Disconnected instructions receive fallback rows after the traversed graph.
+            if (nodes.All(n => n.Row < layout.RowCount) && nodes.Any(n => n.Row != firstRow))
+            {
+                foreach (var box in nodes.Where(n => n.IsBox && n.Row == firstRow))
+                {
+                    int column = box.Column;
+                    if (nodes.Any(n => n != box && n.Column == column)) continue;
+                    if (layout.Wires.Any(w => w.FromColumn < column && w.ToColumn > column)) continue;
+                    // A terminal to the left may acquire a wire to the right rail during output alignment.
+                    if (nodes.Any(n => n.Column < column && !n.Pins.Any(p => p.Output && p.Connected))) continue;
+                    var flow = box.Pins.Where(p => p.Connected).ToArray();
+                    if (flow.Length == 2 && flow.Any(p => !p.Output && p.Name.Equals("en", StringComparison.OrdinalIgnoreCase))
+                        && flow.Any(p => p.Output && p.Name.Equals("eno", StringComparison.OrdinalIgnoreCase)))
+                        dividers.Add(column);
+                }
+            }
+
+            // The first rung remains straight. Only the rows in the same section reserve
+            // space below it. The divider boxes themselves occupy the first rung alone.
+            int Section(DiagramNode n) => dividers.Contains(n.Column) ? -1 : dividers.Count(c => c < n.Column);
+            foreach (var section in nodes.GroupBy(Section))
+            {
+                int top = mainY;
+                foreach (var row in section.GroupBy(n => n.Row).OrderBy(g => g.Key))
+                {
+                    int y = row.Key == firstRow ? mainY : top + row.Max(n => n.Above);
+                    top = y + row.Max(n => n.Below) + 28;
+                    yield return (row, y, top);
+                }
+            }
         }
 
         private static int HeaderHeight(DiagramNode node) => 28 + (Wrap(node.Title, 22).Count() - 1) * 16 + Wrap(node.Preset, 22).Count() * 16;
