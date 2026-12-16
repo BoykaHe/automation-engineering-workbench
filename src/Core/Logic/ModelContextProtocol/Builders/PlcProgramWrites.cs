@@ -178,44 +178,21 @@ namespace TiaMcp.Logic.ModelContextProtocol
             private string Describe(XElement pin) => ((string?)(Child(Element(pin), "CallInfo") ?? Element(pin))?.Attribute("Name") ?? "?") + "." + Name(pin);
         }
 
-        private static bool Symbolic(XElement e) => e.Name.LocalName is not ("Blank" or "NewLine" or "LineComment" or "Comment");
-
         // SCL in SimaticML. Returns false for a proven read; a pin of a called block is decided later.
         private static bool TextWrites(NetworkAccess access, Write write)
         {
-            if (access.Kind != "read") { write.How = access.WriteKind ?? "access"; write.Certain = access.WriteKind != null; return true; }
-            var parent = access.Source.Parent!;
-            if (parent.Name.LocalName == "Component") return false;
-            if ((string?)access.Source.ElementsAfterSelf().FirstOrDefault(Symbolic)?.Attribute("Text") is "+=" or "-=" or "*=" or "/=")
-            {
-                write.How = "assignment";
-                return true;
-            }
+            if (access.Kind == "read") return false;
+            if (access.WriteKind != null) { write.How = access.WriteKind; return true; }
             write.Certain = false;
-            if (parent.Name.LocalName is "Parameter" or "NamelessParameter")
+            var parent = access.Source.Parent;
+            var call = parent?.Parent;
+            string pin = (string?)parent?.Attribute("Name") ?? "", name = (string?)call?.Attribute("Name") ?? "";
+            if (call?.Name.LocalName == "CallInfo")
             {
-                // Only a single symbol can be an InOut or a Variant; an expression is a value.
-                if (parent.Elements().Count(e => Symbolic(e) && (string?)e.Attribute("Text") is not (":=" or "=>")) > 1) return false;
-                var call = parent.Parent!;
-                string pin = (string?)parent.Attribute("Name") ?? "", name = (string?)call.Attribute("Name") ?? "";
-                if (call.Name.LocalName == "CallInfo")
-                {
-                    if ((string?)parent.Attribute("Section") == "Input") return false;
-                    write.Callee = ReadCall(call).Callee;
-                    write.Pin = pin.Length == 0 ? "?" : pin;
-                    return true;
-                }
-                // An unnamed instruction is the call of a system instance.
-                bool instance = name.Length == 0 || PlcOfflineReferences.ReferenceIndex.IecInstanceType.IsMatch(name);
-                if (PlcInstructionInputs.Function(name) || instance && PlcInstructionInputs.Instance(pin)) return false;
-                write.How = Unproven + (name.Length == 0 ? "system instance" : name) + "." + pin;
-                return true;
+                write.Callee = ReadCall(call).Callee;
+                write.Pin = pin.Length == 0 ? "?" : pin;
             }
-            // A call listed as tokens: name ( pin := operand ).
-            var before = access.Source.ElementsBeforeSelf().Where(e => e.Name.LocalName == "Token").Select(e => (string?)e.Attribute("Text") ?? "").ToArray();
-            int depth = before.Skip(Array.LastIndexOf(before, ";") + 1).Sum(t => t == "(" ? 1 : t == ")" ? -1 : 0);
-            if (depth <= 0 || before[before.Length - 1] != ":=") return false;
-            write.How = Unproven + "call";
+            else write.How = Unproven + (call?.Name.LocalName != "Instruction" ? "call" : (name.Length == 0 ? "system instance" : name) + "." + pin);
             return true;
         }
 
@@ -289,7 +266,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         continue;
                     }
                     string part = context.ToUpperInvariant();
-                    if (scl ? PlcInstructionInputs.Function(context) : named ? PlcInstructionInputs.SdPart(context, pin) : part is "CONTACT" or "I_CONTACT")
+                    if (scl ? PlcInstructionInputs.Function(context, pin) : named ? PlcInstructionInputs.SdPart(context, pin)
+                            : part is "CONTACT" or "I_CONTACT")
                         continue;
                     write.Certain = !named && part is "COIL" or "SCOIL" or "RCOIL";
                     write.How = write.Certain ? "coil" : Unproven + context + (pin.Length == 0 ? "" : "." + pin);

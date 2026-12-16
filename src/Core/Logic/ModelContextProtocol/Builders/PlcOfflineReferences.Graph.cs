@@ -52,6 +52,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             private int visits, rowCount;
             internal int RowCount => rowCount;
             internal bool Truncated { get; private set; }
+            // Accesses of unknown direction next to the followed symbols: they can be further readers or writers.
+            private readonly HashSet<Site> unknown = new();
+            internal int UnknownCount => unknown.Count;
             private bool OnPage => rowCount > offset && page.Count < limit;
             private readonly Dictionary<string, HashSet<string>> links = new(StringComparer.OrdinalIgnoreCase);
 
@@ -81,16 +84,21 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (string.IsNullOrWhiteSpace(target)) throw new ArgumentException("Exact quoted component path required.", nameof(target));
                 var writes = entries.SelectMany(e => e.Symbols).Where(IsWrite).ToLookup(s => (s.Block, s.NetworkIndex));
                 var readers = SymbolSites.Readers(entries);
+                var open = entries.SelectMany(e => e.Symbols).Where(s => s.AccessKind == "Unknown").ToArray();
+                var openSymbols = new SymbolSites(open);
+                var openNetworks = open.ToLookup(s => (s.Block, s.NetworkIndex));
                 var pending = new Queue<(string Symbol, int Depth)>();
                 pending.Enqueue((target, 0));
                 var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { target };
                 while (pending.Count > 0)
                 {
                     var (from, depth) = pending.Dequeue();
+                    unknown.UnionWith(openSymbols.Overlapping(from));
                     var reported = new Dictionary<(Entry Block, int Network, string? WriteKind), HashSet<string>>();
                     foreach (var read in readers.Overlapping(from))
                     {
                         if (!Take(ref visits, MaxGraphVisits)) return;
+                        unknown.UnionWith(openNetworks[(read.Block, read.NetworkIndex)]);
                         foreach (var write in writes[(read.Block, read.NetworkIndex)])
                         {
                             if (!Take(ref visits, MaxGraphVisits)) return;
@@ -123,9 +131,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (block != null) Follow(block.Id, null, 0);
                 var readers = SymbolSites.Readers(byId.Values.Where(entry => entry != block));
                 var symbols = block == null ? new[] { target } : block.Symbols.Where(IsWrite).Select(s => s.Name).Distinct(StringComparer.OrdinalIgnoreCase);
+                var open = new SymbolSites(byId.Values.Where(entry => entry != block).SelectMany(e => e.Symbols).Where(s => s.AccessKind == "Unknown"));
                 foreach (string symbol in symbols)
                 {
                     if (!Take(ref visits, MaxGraphVisits)) return;
+                    unknown.UnionWith(open.Overlapping(symbol));
                     var reported = new HashSet<(Entry Block, int Network)>();
                     foreach (var read in readers.Overlapping(symbol))
                     {

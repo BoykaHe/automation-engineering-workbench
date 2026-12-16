@@ -28,6 +28,11 @@
 - A library card can name the hardware it is meant for (`hardwareMatch`: order number, GSD type identifier, telegram number). `AnalyzePlcIoList` then returns `libraryMatches` for the modules of the project, and `ListStandardPackages` accepts `orderNumber`, `typeIdentifier` and `telegramNumber`. The reply shows the rule and the conditions that were not checked. It is the recommendation of the library author; no rules for Siemens drive libraries are included.
 - 库卡片可用 `hardwareMatch` 写明适用的硬件（订货号、GSD 类型标识、报文号）。此时 `AnalyzePlcIoList` 为工程中的模块返回 `libraryMatches`，`ListStandardPackages` 新增 `orderNumber`、`typeIdentifier` 和 `telegramNumber` 参数。回复给出匹配的规则和未核对的条件。这是库作者的推荐；产品不附带西门子驱动库的规则。
 
+### Fixed
+
+- The reference analysis, the block coupling check and the sample project no longer take every operand that is not at a coil or a Move output as read. Outputs of timers, counters and other instructions, and memory bits of edges and flip-flops, are writes. Where the exports do not prove the direction, for example at a pin of a block that is not exported, `accessKind` is `Unknown`: it never counts as a writer, and such a tag is never reported as unwritten.
+- 引用分析、块耦合检查和示例项目不再把线圈和 Move 输出以外的操作数一律当作读取。定时器、计数器和其他指令的输出，以及边沿和触发器的存储位，现在都算写入。导出不能证明方向时（例如未导出块的引脚），`accessKind` 为 `Unknown`：它不算写入者，这样的变量也不会被报告为从未写入。
+
 ## [4.6.5] - 2026-12-16
 
 [版本说明](docs/releases/v4.6.5.md) · [Release notes](docs/releases/v4.6.5.md#english).

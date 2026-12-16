@@ -236,7 +236,8 @@ public sealed class PlcReferenceAuditTests : IDisposable
         Assert.Equal("ReadWrite", (string?)actual["accessKind"]);
         Assert.Equal("callInOut", (string?)actual["writeKind"]);
         Assert.DoesNotContain("\"Count\"", Symbols(Query("readOnlyUnwritten")).Keys);
-        Assert.DoesNotContain(accesses["coverage"]!["notRead"]!.AsArray(), r => (string?)r!["file"] == "More.s7dcl");
+        // Only the operand of the unknown instruction stays open.
+        Assert.Single(accesses["coverage"]!["notRead"]!.AsArray(), r => (string?)r!["file"] == "More.s7dcl");
         var callees = PlcOfflineReferences.Analyze(directory, "callees", "More", 10, 0, 500);
         Assert.Equal("Motor.s7dcl", (string?)Assert.Single(callees["rows"]!.AsArray())!["callee"]);
         Assert.DoesNotContain(callees["unresolvedCalls"]!.AsArray(), r => (string?)r!["caller"] == "More.s7dcl");

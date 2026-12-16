@@ -121,6 +121,11 @@ public sealed partial class PlcPlantModelBuilderTests
             "\"R\" := SEL(G := \"B1\", IN0 := 1, IN1 := 2);", true },
         { "CASE \"B1\" OF 1: \"X\" := 1; END_CASE;", true }, { "FOR \"B1\" := 1 TO 3 DO ; END_FOR;", false }, { "\"B1\" += 1;", false },
         { "\"Unknown\"(Value := \"B1\");", false }, { "\"Unknown\"(Value := \"B1\" OR \"A\");", true }, { "NEW_FUNCTION(\"B1\");", false },
+        { "Strg_TO_Chars(Strg := \"A\", pChars := 0, Cnt => \"X\", Chars := \"B1\");", false },
+        { "Chars_TO_Strg(Chars := \"B1\", pChars := 0, Cnt := 1, Strg => \"X\");", false },
+        { "Chars_TO_Strg(Chars := \"A\", pChars := 0, Cnt := 1, Strg => \"B1\");", false },
+        { "\"R\" := BLOCK_TO_VARIANT(\"B1\");", false }, { "\"R\" := INT_TO_REAL(OTHER := \"B1\");", false },
+        { "\"R\" := DINT_TO_REAL(IN := \"B1\");", true }, { "\"R\" := WORD_TO_BCD16(\"B1\");", true },
         { "\"X\" := \"Arr\"[\"B1\"];", true },
     };
 

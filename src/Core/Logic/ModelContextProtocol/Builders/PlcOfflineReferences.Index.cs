@@ -178,11 +178,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (var (actual, callIndex, pin) in sclActuals)
                 {
                     var callee = ResolveCall(actual.Block.Calls[callIndex], names, out _, out _);
-                    if (callee != null && callee.Parameters.TryGetValue(pin, out var direction) && direction == "InOut")
+                    if (callee == null || !callee.Parameters.TryGetValue(pin, out var direction))
                     {
-                        actual.AccessKind = "ReadWrite";
-                        actual.WriteKind = "callInOut";
+                        // The interface of the called block is not in the exports: the pin can be an InOut.
+                        if (!NotRead.Any(g => (string?)g!["file"] == actual.Block.Id && (int?)g["network"] == actual.NetworkIndex + 1
+                            && (string?)g["reason"] == UnknownAccess)) NotRead.Add(Gap(actual.Block.Id, actual.NetworkIndex, UnknownAccess));
+                        continue;
                     }
+                    actual.AccessKind = direction == "InOut" ? "ReadWrite" : "Read";
+                    if (direction == "InOut") actual.WriteKind = "callInOut";
                 }
                 sclActuals.Clear();
                 foreach (var site in Entries.SelectMany(e => e.Symbols))
@@ -310,7 +314,14 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 bool absoluteAddress = false, missingSymbol = false;
                 foreach (var access in accesses)
                 {
-                    unknown |= access.Kind == "unknown";
+                    var parameter = access.Source.Parent;
+                    XElement? call = null;
+                    // The interface of the called block decides, once all blocks are read.
+                    bool pending = language == "SCL" && access.Kind == "unknown" && parameter?.Name.LocalName == "Parameter"
+                        && (call = parameter.Parent) != null && callIndices.ContainsKey(call) && access.Scope == "GlobalVariable"
+                        && access.Source.Elements().Any(e => e.Name.LocalName == "Symbol") && parameter.Attribute("Name") != null;
+                    // Locals are no part of the index.
+                    unknown |= access.Kind == "unknown" && !pending && access.Scope is "GlobalVariable" or "GlobalConstant" or "Address";
                     if (access.Scope is not ("GlobalVariable" or "GlobalConstant" or "Address")) continue;
                     var symbol = access.Source.Elements().SingleOrDefault(e => e.Name.LocalName == "Symbol");
                     var components = symbol?.Elements().Where(e => e.Name.LocalName == "Component").ToArray();
@@ -318,11 +329,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     {
                         var site = new Site(entry, index, networkTitle, components, access);
                         entry.Symbols.Add(site);
-                        var parameter = access.Source.Parent;
-                        if (language == "SCL" && access.Kind == "read" && parameter?.Name.LocalName == "Parameter"
-                            && (string?)parameter.Attribute("Name") is string pin && parameter.Parent is XElement call
-                            && callIndices.TryGetValue(call, out int callIndex))
-                            sclActuals.Add((site, callIndex, pin));
+                        if (pending) sclActuals.Add((site, callIndices[call!], (string)parameter!.Attribute("Name")!));
                     }
                     else if (access.Source.Elements().Any(e => e.Name.LocalName == "Address")) absoluteAddress = true;
                     else missingSymbol = true;
@@ -330,7 +337,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (absoluteAddress) unread.Add(Gap(entry.Id, index, "Absolute address has no symbol"));
                 if (missingSymbol) unread.Add(Gap(entry.Id, index, "Global access has no symbol components"));
                 if (!supported) unread.Add(Gap(entry.Id, index, language + " network source is missing or not classified"));
-                else if (unknown) unread.Add(Gap(entry.Id, index, "One or more operand accesses could not be classified"));
+                else if (unknown) unread.Add(Gap(entry.Id, index, UnknownAccess));
                 return supported;
             }
 

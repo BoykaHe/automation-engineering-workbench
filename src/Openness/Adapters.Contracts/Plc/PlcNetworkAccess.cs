@@ -162,6 +162,36 @@ namespace TiaMcp.Adapters.Contracts
             foreach (var parameter in text.Descendants().Where(e => e.Name.LocalName == "Parameter"
                 && e.Parent?.Name.LocalName is "CallInfo" or "Instruction"))
                 MarkCallOutputs(parameter.Elements(), accesses, inParameter: true);
+            foreach (var access in accesses.Values.Where(a => a.Kind == "read"))
+                if (Compound(access.Source)) { access.Kind = "readWrite"; access.WriteKind = "stAssign"; }
+                else if (!ProvenRead(access.Source)) access.Kind = "unknown";
+        }
+
+        private static bool Compound(XElement source) =>
+            (string?)source.ElementsAfterSelf().FirstOrDefault(Significant)?.Attribute("Text") is "+=" or "-=" or "*=" or "/=";
+
+        private static bool Significant(XElement e) => e.Name.LocalName is not ("Blank" or "NewLine" or "LineComment" or "Comment");
+
+        // An operand of SCL that is no target is read, except where the pin of a call or an instruction can write it.
+        private static bool ProvenRead(XElement source)
+        {
+            var parent = source.Parent;
+            if (parent == null || parent.Name.LocalName == "Component") return true;
+            if (parent.Name.LocalName is "Parameter" or "NamelessParameter")
+            {
+                // Only a single symbol can be an InOut or a Variant; an expression is a value.
+                if (parent.Elements().Count(e => Significant(e) && (string?)e.Attribute("Text") is not (":=" or "=>")) > 1) return true;
+                string pin = (string?)parent.Attribute("Name") ?? "", name = (string?)parent.Parent?.Attribute("Name") ?? "";
+                if (pin.Equals("EN", StringComparison.OrdinalIgnoreCase)) return true;
+                if (parent.Parent?.Name.LocalName == "CallInfo") return (string?)parent.Attribute("Section") == "Input";
+                // An unnamed instruction is the call of a system instance.
+                return PlcInstructionInputs.Function(name, pin)
+                    || (name.Length == 0 ? PlcInstructionInputs.Instance(pin) : PlcInstructionInputs.SystemPin(name, pin));
+            }
+            // A call listed as tokens: name ( pin := operand ).
+            var before = source.ElementsBeforeSelf().Where(e => e.Name.LocalName == "Token").Select(e => (string?)e.Attribute("Text") ?? "").ToArray();
+            int depth = before.Skip(Array.LastIndexOf(before, ";") + 1).Sum(t => t == "(" ? 1 : t == ")" ? -1 : 0);
+            return depth <= 0 || before[before.Length - 1] != ":=";
         }
 
         private static void MarkCallOutputs(IEnumerable<XElement> tokens, Dictionary<XElement, NetworkAccess> accesses, bool inParameter)
@@ -232,27 +262,37 @@ namespace TiaMcp.Adapters.Contracts
                             select (Key: ((string?)call.Attribute("UId"), (string?)parameter.Attribute("Name")),
                                 Section: (string?)parameter.Attribute("Section")))
                 .ToLookup(p => p.Key, p => p.Section);
+            var found = new Dictionary<NetworkAccess, (bool Read, bool Unknown)>();
             foreach (var wire in Children(Children(flg, "Wires").FirstOrDefault(), "Wire"))
             {
-                bool read = false;
+                bool read = false, unknown = false, pins = false;
                 string? write = null;
                 foreach (var pin in Children(wire, "NameCon"))
                 {
+                    pins = true;
                     string? id = (string?)pin.Attribute("UId");
                     string name = (string?)pin.Attribute("Name") ?? "";
                     var instruction = instructions[id].FirstOrDefault();
-                    string? kind = instruction == null
-                        ? callPins[(id, name)].FirstOrDefault() switch { "Output" or "Return" => "callOutput", "InOut" => "callInOut", _ => null }
+                    string part = (string?)instruction?.Attribute("Name") ?? "";
+                    string? section = callPins[(id, name)].FirstOrDefault();
+                    string? kind = instruction == null ? section switch { "Output" or "Return" => "callOutput", "InOut" => "callInOut", _ => null }
                         : PartWriteKind(instruction, name);
-                    read |= kind == null || kind == "callInOut";
+                    bool input = instruction == null ? section == "Input" || name.Equals("en", StringComparison.OrdinalIgnoreCase)
+                        : PlcInstructionInputs.Part(part, name);
+                    // The first connection is the source of the wire: an operand behind an output pin receives its value.
+                    if (kind == null && !input && pin == wire.Elements().First()) kind = instruction == null ? "callOutput" : "partOutput";
+                    read |= kind == "callInOut" || kind == null && input || PlcInstructionInputs.Memory(part, name);
+                    unknown |= kind == null && !input;
                     write ??= kind;
                 }
                 foreach (var ident in Children(wire, "IdentCon"))
                 foreach (var operand in operands[(string?)ident.Attribute("UId") ?? ""])
                 {
-                    bool reads = read || write == null || operand.Kind is "read" or "readWrite";
+                    found.TryGetValue(operand, out var before);
+                    var now = found[operand] = (before.Read || read || operand.Kind == "read", before.Unknown || unknown || !pins);
                     operand.WriteKind ??= write;
-                    operand.Kind = operand.WriteKind == null ? "read" : reads ? "readWrite" : "write";
+                    // A proven write stays one next to an unknown pin. Without a write an unknown pin may be one.
+                    operand.Kind = operand.WriteKind != null ? now.Item1 ? "readWrite" : "write" : now.Item2 ? "unknown" : "read";
                 }
             }
         }
@@ -260,7 +300,9 @@ namespace TiaMcp.Adapters.Contracts
         private static string? PartWriteKind(XElement instruction, string pin)
         {
             if (pin.StartsWith("out", StringComparison.Ordinal) && pin.Skip(3).All(c => c >= '0' && c <= '9')) return "partOutput";
-            return CoilKind(instruction, pin);
+            string name = (string?)instruction.Attribute("Name") ?? "";
+            return CoilKind(instruction, pin)
+                ?? (PlcInstructionInputs.Memory(name, pin) || name is "PCoil" or "NCoil" && pin == "operand" ? "partOutput" : null);
         }
     }
 }

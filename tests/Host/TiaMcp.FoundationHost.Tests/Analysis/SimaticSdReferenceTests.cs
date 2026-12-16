@@ -126,7 +126,8 @@ public sealed class SimaticSdReferenceTests : IDisposable
         Assert.Equal("Not in supplied exports (may be a system instruction or missing block)", (string?)unresolved["reason"]);
         Assert.Equal(1, (int?)Rows(result).Single(b => (string?)b["name"] == "Caller")["explicitCalls"]);
         Assert.Equal("parameter direction not verified", (string?)Assert.Single(Gaps(result))!["reason"]);
-        Assert.Equal("Read", (string?)Sites(directory).Single(s => (string?)s["symbol"] == "\"Actual\"")["accessKind"]);
+        // "Pin" is no known input and the interface is not exported, so the pin can be an InOut.
+        Assert.Equal("Unknown", (string?)Sites(directory).Single(s => (string?)s["symbol"] == "\"Actual\"")["accessKind"]);
     }
 
     [Theory]
@@ -148,7 +149,8 @@ public sealed class SimaticSdReferenceTests : IDisposable
         Assert.Empty(result["unresolvedCalls"]!.AsArray());
         Assert.Equal(0, (int?)Rows(result).Single(b => (string?)b["name"] == "Caller")["explicitCalls"]);
         Assert.Equal("parameter direction not verified", (string?)Assert.Single(Gaps(result))!["reason"]);
-        Assert.Equal("Read", (string?)Sites(directory).Single(s => (string?)s["symbol"] == "\"Actual\"")["accessKind"]);
+        // "Pin" is no known input and the interface is not exported, so the pin can be an InOut.
+        Assert.Equal("Unknown", (string?)Sites(directory).Single(s => (string?)s["symbol"] == "\"Actual\"")["accessKind"]);
     }
 
     [Fact]
@@ -201,7 +203,8 @@ public sealed class SimaticSdReferenceTests : IDisposable
         string source = File.ReadAllText(Path.Combine(Sd, "FB_B2_Fbd.s7dcl"));
         Write("FB_B2_Fbd.s7dcl", source.Replace("Enable :=", "en :=").Replace("Busy =>", "ENO =>"));
         var result = Query(directory, "blocks");
-        Assert.Empty(Gaps(result));
+        // The called FB has an unresolved call of its own.
+        Assert.All(Gaps(result), g => Assert.Equal("FB_B2_Scl.s7dcl", (string?)g!["file"]));
         var caller = Rows(result).Single(b => (string?)b["name"] == "FB_B2_Fbd");
         Assert.Single(caller["callees"]!.AsArray());
         var pins = caller["referenceSites"]!.AsArray().Where(s => (int?)s!["network"] == 2).ToArray();
@@ -449,11 +452,12 @@ public sealed class SimaticSdReferenceTests : IDisposable
         var actual = Assert.Single(Rows(result));
         Assert.Equal(kind, (string?)actual["accessKind"]);
         Assert.Equal(write, (string?)actual["writeKind"]);
-        Assert.Empty(Gaps(result));
+        // The called FB has an unresolved call of its own.
+        Assert.All(Gaps(result), g => Assert.Equal("FB_B2_Scl.xml", (string?)g!["file"]));
     }
 
     [Fact]
-    public void SCL_named_input_is_read_with_or_without_the_callee_export()
+    public void SCL_named_input_is_read_with_the_callee_export_and_unknown_without_it()
     {
         Copy(Sd, "FB_B2_Scl.s7dcl");
         JsonObject Accesses() => Query(directory, "accesses", "\"DB_B2_Std\".\"Count\"");
@@ -462,21 +466,21 @@ public sealed class SimaticSdReferenceTests : IDisposable
         Copy(Xml, "FC_B2_Calc.xml");
         var known = Accesses();
         Assert.Empty(known["unresolvedCalls"]!.AsArray());
-        foreach (var result in new[] { unknown, known })
+        foreach (var (result, kind, gaps) in new[] { (unknown, "Unknown", 1), (known, "Read", 0) })
         {
             var actual = Assert.Single(Rows(result));
-            Assert.Equal("Read", (string?)actual["accessKind"]);
+            Assert.Equal(kind, (string?)actual["accessKind"]);
             Assert.Null(actual["writeKind"]);
-            Assert.Empty(Gaps(result));
+            Assert.Equal(gaps, Gaps(result).Count);
         }
     }
 
     [Fact]
-    public void Missing_callee_interface_is_read_with_one_network_gap()
+    public void Missing_callee_interface_is_unknown_with_one_network_gap()
     {
         Copy(Sd, "FB_B2_Fbd.s7dcl");
         var result = Query(directory, "accesses", "\"DB_B2_Std\".\"Ready\"");
-        Assert.Equal("Read", (string?)Assert.Single(Rows(result))["accessKind"]);
+        Assert.Equal("Unknown", (string?)Assert.Single(Rows(result))["accessKind"]);
         var gap = Assert.Single(Gaps(result))!;
         Assert.Equal(2, (int?)gap["network"]);
         Assert.Equal("parameter direction not verified", (string?)gap["reason"]);
@@ -558,7 +562,9 @@ public sealed class SimaticSdReferenceTests : IDisposable
         Assert.Equal("set", sites.Single(s => s.Root == "Set").WriteKind);
         Assert.Equal("reset", sites.Single(s => s.Root == "Reset").WriteKind);
         Assert.Equal("partOutput", sites.Single(s => s.Root == "Result").WriteKind);
-        Assert.All(sites.Where(s => s.Root is "A" or "B" or "Memory" or "NormallyClosed"), s => Assert.Equal("Read", s.AccessKind));
+        Assert.All(sites.Where(s => s.Root is "A" or "B" or "NormallyClosed"), s => Assert.Equal("Read", s.AccessKind));
+        // P_TRIG keeps the last state of the signal in its operand.
+        Assert.Equal("ReadWrite", sites.Single(s => s.Root == "Memory").AccessKind);
     }
 
     [Fact]

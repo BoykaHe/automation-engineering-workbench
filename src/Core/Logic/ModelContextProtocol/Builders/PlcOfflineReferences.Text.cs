@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using TiaMcp.Adapters.Contracts;
 using static TiaMcp.Logic.ModelContextProtocol.OfflineAnalysisLogic;
 
 namespace TiaMcp.Logic.ModelContextProtocol
@@ -19,6 +20,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal static readonly Regex IecInstanceType = new Regex(
                 @"\A(?:(?:TONR?|TOF|TP|IEC_L?TIMER)(?:_L?TIME)?|(?:CTUD?|CTD|IEC_U?[SDL]?COUNTER)(?:_U?[SDL]?INT)?|[RF]_TRIG)\z",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            // Stands for the called block in the context of a system instance: timer, counter or edge.
+            private const string SystemInstance = "TON";
 
             // Defer SD until we know which sibling XML files actually supplied blocks. Resolve networks
             // only after all remaining SD declarations (including instance DBs and interfaces) are known.
@@ -154,7 +157,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             private const string Identifier = @"(?:""(?:\$[^\n]|""""|[^""$])*""|[\p{L}_]\w*)";
             private static readonly Regex SdLexeme = new Regex(
                 @"'(?:\$[^\n]|''|[^'$])*('|$)|%[\w.]+|(?:U?[SDL]?INT|BYTE|WORD|DWORD|LWORD)#[+-]?[0-9][\w#]*|#?" +
-                Identifier + @"|[0-9][\w#]*|:=|=>|\S", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                Identifier + @"|[0-9][\w#]*|:=|=>|[-+*/]=|\S", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             private static bool IsName(string text) => text.Length > 0 && (text[0] is '"' or '_' || char.IsLetter(text[0]));
 
@@ -295,28 +298,47 @@ namespace TiaMcp.Logic.ModelContextProtocol
             {
                 var (part, call, callee) = context;
                 if (part == "[") return ("Read", null);
+                // Only a single symbol can be an InOut or a Variant; an expression is a value.
+                bool single = previous is ":=" or "(" or "," && next is ")" or ",";
+                if (!topLevel && language == "SCL" && previous != "=>")
+                {
+                    if (!single || !call
+                            && (part.Length == 0 || SclKeywords.Contains(part) || PlcInstructionInputs.Function(part, previous == ":=" ? pin : "")))
+                        return ("Read", null);
+                    if (!call) { gaps.Add(UnknownAccess); return ("Unknown", null); }
+                }
                 if (!topLevel && previous == ":=")
                 {
                     if (call)
                     {
+                        if (part == SystemInstance && PlcInstructionInputs.Instance(pin))
+                        {
+                            if (language != "SCL") gaps.Add("parameter direction not verified");
+                            return ("Read", null);
+                        }
                         if (language != "SCL" && callee != null && pin.Equals("EN", StringComparison.OrdinalIgnoreCase)) return ("Read", null);
                         if (callee != null && callee.Parameters.TryGetValue(pin, out var direction))
                         {
-                            if (direction == "InOut") return ("ReadWrite", "callInOut");
+                            return direction == "InOut" ? ("ReadWrite", "callInOut") : ("Read", null);
                         }
-                        else if (language != "SCL") gaps.Add("parameter direction not verified");
+                        gaps.Add(language == "SCL" ? UnknownAccess : "parameter direction not verified");
+                        return ("Unknown", null);
                     }
-                    return ("Read", null);
+                    if (PlcInstructionInputs.SdPart(part, pin)) return ("Read", null);
+                    gaps.Add(UnknownAccess);
+                    return ("Unknown", null);
                 }
                 if (language == "SCL")
                 {
                     if (topLevel && next == ":=") return ("Write", "stAssign");
+                    if (topLevel && next is "+=" or "-=" or "*=" or "/=") return ("ReadWrite", "stAssign");
+                    if (!topLevel && previous != "=>") { gaps.Add(UnknownAccess); return ("Unknown", null); }
                     if (!topLevel && previous == "=>") return ("Write", "callOutput");
                     return ("Read", null);
                 }
                 if (rungHead) return ("Read", null);
                 if (previous == "=>" && call) return ("Write", "callOutput");
-                if (previous == "=>" && part.Length > 0 && IsOutputPin(pin)) return ("Write", "partOutput");
+                if (previous == "=>" && part.Length > 0) return ("Write", "partOutput");
                 if (previous == "(" && next == ")")
                 {
                     switch (part)
@@ -324,7 +346,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         case "COIL": return ("Write", "assign");
                         case "SCOIL": return ("Write", "set");
                         case "RCOIL": return ("Write", "reset");
-                        case "CONTACT": case "I_CONTACT": case "P_TRIG": case "N_TRIG": return ("Read", null);
+                        case "CONTACT": case "I_CONTACT": return ("Read", null);
+                        // The operand keeps the last state of the signal.
+                        case "P_TRIG": case "N_TRIG": return ("ReadWrite", "partOutput");
                     }
                 }
                 gaps.Add(UnknownAccess);
@@ -371,7 +395,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         string selector = path.Components.Length > 1 && IsName(TokenAt(tokens, path.End - 1)) ? tokens[path.End - 1].Text : "";
                         if (selector.Length != 0 && path.Components.Length > 2 && TokenAt(tokens, path.End - 3) == "_") selector = "_." + selector;
                         var callee = SdCall(entry, path.Components, selector, local, path.Indexed, network.Index - 1, line, names, instances, gaps);
-                        callStarts[path.End] = ("", true, callee);
+                        bool system = callee == null && (IecInstanceType.IsMatch(selector) || local
+                                && SdLocalInstance(path.Components, selector, instances).Declaration is var declared && IecInstanceType
+                                    .IsMatch(SdArrayPrefix.Replace(declared, ""))
+                            || !local && path.Components.Length == 1 && names.TryGetValue(path.Components[0], out var dbs) && dbs.Length == 1
+                                && IecInstanceType.IsMatch(dbs[0].InstanceOf));
+                        callStarts[path.End] = (system ? SystemInstance : "", true, callee);
                         continue;
                     }
                     if (local || contexts.Count > 0 && next is ":=" or "=>") continue; // Local operand or quoted formal pin.
@@ -383,12 +412,6 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         access, write, write == "assign" ? path.Suffix : null, line));
                 }
                 return gaps;
-            }
-
-            private static bool IsOutputPin(string text)
-            {
-                string pin = SdName(text);
-                return pin.StartsWith("out", StringComparison.OrdinalIgnoreCase) && pin.Skip(3).All(c => c >= '0' && c <= '9');
             }
         }
     }

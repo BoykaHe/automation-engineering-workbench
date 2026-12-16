@@ -129,7 +129,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         internal string? Section(string caller, string callee, string pin)
         {
             // "DB".Timer.TON(...), #Timer(...) of type TON_TIME and "IEC_Timer_0_DB"(...): the pins of the system instance are known.
-            bool SystemPin(string type) => PlcInstructionInputs.Instance(pin) && PlcOfflineReferences.ReferenceIndex.IecInstanceType.IsMatch(type);
+            bool SystemPin(string type) => TiaMcp.Adapters.Contracts.PlcInstructionInputs.SystemPin(type, pin);
             if (SystemPin(callee.Substring(callee.LastIndexOf('.') + 1).Trim('"', '#'))) return "Input";
             if (callee.StartsWith("#", StringComparison.Ordinal))
                 callee = members.TryGetValue(caller, out var own) ? TypeName(MemberType(own, callee.Substring(1), instances: true)) : "";

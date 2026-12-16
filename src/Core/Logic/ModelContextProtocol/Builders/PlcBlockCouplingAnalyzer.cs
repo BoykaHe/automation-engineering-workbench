@@ -97,6 +97,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static void ReadText(NetworkInfo network, List<Coupling> result)
         {
             var tokens = PlcSemanticHazardAnalyzer.Tokens(network, out _, new HashSet<string>());
+            bool scl = network.Language.Equals("SCL", StringComparison.OrdinalIgnoreCase);
             int depth = 0;
             for (int i = 0; i < tokens.Count; i++)
             {
@@ -114,7 +115,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         next += 2;
                     }
                     result.Add(new Coupling { Kind = CouplingKind.AbsoluteAddress, Operand = operand, Network = network.Index, Line = token.Line,
-                        Access = Direction(tokens, i, next, depth) });
+                        Access = Direction(tokens, i, next, depth, scl) });
                     for (; i < next - 1; i++) depth = Depth(tokens[i + 1], depth);
                     continue;
                 }
@@ -128,16 +129,34 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 int last = SkipSelectors(tokens, i + 1);
                 string path = string.Concat(tokens.Skip(i).Take(last - i).Select(t => t.Text));
                 result.Add(new Coupling { Kind = CouplingKind.GlobalData, Operand = path, Root = Unquote(token.Text.Substring(0, end + 1)),
-                    Network = network.Index, Line = token.Line, Access = Direction(tokens, i, i + 1, depth), SingleComponent = !member && !indexed });
+                    Network = network.Index, Line = token.Line, Access = Direction(tokens, i, i + 1, depth, scl), SingleComponent = !member && !indexed });
             }
         }
 
-        // Write when the operand is assigned at statement level or receives a call output (=>); otherwise read.
-        private static string Direction(List<PlcSemanticHazardAnalyzer.Token> tokens, int start, int next, int depth)
+        // Write when the operand is assigned at statement level or receives an output (=>). At a pin it is read only when the pin is a known
+        // input; the interface of a called user block is not looked up here.
+        private static string Direction(List<PlcSemanticHazardAnalyzer.Token> tokens, int start, int next, int depth, bool scl)
         {
             if (start >= 2 && tokens[start - 2].Text == "=" && tokens[start - 1].Text == ">") return "write";
             int j = SkipSelectors(tokens, next);
-            return depth == 0 && j < tokens.Count && tokens[j].Text == ":=" ? "write" : "read";
+            string after = j < tokens.Count ? tokens[j].Text : "", before = start > 0 ? tokens[start - 1].Text : "";
+            if (depth == 0)
+                return after == ":=" ? "write" : after is "+" or "-" or "*" or "/" && j + 1 < tokens.Count && tokens[j + 1].Text == "=" ? "readWrite" : "read";
+            int open = start - 1;
+            for (int nested = 0; open >= 0; open--)
+                if (tokens[open].Text is ")" or "]") nested++;
+                else if (tokens[open].Text is "(" or "[" && nested-- == 0) break;
+            // An index, an expression in parentheses and a part of a longer expression are values.
+            if (open < 0 || tokens[open].Text == "[" || before is not (":=" or "(" or ",") || after is not (")" or ",")) return "read";
+            if (PathPart.Before(tokens, open) is not { } call) return "read";
+            string pin = before == ":=" && start >= 2 ? Unquote(tokens[start - 2].Text) : "", name = call.Path[call.Path.Count - 1].Name;
+            if (pin.Equals("EN", StringComparison.OrdinalIgnoreCase) || PlcInstructionInputs.SystemPin(name, pin)) return "read";
+            if (tokens[call.Start].Text[0] is '#' or '"' || call.Path.Count > 1) return "unknown";
+            if (scl) return SclKeywords.Contains(name) || PlcInstructionInputs.Function(name, pin) ? "read" : "unknown";
+            return pin.Length != 0 ? PlcInstructionInputs.SdPart(name, pin) ? "read" : "unknown" : name.ToUpperInvariant() switch
+            {
+                "CONTACT" or "I_CONTACT" => "read", "COIL" or "SCOIL" or "RCOIL" => "write", "P_TRIG" or "N_TRIG" => "readWrite", _ => "unknown"
+            };
         }
 
         // Parenthesis depth after a token; a statement end resets it.
