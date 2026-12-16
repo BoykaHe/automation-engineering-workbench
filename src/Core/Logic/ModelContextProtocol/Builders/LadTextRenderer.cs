@@ -32,6 +32,21 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return ReadAccess(doc.Root!);
         }
 
+        // One line for tables: the readable logic of one network without its title and comment.
+        internal static string Hint(XElement network, int maximum)
+        {
+            var doc = new XDocument(new XElement(network));
+            StripNamespaces(doc);
+            string language = doc.Root!.Element("AttributeList")?.Element("ProgrammingLanguage")?.Value.Trim() ?? "";
+            var ladder = doc.Root.Descendants("FlgNet").FirstOrDefault();
+            string text = ladder != null && (language == "LAD" || language == "FBD") ? RenderLadNetwork(ladder) : RenderStructuredText(doc.Root);
+            string hint = string.Join(ladder == null ? " " : "; ", text.Split('\n').Select(line => Regex.Replace(line, @"\s+", " ").Trim())
+                .Where(line => line.Length != 0));
+            if (hint.Length <= maximum) return hint;
+            int end = maximum - 1;
+            return hint.Substring(0, char.IsHighSurrogate(hint[end - 1]) ? end - 1 : end) + "…";
+        }
+
         public static string Render(string xml)
         {
             XDocument doc;

@@ -83,7 +83,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Copy section and memberPath from the same capabilities row. An expanded UDT member can use section None with memberPath Grp/Inner/Speed. " +
                 "StartValue and block/network text must exist; member comments may be added or removed. Use a culture contained in the export, or an explicit "
                     +
-                "culture when it contains none; no guessed defaults, library-connected blocks or read-only members. UDTs return with ImportPlcType " +
+                "culture when it contains none; no guessed defaults, library-connected blocks or read-only members. An instance DB refuses " +
+                "setMemberComment and setNetworkText: change its FB or UDT and compile. UDTs return with ImportPlcType " +
                     "overwrite=true; "
                     +
                 "overwrite makes dependent DBs and blocks inconsistent until compiled. " +
@@ -139,7 +140,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name = "ConvertEngineeringTable"),
-            Description("[L2][PLC-Builders][FILE] Offline conversion of plcTagTable, dataBlockStartValues, dataBlockLayout or rows. " +
+            Description("[L2][PLC-Builders][FILE] Offline conversion of plcTagTable, dataBlockStartValues, dataBlockLayout, plcComments or rows. " +
+                "plcComments toTable lists the missing and existing comments of a directory of PLC exports once: no instance DBs, library-bound or " +
+                "protected blocks, instance pins or UDT members outside their UDT; each network has a logicHint. fromTable writes only exports with " +
+                "changed comments to a new directory and returns the ordered import steps and one compile. " +
                 "dataBlockLayout writes absolute S7 addresses for a standard global DB using its export and UDT declarations (toTable only). " +
                 "64-bit scalar types (including LInt, ULInt, LWord, LReal, LTime, LTOD, LDT and DT) return unsupportedType " +
                 "until the VM offset table confirms their alignment. " +
@@ -188,20 +192,23 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "overwrite=true after preview/approval, binding folderPath to the original table folder; then ListPlcTags readback and compile " +
                 "affected blocks. No TIA calls, imports or compilation.")]
         public CallToolResult ConvertEngineeringTableV4(
-            [Description("plcTagTable | dataBlockStartValues | dataBlockLayout | rows.")] string kind,
+            [Description("plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | rows.")] string kind,
             [Description("toTable | fromTable. dataBlockLayout requires toTable; offset and limit page its preview.")] string direction,
-            [Description("Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path.")]
+            [Description("Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. " +
+                "plcComments toTable: the export directory, searched recursively.")]
                 string inputPath = "",
             [Description("Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory " +
-                "(default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB.")]
+                "(default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. " +
+                "plcComments fromTable: the same export directory as toTable.")]
                 string templatePath = "",
             [Description("1..1000 flat scalar objects for rows toTable; numbers use invariant text, booleans true/false, null empty.")]
                 JsonElement[]? rows = null,
-            [Description("Optional unique column order for rows toTable; must include every supplied property.")] string[]? columns = null,
+            [Description("Optional unique column order for rows toTable; must include every supplied property. plcComments toTable: the languages to " +
+                "list, such as zh-CN; default all languages in the exports.")] string[]? columns = null,
             [Description("xlsx | csv for toTable; default xlsx, text cells preserve addresses and leading zeros.")] string format = "xlsx",
             [Description("New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. "
                         +
-                "Pass a new exportFile if the default exists.")]
+                "Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one.")]
                 string exportFile = "",
             [Description("Zero-based offset for rows fromTable.")] int offset = 0,
             [Description("Page size 1..200 for rows fromTable; default 50 for PreviewToolBatch.")] int limit = 50,
@@ -218,8 +225,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             => OfflineToolExecution.RunOfflineAnalysisTool("ConvertEngineeringTable", meta => {
                 meta["mayHaveChanged"] = false;
                 bool layout = kind == "dataBlockLayout";
-                if (!layout && kind != "plcTagTable" && kind != "dataBlockStartValues" && kind != "rows")
-                    throw new ArgumentException("Expected plcTagTable, dataBlockStartValues, dataBlockLayout or rows.", nameof(kind));
+                bool comments = kind == "plcComments";
+                if (!layout && !comments && kind != "plcTagTable" && kind != "dataBlockStartValues" && kind != "rows")
+                    throw new ArgumentException("Expected plcTagTable, dataBlockStartValues, dataBlockLayout, plcComments or rows.", nameof(kind));
                 if (layout && direction != "toTable")
                 {
                     const string reason = "dataBlockLayout requires direction toTable.";
@@ -266,7 +274,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         ? DataBlockStartValueExchange.Parse(Encoding.UTF8.GetString(Read(path, parameter)).TrimStart('\ufeff'))
                         : PlcTagTableExchange.Parse(Encoding.UTF8.GetString(Read(path, parameter)).TrimStart('\ufeff'));
                 string sheet = kind switch {
-                    "plcTagTable" => "PlcTagTable", "dataBlockStartValues" => "DataBlockStartValues", "dataBlockLayout" => "DataBlockLayout", _ => "Rows"
+                    "plcTagTable" => "PlcTagTable", "dataBlockStartValues" => "DataBlockStartValues", "dataBlockLayout" => "DataBlockLayout",
+                    "plcComments" => PlcCommentExchange.Sheet, _ => "Rows"
                 };
                 TableData table;
                 byte[]? outputBytes = null;
@@ -277,6 +286,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     if (format != "xlsx" && format != "csv") throw new ArgumentException("Expected xlsx or csv.", nameof(format));
                     if (kind == "rows") table = Checked(exportFile, nameof(rows), () => ScalarTable(rows, columns));
                     else table = Checked(inputPath, nameof(inputPath), () => {
+                        if (comments) return PlcCommentExchange.ToTable(inputPath, HardwareContract.ReleaseKey, columns, data);
                         if (layout)
                         {
                             if (!Path.GetExtension(inputPath).Equals(".xml", StringComparison.OrdinalIgnoreCase))
@@ -304,6 +314,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         return extension.Equals(".csv", StringComparison.OrdinalIgnoreCase)
                             ? TableFile.ReadCsv(input, inputPath, emptyRows: emptyRows) : TableFile.ReadXlsx(input, sheet, inputPath, emptyRows);
                     });
+                    if (comments)
+                    {
+                        var changed = Checked(inputPath, nameof(inputPath),
+                            () => PlcCommentExchange.FromTable(table, templatePath, HardwareContract.ReleaseKey, data));
+                        data["rowCount"] = table.Rows.Count;
+                        return WriteComments(changed, exportFile, dryRun, meta, data);
+                    }
                     if (kind == "rows") PreviewRows(table, data, offset, limit);
                     else
                     {
@@ -324,12 +341,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                             data["notEditableReasons"] = db.Summary["notEditableReasons"]!.DeepClone();
                             return db.Document;
                         });
-                        outputBytes = Checked(exportFile, nameof(exportFile), () => {
-                            using var buffer = new MemoryStream();
-                            using (var writer = System.Xml.XmlWriter.Create(buffer, new System.Xml.XmlWriterSettings {
-                                Encoding = new UTF8Encoding(false), NewLineHandling = System.Xml.NewLineHandling.Entitize })) document.Save(writer);
-                            return buffer.ToArray();
-                        });
+                        outputBytes = Checked(exportFile, nameof(exportFile), () => XmlBytes(document));
                         if (outputBytes.Length > TableFile.MaximumBytes) throw new ArgumentException("Merged XML exceeds 16 MiB.");
                     }
                 }
@@ -367,6 +379,55 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 }
                 return dryRun ? "Table conversion preview validated; no file written." : "Offline table conversion completed; native import unverified.";
             });
+
+        private static byte[] XmlBytes(XDocument document)
+        {
+            using var buffer = new MemoryStream();
+            using (var writer = XmlWriter.Create(buffer, new XmlWriterSettings {
+                Encoding = new UTF8Encoding(false), NewLineHandling = NewLineHandling.Entitize })) document.Save(writer);
+            return buffer.ToArray();
+        }
+
+        // Only exports whose comments changed reach the new directory, under the same relative paths.
+        private static string WriteComments(IReadOnlyList<PlcCommentChange> changed, string exportFile, bool dryRun, JsonObject meta, JsonObject data)
+        {
+            if (File.Exists(exportFile) || Directory.Exists(exportFile))
+            {
+                const string conflict = "Output already exists; overwrite refused. Pass exportFile with a new directory.";
+                meta["nativeMessage"] = conflict; throw new IOException(conflict);
+            }
+            string root = NativeFileOutput.Plan(exportFile, nameof(exportFile)).FullName;
+            string Target(PlcCommentChange item) => Path.GetFullPath(Path.Combine(root, item.File.Replace('/', Path.DirectorySeparatorChar)));
+            data["exportFile"] = root;
+            const string software = "<original PLC software path>";
+            var steps = new JsonArray(changed.Select(item => (JsonNode)(item.Kind == "UDT"
+                ? new JsonObject { ["tool"] = "ImportPlcType", ["object"] = item.Name, ["requiresBinding"] = true,
+                    ["arguments"] = new JsonObject { ["softwarePath"] = software, ["groupPath"] = "<original type group>", ["importPath"] = Target(item),
+                        ["overwrite"] = true, ["dryRun"] = true } }
+                : new JsonObject { ["tool"] = "ImportPlcBlockVerified", ["object"] = item.Name, ["requiresBinding"] = true,
+                    ["arguments"] = new JsonObject { ["softwarePath"] = software, ["blockPath"] = "<original block path>", ["importPath"] = Target(item),
+                        ["evidenceDirectory"] = "<existing evidence directory>", ["dryRun"] = true } })).ToArray());
+            steps.Add((JsonNode)new JsonObject { ["tool"] = "CompilePlcSoftware", ["requiresBinding"] = true,
+                ["arguments"] = new JsonObject { ["softwarePath"] = software, ["dryRun"] = true } });
+            data["nextSteps"] = steps;
+            data["execution"] = "Run the steps in this order: review each preview, then execute it with the same bound arguments. If a preview reports "
+                + "block-inconsistent after an earlier import, run CompilePlcSoftware and preview that block again. The final compile updates the "
+                + "instance DBs; never import over an instance DB.";
+            if (dryRun) return "Table conversion preview validated; no file written.";
+            meta["mayHaveChanged"] = true; meta["mayHaveWrittenFiles"] = true; meta["filePath"] = root;
+            Directory.CreateDirectory(root);
+            var outputs = new JsonArray();
+            foreach (var item in changed)
+            {
+                var file = new FileInfo(Target(item));
+                file.Directory!.Create();
+                byte[] bytes = XmlBytes(item.Document);
+                using (var stream = new FileStream(file.FullName, FileMode.CreateNew, FileAccess.Write)) stream.Write(bytes, 0, bytes.Length);
+                outputs.Add((JsonNode)NativeFileOutput.Verify(file));
+            }
+            data["outputs"] = outputs;
+            return "Offline table conversion completed; native import unverified.";
+        }
 
         private static void PreviewRows(TableData table, JsonObject data, int offset, int limit)
         {

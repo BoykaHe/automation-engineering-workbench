@@ -5252,6 +5252,109 @@
     ]
   },
   {
+    "id": "sequence/plc-comments",
+    "topic": "plc-comments",
+    "purpose": "Translate existing PLC comments, or write missing ones once at their source, and let one compile update the instance DBs.",
+    "preconditions": "Bind softwarePath and the original block and type paths to the project from which the exports came. Export the blocks and UDTs of this PLC into one new directory, compiled and consistent. Use a project language that the exports contain.",
+    "notes": "Comments that exist in one language: use ExportProjectTexts, translate the workbook and import it with ImportProjectTexts; no block is exported or overwritten. Missing comments: use the plcComments table below. Never import over an instance DB: TIA takes its member comments from the FB, and the compile updates them. The table lists each comment once, so do not add rows for instance pins or UDT members. Import the files in the order of nextSteps. If a preview reports block-inconsistent after an earlier import, run CompilePlcSoftware and preview that block again. Native acceptance NOT RUN.",
+    "releaseKeys": [
+      "14sp1",
+      "15.1",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "21.1"
+    ],
+    "profile": "plc-foundation",
+    "kind": "call-sequence",
+    "validation": "Schema and offline fixtures; native acceptance NOT RUN.",
+    "steps": [
+      {
+        "tool": "ConvertEngineeringTable",
+        "arguments": {
+          "kind": "plcComments",
+          "direction": "toTable",
+          "inputPath": "C:/Examples/exports/PLC_1",
+          "columns": [
+            "zh-CN"
+          ],
+          "format": "xlsx",
+          "exportFile": "C:/Examples/generated/PLC_1-comments.xlsx",
+          "dryRun": false
+        },
+        "expect": "Check skipped and notRead before filling in the table: every skipped object has a reason, and notRead must be empty or explained."
+      },
+      {
+        "tool": "ConvertEngineeringTable",
+        "arguments": {
+          "kind": "rows",
+          "direction": "fromTable",
+          "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+          "offset": 0,
+          "limit": 50
+        },
+        "expect": "Read the table in pages. Write comments from LogicHint, names and data types; change only Title[culture] and Comment[culture] cells in the file."
+      },
+      {
+        "tool": "ConvertEngineeringTable",
+        "arguments": {
+          "kind": "plcComments",
+          "direction": "fromTable",
+          "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+          "templatePath": "C:/Examples/exports/PLC_1",
+          "exportFile": "C:/Examples/generated/PLC_1-commented",
+          "dryRun": true
+        },
+        "expect": "Review changes (first 50 old/new texts) and nextSteps; no file written."
+      },
+      {
+        "tool": "ConvertEngineeringTable",
+        "arguments": {
+          "kind": "plcComments",
+          "direction": "fromTable",
+          "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+          "templatePath": "C:/Examples/exports/PLC_1",
+          "exportFile": "C:/Examples/generated/PLC_1-commented",
+          "dryRun": false
+        },
+        "expect": "outputs lists only exports with changed comments."
+      },
+      {
+        "tool": "ImportPlcType",
+        "arguments": {
+          "softwarePath": "devices/PLC_1",
+          "groupPath": "<original type group>",
+          "importPath": "C:/Examples/generated/PLC_1-commented/<UDT file from nextSteps>",
+          "overwrite": true,
+          "dryRun": true
+        },
+        "expect": "Repeat for each UDT in nextSteps: review the preview, then execute it with approval."
+      },
+      {
+        "tool": "ImportPlcBlockVerified",
+        "arguments": {
+          "softwarePath": "devices/PLC_1",
+          "blockPath": "<original block path>",
+          "importPath": "C:/Examples/generated/PLC_1-commented/<block file from nextSteps>",
+          "evidenceDirectory": "C:/Examples/evidence",
+          "dryRun": true
+        },
+        "expect": "Repeat for each block in nextSteps: review the preview, then execute it with its previewToken and approval."
+      },
+      {
+        "tool": "CompilePlcSoftware",
+        "arguments": {
+          "softwarePath": "devices/PLC_1",
+          "dryRun": true
+        },
+        "expect": "Review the scope, then compile once with approval. The compile updates the comments of the instance DBs; no automatic save."
+      }
+    ]
+  },
+  {
     "id": "sequence/unified-runtime-settings",
     "topic": "unified-runtime-settings",
     "purpose": "Read, preview, apply and verify exact nested Unified runtime scalar settings.",

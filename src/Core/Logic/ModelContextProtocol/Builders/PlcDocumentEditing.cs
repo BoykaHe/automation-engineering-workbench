@@ -85,6 +85,21 @@ namespace TiaMcp.Logic.ModelContextProtocol
         public static bool LibraryBound(XDocument d) => Child(Block(d), "AttributeList").Elements().Any(e =>
             new[] { "LibraryType", "LibraryTypeGuid", "LibraryTypeVersionGuid" }.Contains(e.Name.LocalName) && !string.IsNullOrWhiteSpace(e.Value));
 
+        internal static bool IsInstanceDb(XElement block) => block.Name.LocalName == "SW.Blocks.InstanceDB";
+
+        // TIA takes the member comments of an instance DB from this FB or UDT.
+        internal static string InstanceOwner(XElement block)
+        {
+            var attributes = Child(block, "AttributeList");
+            string type = Value(attributes, "InstanceOfType"), name = Value(attributes, "InstanceOfName");
+            return (type.Length == 0 ? "FB" : type) + " '" + name + "'";
+        }
+
+        internal static HashSet<string> Cultures(XDocument document) => new HashSet<string>(
+            document.Descendants().Where(e => e.Name.LocalName == "MultilingualTextItem").Select(e => Value(Child(e, "AttributeList"), "Culture"))
+                .Concat(document.Descendants().Where(e => e.Name.LocalName == "MultiLanguageText").Select(e => (string?)e.Attribute("Lang") ?? ""))
+                .Where(culture => culture.Length > 0), StringComparer.OrdinalIgnoreCase);
+
         // Preserve namespaces, program strings and wiring while normalizing identifiers and AttributeList ordering.
         public static string Canonical(XDocument document) => Canonical(document, null);
 
@@ -523,14 +538,27 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         });
                 }
             }
-            return new JsonObject { ["name"] = Name(d), ["kind"] = Block(d).Name.LocalName, ["libraryBound"] = libraryBound,
+            bool instance = IsInstanceDb(Block(d));
+            var actions = libraryBound ? new JsonArray() : instance ? new JsonArray("setBlockText", "setMemberStartValue")
+                : new JsonArray("setBlockText", "setNetworkText", "setMemberStartValue", "setMemberComment");
+            var result = new JsonObject { ["name"] = Name(d), ["kind"] = Block(d).Name.LocalName, ["libraryBound"] = libraryBound,
                 ["documentFingerprint"] = HashText(Canonical(d)), ["networks"] = rows, ["members"] = members, ["blockTextTargets"] = TextTargets(Block(d)),
-                ["supportedPatchActions"] = libraryBound ? new JsonArray()
-                    : new JsonArray("setBlockText", "setNetworkText", "setMemberStartValue", "setMemberComment"),
+                ["supportedPatchActions"] = actions,
                 ["nativeImportValidated"] = false, ["scope"] = libraryBound ? "Library-connected members are read-only. Use the library update workflow." :
                     "setMemberStartValue requires a non-null startValue. Members with null startValue support comment edits only. " +
                     "Exported structure only; does not establish target CPU compatibility, consistency or native import safety." };
+            if (instance)
+            {
+                result["instanceOfName"] = Value(Child(Block(d), "AttributeList"), "InstanceOfName");
+                result["commentRoute"] = InstanceCommentRoute(Block(d));
+            }
+            return result;
         }
+
+        private static string InstanceCommentRoute(XElement block) => "Member comments of an instance DB come from " + InstanceOwner(block)
+            + ". Change them there: PatchPlcBlockDocument on its export or ConvertEngineeringTable kind=plcComments for missing comments, "
+            + "ExportProjectTexts/ImportProjectTexts for existing ones. Then run CompilePlcSoftware. Never import over an instance DB.";
+
         private static JsonArray TextTargets(XElement owner)
         {
             var result = new JsonArray();
@@ -547,10 +575,17 @@ namespace TiaMcp.Logic.ModelContextProtocol
         public static string Patch(string xml, string changesJson, string expectedFingerprint)
         {
             var d = ParseDocument(xml, true);
+            Patch(d, () => JsonNode.Parse(changesJson) as JsonArray ?? throw new ArgumentException("changesJson must be an array."), expectedFingerprint, 100);
+            return d.ToString();
+        }
+
+        // Edits the validated document in place. A comment table can hold more edits than one call of the patch tool.
+        internal static void Patch(XDocument d, Func<JsonArray> readChanges, string expectedFingerprint, int maximum)
+        {
             if (HashText(Canonical(d)) != expectedFingerprint) throw new InvalidOperationException("Document changed; inspect again before editing.");
             if (LibraryBound(d)) throw new InvalidOperationException("Library-connected blocks require the library update workflow.");
-            var changes = JsonNode.Parse(changesJson) as JsonArray ?? throw new ArgumentException("changesJson must be an array.");
-            if (changes.Count < 1 || changes.Count > 100) throw new ArgumentException("Supply 1..100 changes.");
+            var changes = readChanges();
+            if (changes.Count < 1 || changes.Count > maximum) throw new ArgumentException("Supply 1.." + maximum + " changes.");
             var used = new HashSet<(XElement Target, string Culture)>();
             HashSet<string>? cultures = null;
             MemberLookup? members = null;
@@ -567,16 +602,19 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     : action == "setMemberComment" ? new[] { "action", "section", "memberPath", "culture", "expectedValue", "value" }
                         : throw new ArgumentException("Unknown patch action.");
                 if (c.Any(p => !allowed.Contains(p.Key))) throw new ArgumentException("Unknown patch property.");
+                if (action is "setMemberComment" or "setNetworkText" && IsInstanceDb(Block(d)))
+                {
+                    string reason = action + " is not available for an instance DB. " + InstanceCommentRoute(Block(d));
+                    throw new ArgumentException(reason, new ArgumentException(reason,
+                        "/changes/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/action"));
+                }
                 if (action == "setMemberComment")
                 {
                     var member = SelectMember(Get("section"), MemberPath(Get("memberPath")));
                     var culture = Get("culture");
                     if (!Regex.IsMatch(culture, @"\A[a-zA-Z]{2}(-[a-zA-Z]{4})?-[a-zA-Z]{2}\z"))
                         throw new ArgumentException("culture must be a culture name such as zh-CN.");
-                    cultures ??= new HashSet<string>(d.Descendants().Where(e => e.Name.LocalName == "MultilingualTextItem")
-                        .Select(e => Value(Child(e, "AttributeList"), "Culture"))
-                        .Concat(d.Descendants().Where(e => e.Name.LocalName == "MultiLanguageText")
-                            .Select(e => (string?)e.Attribute("Lang") ?? "")).Where(c => c.Length > 0), StringComparer.OrdinalIgnoreCase);
+                    cultures ??= Cultures(d);
                     if (cultures.Count == 0) cultures.Add(culture);
                     if (!cultures.TryGetValue(culture, out var documentCulture))
                         throw new ArgumentException("culture " + culture
@@ -622,17 +660,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     throw new InvalidOperationException("Target is complex, repeated or its old value changed.");
                 target.Value = Get("value");
             }
-            return d.ToString();
         }
         private static XElement? MemberSection(XElement member) => member.Ancestors().FirstOrDefault(e => e.Name.LocalName == "Section");
 
-        private static IEnumerable<string> MemberNames(XElement element) => element.AncestorsAndSelf().Reverse()
+        internal static IEnumerable<string> MemberNames(XElement element) => element.AncestorsAndSelf().Reverse()
             .Where(e => e.Name.LocalName == "Member").Select(e => (string?)e.Attribute("Name") ?? "");
 
         private static string[] MemberPath(string path) => Array.ConvertAll(path.Split('/'), ObjectPathEncoding.DecodeSegment);
-        private static string EncodedMemberPath(IEnumerable<string> names) => string.Join("/", names.Select(ObjectPathEncoding.EncodeSegment));
+        internal static string EncodedMemberPath(IEnumerable<string> names) => string.Join("/", names.Select(ObjectPathEncoding.EncodeSegment));
 
-        private static bool ReadOnlyMember(XElement member) => member.AncestorsAndSelf().Any(e => e.Attributes()
+        internal static bool ReadOnlyMember(XElement member) => member.AncestorsAndSelf().Any(e => e.Attributes()
             .Any(a => (a.Name.LocalName == "ReadOnly" || a.Name.LocalName == "Informative") && a.Value.Equals("true", StringComparison.OrdinalIgnoreCase)));
 
         private static bool ComplexMember(XElement member) => member.Elements().Any(e => e.Name.LocalName is "Member" or "Sections");

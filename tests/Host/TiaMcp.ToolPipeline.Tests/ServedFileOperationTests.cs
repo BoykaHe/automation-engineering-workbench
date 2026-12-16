@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcp.Tests.Shared;
+using TiaMcp.Logic.Exchange;
 using TiaMcp.Logic.Generation;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
@@ -61,6 +62,8 @@ public sealed class ServedFileOperationTests : IDisposable
         // The dataBlockLayout example names the UDT export directory; it holds the MotorType UDT the DB uses.
         Directory.CreateDirectory(Path.Combine(root, "exports"));
         File.Copy(Path.Combine(fixtures, "udt-motortype.xml"), Path.Combine(root, "exports", "MotorType.xml"));
+        Directory.CreateDirectory(Path.Combine(root, "PLC_1"));
+        File.Copy(Path.Combine(fixtures, "udt-motortype.xml"), Path.Combine(root, "PLC_1", "MotorType.xml"));
         var tools = new TiaMcp.ToolPipeline.ModelContextProtocol.PlcOfflineTools();
         var requests = new ServedToolOperations(release).For("ConvertEngineeringTable").ToArray();
         Assert.NotEmpty(requests);
@@ -73,6 +76,12 @@ public sealed class ServedFileOperationTests : IDisposable
         // Materialize the three matching workbook fixtures through the same writer before checking any previews.
         foreach (var (_, usage) in requests.Where(row => row.Operation is "toTable" or "dbToTable" or "rowsToTable"))
             Convert(usage, fixture: true);
+        // The comment table gets one new comment, because fromTable refuses a table without changes.
+        foreach (var (_, usage) in requests.Where(row => row.Operation == "commentsToTable")) Convert(usage, fixture: true);
+        string comments = Path.Combine(root, "PLC_1-comments.xlsx");
+        var table = TableFile.ReadXlsx(File.ReadAllBytes(comments), "PlcComments");
+        table.Rows.First(row => row[2] == "Member")[Array.IndexOf(table.Columns, "Comment[zh-CN]")] = "电机转速";
+        File.WriteAllBytes(comments, TableFile.WriteXlsx(table, "PlcComments"));
         foreach (var (_, usage) in requests) Convert(usage, fixture: false);
 
         void Convert(JsonObject usage, bool fixture)

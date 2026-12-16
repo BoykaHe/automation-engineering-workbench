@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace TiaMcp.Logic.Exchange
 {
     internal static class DataBlockLayoutFiles
     {
         internal const long MaximumBytes = 64L * 1024 * 1024;
-        private const int MaximumFiles = 2000;
+        internal const int MaximumFiles = 2000;
         private const int MaximumDirectories = 256;
         private const int MaximumEntries = 4096;
 
@@ -19,7 +20,7 @@ namespace TiaMcp.Logic.Exchange
         {
             if (!Path.IsPathRooted(templatePath)) throw new ArgumentException("Absolute UDT export path required.", nameof(templatePath));
             IEnumerable<string> files = Directory.Exists(templatePath)
-                ? XmlFiles(new DirectoryInfo(templatePath), recursive, searchLimit) : new[] { templatePath };
+                ? Files(new DirectoryInfo(templatePath), recursive, IsXml, searchLimit) : new[] { templatePath };
             long bytes = 0;
             int count = 0;
             foreach (string path in files)
@@ -41,14 +42,16 @@ namespace TiaMcp.Logic.Exchange
             return (attributes & mask) == mask;
         }
 
-        private static IEnumerable<string> XmlFiles(DirectoryInfo root, bool recursive, Action searchLimit)
+        // With unreadable set, a directory that cannot be listed is reported and the search continues.
+        internal static IEnumerable<string> Files(DirectoryInfo root, bool recursive, Func<string, bool> accept, Action searchLimit,
+            Action<string, Exception>? unreadable = null)
         {
             int directoryCount = 1, entryCount = 0;
             var directories = new Stack<DirectoryInfo>();
             directories.Push(root);
             while (directories.Count != 0)
             {
-                foreach (var entry in directories.Pop().EnumerateFileSystemInfos())
+                foreach (var entry in Entries(directories.Pop(), unreadable))
                 {
                     if (++entryCount > MaximumEntries) { searchLimit(); yield break; }
                     if (IsReparseDirectory(entry.Attributes)) continue;
@@ -58,8 +61,19 @@ namespace TiaMcp.Logic.Exchange
                         if (++directoryCount > MaximumDirectories) { searchLimit(); yield break; }
                         directories.Push(child);
                     }
-                    else if (IsXml(entry.Name)) yield return entry.FullName;
+                    else if (accept(entry.Name)) yield return entry.FullName;
                 }
+            }
+        }
+
+        private static IEnumerable<FileSystemInfo> Entries(DirectoryInfo directory, Action<string, Exception>? unreadable)
+        {
+            if (unreadable == null) return directory.EnumerateFileSystemInfos();
+            try { return directory.EnumerateFileSystemInfos().Take(MaximumEntries + 1).ToArray(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                unreadable(directory.FullName, error);
+                return Array.Empty<FileSystemInfo>();
             }
         }
     }

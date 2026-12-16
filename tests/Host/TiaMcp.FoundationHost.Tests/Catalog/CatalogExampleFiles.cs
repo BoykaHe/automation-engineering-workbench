@@ -26,6 +26,7 @@ internal sealed class CatalogExampleFiles(string release, string fixtureRoot, st
         exampleProject = null;
         var outputs = ApprovalOutputTargets.Arguments(tool, args).Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
         BindObject(tool, args, root, outputs);
+        BindCommentExports(tool, args, root);
         if (tool == "PatchPlcBlockDocument" && ((string?)args["expectedDocumentHash"])?.StartsWith('<') == true)
         {
             string xml = PlcDocumentEditing.Read((string)args["filePath"]!);
@@ -285,6 +286,22 @@ internal sealed class CatalogExampleFiles(string release, string fixtureRoot, st
             File.Copy(Path.Combine(Repository, "content/templates/standards/tiamcp.basic/examples/machine.json"), path);
         else File.WriteAllText(path, Path.GetExtension(path) == ".json" ? "{}" : "Fixture");
         return path;
+    }
+
+    // plcComments reads a directory of exports; fromTable also reads the table made from it, here with one new comment.
+    private void BindCommentExports(string tool, JsonObject args, string root)
+    {
+        if (tool != "ConvertEngineeringTable" || (string?)args["kind"] != "plcComments") return;
+        bool reading = (string?)args["direction"] == "fromTable";
+        string exports = Path.Combine(root, "comment-exports"), edited = Path.Combine(root, "comments.xlsx");
+        Directory.CreateDirectory(exports);
+        File.Copy(Path.Combine(Tables, "udt-motortype.xml"), Path.Combine(exports, "udt-motortype.xml"), true);
+        args[reading ? "templatePath" : "inputPath"] = exports;
+        if (!reading) return;
+        var table = PlcCommentExchange.ToTable(exports, release, ["zh-CN"], []);
+        table.Rows.First(row => row[2] == "Member")[Array.IndexOf(table.Columns, "Comment[zh-CN]")] = "电机转速";
+        File.WriteAllBytes(edited, TableFile.WriteXlsx(table, "PlcComments"));
+        args["inputPath"] = edited;
     }
 
     private void WriteXml(string tool, string path)

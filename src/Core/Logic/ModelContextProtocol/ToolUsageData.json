@@ -37818,7 +37818,8 @@
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility.",
             "Block round trip: export the exact block (ExportPlcBlock, or GetPlcBlockEditCapabilities with blockPath and softwarePath), inspect documentFingerprint and members/comments with GetPlcBlockEditCapabilities, preview PatchPlcBlockDocument, then write a new exportFile with dryRun=false. Review the file, preview ImportPlcBlockVerified and apply with its token; inspect the backup and re-export verification result.",
             "UDT round trip: ExportPlcType, inspect its filePath with GetPlcBlockEditCapabilities, then preview and write PatchPlcBlockDocument using section=None. Review and import with ImportPlcType overwrite=true through its preview and approval, then re-export with ExportPlcType and inspect comments to confirm. Overwrite makes dependent DBs and blocks inconsistent until compiled. Verified UDT import with backup and automatic readback is not available.",
-            "For setMemberComment, expectedValue must exactly match that culture in members/comments (empty when absent); empty value removes it. Use an explicit culture present in the export; only an export with no cultures accepts a new culture. Use the fingerprint for the file in each call. The default example edits MotorDB.xml. Request GetToolUsage with operation=nestedUdtMember for MCP_RC_DB3.xml or operation=blockTitle for Main.xml. Copy section and memberPath together from the capabilities row. The V14 SP1 expanded UDT member Grp/Inner/Speed uses None, while Motor/Speed in an inline Static struct uses Static."
+            "For setMemberComment, expectedValue must exactly match that culture in members/comments (empty when absent); empty value removes it. Use an explicit culture present in the export; only an export with no cultures accepts a new culture. Use the fingerprint for the file in each call. The default example edits MotorDB.xml. Request GetToolUsage with operation=nestedUdtMember for MCP_RC_DB3.xml or operation=blockTitle for Main.xml. Copy section and memberPath together from the capabilities row. The V14 SP1 expanded UDT member Grp/Inner/Speed uses None, while Motor/Speed in an inline Static struct uses Static.",
+            "Instance DBs refuse setMemberComment and setNetworkText: GetPlcBlockEditCapabilities returns instanceOfName and leaves both out of supportedPatchActions. Change the comment in that FB or UDT, import it and run CompilePlcSoftware; never import over an instance DB. For many comments use sequence/plc-comments."
           ]
         },
         "RenderPlcBlockDocument": {
@@ -53755,15 +53756,15 @@
           "parameters": {
             "inputPath": {
               "requiresBinding": true,
-              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable."
+              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports."
             },
             "templatePath": {
               "requiresBinding": true,
-              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory)."
+              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable."
             },
             "exportFile": {
               "requiresBinding": true,
-              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output."
+              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory."
             }
           },
           "operations": {
@@ -53889,6 +53890,33 @@
                 "templatePath": "C:/Examples/exports/DB_HMI_Interface.xml"
               },
               "argumentsMode": "complete"
+            },
+            "commentsToTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "plcComments",
+                "direction": "toTable",
+                "inputPath": "C:/Examples/exports/PLC_1",
+                "columns": [
+                  "zh-CN"
+                ],
+                "format": "xlsx",
+                "exportFile": "C:/Examples/generated/PLC_1-comments.xlsx",
+                "dryRun": true
+              },
+              "argumentsMode": "complete"
+            },
+            "commentsFromTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "plcComments",
+                "direction": "fromTable",
+                "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+                "templatePath": "C:/Examples/exports/PLC_1",
+                "exportFile": "C:/Examples/generated/PLC_1-commented",
+                "dryRun": true
+              },
+              "argumentsMode": "complete"
             }
           },
           "validation": "Offline managed fixtures; native import and Excel-saved workbook acceptance NOT RUN. Bind paths to supplied files.",
@@ -53907,7 +53935,11 @@
             "rows example: ConvertEngineeringTable({\"kind\":\"rows\",\"direction\":\"toTable\",\"rows\":[{\"Name\":\"Motor\",\"Address\":\"%M0.0\",\"Enabled\":true}],\"columns\":[\"Name\",\"Address\",\"Enabled\"],\"format\":\"xlsx\",\"exportFile\":\"C:/Examples/generated/Rows.xlsx\",\"dryRun\":false}). Read it with kind=rows,direction=fromTable,inputPath=that file,offset=0,limit=50.",
             "plcTagTable ignores every all-empty row; rows trims only trailing all-empty rows and retains leading/interior data rows. Trailing empty styled XLSX cells are ignored. XLSX reads cap total logical characters at 64 Mi. Default exportFile is stable: ConvertEngineeringTable.<encoded source table name>.<ext> (Rows for rows), identical in preview and execution. If it exists, pass exportFile with a new file path; no automatic suffix. Name collisions are case-insensitive, Kind changes of existing names refuse, and constants never emit ExternalAccessible. XLSX strings decode OOXML _xHHHH_ once; literal escapes are protected with _x005F_.",
             "dataBlockStartValues: one non-library global DB; columns Section, MemberPath, DataType, StartValue. MemberPath segments use MIN-ESCAPE (split before decoding). Only elementary scalars are listed; arrays, structs, UDT/FB types and read-only/informative members are excluded and counted in notEditable. Exact keys and DataType must match; omitted members stay unchanged, new members refuse. Missing StartValue may be added for elementary types only. File limit 10000 rows/16 MiB permits more than 100 changes; PatchPlcBlockDocument still requires existing StartValue and 1..100 changes. Review up to 50 old/new values, execute to a new XML, then ImportPlcBlockVerified preview with evidenceDirectory and execution with the returned previewToken; read back with GetPlcBlockEditCapabilities and compile. Native acceptance NOT RUN.",
-            "DB start-value edits validate typed literals before planning: Bool true/false; bounded decimal integers (radix only if evidenced by the same member export); invariant Real/LReal with a decimal point, refusing precision loss with a suggested value; typed Time/LTime/S5Time/Date/TOD/DT/LDT and quoted Char/String literals. Empty cells cannot reset values to the default. New type-default values refuse because ExportOptions.None omits them, so verified import would mismatch; existing explicit defaults stay unchanged. ConstantName and IsBulkValue are excluded with notEditableReasons. Existing plain scalar values additionally allow HW_IO, HW_ANY, HW_DEVICE, HW_MODULE, HW_SUBMODULE, DB_ANY and String/WString[constant]. Errors retain original CSV physical line/XLSX row numbers, including dropped empty rows. Native export normalization still requires real-machine acceptance."
+            "DB start-value edits validate typed literals before planning: Bool true/false; bounded decimal integers (radix only if evidenced by the same member export); invariant Real/LReal with a decimal point, refusing precision loss with a suggested value; typed Time/LTime/S5Time/Date/TOD/DT/LDT and quoted Char/String literals. Empty cells cannot reset values to the default. New type-default values refuse because ExportOptions.None omits them, so verified import would mismatch; existing explicit defaults stay unchanged. ConstantName and IsBulkValue are excluded with notEditableReasons. Existing plain scalar values additionally allow HW_IO, HW_ANY, HW_DEVICE, HW_MODULE, HW_SUBMODULE, DB_ANY and String/WString[constant]. Errors retain original CSV physical line/XLSX row numbers, including dropped empty rows. Native export normalization still requires real-machine acceptance.",
+            "plcComments toTable reads a directory of SimaticML exports recursively (limits: 256 directories, 4096 entries, 2000 files, 64 MiB) and lists each comment once, where TIA keeps it. Order: UDTs, then FB/FC/OB, then global DBs. Columns: Kind, Object, Target (Block, Member or Network), Section, Path (memberPath, or the network number from 1), DataType, LogicHint (one line of the network's logic), Title[culture], Comment[culture], File, Fingerprint. columns selects the languages; default all languages in the exports. Read the file back in pages with kind=rows, direction=fromTable.",
+            "plcComments leaves out instance DBs (TIA shows the comments of their FB), technology instance DBs, library-bound and protected blocks, Safety and other languages that ImportPlcBlockVerified refuses, and objects that exist only as .s7dcl. skipped gives the count, reason and names; folded counts the pins of instances and UDT members that have no row of their own; notRead lists unreadable files and search limits, with completeness partial.",
+            "plcComments fromTable takes the edited table, templatePath=the same export directory and exportFile=a new directory. Edit only the Title[culture] and Comment[culture] cells; an empty cell removes the text; deleted rows stay unchanged, but keep the Block row of each file, which holds the fingerprint. A source that changed after toTable, a culture that the export does not contain, or a row that toTable did not write refuses the table. Only exports with changed texts are written; code, wiring, start values and instance DBs never change.",
+            "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language."
           ],
           "execution": {
             "arguments": {
@@ -69142,7 +69174,8 @@
           "resultReading": [
             "Block round trip: export the exact block (ExportPlcBlock, or GetPlcBlockEditCapabilities with blockPath and softwarePath), inspect documentFingerprint and members/comments with GetPlcBlockEditCapabilities, preview PatchPlcBlockDocument, then write a new exportFile with dryRun=false. Review the file, preview ImportPlcBlockVerified and apply with its token; inspect the backup and re-export verification result.",
             "UDT round trip: ExportPlcType, inspect its filePath with GetPlcBlockEditCapabilities, then preview and write PatchPlcBlockDocument using section=None. Review and import with ImportPlcType overwrite=true through its preview and approval, then re-export with ExportPlcType and inspect comments to confirm. Overwrite makes dependent DBs and blocks inconsistent until compiled. Verified UDT import with backup and automatic readback is not available.",
-            "For setMemberComment, expectedValue must exactly match that culture in members/comments (empty when absent); empty value removes it. Use an explicit culture present in the export; only an export with no cultures accepts a new culture. Use the fingerprint for the file in each call. The default example edits MotorDB.xml. Request GetToolUsage with operation=nestedUdtMember for MCP_RC_DB3.xml or operation=blockTitle for Main.xml. Copy section and memberPath together from the capabilities row. The V14 SP1 expanded UDT member Grp/Inner/Speed uses None, while Motor/Speed in an inline Static struct uses Static."
+            "For setMemberComment, expectedValue must exactly match that culture in members/comments (empty when absent); empty value removes it. Use an explicit culture present in the export; only an export with no cultures accepts a new culture. Use the fingerprint for the file in each call. The default example edits MotorDB.xml. Request GetToolUsage with operation=nestedUdtMember for MCP_RC_DB3.xml or operation=blockTitle for Main.xml. Copy section and memberPath together from the capabilities row. The V14 SP1 expanded UDT member Grp/Inner/Speed uses None, while Motor/Speed in an inline Static struct uses Static.",
+            "Instance DBs refuse setMemberComment and setNetworkText: GetPlcBlockEditCapabilities returns instanceOfName and leaves both out of supportedPatchActions. Change the comment in that FB or UDT, import it and run CompilePlcSoftware; never import over an instance DB. For many comments use sequence/plc-comments."
           ]
         },
         "PlanArtifactImportOrder": {
@@ -77765,15 +77798,15 @@
           "parameters": {
             "inputPath": {
               "requiresBinding": true,
-              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable."
+              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports."
             },
             "templatePath": {
               "requiresBinding": true,
-              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory)."
+              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable."
             },
             "exportFile": {
               "requiresBinding": true,
-              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output."
+              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory."
             }
           },
           "operations": {
@@ -77899,6 +77932,33 @@
                 "templatePath": "C:/Examples/exports/DB_HMI_Interface.xml"
               },
               "argumentsMode": "complete"
+            },
+            "commentsToTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "plcComments",
+                "direction": "toTable",
+                "inputPath": "C:/Examples/exports/PLC_1",
+                "columns": [
+                  "zh-CN"
+                ],
+                "format": "xlsx",
+                "exportFile": "C:/Examples/generated/PLC_1-comments.xlsx",
+                "dryRun": true
+              },
+              "argumentsMode": "complete"
+            },
+            "commentsFromTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "plcComments",
+                "direction": "fromTable",
+                "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+                "templatePath": "C:/Examples/exports/PLC_1",
+                "exportFile": "C:/Examples/generated/PLC_1-commented",
+                "dryRun": true
+              },
+              "argumentsMode": "complete"
             }
           },
           "validation": "Offline managed fixtures; native import and Excel-saved workbook acceptance NOT RUN. Bind paths to supplied files.",
@@ -77917,7 +77977,11 @@
             "rows example: ConvertEngineeringTable({\"kind\":\"rows\",\"direction\":\"toTable\",\"rows\":[{\"Name\":\"Motor\",\"Address\":\"%M0.0\",\"Enabled\":true}],\"columns\":[\"Name\",\"Address\",\"Enabled\"],\"format\":\"xlsx\",\"exportFile\":\"C:/Examples/generated/Rows.xlsx\",\"dryRun\":false}). Read it with kind=rows,direction=fromTable,inputPath=that file,offset=0,limit=50.",
             "plcTagTable ignores every all-empty row; rows trims only trailing all-empty rows and retains leading/interior data rows. Trailing empty styled XLSX cells are ignored. XLSX reads cap total logical characters at 64 Mi. Default exportFile is stable: ConvertEngineeringTable.<encoded source table name>.<ext> (Rows for rows), identical in preview and execution. If it exists, pass exportFile with a new file path; no automatic suffix. Name collisions are case-insensitive, Kind changes of existing names refuse, and constants never emit ExternalAccessible. XLSX strings decode OOXML _xHHHH_ once; literal escapes are protected with _x005F_.",
             "dataBlockStartValues: one non-library global DB; columns Section, MemberPath, DataType, StartValue. MemberPath segments use MIN-ESCAPE (split before decoding). Only elementary scalars are listed; arrays, structs, UDT/FB types and read-only/informative members are excluded and counted in notEditable. Exact keys and DataType must match; omitted members stay unchanged, new members refuse. Missing StartValue may be added for elementary types only. File limit 10000 rows/16 MiB permits more than 100 changes; PatchPlcBlockDocument still requires existing StartValue and 1..100 changes. Review up to 50 old/new values, execute to a new XML, then ImportPlcBlockVerified preview with evidenceDirectory and execution with the returned previewToken; read back with GetPlcBlockEditCapabilities and compile. Native acceptance NOT RUN.",
-            "DB start-value edits validate typed literals before planning: Bool true/false; bounded decimal integers (radix only if evidenced by the same member export); invariant Real/LReal with a decimal point, refusing precision loss with a suggested value; typed Time/LTime/S5Time/Date/TOD/DT/LDT and quoted Char/String literals. Empty cells cannot reset values to the default. New type-default values refuse because ExportOptions.None omits them, so verified import would mismatch; existing explicit defaults stay unchanged. ConstantName and IsBulkValue are excluded with notEditableReasons. Existing plain scalar values additionally allow HW_IO, HW_ANY, HW_DEVICE, HW_MODULE, HW_SUBMODULE, DB_ANY and String/WString[constant]. Errors retain original CSV physical line/XLSX row numbers, including dropped empty rows. Native export normalization still requires real-machine acceptance."
+            "DB start-value edits validate typed literals before planning: Bool true/false; bounded decimal integers (radix only if evidenced by the same member export); invariant Real/LReal with a decimal point, refusing precision loss with a suggested value; typed Time/LTime/S5Time/Date/TOD/DT/LDT and quoted Char/String literals. Empty cells cannot reset values to the default. New type-default values refuse because ExportOptions.None omits them, so verified import would mismatch; existing explicit defaults stay unchanged. ConstantName and IsBulkValue are excluded with notEditableReasons. Existing plain scalar values additionally allow HW_IO, HW_ANY, HW_DEVICE, HW_MODULE, HW_SUBMODULE, DB_ANY and String/WString[constant]. Errors retain original CSV physical line/XLSX row numbers, including dropped empty rows. Native export normalization still requires real-machine acceptance.",
+            "plcComments toTable reads a directory of SimaticML exports recursively (limits: 256 directories, 4096 entries, 2000 files, 64 MiB) and lists each comment once, where TIA keeps it. Order: UDTs, then FB/FC/OB, then global DBs. Columns: Kind, Object, Target (Block, Member or Network), Section, Path (memberPath, or the network number from 1), DataType, LogicHint (one line of the network's logic), Title[culture], Comment[culture], File, Fingerprint. columns selects the languages; default all languages in the exports. Read the file back in pages with kind=rows, direction=fromTable.",
+            "plcComments leaves out instance DBs (TIA shows the comments of their FB), technology instance DBs, library-bound and protected blocks, Safety and other languages that ImportPlcBlockVerified refuses, and objects that exist only as .s7dcl. skipped gives the count, reason and names; folded counts the pins of instances and UDT members that have no row of their own; notRead lists unreadable files and search limits, with completeness partial.",
+            "plcComments fromTable takes the edited table, templatePath=the same export directory and exportFile=a new directory. Edit only the Title[culture] and Comment[culture] cells; an empty cell removes the text; deleted rows stay unchanged, but keep the Block row of each file, which holds the fingerprint. A source that changed after toTable, a culture that the export does not contain, or a row that toTable did not write refuses the table. Only exports with changed texts are written; code, wiring, start values and instance DBs never change.",
+            "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language."
           ],
           "execution": {
             "arguments": {
@@ -83211,6 +83275,109 @@
             "softwarePath": "devices/PLC_1"
           },
           "expect": "Compile when affected tags are used in blocks; inspect diagnostics."
+        }
+      ]
+    },
+    {
+      "id": "sequence/plc-comments",
+      "topic": "plc-comments",
+      "purpose": "Translate existing PLC comments, or write missing ones once at their source, and let one compile update the instance DBs.",
+      "preconditions": "Bind softwarePath and the original block and type paths to the project from which the exports came. Export the blocks and UDTs of this PLC into one new directory, compiled and consistent. Use a project language that the exports contain.",
+      "notes": "Comments that exist in one language: use ExportProjectTexts, translate the workbook and import it with ImportProjectTexts; no block is exported or overwritten. Missing comments: use the plcComments table below. Never import over an instance DB: TIA takes its member comments from the FB, and the compile updates them. The table lists each comment once, so do not add rows for instance pins or UDT members. Import the files in the order of nextSteps. If a preview reports block-inconsistent after an earlier import, run CompilePlcSoftware and preview that block again. Native acceptance NOT RUN.",
+      "releaseKeys": [
+        "14sp1",
+        "15.1",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "21.1"
+      ],
+      "profile": "plc-foundation",
+      "kind": "call-sequence",
+      "validation": "Schema and offline fixtures; native acceptance NOT RUN.",
+      "steps": [
+        {
+          "tool": "ConvertEngineeringTable",
+          "arguments": {
+            "kind": "plcComments",
+            "direction": "toTable",
+            "inputPath": "C:/Examples/exports/PLC_1",
+            "columns": [
+              "zh-CN"
+            ],
+            "format": "xlsx",
+            "exportFile": "C:/Examples/generated/PLC_1-comments.xlsx",
+            "dryRun": false
+          },
+          "expect": "Check skipped and notRead before filling in the table: every skipped object has a reason, and notRead must be empty or explained."
+        },
+        {
+          "tool": "ConvertEngineeringTable",
+          "arguments": {
+            "kind": "rows",
+            "direction": "fromTable",
+            "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+            "offset": 0,
+            "limit": 50
+          },
+          "expect": "Read the table in pages. Write comments from LogicHint, names and data types; change only Title[culture] and Comment[culture] cells in the file."
+        },
+        {
+          "tool": "ConvertEngineeringTable",
+          "arguments": {
+            "kind": "plcComments",
+            "direction": "fromTable",
+            "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+            "templatePath": "C:/Examples/exports/PLC_1",
+            "exportFile": "C:/Examples/generated/PLC_1-commented",
+            "dryRun": true
+          },
+          "expect": "Review changes (first 50 old/new texts) and nextSteps; no file written."
+        },
+        {
+          "tool": "ConvertEngineeringTable",
+          "arguments": {
+            "kind": "plcComments",
+            "direction": "fromTable",
+            "inputPath": "C:/Examples/generated/PLC_1-comments.xlsx",
+            "templatePath": "C:/Examples/exports/PLC_1",
+            "exportFile": "C:/Examples/generated/PLC_1-commented",
+            "dryRun": false
+          },
+          "expect": "outputs lists only exports with changed comments."
+        },
+        {
+          "tool": "ImportPlcType",
+          "arguments": {
+            "softwarePath": "devices/PLC_1",
+            "groupPath": "<original type group>",
+            "importPath": "C:/Examples/generated/PLC_1-commented/<UDT file from nextSteps>",
+            "overwrite": true,
+            "dryRun": true
+          },
+          "expect": "Repeat for each UDT in nextSteps: review the preview, then execute it with approval."
+        },
+        {
+          "tool": "ImportPlcBlockVerified",
+          "arguments": {
+            "softwarePath": "devices/PLC_1",
+            "blockPath": "<original block path>",
+            "importPath": "C:/Examples/generated/PLC_1-commented/<block file from nextSteps>",
+            "evidenceDirectory": "C:/Examples/evidence",
+            "dryRun": true
+          },
+          "expect": "Repeat for each block in nextSteps: review the preview, then execute it with its previewToken and approval."
+        },
+        {
+          "tool": "CompilePlcSoftware",
+          "arguments": {
+            "softwarePath": "devices/PLC_1",
+            "dryRun": true
+          },
+          "expect": "Review the scope, then compile once with approval. The compile updates the comments of the instance DBs; no automatic save."
         }
       ]
     },

@@ -15336,12 +15336,12 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "c0bb10e0ad6e1ab884c07672540700c54356e19c24b114cbc5ef7034d38d10a2",
+      "descriptionSha256": "17a7898ccaefc0f62217da717890d518b639353adaf4f3a0e85a39e89fc07e46",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "columns": {
-            "description": "Optional unique column order for rows toTable; must include every supplied property.",
+            "description": "Optional unique column order for rows toTable; must include every supplied property. plcComments toTable: the languages to list, such as zh-CN; default all languages in the exports.",
             "items": {
               "type": "string"
             },
@@ -15362,7 +15362,7 @@
           },
           "exportFile": {
             "default": "",
-            "description": "New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. Pass a new exportFile if the default exists.",
+            "description": "New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one.",
             "type": "string"
           },
           "format": {
@@ -15376,15 +15376,16 @@
           },
           "inputPath": {
             "default": "",
-            "description": "Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path.",
+            "description": "Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. plcComments toTable: the export directory, searched recursively.",
             "type": "string"
           },
           "kind": {
-            "description": "plcTagTable | dataBlockStartValues | dataBlockLayout | rows.",
+            "description": "plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | rows.",
             "enum": [
               "plcTagTable",
               "dataBlockStartValues",
               "dataBlockLayout",
+              "plcComments",
               "rows"
             ],
             "type": "string"
@@ -15407,7 +15408,7 @@
           },
           "templatePath": {
             "default": "",
-            "description": "Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory (default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB.",
+            "description": "Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory (default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. plcComments fromTable: the same export directory as toTable.",
             "type": "string"
           }
         },
@@ -21634,7 +21635,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "5a796f1759fc3b0fdab72856dd0e19d60fa9f60379eb81e8529e7aa533ff5a23",
+      "descriptionSha256": "3414489110a06c16f5f30fdeffebd7bb5bf13c3cb6e120c8b0f715bdf2ea09c6",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -37748,7 +37749,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "37f0b9e8dfeaba94ddc4db6dfe2799945beb4a8aaa819058567a6c8635d7be5d",
+      "descriptionSha256": "233457c5ff52724454147b7d477bff5464a7752d0df8af1cec97eda67768d2e3",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

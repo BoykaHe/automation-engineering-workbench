@@ -159,6 +159,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "filePath or "
                     +
                 "blockPath (+softwarePath). filePath also accepts a single-UDT export from ExportPlcType; blockPath exports blocks only. " +
+                "For an instance DB, instanceOfName names the FB or UDT that holds its member comments. " +
                 "Describes the supported offline patch operations; never claims a generic rung editor or target CPU/native import " +
                 "validation. No compile/save/write to project. Current native policy; real-machine verification status: see behaviorCapabilities; this does " +
                     "not change Workbench write approval.")]

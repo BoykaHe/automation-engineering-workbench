@@ -178,9 +178,15 @@ namespace TiaMcp.Logic.V4
                                 error.Data["tableReason"] as string ?? error.Message).Message, parameter);
                         }
                     }
-                    string extension = (string?)input["direction"] == "fromTable" ? ".xml" : (string?)input["format"] == "csv" ? ".csv" : ".xlsx";
+                    bool comments = (string?)input["kind"] == "plcComments", reading = (string?)input["direction"] == "fromTable";
+                    if (comments)
+                    {
+                        name = Path.GetFileName(((string?)input[reading ? "templatePath" : "inputPath"] ?? "").TrimEnd('/', '\\'));
+                        if (name.Length == 0) name = "Exports";
+                    }
+                    string extension = comments && reading ? "" : reading ? ".xml" : (string?)input["format"] == "csv" ? ".csv" : ".xlsx";
                     effective["exportFile"] = Path.Combine(directory, tool + "." + Adapters.Contracts.ObjectFileNameEncoding.Encode(name)
-                        + (layout ? ".Layout" : "") + extension);
+                        + (layout ? ".Layout" : comments ? ".Comments" : "") + extension);
                 }
                 return effective;
             }
