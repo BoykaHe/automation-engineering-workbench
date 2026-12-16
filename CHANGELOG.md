@@ -1,6 +1,12 @@
 # Change Log
 
-格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)：最新版本在前，日期为 ISO 8601；当前版本说明在 `docs/releases/`，历史正文保留在 Git 历史与 GitHub Releases，交付包在 [Releases](https://github.com/asckye/automation-engineering-workbench/releases)。版本号从 2.8.0 起按[语义化版本](https://semver.org/lang/zh-CN/)：**MAJOR** = 工具名 / 参数 / 返回形状的不兼容改动或删除工具；**MINOR** = 新工具、新参数、新功能、内部重构；**PATCH** = 修缺陷、改文案 / 文档、只动交付脚本。2.7.x 及之前每版都可能新增工具，未按此规则。预发布版本为 X.Y.Z-beta.N 或 X.Y.Z-rc.N，条目写作 `## [4.0.0-beta.1] - YYYY-MM-DD`，与正式版本相同，在发布命令前写入；`## [Unreleased]
+格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)：最新版本在前，日期为 ISO 8601；当前版本说明在 `docs/releases/`，历史正文保留在 Git 历史与 GitHub Releases，交付包在 [Releases](https://github.com/asckye/automation-engineering-workbench/releases)。版本号从 2.8.0 起按[语义化版本](https://semver.org/lang/zh-CN/)：**MAJOR** = 工具名 / 参数 / 返回形状的不兼容改动或删除工具；**MINOR** = 新工具、新参数、新功能、内部重构；**PATCH** = 修缺陷、改文案 / 文档、只动交付脚本。2.7.x 及之前每版都可能新增工具，未按此规则。预发布版本为 X.Y.Z-beta.N 或 X.Y.Z-rc.N，条目写作 `## [4.0.0-beta.1] - YYYY-MM-DD`，与正式版本相同，在发布命令前写入；`## [Unreleased]` 不被视为版本条目。
+
+## [Unreleased]
+
+## [4.6.4] - 2026-12-15
+
+[版本说明](docs/releases/v4.6.4.md) · [Release notes](docs/releases/v4.6.4.md#english).
 
 ### Added
 
@@ -12,13 +18,13 @@
 - 可以从 **组件库** 页或 **项目** 页把 FB 或 FC 与库块对比，对比对象是当前打开的工程块或导出文件。结果列出缺少的引脚、不同的类型、程序里不同的行和可以改进的地方。需要 MCP 会话，不更改任何内容。
 - `GetVersionControlStatus` and `SynchronizeVersionControlWorkspace` accept `objectPaths` (object names or paths in the project) and `workspacePaths` (files or folders in the workspace), each with at most 100 entries. A folder includes everything below it and `*` stands for any characters. Only the selected objects are compared, so a call for a few blocks no longer reads the status of the whole project. The reply says how many objects were left out and which entries match nothing. Mappings whose name or path TIA Portal does not give are listed as not checked, and the result is then not complete. A filter that matches nothing is refused; it never becomes a full run. The time saved on V16–V19 has not been measured on a real machine.
 - `GetVersionControlStatus` 和 `SynchronizeVersionControlWorkspace` 新增 `objectPaths`（工程中的对象名或路径）和 `workspacePaths`（工作区中的文件或文件夹），每个最多 100 项。文件夹包含其下全部对象，`*` 代表任意字符。只比较选中的对象，查询几个块时不再读取整个工程的状态。回复写明排除了多少对象，以及哪些条目没有匹配。TIA 没有给出名称或路径的映射会列为无法核对，此时结果不算完整。过滤条件没有匹配任何对象时拒绝执行，不会变成全量运行。V16–V19 节省的时间尚未在真机上测量。
+- `ConvertEngineeringTable` has the kind `plcComments` for missing program comments. `toTable` reads a directory of block and UDT exports and lists each comment once, where TIA keeps it, with one line of logic for each network. Instance DBs, library-bound and protected blocks, instance pins and UDT members outside their UDT are left out and counted. `fromTable` writes only the exports whose comments changed to a new directory and returns the import steps in order with one compile. It refuses a table whose source export changed.
+- `ConvertEngineeringTable` 新增 `plcComments`，用于补写程序注释。`toTable` 读取程序块和 UDT 的导出目录，每条注释只在 TIA 保存它的位置列出一次，每个程序段附一行逻辑摘要；背景 DB、绑定库类型和受保护的块、实例引脚以及 UDT 之外的 UDT 成员不列出，只给出数量。`fromTable` 只把注释有变化的导出写到新目录，并按顺序返回导入步骤和一次编译；源导出已改变时拒绝整张表。
 
 ### Changed
 
 - `GetPlcBlockEditCapabilities` returns `instanceOfName` for an instance DB and no longer offers `setMemberComment` and `setNetworkText` for it. `PatchPlcBlockDocument` refuses these edits and names the FB or UDT to change; the compile then updates the instance DB.
 - `GetPlcBlockEditCapabilities` 对背景 DB 返回 `instanceOfName`，不再提供 `setMemberComment` 和 `setNetworkText`。`PatchPlcBlockDocument` 拒绝这两种修改，并指明应修改的 FB 或 UDT；修改后编译即可更新背景 DB。
-- `ConvertEngineeringTable` has the kind `plcComments` for missing program comments. `toTable` reads a directory of block and UDT exports and lists each comment once, where TIA keeps it, with one line of logic for each network. Instance DBs, library-bound and protected blocks, instance pins and UDT members outside their UDT are left out and counted. `fromTable` writes only the exports whose comments changed to a new directory and returns the import steps in order with one compile. It refuses a table whose source export changed.
-- `ConvertEngineeringTable` 新增 `plcComments`，用于补写程序注释。`toTable` 读取程序块和 UDT 的导出目录，每条注释只在 TIA 保存它的位置列出一次，每个程序段附一行逻辑摘要；背景 DB、绑定库类型和受保护的块、实例引脚以及 UDT 之外的 UDT 成员不列出，只给出数量。`fromTable` 只把注释有变化的导出写到新目录，并按顺序返回导入步骤和一次编译；源导出已改变时拒绝整张表。
 
 ### Fixed
 

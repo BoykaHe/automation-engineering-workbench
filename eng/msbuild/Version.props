@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <TiaMcpRelease>4.6.3</TiaMcpRelease>
+    <TiaMcpRelease>4.6.4</TiaMcpRelease>
     <TiaMcpPrerelease></TiaMcpPrerelease>
     <TiaMcpReleaseLabel>$(TiaMcpRelease)</TiaMcpReleaseLabel>
     <TiaMcpReleaseLabel Condition="'$(TiaMcpPrerelease)' != ''">$(TiaMcpRelease)-$(TiaMcpPrerelease)</TiaMcpReleaseLabel>

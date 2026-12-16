@@ -1,6 +1,6 @@
-# 路线图与待办（v4.6.2 已发布，v4.6.3 发布准备中）
+# 路线图与待办（v4.6.3 已发布，v4.6.4 发布准备中）
 
-状态：现行 · 最后核对：2026-12-15。[v4.6.2](../releases/v4.6.2.md) 是最新发布（2026-12-15，`2c311be27`，GitHub latest）。[v4.6.3](../releases/v4.6.3.md) 计划于同日公开，版本文件和双语说明已写好。V20、V21 的最终真机测试尚未完成。
+状态：现行 · 最后核对：2026-12-15。[v4.6.3](../releases/v4.6.3.md) 是最新发布（2026-12-15，`5d3269e87`，GitHub latest）。[v4.6.4](../releases/v4.6.4.md) 计划于同日公开，版本文件和双语说明已写好。V20、V21 的最终真机测试尚未完成。
 
 本页是开发计划，只记录未完成和将来的工作：放行门槛、各版范围、待办与候选、长期有效的决定和待维护者决定。版本发布后，它在本页的章节和[开发进度](progress.md)中的条目随即删除；已完成的工作见 Git 历史、[发布说明](../releases/v4.5.0.md)、[CHANGELOG](../../CHANGELOG.md) 和 [ADR](../standards/decisions/README.md)。
 
@@ -80,23 +80,21 @@
 
 | 批次 | 内容 | 验收 | 状态 |
 |---|---|---|---|
-| 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT 与配置向导（见下）。TRUST-DOC-1、SBOM-1（issue #33）。DIAG-FEEDBACK（见下方“4.6 待办与候选”）。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | 除 SAMPLE-1c 和 README 首屏演示外已合并（`552985a12`）：LADDER-1、SAMPLE-1（PLC 部分）、WIZ-1 至 WIZ-3、诊断修复 NATIVE-DIAG-1、TRUST-DOC-1、SBOM-1、小修复批、USAGE-STATS、README 改版；客户端页已按 [ADR 0061](../standards/decisions/0061-workbench-address-only.md) 取消。DIAG-FEEDBACK 已合并到 `rel/4.6.3`（`bd083dad3`）。待做：SAMPLE-1c（HMI 与自洽重导，需 VM） |
+| 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT 与配置向导（见下）。TRUST-DOC-1、SBOM-1（issue #33）。DIAG-FEEDBACK。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | 除 SAMPLE-1c 和 README 首屏演示外已合并（`552985a12`）：LADDER-1、SAMPLE-1（PLC 部分）、WIZ-1 至 WIZ-3、诊断修复 NATIVE-DIAG-1、TRUST-DOC-1、SBOM-1、小修复批、USAGE-STATS、README 改版；客户端页已按 [ADR 0061](../standards/decisions/0061-workbench-address-only.md) 取消。DIAG-FEEDBACK 已随 4.6.3 发布（`bd083dad3`）。待做：SAMPLE-1c（HMI 与自洽重导，需 VM）。README 首屏的演示视频由他人制作，收到成品后只负责嵌入 |
 | 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 按 [ADR 0060](../standards/decisions/0060-native-v21-1-release-key.md) 分三步：V211-A 精确版本键与 V211-B 第九个版本已合并（2026-12-15），随 4.6.0 发布；V211-C 真机验证进行中：4.6.0 已在两台 V21.1 电脑上测过一部分，缺口见[真机台账](../reference/real-machine-ledger.md) |
-| 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 组件库浏览页和演示包入口已合并到 `rel/4.6.3`；其余未开始，顺序见下 |
+| 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 组件库浏览页和演示包入口已随 4.6.3 发布；组件库余项、CMT-2、CMT-3 和 CAND-VCI-FILTER 已合并到 `rel/4.6.4`；其余未开始，顺序见下 |
 
 ARCH-LAYER-2 等架构尾项随相关改动处理，不单开批次。
 
-- **4.6.0 之后的组件库顺序（维护者 2026-12-15 决定，原话：“按推荐做，4.6.0 之后优先做浏览页和演示包入口”）：** 先做浏览页（S4b：浏览组件库和接口卡、启用或停用），与演示包的安装入口（[ADR 0057](../standards/decisions/0057-workbench-libraries-page-and-pick-list.md) 第 7 条）同批交付，排在 4.6-B 其他项之前。随后依次是待用清单（S4c）、对标与“封装体检”入口（S6）和文档（S7）。按 [ADR 0061](../standards/decisions/0061-workbench-address-only.md)，组件库页现为 Ctrl+7，一级页面共七个。
-- **4.6 补齐后再做 4.7（维护者 2026-12-15 决定，原话：“将4.6之前没做的全部补齐”）：** 4.6 的未完成项全部做完后才开始 4.7。顺序如下（维护者同日：“4.6.3 发布后接着做剩下的 4.6 待办”）。
+- **4.6.0 之后的组件库顺序（维护者 2026-12-15 决定，原话：“按推荐做，4.6.0 之后优先做浏览页和演示包入口”）：** 先做浏览页（S4b：浏览组件库和接口卡、启用或停用），与演示包的安装入口（[ADR 0057](../standards/decisions/0057-workbench-libraries-page-and-pick-list.md) 第 7 条）同批交付，排在 4.6-B 其他项之前。随后依次是待用清单（S4c）、对标与“封装体检”入口（S6）和文档（S7）。按 [ADR 0061](../standards/decisions/0061-workbench-address-only.md)，组件库页现为 Ctrl+7，一级页面共七个。浏览页已随 4.6.3 发布，S4c、S6 和 S7 已合并到 `rel/4.6.4`。
+- **4.6 补齐后再做 4.7（维护者 2026-12-15 决定，原话：“将4.6之前没做的全部补齐”）：** 4.6 的未完成项全部做完后才开始 4.7。顺序如下（维护者同日：“4.6.3 发布后接着做剩下的 4.6 待办”）；已发布的 4.6.2 和 4.6.3 不再列出。
 
   | 版本 | 内容 | 状态 |
   |---|---|---|
-  | 4.6.2 | 一键配置、精简 MCP 页、以本机安装的 TIA 版本为准、V21.1 真机发现的缺陷和只读绑定 V21 工程、`approval.readOnly` 说明、库版本号保护（#38） | 已发布（`2c311be27`） |
-  | 4.6.3 | 组件库浏览页（S4b）与演示包安装入口；可读的诊断报告和反馈问题（DIAG-FEEDBACK）；TIA 不能写入产品文件夹时改用用户目录（#37） | 已合并到 `rel/4.6.3`，发布准备中 |
-  | 4.6.4 | 组件库余项：待用清单（S4c）、对标与“封装体检”入口（S6）、文档（S7）、演示包的引脚注释；注释翻译 CMT-1、CMT-2、CMT-3；版本控制过滤 CAND-VCI-FILTER；SBOM-2；导出到调用方指定目录被拒绝写入时给出明确错误（#37 余项） | 未开始 |
-  | 4.6.5 | AI-DX-2、AI-DX-3、AI-DX-4、RunToolTransaction.calls，合并为一次契约重抓 | 未开始 |
+  | 4.6.4 | 组件库余项：程序页签、待用清单（S4c）、对标与“封装体检”入口（S6）、文档（S7）；程序注释表 CMT-2、CMT-3；版本控制过滤 CAND-VCI-FILTER；SBOM-2；TIA 不能写入调用方指定的导出目录时给出明确错误（#37 余项） | 已合并到 `rel/4.6.4`，发布准备中 |
+  | 4.6.5 | AI-DX-2、AI-DX-3、AI-DX-4、RunToolTransaction.calls，合并为一次契约重抓；演示组件包的引脚注释 | 未开始 |
   | 4.6.6 | FEAT-XREF-hmi、FEAT-MECH-a、CAND-HMI-ALARMS-FROM-PLC（先调研九版差异） | 未开始 |
-  | 等样本或虚拟机 | HMI-NAV-1（含切换画面按钮的经典和 Unified 画面 XML）、FEAT-PROD-c（导出的工程文本 XLSX）、SAMPLE-1c、README 首屏演示（录屏）、LAD-SYMBOLS-1（#34 的截图和 XML） | 等样本，一次向维护者要齐 |
+  | 等样本或虚拟机 | HMI-NAV-1（含切换画面按钮的经典和 Unified 画面 XML）、FEAT-PROD-c 与 CMT-1（导出的工程文本 XLSX）、SAMPLE-1c、LAD-SYMBOLS-1（#34 的截图和 XML） | 等样本，一次向维护者要齐 |
 
 - **FIRST-CONNECT 与配置向导（维护者 2026-12-14 批准，原话：“按你的推荐决定，继续做；另外我想加入一键配置和引导式向导来教新手这么配置Openness环境”）：**
   - 放在工作台“检查”页顶部的分步向导，不新增一级页面；首次启动用提示引导过去。步骤：选路线（没装 TIA 去示例工程）、TIA 版本与 Openness 组件、.NET 4.8、Openness 用户组（明示改动后经 UAC 一键加入，注销后从原步骤继续）、TIA 用当前账户运行、首次连接授权弹窗、部署方式（同机或虚拟机）、AI 客户端配置、首次连接。
@@ -180,33 +178,31 @@ MCP-BINDING-HANDLE 为候选，有用户需要时再立项，不并入 NODE-1。
 | AI-DX-3 | 边注下沉到 `GetToolUsage`，lite `tools/list` 不增反降；可选 `compact` 网关档；省略重复的通用 `outputSchema`；移除描述中的历史免责噪音；会话中途绝不增删工具列表（收编 U2） | 4.6.5，已批准（2026-12-07、12-08），未开始 |
 | AI-DX-4 | 精简服务器开场说明为硬闸门短清单，标准 MCP Prompts 模板，响应内嵌下一步路标，VCI 增量开发序列，修正易诱导拒调的措辞（收编 U6、Issue #20） | 4.6.5，已批准（2026-12-07、12-08），未开始 |
 | RunToolTransaction.calls | 收紧 `calls` 参数结构 | 4.6.5，未开始；与 AI-DX-2..4 同批重抓契约（维护者 2026-12-05 决定，2026-12-08 更正） |
-| CMT-1 | 项目文本零导块互译：待译分片去重，默认剥离实例 DB 派生行与系统指令引脚行（并入 FEAT-PROD-c） | 4.6.4，已批准（2026-12-08），未开始 |
-| CMT-2 | `ConvertEngineeringTable` 新种类 `plcComments`：按注释继承四重折叠的待注表与只写变化真源 XML 的回导 | 4.6.4，已批准，未开始 |
-| CMT-3 | 实例 DB 拒绝 `setMemberComment`/`setNetworkText` 并指向所属 FB；任务指南与模板补标准序列 | 4.6.4，已批准，未开始 |
+| CMT-1 | 项目文本零导块互译：待译分片去重，默认剥离实例 DB 派生行与系统指令引脚行（并入 FEAT-PROD-c） | 已批准（2026-12-08），与 FEAT-PROD-c 一起等真实 XLSX |
+| CMT-2 | `ConvertEngineeringTable` 新种类 `plcComments`：按注释继承四重折叠的待注表与只写变化真源 XML 的回导 | 已合并到 `rel/4.6.4`（`546a1d545`）；导入尚未在真机上验证 |
+| CMT-3 | 实例 DB 拒绝 `setMemberComment`/`setNetworkText` 并指向所属 FB；任务指南与模板补标准序列 | 已合并到 `rel/4.6.4`（`546a1d545`） |
 | FEAT-PROD-c | 项目文本翻译：待译分片、术语锁、占位符校验与回填；方案与工具名已批准（2026-12-05） | 4.6-B，等 VM 上的真实 XLSX 列布局 |
 | HMI-NAV-1 | 经典 HMI 与 Unified 的切换画面按钮和导航栏生成器；原始 XML 导入前拒绝导出中未出现过的事件、函数和参数名 | 4.6-B，等博途导出的样例 XML |
-| UI-LIB 余项 | 组件库浏览页（S4b）与演示包安装入口、待用清单界面（S4c）、对标与“封装体检”入口（S6）、文档（S7） | 浏览页（S4b）和演示包入口已合并（`2072b3c76`），随 4.6.3 发布；其余已批准（[ADR 0057](../standards/decisions/0057-workbench-libraries-page-and-pick-list.md)），4.6.4，未开始 |
+| UI-LIB 余项 | 组件库浏览页（S4b）与演示包安装入口、待用清单界面（S4c）、对标与“封装体检”入口（S6）、文档（S7） | 浏览页（S4b）和演示包入口已随 4.6.3 发布；程序页签（`64cf78a55`）、S4c、S6、S7（`ee5bee7e3`）已合并到 `rel/4.6.4`（[ADR 0057](../standards/decisions/0057-workbench-libraries-page-and-pick-list.md)）。余下演示包的引脚注释，移到 4.6.5 |
 | FEAT-XREF-hmi | `AnalyzePlcReferences` 的 `hmiBindings`：PLC 与 HMI 绑定断链和孤儿变量离线对账，按防误报三原则 | 4.6.6，已批准（2026-12-05），未开始 |
 | FEAT-MECH-a | 库块伴随的 `plantModel` 模板和硬件特征到库驱动块的推荐配对 | 4.6.6，已批准，未开始 |
 | FEAT-LIB-b 增强 | `ComparePlcBlockWithLibrary` 省略库块时按名称与接口自动匹配 Top-3 候选（覆盖“新建前查复用”） | 已批准（2026-12-08），未开始 |
 | FEAT-PROD-d 扩展 | `data/manuals/` 下 PDF 手册的章节与页码索引 | 引入 PDF 库前按第三方依赖规范单独评估 |
 | FEAT-GUIDE-a 余档 | `guidelineProfile` 预留档 `safety-f`、`s7-migration`、`cybersecurity-diag`；软件单元规则 | 未开始；软件单元规则推迟（2026-12-07 决定不做 VM 取样） |
-| CAND-VCI-FILTER | 版本控制状态与同步按块名或工作区路径过滤 | 4.6.4，维护者同意（2026-12-11）；V16–V19 按对象耗时须真机测量 |
+| CAND-VCI-FILTER | 版本控制状态与同步按块名或工作区路径过滤 | 已合并到 `rel/4.6.4`（`ca5764ff0`）；V16–V19 按对象耗时须真机测量 |
 | CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（离线） | 4.6.6，维护者同意（2026-12-11）；先调研九版 Openness 差异 |
 | CAND-VCI-BASELINE | 版本控制本地基线，跳过全量比较 | 暂缓，CAND-VCI-FILTER 真机测量后再定 |
 | CAND-SM-TEXTLIST | 状态机步号与步注释转 HMI 文本列表 | 候选 |
 | CAND-ECO-QOCFICK | 生态目录下次刷新时核实并补录 qocfick-dotcom/siemens-tia-portal-mcp 等仓库 | 随下次生态目录刷新 |
 | CAND-HMI-PANEL-DOWNLOAD | HMI 下载到面板 | 候选，不排期；需要真实面板回归 |
-| DIAG-FEEDBACK | 工作台人话故障诊断、脱敏反馈单与诊断包 `report.html`；九版契约不变，不向审计链写只读或预览噪音 | 已合并（`bd083dad3`），随 4.6.3 发布 |
 | MCP-BINDING-HANDLE | HTTP 为只说 2026-07-28 的客户端签发不透明绑定句柄（ADR 0058 D1 方案 B） | 候选，有用户需要时再立项，不并入 NODE-1 |
 | ARCH-LAYER-2 | 收口 ARCH-LAYER-1 列出的 9 条越层引用例外，迁到合适目录后删除对应例外 | 4.6 候选，随相关改动处理 |
 | ARCH-TAIL-2 余项 | `Strings.cs` 改为属性后按页面拆分 | 4.6 候选 |
 | TOOL-JSON-1 | 发布工具不再用正则读取产品源码，改读构建输出的 JSON 表 | 未开始 |
 | PERF-CATALOG-1 | `CatalogApprovalSafetyTests` 接近挂起上限：脱敏正则、审计重开文件、测试里启动 git 三处热点 | 未开始；正则改动须经安全审查 |
 | V21.1 精确键 | 4.6-A 接入前把精确版本键传到 Engineering 和 EnvironmentDoctor | 已随 4.6-A 合并（2026-12-15） |
-| WB-RELEASE-PICK | 工作台以本机安装的 TIA 版本为准，规则见[界面标准](../standards/ui.md) | 已合并，随 4.6.2 发布（`2c311be27`） |
-| RO-FIELD-1 | 说明 `GetSessionState` 的 `approval.readOnly`：它表示工具不能更改审批开关，不表示会话只读。增加说明文字，不改字段名（契约不变） | 已合并，随 4.6.2 发布（`2c311be27`） |
 | LAD-SYMBOLS-1 | 梯形图符号与 TIA Portal 一致：线圈画成两段开口弧，符号旁的导线不加粗，所有视图一次改完 | 推迟（维护者 2026-12-15 决定），等 issue #34 报告者提供 TIA 截图和导出 XML |
+| LAD-S7DCL-DRAW | 读取 `.s7dcl` 中的 LAD/FBD 网络并画成图，供组件库页、项目页和图册共用；目前组件库页只显示为文字 | 候选（2026-12-15），不进 4.6.4 |
 | HELP-PAGE-1 | 离线帮助按页标识分段读取命中的页面，按 PLC 系列筛选和排序 | 候选（issue #35 的后续） |
 | COMPLETENESS-1 | 逐个核实硬编码 `dataComplete` 的适配器，先查固定为 `true` 的 | 候选，4.6 之后 |
 | REAL-FAIL-1 | 真机台账 262 个失败的“工具 × 版本”组合逐类定论：能修的修，接口不支持的改为明确拒绝，过时记录用新候选重跑 | 进行中：已分组（HIGH 3、MEDIUM 10、LOW 249），110 项缺错误码，4 项结果未知须先对账 |
@@ -221,7 +217,7 @@ MCP-BINDING-HANDLE 为候选，有用户需要时再立项，不并入 NODE-1。
 | TRUST-DOC-1 | “网络与隐私”说明：列出全部对外连接（GitHub 更新检查、用户配置的 PLC 网页接口与中继或代理主机）、无遥测、传给 AI 客户端的内容、完全离线用法；只读试用配置（审批、写入守卫、只读工具、VM 与仿真器指引） | 已合并（`5e7909384`） |
 | SBOM-1 | `prepare` 生成 CycloneDX SBOM 随发布附上；英文的源码到发布包构建步骤；漏洞扫描结果写入发布说明并链接阻断规则。签名维持不做（2026-12-12），本机构建无法提供 GitHub 构建证明 | 已合并（`93b54f660`） |
 | WB-READ-PIN | 工作台只读循环（检查、标签表、软件单元分页）锁定工程，避免混合两个工程的列表 | 已合并（`91b1d6772`） |
-| SBOM-2 | 依赖声明检查补上 .NET 许可核对和更新器；验证手册写明手动 `check-notices` 读取上次构建的结果 | 4.6.4，未开始 |
+| SBOM-2 | 依赖声明检查补上 .NET 许可核对和更新器；验证手册写明手动 `check-notices` 读取上次构建的结果 | 已合并到 `rel/4.6.4`（`ca5764ff0`） |
 
 ## 待维护者决定
 
