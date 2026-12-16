@@ -11,7 +11,7 @@ namespace TiaMcp.Logic.V4.Inputs
     // A deliberately closed JSON Schema vocabulary. Unsupported keywords fail at
     // construction, never silently skip a target tool's constraint. References are
     // restricted to this document's root definitions; nothing is fetched remotely.
-    public sealed class InputSchema
+    public sealed partial class InputSchema
     {
         private static readonly string[] Keywords = { "type", "enum", "const", "properties", "required", "additionalProperties",
             "items", "minItems", "maxItems", "uniqueItems", "minProperties", "maxProperties", "propertyNames", "minLength", "maxLength",
@@ -108,7 +108,7 @@ namespace TiaMcp.Logic.V4.Inputs
                     else if (Json.TryGetProperty("additionalProperties", out var additional))
                     {
                         if (additional.ValueKind == JsonValueKind.False && declared.ValueKind == JsonValueKind.Object)
-                            errors.Add(InputGuard.Invalid("", declared.EnumerateObject().Select(p => p.Name).ToArray(), "declared parameter name"));
+                            errors.Add(InputGuard.Invalid("", declared.EnumerateObject().Select(p => p.Name).ToArray(), InputGuard.DeclaredParameter));
                         else Check(additional, property.Value, Json);
                     }
                 }
@@ -188,7 +188,7 @@ namespace TiaMcp.Logic.V4.Inputs
                             if (property.Name.Length > 0)
                             {
                                 message = ProtectMessage(message, property.Name);
-                                if (expected?.IndexOf(property.Name, StringComparison.Ordinal) >= 0) expected = ExpectedForm(schema, Json);
+                                if (Echoes(expected, property.Name)) expected = ExpectedForm(schema, Json);
                                 RedactName(data, property.Name);
                             }
                             Member(schema, "additionalProperties", null, Json, out var additional);
@@ -210,42 +210,45 @@ namespace TiaMcp.Logic.V4.Inputs
                     || name.Length == 0 || Member(Json, "properties", name, Json, out _)) continue;
                 evidence.Remove(field);
                 message = ProtectMessage(message, name, fieldIdentity: true);
-                if (expected?.IndexOf(name, StringComparison.Ordinal) >= 0) expected = Expected;
+                if (Echoes(expected, name)) expected = Expected;
                 RedactName(data, name, fieldIdentity: true);
             }
             HideKeys(Json, arguments);
             var declaredValues = new HashSet<string>(StringComparer.Ordinal);
             string RestrictPointer(string pointer)
             {
-                var schema = Json;
+                // A place inside a variant can be declared by several branches, and each of them may allow other values.
+                var schemas = new List<JsonElement> { Json };
                 var value = arguments;
                 string safe = "";
                 foreach (string segment in pointer.Split('/').Skip(1))
                 {
                     string name = segment.Replace("~1", "/").Replace("~0", "~");
-                    if (value.ValueKind == JsonValueKind.Array && Member(schema, "items", null, Json, out var items)
+                    if (value.ValueKind == JsonValueKind.Array && Members(schemas, "items", null, Json) is { Count: > 0 } items
                         && int.TryParse(name, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index)
                         && index >= 0 && index < value.GetArrayLength())
-                    { schema = items; value = value[index]; }
-                    else if (Member(schema, "properties", name, Json, out var member))
+                    { schemas = items; value = value[index]; }
+                    else if (Members(schemas, "properties", name, Json) is { Count: > 0 } members)
                     {
-                        schema = member;
+                        schemas = members;
                         value = value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) ? child : default;
                     }
                     else
                     {
                         if (name.Length > 0) message = ProtectMessage(message, name, fieldIdentity: true);
-                        if (expected?.IndexOf(name, StringComparison.Ordinal) >= 0) expected = ExpectedForm(schema, Json);
+                        if (Echoes(expected, name)) expected = ExpectedForm(schemas[0], Json);
                         RedactName(data, name, fieldIdentity: true);
                         break;
                     }
                     safe += "/" + InvalidArgumentDetails.Segment(name);
                 }
-                if (safe.Length == 0 && details.Expected == "declared parameter name" && Member(schema, "properties", null, Json, out var properties))
-                    foreach (var property in properties.EnumerateObject()) declaredValues.Add(property.Name);
-                if (Member(schema, "enum", null, Json, out var choices))
-                    foreach (var choice in choices.EnumerateArray())
-                        if (choice.ValueKind == JsonValueKind.String) declaredValues.Add(choice.GetString()!);
+                if (safe.Length == 0 && details.Expected == InputGuard.DeclaredParameter || details.Expected == InputGuard.DeclaredMember)
+                    foreach (var properties in Members(schemas, "properties", null, Json))
+                        foreach (var property in properties.EnumerateObject()) declaredValues.Add(property.Name);
+                foreach (var choices in Members(schemas, "enum", null, Json)
+                    .Concat(Members(Members(schemas, "propertyNames", null, Json), "enum", null, Json)).SelectMany(choices => choices.EnumerateArray())
+                    .Concat(Members(schemas, "const", null, Json)))
+                    if (choices.ValueKind == JsonValueKind.String) declaredValues.Add(choices.GetString()!);
                 return safe;
             }
             var pointers = details.Parameters.Select(RestrictPointer).Distinct(StringComparer.Ordinal).ToArray();
@@ -454,37 +457,36 @@ namespace TiaMcp.Logic.V4.Inputs
                     .Require(allowed.EnumerateArray().Any(a => Equal(a, value)), allowed.EnumerateArray().Where(a => a.ValueKind == JsonValueKind.String)
                         .Select(a => a.GetString()!).ToArray());
             if (schema.TryGetProperty("const", out var constant)) InputGuard.Require(Equal(constant, value));
+            InputRejectionException? variant = null;
             foreach (string keyword in new[] { "anyOf", "oneOf", "allOf" })
             {
                 if (!schema.TryGetProperty(keyword, out var branches)) continue;
-                if (keyword == "allOf")
-                { foreach (var branch in branches.EnumerateArray()) Check(branch, value, root, pointer, disclose); continue; }
-                int matches = 0;
-                InputRejectionException? budgetFailure = null;
-                var failures = new List<InputRejectionException>();
-                foreach (var branch in branches.EnumerateArray())
-                {
-                    try { Check(branch, value, root, pointer, disclose); matches++; }
-                    catch (InputRejectionException rejection)
-                    {
-                        if (rejection.IsLimit) budgetFailure = rejection;
-                        else if (Compatible(branch, value, root)) failures.Add(rejection);
-                    }
-                }
-                if (matches == 0 && budgetFailure != null) throw budgetFailure;
-                if (matches == 0 && failures.Count == 1) throw failures[0];
-                InputGuard.Require(keyword == "oneOf" ? matches == 1 : matches > 0);
+                if (keyword == "allOf" && variant == null)
+                    foreach (var branch in branches.EnumerateArray()) Check(branch, value, root, pointer, disclose);
+                else if (keyword != "allOf" && variant == null)
+                    variant = CheckVariants(branches, keyword == "oneOf", value, root, pointer, disclose);
             }
-            if (schema.TryGetProperty("not", out var excluded)) InputGuard.Require(!Matches(excluded, value, root));
-            if (schema.TryGetProperty("if", out var condition)
-                && schema.TryGetProperty(Matches(condition, value, root) ? "then" : "else", out var consequent))
-                Check(consequent, value, root, pointer, disclose);
+            if (variant == null) { CheckMembers(schema, value, root, pointer, disclose); return; }
+            if (variant.IsLimit || variant.HasReason) throw variant;
+            try { CheckMembers(schema, value, root, pointer, disclose); }
+            // A field of this object that fails by itself says more than a choice without a reason.
+            catch (InputRejectionException field) when (!field.IsLimit) { throw; }
+            catch (InputRejectionException) /* swallow(parse-fallback): the variant failure below is the one to report */ { }
+            throw variant;
+        }
+
+        private static void CheckMembers(JsonElement schema, JsonElement value, JsonElement root, string pointer, bool disclose)
+        {
+            if (schema.TryGetProperty("not", out var excluded)) CheckExcluded(excluded, value, root, pointer);
+            if (schema.TryGetProperty("if", out var condition)) CheckConditional(schema, condition, value, root, pointer, disclose);
             if (value.ValueKind == JsonValueKind.String)
             {
                 var text = value.GetString()!;
-                Size(schema, text.Length, "minLength", "maxLength");
-                if (schema.TryGetProperty("pattern", out var pattern))
-                    InputGuard.Require(Regex.IsMatch(text, pattern.GetString()!, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)));
+                Size(schema, text.Length, "minLength", "maxLength", pointer, "character");
+                if (schema.TryGetProperty("pattern", out var pattern)
+                    && !Regex.IsMatch(text, pattern.GetString()!, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+                    throw new InputRejectionException(diagnostic: Field(pointer)
+                        + (pattern.GetString() == @"\S" ? ": the text must not be blank." : ": the text does not match the declared pattern."));
             }
             if (value.ValueKind == JsonValueKind.Number)
             {
@@ -501,7 +503,7 @@ namespace TiaMcp.Logic.V4.Inputs
             if (value.ValueKind == JsonValueKind.Array)
             {
                 var entries = value.EnumerateArray().ToArray();
-                Size(schema, entries.Length, "minItems", "maxItems", pointer);
+                Size(schema, entries.Length, "minItems", "maxItems", pointer, "item");
                 if (schema.TryGetProperty("items", out var items))
                 {
                     var failures = new List<InputRejectionException>();
@@ -515,22 +517,24 @@ namespace TiaMcp.Logic.V4.Inputs
                     if (failures.Count > 0) throw InputRejectionException.Combine(failures);
                 }
                 if (schema.TryGetProperty("uniqueItems", out var unique) && unique.GetBoolean())
-                    for (int i = 0; i < entries.Length; i++) for (int j = 0; j < i; j++) InputGuard.Require(!Equal(entries[i], entries[j]));
+                    for (int i = 0; i < entries.Length; i++)
+                        for (int j = 0; j < i; j++)
+                            if (Equal(entries[i], entries[j]))
+                                throw new InputRejectionException(diagnostic: Field(pointer) + ": the items must be unique.");
             }
             if (value.ValueKind == JsonValueKind.Object)
             {
                 var properties = value.EnumerateObject().ToArray();
-                Size(schema, properties.Length, "minProperties", "maxProperties");
+                Size(schema, properties.Length, "minProperties", "maxProperties", pointer, "member");
                 var names = new HashSet<string>(StringComparer.Ordinal);
                 schema.TryGetProperty("properties", out var declared);
                 var failures = new List<InputRejectionException>();
                 foreach (var property in properties)
                 {
-                    InputGuard.Require(names.Add(property.Name));
+                    if (!names.Add(property.Name)) throw new InputRejectionException(diagnostic: Field(pointer) + ": a member is repeated.");
                     try
                     {
-                        if (schema.TryGetProperty("propertyNames", out var keys))
-                            Check(keys, V4Json.Deserialize<JsonElement>(V4Json.Serialize(property.Name)), root, pointer, disclose: false);
+                        if (schema.TryGetProperty("propertyNames", out var keys)) CheckName(keys, property.Name, root, pointer);
                         if (declared.ValueKind == JsonValueKind.Object && declared.TryGetProperty(property.Name, out var member))
                             Check(member, property.Value, root,
                                 disclose ? pointer + "/" + InvalidArgumentDetails.Segment(property.Name) : pointer, disclose);
@@ -538,7 +542,9 @@ namespace TiaMcp.Logic.V4.Inputs
                         {
                             if (pointer.Length == 0 && disclose && additional.ValueKind == JsonValueKind.False && declared.ValueKind == JsonValueKind.Object)
                                 throw new InputRejectionException(declared.EnumerateObject().Select(p => p.Name).ToArray())
-                                    .At(pointer, "declared parameter name");
+                                    .At(pointer, InputGuard.DeclaredParameter);
+                            if (additional.ValueKind == JsonValueKind.False && declared.ValueKind == JsonValueKind.Object)
+                                throw Undeclared(pointer, declared.EnumerateObject().Select(p => p.Name));
                             Check(additional, property.Value, root, pointer, disclose: false);
                         }
                     }
@@ -549,7 +555,10 @@ namespace TiaMcp.Logic.V4.Inputs
                     {
                         string name = key.GetString()!;
                         if (names.Contains(name)) continue;
-                        var missing = new InputRejectionException().At(disclose ? pointer + "/" + InvalidArgumentDetails.Segment(name) : pointer,
+                        bool known = declared.ValueKind == JsonValueKind.Object && declared.TryGetProperty(name, out _);
+                        var missing = new InputRejectionException(known && pointer.Length > 0 ? Choices(declared.GetProperty(name), root) : null,
+                            diagnostic: disclose && pointer.Length > 0 ? pointer + "/" + InvalidArgumentDetails.Segment(name)
+                                + ": a required member is missing." : null).At(disclose ? pointer + "/" + InvalidArgumentDetails.Segment(name) : pointer,
                             declared.ValueKind == JsonValueKind.Object && declared.TryGetProperty(name, out var member) ? ExpectedForm(member, root) : null);
                         // Keep the parent for case mistakes. Prefer a genuinely missing field over the private key collapsed to that parent.
                         if (disclose && pointer.Length > 0 && failures.Count > 0 && failures[0].IsInvalidAt(pointer)
@@ -561,15 +570,13 @@ namespace TiaMcp.Logic.V4.Inputs
             }
         }
 
-        private static void Size(JsonElement schema, int actual, string min, string max, string? arrayPointer = null)
+        private static void Size(JsonElement schema, int actual, string min, string max, string pointer, string unit)
         {
             if (schema.TryGetProperty(min, out var minimum) && actual < minimum.GetInt32())
             {
-                if (arrayPointer == null) throw new InputRejectionException();
                 string count = minimum.GetRawText();
                 bool singular = minimum.GetInt32() == 1;
-                string field = arrayPointer.Length == 0 ? "The array" : arrayPointer;
-                throw new InputRejectionException(diagnostic: $"{field}: at least {count} {(singular ? "item is" : "items are")} required.");
+                throw new InputRejectionException(diagnostic: $"{(pointer.Length == 0 && unit == "item" ? "The array" : Field(pointer))}: at least {count} {unit}{(singular ? " is" : "s are")} required.");
             }
             if (schema.TryGetProperty(max, out var maximum)) InputGuard.Limit(actual, maximum.GetInt32());
         }
@@ -578,21 +585,6 @@ namespace TiaMcp.Logic.V4.Inputs
             try { Check(schema, value, root); return true; }
             catch (InputRejectionException) /* swallow(parse-fallback): a failing branch is the expected result of a schema not predicate */
             { return false; }
-        }
-        private static bool Compatible(JsonElement schema, JsonElement value, JsonElement root)
-        {
-            if (schema.ValueKind != JsonValueKind.Object) return false;
-            if (schema.TryGetProperty("$ref", out var reference)) return Compatible(Definition(root, ReferenceName(reference)), value, root);
-            if (schema.TryGetProperty("type", out var type)
-                && !(type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Any(t => IsType(value, t.GetString()!))
-                    : IsType(value, type.GetString()!))) return false;
-            if (value.ValueKind == JsonValueKind.Object && schema.TryGetProperty("properties", out var properties))
-                foreach (var property in properties.EnumerateObject())
-                    if (value.TryGetProperty(property.Name, out var member)
-                        && (property.Value.TryGetProperty("const", out var constant) && !Equal(constant, member)
-                            || property.Value.TryGetProperty("enum", out var allowed) && !allowed.EnumerateArray().Any(a => Equal(a, member))))
-                        return false;
-            return true;
         }
         private static bool IsType(JsonElement value, string type) => type switch
         {

@@ -8,6 +8,7 @@
 
 - `ConvertEngineeringTable` has the kind `hmiDiscreteAlarms` for WinCC Unified on V19, V20, V21 and V21.1. `toTable` lists every Bool of the exported global DBs and PLC tag tables with its PLC comment; nothing is marked as an alarm. You mark the alarms and enter the HMI tag and the alarm class, and `fromTable` returns the create calls for `PreviewToolBatch`, at most 50 for each page. It refuses a table with a faulty row, partly sorted rows, swapped PLC comments or a changed export and names the row. If signals had to be left out, the result is partial. Tag bindings, alarm classes and existing alarm names are not checked. Classic WinCC is refused: it has no Openness API for HMI alarms on any release. Not yet tested on a real TIA Portal.
 - `ConvertEngineeringTable` 新增 `hmiDiscreteAlarms`，用于 V19、V20、V21 和 V21.1 的 WinCC Unified。`toTable` 列出导出的全局 DB 和 PLC 变量表中的每个 Bool 及其 PLC 注释，不预先标记任何报警。由你标记报警并填写 HMI 变量和报警类别，`fromTable` 再返回供 `PreviewToolBatch` 使用的创建调用，每页最多 50 个。某行有误、只排序了部分列、两行或多行互换了 PLC 注释或导出已改变时，拒绝整张表并指出行号。有信号未能列出时，结果标为不完整。变量绑定、报警类别和已有报警名称不做检查。经典 WinCC 会被拒绝：所有版本都没有用于 HMI 报警的 Openness 接口。尚未在真实 TIA Portal 上测试。
+
 ### Changed
 
 - In drawn ladder networks, each pin row of a block call is only as high as its own longest operand needs, at most the former distance that applied to the whole box, and an operand of several lines is centred on its pin. One long operand no longer spreads all pins of the box. The Project page, the **Libraries** page and the HTML atlas use the same drawing ([#39](https://github.com/asckye/automation-engineering-workbench/issues/39)).
@@ -27,9 +28,6 @@
 - 新增离线工具 `BuildPlcPlantModel`（九个版本，经 `FindTools` 调用）：从导出目录中的组件库块调用生成带被控对象模型的 PLCSIM Advanced 场景。库卡片可用 `simulation` 描述块所控制的执行机构，变量取自程序中的实际接线；无法建模的调用逐个给出原因。内置演示组件升为 1.1.0，电机和两位阀带有模板；**组件库** 页会提示更新旧的演示包，并保留 AI 开关和待用清单；改过的旧包留作单独的组件库。只有导出能证明程序仅读取某个变量时，模型才驱动它。仿真通过只说明程序与模型配合正确，不能证明设备正确。
 - A library card can name the hardware it is meant for (`hardwareMatch`: order number, GSD type identifier, telegram number). `AnalyzePlcIoList` then returns `libraryMatches` for the modules of the project, and `ListStandardPackages` accepts `orderNumber`, `typeIdentifier` and `telegramNumber`. The reply shows the rule and the conditions that were not checked. It is the recommendation of the library author; no rules for Siemens drive libraries are included.
 - 库卡片可用 `hardwareMatch` 写明适用的硬件（订货号、GSD 类型标识、报文号）。此时 `AnalyzePlcIoList` 为工程中的模块返回 `libraryMatches`，`ListStandardPackages` 新增 `orderNumber`、`typeIdentifier` 和 `telegramNumber` 参数。回复给出匹配的规则和未核对的条件。这是库作者的推荐；产品不附带西门子驱动库的规则。
-
-### Fixed
-
 - The reference analysis, the block coupling check and the sample project no longer take every operand that is not at a coil or a Move output as read. Outputs of timers, counters and other instructions, and memory bits of edges and flip-flops, are writes. Where the exports do not prove the direction, for example at a pin of a block that is not exported, `accessKind` is `Unknown`: it never counts as a writer, and such a tag is never reported as unwritten. A conflict between OBs is still reported when one access is a proven write, and impact and trace list such accesses with kind `Unknown`.
 - 引用分析、块耦合检查和示例项目不再把线圈和 Move 输出以外的操作数一律当作读取。定时器、计数器和其他指令的输出，以及边沿和触发器的存储位，现在都算写入。导出不能证明方向时（例如未导出块的引脚），`accessKind` 为 `Unknown`：它不算写入者，这样的变量也不会被报告为从未写入。只要一方确定写入，OB 之间的冲突仍会报告；影响分析和追踪用 `Unknown` 类别列出这类访问。
 

@@ -89,8 +89,10 @@ public sealed class WorkerPropertyAdmissionTests
     public void Both_workers_match_the_original_contract_including_complete_refusal_details(string input)
     {
         var expected = OriginalContract().Read(input, "properties").Error;
-        if (expected?.Details is InvalidArgumentDetails argument)
-            expected = new Error(expected.Message, new InvalidArgumentDetails("/properties", argument.AllowedValues, expected: "object"));
+        if (expected?.Details is InvalidArgumentDetails)
+            // The worker keeps its value-free text; the shared contract also explains which declared names exist.
+            expected = new Error("Input does not satisfy the declared contract.",
+                new InvalidArgumentDetails("/properties", Array.Empty<string>(), expected: "object"));
         var actual = TiaMcp.Shared.UnifiedHmiPropertyAdmission.Validate(typeof(Screen), input);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(V4Json.Serialize(expected)), JsonSerializer.SerializeToNode(actual)), input);
         var typed = V4Json.Deserialize<CompositeAttributeMap>(input);

@@ -29,14 +29,14 @@ namespace TiaMcp.Logic.V4.Domain
                 case LibrarySelection[] selections: LibraryDeepLogic.ParseSelection(json); break;
                 case TestScope[] scopes: TestSuiteLogic.ParseScopeEntries(json); break;
                 case TemplateRow[] rows:
-                    Unique(rows.Select(r => r.FileName), StringComparer.OrdinalIgnoreCase); break;
+                    Unique(rows.Select(r => r.FileName), StringComparer.OrdinalIgnoreCase, "/fileName"); break;
                 case PlcAliasRow[] aliases:
-                    Unique(aliases.Select(r => V4Json.Serialize(r.Destination)), StringComparer.Ordinal); break;
-                case XPathRule[] rules: Unique(rules.Select(r => r.Id), StringComparer.Ordinal); break;
+                    Unique(aliases.Select(r => V4Json.Serialize(r.Destination)), StringComparer.Ordinal, "/destination"); break;
+                case XPathRule[] rules: Unique(rules.Select(r => r.Id), StringComparer.Ordinal, "/id"); break;
                 case GraphicSelectionPage[] pages: ValidatePages(pages); break;
                 case SubjectAlternativeName[] names:
                     // Match the certificate parser: same type and case-insensitive value.
-                    Unique(names.Select(n => n.Type + ":" + n.Value), StringComparer.OrdinalIgnoreCase); break;
+                    Unique(names.Select(n => n.Type + ":" + n.Value), StringComparer.OrdinalIgnoreCase, "/value"); break;
                 case Dictionary<string, bool> devices:
                     foreach (var key in devices.Keys) Text(key); break;
             }
@@ -135,8 +135,15 @@ namespace TiaMcp.Logic.V4.Domain
             InputGuard.Limit(artifacts!.Count, 256);
             Budget(typeof(Artifact[])).Check(V4Json.ParseInput(V4Json.Serialize(artifacts)));
             var byId = new Dictionary<string, Artifact>(StringComparer.OrdinalIgnoreCase);
-            foreach (var item in artifacts!)
-            { Require(item != null && !byId.ContainsKey(item.Id)); byId.Add(item!.Id, item); }
+            var places = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < artifacts!.Count; i++)
+            {
+                var item = artifacts[i];
+                string place = "/" + i.ToString(CultureInfo.InvariantCulture);
+                Require(item != null && !byId.ContainsKey(item.Id), "Duplicate artifact id.", place + "/id", "unique id");
+                byId.Add(item!.Id, item);
+                places.Add(item.Id, place);
+            }
             var active = new List<string>();
             var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var ordered = new List<string>();
@@ -148,7 +155,8 @@ namespace TiaMcp.Logic.V4.Domain
                     throw new InputRejectionException(diagnostic: "Cyclic import dependency: " + string.Join(" -> ", active.Skip(cycle).Append(item.Id)));
                 active.Add(item.Id);
                 var dependencies = (item.Dependencies ?? System.Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                foreach (string id in dependencies) Require(byId.ContainsKey(id));
+                foreach (string id in dependencies)
+                    Require(byId.ContainsKey(id), "A dependency names no artifact of this list.", places[item.Id] + "/dependencies", "ids of listed artifacts");
                 foreach (string id in dependencies.OrderBy(id => byId[id].Priority ?? 0).ThenBy(id => id, StringComparer.OrdinalIgnoreCase)) Visit(byId[id]);
                 active.RemoveAt(active.Count - 1); done.Add(item.Id); ordered.Add(item.Id);
             }
@@ -246,13 +254,25 @@ namespace TiaMcp.Logic.V4.Domain
             if (!available) throw new NotSupportedException(name + " capability unavailable for release " + releaseKey);
             if (readOnly && writes) throw new NotSupportedException(name + " action is not read-only.");
         }
-        private static void Unique(IEnumerable<string> values, StringComparer comparer)
-        { var seen = new HashSet<string>(comparer); foreach (string value in values) Require(seen.Add(value)); }
+        private static void Unique(IEnumerable<string> values, StringComparer comparer, string field)
+        {
+            var seen = new HashSet<string>(comparer);
+            int index = 0;
+            foreach (string value in values)
+                Require(seen.Add(value), "The value repeats an earlier row.", "/" + index++.ToString(CultureInfo.InvariantCulture) + field, "unique value");
+        }
         internal static void Text(string text) => Require(!string.IsNullOrWhiteSpace(text));
         internal static void Require(bool condition)
         {
             try { InputGuard.Require(condition); }
             catch (InputRejectionException rejection) { throw new ArgumentException(V4Json.Serialize(rejection.ToError("input"))); }
+        }
+        // For rules checked on the complete parameter: the located reason travels with the argument error to the contract.
+        private static void Require(bool condition, string message, string at, string expected)
+        {
+            if (condition) return;
+            var rejection = new InputRejectionException(diagnostic: message).At(at, expected);
+            throw new ArgumentException(V4Json.Serialize(rejection.ToError("input")), rejection);
         }
     }
 }

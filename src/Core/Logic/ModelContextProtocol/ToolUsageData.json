@@ -31223,7 +31223,7 @@
           },
           "parameters": {
             "globalDb": {
-              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema. staticMembers needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -31310,7 +31310,7 @@
           },
           "parameters": {
             "udt": {
-              "meaning": "Typed udt value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed udt value with exact camelCase fields; see inputSchema. members needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -45843,7 +45843,7 @@
           },
           "parameters": {
             "fcBlock": {
-              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -45892,7 +45892,7 @@
           },
           "parameters": {
             "fbBlock": {
-              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -45973,7 +45973,7 @@
           },
           "parameters": {
             "structuredText": {
-              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema. operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -46014,7 +46014,7 @@
           },
           "parameters": {
             "tagTable": {
-              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema. tags needs at least one entry."
             },
             "outputReleaseKey": {
               "meaning": "Omit to use the serving release. Explicit tag-table output remains limited to the existing V21 format."
@@ -73353,7 +73353,7 @@
           },
           "parameters": {
             "globalDb": {
-              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema. staticMembers needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -73439,7 +73439,7 @@
           },
           "parameters": {
             "tagTable": {
-              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema. tags needs at least one entry."
             },
             "outputReleaseKey": {
               "meaning": "Omit to use the serving release. Explicit tag-table output remains limited to the existing V21 format."
@@ -73477,7 +73477,7 @@
           },
           "parameters": {
             "udt": {
-              "meaning": "Typed udt value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed udt value with exact camelCase fields; see inputSchema. members needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -73515,7 +73515,7 @@
           },
           "parameters": {
             "structuredText": {
-              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema. operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -73602,7 +73602,7 @@
           },
           "parameters": {
             "fbBlock": {
-              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -73651,7 +73651,7 @@
           },
           "parameters": {
             "fcBlock": {
-              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
