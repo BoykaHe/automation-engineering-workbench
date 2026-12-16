@@ -50,6 +50,35 @@ public sealed class PromptRegistrationChecks
         }
     }
 
+    [Fact]
+    public void TaskPromptsGiveTheWholeWorkflowInOrder()
+    {
+        string change = Task("ChangeBlock", "PLC_1", "FB_Motor", "add a timeout");
+        InOrder(change, "GetOnlineState", "ExportPlcBlock", "PatchPlcBlockDocument", "dryRun=true", "data.nextStep", "Workbench approval",
+            "CompilePlcSoftware", "Do not save");
+        string comments = Task("FillInComments", "PLC_1", "zh-CN");
+        InOrder(comments, "ExportProjectTexts", "ImportProjectTexts", "kind=plcComments", "Never import over an instance DB", "CompilePlcSoftware");
+        string local = Task("EditWithVersionControl", "PLC_1", "Engineering");
+        InOrder(local, "GetVersionControlStatus", "direction=ProjectToWorkspace", "edit only the files", "stop on this conflict",
+            "each changed file only", "CompilePlcSoftware");
+        Assert.Contains("does not write files back into the project", local);
+        Assert.Contains("Read only", Task("UnderstandProject"));
+        InOrder(Task("CompareVersions", "PLC_1", "FB_Motor"), "Read only", "ComparePlcBlockDocuments", "CompareSoftwareToOnline", "CompareProjects");
+
+        static string Task(string name, params object[] args) => ((string)typeof(TiaMcp.ToolPipeline.ModelContextProtocol.McpPrompts).GetMethod(name)!
+            .Invoke(null, args)!).Split("V4 operating rules:", StringSplitOptions.None)[0];
+        static void InOrder(string text, params string[] parts)
+        {
+            int from = 0;
+            foreach (string part in parts)
+            {
+                int at = text.IndexOf(part, from, StringComparison.Ordinal);
+                Assert.True(at >= 0, part + " is missing or out of order");
+                from = at + part.Length;
+            }
+        }
+    }
+
     [CheckTheory]
     [MemberData(nameof(Rows), DisableDiscoveryEnumeration = true)]
     public void Check(CheckRow row) => row.Verify();
@@ -71,7 +100,9 @@ public sealed class PromptRegistrationChecks
                 Directory.CreateDirectory(directory);
                 File.Copy(Path.Combine(fixtureDirectory, "PromptTest.Fixture.dll"), Path.Combine(directory, "PromptTest.Fixture.dll"));
                 if (optionalPresent)
-                    File.Copy(Path.Combine(fixtureDirectory, "PromptTest.OptionalDependency.dll"), Path.Combine(directory, "PromptTest.OptionalDependency.dll"));
+                    File
+                        .Copy(Path.Combine(fixtureDirectory, "PromptTest.OptionalDependency.dll"), Path
+                            .Combine(directory, "PromptTest.OptionalDependency.dll"));
                 LoadAndRun(directory, optionalPresent, Check, contexts);
             }
         }
@@ -109,7 +140,7 @@ public sealed class PromptRegistrationChecks
             .Where(method => method.GetCustomAttributesData().Any(attribute =>
                 attribute.AttributeType.Name == "McpServerPromptAttribute"))
             .ToArray();
-        Check(methods.Length == 30, $"Current MCP prompt inventory is 30; found {methods.Length}");
+        Check(methods.Length == 35, $"Current MCP prompt inventory is 35; found {methods.Length}");
         foreach (var method in methods)
         {
             var args = method.GetParameters().Select(parameter => parameter.ParameterType == typeof(string)
@@ -118,14 +149,16 @@ public sealed class PromptRegistrationChecks
             bool currentRules = new[]
             {
                 "schemaVersion 4 envelope", "ListPortalProcessProjects", "meta.outcome", "OUTCOME_UNKNOWN",
-                "D1 native behavior remains current", "L5 is NOT RUN", "Do not save or close a project unless the user explicitly requested that action",
+                "Every registered tool can be called", "switches.approval.readOnly=true only means",
+                    "Do not save or close a project unless the user explicitly requested that action",
                 "Workbench approval before dispatch", "data/logs/audit", "tia audit verify"
             }.All(prompt.Contains);
-            Check(currentRules, $"{method.Name} prompt carries V4, selection, D1, approval and audit rules");
+            Check(currentRules, $"{method.Name} prompt carries V4, selection, callable-tool, approval and audit rules");
             bool stale = new[]
             {
                 "EnsureOpennessUserGroup", "fbBlockJson", "designJson", "meta.success / meta.operationSuccess",
-                "SaveProject — save any pending changes first"
+                "SaveProject — save any pending changes first",
+                "L5 is NOT RUN", "Do not infer safe-v4 behavior or use candidate parameters"
             }.Any(prompt.Contains);
             Check(!stale, $"{method.Name} prompt has no legacy or JSON-string instructions");
         }

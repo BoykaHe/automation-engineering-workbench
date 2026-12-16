@@ -28,7 +28,7 @@ public static class PromptRegistrationFixture
         var promptType = assembly.GetType("TiaMcp.ToolPipeline.ModelContextProtocol.McpPrompts", throwOnError: true)!;
         var expected = promptType.GetMethods().Select(m => m.GetCustomAttribute<McpServerPromptAttribute>())
             .Where(a => a != null).Select(a => a!.Name!).OrderBy(n => n).ToArray();
-        Check(expected.Length == 30 && expected.Distinct().Count() == 30, "30 unique production prompts must survive");
+        Check(expected.Length == 35 && expected.Distinct().Count() == 35, "35 unique production prompts must survive");
         DirectoryInfo? root = new(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "manifest/version-tools.json"))) root = root.Parent;
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root!.FullName, "manifest/version-tools.json")));
@@ -71,7 +71,7 @@ public static class PromptRegistrationFixture
                 var result = await prompt.GetAsync(request);
                 Check(result.Messages.Count > 0, "prompt invocation returned no messages");
             }
-            Console.WriteLine($"PASS {transportSite} registration helper: all 30 real prompts registered and rendered; optional DLL {(optionalPresent ? "present" : "absent")}");
+            Console.WriteLine($"PASS {transportSite} registration helper: all 35 real prompts registered and rendered; optional DLL {(optionalPresent ? "present" : "absent")}");
         }
     }
 }

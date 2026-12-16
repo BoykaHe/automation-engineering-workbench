@@ -261,7 +261,7 @@ public sealed class HostCatalogTests : IDisposable
             .Select(row => (string)row!["currentName"]!).ToHashSet(StringComparer.Ordinal);
         var (host, _, _) = Build(release);
         var requirements = TiaMcp.ToolPipeline.ModelContextProtocol.McpPromptRegistration.Requirements(universe);
-        Assert.Equal(30, requirements.Count);
+        Assert.Equal(35, requirements.Count);
         Assert.All(requirements.Values, tools => Assert.Contains("GetToolUsage", tools));
         var services = new ServiceCollection();
         TiaMcp.ToolPipeline.ModelContextProtocol.McpPromptRegistration.Configure(services.AddMcpServer(), host.All.Keys, universe);

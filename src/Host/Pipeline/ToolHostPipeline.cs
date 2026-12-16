@@ -285,7 +285,8 @@ namespace TiaMcp.FoundationHost
                 var evidence = await owner.DownloadEvidence(request, cancellationToken).ConfigureAwait(false);
                 using var target = evidence is { } observed
                     ? TiaMcp.Logic.Siemens.DownloadTargetPolicy.UseSources(() => observed.Instances, _ => observed.Network) : null;
-                return await CanonicalParameterTool.InvokeWithDefaults(inner, request, cancellationToken).ConfigureAwait(false);
+                var result = await CanonicalParameterTool.InvokeWithDefaults(inner, request, cancellationToken).ConfigureAwait(false);
+                return NextStep.Attach(result, request, inner.ProtocolTool);
             }
         }
         internal IDisposable RegisterStagingSession(string id) => RegisterStagingSession(id, false);

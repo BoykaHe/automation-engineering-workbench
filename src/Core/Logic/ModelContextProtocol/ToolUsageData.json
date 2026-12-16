@@ -82974,6 +82974,123 @@
       ]
     },
     {
+      "id": "sequence/version-control-local-edit",
+      "topic": "version-control-local-edit",
+      "purpose": "Refresh version-control workspace files from TIA, edit them locally, import only the changed ones and compile. Stop on a conflict.",
+      "preconditions": "The intended project is bound and offline. A workspace with mappings exists (ListVersionControlWorkspaces). The workspace folder is a Git working copy on the computer that runs TIA.",
+      "notes": "SynchronizeVersionControlWorkspace exports only; it refuses WorkspaceToProject. Import changed files with the block import tools instead. GetVersionControlStatus reports that the two sides differ, not which side changed, so compare the block's modifiedDate before and after the local edit. The example imports a block .xml file. For .s7dcl files (V20 and later) use ImportPlcBlockDocuments. Never import over a block that was changed in TIA since the refresh: a person decides. No implicit save. Native acceptance NOT RUN.",
+      "releaseKeys": [
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "21.1"
+      ],
+      "profile": "plc-foundation",
+      "kind": "call-sequence",
+      "validation": "Schema checked; native acceptance NOT RUN.",
+      "steps": [
+        {
+          "tool": "GetVersionControlStatus",
+          "arguments": {
+            "workspaceName": "Engineering",
+            "changedOnly": true,
+            "objectPaths": [
+              "PLC_1/Program blocks/Motors/FB_Motor"
+            ]
+          },
+          "expect": "Review the state of the target objects. If Git shows uncommitted edits in one of their files, stop; a refresh would overwrite them."
+        },
+        {
+          "tool": "SynchronizeVersionControlWorkspace",
+          "arguments": {
+            "direction": "ProjectToWorkspace",
+            "workspaceName": "Engineering",
+            "objectPaths": [
+              "PLC_1/Program blocks/Motors/FB_Motor"
+            ],
+            "dryRun": true
+          },
+          "expect": "Only the target objects are listed."
+        },
+        {
+          "tool": "SynchronizeVersionControlWorkspace",
+          "arguments": {
+            "direction": "ProjectToWorkspace",
+            "workspaceName": "Engineering",
+            "objectPaths": [
+              "PLC_1/Program blocks/Motors/FB_Motor"
+            ],
+            "dryRun": false
+          },
+          "expect": "Wait for Workbench approval. The files now hold the latest TIA state; commit them as the base of the edit."
+        },
+        {
+          "tool": "GetPlcBlockInfo",
+          "arguments": {
+            "softwarePath": "<exact softwarePath from GetProjectTree>",
+            "blockPath": "<exact group-qualified block path>"
+          },
+          "expect": "Keep modifiedDate. Then edit only the files of this task in the local editor."
+        },
+        {
+          "tool": "GetPlcBlockInfo",
+          "arguments": {
+            "softwarePath": "<exact softwarePath from GetProjectTree>",
+            "blockPath": "<exact group-qualified block path>"
+          },
+          "expect": "Compare modifiedDate with the kept value. If it changed, the block was edited in TIA meanwhile: stop and let a person decide."
+        },
+        {
+          "tool": "ImportPlcBlock",
+          "arguments": {
+            "softwarePath": "<exact softwarePath from GetProjectTree>",
+            "groupPath": "<original block group>",
+            "importPath": "C:/Examples/workspace/<changed block file>.xml",
+            "overwrite": true,
+            "dryRun": true
+          },
+          "expect": "Repeat for each changed file only. Review the plan; data.nextStep holds the values for the apply call."
+        },
+        {
+          "tool": "ImportPlcBlock",
+          "arguments": {
+            "softwarePath": "<exact softwarePath from GetProjectTree>",
+            "groupPath": "<original block group>",
+            "importPath": "C:/Examples/workspace/<changed block file>.xml",
+            "overwrite": true,
+            "dryRun": false,
+            "confirm": true,
+            "expectedProjectFile": "<project file from the preview>",
+            "expectedPlanHash": "<planHash from this same preview>"
+          },
+          "expect": "Wait for Workbench approval. After an unknown outcome inspect the block; do not repeat the call."
+        },
+        {
+          "tool": "CompilePlcSoftware",
+          "arguments": {
+            "softwarePath": "<exact softwarePath from GetProjectTree>",
+            "dryRun": true
+          },
+          "expect": "Review the scope, then compile once with approval. Correct errors in the local file and import it again."
+        },
+        {
+          "tool": "SynchronizeVersionControlWorkspace",
+          "arguments": {
+            "direction": "ProjectToWorkspace",
+            "workspaceName": "Engineering",
+            "objectPaths": [
+              "PLC_1/Program blocks/Motors/FB_Motor"
+            ],
+            "dryRun": true
+          },
+          "expect": "Preview, then apply once more so that the files match what TIA stores. Review the Git difference before committing."
+        }
+      ]
+    },
+    {
       "id": "sequence/unified-runtime-settings",
       "topic": "unified-runtime-settings",
       "purpose": "Read, preview, apply and verify exact nested Unified runtime scalar settings.",

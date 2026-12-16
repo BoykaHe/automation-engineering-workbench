@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- After a preview with a plan or inventory hash, `data.nextStep` names the apply call and holds `dryRun=false`, the hash and the project file. It lists the `confirm*` flags but does not set them. It also leads from `InitializeEnvironment` and `ListPortalProcessProjects` to the running project. Workbench approval is unchanged.
+- 预览返回计划哈希或清单哈希时，`data.nextStep` 给出执行调用，带有 `dryRun=false`、哈希和工程文件。`confirm*` 参数只列出，不代为设置。`InitializeEnvironment` 和 `ListPortalProcessProjects` 的回复也会引导到正在运行的工程。工作台审批不变。
+- Five MCP prompts for common tasks: `UnderstandProject`, `ChangeBlock`, `CompareVersions`, `FillInComments` and `EditWithVersionControl`. `GetToolUsage(exampleId="sequence/version-control-local-edit")` shows the calls for editing workspace files locally (V16 and later).
+- 新增五个常用任务的 MCP 提示模板：`UnderstandProject`、`ChangeBlock`、`CompareVersions`、`FillInComments` 和 `EditWithVersionControl`。`GetToolUsage(exampleId="sequence/version-control-local-edit")` 给出在本地编辑工作区文件的调用顺序（V16 及以上）。
+
+### Changed
+
+- The server instructions are now a short list of rules and the five shortest call chains. They and the MCP prompts state that `approval.readOnly=true` does not make the project read-only and that a `NOT RUN` note does not forbid a call.
+- 服务器开场说明改为简短的规则清单和五条最短调用链。开场说明和 MCP 提示模板都写明：`approval.readOnly=true` 不表示工程只读，`NOT RUN` 说明也不禁止调用。
+
 ## [4.6.4] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.4.md) · [Release notes](docs/releases/v4.6.4.md#english).
