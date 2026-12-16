@@ -25,10 +25,7 @@ public sealed partial class BlocksView : UserControl, IDisposable
         LadderView = new LadderViewport(LadderPanel, LadderNetworks);
         LadderView.Changed += (_, _) => ShowZoom();
         Localization.Loc.Current.PropertyChanged += OnLanguage;
-        Bind(LadderViewport.ZoomOutCommand, () => LadderView.ZoomOut(), () => LadderView.CanZoomOut);
-        Bind(LadderViewport.ZoomInCommand, () => LadderView.ZoomIn(), () => LadderView.CanZoomIn);
-        Bind(LadderViewport.FitWidthCommand, () => LadderView.FitToWidth(), () => !LadderView.FitWidth);
-        Bind(LadderViewport.ActualSizeCommand, () => LadderView.ActualSize(), () => !LadderView.IsActualSize);
+        LadderView.BindCommands(this, () => GraphicActive);
         DataContextChanged += (_, change) =>
         {
             if (change.OldValue is MainViewModel old)
@@ -54,32 +51,11 @@ public sealed partial class BlocksView : UserControl, IDisposable
     // Graphic commands and their shortcuts only act on drawn networks in the graphic mode, never from a text field or the options sheet.
     private bool GraphicActive => LadderPanel.Visibility == Visibility.Visible && !Options.IsOpen
         && DataContext is MainViewModel model && model.Engineering.Networks.Any(network => network.HasDiagram);
-    private void Bind(RoutedCommand command, Action execute, Func<bool> enabled) => CommandBindings.Add(new CommandBinding(command,
-        (_, e) => { execute(); e.Handled = true; CommandManager.InvalidateRequerySuggested(); },
-        (_, e) =>
-        {
-            e.CanExecute = GraphicActive && e.OriginalSource is not TextBoxBase && enabled();
-            e.Handled = true;
-        }));
 
     private void OnLanguage(object? sender, PropertyChangedEventArgs e) => ShowZoom();
 
     // One live status text, so a screen reader hears each new level.
-    private void ShowZoom() => ZoomLevel.Text = LadderView.FitWidth ? Localization.Loc.Current["Project.LadderFitWidth"]
-        : string.Format(CultureInfo.InvariantCulture, "{0:0}%", LadderView.Zoom * 100);
-
-    private void OnNetworkToggleLoaded(object sender, RoutedEventArgs e) => ShowCollapsed((ToggleButton)sender, null);
-    private void OnNetworkToggle(object sender, RoutedEventArgs e) => ShowCollapsed((ToggleButton)sender, ((ToggleButton)sender).IsChecked == true);
-
-    // The header keeps the number, the name and, for a network that could not be drawn, its warning.
-    private void ShowCollapsed(ToggleButton toggle, bool? collapsed)
-    {
-        if (toggle.DataContext is not ProjectLadderNetwork network) return;
-        if (collapsed is bool value) LadderView.SetCollapsed(network, value);
-        toggle.IsChecked = LadderView.IsCollapsed(network);
-        if (toggle.FindName("NetworkIssue") is UIElement issue)
-            issue.Visibility = toggle.IsChecked == true && network.DiagramUnavailable ? Visibility.Visible : Visibility.Collapsed;
-    }
+    private void ShowZoom() => ZoomLevel.Text = LadderView.ZoomText;
     internal event Action<Services.ToastNotice>? AtlasNotice;
     internal event Action? ClearAtlasNotice;
     private AtlasPresentation CreateAtlas(MainViewModel model, IAtlasService service, Action<string>? open = null)

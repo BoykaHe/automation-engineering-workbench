@@ -21,7 +21,8 @@ public sealed class LadderNetworkToggle : ToggleButton
     public LadderNetworkToggle()
     {
         DataContextChanged += (_, _) => Refresh();
-        Loaded += (_, _) => { Loc.Current.PropertyChanged += OnLanguage; Refresh(); };
+        Loaded += (_, _) => { Loc.Current.PropertyChanged += OnLanguage; Refresh(); ShowCollapsed(null); };
+        Click += (_, _) => ShowCollapsed(IsChecked == true);
         Unloaded += (_, _) => Loc.Current.PropertyChanged -= OnLanguage;
     }
 
@@ -29,6 +30,17 @@ public sealed class LadderNetworkToggle : ToggleButton
     public string AccessibleName { get => (string)GetValue(AccessibleNameProperty); private set => SetValue(AccessibleNameProperty, value); }
 
     internal bool Collapsed => IsChecked == true;
+
+    // The viewport of the view remembers the collapsed networks. The header keeps the number, the name and, for a network that could
+    // not be drawn, its warning.
+    private void ShowCollapsed(bool? collapsed)
+    {
+        if (DataContext is not ProjectLadderNetwork network || LadderViewport.GetViewport(this) is not { } view) return;
+        if (collapsed is bool value) view.SetCollapsed(network, value);
+        IsChecked = view.IsCollapsed(network);
+        if (FindName("NetworkIssue") is UIElement issue)
+            issue.Visibility = IsChecked == true && network.DiagramUnavailable ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void OnLanguage(object? sender, PropertyChangedEventArgs e) => Refresh();
 

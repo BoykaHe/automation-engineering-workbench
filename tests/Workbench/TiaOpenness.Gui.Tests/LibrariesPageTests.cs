@@ -66,6 +66,7 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         public LibraryMatches Search(string query) => OnSearch?.Invoke(query) ?? Matches(Libraries, query);
         public void RepairSwitches() => throw new InvalidOperationException("not used");
         public void InstallDemo() => throw new InvalidOperationException("not used");
+        public LibraryBlockSource? ReadSource(string library, string version, string block) => null;
         internal static LibraryMatches Matches(ComponentLibrary[] libraries, string query) => new(libraries.SelectMany(library => library.Blocks
             .Where(block => block.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(block => (library.Id + "@" + library.Version, block.Name)))
             .ToHashSet(), false);
@@ -364,7 +365,7 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         });
     }
 
-    private static void WithStore(Action<string, LibraryCatalogService> test)
+    internal static void WithStore(Action<string, LibraryCatalogService> test)
     {
         string root = Path.Combine(AppContext.BaseDirectory, "libraries-page", Guid.NewGuid().ToString("N"));
         string standards = Path.Combine(TestPaths.RepositoryRoot(AppContext.BaseDirectory), "content", "templates", "standards");

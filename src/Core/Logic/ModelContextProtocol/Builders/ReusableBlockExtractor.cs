@@ -289,7 +289,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         // UNVERIFIED: neither marker has been checked against a real export of a know-how-protected block. IsKnowHowProtected follows the
         // Openness PlcBlock attribute name, KNOW_HOW_PROTECT the STEP 7 source keyword.
-        private static bool KnowHow(BlockDocument doc, string? text) =>
+        internal static bool KnowHow(BlockDocument doc, string? text) =>
             doc.Attributes.TryGetValue("IsKnowHowProtected", out var value) && value.Equals("true", StringComparison.OrdinalIgnoreCase)
             || text != null && KnowHowProtect.IsMatch(text);
 

@@ -77,133 +77,7 @@
                   <TextBlock Text="{l:Tr Project.LadderLegendUnresolved}" Style="{StaticResource Primer.Muted}"
                     Visibility="{Binding Engineering.HasUnresolvedPins,Converter={StaticResource BoolToVisibility}}"/>
                 </WrapPanel>
-                <ItemsControl x:Name="LadderNetworks" ItemsSource="{Binding Engineering.Networks}">
-                  <ItemsControl.ItemTemplate><DataTemplate>
-                    <Border Style="{StaticResource Primer.ProjectResultCard}" Padding="0" Margin="0,0,0,12">
-                      <StackPanel>
-                        <Border Style="{StaticResource Primer.ProjectNetworkHeader}" Padding="14,8">
-                          <DockPanel>
-                            <Grid DockPanel.Dock="Right" Margin="8,0,0,0">
-                              <TextBlock Text="{Binding CallIdentity}" Style="{StaticResource Project.Caption}"/>
-                              <StackPanel Orientation="Horizontal" Style="{StaticResource Project.NetworkLanguage}">
-                                <TextBlock Text="{Binding Language}" Style="{StaticResource Project.Caption}"/>
-                                <TextBlock Text=" · " Style="{StaticResource Project.Caption}"/><TextBlock Text="{l:Tr Calls.Execution.ReadOnly}" Style="{StaticResource Project.Caption}"/>
-                              </StackPanel>
-                            </Grid>
-                            <TextBlock x:Name="NetworkIssue" DockPanel.Dock="Right" Text="{l:Tr Project.LadderNetworkIssue}" ToolTip="{Binding DiagramError}"
-                              Margin="8,0,0,0" Visibility="Collapsed"
-                              Style="{StaticResource Project.LadderNetworkIssue}"/>
-                            <views:LadderNetworkToggle x:Name="NetworkToggle" DockPanel.Dock="Left" Margin="-6,0,4,0" VerticalAlignment="Center"
-                              AutomationProperties.Name="{Binding AccessibleName,RelativeSource={RelativeSource Self}}"
-                              ToolTip="{Binding AccessibleName,RelativeSource={RelativeSource Self}}" Loaded="OnNetworkToggleLoaded" Click="OnNetworkToggle"
-                              Style="{StaticResource Project.LadderNetworkToggle}">
-                              <Path Style="{StaticResource Project.LadderNetworkChevron}"/>
-                            </views:LadderNetworkToggle>
-                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Project.LadderNetworkNumber}"><Run Text="{l:Tr Project.Network}"/> <Run
-                              Text="{Binding Number,Mode=OneWay}"/></TextBlock>
-                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                          </DockPanel>
-                        </Border>
-                        <StackPanel x:Name="NetworkBody"
-                          Visibility="{Binding IsChecked,ElementName=NetworkToggle,Converter={StaticResource NotBoolToVisibility}}">
-                        <StackPanel Margin="12,8" Visibility="{Binding HasDiagram,Converter={StaticResource BoolToVisibility}}">
-                          <TextBlock Text="{Binding Comment}" Style="{StaticResource Project.SourceNotice}" TextWrapping="Wrap" Margin="2,0,2,6"/>
-                          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                            <views:ProjectLadderDiagram HorizontalAlignment="Left"/>
-                          </ScrollViewer>
-                          <TextBlock Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
-                            Visibility="{Binding HasGenericParts,Converter={StaticResource BoolToVisibility}}">
-                            <Run Text="{l:Tr Project.GenericLadderParts}"/> <Run Text="{Binding GenericParts,Mode=OneWay}"/>
-                          </TextBlock>
-                        </StackPanel>
-                        <TextBlock Text="{l:Tr Project.LadderLayoutUnavailable}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="14,8"
-                          Visibility="{Binding DiagramUnavailable,Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding DiagramError}"/>
-                        <ItemsControl ItemsSource="{Binding Rungs}" Margin="28,16"
-                          Visibility="{Binding HasDiagram,Converter={StaticResource NotBoolToVisibility}}">
-                          <ItemsControl.ItemTemplate><DataTemplate>
-                            <Grid Margin="0,5">
-                              <TextBlock Text="{Binding Description}" Style="{StaticResource Primer.Mono}" Margin="8,12" TextWrapping="Wrap" TextTrimming="None"
-                                Visibility="{Binding IsText,Converter={StaticResource BoolToVisibility}}"/>
-                              <Border Style="{StaticResource Primer.ProjectRail}" Padding="0,6" ToolTip="{Binding Description}"
-                                Visibility="{Binding IsBox,Converter={StaticResource BoolToVisibility}}">
-                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
-                                  <Grid>
-                                    <Grid.ColumnDefinitions>
-                                      <ColumnDefinition Width="196"/><ColumnDefinition Width="130"/><ColumnDefinition Width="130"/><ColumnDefinition Width="236"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="30"/>
-                                      <RowDefinition Height="26"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                    <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Instance}" Style="{StaticResource Project.LadderInstance}"/>
-                                    <Border Grid.Row="1" Grid.RowSpan="3" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Primer.ProjectFunctionBox}"/>
-                                    <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Primer.ProjectFunctionTitle}">
-                                      <TextBlock Text="{Binding Box}" Style="{StaticResource Project.LadderOperand}" TextTrimming="CharacterEllipsis"
-                                        VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="SemiBold" ToolTip="{Binding Box}"/>
-                                    </Border>
-                                    <Grid Grid.Row="2">
-                                      <Border Height="1" Style="{StaticResource Primer.ProjectWire}"/>
-                                      <TextBlock Text="{Binding Enable}" Style="{StaticResource Project.LadderArgument}" Background="{DynamicResource Primer.card}"
-                                        HorizontalAlignment="Center" ToolTip="{Binding Enable}" TextTrimming="CharacterEllipsis"/>
-                                    </Grid>
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="EN" Style="{StaticResource Project.LadderPin}" Margin="8,0"/>
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="ENO" Style="{StaticResource Project.LadderPin}" HorizontalAlignment="Right" Margin="8,0"/>
-                                    <ItemsControl Grid.Row="3" Grid.ColumnSpan="2" ItemsSource="{Binding Inputs}" Margin="0,0,0,8">
-                                      <ItemsControl.ItemTemplate><DataTemplate>
-                                        <Grid Height="26">
-                                          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="60"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
-                                          <TextBlock Text="{Binding Parameter}" Style="{StaticResource Project.LadderArgument}" HorizontalAlignment="Right"/>
-                                          <Border Grid.Column="1" Height="1" Style="{StaticResource Primer.ProjectWire}"/>
-                                          <TextBlock Grid.Column="2" Text="{Binding Label}" Style="{StaticResource Project.LadderPin}" Margin="8,0"/>
-                                        </Grid>
-                                      </DataTemplate></ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <ItemsControl Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" ItemsSource="{Binding Outputs}" Margin="0,0,0,8">
-                                      <ItemsControl.ItemTemplate><DataTemplate>
-                                        <Grid Height="26">
-                                          <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="65"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                          <TextBlock Text="{Binding Label}" Style="{StaticResource Project.LadderPin}" HorizontalAlignment="Right" Margin="8,0"/>
-                                          <Border Grid.Column="1" Height="1" Style="{StaticResource Primer.ProjectWire}"/>
-                                          <TextBlock Grid.Column="2" Text="{Binding Parameter}" Style="{StaticResource Project.LadderArgument}"/>
-                                        </Grid>
-                                      </DataTemplate></ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="4" Margin="14,6"
-                                      Visibility="{Binding HasUnclassified,Converter={StaticResource BoolToVisibility}}">
-                                      <TextBlock Text="{l:Tr Project.PinDirectionUnknown}" Style="{StaticResource Project.Caption}"/>
-                                      <ItemsControl ItemsSource="{Binding Unclassified}"><ItemsControl.ItemTemplate><DataTemplate>
-                                        <TextBlock Style="{StaticResource Primer.Mono}"><Run Text="{Binding Name,Mode=OneWay}"/> = <Run Text="{Binding Parameter,Mode=OneWay}"/></TextBlock>
-                                      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-                                    </StackPanel>
-                                  </Grid>
-                                </Viewbox>
-                              </Border>
-                              <Border Style="{StaticResource Primer.ProjectRail}" Padding="0,8" MinHeight="84"
-                                Visibility="{Binding HasElements,Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding Description}">
-                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left"><ItemsControl ItemsSource="{Binding Elements}">
-                                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                  <ItemsControl.ItemTemplate><DataTemplate>
-                                    <StackPanel MinWidth="166">
-                                      <TextBlock Text="{Binding Operand}" Style="{StaticResource Project.LadderOperand}" HorizontalAlignment="Center" Margin="8,0"/>
-                                      <Grid Height="38">
-                                        <Border Height="1.6" VerticalAlignment="Center" Style="{StaticResource Primer.ProjectWire}"/>
-                                        <Grid Background="{DynamicResource Primer.card}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                          <Path Style="{StaticResource Project.LadderContact}" AutomationProperties.Name="{Binding Symbol}"/>
-                                          <TextBlock Text="{Binding CoilMark}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            FontSize="{DynamicResource Ui.FontSize.9}" Style="{StaticResource Primer.Mono}"/>
-                                        </Grid>
-                                      </Grid>
-                                      <TextBlock Text="{Binding Address}" Style="{StaticResource Project.Caption}" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                  </DataTemplate></ItemsControl.ItemTemplate>
-                                </ItemsControl></Viewbox>
-                              </Border>
-                            </Grid>
-                          </DataTemplate></ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        </StackPanel>
-                      </StackPanel>
-                    </Border>
-                  </DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ItemsControl x:Name="LadderNetworks" ItemsSource="{Binding Engineering.Networks}" ItemTemplate="{StaticResource Project.LadderNetwork}"/>
               </StackPanel>
             </ScrollViewer>
           <Border Grid.Row="1" Style="{StaticResource Primer.ProjectCodePanel}" x:Name="CodePanel" Padding="0"
@@ -211,17 +85,8 @@
             <DockPanel>
               <Grid>
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                  <ItemsControl x:Name="SourceRows" Margin="14,12" ItemsSource="{Binding Engineering.TextLines}" AlternationCount="2147483647">
-                    <ItemsControl.ItemTemplate><DataTemplate>
-                      <DockPanel MinHeight="24" VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource Primer.CodeLineNumber}"
-                          Text="{Binding (ItemsControl.AlternationIndex),RelativeSource={RelativeSource AncestorType=ContentPresenter},
-                            Converter={StaticResource Project.LineNumber}}"/>
-                        <views:ProjectSourceLine SourceText="{Binding}" LanguageName="{Binding DataContext.Engineering.FocusedBlock.Language,
-                          RelativeSource={RelativeSource AncestorType=ItemsControl}}" Style="{StaticResource Primer.CodeText}"/>
-                      </DockPanel>
-                    </DataTemplate></ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                  <ItemsControl x:Name="SourceRows" Margin="14,12" ItemsSource="{Binding Engineering.TextLines}" AlternationCount="2147483647"
+                    Tag="{Binding Engineering.FocusedBlock.Language}" ItemTemplate="{StaticResource Project.SourceRow}"/>
                 </ScrollViewer>
                 <TextBlock Text="{Binding Engineering.SourceStatus}" Style="{StaticResource Primer.Muted}" Margin="16,12" TextWrapping="Wrap"
                   AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Engineering.SourceStatus}"/>

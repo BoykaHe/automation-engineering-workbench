@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -53,6 +54,27 @@ public sealed class LadderViewport : IDisposable
     }
 
     public event EventHandler? Changed;
+    /// <summary>The zoom as the toolbar shows it, in the workbench language.</summary>
+    internal string ZoomText => FitWidth ? Localization.Loc.Current["Project.LadderFitWidth"]
+        : string.Format(CultureInfo.InvariantCulture, "{0:0}%", Zoom * 100);
+
+    /// <summary>Lets the view run the zoom commands and their shortcuts while its drawings are shown, never from a text field.</summary>
+    internal void BindCommands(UIElement view, Func<bool> active)
+    {
+        Bind(ZoomOutCommand, ZoomOut, () => CanZoomOut);
+        Bind(ZoomInCommand, ZoomIn, () => CanZoomIn);
+        Bind(FitWidthCommand, FitToWidth, () => !FitWidth);
+        Bind(ActualSizeCommand, ActualSize, () => !IsActualSize);
+
+        void Bind(RoutedCommand command, Action execute, Func<bool> enabled) => view.CommandBindings.Add(new CommandBinding(command,
+            (_, e) => { execute(); e.Handled = true; CommandManager.InvalidateRequerySuggested(); },
+            (_, e) =>
+            {
+                e.CanExecute = active() && e.OriginalSource is not TextBoxBase && enabled();
+                e.Handled = true;
+            }));
+    }
+
     public bool FitWidth { get; private set; }
     public double Zoom { get; private set; } = 1;
     public bool IsActualSize => !FitWidth && Math.Abs(Zoom - 1) < Tolerance;

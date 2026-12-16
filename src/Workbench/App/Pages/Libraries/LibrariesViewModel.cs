@@ -16,7 +16,7 @@ namespace TiaOpenness.Gui.ViewModels;
 /// Page 7, the component libraries (ADR 0057): reads them in this process when the page is shown and after a write, switches a library
 /// on or off for the AI through the operator session, and installs the built-in demo library.
 /// </summary>
-public sealed class LibrariesViewModel : ObservableObject, IDisposable
+public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
 {
     private readonly ILibraryCatalog _catalog;
     private readonly McpProjectClient? _host;
@@ -89,7 +89,7 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     public LibraryBlockRow? SelectedBlock
     {
         get => _selectedBlock;
-        set { if (!_applying && value != null) Set(ref _selectedBlock, value); }
+        set { if (!_applying && value != null && Set(ref _selectedBlock, value)) OpenProgram(); }
     }
     public bool HasSelectedBlock => _selectedBlock != null;
 
@@ -152,6 +152,7 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
             var inventory = await Task.Run(_catalog.Read);
             if (read != _read) return false;
             _inventory = inventory;
+            ForgetProgram();
             Fail(ref _readFailure, LocalizedText.Empty);
             // The blocks may have changed under a search, so it runs again on the new list.
             if (_search.Trim().Length != 0) await (Searching = SearchAsync());
@@ -226,6 +227,7 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
         Raise(nameof(HasSelectedBlock));
         Raise(nameof(EnabledForAi));
         Switch.RaiseCanExecuteChanged();
+        OpenProgram();
     }
 
     private async Task SwitchAsync()
@@ -335,9 +337,20 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
         Switch.RaiseCanExecuteChanged();
     }));
 
-    private void OnLanguageChanged(object? sender, EventArgs e) { Apply(); Raise(null); }
+    private void OnLanguageChanged(object? sender, EventArgs e) 
+    {
+        ForgetProgram();
+        Apply();
+        Raise(null);
+    }
 
-    private void Stop() { _read++; _query++; Loading = false; }
+    private void Stop()
+    {
+        _read++;
+        _query++;
+        Loading = false;
+        ForgetProgram();
+    }
 
     public void Dispose()
     {

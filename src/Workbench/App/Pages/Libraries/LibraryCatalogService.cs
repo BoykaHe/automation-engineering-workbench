@@ -47,6 +47,8 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
             (bool?)data["truncated"] == true);
     }
 
+    public LibraryBlockSource? ReadSource(string library, string version, string block) => _store().LibrarySource(library, version, block);
+
     public void InstallDemo()
     {
         var packages = _store();
