@@ -32,7 +32,12 @@ namespace TiaMcp.Logic.Generation
                 items.Add(row);
             }
             var result = new JsonObject { ["items"] = items, ["invalid"] = new JsonArray(invalid.ToArray()) };
-            if (state.Error != null) result["stateError"] = state.Error;
+            if (state.Error != null)
+            {
+                result["stateError"] = state.Error;
+                // Damaged content can be replaced by RepairLibraryState; a file that cannot be opened cannot.
+                result["stateDamaged"] = state.MalformedHash != null;
+            }
             return result;
         }
 

@@ -109,9 +109,9 @@ public sealed record SiemensLibraryRow(string Name, string EntryId, string Purpo
     public string CopyName => Loc.Current["Libraries.CopyId"] + " " + Name + " " + EntryId;
 }
 
-/// <summary>A package that cannot be read, or the switch file.</summary>
+/// <summary>A package that cannot be read.</summary>
 public sealed class LibraryIssueRow(LibraryIssue issue)
 {
     public string Location { get; } = issue.Location;
-    public string Message { get; } = issue.SwitchFile ? Loc.Current["Libraries.SwitchFileIssue"] : issue.Message;
+    public string Message { get; } = issue.Message;
 }

@@ -65,6 +65,29 @@ public sealed class LibraryBrowseTests : IDisposable
         Assert.NotNull(Store.Libraries()["stateError"]);
     }
 
+    [Fact]
+    public void Repair_replaces_only_a_damaged_state_file_and_leaves_every_library_off()
+    {
+        Install(UserRoot);
+        Write(Path.Combine(UserRoot, "other"), (m, _) => m["id"] = "example.other");
+        string state = Path.Combine(UserRoot, "library-state.json");
+        Store.RepairLibraryState();
+        Assert.False(File.Exists(state));
+        File.WriteAllText(state, "{}");
+        Assert.True((bool?)Store.Libraries()["stateDamaged"]);
+        Store.RepairLibraryState();
+        var repaired = Store.Libraries();
+        Assert.False(repaired.ContainsKey("stateError"));
+        Assert.Equal(2, repaired["items"]!.AsArray().Count);
+        Assert.All(repaired["items"]!.AsArray(), row => Assert.False((bool?)row!["enabledForAi"]));
+        // A folder in the place of the file cannot be opened; nothing is replaced.
+        File.Delete(state);
+        Directory.CreateDirectory(state);
+        Assert.False((bool?)Store.Libraries()["stateDamaged"]);
+        Assert.ThrowsAny<IOException>(() => Store.RepairLibraryState());
+        Assert.True(Directory.Exists(state));
+    }
+
     [Theory, InlineData(false), InlineData(true)]
     public void Libraries_honor_a_disable_or_state_error_even_if_recovered_during_the_walk(bool malformed)
     {

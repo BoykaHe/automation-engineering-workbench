@@ -32,6 +32,8 @@ internal static partial class Strings
         ("Libraries.SwitchedOn", "AI can now use {0}", "AI 现在可以使用“{0}”"),
         ("Libraries.SwitchedOff", "AI no longer uses {0}", "AI 不再使用“{0}”"),
         ("Libraries.SwitchFailed", "The switch was not changed: {0}", "开关没有更改：{0}"),
+        ("Libraries.SwitchUncertain", "The change was sent, but its result is not confirmed: {0}", "更改已发出，但结果没有得到确认：{0}"),
+        ("Libraries.SwitchReadNow", "The list shows the state read just now.", "列表显示的是刚刚读到的状态。"),
         ("Libraries.SwitchNotApplied", "The service did not confirm the change.", "服务没有确认这次更改。"),
 
         ("Libraries.Interface", "Pins", "引脚"),
@@ -60,9 +62,18 @@ internal static partial class Strings
 
         ("Libraries.IssuesTitle", "Some libraries cannot be read", "有的组件库读不了"),
         ("Libraries.IssuesHelp", "AI cannot use them. Repair or delete the folder, then select Refresh.", "AI 也用不了。修好或删掉这些文件夹，再选“刷新”。"),
-        ("Libraries.SwitchFileIssue", "The record of the AI switches is damaged, so AI uses no library. Change any AI switch to repair it.",
-            "AI 开关的记录读不了，所有组件库暂时不给 AI 用。更改任意一个 AI 开关即可修复。"),
+        ("Libraries.SwitchFileDamaged", "The record of the AI switches is damaged, so AI uses no library. After the repair every library is off; "
+                + "switch on the ones you need.",
+            "AI 开关的记录已损坏，AI 暂时不用任何组件库。修复后所有组件库都是停用，再打开需要的即可。"),
+        ("Libraries.SwitchFileUnreadable", "The record of the AI switches cannot be opened, so AI uses no library. Close the program that uses the file "
+                + "or check the access rights, then select Refresh. Reason: {0}",
+            "AI 开关的记录打不开，AI 暂时不用任何组件库。关闭占用这个文件的程序或检查访问权限，再选“刷新”。原因：{0}"),
+        ("Libraries.Repair", "Repair", "修复"),
+        ("Libraries.Repairing", "Repairing the record of the AI switches", "修复 AI 开关的记录"),
+        ("Libraries.Repaired", "Repaired; all libraries are off for AI", "已修复，所有组件库对 AI 停用"),
+        ("Libraries.RepairFailed", "Not repaired: {0}", "没有修复：{0}"),
         ("Libraries.ReadFailed", "The component libraries cannot be read: {0}", "组件库读不了：{0}"),
+        ("Libraries.SearchFailed", "The search did not work: {0}", "搜索没有成功：{0}"),
 
         ("Libraries.EmptyTitle", "No component library yet", "还没有组件库"),
         ("Libraries.EmptyDescription",

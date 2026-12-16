@@ -19,8 +19,8 @@
       </ux:PageHeadPanel>
     </Border>
     <Grid>
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-      <ProgressBar Grid.RowSpan="3" VerticalAlignment="Top" Height="2" Style="{StaticResource Primer.Progress}" IsIndeterminate="{Binding Loading}"
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <ProgressBar Grid.RowSpan="4" VerticalAlignment="Top" Height="2" Style="{StaticResource Primer.Progress}" IsIndeterminate="{Binding Loading}"
         AutomationProperties.Name="{l:Tr Libraries.Loading}" Visibility="{Binding Loading, Converter={StaticResource BoolToVisibility}}"/>
       <Border x:Name="FailureNote" Style="{StaticResource Primer.Alert.Error}" Margin="16,12,16,0"
         Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}">
@@ -30,7 +30,21 @@
             AutomationProperties.LiveSetting="Assertive" ux:AccessibleStatus.Text="{Binding Failure}"/>
         </DockPanel>
       </Border>
-      <Border x:Name="IssuesNote" Grid.Row="1" Style="{StaticResource Primer.Alert.Warning}" Margin="16,12,16,0"
+      <Border x:Name="SwitchFaultNote" Grid.Row="1" Style="{StaticResource Primer.Alert.Warning}" Margin="16,12,16,0"
+        Visibility="{Binding HasSwitchFault, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel>
+          <Path DockPanel.Dock="Left" Style="{StaticResource Primer.AlertIcon.Warning}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+          <Button x:Name="RepairButton" DockPanel.Dock="Right" Content="{l:Tr Libraries.Repair}" AutomationProperties.Name="{l:Tr Libraries.Repair}"
+            Command="{Binding RepairSwitches}" Style="{StaticResource Primer.Button.Secondary.Small}" VerticalAlignment="Center" Margin="12,0,0,0"
+            Visibility="{Binding CanRepairSwitches, Converter={StaticResource BoolToVisibility}}"/>
+          <StackPanel>
+            <TextBlock x:Name="SwitchFaultText" Text="{Binding SwitchFault}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+              AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding SwitchFault}"/>
+            <TextBlock Text="{Binding SwitchFaultLocation}" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border x:Name="IssuesNote" Grid.Row="2" Style="{StaticResource Primer.Alert.Warning}" Margin="16,12,16,0"
         Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
           <Path DockPanel.Dock="Left" Style="{StaticResource Primer.AlertIcon.Warning}" VerticalAlignment="Top" Margin="0,2,8,0"/>
@@ -51,7 +65,7 @@
           </ScrollViewer>
         </DockPanel>
       </Border>
-      <ScrollViewer x:Name="PanesScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+      <ScrollViewer x:Name="PanesScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
         SizeChanged="OnPanesSizeChanged" Visibility="{Binding HasLibraries, Converter={StaticResource BoolToVisibility}}">
         <Grid x:Name="LibraryPanes" Margin="16,12">
           <Grid.ColumnDefinitions>
@@ -212,7 +226,7 @@
           </Border>
         </Grid>
       </ScrollViewer>
-      <ScrollViewer x:Name="EmptyPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+      <ScrollViewer x:Name="EmptyPage" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
         AutomationProperties.Name="{l:Tr Libraries.EmptyTitle}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
         <StackPanel MaxWidth="560" Margin="16,12" VerticalAlignment="Center">
           <ux:WorkbenchState x:Name="EmptyLibraries" Style="{StaticResource Primer.Workbench.EmptyState}" MinHeight="0" Padding="0"

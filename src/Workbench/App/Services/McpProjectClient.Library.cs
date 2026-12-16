@@ -69,7 +69,11 @@ public sealed partial class McpProjectClient
         var applied = await Write("ManageStandardPackage", new() { ["action"] = enable ? "enable" : "disable", ["packageId"] = packageId,
             ["version"] = version });
         if ((bool?)applied["executed"] != true || (bool?)applied["enabledForAi"] != enable)
-            throw new InvalidDataException(Localization.Loc.Current["Libraries.SwitchNotApplied"]);
+        {
+            var unconfirmed = new InvalidDataException(Localization.Loc.Current["Libraries.SwitchNotApplied"]);
+            unconfirmed.Data[ApplyDispatched] = true;
+            throw unconfirmed;
+        }
     }
 
     /// <summary>

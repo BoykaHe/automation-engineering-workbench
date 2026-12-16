@@ -25,10 +25,14 @@ public sealed record ComponentLibrary(string Id, string Version, IReadOnlyDictio
     internal string Key => Id + "@" + Version;
 }
 
-/// <summary>A package or the switch file that cannot be read, with the reader's own messages.</summary>
-public sealed record LibraryIssue(string Location, string Message, bool SwitchFile = false);
+/// <summary>A package that cannot be read, with the reader's own messages.</summary>
+public sealed record LibraryIssue(string Location, string Message);
 
-public sealed record LibraryInventory(IReadOnlyList<ComponentLibrary> Libraries, IReadOnlyList<LibraryIssue> Issues);
+/// <summary>The file of the AI switches cannot be read: its content is damaged, or the file cannot be opened for the given reason.</summary>
+public sealed record LibrarySwitchFault(string Location, string Message, bool Damaged);
+
+public sealed record LibraryInventory(IReadOnlyList<ComponentLibrary> Libraries, IReadOnlyList<LibraryIssue> Issues,
+    LibrarySwitchFault? SwitchFault = null);
 
 /// <summary>The blocks a search found, as (library key, block name); <paramref name="Truncated"/> when the store returned only the first.</summary>
 public sealed record LibraryMatches(IReadOnlySet<(string Library, string Block)> Blocks, bool Truncated);
@@ -40,4 +44,6 @@ public interface ILibraryCatalog
     public LibraryMatches Search(string query);
     /// <summary>Installs the built-in demo library, switched off for the AI; refused when it is already installed.</summary>
     public void InstallDemo();
+    /// <summary>Replaces a damaged switch file; every library stays off for the AI.</summary>
+    public void RepairSwitches();
 }

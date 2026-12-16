@@ -54,15 +54,17 @@ public sealed class LibrariesPageTests(WpfContext wpf)
     {
         internal ComponentLibrary[] Libraries = libraries;
         internal LibraryIssue[] Issues = [];
+        internal LibrarySwitchFault? Fault;
         internal Func<string, LibraryMatches>? OnSearch;
         internal Func<LibraryInventory>? OnRead;
         internal int Reads, ReadThread;
         public LibraryInventory Read()
         {
             Reads++; ReadThread = Environment.CurrentManagedThreadId;
-            return OnRead?.Invoke() ?? new(Libraries, Issues);
+            return OnRead?.Invoke() ?? new(Libraries, Issues, Fault);
         }
         public LibraryMatches Search(string query) => OnSearch?.Invoke(query) ?? Matches(Libraries, query);
+        public void RepairSwitches() => throw new InvalidOperationException("not used");
         public void InstallDemo() => throw new InvalidOperationException("not used");
         internal static LibraryMatches Matches(ComponentLibrary[] libraries, string query) => new(libraries.SelectMany(library => library.Blocks
             .Where(block => block.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(block => (library.Id + "@" + library.Version, block.Name)))
@@ -75,6 +77,7 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         internal readonly List<IReadOnlyDictionary<string, object?>> Calls = [];
         internal bool HasTool = true;
         internal string? Key = "fixture", Refusal;
+        internal bool DropAfterApply, Unconfirmed;
         public string? SessionKey => Key;
         public JsonObject State => new() { ["releaseKey"] = "21" };
         public JsonObject? ToolSchema(string tool)
@@ -90,11 +93,13 @@ public sealed class LibrariesPageTests(WpfContext wpf)
             Calls.Add(new Dictionary<string, object?>(arguments));
             bool apply = arguments["dryRun"] is false, enable = (string?)arguments["action"] == "enable";
             if (apply && Refusal != null) return Task.FromResult(new JsonObject { ["ok"] = false, ["data"] = null,
-                ["error"] = new JsonObject { ["code"] = "APPROVAL_DENIED", ["message"] = Refusal }, ["meta"] = new JsonObject() });
+                ["error"] = new JsonObject { ["code"] = "APPROVAL_DENIED", ["message"] = Refusal },
+                ["meta"] = new JsonObject { ["execution"] = "not-started" } });
             if (apply) catalog.Libraries = catalog.Libraries
                 .Select(item => item.Id == (string?)arguments["packageId"] ? item with { EnabledForAi = enable } : item).ToArray();
+            if (apply && DropAfterApply) throw new IOException("The connection was closed.");
             return Task.FromResult(new JsonObject { ["ok"] = true, ["error"] = null, ["meta"] = new JsonObject(), ["data"] = new JsonObject {
-                ["planHash"] = PlanHash, ["executed"] = apply, ["enabledForAi"] = apply ? enable : !enable } });
+                ["planHash"] = PlanHash, ["executed"] = apply && !Unconfirmed, ["enabledForAi"] = apply ? enable : !enable } });
         }
         internal event EventHandler? DetachedNow;
         public event EventHandler<JsonObject>? StateChanged { add { } remove { } }
@@ -345,11 +350,9 @@ public sealed class LibrariesPageTests(WpfContext wpf)
             Show(model);
             Assert.True(model.IsEmpty);
             Assert.Equal(("Expected schemaVersion.", @"C:\standards\broken\1.0.0"), (model.Issues[0].Message, model.Issues[0].Location));
-            catalog.Issues = [new(@"C:\standards\library-state.json", "raw", SwitchFile: true)];
             catalog.Libraries = [Library()];
             Show(model);
             Assert.False(model.IsEmpty);
-            Assert.Equal(Loc.Current["Libraries.SwitchFileIssue"], Assert.Single(model.Issues).Message);
             // A read that fails keeps what is shown and says why.
             catalog.OnRead = () => throw new IOException("The bundle data directory is unavailable.");
             Show(model);
@@ -411,7 +414,184 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         Assert.Equal(broken, issue.Location);
         Assert.NotEmpty(issue.Message);
         File.WriteAllText(Path.Combine(user, "library-state.json"), "{}");
-        Assert.Single(catalog.Read().Issues, item => item.SwitchFile);
+        Assert.True(catalog.Read().SwitchFault!.Damaged);
+        Assert.Single(catalog.Read().Issues);
+    });
+
+    [Theory, InlineData(false), InlineData(true)]
+    public void Change_without_a_confirmed_result_says_so_and_shows_the_state_read_now(bool answered)
+    {
+        var catalog = new Catalog(Library());
+        var session = new SwitchSession(catalog) { DropAfterApply = !answered, Unconfirmed = answered };
+        WithModel(catalog, session, (model, activity) =>
+        {
+            Show(model);
+            Execute(model, model.Switch);
+            Assert.Equal(Loc.Current.T("Libraries.SwitchUncertain", answered ? Loc.Current["Libraries.SwitchNotApplied"] : "The connection was closed.")
+                + "\n" + Loc.Current["Libraries.SwitchReadNow"], model.Failure);
+            Assert.DoesNotContain(Loc.Current.T("Libraries.SwitchFailed", ""), activity.Log);
+            Assert.False(model.EnabledForAi);
+            // Without a new read the page claims no fresh state.
+            catalog.OnRead = () => throw new IOException("disk");
+            Execute(model, model.Switch);
+            Assert.DoesNotContain(Loc.Current["Libraries.SwitchReadNow"], model.Failure);
+            Assert.Contains(Loc.Current.T("Libraries.ReadFailed", "disk"), model.Failure);
+        });
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public void Damaged_switch_file_is_repaired_in_the_page_and_leaves_every_library_off(bool withLibrary) => WithStore((user, catalog) =>
+    {
+        if (withLibrary) InstallParts(user);
+        Directory.CreateDirectory(user);
+        File.WriteAllText(Path.Combine(user, "library-state.json"), "damaged");
+        wpf.RunWithLanguage(AppLanguage.Chinese, () => Render(catalog, null, 1360, 812, (window, host) =>
+        {
+            var view = (LibrariesView)window.FindName("LibrariesContent");
+            var model = (LibrariesViewModel)view.DataContext;
+            Assert.Equal(!withLibrary, model.IsEmpty);
+            Assert.Equal(Visibility.Visible, view.SwitchFaultNote.Visibility);
+            Assert.Equal(Visibility.Collapsed, view.IssuesNote.Visibility);
+            Assert.Equal(Loc.Current["Libraries.SwitchFileDamaged"], view.SwitchFaultText.Text);
+            UnifiedDesktopTests.ClickControl(view.RepairButton);
+            WpfContext.Settle(host, () => !model.RepairSwitches.IsRunning);
+            Assert.False(model.HasFailure, model.Failure);
+            Assert.Equal(Visibility.Collapsed, view.SwitchFaultNote.Visibility);
+            Assert.All(model.Libraries, row => Assert.False(row.EnabledForAi));
+            Assert.Equal(withLibrary ? 1 : 0, model.Libraries.Count);
+            if (withLibrary) return;
+            Execute(model, model.InstallDemo);
+            Assert.False(Assert.Single(model.Libraries).EnabledForAi);
+        }));
+    });
+
+    [Fact]
+    public void Locked_switch_file_keeps_its_reason_and_offers_no_repair() => WithStore((user, catalog) => WithModel(catalog, null, (model, _) =>
+    {
+        InstallParts(user);
+        string state = Path.Combine(user, "library-state.json");
+        File.WriteAllText(state, """{"disabled":[],"schemaVersion":1}""");
+        using (new FileStream(state, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Show(model);
+            Assert.True(model.HasSwitchFault);
+            Assert.False(model.CanRepairSwitches);
+            Assert.Equal(Loc.Current.T("Libraries.SwitchFileUnreadable", catalog.Read().SwitchFault!.Message), model.SwitchFault);
+            Assert.Contains("library-state.json", model.SwitchFault);
+            Assert.False(model.EnabledForAi);
+            Execute(model, model.RepairSwitches);
+            Assert.StartsWith("没有修复：", model.Failure);
+        }
+        Show(model);
+        Assert.False(model.HasSwitchFault);
+        Assert.True(model.EnabledForAi);
+    }));
+
+    [Fact]
+    public void Failed_search_is_cleared_by_the_next_one_that_works()
+    {
+        var catalog = new Catalog(Library());
+        catalog.OnSearch = query => query == "bad" ? throw new IOException("busy") : Catalog.Matches(catalog.Libraries, query);
+        WithModel(catalog, null, (model, _) =>
+        {
+            Show(model);
+            model.Search = "bad"; WpfContext.Complete(model.Searching);
+            Assert.Equal("搜索没有成功：busy", model.Failure);
+            model.Search = "Belt"; WpfContext.Complete(model.Searching);
+            Assert.False(model.HasFailure);
+            model.Search = "bad"; WpfContext.Complete(model.Searching);
+            Assert.True(model.HasFailure);
+            model.Search = ""; WpfContext.Complete(model.Searching);
+            Assert.False(model.HasFailure);
+        });
+    }
+
+    /// <summary>A real package in the store: an FB with declared pins, comments and a call contract, and an FC that returns a value.</summary>
+    private static void InstallParts(string user)
+    {
+        string basic = Path.Combine(TestPaths.RepositoryRoot(AppContext.BaseDirectory), "content", "templates", "standards", "tiamcp.basic");
+        string folder = Path.Combine(user, "line.parts", "1.2.0");
+        Directory.CreateDirectory(folder);
+        var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(basic, "package.json")))!.AsObject();
+        string releases = manifest["targets"]!["releases"]!.ToJsonString();
+        manifest["kind"] = "componentLibrary"; manifest["id"] = "line.parts"; manifest["version"] = "1.2.0";
+        // Two tags that differ only in case are valid in a package.
+        manifest["title"] = new JsonObject { ["en-US"] = "Line parts", ["zh-CN"] = "产线部件", ["zh-cn"] = "重复" };
+        manifest["targets"]!["hmi"] = new JsonArray();
+        manifest["parts"] = new JsonObject { ["library"] = "library.json" };
+        File.WriteAllText(Path.Combine(folder, "FB_Lift.scl"), """
+            FUNCTION_BLOCK "FB_Lift"
+            VERSION : 1.0
+            VAR_INPUT
+                Start : Bool;
+                Speed : Int := 5;
+            END_VAR
+            VAR_OUTPUT
+                Busy : Bool;
+            END_VAR
+            VAR_IN_OUT
+                Drive : "UDT_Missing";
+            END_VAR
+            BEGIN
+                #Busy := #Start;
+            END_FUNCTION_BLOCK
+            """.ReplaceLineEndings("\n"));
+        File.WriteAllText(Path.Combine(folder, "FC_Sum.scl"), """
+            FUNCTION "FC_Sum" : Int
+            VERSION : 1.0
+            VAR_INPUT
+                A : Int;
+            END_VAR
+            BEGIN
+                #FC_Sum := #A;
+            END_FUNCTION
+            """.ReplaceLineEndings("\n"));
+        Save("library.json", JsonNode.Parse($$"""
+            {"types":[
+              {"id":"fb.lift","kind":"FB","version":"1.0.0","title":{"en-US":"Lift","zh-CN":"提升机"},"description":{"en-US":"One lift"},
+               "interface":{"in":[{"name":"Start","type":"Bool","role":"Start","comment":{"en-US":"Go","zh-CN":"启动"} },
+                 {"name":"Speed","type":"Int","role":"Speed"}],"out":[{"name":"Busy","type":"Bool","role":"Busy"}],
+                 "inOut":[{"name":"Drive","type":"UDT_Missing","role":"Drive"}]},
+               "callContract":{"trigger":{"pin":"Start","kind":"risingEdge"},"requiredObClasses":["ProgramCycle"],
+                 "mutuallyExclusivePins":[["Start","Speed"]],"recommendedDefaults":{"Speed":"5"} },
+               "implementations":[{"releases":{{releases}},"kind":"sclSource","files":["FB_Lift.scl"]}]},
+              {"id":"fc.sum","kind":"FC","version":"1.0.0","interface":{"in":[{"name":"Other","type":"Int","role":"Other"}]},
+               "implementations":[{"releases":{{releases}},"kind":"sclSource","files":["FC_Sum.scl"]}]}],
+             "libraries":[]}
+            """)!);
+        File.Copy(Path.Combine(basic, "LICENSE"), Path.Combine(folder, "LICENSE"));
+        manifest["files"] = new JsonArray(new[] { "FB_Lift.scl", "FC_Sum.scl", "LICENSE", "library.json" }.Select(name => (JsonNode)new JsonObject {
+            ["path"] = name, ["sha256"] = CanonicalJson.HashBytes(File.ReadAllBytes(Path.Combine(folder, name))) }).ToArray());
+        Save("package.json", manifest);
+
+        void Save(string name, JsonNode value) =>
+            File.WriteAllBytes(Path.Combine(folder, name), CanonicalJson.Encode(CanonicalJson.Parse(value.ToJsonString())));
+    }
+
+    [Fact]
+    public void Card_of_a_real_package_maps_comments_return_value_missing_parts_warning_and_call_contract() => WithStore((user, catalog) =>
+    {
+        InstallParts(user);
+        var inventory = catalog.Read();
+        Assert.Empty(inventory.Issues);
+        var library = Assert.Single(inventory.Libraries);
+        Assert.Contains(library.Title["zh-CN"], new[] { "产线部件", "重复" });
+        Assert.Equal(("MIT", true), (library.License, library.EnabledForAi));
+        var lift = library.Blocks.Single(block => block.Name == "FB_Lift");
+        Assert.Equal(("lib:line.parts/FB_Lift", "FB", "提升机", "One lift"), (lift.Reference, lift.Kind, lift.Title["zh-CN"], lift.Description["en-US"]));
+        Assert.Equal([("Start", "in"), ("Speed", "in"), ("Busy", "out"), ("Drive", "inOut")], lift.Pins.Select(pin => (pin.Name, pin.Section)));
+        Assert.Equal("启动", lift.Pins[0].Comment["zh-CN"]);
+        Assert.Empty(lift.Pins[1].Comment);
+        Assert.Equal(["UDT_Missing"], lift.Missing);
+        Assert.False(lift.InterfaceDiffers);
+        Assert.Equal(("Start", "risingEdge"), (lift.Contract.TriggerPin, lift.Contract.TriggerKind));
+        Assert.Equal(["ProgramCycle"], lift.Contract.ObClasses);
+        Assert.Equal(["Start", "Speed"], Assert.Single(lift.Contract.ExclusivePins));
+        Assert.Equal(("Speed", "5"), Assert.Single(lift.Contract.Defaults));
+        var sum = library.Blocks.Single(block => block.Name == "FC_Sum");
+        Assert.True(sum.InterfaceDiffers);
+        Assert.Equal([("A", "in", "Int"), ("", "return", "Int")], sum.Pins.Select(pin => (pin.Name, pin.Section, pin.Type)));
+        Assert.Same(LibraryCallContract.None, sum.Contract);
     });
 
     [Fact]
@@ -483,11 +663,12 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         var filled = new Catalog([.. DemoData(store).Libraries]);
         var issues = new Catalog(filled.Libraries) { Issues = [new(@"C:\ProgramData\TIA MCP\standards\old.parts\0.9.0",
             "File sources/plc/FB_Lift.scl does not match its recorded hash.")] };
+        var damaged = new Catalog { Fault = new(@"C:\ProgramData\TIA MCP\standards\library-state.json", "damaged", true) };
         foreach (var language in new[] { AppLanguage.Chinese, AppLanguage.English })
         // A theme changes no layout; without a render directory the plain and the double text size cover it.
         foreach (string look in output == null ? new[] { "Light", "Text200" } : ["Light", "Dark", "HighContrast", "Text200"])
         foreach (var (name, catalog, session) in new (string, Catalog, IMcpSessionClient?)[] { ("filled", filled, new SwitchSession(filled)),
-            ("demo", filled, null), ("issues", issues, null), ("empty", new Catalog(), null) })
+            ("demo", filled, null), ("damaged", damaged, null), ("issues", issues, null), ("empty", new Catalog(), null) })
             wpf.RunWithLanguage(language, () =>
             {
                 using var trace = new BindingPathTests.BindingTrace();
@@ -515,7 +696,7 @@ public sealed class LibrariesPageTests(WpfContext wpf)
                             Assert.True(view.PinHeader.ActualHeight < 48, context + ": " + view.PinHeader.ActualHeight);
                         }
                         bool narrow = width < 1200;
-                        if (name != "empty")
+                        if (name is not ("empty" or "damaged"))
                         {
                             var libraries = view.PackagesPane.TranslatePoint(new Point(0, view.PackagesPane.ActualHeight), host);
                             var blocks = view.CardsPane.TranslatePoint(new Point(), host);

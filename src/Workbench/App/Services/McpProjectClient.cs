@@ -714,7 +714,7 @@ public sealed partial class McpProjectClient : IProjectClient
 
     // A sent apply is settled only when the host reports that it did not start, only read, or completed; anything else, a transport
     // failure included, leaves the project's state unconfirmed.
-    private static bool Uncertain(Exception error)
+    internal static bool Uncertain(Exception error)
         => error.Data[ApplyDispatched] is true && error.Data[McpExecution] is not ("not-started" or "read-only" or "completed");
     public async Task<CompileResult> CompileAsync(string deviceId)
     {

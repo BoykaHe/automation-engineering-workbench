@@ -160,6 +160,20 @@ namespace TiaMcp.Logic.Generation
             return result;
         }
 
+        /// <summary>
+        /// Replaces a damaged state file with one that keeps every installed component library off for the AI. A file that cannot be
+        /// opened is left alone and its reason thrown; a file that is valid by now is not changed.
+        /// </summary>
+        public void RepairLibraryState() => WithLibraryStateLock(true, () =>
+        {
+            var state = ReadLibraryState();
+            if (state.Error == null) return false;
+            if (state.MalformedHash == null) throw new IOException((string?)state.Error["message"]);
+            state.Disabled.UnionWith(Inventory().Where(e => IsComponentLibrary(e.Package)).Select(e => LibraryKey(e.Package)));
+            WriteLibraryState(state);
+            return true;
+        });
+
         private bool PublishOrRemoveLibrary(StandardPackage package, string target, Entry? entryToRemove)
         {
             var state = ReadLibraryState();

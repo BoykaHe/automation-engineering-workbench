@@ -26,7 +26,8 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     private LibraryMatches? _matches;
     private LibraryRow? _selectedLibrary;
     private LibraryBlockRow? _selectedBlock;
-    private LocalizedText _failure = LocalizedText.Empty;
+    // Each kind of failure stays until the same kind of work succeeds or starts again, so one never hides or clears another.
+    private LocalizedText _readFailure = LocalizedText.Empty, _searchFailure = LocalizedText.Empty, _writeFailure = LocalizedText.Empty;
     private string _search = "";
     // A read or search whose number is no longer current was overtaken, or the page closed: its result is dropped.
     private int _read, _query;
@@ -35,9 +36,14 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     internal LibrariesViewModel(ILibraryCatalog catalog, McpProjectClient? host, WorkbenchActivity activity)
     {
         _catalog = catalog; _host = host; _activity = activity;
-        Refresh = new(() => Reading = ReadAsync());
+        Refresh = new(() =>
+        {
+            _writeFailure = LocalizedText.Empty;
+            return Reading = ReadAsync();
+        });
         Switch = new(SwitchAsync, () => SwitchBlocker == null && SelectedLibrary != null && !_activity.Busy);
         InstallDemo = new(InstallDemoAsync, () => !_activity.Busy);
+        RepairSwitches = new(RepairSwitchesAsync, () => !_activity.Busy);
         Loc.Current.LanguageChanged += OnLanguageChanged;
         _activity.PropertyChanged += OnActivityChanged;
         if (_host == null) return;
@@ -49,6 +55,8 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     /// <summary>Turns the selected library on or off for the AI.</summary>
     public AsyncCommand Switch { get; }
     public AsyncCommand InstallDemo { get; }
+    /// <summary>Replaces a damaged file of AI switches; every library stays off for the AI.</summary>
+    public AsyncCommand RepairSwitches { get; }
 
     /// <summary>The latest read and the latest search; tests wait for them.</summary>
     internal Task Reading { get; private set; } = Task.CompletedTask;
@@ -64,6 +72,13 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     public ICollectionView? Blocks { get; private set; }
     public IReadOnlyList<LibraryIssueRow> Issues { get; private set; } = [];
     public bool HasIssues => Issues.Count != 0;
+
+    /// <summary>The file of the AI switches cannot be read: what it means, why, and the way out.</summary>
+    public bool HasSwitchFault => _inventory?.SwitchFault != null;
+    public bool CanRepairSwitches => _inventory?.SwitchFault?.Damaged == true;
+    public string SwitchFault => _inventory?.SwitchFault is not { } fault ? ""
+        : fault.Damaged ? Loc.Current["Libraries.SwitchFileDamaged"] : Loc.Current.T("Libraries.SwitchFileUnreadable", fault.Message);
+    public string SwitchFaultLocation => _inventory?.SwitchFault?.Location ?? "";
 
     public LibraryRow? SelectedLibrary
     {
@@ -89,8 +104,9 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
         : _matches.Truncated ? Loc.Current.T("Libraries.Truncated", _matches.Blocks.Count) : "";
     public bool HasSearchNote => SearchNote.Length != 0;
 
-    /// <summary>The last read or write that did not work, until the next one.</summary>
-    public string Failure => _failure.Resolve();
+    /// <summary>What did not work: the last write, read and search, one line each.</summary>
+    public string Failure => string.Join("\n", new[] { _writeFailure, _readFailure, _searchFailure }.Select(text => text.Resolve())
+        .Where(text => text.Length != 0));
     public bool HasFailure => Failure.Length != 0;
 
     public bool EnabledForAi => SelectedLibrary?.EnabledForAi == true;
@@ -115,30 +131,37 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _shown = shown;
-        if (shown) Reading = ReadAsync();
+        if (shown)
+        {
+            _writeFailure = LocalizedText.Empty;
+            Reading = ReadAsync();
+        }
         else Stop();
     }
 
     /// <summary>A library was saved from the Project page; a hidden page reads again when it is shown.</summary>
     internal void OnLibrarySaved(object? sender, ComponentLibraryChangedEventArgs e) { if (_shown) Reading = ReadAsync(); }
 
-    private async Task ReadAsync()
+    /// <summary>True when this read finished and is what the page shows.</summary>
+    private async Task<bool> ReadAsync()
     {
         int read = ++_read;
         Loading = true;
         try
         {
             var inventory = await Task.Run(_catalog.Read);
-            if (read != _read) return;
+            if (read != _read) return false;
             _inventory = inventory;
-            Fail(LocalizedText.Empty);
+            Fail(ref _readFailure, LocalizedText.Empty);
             // The blocks may have changed under a search, so it runs again on the new list.
             if (_search.Trim().Length != 0) await (Searching = SearchAsync());
             else Apply();
+            return read == _read;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            if (read == _read) Fail(LocalizedText.Key("Libraries.ReadFailed", error.Message));
+            if (read == _read) Fail(ref _readFailure, LocalizedText.Key("Libraries.ReadFailed", error.Message));
+            return false;
         }
         finally { if (read == _read) Loading = false; }
     }
@@ -147,17 +170,24 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
     {
         int query = ++_query;
         string text = _search.Trim();
-        if (text.Length == 0) { _matches = null; Apply(); return; }
+        if (text.Length == 0)
+        {
+            _matches = null;
+            Fail(ref _searchFailure, LocalizedText.Empty);
+            Apply();
+            return;
+        }
         try
         {
             var matches = await Task.Run(() => _catalog.Search(text));
             if (query != _query) return;
             _matches = matches;
+            Fail(ref _searchFailure, LocalizedText.Empty);
             Apply();
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            if (query == _query) Fail(LocalizedText.Key("Libraries.ReadFailed", error.Message));
+            if (query == _query) Fail(ref _searchFailure, LocalizedText.Key("Libraries.SearchFailed", error.Message));
         }
     }
 
@@ -172,8 +202,8 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
         try { Raise(nameof(Libraries)); }
         finally { _applying = false; }
         Select(Libraries.FirstOrDefault(row => row.Library.Key == library) ?? Libraries.FirstOrDefault(), block);
-        foreach (string name in new[] { nameof(Issues), nameof(HasIssues), nameof(HasLibraries), nameof(IsEmpty), nameof(SearchNote),
-            nameof(HasSearchNote) }) Raise(name);
+        foreach (string name in new[] { nameof(Issues), nameof(HasIssues), nameof(HasSwitchFault), nameof(CanRepairSwitches),
+            nameof(SwitchFault), nameof(SwitchFaultLocation), nameof(HasLibraries), nameof(IsEmpty), nameof(SearchNote), nameof(HasSearchNote) }) Raise(name);
 
         LibraryRow Row(ComponentLibrary item) => new(item, item.Blocks.Where(card => _matches == null || _matches.Blocks.Contains((item.Key, card.Name)))
             .OrderBy(card => card.Kind == "UDT").ThenBy(card => card.Name, StringComparer.OrdinalIgnoreCase)
@@ -203,7 +233,8 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
         if (SelectedLibrary is not { } row || _host == null) return;
         var library = row.Library;
         bool enable = !library.EnabledForAi;
-        Fail(LocalizedText.Empty);
+        bool uncertain = false;
+        Fail(ref _writeFailure, LocalizedText.Empty);
         await _activity.Guarded("Libraries.Switching", async () =>
         {
             try
@@ -214,20 +245,46 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
-                Fail(LocalizedText.Key("Libraries.SwitchFailed", error.Data["McpErrorRefusal"] as string ?? error.Message));
-                _activity.SetStatus("Libraries.SwitchFailed", (ToastKind?)null, error.Message);
+                string reason = error.Data["McpErrorRefusal"] as string ?? error.Message;
+                // The connection can end after the change was sent; then nobody knows here whether it was made.
+                uncertain = McpProjectClient.Uncertain(error);
+                Fail(ref _writeFailure, uncertain ? LocalizedText.Key("Libraries.SwitchUncertain", reason)
+                    : LocalizedText.Key("Libraries.SwitchFailed", reason));
+                if (uncertain) _activity.SetStatus("Libraries.SwitchUncertain", (ToastKind?)null, reason);
+                else _activity.SetStatus("Libraries.SwitchFailed", (ToastKind?)null, reason);
             }
             _activity.AppendStatus();
         }, row.Title);
         // The switch already moved under the pointer; it goes back to what the store says until the read below confirms the change.
         Raise(nameof(EnabledForAi));
         // A refused or unconfirmed write may still have reached the store, so the page shows what is really there.
-        if (_shown) await KeepFailure(ReadAsync);
+        if (_shown && await ReadAgainAsync() && uncertain)
+            Fail(ref _writeFailure, LocalizedText.Lines(_writeFailure, LocalizedText.Key("Libraries.SwitchReadNow")));
+    }
+
+    private async Task RepairSwitchesAsync()
+    {
+        Fail(ref _writeFailure, LocalizedText.Empty);
+        await _activity.Guarded("Libraries.Repairing", async () =>
+        {
+            try
+            {
+                await Task.Run(_catalog.RepairSwitches);
+                _activity.SetStatus("Libraries.Repaired", ToastKind.Success);
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                Fail(ref _writeFailure, LocalizedText.Key("Libraries.RepairFailed", error.Message));
+                _activity.SetStatus("Libraries.RepairFailed", (ToastKind?)null, error.Message);
+            }
+            _activity.AppendStatus();
+        });
+        if (_shown) await ReadAgainAsync();
     }
 
     private async Task InstallDemoAsync()
     {
-        Fail(LocalizedText.Empty);
+        Fail(ref _writeFailure, LocalizedText.Empty);
         await _activity.Guarded("Libraries.DemoInstalling", async () =>
         {
             try
@@ -237,32 +294,37 @@ public sealed class LibrariesViewModel : ObservableObject, IDisposable
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
-                Fail(LocalizedText.Key("Libraries.DemoFailed", error.Message));
+                Fail(ref _writeFailure, LocalizedText.Key("Libraries.DemoFailed", error.Message));
                 _activity.SetStatus("Libraries.DemoFailed", (ToastKind?)null, error.Message);
             }
             _activity.AppendStatus();
         });
-        if (_shown) await KeepFailure(ReadAsync);
+        if (_shown) await ReadAgainAsync();
     }
 
-    // The read after a write clears the failure of an earlier read, not the one the write just reported.
-    private async Task KeepFailure(Func<Task> read)
+    private Task<bool> ReadAgainAsync()
     {
-        var failure = _failure;
-        await (Reading = read());
-        if (failure.Resolve().Length != 0 && !HasFailure) Fail(failure);
+        var read = ReadAsync();
+        Reading = read;
+        return read;
     }
 
     internal void IdCopied(string id) => _activity.Notify(ToastKind.Success, LocalizedText.Key("Libraries.IdCopied", id), "library-id");
     internal void CopyFailed(string message) => _activity.Notify(ToastKind.Error, LocalizedText.Literal(message), "library-id");
 
-    private void Fail(LocalizedText failure) { _failure = failure; Raise(nameof(Failure)); Raise(nameof(HasFailure)); }
+    private void Fail(ref LocalizedText kind, LocalizedText failure)
+    {
+        kind = failure;
+        Raise(nameof(Failure));
+        Raise(nameof(HasFailure));
+    }
 
     private void OnActivityChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(WorkbenchActivity.Busy)) return;
         Switch.RaiseCanExecuteChanged();
         InstallDemo.RaiseCanExecuteChanged();
+        RepairSwitches.RaiseCanExecuteChanged();
     }
 
     // The session client reports from its own thread.

@@ -25,13 +25,19 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
     public LibraryInventory Read()
     {
         var data = _store().Libraries();
-        var libraries = Objects(data["items"]).Select(Library).ToArray();
+        var libraries = new List<ComponentLibrary>();
         var issues = new List<LibraryIssue>();
-        if (data["stateError"] is JsonObject state) issues.Add(new((string?)state["path"] ?? "", (string?)state["message"] ?? "", SwitchFile: true));
+        foreach (var row in Objects(data["items"]))
+        {
+            // One package with unexpected content is an issue of its own; the others stay listed.
+            try { libraries.Add(Library(row)); }
+            catch (Exception error) when (error is not OutOfMemoryException) { issues.Add(new(row["path"]?.ToString() ?? "", error.Message)); }
+        }
         issues.AddRange(Objects(data["invalid"]).Select(row => new LibraryIssue((string?)row["path"] ?? "", Messages(row["errors"]))));
         issues.AddRange(Objects(data["items"]).Where(row => Objects(row["issues"]).Any())
             .Select(row => new LibraryIssue((string?)row["path"] ?? "", Messages(row["issues"]))));
-        return new(libraries, issues);
+        return new(libraries, issues, data["stateError"] is JsonObject state
+            ? new((string?)state["path"] ?? "", (string?)state["message"] ?? "", (bool?)data["stateDamaged"] == true) : null);
     }
 
     public LibraryMatches Search(string query)
@@ -47,6 +53,8 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
         var preview = packages.InstallDemoComponents(true, "");
         packages.InstallDemoComponents(false, (string)preview["planHash"]!);
     }
+
+    public void RepairSwitches() => _store().RepairLibraryState();
 
     private static ComponentLibrary Library(JsonObject row) => new(Text(row, "id"), Text(row, "version"), Languages(row["manifest"]?["title"]),
         (string?)row["manifest"]?["license"] ?? "", Text(row, "path"), (bool?)row["enabledForAi"] == true,
@@ -76,10 +84,11 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
     private static IReadOnlyList<string> Strings(JsonNode? node) => (node as JsonArray ?? []).Select(item => item?.ToString() ?? "").ToArray();
     private static string Messages(JsonNode? errors) => string.Join(" ", Objects(errors).Select(error => Text(error, "message")).Distinct().Take(3));
 
-    // A text is a plain string or one string per language tag.
+    // A text is a plain string or one string per language tag; tags may differ only in case, then the first one counts.
     private static IReadOnlyDictionary<string, string> Languages(JsonNode? node) => node switch
     {
-        JsonObject texts => texts.ToDictionary(text => text.Key, text => text.Value?.ToString() ?? "", StringComparer.OrdinalIgnoreCase),
+        JsonObject texts => texts.DistinctBy(text => text.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(text => text.Key, text => text.Value?.ToString() ?? "", StringComparer.OrdinalIgnoreCase),
         JsonValue text => new Dictionary<string, string> { [""] = text.ToString() },
         _ => new Dictionary<string, string>(),
     };
