@@ -117,6 +117,17 @@ public sealed class LibraryToolsTests(WpfContext wpf)
         Assert.Equal(dropped ? "不可用：已启用的版本里没有这个块" : "", Assert.Single(model.Picks).State);
     });
 
+    [Fact]
+    public void Pick_of_a_library_that_cannot_be_read_says_so() => WithPage((model, _, user) =>
+    {
+        Select(model, "FB_Conveyor");
+        Execute(model.TogglePick);
+        File.WriteAllText(Path.Combine(user, "line.conveyor", "1.0.0", "desktop.ini"), "");
+        Execute(model.Refresh);
+        Assert.Equal("不可用：这个库读不出来，可能已损坏", Assert.Single(model.Picks).State);
+        Assert.Empty(ForAi(user));
+    });
+
     // A copy of the package under another version without one of its types.
     private static void AddVersion(string user, string version, string without)
     {
@@ -319,7 +330,7 @@ public sealed class LibraryToolsTests(WpfContext wpf)
             Assert.DoesNotContain(all, line => line.Contains("可以直接调用", StringComparison.Ordinal));
 
             // The dialog reads the places page by page with the tool's offset and limit.
-            session.Answer = arguments => Compared(user, file, (int)arguments["offset"]!, 1);
+            session.Answer = arguments => Compared(user, file, (int)arguments["offset"]!, session.Calls.Count == 1 ? 1 : (int)arguments["limit"]!);
             dialogs.File = file;
             Select(model, "FC_LimitSpeed");
             var compare = Open(model.CompareBlock, dialogs);
@@ -332,7 +343,9 @@ public sealed class LibraryToolsTests(WpfContext wpf)
             Assert.True(compare.Program.Lines.Count > first);
             Assert.Equal(["第 1 处", "第 2 处"], compare.Program.Lines.Where(line => line.Kind == TiaOpenness.Contracts.Models.DiffLineKind.Hunk)
                 .Select(line => line.Text));
-            Assert.Equal([0, 1], session.Calls.Select(call => (int)call["offset"]!));
+            // The places already shown are read again, so that a change of the block shows.
+            Assert.Equal([(0, LibraryComparison.DiffPage), (0, 1 + LibraryComparison.DiffPage)],
+                session.Calls.Select(call => ((int)call["offset"]!, (int)call["limit"]!)));
             Assert.False(compare.ShowMore.CanExecute(null));
         }, session, dialogs);
     }
@@ -352,6 +365,91 @@ public sealed class LibraryToolsTests(WpfContext wpf)
         Assert.Equal(["Highest：Real（输入）"], other.Sections.Single(section => section.Heading == "多出的引脚").Lines);
         Assert.True(other.Program!.Places > 0);
     });
+
+    private static string Renamed(string source) => source.Replace("FC_LimitSpeed", "FC_SlowDown");
+
+    [Fact]
+    public void Renamed_copy_is_the_same_program_under_another_name()
+    {
+        var session = new CompareSession();
+        var dialogs = new Dialogs();
+        WithPage((model, _, user) =>
+        {
+            var renamed = LibraryComparison.From(Compared(user, Export(user, Renamed), 0, LibraryComparison.DiffPage));
+            Assert.Equal("FC_SlowDown 与 FC_LimitSpeed 只有名称不同，接口和程序都相同。", renamed.Summary);
+            Assert.Equal("程序相同，只有名称不同：库里 FC_LimitSpeed，这里 FC_SlowDown。", renamed.Program!.Summary);
+            Assert.False(renamed.Program.HasLines || renamed.Program.HasMore);
+            Assert.Contains(Loc.Current["Compare.Reuse"], renamed.Sections.SelectMany(section => section.Lines));
+            var changed = LibraryComparison.From(Compared(user, Export(user, source => Renamed(ChangedLogic(source))), 0, LibraryComparison.DiffPage));
+            Assert.Equal("FC_SlowDown 与 FC_LimitSpeed 的接口一致，但程序不同。", changed.Summary);
+            Assert.True(changed.Program!.HasLines);
+
+            // While only the name differs in the places read, the others are read too.
+            foreach (bool different in new[] { false, true })
+            {
+                string file = Export(user, source => Renamed(different ? source.Replace(":= #Setpoint;", ":= #Setpoint * 0.5;") : source));
+                session.Calls.Clear();
+                session.Answer = arguments => Compared(user, file, (int)arguments["offset"]!, session.Calls.Count == 1 ? 1 : (int)arguments["limit"]!);
+                dialogs.File = file;
+                Select(model, "FC_LimitSpeed");
+                var compare = Open(model.CompareBlock, dialogs);
+                compare.ChooseFile();
+                Execute(compare.Compare);
+                Assert.Equal(2, session.Calls.Count);
+                Assert.Equal(different, compare.Program!.HasLines);
+                Assert.Equal(different, compare.Summary.Contains("但程序不同", StringComparison.Ordinal));
+            }
+        }, session, dialogs);
+    }
+
+    [Fact]
+    public void Difference_behind_the_compared_part_of_a_line_is_never_the_same_program() => WithPage((model, _, user) =>
+    {
+        // The library block has the long line too; the two differ only after its 400th character.
+        string source = Path.Combine(user, "line.conveyor", "1.0.0", "Parts.scl"), manifest = Path.Combine(user, "line.conveyor", "1.0.0", "package.json");
+        string Long(string text, string end) => text.Replace("#FC_LimitSpeed := #Setpoint;",
+            "#FC_LimitSpeed := #Setpoint" + string.Concat(Enumerable.Repeat(" + 0.0", 80))
+            + end + ";");
+        string original = File.ReadAllText(source);
+        File.WriteAllText(source, Long(original, " + 1.0"));
+        var files = JsonNode.Parse(File.ReadAllText(manifest))!;
+        files["files"]!.AsArray().Single(file => (string?)file!["path"] == "Parts.scl")!["sha256"] = CanonicalJson.HashBytes(File.ReadAllBytes(source));
+        File.WriteAllText(manifest, files.ToJsonString());
+        string copy = Export(user, text => text.Replace(" + 1.0;", " + 2.0;"));
+        var comparison = LibraryComparison.From(Compared(user, copy, 0, 5));
+        Assert.Equal(0, comparison.Program!.Places);
+        Assert.Equal("FC_LimitSpeed 与 FC_LimitSpeed 的接口一致。程序里过长的行没有对比到末尾，仍可能不同。", comparison.Summary);
+        Assert.Equal("没有发现不同，但过长的行没有对比到末尾。", comparison.Program.Summary);
+        var lines = comparison.Sections.SelectMany(section => section.Lines).ToArray();
+        Assert.Contains(Loc.Current["Compare.PartCut"], lines);
+        Assert.Contains(Loc.Current["Compare.ReuseLogicUnknown"], lines);
+        Assert.DoesNotContain(Loc.Current["Compare.Reuse"], lines);
+    });
+
+    [Fact]
+    public void Block_changed_between_two_pages_is_compared_again_from_the_start()
+    {
+        var session = new CompareSession();
+        var dialogs = new Dialogs();
+        WithPage((model, _, user) =>
+        {
+            string file = Export(user, ChangedLogic);
+            session.Answer = arguments => Compared(user, file, (int)arguments["offset"]!, session.Calls.Count == 1 ? 1 : (int)arguments["limit"]!);
+            dialogs.File = file;
+            Select(model, "FC_LimitSpeed");
+            var compare = Open(model.CompareBlock, dialogs);
+            compare.ChooseFile();
+            Execute(compare.Compare);
+            // As many changed places and lines as before, with another text in the place that is already shown.
+            Export(user, source => ChangedLogic(source).Replace("目标速度", "期望速度"));
+            Execute(compare.ShowMore);
+            Assert.Equal(Loc.Current["Compare.BlockChanged"], compare.Failure);
+            Assert.Contains(compare.Program!.Lines, line => line.Text!.Contains("期望速度", StringComparison.Ordinal));
+            Assert.DoesNotContain(compare.Program.Lines, line => line.Text!.Contains("目标速度", StringComparison.Ordinal));
+            Assert.False(compare.Program.HasMore);
+            Assert.False(compare.Busy);
+        }, session, dialogs);
+    }
 
     private static LibraryCompareViewModel Open(AsyncCommand entry, Dialogs dialogs)
     {

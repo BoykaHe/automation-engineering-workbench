@@ -24,6 +24,7 @@ public sealed record ProjectCompareBlock(string Plc, string Path, string Name);
 /// </summary>
 public sealed class LibraryCompareViewModel : ObservableObject
 {
+    private const int NamePage = 100;
     private readonly ILibraryCatalog _catalog;
     private readonly McpProjectClient? _host;
     private readonly IDialogService _dialogs;
@@ -128,8 +129,7 @@ public sealed class LibraryCompareViewModel : ObservableObject
         Busy = true;
         try
         {
-            var reply = await CallAsync(0);
-            if (request == _request) Show(LibraryComparison.From(reply));
+            if (await ReadAsync(request) is { } result) Show(result);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -138,18 +138,36 @@ public sealed class LibraryCompareViewModel : ObservableObject
         finally { if (request == _request) Busy = false; }
     }
 
+    // Null when the choice changed meanwhile.
+    private async Task<LibraryComparison?> ReadAsync(int request)
+    {
+        var result = LibraryComparison.From(await CallAsync(0, LibraryComparison.DiffPage));
+        // A renamed function has its name in many places; whether anything else differs shows only after them.
+        while (request == _request && result.Program is { OnlyName: true, HasMore: true, Read: < LibraryComparison.LargestPage })
+        {
+            var (offset, limit) = result.Next(NamePage);
+            var reply = await CallAsync(offset, limit);
+            result = result.WithMore(reply) ?? throw new InvalidOperationException(Loc.Current["Compare.BlockChanging"]);
+        }
+        return request == _request ? result : null;
+    }
+
     private async Task ShowMoreAsync()
     {
-        if (_result is not { Program: { HasMore: true } program } result) return;
+        if (_result is not { Program.HasMore: true } result) return;
         int request = _request;
         Failure = "";
         Busy = true;
         try
         {
-            var reply = await CallAsync(program.Read);
+            var (offset, limit) = result.Next(LibraryComparison.DiffPage);
+            var reply = await CallAsync(offset, limit);
             if (request != _request) return;
-            if (result.WithMore(reply) is { } more) Show(more);
-            else Failure = Loc.Current["Compare.BlockChanged"];
+            if (result.WithMore(reply) is { } more) { Show(more); return; }
+            Show(null);
+            if (await ReadAsync(request) is not { } again) return;
+            Show(again);
+            Failure = Loc.Current["Compare.BlockChanged"];
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -158,11 +176,11 @@ public sealed class LibraryCompareViewModel : ObservableObject
         finally { if (request == _request) Busy = false; }
     }
 
-    private async Task<JsonObject> CallAsync(int offset)
+    private async Task<JsonObject> CallAsync(int offset, int limit)
     {
         var source = UseProject && Project is { } project ? new LibraryCompareSource("", project.Plc, project.Path) : new LibraryCompareSource(_file);
         _calls++;
-        try { return await _host!.CompareWithLibraryAsync(Block!.Reference, source, offset, LibraryComparison.DiffPage); }
+        try { return await _host!.CompareWithLibraryAsync(Block!.Reference, source, offset, limit); }
         finally
         {
             _calls--;

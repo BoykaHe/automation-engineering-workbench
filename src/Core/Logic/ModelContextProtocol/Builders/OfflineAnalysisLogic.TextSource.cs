@@ -421,6 +421,10 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return masked.Length > MaxLineLength ? masked.Substring(0, MaxLineLength) + "…" : masked;
         }
 
+        // Whether the canonical text has a line that Mask cut; a difference behind the cut is not seen.
+        internal static bool HasCutLines(BlockDocument document) =>
+            document.Canonical.Any(line => line.Length == MaxLineLength + 1 && line[MaxLineLength] == '…');
+
         private static List<string> MaskLines(IEnumerable<string> lines) => lines.Select(Mask).ToList();
     }
 }

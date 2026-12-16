@@ -159,6 +159,59 @@ public sealed class LibraryPendingStateTests : IDisposable
         Assert.True((bool?)Store.ReadPending()["pending"]![0]!["available"]);
     }
 
+    // The loader refuses a package with a file that its manifest does not list.
+    [Fact]
+    public void Unlisted_file_withdraws_the_picks_on_both_sides_until_it_is_gone()
+    {
+        Install(Store.UserRoot);
+        Store.AddPending(Valve);
+        Assert.NotNull(StandardPackageStore.PendingForSession(Store.UserRoot));
+        string extra = Path.Combine(Store.UserRoot, Id, PackageVersion, "desktop.ini");
+        File.WriteAllText(extra, "");
+        Assert.Null(StandardPackageStore.PendingForSession(Store.UserRoot));
+        Assert.Equal("unreadable", (string?)Store.ReadPending()["pending"]![0]!["reason"]);
+        File.Delete(extra);
+        Assert.NotNull(StandardPackageStore.PendingForSession(Store.UserRoot));
+        Assert.True((bool?)Store.ReadPending()["pending"]![0]!["available"]);
+        // A manifest that says nothing leaves the place in the store to tell which library it is.
+        File.WriteAllText(Path.Combine(Store.UserRoot, Id, PackageVersion, "package.json"), "damaged");
+        Assert.Equal("unreadable", (string?)Store.ReadPending()["pending"]![0]!["reason"]);
+    }
+
+    [Fact]
+    public void Session_state_looks_at_a_package_once_however_many_blocks_are_picked()
+    {
+        Install(Store.UserRoot);
+        var picks = new[] { Valve, Rc, "lib:example.components/FC_External", "lib:example.components/UDT_BasicStatus" };
+        foreach (string pick in picks) Store.AddPending(pick);
+        Assert.Equal((1, 1), Count(1, picks.Length));
+        Assert.Equal((0, 3), Count(3, picks.Length));
+        // A refused package is remembered as well, and tried again once something in it changes.
+        string extra = Path.Combine(Store.UserRoot, Id, PackageVersion, "extra.txt");
+        File.WriteAllText(extra, "");
+        Assert.Equal((1, 3), Count(3, 0));
+        File.Delete(extra);
+        Assert.Equal((1, 2), Count(2, picks.Length));
+
+        (int Loads, int Stamps) Count(int calls, int offered)
+        {
+            var (loads, stamps) = (StandardPackageStore.SessionPackageLoads, StandardPackageStore.SessionPackageStamps);
+            for (int i = 0; i < calls; i++)
+                Assert.Equal(offered, (StandardPackageStore.PendingForSession(Store.UserRoot)?["pending"] as JsonArray)?.Count ?? 0);
+            return (StandardPackageStore.SessionPackageLoads - loads, StandardPackageStore.SessionPackageStamps - stamps);
+        }
+    }
+
+    [Fact]
+    public void File_in_use_is_tried_again()
+    {
+        Install(Store.UserRoot);
+        Store.AddPending(Valve);
+        using (new FileStream(Path.Combine(Store.UserRoot, Id, PackageVersion, "LICENSE"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Null(StandardPackageStore.PendingForSession(Store.UserRoot));
+        Assert.NotNull(StandardPackageStore.PendingForSession(Store.UserRoot));
+    }
+
     public static TheoryData<string> MalformedPickLists => new()
     {
         State(Enumerable.Range(1, 17).Select(i => "lib:example.components/N" + i).ToArray()),

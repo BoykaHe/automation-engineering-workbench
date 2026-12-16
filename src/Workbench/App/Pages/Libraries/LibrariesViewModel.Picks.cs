@@ -18,6 +18,7 @@ public sealed class LibraryPickRow(LibraryPick pick, Func<Task> remove)
     public string State { get; } = pick.State switch
     {
         LibraryPickState.LibraryOff => Loc.Current["Libraries.PickUnavailable"],
+        LibraryPickState.LibraryUnreadable => Loc.Current["Libraries.PickUnreadable"],
         LibraryPickState.BlockMissing => Loc.Current["Libraries.PickGone"],
         LibraryPickState.NotSent => Loc.Current["Libraries.PickNotSent"],
         _ => "",

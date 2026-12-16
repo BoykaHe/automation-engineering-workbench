@@ -29,7 +29,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
     {
         public const int MaxLimit = 500;
         public const int MaxDiffLinesPerSide = 60000;
-        private const int MaxLineLength = 400;
+        internal const int MaxLineLength = 400;
         private const int MaxAnnotationText = 300;
 
         public static readonly IReadOnlyList<string> DefaultMarkers = Array.AsReadOnly(new string[] { "TODO", "FIXME", "HACK", "XXX", "NOTE", "BUG" });

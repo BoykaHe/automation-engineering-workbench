@@ -40,10 +40,10 @@ public sealed record LibraryInventory(IReadOnlyList<ComponentLibrary> Libraries,
 public sealed record LibraryMatches(IReadOnlySet<(string Library, string Block)> Blocks, bool Truncated);
 
 /// <summary>
-/// What the AI gets of a picked block: it, nothing because no version of its library is on, nothing because no version that is on has
-/// the block, or nothing because the list is too long.
+/// What the AI gets of a picked block: it, nothing because no version of its library is on, nothing because a version that is on cannot be
+/// read, nothing because no version that is on has the block, or nothing because the list is too long.
 /// </summary>
-public enum LibraryPickState { Sent, LibraryOff, BlockMissing, NotSent }
+public enum LibraryPickState { Sent, LibraryOff, LibraryUnreadable, BlockMissing, NotSent }
 
 public sealed record LibraryPick(string Reference, LibraryPickState State);
 

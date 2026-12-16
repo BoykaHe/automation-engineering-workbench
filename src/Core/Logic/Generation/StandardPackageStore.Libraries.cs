@@ -32,7 +32,7 @@ namespace TiaMcp.Logic.Generation
         {
             internal static readonly LibrarySummaryData None = new();
             internal string? Json;
-            internal (string Id, string Directory)[] Enabled = Array.Empty<(string, string)>();
+            internal (string Id, string Version, string Directory)[] Enabled = Array.Empty<(string, string, string)>();
         }
         // Runs between the package walk and the state read (tests only).
         internal static readonly System.Threading.AsyncLocal<Action?> AfterLibraryWalkForTests = new();
@@ -147,11 +147,11 @@ namespace TiaMcp.Logic.Generation
         }
 
         private static string? ComputeSummary(string userRoot, LibraryState before, string[] directories, IList<string>? skipped, out bool complete,
-            out (string Id, string Directory)[] enabled)
+            out (string Id, string Version, string Directory)[] enabled)
         {
             complete = true;
-            enabled = Array.Empty<(string, string)>();
-            var counted = new List<(string Id, string Directory)>();
+            enabled = Array.Empty<(string, string, string)>();
+            var counted = new List<(string Id, string Version, string Directory)>();
             var entries = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var found = new List<string>();
             int walked = 0;
@@ -230,7 +230,7 @@ namespace TiaMcp.Logic.Generation
                 StandardPackageLoader.ValidatePath(part);
                 using var types = JsonDocument.Parse(ReadBounded(Path.Combine(directory, part.Replace('/', Path.DirectorySeparatorChar))));
                 entries[key] = types.RootElement.GetProperty("types").GetArrayLength();
-                counted.Add((root.GetProperty("id").GetString()!, directory));
+                counted.Add((root.GetProperty("id").GetString()!, root.GetProperty("version").GetString()!, directory));
             }
         }
 

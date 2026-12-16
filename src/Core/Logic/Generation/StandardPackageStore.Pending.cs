@@ -46,8 +46,9 @@ namespace TiaMcp.Logic.Generation
         public JsonObject ReadPending()
         {
             var before = ReadLibraryState();
-            var entries = Inventory();
-            return PendingResult(ReadLibraryState(), entries, before);
+            var invalid = new List<JsonObject>();
+            var entries = Inventory(invalid);
+            return PendingResult(ReadLibraryState(), entries, before, invalid);
         }
 
         public JsonObject AddPending(string reference)
@@ -81,7 +82,8 @@ namespace TiaMcp.Logic.Generation
         private JsonObject UpdatePending(Func<LibraryState, bool> change)
         {
             var before = ReadLibraryState();
-            var entries = Inventory();
+            var invalid = new List<JsonObject>();
+            var entries = Inventory(invalid);
             var state = WithLibraryStateLock(true, () =>
             {
                 var current = ReadLibraryState();
@@ -90,7 +92,7 @@ namespace TiaMcp.Logic.Generation
                 if (change(current)) WriteLibraryState(current);
                 return current;
             });
-            return PendingResult(state, entries, before);
+            return PendingResult(state, entries, before, invalid);
         }
 
         // The rule for both sides: the AI gets a pick only if an enabled version of its library can be read and has the block.
@@ -99,72 +101,127 @@ namespace TiaMcp.Logic.Generation
             LibraryInterfaceIndexer.Index(package).Cards.Select(card => card.Reference);
 
         // The switches are read around the walk of entries (see AroundWalk); before only narrows availability, it is never written.
-        // reason says why a pick is not available: library (no enabled version) or block (no enabled version has it).
-        private static JsonObject PendingResult(LibraryState state, Entry[] entries, LibraryState before)
+        // reason says why a pick is not available: library (no enabled version), unreadable (an enabled version cannot be loaded) or
+        // block (no enabled version has it).
+        private JsonObject PendingResult(LibraryState state, Entry[] entries, LibraryState before, List<JsonObject> invalid)
         {
             var picked = new HashSet<string>(state.Pending.Select(PendingPackageId), StringComparer.Ordinal);
             var enabled = entries.Select(e => e.Package).Where(p => IsComponentLibrary(p) && picked.Contains(p.Manifest.Id)
                 && state.Enabled(LibraryKey(p)) && before.Enabled(LibraryKey(p))).ToArray();
             var libraries = new HashSet<string>(enabled.Select(p => p.Manifest.Id), StringComparer.Ordinal);
+            var unreadable = new HashSet<string>(invalid.Select(UnreadableIdentity).OfType<string>()
+                .Where(key => state.Enabled(key) && before.Enabled(key)).Select(key => key.Substring(0, key.LastIndexOf('@'))), StringComparer.Ordinal);
             var blocks = new HashSet<string>(enabled.SelectMany(BlockReferences), StringComparer.Ordinal);
             var result = new JsonObject { ["pending"] = new JsonArray(state.Pending.Select(r =>
             {
                 var row = new JsonObject { ["ref"] = r, ["available"] = blocks.Contains(r) };
-                if (!blocks.Contains(r)) row["reason"] = libraries.Contains(PendingPackageId(r)) ? "block" : "library";
+                if (!blocks.Contains(r)) row["reason"] = unreadable.Contains(PendingPackageId(r)) ? "unreadable"
+                    : libraries.Contains(PendingPackageId(r)) ? "block" : "library";
                 return (JsonNode)row;
             }).ToArray()) };
             if (state.Error != null) result["stateError"] = state.Error.DeepClone();
             return result;
         }
 
-        private const int MaximumReferenceMemos = 64;
-        // Package folder -> its files, their stamp and the blocks read then.
-        private static readonly Dictionary<string, (string[] Files, string Stamp, HashSet<string> References)> referenceMemo =
-            new(StringComparer.OrdinalIgnoreCase);
-        // Counts the packages loaded for session states (tests only).
-        internal static int SessionPackageLoads;
-
-        private static string FileStamp(string directory, IEnumerable<string> files) => string.Join("|", files.Select(path =>
+        // id@version of a package that cannot be loaded: from its manifest, else from its place in the store (<id>/<version>). Null for a
+        // second copy of a loaded package.
+        private string? UnreadableIdentity(JsonObject row)
         {
-            var file = new FileInfo(Path.Combine(directory, path.Replace('/', Path.DirectorySeparatorChar)));
-            return file.Exists ? file.LastWriteTimeUtc.Ticks + ":" + file.Length : "-";
-        }));
-
-        // The blocks of one picked library. A session state whose packages did not change costs one query per package file.
-        // A package that cannot be read now offers nothing and is tried again.
-        private static bool OffersInSession(LibrarySummaryData summary, string reference)
-        {
-            string id = PendingPackageId(reference);
-            foreach (var library in summary.Enabled.Where(e => e.Id == id))
+            if (row["errors"]!.AsArray().Any(error => (string?)error!["rule"] == "duplicate-id")) return null;
+            string directory = (string)row["path"]!;
+            try
             {
-                try
+                using var manifest = JsonDocument.Parse(ReadBounded(Path.Combine(directory, "package.json")));
+                if (manifest.RootElement.ValueKind == JsonValueKind.Object && Field("id") is string id && Field("version") is string version)
+                    return id + "@" + version;
+
+                string? Field(string name) =>
+                    manifest.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is JsonException)
+            {
+                System.Diagnostics.Trace.TraceWarning("The manifest in {0} cannot be read: {1}", directory, ex.Message);
+            }
+            return Path.GetFileName(Path.GetDirectoryName(directory)) + "@" + Path.GetFileName(directory);
+        }
+
+        private const int MaximumReferenceMemos = 64;
+        // Package folder -> its stamp before the last load and the blocks read then; null when the package was refused.
+        private static readonly Dictionary<string, (string Stamp, HashSet<string>? References)> referenceMemo = new(StringComparer.OrdinalIgnoreCase);
+        // Count the packages loaded and stamped for session states (tests only).
+        internal static int SessionPackageLoads, SessionPackageStamps;
+
+        // Everything the loader sees without opening a file: each entry with its size and time, links by name only. The loader refuses a
+        // package with more entries than the limit, so the walk ends there.
+        private static string PackageStamp(string directory)
+        {
+            System.Threading.Interlocked.Increment(ref SessionPackageStamps);
+            int left = new PackageLoadLimits().MaximumEntries + 1;
+            var stamp = new StringBuilder();
+            Walk(new DirectoryInfo(directory), "");
+            return stamp.ToString();
+
+            void Walk(DirectoryInfo folder, string prefix)
+            {
+                foreach (var entry in folder.EnumerateFileSystemInfos())
                 {
-                    (string[] Files, string Stamp, HashSet<string> References) memo;
-                    bool known;
-                    lock (referenceMemo) known = referenceMemo.TryGetValue(library.Directory, out memo);
-                    HashSet<string>? references = known && FileStamp(library.Directory, memo.Files) == memo.Stamp ? memo.References : null;
-                    if (references == null)
-                    {
-                        System.Threading.Interlocked.Increment(ref SessionPackageLoads);
-                        var package = StandardPackageLoader.LoadDirectory(library.Directory);
-                        var files = new[] { "package.json" }.Concat(package.Manifest.Files.Select(file => file.Path)).ToArray();
-                        string stamp = FileStamp(library.Directory, files);
-                        references = new HashSet<string>(BlockReferences(package), StringComparer.Ordinal);
-                        lock (referenceMemo)
-                        {
-                            if (referenceMemo.Count >= MaximumReferenceMemos) referenceMemo.Clear();
-                            referenceMemo[library.Directory] = (files, stamp, references);
-                        }
-                    }
-                    if (references.Contains(reference)) return true;
-                }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException
-                    || ex is InvalidDataException || ex is GenerationValidationException)
-                {
-                    System.Diagnostics.Trace.TraceWarning("Picked library {0} cannot be read: {1}", library.Directory, ex.Message);
+                    if (left-- <= 0) return;
+                    bool link = (entry.Attributes & FileAttributes.ReparsePoint) != 0;
+                    stamp.Append(prefix).Append(entry.Name).Append(link ? ":link|" : ":");
+                    if (link) continue;
+                    if (entry is FileInfo file) stamp.Append(file.Length).Append(':').Append(file.LastWriteTimeUtc.Ticks);
+                    stamp.Append('|');
+                    if (entry is DirectoryInfo child) Walk(child, prefix + entry.Name + "/");
                 }
             }
-            return false;
+        }
+
+        // The blocks of one package, or null when it is refused. Unchanged packages, refused ones too, cost one walk of their folder.
+        private static HashSet<string>? SessionReferences(string directory)
+        {
+            try
+            {
+                string stamp = PackageStamp(directory);
+                lock (referenceMemo)
+                    if (referenceMemo.TryGetValue(directory, out var memo) && memo.Stamp == stamp) return memo.References;
+                HashSet<string>? references = null;
+                System.Threading.Interlocked.Increment(ref SessionPackageLoads);
+                try { references = new HashSet<string>(BlockReferences(StandardPackageLoader.LoadDirectory(directory)), StringComparer.Ordinal); }
+                catch (GenerationValidationException ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Picked library {0} cannot be read: {1}", directory, ex.Message);
+                    // A file in use or without access can be read later although the stamp stays the same.
+                    if (ex.Errors.Any(error => error.Rule == "io")) return null;
+                }
+                lock (referenceMemo)
+                {
+                    if (referenceMemo.Count >= MaximumReferenceMemos) referenceMemo.Clear();
+                    referenceMemo[directory] = (stamp, references);
+                }
+                return references;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                System.Diagnostics.Trace.TraceWarning("Picked library {0} cannot be read: {1}", directory, ex.Message);
+                return null;
+            }
+        }
+
+        // The blocks of the enabled libraries with a pick; each package is looked at once.
+        private static HashSet<string> OfferedInSession(LibrarySummaryData summary, IEnumerable<string> pending)
+        {
+            var ids = new HashSet<string>(pending.Select(PendingPackageId), StringComparer.Ordinal);
+            var offered = new HashSet<string>(StringComparer.Ordinal);
+            var loaded = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var library in summary.Enabled.Where(e => ids.Contains(e.Id)))
+            {
+                // As in Inventory, the first package that loads stands for its id and version.
+                string key = library.Id + "@" + library.Version;
+                if (loaded.Contains(key) || SessionReferences(library.Directory) is not { } references) continue;
+                loaded.Add(key);
+                offered.UnionWith(references);
+            }
+            return offered;
         }
 
         // GetSessionState: the picks the AI can look up, within their own byte budget. Reads the state file on every call; the enabled
@@ -175,7 +232,8 @@ namespace TiaMcp.Logic.Generation
             if (summary.Json == null) return null;
             var state = ReadLibraryState(Path.Combine(userRoot, "library-state.json"));
             if (state.Error != null) return null;
-            var picks = state.Pending.Where(r => OffersInSession(summary, r)).ToArray();
+            var offered = OfferedInSession(summary, state.Pending);
+            var picks = state.Pending.Where(offered.Contains).ToArray();
             if (picks.Length == 0) return null;
             for (int taken = picks.Length; ; taken--)
             {

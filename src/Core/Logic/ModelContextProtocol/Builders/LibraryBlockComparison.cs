@@ -155,6 +155,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             if (library == null) NotRun(notRun, "diff", SourceLess(card));
             else diff = LineDiff(() => OfflineAnalysisLogic.Compare(library, block, offset, limit, ContextLines, "libraryBlock", documentParameter),
                 notRun);
+            if (diff != null && (HasCutLines(library!) || HasCutLines(block)))
+                NotRun(notRun, "diff", "Lines are compared up to " + MaxLineLength + " characters; at least one line is longer.");
 
             var result = new JsonObject
             {
