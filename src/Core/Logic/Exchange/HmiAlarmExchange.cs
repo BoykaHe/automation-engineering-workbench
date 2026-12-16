@@ -31,7 +31,7 @@ namespace TiaMcp.Logic.Exchange
         private sealed class Source
         {
             internal string File = "", Name = "", Content = "";
-            internal bool TagTable;
+            internal bool TagTable, Safety;
             internal XElement[] Members = Array.Empty<XElement>();
             internal HashSet<string> Cultures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         }
@@ -48,6 +48,17 @@ namespace TiaMcp.Logic.Exchange
                 .Where(e => e.Name.LocalName == "MultiLanguageText" && e.Value.Trim().Length != 0) ?? Enumerable.Empty<XElement>())
                 texts[(string?)text.Attribute("Lang") ?? ""] = text.Value;
             return texts;
+        }
+
+        private static bool Informative(XElement owner)
+            => owner.Elements().Any(e => e.Name.LocalName == "Comment" && ((string?)e.Attribute("Informative") ?? "").Trim() is "true" or "1");
+
+        // Null when the export does not state it; TIA leaves out the default, which is true.
+        private static bool? Accessible(XElement member)
+        {
+            string? value = member.Elements().Where(e => e.Name.LocalName == "AttributeList").Elements()
+                .FirstOrDefault(e => (string?)e.Attribute("Name") == "ExternalAccessible")?.Value.Trim();
+            return value == null ? null : !value.Equals("false", StringComparison.OrdinalIgnoreCase);
         }
 
         private static XElement[] Interface(XElement block) => PlcDocumentEditing.Child(block, "AttributeList").Elements()
@@ -77,6 +88,10 @@ namespace TiaMcp.Logic.Exchange
                 new Dictionary<string, (XElement[], string, HashSet<string>)?>(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<string, long> typeCounts = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<XElement, long> memberCounts = new Dictionary<XElement, long>();
+            private readonly Dictionary<XElement, Dictionary<string, XElement>> elements = new Dictionary<XElement, Dictionary<string, XElement>>();
+            private readonly HashSet<XElement> readElements = new HashSet<XElement>();
+            // Skipped objects and members that hold, or can hold, global Bool signals.
+            internal int LeftOut;
 
             internal Exports(string directory, Func<string, bool> selected)
             {
@@ -97,9 +112,10 @@ namespace TiaMcp.Logic.Exchange
                         if (PlcCommentExchange.SdText(path))
                         {
                             // The reader of SIMATIC SD text does not separate the languages in .s7res.
-                            string name = OfflineAnalysisLogic.ParseFile(path, null, readResources: false).BlockName;
-                            if (!exported.Contains(name))
-                                Skip("SIMATIC SD text only: export this object as SimaticML XML", name + " (" + Relative(path) + ")");
+                            var text = OfflineAnalysisLogic.ParseFile(path, null, readResources: false);
+                            if (exported.Contains(text.BlockName)) continue;
+                            Skip("SIMATIC SD text only: export this object as SimaticML XML", text.BlockName + " (" + Relative(path) + ")");
+                            if (selected(path) && text.BlockType is not ("FB" or "FC" or "OB" or "InstanceDB" or "PlcStruct")) LeftOut++;
                             continue;
                         }
                         Read(PlcCommentExchange.Load(path), Relative(path), selected(path), exported, Skip);
@@ -111,6 +127,7 @@ namespace TiaMcp.Logic.Exchange
                     {
                         Skips.Add("exported more than once: keep only the current export", source.Name + " (" + source.File + ")");
                         Sources.Remove(source);
+                        LeftOut++;
                     }
             }
 
@@ -135,6 +152,8 @@ namespace TiaMcp.Logic.Exchange
                     bool table = type == "SW.Tags.PlcTagTable";
                     var members = table ? Tags(item) : Interface(item);
                     Sources.Add(new Source { File = file, Name = name, TagTable = table, Members = members,
+                        Safety = PlcDocumentEditing.Value(PlcDocumentEditing.Child(item, "AttributeList"), "ProgrammingLanguage")
+                            .StartsWith("F_", StringComparison.OrdinalIgnoreCase),
                         Cultures = PlcDocumentEditing.Cultures(document),
                         Content = table ? string.Join("\n", members.Select(e => e.ToString(SaveOptions.DisableFormatting)))
                             : PlcDocumentEditing.Canonical(document) });
@@ -151,6 +170,8 @@ namespace TiaMcp.Logic.Exchange
                     return new XElement("Member", new XAttribute("Name", PlcDocumentEditing.Value(attributes, "Name")),
                         new XAttribute("Datatype", PlcDocumentEditing.Value(attributes, "DataTypeName")),
                         new XAttribute("Address", PlcDocumentEditing.Value(attributes, "LogicalAddress")),
+                        new XElement("AttributeList", attributes.Elements().Where(e => e.Name.LocalName == "ExternalAccessible")
+                            .Select(e => new XElement("BooleanAttribute", new XAttribute("Name", "ExternalAccessible"), e.Value))),
                         new XElement("Comment", PlcCommentExchange.Texts(tag, "Comment").OrderBy(text => text.Key, StringComparer.Ordinal)
                             .Select(text => new XElement("MultiLanguageText", new XAttribute("Lang", text.Key), text.Value))));
                 }).ToArray();
@@ -182,6 +203,7 @@ namespace TiaMcp.Logic.Exchange
                     if (bounds == null)
                     {
                         Skips.Add("array bounds that are not numbers: its elements are not listed", path);
+                        LeftOut++;
                         return 0;
                     }
                     foreach (var bound in bounds) count = Math.Min(count * ((long)bound[1] - bound[0] + 1), int.MaxValue);
@@ -191,7 +213,10 @@ namespace TiaMcp.Logic.Exchange
                 if (UdtName(type) is not { } udt)
                 {
                     if (member.Descendants().Any(e => e.Name.LocalName == "Member" && IsBool(Type(e))))
+                    {
                         Skips.Add("system data type or instance: its Bool members are not listed", path + " (" + type + ")");
+                        LeftOut++;
+                    }
                     return 0;
                 }
                 if (typeCounts.TryGetValue(udt, out long known)) return known;
@@ -224,16 +249,19 @@ namespace TiaMcp.Logic.Exchange
                     used.Select(name => types[name]!.Value.Content).Prepend(source.Content)));
                 foreach (string name in used) source.Cultures.UnionWith(types[name]!.Value.Cultures);
                 var bits = new List<Bit>();
-                var read = new HashSet<XElement>();
                 foreach (var member in source.Members)
-                    Add(source.TagTable ? new Position(member, Type(member), DataBlockLayoutExchange.Quote(Name(member)), Name(member))
-                        : new Position(member, Type(member), root + "." + DataBlockLayoutExchange.SymbolSegment(Name(member)),
-                            source.Name + "_" + Name(member)));
+                {
+                    var views = new[] { new View(member, "") };
+                    Add(source.TagTable ? new Position(views, Type(member), DataBlockLayoutExchange.Quote(Name(member)), Name(member), hidden: false)
+                        : new Position(views, Type(member), root + "." + DataBlockLayoutExchange.SymbolSegment(Name(member)),
+                            source.Name + "_" + Name(member), hidden: false));
+                }
                 // Comments of single elements that could not be assigned to a row, for example in nested arrays.
                 foreach (var (owner, members) in used.Select(name => (name, types[name]!.Value.Members)).Prepend((source.Name, source.Members)))
-                    foreach (var group in members.SelectMany(e => e.DescendantsAndSelf()).Where(e => e.Name.LocalName == "Subelement" && !read.Contains(e)
+                    foreach (var group in members.SelectMany(e => e.DescendantsAndSelf())
+                            .Where(e => e.Name.LocalName == "Subelement" && !readElements.Contains(e)
                             && Type(e.Parent!).EndsWith("Bool", StringComparison.OrdinalIgnoreCase) && Comment(e).Count != 0
-                            && !e.Elements().Any(c => c.Name.LocalName == "Comment" && (string?)c.Attribute("Informative") == "true"))
+                            && !Informative(e))
                         .GroupBy(e => e.Parent!))
                         ElementComments[owner + "/" + PlcDocumentEditing.EncodedMemberPath(PlcDocumentEditing.MemberNames(group.Key))] = group.Count();
                 return bits;
@@ -242,18 +270,7 @@ namespace TiaMcp.Logic.Exchange
                 {
                     if (IsBool(at.Type))
                     {
-                        // With one enclosing array the path of a Subelement is the index; the format below several arrays is not confirmed.
-                        var element = at.Depth != 1 ? null : at.Member.Elements().FirstOrDefault(e => e.Name.LocalName == "Subelement"
-                            && ((string?)e.Attribute("Path") ?? "").Trim('[', ']').Replace(" ", "") == at.Index);
-                        var own = Comment(element);
-                        if (own.Count != 0) read.Add(element!);
-                        var texts = Comment(at.Member);
-                        bool shared = at.InArray && texts.Keys.Any(culture => !own.ContainsKey(culture));
-                        foreach (var text in own) texts[text.Key] = text.Value;
-                        bits.Add(new Bit { Symbol = at.Symbol, Name = at.Name, Texts = texts,
-                            Fingerprint = PlcDocumentEditing.HashText(content + "\n" + at.Symbol),
-                            Note = (shared ? "All elements of the array share this comment. " : "")
-                                + (at.Udt.Length != 0 && texts.Count != 0 ? "Comment of the PLC data type " + at.Udt + ", the same for each use. " : "") });
+                        bits.Add(Read(at, source.Safety, content));
                         return;
                     }
                     if (memberCounts[at.Member] == 0) return;
@@ -269,28 +286,99 @@ namespace TiaMcp.Logic.Exchange
                 }
             }
 
+            // With one enclosing array the path of a Subelement is the index; the format below several arrays is not confirmed.
+            private XElement? ElementComment(View view)
+            {
+                if (view.Depth != 1) return null;
+                if (!elements.TryGetValue(view.Member, out var byIndex))
+                {
+                    byIndex = new Dictionary<string, XElement>(StringComparer.Ordinal);
+                    foreach (var element in view.Member.Elements().Where(e => e.Name.LocalName == "Subelement" && Comment(e).Count != 0))
+                        byIndex[((string?)element.Attribute("Path") ?? "").Trim('[', ']').Replace(" ", "")] = element;
+                    elements.Add(view.Member, byIndex);
+                }
+                return byIndex.TryGetValue(view.Index, out var found) ? found : null;
+            }
+
+            // A comment written at the use replaces the comment of the type, and the comment of one element that of the array.
+            private Bit Read(Position at, bool safety, string content)
+            {
+                var chosen = new SortedDictionary<string, (string Text, string Owner, bool Shared)>(StringComparer.OrdinalIgnoreCase);
+                var replaced = new SortedDictionary<string, (string Text, string Owner)>(StringComparer.OrdinalIgnoreCase);
+                foreach (var view in at.Views.Reverse())
+                {
+                    var element = ElementComment(view);
+                    if (element != null) readElements.Add(element);
+                    foreach (var owner in new[] { view.Member, element })
+                    {
+                        // TIA marks the text of the type in an expanded member as informative.
+                        if (owner == null || view.Member != at.Member && Informative(owner)) continue;
+                        foreach (var text in Comment(owner))
+                        {
+                            if (chosen.TryGetValue(text.Key, out var before) && before.Owner != view.Owner) replaced[text.Key] = (before.Text, before.Owner);
+                            chosen[text.Key] = (text.Value, view.Owner, at.InArray && owner == view.Member);
+                        }
+                    }
+                }
+                string note = chosen.Values.Any(text => text.Shared) ? "All elements of the array share this comment. " : "";
+                foreach (var type in chosen.Where(text => text.Value.Owner.Length != 0).GroupBy(text => text.Value.Owner))
+                    note += "Comment" + (type.Count() == chosen.Count ? "" : " in " + string.Join(", ", type.Select(text => text.Key)))
+                        + " of the PLC data type " + type.Key + ", the same for each use. ";
+                foreach (var text in replaced.Where(text => text.Value.Text != chosen[text.Key].Text))
+                    note += "Own comment in " + text.Key + "; the PLC data type " + text.Value.Owner + " has \"" + text.Value.Text + "\". ";
+                if (at.Hidden) note += "Not accessible from the HMI (ExternalAccessible is false). ";
+                if (safety) note += "Safety data: for display only, the alarm is no safety function. ";
+                return new Bit { Symbol = at.Symbol, Name = at.Name, Note = note, Fingerprint = PlcDocumentEditing.HashText(content + "\n" + at.Symbol),
+                    Texts = chosen.ToDictionary(text => text.Key, text => text.Value.Text, StringComparer.OrdinalIgnoreCase) };
+            }
+
             private static IEnumerable<string> Indices(int[][] bounds)
                 => bounds.Aggregate((IEnumerable<string>)new[] { "" }, (left, bound) => left.SelectMany(text => Enumerable.Range(0, bound[1] - bound[0] + 1)
                     .Select(i => (text.Length == 0 ? "" : text + ",") + (bound[0] + i).ToString(CultureInfo.InvariantCulture))));
         }
 
-        private sealed class Position
+        // The member as one document shows it: the type that declares it, or an export in which TIA expanded that type.
+        private sealed class View
         {
             internal readonly XElement Member;
+            // The PLC data type of the document; empty for the DB or tag table.
+            internal readonly string Owner;
+            internal readonly string Index;
+            // Number of arrays around this member within the document.
+            internal readonly int Depth;
+            internal View(XElement member, string owner, string index = "", int depth = 0) { Member = member; Owner = owner; Index = index; Depth = depth; }
+        }
+
+        private sealed class Position
+        {
+            // The DB or tag table first, the declaring document last.
+            internal readonly View[] Views;
             internal readonly string Type, Symbol, Name;
-            internal string Index = "", Udt = "";
-            // Number of arrays around this member within the document that declares it.
-            internal int Depth;
-            internal bool InArray;
-            internal Position(XElement member, string type, string symbol, string name) { Member = member; Type = type; Symbol = symbol; Name = name; }
+            internal bool InArray, Hidden;
+            internal XElement Member => Views[Views.Length - 1].Member;
+
+            internal Position(View[] views, string type, string symbol, string name, bool hidden)
+            {
+                Views = views; Type = type; Symbol = symbol; Name = name;
+                Hidden = hidden || views.Select(view => Accessible(view.Member)).FirstOrDefault(value => value != null) == false;
+            }
 
             internal Position Element(string type, string index)
-                => new Position(Member, type, Symbol + "[" + index + "]", Name + "_" + index.Replace(',', '_'))
-                    { Index = index, Udt = Udt, Depth = Depth + 1, InArray = true };
+                => new Position(Views.Select(view => new View(view.Member, view.Owner, index, view.Depth + 1)).ToArray(), type,
+                    Symbol + "[" + index + "]", Name + "_" + index.Replace(',', '_'), Hidden) { InArray = true };
 
             internal Position Child(XElement member, string type, string name, string? udt)
-                => new Position(member, type, Symbol + "." + DataBlockLayoutExchange.SymbolSegment(name), Name + "_" + name)
-                    { Index = udt == null ? Index : "", Depth = udt == null ? Depth : 0, Udt = udt ?? Udt, InArray = InArray };
+            {
+                var views = new List<View>();
+                foreach (var view in udt == null ? Views.Take(Views.Length - 1) : Views)
+                    if (Members(view.Member).Concat(view.Member.Elements().Where(e => e.Name.LocalName == "Sections").Elements().SelectMany(Members))
+                        .FirstOrDefault(e => HmiAlarmExchange.Name(e) == name) is { } expanded)
+                        views.Add(new View(expanded, view.Owner, view.Index, view.Depth));
+                var last = Views[Views.Length - 1];
+                views.Add(udt == null ? new View(member, last.Owner, last.Index, last.Depth) : new View(member, udt));
+                return new Position(views.ToArray(), type, Symbol + "." + DataBlockLayoutExchange.SymbolSegment(name), this.Name + "_" + name, Hidden)
+                    { InArray = InArray };
+            }
         }
 
         internal static TableData ToTable(string inputPath, string templatePath, string[]? columns, JsonObject data)
@@ -324,7 +412,7 @@ namespace TiaMcp.Logic.Exchange
                 }
                 if (bits == null || rows.Count + bits.Count > TableFile.MaximumRows)
                 {
-                    exports.Limited = true;
+                    exports.Limited = true; exports.LeftOut++;
                     exports.Skips.Add("more than 10000 table rows: convert a smaller directory", source.Name + " (" + source.File + ")");
                 }
                 else rows.AddRange(bits.Select(bit => (source, bit)));
@@ -336,7 +424,10 @@ namespace TiaMcp.Logic.Exchange
             data["elementComments"] = new JsonObject { ["count"] = exports.ElementComments.Values.Sum(),
                 ["reason"] = "These comments of single array elements could not be assigned to a row. Check the texts of these rows.",
                 ["names"] = Strings(exports.ElementComments.Select(item => item.Key + " (" + item.Value.ToString(CultureInfo.InvariantCulture) + ")")) };
-            if (exports.Limited || exports.NotRead.Count != 0 || exports.MissingTypes.Count != 0) data["dataComplete"] = false;
+            int leftOut = exports.LeftOut + exports.MissingTypes.Count + exports.NotRead.Count;
+            data["leftOut"] = new JsonObject { ["count"] = leftOut, ["reason"] = leftOut == 0 ? "" : "Signals of these objects and members are not in the "
+                + "table, so alarms can be missing. See skipped, missingTypes and notRead." };
+            if (leftOut != 0) data["dataComplete"] = false;
             if (rows.Count == 0)
                 throw new ArgumentException("The exports contain no Bool signal of a global DB or PLC tag table. "
                     + "See skipped, missingTypes and notRead for what was left out.", nameof(inputPath));
@@ -344,7 +435,8 @@ namespace TiaMcp.Logic.Exchange
             data["cultures"] = Strings(languages);
             data["signals"] = rows.Count;
             data["withoutComment"] = rows.Count(row => row.Bit.Texts.Count == 0);
-            data["nextStep"] = "Nothing is marked: enter x in Create only for the signals that are alarms. Fill in TriggerTag (the HMI tag), AlarmClass and "
+            data["nextStep"] = (leftOut == 0 ? "" : "The table is not complete: alarms can be missing, see leftOut. ")
+                + "Nothing is marked: enter x in Create only for the signals that are alarms. Fill in TriggerTag (the HMI tag), AlarmClass and "
                 + "missing texts, then run fromTable with the returned templatePath.";
             var names = rows.GroupBy(row => row.Bit.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.Count(),
                 StringComparer.OrdinalIgnoreCase);
@@ -385,6 +477,7 @@ namespace TiaMcp.Logic.Exchange
                 => TableFile.Located(new ArgumentException(message), table.RowNumber(row), column[name] + 1);
 
             var exports = new Exports(Path.GetFullPath(templatePath), _ => true);
+            var rowSignals = new List<Bit>();
             var signals = new Dictionary<string, Dictionary<string, Bit>>(StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             for (int r = 0; r < table.Rows.Count; r++)
@@ -411,6 +504,32 @@ namespace TiaMcp.Logic.Exchange
                     throw At(r, "Fingerprint", bits.Values.Any(bit => bit.Fingerprint == fingerprint)
                         ? "This row holds the Fingerprint of another signal. Sort whole rows only."
                         : "The export " + file + " or a PLC data type in it changed after toTable. Create the table again from the current exports.");
+                rowSignals.Add(signal);
+            }
+            bool Marked(int row) => Cell(row, "Create").Trim().ToLowerInvariant() is not ("" or "no" or "false" or "0");
+            var warnings = new JsonArray();
+            void Warn(int row, string name, string message)
+                => warnings.Add(new JsonObject { ["row"] = table.RowNumber(row), ["column"] = name, ["message"] = message });
+            foreach (var language in languages)
+            {
+                string header = table.Columns[language.Value];
+                string Text(int row) => PlcCommentExchange.LineFeeds(table.Rows[row][language.Value]);
+                string Own(Bit bit) => bit.Texts.TryGetValue(language.Key, out var text) ? PlcCommentExchange.LineFeeds(text) : "";
+                var owners = signals.Values.SelectMany(bits => bits.Values).Where(bit => Own(bit).Length != 0).ToLookup(Own, bit => bit.Symbol);
+                var changed = Enumerable.Range(0, table.Rows.Count).Where(row => Text(row).Trim().Length != 0 && Text(row) != Own(rowSignals[row])).ToArray();
+                var moved = changed.ToLookup(row => (Own(rowSignals[row]), Text(row)));
+                foreach (int row in changed.Where(row => owners.Contains(Text(row))))
+                {
+                    foreach (int other in moved[(Text(row), Own(rowSignals[row]))])
+                        if (Marked(row) || Marked(other))
+                            throw At(Math.Max(row, other), header, "Rows " + table.RowNumber(Math.Min(row, other)) + " and "
+                                + table.RowNumber(Math.Max(row, other)) + " hold each other's PLC comment. Sort whole rows only, or write other texts.");
+                    if (Marked(row))
+                        Warn(row, header, "This text is the PLC comment of " + owners[Text(row)].First() + ", not of " + rowSignals[row].Symbol + ".");
+                }
+                foreach (int row in Enumerable.Range(0, table.Rows.Count).Where(row => Marked(row) && Text(row).IndexOf('@') >= 0))
+                    Warn(row, header,
+                            "This text contains @. TIA Portal can read @...@ as a format field; this is not verified. Check the alarm text in TIA Portal.");
             }
 
             var proposed = signals.Values.SelectMany(bits => bits.Values).ToLookup(bit => bit.Name, bit => bit.Symbol, StringComparer.OrdinalIgnoreCase);
@@ -419,22 +538,24 @@ namespace TiaMcp.Logic.Exchange
             var operations = new List<JsonObject>();
             for (int r = 0; r < table.Rows.Count; r++)
             {
-                string mark = Cell(r, "Create").Trim().ToLowerInvariant();
-                if (mark is "" or "no" or "false" or "0") continue;
-                if (mark is not ("x" or "yes" or "true" or "1")) throw At(r, "Create", "Enter x for an alarm or leave the cell empty.");
-                string name = Cell(r, "AlarmName"), tag = Cell(r, "TriggerTag"), alarmClass = Cell(r, "AlarmClass"), priority = Cell(r, "Priority").Trim();
-                if (string.IsNullOrWhiteSpace(name)) throw At(r, "AlarmName", "A marked row needs an AlarmName.");
+                if (!Marked(r)) continue;
+                if (Cell(r, "Create").Trim().ToLowerInvariant() is not ("x" or "yes" or "true" or "1"))
+                    throw At(r, "Create", "Enter x for an alarm or leave the cell empty.");
+                // Names that differ only in case or outer spaces are treated as the same object.
+                string name = Cell(r, "AlarmName").Trim(), tag = Cell(r, "TriggerTag").Trim(), alarmClass = Cell(r, "AlarmClass").Trim(),
+                    priority = Cell(r, "Priority").Trim();
+                if (name.Length == 0) throw At(r, "AlarmName", "A marked row needs an AlarmName.");
                 if (proposed.Contains(name) && !proposed[name].Contains(Cell(r, "PlcSymbol")))
                     throw At(r, "AlarmName", "This AlarmName belongs to " + proposed[name].First() + ". Sort whole rows only, or enter another name.");
-                if (alarmRows.TryGetValue(name, out int other)) 
+                if (alarmRows.TryGetValue(name, out int other))
                     throw At(r, "AlarmName", "Row " + table.RowNumber(other) + " already uses this AlarmName: " + name);
                 alarmRows.Add(name, r);
-                if (string.IsNullOrWhiteSpace(tag)) throw At(r, "TriggerTag", "A marked row needs the HMI tag that is bound to " + Cell(r, "PlcSymbol") + ".");
+                if (tag.Length == 0) throw At(r, "TriggerTag", "A marked row needs the HMI tag that is bound to " + Cell(r, "PlcSymbol") + ".");
                 if (Cell(r, "TriggerBit").Trim() != "0") throw At(r, "TriggerBit", "TriggerBit must be 0 for a Bool signal.");
                 if (triggerRows.TryGetValue(tag, out other))
                     throw At(r, "TriggerTag", "Row " + table.RowNumber(other) + " already uses bit 0 of this TriggerTag: " + tag);
                 triggerRows.Add(tag, r);
-                if (string.IsNullOrWhiteSpace(alarmClass)) throw At(r, "AlarmClass", "A marked row needs an AlarmClass that exists in the HMI.");
+                if (alarmClass.Length == 0) throw At(r, "AlarmClass", "A marked row needs an AlarmClass that exists in the HMI.");
                 var properties = new JsonObject { ["RaisedStateTag"] = tag, ["RaisedStateTagBitNumber"] = 0, ["AlarmClass"] = alarmClass };
                 if (priority.Length != 0)
                     properties["Priority"] = int.TryParse(priority, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number
@@ -443,7 +564,7 @@ namespace TiaMcp.Logic.Exchange
                 foreach (var language in languages)
                     if (!string.IsNullOrWhiteSpace(table.Rows[r][language.Value]))
                         texts[language.Key] = PlcCommentExchange.LineFeeds(table.Rows[r][language.Value]);
-                if (texts.Count == 0) 
+                if (texts.Count == 0)
                     throw At(r, languages.Count == 0 ? "AlarmName" : table.Columns[languages.Values.Min()],
                         "A marked row needs an EventText in at least one language.");
                 operations.Add(new JsonObject { ["name"] = AlarmTool, ["arguments"] = new JsonObject {
@@ -452,10 +573,14 @@ namespace TiaMcp.Logic.Exchange
             }
             data["notChecked"] = Strings(new[] {
                 "Whether each TriggerTag exists and is bound to the PlcSymbol in the same row.",
+                "Whether the connection of the TriggerTag leads to the PLC of these exports. Two PLCs can have a DB with the same name.",
                 "Whether the alarm classes exist and whether the alarm names are still free.",
-                "Whether the texts still stand beside their signal: text cells that were moved on their own cannot be detected.",
+                "Whether cells in Create, AlarmClass and Priority were moved to another row on their own.",
+                "Whether texts that are not a PLC comment stand beside their signal. rowWarnings names texts that are the comment of another signal.",
+                "Whether TIA Portal accepts texts with several lines, format fields (@...@) and the length of the texts.",
                 "Whether a signal is 1 while the alarm is present. TIA Portal sets the trigger mode; a signal that is 0 then needs TriggerMode "
                     + "OnFallingEdge." });
+            data["rowWarnings"] = warnings;
             return operations;
         }
     }

@@ -476,7 +476,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             data["execution"] = "Replace the softwarePath placeholder in every operation. Before the preview, read ListUnifiedTagDefinitions and "
                 + "GetUnifiedAlarmCommon to check what notChecked lists. Apply this page before the next one, then compile the HMI.";
             return "Alarm calls prepared; no file was written and no project was changed. Tag bindings, alarm classes and existing alarm names are "
-                + "not checked.";
+                + "not checked; notChecked lists everything that is not."
+                + (data["rowWarnings"] is JsonArray { Count: > 0 } warnings ? " Check the " + warnings.Count + " rowWarnings first." : "");
         }
 
         private static void PreviewRows(TableData table, JsonObject data, int offset, int limit)

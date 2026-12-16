@@ -102,7 +102,7 @@ public sealed class HmiAlarmTableTests
         Assert.Contains("No comment in en-US.", Cell(table, valid, "Note"));
         Assert.Equal("run flag", Cell(table, Row(table, "\"DB_B2_Std\".Run"), "EventText[zh-CN]"));
         var tag = Row(table, "\"电机/运行\"");
-        Assert.Equal(["电机/运行", "Motor run", "电机运行", "", "tags/ExchangeTags.xml"],
+        Assert.Equal(["电机/运行", "Motor run", "电机运行", "Not accessible from the HMI (ExternalAccessible is false).", "tags/ExchangeTags.xml"],
             new[] { "AlarmName", "EventText[en-US]", "EventText[zh-CN]", "Note", "File" }.Select(column => Cell(table, tag, column)));
         Assert.DoesNotContain(table.Rows, row => Cell(table, row, "PlcSymbol").Contains("Count", StringComparison.Ordinal));
         Assert.All(table.Rows, row => Assert.Equal(["", "Bool", "", "0", "", ""],
@@ -184,6 +184,104 @@ public sealed class HmiAlarmTableTests
         Assert.DoesNotContain(table.Rows, row => Cell(table, row, "PlcSymbol").StartsWith("\"DB_B2_Io\"", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("duplicate")]
+    [InlineData("text-only")]
+    [InlineData("bounds")]
+    [InlineData("system-type")]
+    public async Task Signals_that_were_left_out_make_the_result_partial(string reason)
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        Assert.Equal(0, (int)(await ToTable(fixture, root)).Body["data"]!["leftOut"]!["count"]!);
+        if (reason == "duplicate") File.Copy(Std(root), Path.Combine(root, "old.xml"));
+        else if (reason == "text-only")
+        {
+            string text = File.ReadAllText(Path.Combine(Tests, "TiaMcp.FoundationHost.Tests", "Fixtures", "SimaticSd", "21", "DB_B2_Std.s7dcl"));
+            File.WriteAllText(Path.Combine(root, "DB_Text.s7dcl"), text.Replace("DB_B2_Std", "DB_Text"));
+        }
+        else Edit(Std(root), document => Section(document, "Static").Add(reason == "bounds" ? Member("Sized", "Array[0..\"MAX\"] of Bool")
+            : Member("Timer", "IEC_TIMER", new XElement(Interface + "Sections", new XElement(Interface + "Section", new XAttribute("Name", "None"),
+                Member("Q", "Bool"))))));
+        var (body, _) = await ToTable(fixture, root);
+        Assert.Equal("partial", (string?)body["meta"]!["completeness"]);
+        Assert.False((bool?)body["data"]!["dataComplete"]);
+        Assert.Equal(reason == "duplicate" ? 2 : 1, (int)body["data"]!["leftOut"]!["count"]!);
+        Assert.Contains("alarms can be missing", (string?)body["data"]!["leftOut"]!["reason"]);
+    }
+
+    [Fact]
+    public async Task A_comment_at_the_use_replaces_the_comment_of_the_type_and_the_note_names_both()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        XElement Point(string name, string type, params object[] valid) => Member(name, type, new XElement(Interface + "Sections",
+            new XElement(Interface + "Section", new XAttribute("Name", "None"), Member("Valid", "Bool", valid))));
+        var informative = Comment("from the type");
+        informative.SetAttributeValue("Informative", "true");
+        Edit(Std(root), document => Section(document, "Static").Add(Point("M1", "\"UDT_B2_Point\"", Comment("Motor 1 fault OWN")),
+            Point("M2", "\"UDT_B2_Point\"", informative), Point("Axes", "Array[0..1] of \"UDT_B2_Point\"", Element("1", Comment("Axis 1 OWN")))));
+        var (body, table) = await ToTable(fixture, root, columns: ["zh-CN"]);
+        (string Text, string Note) Signal(string path)
+        {
+            var row = Row(table, "\"DB_B2_Std\"." + path);
+            return (Cell(table, row, "EventText[zh-CN]"), Cell(table, row, "Note"));
+        }
+        Assert.Equal(("Motor 1 fault OWN", "Own comment in zh-CN; the PLC data type UDT_B2_Point has \"coordinate valid\"."), Signal("M1.Valid"));
+        Assert.Equal(("coordinate valid", "Comment of the PLC data type UDT_B2_Point, the same for each use."), Signal("M2.Valid"));
+        Assert.Equal("coordinate valid", Signal("Axes[0].Valid").Text);
+        Assert.Equal("Axis 1 OWN", Signal("Axes[1].Valid").Text);
+        Assert.DoesNotContain("All elements", Signal("Axes[1].Valid").Note);
+        Assert.Equal(0, (int)body["data"]!["elementComments"]!["count"]!);
+    }
+
+    [Fact]
+    public async Task Signals_out_of_reach_and_safety_data_have_a_note()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        static XElement Hidden() => new(Interface + "AttributeList", new XElement(Interface + "BooleanAttribute", new XAttribute("Name", "ExternalAccessible"),
+            "false"));
+        Edit(Std(root), document => Section(document, "Static").Add(Member("Secret", "Bool", Hidden()),
+            Member("Group", "Struct", Hidden(), Member("Inner", "Bool"))));
+        Edit(Path.Combine(root, "blocks", "DB_B2_Io.xml"), document =>
+        {
+            document.Descendants("ProgrammingLanguage").Single().Value = "F_DB";
+            Section(document, "Static").Add(Member("Stop", "Bool"));
+        });
+        var (_, table) = await ToTable(fixture, root);
+        string Note(string symbol) => Cell(table, Row(table, symbol), "Note");
+        Assert.Contains("Not accessible from the HMI", Note("\"DB_B2_Std\".Secret"));
+        Assert.Contains("Not accessible from the HMI", Note("\"DB_B2_Std\".Group.Inner"));
+        Assert.Contains("Not accessible from the HMI", Note("\"电机/运行\""));
+        Assert.DoesNotContain("Not accessible", Note("\"DB_B2_Std\".Run"));
+        Assert.Contains("no safety function", Note("\"DB_B2_Io\".Stop"));
+        Assert.DoesNotContain("safety", Note("\"DB_B2_Std\".Run"));
+    }
+
+    [Fact]
+    public async Task Moved_comments_are_refused_when_swapped_and_named_otherwise()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        const string run = "\"DB_B2_Std\".Run", ready = "\"DB_B2_Std\".Ready";
+        var (_, table) = await ToTable(fixture, root);
+        Mark(table, run, "HMI_Run", "ready flag");
+        int number = table.Rows.IndexOf(Row(table, run)) + 2;
+        var one = await FromTable(fixture, table, root);
+        Assert.True((bool?)one["ok"], one.ToJsonString());
+        var warning = Assert.Single(one["data"]!["rowWarnings"]!.AsArray())!;
+        Assert.Equal(number, (int)warning["row"]!);
+        Assert.Contains("comment of " + ready, (string?)warning["message"]);
+        Assert.Contains("1 rowWarnings", (string?)one["data"]!["summary"]);
+        Set(table, Row(table, ready), "EventText[zh-CN]", "run flag");
+        var swapped = await FromTable(fixture, table, root);
+        Assert.Contains("Rows " + number + " and " + (number + 1) + " hold each other's PLC comment", (string?)swapped["error"]!["message"]);
+        // Own words in both rows are no sign of a moved cell.
+        Set(table, Row(table, run), "EventText[zh-CN]", "电机运行故障"); Set(table, Row(table, ready), "EventText[zh-CN]", "电机未就绪");
+        Assert.Empty((await FromTable(fixture, table, root))["data"]!["rowWarnings"]!.AsArray());
+    }
+
     [Fact]
     public async Task One_export_reads_its_types_from_the_template_directory()
     {
@@ -225,7 +323,12 @@ public sealed class HmiAlarmTableTests
         var body = await FromTable(fixture, wider, root, format: format, dryRun: false);
         Assert.True((bool?)body["ok"], body.ToJsonString());
         Assert.Equal(files + 1, Directory.GetFiles(fixture.Root, "*", SearchOption.AllDirectories).Length);
-        Assert.Equal(4, body["data"]!["notChecked"]!.AsArray().Count);
+        Assert.Equal(7, body["data"]!["notChecked"]!.AsArray().Count);
+        Assert.Contains("same name", body["data"]!["notChecked"]!.ToJsonString());
+        Assert.Contains("format fields", body["data"]!["notChecked"]!.ToJsonString());
+        var warning = Assert.Single(body["data"]!["rowWarnings"]!.AsArray())!;
+        Assert.Equal("EventText[en-US]", (string?)warning["column"]);
+        Assert.Contains("contains @", (string?)warning["message"]);
         var operations = body["data"]!["operations"]!.AsArray();
         Assert.Equal(2, operations.Count);
         var expected = JsonNode.Parse("""
@@ -304,6 +407,12 @@ public sealed class HmiAlarmTableTests
         }
         await Second("AlarmName", "Fault", "already uses this AlarmName");
         await Second("TriggerTag", "Fault", "already uses bit 0");
+        var (_, spaced) = await ToTable(fixture, root);
+        Mark(spaced, run, "HMI_Fault"); Mark(spaced, ready, " hmi_fault ");
+        Assert.Contains("already uses bit 0", (string?)(await FromTable(fixture, spaced, root))["error"]!["message"]);
+        Set(spaced, Row(spaced, ready), "TriggerTag", " HMI_Ready ");
+        var trimmed = (await FromTable(fixture, spaced, root))["data"]!["operations"]!.AsArray();
+        Assert.Equal("HMI_Ready", (string?)trimmed[1]!["arguments"]!["properties"]!["RaisedStateTag"]);
         var (_, original) = await ToTable(fixture, root);
         var repeated = await FromTable(fixture, new TableData(original.Columns, original.Rows.Append(Row(original, run))), root);
         Assert.Contains("Duplicate row", (string?)repeated["error"]!["message"]);
@@ -329,10 +438,10 @@ public sealed class HmiAlarmTableTests
         var (_, symbols) = await ToTable(fixture, root);
         Swap(symbols, "PlcSymbol");
         Assert.Contains("Fingerprint of another signal", await Message(symbols));
-        // Symbol, file and fingerprint moved together: the name that belongs to the other signal shows it.
+        // Symbol, text, file and fingerprint moved together: the name that belongs to the other signal shows it.
         var (_, rows) = await ToTable(fixture, root);
         Mark(rows, run, "HMI_Run");
-        Swap(rows, "PlcSymbol", "File", "Fingerprint");
+        Swap(rows, "PlcSymbol", "File", "Fingerprint", "EventText[zh-CN]");
         Assert.Contains("This AlarmName belongs to " + run, await Message(rows));
 
         var (_, table) = await ToTable(fixture, root);
