@@ -120,6 +120,40 @@ namespace TiaMcp.Offline.Tests
             Assert.Contains("left", button.Details.AllowedValues);
         }
 
+        [Theory]
+        [InlineData("""{"message":"ReadTag","params":{}}""", "/value/params/tags", "array of strings")]
+        [InlineData("""{"message":"BrowseTags","params":{},"x":1}""", "/value", "declared member name")]
+        [InlineData("""{"message":"ReadTag","params":{"tags":[1]}}""", "/value/params/tags/0", "string")]
+        [InlineData("""{"message":"Other","params":{},"x":1}""", "/value", "declared member name")]
+        [InlineData("""{"message":"","params":{}}""", "/value/message", "string")]
+        [InlineData("""{"params":{}}""", "/value/message", null)]
+        public void Open_pipe_messages_choose_their_variant(string json, string pointer, string? expected)
+        {
+            var refusal = Typed(typeof(OpenPipeRequest), json);
+            Assert.Equal(pointer, refusal.Details.Parameter);
+            if (expected != null) Assert.Equal(expected, refusal.Details.Expected);
+        }
+
+        [Fact]
+        public void Maps_and_row_rules_never_ask_for_the_object_they_have()
+        {
+            (Error Error, InvalidArgumentDetails Details) Item(string fields) =>
+                Typed(typeof(TiaMcp.Logic.V4.Hmi.UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\"," + fields + "}]}");
+            foreach (string field in new[] { "font", "padding" })
+            {
+                var value = Item("\"" + field + "\":{\"secret-member\":{}}");
+                Assert.Equal("/value/items/0/" + field, value.Details.Parameter);
+                Assert.StartsWith("map values of type ", value.Details.Expected);
+                var name = Item("\"" + field + "\":{\" \":1}");
+                Assert.Equal(("/value/items/0/" + field, "allowed member names"), (name.Details.Parameter, name.Details.Expected));
+                var layout = Typed(typeof(TiaMcp.Logic.V4.Hmi.UnifiedLayoutSpec),
+                    "{\"items\":[{\"type\":\"Rectangle\",\"name\":\"A\",\"" + field + "\":{}}]}");
+                Assert.Equal(("/value/items/0/" + field, "no such member"), (layout.Details.Parameter, layout.Details.Expected));
+            }
+            var row = Typed(typeof(TemplateRow[]), """[{"fileName":"a.xml","values":{}},{"fileName":"secret-member.txt","values":{}}]""");
+            Assert.Equal(("/value/1/fileName", "file name ending in .xml"), (row.Details.Parameter, row.Details.Expected));
+        }
+
         [Fact]
         public void Rules_over_the_whole_list_name_the_row()
         {

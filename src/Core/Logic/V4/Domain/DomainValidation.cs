@@ -45,7 +45,7 @@ namespace TiaMcp.Logic.V4.Domain
         {
             type = DomainSchemas.Concrete(type, json);
             string raw = json.GetRawText();
-            if (type == typeof(SubjectAlternativeName)) Text(json.GetProperty("value").GetString()!);
+            if (type == typeof(SubjectAlternativeName)) Text(json.GetProperty("value").GetString()!, "/value");
             if (type == typeof(OpenPipeRequest))
             {
                 // Reuse the expert parser's exact blank-message and subscription rules
@@ -55,8 +55,9 @@ namespace TiaMcp.Logic.V4.Domain
             }
             else if (type == typeof(Artifact))
             {
-                Text(json.GetProperty("id").GetString()!);
-                if (json.TryGetProperty("dependencies", out var dependencies)) foreach (var entry in dependencies.EnumerateArray()) Text(entry.GetString()!);
+                Text(json.GetProperty("id").GetString()!, "/id");
+                if (json.TryGetProperty("dependencies", out var dependencies)) foreach (var entry in dependencies.EnumerateArray())
+                    Text(entry.GetString()!, "/dependencies");
             }
             else if (type == typeof(NetworkPlan) || typeof(NetworkOperation).IsAssignableFrom(type))
             {
@@ -75,13 +76,19 @@ namespace TiaMcp.Logic.V4.Domain
             {
                 string name = json.GetProperty("fileName").GetString()!;
                 Require(name == Path.GetFileName(name) && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                    && name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
+                    && name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase),
+                    "The file name must end in .xml and contain no folder.", "/fileName", "file name ending in .xml");
             }
             else if (type == typeof(PlcAliasRow))
             {
                 foreach (string field in new[] { "source", "destination", "acknowledge" })
                     if (json.TryGetProperty(field, out var parts)) foreach (var part in parts.EnumerateArray())
-                    { string text = part.GetString()!; Text(text); Require(!text.Contains("[") && !text.Contains("]")); }
+                    {
+                        string text = part.GetString()!;
+                        Text(text, "/" + field);
+                        Require(!text.Contains("[") && !text.Contains("]"), "A path part must not contain brackets.", "/" + field,
+                                "path parts without brackets");
+                    }
             }
             else if (type == typeof(PlcSimScenario))
             {
@@ -125,7 +132,7 @@ namespace TiaMcp.Logic.V4.Domain
                         new Regex(pattern.GetString()!, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
                 int min = json.TryGetProperty("minCount", out var a) ? a.GetInt32() : 0;
                 int max = json.TryGetProperty("maxCount", out var b) ? b.GetInt32() : int.MaxValue;
-                Require(min <= max);
+                Require(min <= max, "minCount must not exceed maxCount.", "/minCount", "at most maxCount");
             }
         }
 
@@ -262,6 +269,8 @@ namespace TiaMcp.Logic.V4.Domain
                 Require(seen.Add(value), "The value repeats an earlier row.", "/" + index++.ToString(CultureInfo.InvariantCulture) + field, "unique value");
         }
         internal static void Text(string text) => Require(!string.IsNullOrWhiteSpace(text));
+        private static void Text(string text, string at) =>
+            Require(!string.IsNullOrWhiteSpace(text), "The text must not be blank.", at, "text that is not blank");
         internal static void Require(bool condition)
         {
             try { InputGuard.Require(condition); }

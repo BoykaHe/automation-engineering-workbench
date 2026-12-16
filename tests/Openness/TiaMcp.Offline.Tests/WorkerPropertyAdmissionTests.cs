@@ -88,15 +88,23 @@ public sealed class WorkerPropertyAdmissionTests
     [MemberData(nameof(Cases))]
     public void Both_workers_match_the_original_contract_including_complete_refusal_details(string input)
     {
-        var expected = OriginalContract().Read(input, "properties").Error;
-        if (expected?.Details is InvalidArgumentDetails)
-            // The worker keeps its value-free text; the shared contract also explains which declared names exist.
-            expected = new Error("Input does not satisfy the declared contract.",
-                new InvalidArgumentDetails("/properties", Array.Empty<string>(), expected: "object"));
+        var contract = OriginalContract();
+        var shared = contract.Read(input, "properties").Error;
         var actual = TiaMcp.Shared.UnifiedHmiPropertyAdmission.Validate(typeof(Screen), input);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(V4Json.Serialize(expected)), JsonSerializer.SerializeToNode(actual)), input);
         var typed = V4Json.Deserialize<CompositeAttributeMap>(input);
-        Assert.Equal(V4Json.Serialize(expected), V4Json.Serialize(UnifiedHmiPropertyPolicy.ValidateProperties(typeof(Screen), typed)));
+        var policy = UnifiedHmiPropertyPolicy.ValidateProperties(typeof(Screen), typed);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(V4Json.Serialize(policy)), JsonSerializer.SerializeToNode(actual)), input);
+        // Both workers decide as the shared contract does: the same verdict, code and argument, and the form of that argument.
+        Assert.Equal(shared?.Code, policy?.Code);
+        if (shared?.Details is InvalidArgumentDetails sharedArgument)
+        {
+            var workerArgument = Assert.IsType<InvalidArgumentDetails>(policy!.Details);
+            Assert.Equal("/" + sharedArgument.Parameter!.Split('/')[1], workerArgument.Parameter);
+            Assert.Equal(contract.Schema.GetProperty("type").GetString(), workerArgument.Expected);
+            // The worker names only the argument and repeats nothing of it; the shared contract also gives the field and its reason.
+            Assert.Equal("Input does not satisfy the declared contract.", policy.Message);
+        }
+        else Assert.Equal(V4Json.Serialize(shared), V4Json.Serialize(policy));
         if (actual != null && (string?)actual["code"] == "INVALID_ARGUMENT")
         {
             var details = JsonSerializer.SerializeToNode(actual)!["details"]!;

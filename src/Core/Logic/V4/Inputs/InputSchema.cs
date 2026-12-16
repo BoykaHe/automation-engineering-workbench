@@ -91,6 +91,7 @@ namespace TiaMcp.Logic.V4.Inputs
         public IReadOnlyList<Error> ValidateFields(JsonElement value)
         {
             if (value.ValueKind != JsonValueKind.Object) return new[] { InputGuard.Invalid("", expected: Expected) };
+            reasonWork = 0;
             var errors = new List<Error>();
             Json.TryGetProperty("properties", out var declared);
             if (Json.TryGetProperty("required", out var required))
@@ -154,6 +155,7 @@ namespace TiaMcp.Logic.V4.Inputs
         internal Error? Validate(JsonElement value, string parameter, InputBudget budget, bool reportFields = false)
         {
             string pointer = reportFields ? "" : InvalidArgumentDetails.Pointer(parameter);
+            reasonWork = 0;
             try { budget.Check(value); Check(Json, value, Json, pointer); return null; }
             catch (InputRejectionException ex)
             {
@@ -169,7 +171,11 @@ namespace TiaMcp.Logic.V4.Inputs
             catch (Exception ex) when (ex is ArgumentException || ex is JsonException || ex is InvalidOperationException || ex is RegexMatchTimeoutException)
             { return InputGuard.Invalid(pointer, expected: Expected); }
         }
-        internal void Check(JsonElement value) => Check(Json, value, Json);
+        internal void Check(JsonElement value)
+        {
+            reasonWork = 0;
+            Check(Json, value, Json);
+        }
 
         internal Error Restrict(Error error, JsonElement arguments, JsonObject? data = null)
         {
@@ -215,22 +221,32 @@ namespace TiaMcp.Logic.V4.Inputs
             }
             HideKeys(Json, arguments);
             var declaredValues = new HashSet<string>(StringComparer.Ordinal);
+            // A place inside a variant can be declared by several branches, and each of them may allow other values. Rows of one
+            // list share their place, so a place is resolved and described once for all pointers.
+            var places = new Dictionary<string, List<JsonElement>>(StringComparer.Ordinal);
+            var described = new HashSet<string>(StringComparer.Ordinal);
+            int work = 0;
+            List<JsonElement> At(string place, List<JsonElement> from, string keyword, string? name)
+            {
+                if (!places.TryGetValue(place, out var found)) places[place] = found = Members(from, keyword, name, Json, ref work);
+                return found;
+            }
             string RestrictPointer(string pointer)
             {
-                // A place inside a variant can be declared by several branches, and each of them may allow other values.
                 var schemas = new List<JsonElement> { Json };
                 var value = arguments;
-                string safe = "";
+                string safe = "", shape = "";
                 foreach (string segment in pointer.Split('/').Skip(1))
                 {
                     string name = segment.Replace("~1", "/").Replace("~0", "~");
-                    if (value.ValueKind == JsonValueKind.Array && Members(schemas, "items", null, Json) is { Count: > 0 } items
+                    if (value.ValueKind == JsonValueKind.Array && At(shape + "/*", schemas, "items", null) is { Count: > 0 } items
                         && int.TryParse(name, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index)
                         && index >= 0 && index < value.GetArrayLength())
-                    { schemas = items; value = value[index]; }
-                    else if (Members(schemas, "properties", name, Json) is { Count: > 0 } members)
+                    { schemas = items; value = value[index]; shape += "/*"; }
+                    else if (At(shape + "/." + segment, schemas, "properties", name) is { Count: > 0 } members)
                     {
                         schemas = members;
+                        shape += "/." + segment;
                         value = value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) ? child : default;
                     }
                     else
@@ -242,12 +258,14 @@ namespace TiaMcp.Logic.V4.Inputs
                     }
                     safe += "/" + InvalidArgumentDetails.Segment(name);
                 }
+                if (!described.Add(shape)) return safe;
                 if (safe.Length == 0 && details.Expected == InputGuard.DeclaredParameter || details.Expected == InputGuard.DeclaredMember)
-                    foreach (var properties in Members(schemas, "properties", null, Json))
+                    foreach (var properties in Members(schemas, "properties", null, Json, ref work))
                         foreach (var property in properties.EnumerateObject()) declaredValues.Add(property.Name);
-                foreach (var choices in Members(schemas, "enum", null, Json)
-                    .Concat(Members(Members(schemas, "propertyNames", null, Json), "enum", null, Json)).SelectMany(choices => choices.EnumerateArray())
-                    .Concat(Members(schemas, "const", null, Json)))
+                foreach (var choices in Members(schemas, "enum", null, Json, ref work)
+                    .Concat(Members(Members(schemas, "propertyNames", null, Json, ref work), "enum", null, Json, ref work))
+                        .SelectMany(choices => choices.EnumerateArray())
+                    .Concat(Members(schemas, "const", null, Json, ref work)))
                     if (choices.ValueKind == JsonValueKind.String) declaredValues.Add(choices.GetString()!);
                 return safe;
             }
@@ -467,7 +485,7 @@ namespace TiaMcp.Logic.V4.Inputs
                     variant = CheckVariants(branches, keyword == "oneOf", value, root, pointer, disclose);
             }
             if (variant == null) { CheckMembers(schema, value, root, pointer, disclose); return; }
-            if (variant.IsLimit || variant.HasReason) throw variant;
+            if (variant.IsLimit || variant.HasReason || reasonWork > MaximumReasonWork) throw variant;
             try { CheckMembers(schema, value, root, pointer, disclose); }
             // A field of this object that fails by itself says more than a choice without a reason.
             catch (InputRejectionException field) when (!field.IsLimit) { throw; }
@@ -536,7 +554,7 @@ namespace TiaMcp.Logic.V4.Inputs
                     {
                         if (schema.TryGetProperty("propertyNames", out var keys)) CheckName(keys, property.Name, root, pointer);
                         if (declared.ValueKind == JsonValueKind.Object && declared.TryGetProperty(property.Name, out var member))
-                            Check(member, property.Value, root,
+                            CheckMember(member, property.Value, root,
                                 disclose ? pointer + "/" + InvalidArgumentDetails.Segment(property.Name) : pointer, disclose);
                         else if (schema.TryGetProperty("additionalProperties", out var additional))
                         {
@@ -545,7 +563,7 @@ namespace TiaMcp.Logic.V4.Inputs
                                     .At(pointer, InputGuard.DeclaredParameter);
                             if (additional.ValueKind == JsonValueKind.False && declared.ValueKind == JsonValueKind.Object)
                                 throw Undeclared(pointer, declared.EnumerateObject().Select(p => p.Name));
-                            Check(additional, property.Value, root, pointer, disclose: false);
+                            CheckMapValue(additional, property.Value, root, pointer, disclose);
                         }
                     }
                     catch (InputRejectionException rejection) when (!rejection.IsLimit || failures.Count > 0) { failures.Add(rejection); }
@@ -576,7 +594,8 @@ namespace TiaMcp.Logic.V4.Inputs
             {
                 string count = minimum.GetRawText();
                 bool singular = minimum.GetInt32() == 1;
-                throw new InputRejectionException(diagnostic: $"{(pointer.Length == 0 && unit == "item" ? "The array" : Field(pointer))}: at least {count} {unit}{(singular ? " is" : "s are")} required.");
+                throw new InputRejectionException(diagnostic
+                        : $"{(pointer.Length == 0 && unit == "item" ? "The array" : Field(pointer))}: at least {count} {unit}{(singular ? " is" : "s are")} required.");
             }
             if (schema.TryGetProperty(max, out var maximum)) InputGuard.Limit(actual, maximum.GetInt32());
         }

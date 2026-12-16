@@ -12,20 +12,30 @@ namespace TiaMcp.Logic.V4.Inputs
     public sealed partial class InputSchema
     {
         private const string AllowedForm = "one of the allowed values";
+        private const string AllowedNameForm = "allowed member names";
+        private const string MapValueForm = "map values of type ";
         private static readonly string[] Discriminators = { "op", "action", "kind", "type", "name" };
         private static readonly string[] Annotations = { "title", "description", "$comment", "default", "examples", "$defs", "$schema" };
+
+        // Explaining a refusal may cost this many visited schema members; beyond it the container is named, without a reason.
+        private const int MaximumReasonWork = 20000;
+        [ThreadStatic] private static int reasonWork;
 
         private sealed class Variant
         {
             internal JsonElement Schema { get; }
             internal InputRejectionException Failure { get; }
             internal Dictionary<string, JsonElement> Declared { get; } = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-            internal string[] Required { get; } = System.Array.Empty<string>();
-            internal bool Closed { get; }
+            internal string[] Required { get; private set; } = System.Array.Empty<string>();
+            internal bool Closed { get; private set; }
             internal Variant(JsonElement schema, InputRejectionException failure, JsonElement root)
             {
                 Schema = schema.ValueKind == JsonValueKind.Object ? Resolve(schema, root) : schema;
                 Failure = failure;
+            }
+            // Read only when a choice between several variants has to be explained.
+            internal void Describe()
+            {
                 if (Schema.ValueKind != JsonValueKind.Object) return;
                 if (Schema.TryGetProperty("properties", out var properties))
                     foreach (var property in properties.EnumerateObject()) Declared[property.Name] = property.Value;
@@ -76,9 +86,21 @@ namespace TiaMcp.Logic.V4.Inputs
         {
             var variants = failures.Where(f => Admits(f.Schema, value)).ToList();
             if (variants.Count > 1 && value.ValueKind == JsonValueKind.Object
-                && Discriminate(ref variants, value, root, pointer, disclose) is { } choice) return choice;
+                && Explained(variants) && Discriminate(ref variants, value, root, pointer, disclose) is { } choice) return choice;
             if (variants.Count == 1) return variants[0].Failure;
-            return variants.Count == 0 || value.ValueKind != JsonValueKind.Object ? null : Closest(variants, value, pointer);
+            return variants.Count == 0 || value.ValueKind != JsonValueKind.Object || reasonWork > MaximumReasonWork
+                ? null : Closest(variants, value, root, pointer, disclose);
+        }
+
+        private static bool Explained(List<Variant> variants)
+        {
+            if (reasonWork > MaximumReasonWork) return false;
+            foreach (var variant in variants)
+            {
+                variant.Describe();
+                reasonWork += 1 + variant.Declared.Count;
+            }
+            return reasonWork <= MaximumReasonWork;
         }
 
         // Keeps the variants whose fixed members (op, action, kind) fit, or reports the fixed member no variant accepts.
@@ -95,8 +117,12 @@ namespace TiaMcp.Logic.V4.Inputs
                 var constants = choosing.SelectMany(v => Constants(v.Declared[name], root)).ToArray();
                 if (value.TryGetProperty(name, out var given))
                 {
+                    // A variant can also describe its member by a rule (any other message); the rule then decides, not the list.
+                    var ruled = variants.Where(v => !Fixed(v, name) && v.Declared.ContainsKey(name)).ToList();
+                    bool scalar = given.ValueKind != JsonValueKind.Object && given.ValueKind != JsonValueKind.Array;
                     var meant = variants.Where(v => Fixed(v, name) ? Constants(v.Declared[name], root).Any(c => Equal(c, given))
-                        : !v.Closed || v.Declared.ContainsKey(name)).ToList();
+                        : v.Declared.TryGetValue(name, out var rule) ? !scalar || Matches(rule, given, root) : !v.Closed).ToList();
+                    if (meant.Count == 0 && ruled.Count > 0) meant = ruled;
                     if (meant.Count == 0) return Choice(place, constants, missing: false);
                     variants = meant;
                 }
@@ -108,9 +134,11 @@ namespace TiaMcp.Logic.V4.Inputs
             return null;
         }
 
-        private static InputRejectionException? Closest(List<Variant> variants, JsonElement value, string pointer)
+        private static InputRejectionException? Closest(List<Variant> variants, JsonElement value, JsonElement root,
+            string pointer, bool disclose)
         {
             var supplied = value.EnumerateObject().Select(p => p.Name).Distinct(StringComparer.Ordinal).ToArray();
+            if ((reasonWork += supplied.Length * variants.Count) > MaximumReasonWork) return null;
             int Extra(Variant v) => v.Closed ? supplied.Count(name => !v.Declared.ContainsKey(name)) : 0;
             string[] Missing(Variant v) => v.Required.Where(name => !supplied.Contains(name, StringComparer.Ordinal)).ToArray();
             var best = variants.GroupBy(v => (Extra(v), Missing(v).Length)).OrderBy(g => g.Key).First().ToArray();
@@ -119,8 +147,15 @@ namespace TiaMcp.Logic.V4.Inputs
                 return Undeclared(pointer, best.SelectMany(v => v.Declared.Keys));
             if (best.All(v => Extra(v) > 0))
                 return Alternatives(pointer, supplied.Where(name => best.Any(v => !v.Declared.ContainsKey(name))), "only one of these members is allowed");
-            if (best.All(v => Missing(v).Length > 0)
-                && !Missing(best[0]).Any(name => best.All(v => Missing(v).Contains(name, StringComparer.Ordinal))))
+            string? always = Missing(best[0]).FirstOrDefault(name => best.All(v => Missing(v).Contains(name, StringComparer.Ordinal)));
+            if (always != null && disclose)
+            {
+                string place = pointer + "/" + InvalidArgumentDetails.Segment(always);
+                return new InputRejectionException(diagnostic: place + ": a required member is missing.")
+                    .At(place, best[0].Declared.TryGetValue(always, out var member) && Constants(member, root).Length == 0 ? ExpectedForm(member, root)
+                            : AllowedForm);
+            }
+            if (always == null && best.All(v => Missing(v).Length > 0))
                 return Alternatives(pointer, best.SelectMany(Missing), "one of these members is required");
             return best.Select(v => v.Failure.Pointer).Distinct(StringComparer.Ordinal).Count() == 1 ? best[0].Failure : null;
         }
@@ -152,7 +187,7 @@ namespace TiaMcp.Logic.V4.Inputs
             catch (InputRejectionException rejection) when (!rejection.IsLimit)
             {
                 throw new InputRejectionException(Choices(keys, root), diagnostic: Field(pointer) + ": a member name is not allowed.")
-                    .At(pointer, ExpectedForm(keys, root));
+                    .At(pointer, Choices(keys, root).Length > 0 ? AllowedForm : AllowedNameForm);
             }
         }
 
@@ -182,6 +217,23 @@ namespace TiaMcp.Logic.V4.Inputs
             }
         }
 
+        private static void CheckMember(JsonElement member, JsonElement value, JsonElement root, string pointer, bool disclose)
+        {
+            if (member.ValueKind == JsonValueKind.False)
+                throw new InputRejectionException(diagnostic: Field(pointer) + ": the member is not allowed here.").At(pointer, "no such member");
+            Check(member, value, root, pointer, disclose);
+        }
+
+        // The keys of a map are caller data: the map is named, and the form is the one its values need.
+        private static void CheckMapValue(JsonElement values, JsonElement value, JsonElement root, string pointer, bool disclose)
+        {
+            try { Check(values, value, root, pointer, disclose: false); }
+            catch (InputRejectionException rejection) when (disclose && !rejection.IsLimit && !rejection.HasReason && values.ValueKind == JsonValueKind.Object)
+            {
+                throw new InputRejectionException().At(pointer, ExpectedForm(values, root) is string form ? MapValueForm + form : null);
+            }
+        }
+
         private static string Field(string pointer) => pointer.Length == 0 ? "The value" : pointer;
 
         private static JsonElement[] Constants(JsonElement schema, JsonElement root)
@@ -201,28 +253,42 @@ namespace TiaMcp.Logic.V4.Inputs
         // A form written by this boundary cannot repeat a caller's name, even when that name is one of its words.
         private static bool Echoes(string? expected, string name) => expected != null
             && expected != InputGuard.DeclaredParameter && expected != InputGuard.DeclaredMember && expected != AllowedForm
+            && expected != AllowedNameForm && expected != "no such member" && !expected.StartsWith(MapValueForm, StringComparison.Ordinal)
             && !Regex.IsMatch(expected, "^at least [0-9]+ (item|member|character)s?$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1))
             && expected.IndexOf(name, StringComparison.Ordinal) >= 0;
 
-        private static List<JsonElement> Members(IEnumerable<JsonElement> schemas, string keyword, string? name, JsonElement root)
+        // Branches often declare a member alike (every ladder output nests outputs): equal declarations are followed once, so a
+        // level cannot multiply the next one. When the work is used up the first declaration of each schema has to do.
+        private static List<JsonElement> Members(IEnumerable<JsonElement> schemas, string keyword, string? name, JsonElement root, ref int work)
         {
             var found = new List<JsonElement>();
-            void Visit(JsonElement schema)
+            var known = new HashSet<string>(StringComparer.Ordinal);
+            var references = new HashSet<string>(StringComparer.Ordinal);
+            var pending = new Stack<JsonElement>(schemas.Reverse());
+            void Add(JsonElement declared) { if (known.Add(declared.GetRawText())) found.Add(declared); }
+            while (pending.Count > 0)
             {
-                if (schema.ValueKind != JsonValueKind.Object) return;
+                var schema = pending.Pop();
+                if (schema.ValueKind != JsonValueKind.Object) continue;
+                if (++work > MaximumReasonWork)
+                {
+                    if (found.Count == 0 && Member(schema, keyword, name, root, out var first)) found.Add(first);
+                    break;
+                }
                 if (schema.TryGetProperty(keyword, out var declared))
                 {
-                    if (name == null) found.Add(declared);
-                    else if (declared.TryGetProperty(name, out var member)) found.Add(member);
+                    if (name == null) Add(declared);
+                    else if (declared.TryGetProperty(name, out var member)) Add(member);
                 }
-                if (schema.TryGetProperty("$ref", out var reference)) Visit(Definition(root, ReferenceName(reference)));
+                var next = new List<JsonElement>();
+                if (schema.TryGetProperty("$ref", out var reference) && references.Add(reference.GetString()!))
+                    next.Add(Definition(root, ReferenceName(reference)));
                 foreach (string combination in new[] { "allOf", "anyOf", "oneOf" })
-                    if (schema.TryGetProperty(combination, out var branches))
-                        foreach (var branch in branches.EnumerateArray()) Visit(branch);
+                    if (schema.TryGetProperty(combination, out var branches)) next.AddRange(branches.EnumerateArray());
                 foreach (string conditional in new[] { "if", "then", "else" })
-                    if (schema.TryGetProperty(conditional, out var branch)) Visit(branch);
+                    if (schema.TryGetProperty(conditional, out var branch)) next.Add(branch);
+                for (int index = next.Count - 1; index >= 0; index--) pending.Push(next[index]);
             }
-            foreach (var schema in schemas) Visit(schema);
             return found;
         }
     }

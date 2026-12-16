@@ -179,12 +179,18 @@ namespace TiaMcp.Logic.V4.Inputs
         internal InputRejectionException At(string pointer, string? form)
         {
             pointers ??= new[] { pointer };
-            expected ??= form;
+            // An outer container knows its own form only; it must not describe the field inside it.
+            if (pointers[0] == pointer) expected ??= form;
             return this;
         }
         internal InputRejectionException WithAllowed(IEnumerable<string> values)
         {
             allowed = values.Concat(allowed).Distinct(StringComparer.Ordinal).ToArray();
+            return this;
+        }
+        internal InputRejectionException Inside(string place)
+        {
+            pointers = (pointers ?? new[] { "" }).Select(p => place + p).ToArray();
             return this;
         }
         internal bool IsInvalidAt(string pointer) => !IsLimit && pointers?[0] == pointer;
@@ -198,7 +204,8 @@ namespace TiaMcp.Logic.V4.Inputs
         internal Error ToError(string parameter, string? form = null) => limit.HasValue
             ? new Error("Input exceeds its declared budget.", new LimitExceededDetails(parameter, limit, actual))
             : new Error(diagnostic ?? InputGuard.ContractMessage, new InvalidArgumentDetails(parameter, allowed,
-                pointers?.Select(p => InvalidArgumentDetails.Pointer(parameter) + p).ToArray(), expected ?? form));
+                pointers?.Select(p => InvalidArgumentDetails.Pointer(parameter) + p).ToArray(),
+                expected ?? (pointers == null || pointers[0].Length == 0 ? form : null)));
     }
 
     internal static class InputGuard
