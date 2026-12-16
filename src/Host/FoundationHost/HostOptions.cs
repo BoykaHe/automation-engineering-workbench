@@ -131,8 +131,9 @@ internal sealed class HostOptions
                         out timeout)
                     || timeout <= 0))
             throw new ArgumentException("--worker-timeout-seconds must be positive.");
-        string profile = Value("--profile", Environment.GetEnvironmentVariable("TIA_MCP_PROFILE") ?? "lite").Trim().ToLowerInvariant();
-        profile = profile is "full" or "all" ? "full" : profile == "compact" ? "compact" : "lite";
+        string profile = options.TryGetValue("--profile", out var requested)
+            ? TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.ParseProfile(requested, "--profile")
+            : TiaMcp.ToolPipeline.ModelContextProtocol.McpServer.ParseProfile(Environment.GetEnvironmentVariable("TIA_MCP_PROFILE"), "TIA_MCP_PROFILE");
         var transport = Value("--transport", "stdio");
         if (transport is not ("stdio" or "http" or "operator")) throw new ArgumentException("Use stdio, http or operator transport.");
         int? operatorOwner = null;

@@ -317,7 +317,7 @@ public sealed class NextStepTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         string text = Data.Releases[release].Instructions;
         Assert.InRange(text.Split('\n').Length, 20, 35);
-        Assert.InRange(Encoding.UTF8.GetByteCount(text), 1, 2662);
+        Assert.InRange(Encoding.UTF8.GetByteCount(text), 1, 2800);
         Assert.DoesNotContain('\r', text);
         foreach (string rule in new[] { "Attach first,", "Offline first.", "Preview first.", "You cannot approve them.",
             "After OUTCOME_UNKNOWN never repeat the call.", "By default WRITE", "offline values, not process values",

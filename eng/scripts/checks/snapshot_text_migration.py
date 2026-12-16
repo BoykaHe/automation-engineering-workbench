@@ -30,7 +30,7 @@ def differences(old, new, allowed, path=()):
 
 
 def contract_text(path):
-    if path and path[-1] == 'descriptionSha256':
+    if path and path[-1] in ('descriptionSha256', 'listedDescriptionSha256'):
         return 'tool-description'
     if path and path[-1] == 'description' and 'inputSchema' in path:
         return 'parameter-description'

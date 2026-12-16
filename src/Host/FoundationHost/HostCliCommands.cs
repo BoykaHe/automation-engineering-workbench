@@ -61,6 +61,9 @@ namespace TiaMcp.FoundationHost
             { errors.WriteLine("PLC test history or JUnit output is unavailable: " + error.GetType().Name); return 70; }
         }
 
+        private static string ConfigProfile(string[] args) => Flag(args, "--full") ? "full" : Flag(args, "--compact") ? "compact"
+            : Opt(args, "--profile")?.ToLowerInvariant() ?? "lite";
+
         private static int Config(string[] args, string ver)
         {
             string exe = McpConfigInstaller.ExeForVersion(ver);
@@ -85,8 +88,6 @@ namespace TiaMcp.FoundationHost
 
             return WriteConfig(args, ver, exe, McpConfigInstaller.KnownHosts(), Console.Out, Console.Error);
         }
-
-        private static string ConfigProfile(string[] args) => Flag(args, "--full") ? "full" : Flag(args, "--compact") ? "compact" : "lite";
 
         internal static int WriteConfig(string[] args, string ver, string exe, IEnumerable<McpConfigInstaller.Host> hosts,
             TextWriter output, TextWriter diagnostics)

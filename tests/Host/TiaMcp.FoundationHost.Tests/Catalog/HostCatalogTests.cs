@@ -365,8 +365,11 @@ public sealed class HostCatalogTests : IDisposable
             var output = tool.OutputSchema.HasValue ? JsonNode.Parse(tool.OutputSchema.Value.GetRawText()) : null;
             Assert.True(JsonNode.DeepEquals(expectedOutput, output), release + "/" + name + "/output");
             string descriptionHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes(TiaMcp.Logic.ModelContextProtocol.ToolListText.Listed(tool.Description)))).ToLowerInvariant();
+                System.Text.Encoding.UTF8.GetBytes(tool.Description ?? ""))).ToLowerInvariant();
             Assert.True((string?)row["descriptionSha256"] == descriptionHash, release + "/" + name + "/description");
+            string listedHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+                TiaMcp.Logic.ModelContextProtocol.ToolListText.Listed(tool.Description)))).ToLowerInvariant();
+            Assert.True((string?)row["listedDescriptionSha256"] == listedHash, release + "/" + name + "/listed description");
 
         }
     }

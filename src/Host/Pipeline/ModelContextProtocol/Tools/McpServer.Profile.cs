@@ -55,17 +55,18 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public static string ResolvedProfile()
         {
             string? p = _profileOverride;
-            if (string.IsNullOrEmpty(p)) p = Environment.GetEnvironmentVariable("TIA_MCP_PROFILE");
-            p = p?.Trim();
-            if (string.IsNullOrEmpty(p)) return "lite";
-            // Only "full" (and the historical "all") opts out, and "compact" opts for less; anything else — including a
-            // typo — stays on the safe, host-compatible lite roster rather than silently
-            // blowing past a host's tool cap.
-            if (string.Equals(p, "full", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p, "all", StringComparison.OrdinalIgnoreCase)) return "full";
-            if (string.Equals(p, "compact", StringComparison.OrdinalIgnoreCase)) return "compact";
-            return "lite";
+            return string.IsNullOrEmpty(p) ? ParseProfile(Environment.GetEnvironmentVariable("TIA_MCP_PROFILE"), "TIA_MCP_PROFILE")
+                : ParseProfile(p, "--profile");
         }
+
+        /// <summary>Empty means lite and "all" is the historical spelling of full. An unknown value is refused, so that a typo is noticed.</summary>
+        internal static string ParseProfile(string? value, string source) => value?.Trim().ToLowerInvariant() switch
+        {
+            null or "" or "lite" => "lite",
+            "full" or "all" => "full",
+            "compact" => "compact",
+            _ => throw new ArgumentException("Unknown profile '" + value!.Trim() + "' in " + source + ". Use full, lite or compact.")
+        };
 
         public static bool IsLiteProfile()
         {

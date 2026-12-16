@@ -54,6 +54,7 @@ internal sealed record ReleaseCatalogData(string Instructions, bool HasLite, boo
         3. Anything else: FindTools (complete catalog) > GetToolUsage(toolName, operation) > the tool, or CallTool when it is not listed
 
         LOOK UP
+        - Every reply is a V4 envelope: ok, data, error, meta. Check meta.outcome, meta.completeness and meta.warnings.
         - GetToolUsage gives this release's call examples, input origins and result interpretation.
         - Parameters: softwarePath is the PLC or HMI software path exactly as GetProjectTree shows it. devicePath and itemPath are arrays of exact names from GetProjectTree. Pass typed values as their schema types, never as JSON-encoded strings.
         - When GetSessionState data.libraries lists enabled component libraries, search them with ListStandardPackages(query) and reuse a matching block's interface card before writing a new PLC block. data.libraries.pending lists blocks the operator picked; prefer them.

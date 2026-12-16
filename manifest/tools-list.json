@@ -2594,7 +2594,7 @@
         "unitName",
         "includeUnits"
       ],
-      "description": "[READ] Read user-constant Name/DataType and raw Value text; no expression evaluation. Exact case-sensitive PLC and root/user-group table paths required. Examples: GetToolUsage(toolName).",
+      "description": "[READ] Read user-constant Name/DataType and raw Value text; no expression evaluation. Exact case-sensitive PLC and root/user-group table paths required. Safety units are excluded. Examples: GetToolUsage(toolName).",
       "example": "{\"plc\":\"PLC_1\",\"table\":\"\\u9ED8\\u8BA4\\u53D8\\u91CF\\u8868\"}"
     },
     {
@@ -2628,7 +2628,7 @@
         "unitName",
         "includeUnits"
       ],
-      "description": "[READ] Read tag declaration Name/DataType and logical address in Value; no online values. Exact case-sensitive PLC and root/user-group table paths required. Examples: GetToolUsage(toolName).",
+      "description": "[READ] Read tag declaration Name/DataType and logical address in Value; no online values. Exact case-sensitive PLC and root/user-group table paths required. Safety units are excluded. Examples: GetToolUsage(toolName).",
       "example": "{\"plc\":\"PLC_1\",\"table\":\"\\u9ED8\\u8BA4\\u53D8\\u91CF\\u8868\"}"
     },
     {
@@ -2680,7 +2680,7 @@
         "unitName",
         "includeUnits"
       ],
-      "description": "[READ] Read system-constant Name/DataType and raw Value text; no hardware enumeration or online access. Exact case-sensitive PLC and root/user-group table paths required. Examples: GetToolUsage(toolName).",
+      "description": "[READ] Read system-constant Name/DataType and raw Value text; no hardware enumeration or online access. Exact case-sensitive PLC and root/user-group table paths required. Safety units are excluded. Examples: GetToolUsage(toolName).",
       "example": "{\"plc\":\"PLC_1\",\"table\":\"\\u9ED8\\u8BA4\\u53D8\\u91CF\\u8868\"}"
     },
     {
@@ -3700,7 +3700,7 @@
         "outputPath",
         "exportFile"
       ],
-      "description": "[L1][PLC-Software][FILE] Write complete SCL text to a local .scl file without connecting to TIA Portal. sclContent must contain complete FUNCTION_BLOCK, FUNCTION, DATA_BLOCK or TYPE declarations. Example: {\"sclContent\":\"FUNCTION \\\"FC_Add\\\" : INT\\nVAR_INPUT\\n  a : INT;\\n  b : INT;\\nEND_VAR\\nBEGIN\\n  #FC_Add := #a + #b;\\nEND_FUNCTION\",\"exportFile\":\"C:\\\\<directory under GetSessionState data.outputRoot>\\\\FC_Add.scl\"}. Examples: GetToolUsage(toolName). outputPath and exportFile are mutually exclusive.",
+      "description": "[L1][PLC-Software][FILE] Write complete SCL text to a local .scl file without connecting to TIA Portal. The import tools accept only plain ASCII: text with other characters, such as Chinese comments, must be imported by hand in TIA Portal. sclContent must contain complete FUNCTION_BLOCK, FUNCTION, DATA_BLOCK or TYPE declarations. Example: {\"sclContent\":\"FUNCTION \\\"FC_Add\\\" : INT\\nVAR_INPUT\\n  a : INT;\\n  b : INT;\\nEND_VAR\\nBEGIN\\n  #FC_Add := #a + #b;\\nEND_FUNCTION\",\"exportFile\":\"C:\\\\<directory under GetSessionState data.outputRoot>\\\\FC_Add.scl\"}. Examples: GetToolUsage(toolName). outputPath and exportFile are mutually exclusive.",
       "example": "{\"sclContent\":\"FUNCTION \\u0022FC_Add\\u0022 : INT\\nVAR_INPUT\\n  a : INT;\\n  b : INT;\\nEND_VAR\\nBEGIN\\n  #FC_Add := #a \\u002B #b;\\nEND_FUNCTION\",\"exportFile\":\"C:\\\\\\u003Cdirectory under GetSessionState data.outputRoot\\u003E\\\\FC_Add.scl\"}"
     },
     {
@@ -5014,7 +5014,7 @@
       "parameters": [
         "confirmRestart"
       ],
-      "description": "[L0][Diagnostics][WRITE] Preview or explicitly reset an idle/faulted isolated Openness worker. confirmRestart defaults false. Refuses while calls remain active/queued. Resets all worker-held project bindings, exports and preview plans; never saves, attaches or replays a write. After confirmation, explicitly connect to the intended project again. A running native call refuses reset with worker-call-running until it finishes. Requests are never replayed. Examples: GetToolUsage(toolName).",
+      "description": "[L0][Diagnostics][WRITE] Preview or explicitly reset an idle/faulted isolated Openness worker. confirmRestart defaults false. Refuses while calls remain active/queued. Resets all worker-held project bindings, exports and preview plans; never saves, attaches or replays a write. After confirmation, explicitly connect to the intended project again. Detaches the attached TIA Portal first. A running native call refuses reset with worker-call-running until it finishes. Requests are never replayed. Examples: GetToolUsage(toolName).",
       "example": "{\"confirmRestart\":false}"
     },
     {
@@ -6785,7 +6785,7 @@
         "processId",
         "takeOver"
       ],
-      "description": "[SESSION] Explicit existing process ID required; no launch or process ownership. Repeated attach refused. An idle attached MCP session in this host gives way after 10 minutes without requests, or with takeOver=true. A first attach can wait for the TIA Portal Openness access dialog (Openness firewall); a denial (EngineeringSecurityException) is PRECONDITION_FAILED openness-access-denied with the AllowList steps. Examples: GetToolUsage(toolName).",
+      "description": "[SESSION] Explicit existing process ID required; no launch or process ownership. Repeated attach refused. An idle attached MCP session in this host gives way after 10 minutes without requests, or with takeOver=true. takeOver never takes running calls, approval waits, Workbench sessions or worker-started portals. A first attach can wait for the TIA Portal Openness access dialog (Openness firewall); a denial (EngineeringSecurityException) is PRECONDITION_FAILED openness-access-denied with the AllowList steps. Examples: GetToolUsage(toolName).",
       "example": "{\"processId\":12345}"
     },
     {
@@ -6831,7 +6831,7 @@
         "outputReleaseKey",
         "ladFcBlock"
       ],
-      "description": "[OFFLINE] In-memory V21 LAD candidate generation. Each network contains exactly one call or rung. Edge contacts are refused pending V21 verification. Rungs support contacts, compares, OR, fan-out, coil/set/reset, MOVE with ENO chaining, TON/TOF/TP, CTU/CTD/CTUD and user FC/FB CALL with named pins. Global instances only; Time PT; Output/InOut pins require symbols. Registered on V21 only. For unsupported timers, counters and math or library/system instructions and other unsupported LAD, author S7DCL text and import with ImportPlcBlocksDocuments, or start from an exported donor block. No symbol/type resolution; compile is the authority. V21 candidate XML only. Not import-ready. No file reads/writes, connection or worker calls. Supply a typed object/array with exact camelCase fields, never a JSON string. Examples: GetToolUsage(toolName).",
+      "description": "[OFFLINE] In-memory V21 LAD candidate generation. Each network contains exactly one call or rung. Edge contacts are refused pending V21 verification. Rungs support contacts, compares, OR, fan-out, coil/set/reset, MOVE with ENO chaining, TON/TOF/TP, CTU/CTD/CTUD and user FC/FB CALL with named pins. Global instances only; Time PT; Output/InOut pins require symbols. Instruction names and the MC_ prefix are reserved as block names. Registered on V21 only. For unsupported timers, counters and math or library/system instructions and other unsupported LAD, author S7DCL text and import with ImportPlcBlocksDocuments, or start from an exported donor block. No symbol/type resolution; compile is the authority. V21 candidate XML only. Not import-ready. No file reads/writes, connection or worker calls. Supply a typed object/array with exact camelCase fields, never a JSON string. Examples: GetToolUsage(toolName).",
       "example": "{\"outputReleaseKey\":\"21\",\"ladFcBlock\":{\"blockName\":\"FC_Lad\",\"blockNumber\":12,\"networks\":[{\"call\":{\"callName\":\"FC_Ready\",\"parameters\":[{\"name\":\"Ready\",\"section\":\"Output\",\"dataType\":\"Bool\",\"symbolPath\":[\"DB_Status\",\"Ready\"]}]}}]}}"
     },
     {
@@ -7206,7 +7206,7 @@
         "phases",
         "dryRun"
       ],
-      "description": "[L1][Project][WRITE] Preview a stored generation plan by default. Execute with dryRun=false, exact fresh expectedPlanHash and expectedProjectFile. One Workbench plan approval covers selected steps. Active runs fence all other session writes, including attached panel writes. Cancellation stops between steps; earlier writes remain. New projects rebind within the run only after verified process, path, epoch and empty-tree readback. Stop on refusal, failure, unknown or divergence; retain completed writes and run facts, never retry. Replan to approve changes. Examples: GetToolUsage(toolName).",
+      "description": "[L1][Project][WRITE] Preview a stored generation plan by default. Execute with dryRun=false, exact fresh expectedPlanHash and expectedProjectFile. One Workbench plan approval covers selected steps. Active runs fence all other session writes, including attached panel writes. Cancellation stops between steps; earlier writes remain. New projects rebind within the run only after verified process, path, epoch and empty-tree readback. Stop on refusal, failure, unknown or divergence; retain completed writes and run facts, never retry. Replan to approve changes. An approved run stops after 4 hours or 10000 steps. Examples: GetToolUsage(toolName).",
       "example": "{\"planId\":\"gen-0000000000000000000000000000000000000000000000000000000000000000\",\"expectedPlanHash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"dryRun\":true,\"expectedProjectFile\":\"C:\\\\Projects\\\\Machine.ap21\"}"
     },
     {
@@ -7492,7 +7492,7 @@
       "parameters": [
         "softwarePath"
       ],
-      "description": "[L1][HMI][EXECUTE] Compile an HMI and return structured errors/warnings, the HMI counterpart of CompilePlcDiagnostics. Use it after generating screens/tags so you can read the diagnostics and fix them yourself instead of asking the engineer to compile in the TIA UI. Requires: ConnectPortal + OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'. Example: {\"softwarePath\":\"HMI_RT_1\"}. Examples: GetToolUsage(toolName).",
+      "description": "[L1][HMI][EXECUTE] Compile an HMI and return structured errors/warnings, the HMI counterpart of CompilePlcDiagnostics. Use it after generating screens/tags so you can read the diagnostics and fix them yourself instead of asking the engineer to compile in the TIA UI. WinCC Unified: the whole owning device is compiled, including its hardware. Classic: only the HMI software. Requires: ConnectPortal + OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'. Example: {\"softwarePath\":\"HMI_RT_1\"}. Examples: GetToolUsage(toolName).",
       "example": "{\"softwarePath\":\"HMI_RT_1\"}"
     },
     {
@@ -9558,7 +9558,7 @@
         "expectedProjectFile",
         "exportDirectory"
       ],
-      "description": "[FILE] Exact ordinary standard PLC/group scope; exportPath must be an existing directory. Complete bounded inventory, recursive opt-in. Preview items use offset and limit. Preview first; execution requires inventory hash, confirmation and exact project. Original XML numbers/symbols unchanged; no overwrite or retry; partial outcomes retained. Examples: GetToolUsage(toolName). exportPath and exportDirectory are mutually exclusive.",
+      "description": "[FILE] Exact ordinary standard PLC/group scope; exportPath must be an existing directory. Complete bounded inventory, recursive opt-in. Preview items use offset and limit. The hash and apply cover the whole selection, not only this page. Preview first; execution requires inventory hash, confirmation and exact project. Original XML numbers/symbols unchanged; no overwrite or retry; partial outcomes retained. Examples: GetToolUsage(toolName). exportPath and exportDirectory are mutually exclusive.",
       "example": "{\"softwarePath\":\"\\u003Cexact softwarePath from GetProjectTree\\u003E\",\"groupPath\":\"\",\"exportDirectory\":\"C:\\\\TIA_MCP\\\\exports\",\"dryRun\":true,\"confirm\":false,\"stripVolatile\":true}"
     },
     {
@@ -9888,7 +9888,7 @@
       "parameters": [
         "requestId"
       ],
-      "description": "[L0][Diagnostics][READ] Read a running or completed call by requestId from this session. A running call returns in-progress. Reading it acknowledges related writes and releases their identical-write guards. Inspect targets before repeating writes. Examples: GetToolUsage(toolName).",
+      "description": "[L0][Diagnostics][READ] Read a running or completed call by requestId from this session. A running call returns in-progress. Only the latest 16 ordinary results are kept; older ones return NOT_FOUND. Reading it acknowledges related writes and releases their identical-write guards. Inspect targets before repeating writes. Examples: GetToolUsage(toolName).",
       "example": "{\"requestId\":\"request-id-from-original-call\"}"
     },
     {

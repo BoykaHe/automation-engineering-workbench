@@ -130,8 +130,8 @@
             "type": "UDT_BasicStatus",
             "role": "static.Basic",
             "comment": {
-              "en-US": "Common status",
-              "zh-CN": "公共状态"
+              "en-US": "Common status; Ready means that the target position is reached",
+              "zh-CN": "公共状态；其中 Ready 表示已到达目标位置"
             }
           },
           {
@@ -538,8 +538,8 @@
             "type": "Bool",
             "role": "static.Ready",
             "comment": {
-              "en-US": "Ready for operation",
-              "zh-CN": "就绪"
+              "en-US": "Ready; the exact meaning depends on the block",
+              "zh-CN": "就绪；具体含义取决于所用的块"
             }
           },
           {

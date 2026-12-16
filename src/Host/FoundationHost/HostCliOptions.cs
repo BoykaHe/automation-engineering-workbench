@@ -82,7 +82,8 @@ internal sealed class HostCliOptions
             if (hostOption) { hostArgs.Add(option); if (value != null) hostArgs.Add(value); }
             commandArgs.Add(option); if (value != null) commandArgs.Add(value);
         }
-        if (new[] { "--full", "--lite", "--compact" }.Count(seen.Contains) > 1) throw new ArgumentException("--full, --lite and --compact conflict.");
+        if (new[] { "--full", "--lite", "--compact", "--profile" }.Count(seen.Contains) > 1)
+            throw new ArgumentException("Use only one of --full, --lite, --compact and --profile.");
         var marker = Path.Combine(directory, "release-key.txt");
         release ??= File.Exists(marker) ? File.ReadAllText(marker).Trim() : "21";
         hostArgs.AddRange(new[] { "--release-key", release });

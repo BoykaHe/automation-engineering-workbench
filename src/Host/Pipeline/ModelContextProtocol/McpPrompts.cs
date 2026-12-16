@@ -11,6 +11,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             return task + @"
 
 V4 operating rules:
+- A tool that your tool list does not show is called through CallTool(name, arguments).
 - Use only tools registered by this release. Read GetToolUsage for the selected tool and copy its typed arguments; pass arrays, objects, numbers, booleans and enums as their schema types, never JSON-encode typed values into strings.
 - For a new or different TIA process, call ListPortalProcessProjects and choose the exact row with the user. Call ConnectPortal with that row's processId, then AttachOpenProject with the row's project name and project file as projectName and expectedProjectFile. Do not launch or select a process implicitly.
 - Read every result as the schemaVersion 4 envelope: ok, data, error and meta. Inspect meta.outcome, meta.execution and meta.completeness, then operation data and warnings. Follow meta.paging only within the same release/session/binding/query snapshot; meta.paging.complete=true describes that snapshot's pages, not full project observation.

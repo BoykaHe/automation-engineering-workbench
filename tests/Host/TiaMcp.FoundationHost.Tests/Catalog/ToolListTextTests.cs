@@ -42,6 +42,11 @@ public sealed class ToolListTextTests(ITestOutputHelper output)
                 moved++;
                 Assert.DoesNotContain(note, listed, StringComparison.Ordinal);
             }
+            foreach (var (full, brief) in ToolListText.Shortened.Where(pair => usage.Contains(pair.Full, StringComparison.Ordinal)))
+            {
+                Assert.DoesNotContain(full, listed, StringComparison.Ordinal);
+                Assert.Contains(brief, listed, StringComparison.Ordinal);
+            }
             // The list names the operation kind and repeats none of the old disclaimers.
             Assert.Matches(@"^(\[[^\]]+\])*\[(SESSION|READ|WRITE|FILE|OFFLINE|ONLINE|ONLINE-WRITE|EXECUTE|UI)\]", listed);
             Assert.DoesNotMatch("behaviorPolicy=current; |native unverified|Native unverified|[Nn]ative acceptance NOT RUN", listed);
@@ -69,7 +74,7 @@ public sealed class ToolListTextTests(ITestOutputHelper output)
     [Fact]
     public void Every_note_still_belongs_to_a_tool()
     {
-        var unused = ToolListText.Notes.ToHashSet(StringComparer.Ordinal);
+        var unused = ToolListText.Notes.Concat(ToolListText.Shortened.Select(pair => pair.Full)).ToHashSet(StringComparer.Ordinal);
         foreach (string release in Releases.Select(row => (string)row[0]))
         {
             using var fixture = new DiscoveryFixture(release);
@@ -133,5 +138,18 @@ public sealed class ToolListTextTests(ITestOutputHelper output)
         Assert.EndsWith(listed ? "[already listed - call it directly]" : "[call via CallTool]", await Line("OpenProject"));
         Assert.EndsWith("[already listed - call it directly]", await Line("ImportPlcBlock"));
         Assert.EndsWith("[call via CallTool]", await Line("GeneratePlcSourceFromBlocks"));
+    }
+
+    // Limits a caller runs into must be in the list itself, not only in GetToolUsage.
+    [Theory, InlineData("CompileHmiDiagnostics", "including its hardware"), InlineData("RestartOpennessWorker", "Detaches the attached"),
+        InlineData("ExportPlcTypes", "whole selection, not only this page"), InlineData("WritePlcSclSourceFile", "such as Chinese comments"),
+        InlineData("ApplyGenerationPlan", "4 hours or 10000 steps"), InlineData("GetCallResult", "Only the latest 16 ordinary results"),
+        InlineData("ConnectPortal", "takeOver never takes"), InlineData("BuildPlcLadFcBlock", "MC_ prefix are reserved"),
+        InlineData("ListPlcTags", "Safety units are excluded"), InlineData("ListPlcUserConstants", "Safety units are excluded"),
+        InlineData("ListPlcSystemConstants", "Safety units are excluded")]
+    public void Limits_stay_in_the_list(string tool, string words)
+    {
+        using var fixture = new DiscoveryFixture("21");
+        Assert.Contains(words, fixture.Tools.Single(entry => entry.ProtocolTool.Name == tool).ProtocolTool.Description, StringComparison.Ordinal);
     }
 }
