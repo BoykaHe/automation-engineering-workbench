@@ -134,7 +134,7 @@ namespace TiaMcp.Adapters.Native.Plc
                     if (selected[i].To.IsKnowHowProtected)
                         throw new AdapterPreconditionException("Technology object protection changed after preview.", "export-plan", false);
                     if (!selected[i].To.IsConsistent) TiaMcp.Shared.NativeExportPolicy.RequireApply("inconsistent");
-                    ExportFolderRefusal.CreateDirectory(Path.GetDirectoryName(path)!);
+                    ExportFolderRefusal.Run(path, () => Directory.CreateDirectory(Path.GetDirectoryName(path)!));
                     PlcSpecialExportPolicy.Output(path, true);
                     var evidence = TechnologyExport(selected[i].To, path, false, () => meta["mayHaveWrittenFiles"] = true);
                     row["result"] = evidence;
