@@ -15,9 +15,10 @@ public sealed partial class McpProjectClient
     internal bool CanCompareWithLibrary => Session.SessionKey != null && Session.ToolSchema(CompareTool) != null;
 
     /// <summary>Compares with the card of an enabled library; the service exports a project block to a temporary folder of its own.</summary>
-    internal Task<JsonObject> CompareWithLibraryAsync(string reference, LibraryCompareSource source)
+    internal Task<JsonObject> CompareWithLibraryAsync(string reference, LibraryCompareSource source, int offset, int limit)
     {
-        var arguments = new Dictionary<string, object?> { ["libraryBlock"] = reference, ["guidelineProfile"] = "plc-core" };
+        var arguments = new Dictionary<string, object?> { ["libraryBlock"] = reference, ["guidelineProfile"] = "plc-core",
+            ["offset"] = offset, ["limit"] = limit };
         if (source.File.Length != 0) arguments["filePath"] = source.File;
         else
         {

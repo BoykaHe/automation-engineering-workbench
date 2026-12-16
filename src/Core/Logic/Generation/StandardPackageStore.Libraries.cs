@@ -25,7 +25,15 @@ namespace TiaMcp.Logic.Generation
         private const int MaximumMatches = 10;
         private const int MaximumSummaryBytes = 200;
         private static readonly object SummaryLock = new object();
-        private static (string Root, string Stamp, string? Json, string[] Ids)? summaryMemo;
+        private static (string Root, string Stamp, LibrarySummaryData Data)? summaryMemo;
+
+        // The summary and the enabled packages it counted.
+        private sealed class LibrarySummaryData
+        {
+            internal static readonly LibrarySummaryData None = new();
+            internal string? Json;
+            internal (string Id, string Directory)[] Enabled = Array.Empty<(string, string)>();
+        }
         // Runs between the package walk and the state read (tests only).
         internal static readonly System.Threading.AsyncLocal<Action?> AfterLibraryWalkForTests = new();
 
@@ -99,11 +107,10 @@ namespace TiaMcp.Logic.Generation
             return json == null ? null : JsonNode.Parse(json)!.AsObject();
         }
 
-        // Json is the summary within its byte budget; Ids is the full set of enabled component-library ids.
-        private static (string? Json, string[] Ids) Summarize(string userRoot, IList<string>? skipped)
+        // Json is the summary within its byte budget; Enabled is the full set of enabled component libraries.
+        private static LibrarySummaryData Summarize(string userRoot, IList<string>? skipped)
         {
-            var none = ((string?)null, Array.Empty<string>());
-            if (Attributes(userRoot, optionalProbe: true) == null) return none;
+            if (Attributes(userRoot, optionalProbe: true) == null) return LibrarySummaryData.None;
             string stamp;
             string[] directories;
             LibraryState before;
@@ -125,24 +132,26 @@ namespace TiaMcp.Logic.Generation
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
                 skipped?.Add(userRoot + ": " + ex.Message);
-                return none;
+                return LibrarySummaryData.None;
             }
             lock (SummaryLock)
             {
-                if (summaryMemo is { } memo && memo.Root == userRoot && memo.Stamp == stamp) return (memo.Json, memo.Ids);
-                string? json = ComputeSummary(userRoot, before, directories, skipped, out bool complete, out string[] ids);
+                if (summaryMemo is { } memo && memo.Root == userRoot && memo.Stamp == stamp) return memo.Data;
+                var data = new LibrarySummaryData();
+                data.Json = ComputeSummary(userRoot, before, directories, skipped, out bool complete, out data.Enabled);
                 // A failed entry or a version directory without package.json may be a package still being copied in place,
                 // which the first-level stamp does not see: recompute next time.
-                summaryMemo = complete ? (userRoot, stamp, json, ids) : null;
-                return (json, ids);
+                summaryMemo = complete ? (userRoot, stamp, data) : null;
+                return data;
             }
         }
 
         private static string? ComputeSummary(string userRoot, LibraryState before, string[] directories, IList<string>? skipped, out bool complete,
-            out string[] ids)
+            out (string Id, string Directory)[] enabled)
         {
             complete = true;
-            ids = Array.Empty<string>();
+            enabled = Array.Empty<(string, string)>();
+            var counted = new List<(string Id, string Directory)>();
             var entries = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var found = new List<string>();
             int walked = 0;
@@ -191,7 +200,7 @@ namespace TiaMcp.Logic.Generation
                 }
             }
             if (entries.Count == 0) return null;
-            ids = entries.Keys.Select(k => k.Substring(0, k.IndexOf('@'))).Distinct(StringComparer.Ordinal).ToArray();
+            enabled = counted.ToArray();
             var keys = entries.Select(e => e.Key + ":" + e.Value.ToString(CultureInfo.InvariantCulture)).ToArray();
             for (int taken = keys.Length; taken >= 0; taken--)
             {
@@ -221,6 +230,7 @@ namespace TiaMcp.Logic.Generation
                 StandardPackageLoader.ValidatePath(part);
                 using var types = JsonDocument.Parse(ReadBounded(Path.Combine(directory, part.Replace('/', Path.DirectorySeparatorChar))));
                 entries[key] = types.RootElement.GetProperty("types").GetArrayLength();
+                counted.Add((root.GetProperty("id").GetString()!, directory));
             }
         }
 

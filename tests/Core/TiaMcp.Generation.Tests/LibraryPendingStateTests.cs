@@ -90,6 +90,75 @@ public sealed class LibraryPendingStateTests : IDisposable
         Assert.Equal(full, File.ReadAllText(StateFile));
     }
 
+    // The page (ReadPending) and the session state (PendingForSession) follow one rule.
+    [Fact]
+    public void Pick_is_offered_only_if_an_enabled_version_has_the_block()
+    {
+        Install(Store.UserRoot);
+        Store.AddPending(Valve);
+        Store.AddPending(Rc);
+        // An upgrade without the PLC document block; both versions stay installed.
+        Write(Path.Combine(Store.UserRoot, Id, "2.0.0"), (manifest, library) =>
+        {
+            manifest["version"] = "2.0.0";
+            var types = library["types"]!.AsArray();
+            types.Remove(types.Single(type => (string?)type!["id"] == "fb.rc"));
+        });
+        Check(new[] { Valve, Rc }, null, null);
+        Switch("disable", PackageVersion);
+        Check(new[] { Valve }, null, "block");
+        Switch("disable", "2.0.0");
+        Check(Array.Empty<string>(), "library", "library");
+        Switch("enable", PackageVersion);
+        Check(new[] { Valve, Rc }, null, null);
+
+        void Check(string[] offered, string? valve, string? rc)
+        {
+            var session = StandardPackageStore.PendingForSession(Store.UserRoot);
+            Assert.Equal(offered, (session?["pending"] as JsonArray ?? new JsonArray()).Select(p => (string)p!));
+            var page = Store.ReadPending()["pending"]!.AsArray();
+            Assert.Equal(offered, page.Where(p => (bool)p!["available"]!).Select(p => (string)p!["ref"]!));
+            Assert.Equal(new[] { valve, rc }, page.Select(p => (string?)p!["reason"]));
+        }
+
+        void Switch(string action, string version)
+        {
+            var preview = Store.Manage(action, Id, version, "", "", "", "", true, "");
+            Store.Manage(action, Id, version, "", "", "", "", false, (string)preview["planHash"]!);
+        }
+    }
+
+    [Fact]
+    public void Session_state_loads_a_picked_package_once()
+    {
+        Install(Store.UserRoot);
+        Write(Path.Combine(Store.UserRoot, "other"), (m, _) => m["id"] = "example.other");
+        // A folder without a package keeps the summary from being remembered; the blocks are remembered all the same.
+        Directory.CreateDirectory(Path.Combine(Store.UserRoot, "half", "1.0.0"));
+        Store.AddPending(Valve);
+        int before = StandardPackageStore.SessionPackageLoads;
+        for (int i = 0; i < 5; i++) Assert.NotNull(StandardPackageStore.PendingForSession(Store.UserRoot));
+        Store.AddPending(Rc);
+        Assert.Equal(2, StandardPackageStore.PendingForSession(Store.UserRoot)!["pending"]!.AsArray().Count);
+        Assert.Equal(1, StandardPackageStore.SessionPackageLoads - before);
+    }
+
+    // The manifest stays as it was, so only the changed file itself shows that the package is no longer valid.
+    [Fact]
+    public void Package_file_changed_in_place_withdraws_its_picks_on_both_sides()
+    {
+        Install(Store.UserRoot);
+        Store.AddPending(Valve);
+        Assert.NotNull(StandardPackageStore.PendingForSession(Store.UserRoot));
+        string library = Path.Combine(Store.UserRoot, Id, PackageVersion, "library.json"), original = File.ReadAllText(library);
+        File.WriteAllText(library, original.Replace("FB_Valve2Pos", "FB_ValveOther"));
+        Assert.Null(StandardPackageStore.PendingForSession(Store.UserRoot));
+        Assert.False((bool?)Store.ReadPending()["pending"]![0]!["available"]);
+        File.WriteAllText(library, original);
+        Assert.NotNull(StandardPackageStore.PendingForSession(Store.UserRoot));
+        Assert.True((bool?)Store.ReadPending()["pending"]![0]!["available"]);
+    }
+
     public static TheoryData<string> MalformedPickLists => new()
     {
         State(Enumerable.Range(1, 17).Select(i => "lib:example.components/N" + i).ToArray()),

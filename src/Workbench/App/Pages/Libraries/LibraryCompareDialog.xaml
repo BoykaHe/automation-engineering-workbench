@@ -24,11 +24,11 @@
         <TextBlock Text="{l:Tr Compare.With}" Style="{StaticResource Primer.InputLabel}" Margin="0,12,0,4"/>
         <RadioButton x:Name="ProjectChoice" Content="{Binding ProjectLabel}" AutomationProperties.Name="{Binding ProjectLabel}"
           IsChecked="{Binding UseProject}" IsEnabled="{Binding HasProject}" Style="{StaticResource Primer.Radio}"/>
-        <DockPanel Margin="0,4,0,0">
-          <Button x:Name="BrowseFile" DockPanel.Dock="Right" Content="{l:Tr Compare.Browse}" AutomationProperties.Name="{l:Tr Compare.Browse}"
+        <DockPanel Margin="0,4,0,0" KeyboardNavigation.TabNavigation="Local">
+          <Button x:Name="BrowseFile" DockPanel.Dock="Right" KeyboardNavigation.TabIndex="1" Content="{l:Tr Compare.Browse}" AutomationProperties.Name="{l:Tr Compare.Browse}"
             Click="OnBrowse" Style="{StaticResource Primer.Button.Secondary.Small}" Margin="8,0,0,0"/>
           <StackPanel Orientation="Horizontal">
-            <RadioButton x:Name="FileChoice" Content="{l:Tr Compare.File}" AutomationProperties.Name="{l:Tr Compare.File}"
+            <RadioButton x:Name="FileChoice" KeyboardNavigation.TabIndex="0" Content="{l:Tr Compare.File}" AutomationProperties.Name="{l:Tr Compare.File}"
               IsChecked="{Binding UseFile}" Style="{StaticResource Primer.Radio}"/>
             <TextBlock Text="{Binding FileLabel}" Style="{StaticResource Primer.Mono}" Margin="8,0,0,0" ToolTip="{Binding File}"/>
           </StackPanel>
@@ -49,18 +49,43 @@
           TextTrimming="None" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Summary}"/>
         <ScrollViewer x:Name="ResultScroll" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
           Focusable="True" IsTabStop="True" AutomationProperties.Name="{l:Tr Compare.Result}">
-          <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}" Focusable="False">
-            <ItemsControl.ItemTemplate><DataTemplate>
-              <StackPanel Margin="0,10,0,0">
-                <TextBlock Text="{Binding Heading}" Style="{StaticResource Primer.SectionLabel}" AutomationProperties.HeadingLevel="Level3"/>
-                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
-                  <ItemsControl.ItemTemplate><DataTemplate>
-                    <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,12,0"/>
-                  </DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </DataTemplate></ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <StackPanel>
+            <StackPanel x:Name="ProgramPane" DataContext="{Binding Program}" Margin="0,10,0,0"
+              Visibility="{Binding DataContext.HasProgram, ElementName=ResultPane, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{l:Tr Compare.Program}" Style="{StaticResource Primer.SectionLabel}" AutomationProperties.HeadingLevel="Level3"/>
+              <TextBlock x:Name="ProgramSummary" Text="{Binding Summary}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+                Margin="0,4,12,0"/>
+              <TextBlock Text="{Binding Note}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,12,0"
+                Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
+              <Border Style="{StaticResource Primer.CodeBlock}" Padding="12,8" Margin="0,6,12,0"
+                Visibility="{Binding HasLines, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                <StackPanel>
+                  <TextBlock Text="{l:Tr Compare.Legend}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"/>
+                  <ItemsControl x:Name="ProgramLines" ItemsSource="{Binding Lines}" Focusable="False">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <TextBlock Text="{Binding Text}" Style="{StaticResource Primer.DiffLine}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button x:Name="ShowMoreLines" Content="{l:Tr Compare.ShowMore}" AutomationProperties.Name="{l:Tr Compare.ShowMore}"
+                    Command="{Binding DataContext.ShowMore, ElementName=ResultPane}" HorizontalAlignment="Left" Margin="-9,4,0,0"
+                    Style="{StaticResource Primer.IdeToolButton}"
+                    Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}" Focusable="False">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <StackPanel Margin="0,10,0,0">
+                  <TextBlock Text="{Binding Heading}" Style="{StaticResource Primer.SectionLabel}" AutomationProperties.HeadingLevel="Level3"/>
+                  <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,12,0"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </ScrollViewer>
       </DockPanel>
     </DockPanel>

@@ -39,8 +39,11 @@ public sealed record LibraryInventory(IReadOnlyList<ComponentLibrary> Libraries,
 /// <summary>The blocks a search found, as (library key, block name); <paramref name="Truncated"/> when the store returned only the first.</summary>
 public sealed record LibraryMatches(IReadOnlySet<(string Library, string Block)> Blocks, bool Truncated);
 
-/// <summary>What the AI gets of a picked block: it, nothing because its library is off or gone, or nothing because the list is too long.</summary>
-public enum LibraryPickState { Sent, Unavailable, NotSent }
+/// <summary>
+/// What the AI gets of a picked block: it, nothing because no version of its library is on, nothing because no version that is on has
+/// the block, or nothing because the list is too long.
+/// </summary>
+public enum LibraryPickState { Sent, LibraryOff, BlockMissing, NotSent }
 
 public sealed record LibraryPick(string Reference, LibraryPickState State);
 

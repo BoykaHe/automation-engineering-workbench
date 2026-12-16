@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Localization;
@@ -30,7 +31,8 @@ public sealed class LibraryCompareViewModel : ObservableObject
     private LibraryCompareChoice? _block;
     private LibraryComparison? _result;
     private string _file = "", _failure = "", _unavailable = "";
-    private bool _useProject, _busy;
+    private bool _useProject, _busy, _ending;
+    private int _calls;
     // A changed choice makes a running comparison out of date.
     private int _request;
 
@@ -39,7 +41,8 @@ public sealed class LibraryCompareViewModel : ObservableObject
     {
         _catalog = catalog; _host = host; _dialogs = dialogs; Project = project; _wanted = wanted;
         _useProject = project != null;
-        Compare = new(CompareAsync, () => Blocker.Length == 0);
+        Compare = new(CompareAsync, () => Blocker.Length == 0 && _calls == 0);
+        ShowMore = new(ShowMoreAsync, () => Program is { HasMore: true } && _calls == 0);
         Loading = LoadAsync();
     }
 
@@ -47,6 +50,8 @@ public sealed class LibraryCompareViewModel : ObservableObject
     internal Task Loading { get; }
     public ProjectCompareBlock? Project { get; }
     public AsyncCommand Compare { get; }
+    /// <summary>Reads the next changed places of the program.</summary>
+    public AsyncCommand ShowMore { get; }
 
     public IReadOnlyList<LibraryCompareChoice> Blocks { get; private set; } = [];
     public LibraryCompareChoice? Block { get => _block; set { if (Set(ref _block, value)) Changed(); } }
@@ -64,9 +69,11 @@ public sealed class LibraryCompareViewModel : ObservableObject
     public string Summary => _result?.Summary ?? "";
     public IReadOnlyList<LibraryComparisonSection> Sections => _result?.Sections ?? [];
     public bool HasResult => _result != null;
+    public LibraryProgramDiff? Program => _result?.Program;
+    public bool HasProgram => Program != null;
 
     /// <summary>What is still needed before the comparison can run; empty when it can.</summary>
-    public string Blocker => _host?.Session.SessionKey == null ? Loc.Current["Compare.NeedsSession"]
+    public string Blocker => _ending ? Loc.Current["Compare.Ending"] : _host?.Session.SessionKey == null ? Loc.Current["Compare.NeedsSession"]
         : !_host.CanCompareWithLibrary ? Loc.Current["Compare.NeedsTool"]
         : _unavailable.Length != 0 ? _unavailable
         : Block == null ? Loc.Current["Compare.ChooseBlock"]
@@ -104,6 +111,8 @@ public sealed class LibraryCompareViewModel : ObservableObject
     private void Changed()
     {
         _request++;
+        // A call that has been sent runs to its end in the service; until then no other can start.
+        _ending = _calls != 0;
         _unavailable = Blocks.Count == 0 ? _unavailable : "";
         Busy = false;
         Failure = "";
@@ -119,8 +128,7 @@ public sealed class LibraryCompareViewModel : ObservableObject
         Busy = true;
         try
         {
-            var source = UseProject && Project is { } project ? new LibraryCompareSource("", project.Plc, project.Path) : new LibraryCompareSource(_file);
-            var reply = await _host!.CompareWithLibraryAsync(Block!.Reference, source);
+            var reply = await CallAsync(0);
             if (request == _request) Show(LibraryComparison.From(reply));
         }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -130,11 +138,45 @@ public sealed class LibraryCompareViewModel : ObservableObject
         finally { if (request == _request) Busy = false; }
     }
 
+    private async Task ShowMoreAsync()
+    {
+        if (_result is not { Program: { HasMore: true } program } result) return;
+        int request = _request;
+        Failure = "";
+        Busy = true;
+        try
+        {
+            var reply = await CallAsync(program.Read);
+            if (request != _request) return;
+            if (result.WithMore(reply) is { } more) Show(more);
+            else Failure = Loc.Current["Compare.BlockChanged"];
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (request == _request) Failure = Loc.Current.T("Compare.Failed", error.Data["McpErrorRefusal"] as string ?? error.Message);
+        }
+        finally { if (request == _request) Busy = false; }
+    }
+
+    private async Task<JsonObject> CallAsync(int offset)
+    {
+        var source = UseProject && Project is { } project ? new LibraryCompareSource("", project.Plc, project.Path) : new LibraryCompareSource(_file);
+        _calls++;
+        try { return await _host!.CompareWithLibraryAsync(Block!.Reference, source, offset, LibraryComparison.DiffPage); }
+        finally
+        {
+            _calls--;
+            _ending = false;
+            RaiseBlocker();
+        }
+    }
+
     private void Show(LibraryComparison? result)
     {
         _result = result;
-        Raise(nameof(HasResult)); Raise(nameof(Summary)); Raise(nameof(Sections));
+        Raise(nameof(HasResult)); Raise(nameof(Summary)); Raise(nameof(Sections)); Raise(nameof(Program)); Raise(nameof(HasProgram));
+        ShowMore.RaiseCanExecuteChanged();
     }
 
-    private void RaiseBlocker() { Raise(nameof(Blocker)); Raise(nameof(HasBlocker)); Compare.RaiseCanExecuteChanged(); }
+    private void RaiseBlocker() { Raise(nameof(Blocker)); Raise(nameof(HasBlocker)); Compare.RaiseCanExecuteChanged(); ShowMore.RaiseCanExecuteChanged(); }
 }

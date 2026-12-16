@@ -69,7 +69,8 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
         var list = change(packages);
         // The same reader the session state uses, with its size limit.
         var sent = Strings(StandardPackageStore.PendingForSession(packages.UserRoot)?["pending"]);
-        return Objects(list["pending"]).Select(row => new LibraryPick(Text(row, "ref"), (bool?)row["available"] != true ? LibraryPickState.Unavailable
+        return Objects(list["pending"]).Select(row => new LibraryPick(Text(row, "ref"), (bool?)row["available"] != true
+            ? Text(row, "reason") == "block" ? LibraryPickState.BlockMissing : LibraryPickState.LibraryOff
             : sent.Contains(Text(row, "ref")) ? LibraryPickState.Sent : LibraryPickState.NotSent)).ToArray();
     }
 

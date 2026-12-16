@@ -8,10 +8,10 @@
 
 - On the **Libraries** page each block has a **Program** tab with its source from the package: LAD and FBD drawn as on the Project page, SCL with colours and line numbers, data types as a member table. It is read-only. LAD and FBD stored as an `.s7dcl` document are shown as text with their titles and comments. Missing, protected or unsupported programs are named as such.
 - **组件库** 页的每个库块新增 **程序** 页签，显示组件库里的源码：LAD 和 FBD 与项目页画法相同，SCL 带颜色和行号，数据类型显示为成员表。以 `.s7dcl` 文件保存的 LAD 和 FBD 显示为带标题和注释的文字。只读。没有源码、受保护或不支持的程序会明确说明。
-- The **Libraries** page keeps a list of up to 16 blocks for the AI to prefer. Blocks the AI does not get are marked with the reason. The reference of a block can be copied.
-- **组件库** 页新增待用清单，最多 16 个希望 AI 优先使用的块；AI 看不到的块会标明原因。库块的引用可以复制。
-- Compare an FB or FC with a library block from the **Libraries** page or the **Project** page: the open project block or an exported file. The result lists missing pins, different types and points to improve. It needs an MCP session and changes nothing.
-- 可以从 **组件库** 页或 **项目** 页把 FB 或 FC 与库块对比，对比对象是当前打开的工程块或导出文件。结果列出缺少的引脚、不同的类型和可以改进的地方。需要 MCP 会话，不更改任何内容。
+- The **Libraries** page keeps a list of up to 16 blocks for the AI to prefer. Blocks the AI does not get are marked with the reason. `GetSessionState` now lists a picked block only if an enabled version of its library has it. The reference of a block can be copied.
+- **组件库** 页新增待用清单，最多 16 个希望 AI 优先使用的块；AI 看不到的块会标明原因。`GetSessionState` 现在只列出已启用版本里确实存在的待用块。库块的引用可以复制。
+- Compare an FB or FC with a library block from the **Libraries** page or the **Project** page: the open project block or an exported file. The result lists missing pins, different types, the changed program lines and points to improve. It needs an MCP session and changes nothing.
+- 可以从 **组件库** 页或 **项目** 页把 FB 或 FC 与库块对比，对比对象是当前打开的工程块或导出文件。结果列出缺少的引脚、不同的类型、程序里不同的行和可以改进的地方。需要 MCP 会话，不更改任何内容。
 - `GetVersionControlStatus` and `SynchronizeVersionControlWorkspace` accept `objectPaths` (object names or paths in the project) and `workspacePaths` (files or folders in the workspace), each with at most 100 entries. A folder includes everything below it and `*` stands for any characters. Only the selected objects are compared, so a call for a few blocks no longer reads the status of the whole project. The reply says how many objects were left out and which entries match nothing. Mappings whose name or path TIA Portal does not give are listed as not checked, and the result is then not complete. A filter that matches nothing is refused; it never becomes a full run. The time saved on V16–V19 has not been measured on a real machine.
 - `GetVersionControlStatus` 和 `SynchronizeVersionControlWorkspace` 新增 `objectPaths`（工程中的对象名或路径）和 `workspacePaths`（工作区中的文件或文件夹），每个最多 100 项。文件夹包含其下全部对象，`*` 代表任意字符。只比较选中的对象，查询几个块时不再读取整个工程的状态。回复写明排除了多少对象，以及哪些条目没有匹配。TIA 没有给出名称或路径的映射会列为无法核对，此时结果不算完整。过滤条件没有匹配任何对象时拒绝执行，不会变成全量运行。V16–V19 节省的时间尚未在真机上测量。
 

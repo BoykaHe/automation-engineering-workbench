@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -85,17 +86,14 @@ public sealed class LibraryToolsTests(WpfContext wpf)
         var packages = new StandardPackageStore(Path.Combine(Path.GetDirectoryName(user)!, "repository"), user);
         Switch("disable");
         Execute(model.Refresh);
-        Assert.Equal("不可用：库已停用或移除", Assert.Single(model.Picks).State);
+        Assert.Equal("不可用：这个库已停用或移除", Assert.Single(model.Picks).State);
         Assert.Equal(Loc.Current["Libraries.PickLibraryOff"], model.PickHint);
         Assert.Empty(ForAi(user));
         Switch("enable");
         Execute(model.Refresh);
         Assert.False(Assert.Single(model.Picks).HasState);
         Assert.Equal([Conveyor], ForAi(user));
-        // A block that the package no longer has.
-        var row = new LibraryPickRow(new(Conveyor, LibraryPickState.Sent), blockExists: false, () => Task.CompletedTask);
-        Assert.Equal("不可用：库里已没有这个块", row.State);
-        Assert.Equal("未发给 AI：清单太长", new LibraryPickRow(new(Conveyor, LibraryPickState.NotSent), true, () => Task.CompletedTask).State);
+        Assert.Equal("未发给 AI：清单太长", new LibraryPickRow(new(Conveyor, LibraryPickState.NotSent), () => Task.CompletedTask).State);
 
         void Switch(string action)
         {
@@ -103,6 +101,41 @@ public sealed class LibraryToolsTests(WpfContext wpf)
             packages.Manage(action, "line.conveyor", "1.0.0", "", "", "", "", false, (string)preview["planHash"]!);
         }
     });
+
+    // The block is only in one of two installed versions; which one is on decides what the AI gets.
+    [Theory, InlineData(true), InlineData(false)]
+    public void Pick_counts_only_if_a_version_that_is_on_has_the_block(bool dropped) => WithPage((model, store, user) =>
+    {
+        Select(model, "FB_Conveyor");
+        Execute(model.TogglePick);
+        AddVersion(user, "2.0.0", "fb.conveyor");
+        // An upgrade that dropped the block is on alone, or both versions are on.
+        File.WriteAllText(Path.Combine(user, "library-state.json"), "{\"disabled\":[" + (dropped ? "\"line.conveyor@1.0.0\"" : "")
+            + "],\"pending\":[\"" + Conveyor + "\"],\"schemaVersion\":2}");
+        Execute(model.Refresh);
+        Assert.Equal(dropped ? [] : [Conveyor], ForAi(user));
+        Assert.Equal(dropped ? "不可用：已启用的版本里没有这个块" : "", Assert.Single(model.Picks).State);
+    });
+
+    // A copy of the package under another version without one of its types.
+    private static void AddVersion(string user, string version, string without)
+    {
+        string from = Path.Combine(user, "line.conveyor", "1.0.0"), to = Path.Combine(user, "line.conveyor", version);
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+        var library = JsonNode.Parse(File.ReadAllText(Path.Combine(to, "library.json")))!;
+        var types = library["types"]!.AsArray();
+        types.Remove(types.Single(type => (string?)type!["id"] == without));
+        Save("library.json", library);
+        var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(to, "package.json")))!;
+        manifest["version"] = version;
+        manifest["files"]!.AsArray().Single(file => (string?)file!["path"] == "library.json")!["sha256"] =
+            CanonicalJson.HashBytes(File.ReadAllBytes(Path.Combine(to, "library.json")));
+        Save("package.json", manifest);
+
+        void Save(string name, JsonNode value) =>
+            File.WriteAllBytes(Path.Combine(to, name), CanonicalJson.Encode(CanonicalJson.Parse(value.ToJsonString())));
+    }
 
     [Fact]
     public void Picks_beyond_the_size_the_AI_gets_are_marked() => WithPage((model, store, user) =>
@@ -150,6 +183,8 @@ public sealed class LibraryToolsTests(WpfContext wpf)
         internal bool HasTool = true;
         internal string? Key = "fixture", Refusal;
         internal Func<Task>? Wait;
+        /// <summary>Answers instead of the fixed reply; gets the arguments of the call.</summary>
+        internal Func<IReadOnlyDictionary<string, object?>, JsonObject>? Answer;
         public string? SessionKey => Key;
         public JsonObject State => new() { ["releaseKey"] = "21" };
         public JsonObject? ToolSchema(string tool) => HasTool && tool == "ComparePlcBlockWithLibrary" ? new() { ["properties"] = new JsonObject() } : null;
@@ -161,7 +196,7 @@ public sealed class LibraryToolsTests(WpfContext wpf)
             return Refusal != null
                 ? new() { ["ok"] = false, ["data"] = null, ["meta"] = new JsonObject { ["execution"] = "not-started" },
                     ["error"] = new JsonObject { ["code"] = "INVALID_ARGUMENT", ["message"] = Refusal } }
-                : new() { ["ok"] = true, ["error"] = null, ["meta"] = new JsonObject(), ["data"] = Reply() };
+                : new() { ["ok"] = true, ["error"] = null, ["meta"] = new JsonObject(), ["data"] = Answer?.Invoke(arguments) ?? Reply() };
         }
         public event EventHandler<JsonObject>? StateChanged { add { } remove { } }
         public event EventHandler? Detached { add { } remove { } }
@@ -213,7 +248,109 @@ public sealed class LibraryToolsTests(WpfContext wpf)
         Assert.Contains("Something new.", LibraryComparison.From(unknown).Sections[5].Lines);
         var same = Reply();
         same["interfaceGaps"]!["gaps"] = new JsonArray();
-        Assert.Equal("FB_Belt7 与 FB_Conveyor 的接口一致。", LibraryComparison.From(same).Summary);
+        Assert.Equal("FB_Belt7 与 FB_Conveyor 的接口一致，程序没有对比。", LibraryComparison.From(same).Summary);
+    });
+
+    [Fact]
+    public void Shortened_and_skipped_parts_are_named_with_their_reason() => wpf.RunWithLanguage(AppLanguage.Chinese, () =>
+    {
+        var reply = Reply();
+        reply["interfaceGaps"]!["truncated"] = true;
+        reply["interfaceGaps"]!["counts"] = new JsonObject { ["missing"] = 300, ["extra"] = 12 };
+        reply["optimizationsTruncated"] = true;
+        reply["totalOptimizations"] = 240;
+        reply["stateMachines"]!["truncated"] = true;
+        reply["notRun"] = JsonNode.Parse("""
+            [{"part":"diff","reason":"Documents exceed the diff bound (60000 lines per side)."},
+             {"part":"stateMachines.library","reason":"The library type has no source in the package (globalLibrary); only its declared card is compared."},
+             {"part":"diff","reason":"Something else."}]
+            """);
+        reply["guideline"] = JsonNode.Parse("""
+            {"notRun":[{"rule":"guide-temp-read-before-write","reason":"Only pure SCL blocks are checked; this block has LAD/FBD/STL/GRAPH networks."}]}
+            """);
+        var comparison = LibraryComparison.From(reply);
+        Assert.Equal("FB_Belt7 与 FB_Conveyor 的接口有 312 处不同。", comparison.Summary);
+        Assert.Equal(["引脚差异没有全部列出，共 312 处。", "改进点没有全部列出，共 240 条。", "步序或步没有全部列出。"],
+            comparison.Sections.Single(section => section.Heading == "有省略").Lines);
+        Assert.Equal(["程序：行数超过对比上限", "程序：库里没有这个块的源码", "程序：Something else.",
+            "编程规则：有 1 项没有检查。临时变量检查只支持全部用 SCL 编写的块。"], comparison.Sections.Single(section => section.Heading == "没有对比").Lines);
+    });
+
+    // What the tool itself answers for this file and the library block FC_LimitSpeed.
+    private static JsonObject Compared(string user, string file, int offset, int limit)
+    {
+        // The comparison is internal to the service's library, and this project compiles types of its own with the same names as others there.
+        var tool = typeof(StandardPackageStore).Assembly.GetType("TiaMcp.Logic.ModelContextProtocol.LibraryBlockComparison", throwOnError: true)!;
+        object Call(string name, params object[] arguments) =>
+            tool.GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, arguments)!;
+        var card = Call("Resolve", new StandardPackageStore(Path.Combine(Path.GetDirectoryName(user)!, "repository"), user), Limit);
+        return (JsonObject)Call("Compare", card, file, "filePath", "plc-core", offset, limit);
+    }
+
+    private static string Export(string user, Func<string, string> edit)
+    {
+        string source = File.ReadAllText(Path.Combine(user, "line.conveyor", "1.0.0", "Parts.scl"));
+        string file = Path.Combine(Path.GetDirectoryName(user)!, "FC_LimitSpeed.scl");
+        File.WriteAllText(file, edit(source[..(source.IndexOf("END_FUNCTION", StringComparison.Ordinal) + "END_FUNCTION".Length)]));
+        return file;
+    }
+
+    // Two changed places that leave the interface as it is.
+    private static string ChangedLogic(string source) => source.Replace("// 要求的速度 (m/min)", "// 目标速度")
+        .Replace("#FC_LimitSpeed := #Setpoint;", "#FC_LimitSpeed := #Setpoint * 0.5;");
+
+    [Fact]
+    public void Same_interface_with_changed_logic_never_looks_the_same()
+    {
+        var session = new CompareSession();
+        var dialogs = new Dialogs();
+        WithPage((model, _, user) =>
+        {
+            string file = Export(user, ChangedLogic);
+            var comparison = LibraryComparison.From(Compared(user, file, 0, LibraryComparison.DiffPage));
+            Assert.Equal("FC_LimitSpeed 与 FC_LimitSpeed 的接口一致，但程序不同。", comparison.Summary);
+            Assert.Equal((2, 2), (comparison.Program!.Places, comparison.Program.Read));
+            var lines = comparison.Program.Lines.Select(line => (line.Kind, line.Text!.Trim())).ToArray();
+            Assert.Contains(lines, line => line.Kind == TiaOpenness.Contracts.Models.DiffLineKind.Removed
+                && line.Item2.EndsWith("#FC_LimitSpeed := #Setpoint;"));
+            Assert.Contains(lines, line => line.Kind == TiaOpenness.Contracts.Models.DiffLineKind.Added && line.Item2.Contains("#Setpoint * 0.5"));
+            var all = comparison.Sections.SelectMany(section => section.Lines).ToArray();
+            Assert.Contains(Loc.Current["Compare.ReuseLogicDiffers"], all);
+            Assert.DoesNotContain(all, line => line.Contains("可以直接调用", StringComparison.Ordinal));
+
+            // The dialog reads the places page by page with the tool's offset and limit.
+            session.Answer = arguments => Compared(user, file, (int)arguments["offset"]!, 1);
+            dialogs.File = file;
+            Select(model, "FC_LimitSpeed");
+            var compare = Open(model.CompareBlock, dialogs);
+            compare.ChooseFile();
+            Execute(compare.Compare);
+            Assert.True(compare.Program!.HasMore);
+            int first = compare.Program.Lines.Count;
+            Execute(compare.ShowMore);
+            Assert.False(compare.Program.HasMore);
+            Assert.True(compare.Program.Lines.Count > first);
+            Assert.Equal(["第 1 处", "第 2 处"], compare.Program.Lines.Where(line => line.Kind == TiaOpenness.Contracts.Models.DiffLineKind.Hunk)
+                .Select(line => line.Text));
+            Assert.Equal([0, 1], session.Calls.Select(call => (int)call["offset"]!));
+            Assert.False(compare.ShowMore.CanExecute(null));
+        }, session, dialogs);
+    }
+
+    [Fact]
+    public void Reply_of_the_real_tool_is_read_for_equal_and_for_different_blocks() => WithPage((model, _, user) =>
+    {
+        var same = LibraryComparison.From(Compared(user, Export(user, source => source), 0, 5));
+        Assert.Equal("FC_LimitSpeed 与 FC_LimitSpeed 的接口和程序都相同。", same.Summary);
+        Assert.Equal("程序相同。", same.Program!.Summary);
+        Assert.Contains(Loc.Current["Compare.Reuse"], same.Sections.SelectMany(section => section.Lines));
+        var other = LibraryComparison.From(Compared(user, Export(user, source => source.Replace("Setpoint : Real;", "Setpoint : Int;")
+            .Replace("Maximum : Real := 60.0;", "Highest : Real := 60.0;").Replace("#Maximum", "#Highest")), 0, 5));
+        Assert.Equal("FC_LimitSpeed 与 FC_LimitSpeed 的接口有 3 处不同。", other.Summary);
+        Assert.Equal(["Maximum：Real（输入）"], other.Sections.Single(section => section.Heading == "缺少的引脚").Lines);
+        Assert.Equal(["Setpoint：库里 Real，这里 Int"], other.Sections.Single(section => section.Heading == "类型不同").Lines);
+        Assert.Equal(["Highest：Real（输入）"], other.Sections.Single(section => section.Heading == "多出的引脚").Lines);
+        Assert.True(other.Program!.Places > 0);
     });
 
     private static LibraryCompareViewModel Open(AsyncCommand entry, Dialogs dialogs)
@@ -309,9 +446,13 @@ public sealed class LibraryToolsTests(WpfContext wpf)
             Assert.True(compare.Busy);
             compare.Block = compare.Blocks.Single(choice => choice.Reference == Limit);
             Assert.False(compare.Busy);
+            Assert.Equal("上一次对比正在结束，请稍候。", compare.Blocker);
+            Assert.False(compare.Compare.CanExecute(null));
             answer.SetResult();
             WpfContext.Settle(new Border(), () => !compare.Compare.IsRunning);
             Assert.False(compare.HasResult);
+            Assert.Equal("", compare.Blocker);
+            Assert.True(compare.Compare.CanExecute(null));
         }, session, dialogs, new("Line/PLC", "FB_Belt7", "FB_Belt7"));
     }
 
@@ -337,7 +478,7 @@ public sealed class LibraryToolsTests(WpfContext wpf)
                     focused.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
                     if (ReferenceEquals(Keyboard.FocusedElement, dialog.BlockChoice)) break;
                 }
-                Assert.Equal(["BlockChoice", "ProjectChoice", "BrowseFile", "FileChoice", "ResultScroll", "CloseAction", "CompareAction"], order);
+                Assert.Equal(["BlockChoice", "ProjectChoice", "FileChoice", "BrowseFile", "ResultScroll", "CloseAction", "CompareAction"], order);
             }
             finally { dialog.Close(); }
         }, new CompareSession(), dialogs, new("Line/PLC", "Program blocks/FB_Belt7", "FB_Belt7"));
@@ -387,13 +528,15 @@ public sealed class LibraryToolsTests(WpfContext wpf)
                     var dialogs = new Dialogs();
                     var session = new CompareSession();
                     using var activity = new WorkbenchActivity();
-                    foreach (string name in new[] { "compare", "compare-no-session" })
+                    foreach (string name in new[] { "compare", "compare-logic", "compare-no-session" })
                     {
-                        var host = name == "compare" ? new McpProjectClient(session) : null;
+                        var host = name != "compare-no-session" ? new McpProjectClient(session) : null;
+                        string changed = Export(user, ChangedLogic);
+                        session.Answer = name == "compare-logic" ? arguments => Compared(user, changed, (int)arguments["offset"]!, 1) : null;
                         using var model = new LibrariesViewModel(store, host, activity, dialogs, () => new("Line/PLC", "Program blocks/FB_Belt7", "FB_Belt7"));
                         model.SetShown(true);
                         WpfContext.Complete(model.Reading);
-                        Select(model, "FB_Conveyor");
+                        Select(model, name == "compare-logic" ? "FC_LimitSpeed" : "FB_Conveyor");
                         var dialog = new LibraryCompareDialog(Open(model.CompareBlock, dialogs)) { MaxHeight = LibraryCompareDialog.HeightFor(height) };
                         WpfContext.ShowWindow(dialog);
                         try
@@ -401,7 +544,8 @@ public sealed class LibraryToolsTests(WpfContext wpf)
                             if (host != null) Execute(dialogs.Shown!.Compare);
                             WpfContext.Settle(dialog);
                             Assert.True(dialog.ActualHeight <= height - 64, "dialog " + dialog.ActualHeight);
-                            if (host != null)
+                            // This reply is longer than the dialog; the other one fits whole.
+                            if (name == "compare")
                                 Assert.True(dialog.ResultScroll.ActualHeight >= (height > 700 ? 380 : 200), "result " + dialog.ResultScroll.ActualHeight);
                             Assert.Equal(host != null, dialog.ResultPane.IsVisible);
                             Assert.Equal(host == null, dialog.BlockerText.IsVisible);

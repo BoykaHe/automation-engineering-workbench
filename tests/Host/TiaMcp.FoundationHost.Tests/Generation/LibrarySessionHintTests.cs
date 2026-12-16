@@ -98,6 +98,21 @@ public sealed class LibrarySessionHintTests : IDisposable
             """{"disabled":[],"pending":[""" + string.Join(",", picks.Select(p => "\"" + p + "\"")) + """],"schemaVersion":2}""");
         var libraries = SessionData()["libraries"]!.AsObject();
         Assert.Equal("""["example.components@1.0.0:6"]""", libraries["enabled"]!.ToJsonString());
+        // The library lacks the picked blocks, so none is listed until a package that has them is in its place.
+        Assert.Null(libraries["pending"]);
+        ComponentLibraryFixture.Write(Path.Combine(Store.UserRoot, "example.components", "1.0.0"), (_, library) =>
+        {
+            var types = library["types"]!.AsArray();
+            var external = types.Single(type => (string?)type!["id"] == "fc.external")!;
+            for (int i = 0; i < picks.Length; i++)
+            {
+                var type = external.DeepClone();
+                type["id"] = "fc.long" + i;
+                type["implementations"]![0]!["typePath"] = "Types/" + picks[i].Split('/')[1];
+                types.Add(type);
+            }
+        });
+        libraries = SessionData()["libraries"]!.AsObject();
         var pending = libraries["pending"]!.AsArray().Select(p => (string)p!).ToArray();
         Assert.Equal(picks.Take(pending.Length), pending);
         Assert.Equal(16 - pending.Length, (int?)libraries["pendingMore"]);

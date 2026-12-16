@@ -10,21 +10,21 @@ using TiaOpenness.Gui.Services;
 namespace TiaOpenness.Gui.ViewModels;
 
 /// <summary>A block of the pick list with what the AI sees of it.</summary>
-public sealed class LibraryPickRow(LibraryPick pick, bool blockExists, Func<Task> remove)
+public sealed class LibraryPickRow(LibraryPick pick, Func<Task> remove)
 {
     public string Reference { get; } = pick.Reference;
     public string Name { get; } = pick.Reference[(pick.Reference.IndexOf('/') + 1)..];
     /// <summary>Why the AI does not use this block now; empty when it does.</summary>
     public string State { get; } = pick.State switch
     {
-        LibraryPickState.Unavailable => Loc.Current["Libraries.PickUnavailable"],
-        _ when !blockExists => Loc.Current["Libraries.PickGone"],
+        LibraryPickState.LibraryOff => Loc.Current["Libraries.PickUnavailable"],
+        LibraryPickState.BlockMissing => Loc.Current["Libraries.PickGone"],
         LibraryPickState.NotSent => Loc.Current["Libraries.PickNotSent"],
         _ => "",
     };
     public bool HasState => State.Length != 0;
     /// <summary>The state in a word, so that every row stays one line; the remove button carries the whole sentence.</summary>
-    public string StateLabel => !HasState ? "" : pick.State == LibraryPickState.NotSent && blockExists ? Loc.Current["Libraries.PickNotSentShort"]
+    public string StateLabel => !HasState ? "" : pick.State == LibraryPickState.NotSent ? Loc.Current["Libraries.PickNotSentShort"]
         : Loc.Current["Libraries.PickUnavailableShort"];
     public string RemoveName => Loc.Current["Libraries.Unpick"] + " " + Name;
     public AsyncCommand Remove { get; } = new(remove);
@@ -82,9 +82,7 @@ public sealed partial class LibrariesViewModel
 
     private void ShowPicks()
     {
-        var blocks = _inventory?.Libraries.SelectMany(library => library.Blocks).Select(block => block.Reference).ToHashSet(StringComparer.Ordinal) ?? [];
-        Picks = _picks.Select(pick => new LibraryPickRow(pick, blocks.Contains(pick.Reference),
-            () => ChangePicksAsync(() => _catalog.RemovePick(pick.Reference)))).ToArray();
+        Picks = _picks.Select(pick => new LibraryPickRow(pick, () => ChangePicksAsync(() => _catalog.RemovePick(pick.Reference)))).ToArray();
         foreach (string name in new[] { nameof(Picks), nameof(HasPicks), nameof(PickTitle) }) Raise(name);
         ClearPicks.RaiseCanExecuteChanged();
         ShowPickOfSelection();
