@@ -25,8 +25,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "name one activation test is read in full including AvailableDevices() and TestValidity.CheckValidity(). Offset / limit pagination. V21 " +
                 "only; nothing changed.")]
         public CallToolResult ListSafetyActivationTests(
-            string[] groupPath=null!,
-            string name="",
+            [Description("Activation test group as an array of names, e.g. [\"Line1\",\"Cell2\"]; [] = the root.")] string[] groupPath=null!,
+            [Description("Activation test to read in full; empty lists the group.")] string name="",
             [Description("includeSafetyFunctions: true also returns the safety functions.")] bool includeSafetyFunctions=false,
             [Description("includeConditions: true also returns the conditions.")] bool includeConditions=false,
             int offset=0,
@@ -48,11 +48,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "import Rename (-> 'MCP_TMP_AT_R_1') and None (native 'composition already contains an object with the same Name') / generateReport (.xlsx) " +
                 "/ delete verified. V21 only; default preview; no automatic save.")]
         public CallToolResult ManageSafetyActivationTest(
-            string name,
+            [Description("Exact activation test, or the name for a new one; leave empty for import.")] string name,
             [Description("action: the operation to perform - read | create | createFromTest | createFromMasterCopy | rename | setAuthor | " +
                 "changeEvaluationDevice | checkValidity | generateReport | export | import | delete.")] string action=
                 "read",
-            string[] groupPath=null!,
+            [Description("Activation test group as an array of names, e.g. [\"Line1\",\"Cell2\"]; [] = the root.")] string[] groupPath=null!,
             [Description("evaluationDeviceName: exact name of the evaluation device (F-CPU).")] string evaluationDeviceName="",
             [Description("sourceName: exact name of the source object to copy from.")] string sourceName="",
             string masterCopyPath="",
@@ -78,8 +78,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "automatic save.")]
         public CallToolResult ManageSafetyActivationTestGroup(
             [Description("action: the operation to perform - read | create | createFromMasterCopy | rename | delete.")] string action="read",
-            string[] groupPath=null!,
-            string name="",
+            [Description("Parent group as an array of names; [] = the root.")] string[] groupPath=null!,
+            [Description("Exact subgroup of groupPath, new for create; read without it lists that level.")] string name="",
             string masterCopyPath="",
             string libraryName="",
             string newName="",
@@ -105,8 +105,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: the operation to perform - read | create | createFrom | update | resetTestResult | checkValidity | setTrace | " +
                 "checkTraceValidity | export | import | delete.")] string action=
                 "read",
-            string[] groupPath=null!,
-            string name="",
+            [Description("Activation test group as an array of names, e.g. [\"Line1\",\"Cell2\"]; [] = the root.")] string[] groupPath=null!,
+            [Description("Exact safety function name or a unique testName; read without it returns all.")] string name="",
             [Description("sourceName: exact name of the source object to copy from.")] string sourceName="",
             [Description("Test fields such as testName and description for create or update, or trace settings such as isTraced for setTrace.")]
             AttributeMap<Scalar> properties=null!,
@@ -143,7 +143,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("activationTest: exact name of the activation test.")] string activationTest,
             [Description("safetyFunction: exact name of the safety function.")] string safetyFunction,
             [Description("action: the operation to perform - read | create | update | checkValidity | delete.")] string action="read",
-            string[] groupPath=null!,
+            [Description("Activation test group as an array of names, e.g. [\"Line1\",\"Cell2\"]; [] = the root.")] string[] groupPath=null!,
             [Description("index: 0-based index of the condition.")] int index=-1,
             [Description("create only: device that carries the signal, from the activation test's available devices.")] string deviceName="",
             [Description("signalUsage: OperatingMode | InputCondition | Response.")] string signalUsage="",

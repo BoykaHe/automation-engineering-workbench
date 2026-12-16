@@ -29,7 +29,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageSyslogServers(
             [Description("scope: project | plc.")] string scope="project",
             [Description("read | create | update | delete | assignModule | unassignModule | createServer | deleteServer. ")] string action="read",
-            string name="",
+            [Description("Exact project syslog server; read without it lists all.")] string name="",
             [Description("Fields for the selected scope, such as Port on a project server or EnableSystemLogging on the PLC.")]
             AttributeMap<Scalar> properties=null!,
             [Description("Dynamic PLC syslog attributes. The supported set is currently empty, so omit this field or pass {}.")]
@@ -79,7 +79,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: the operation to perform - read | checkConsistency | synchronize | createOffline | importFromServer | rename | activate | " +
                 "deactivate | delete | assignRole | unassignRole.")] string action=
                 "read",
-            string name="",
+            [Description("Exact UMC user or group; read without it lists all.")] string name="",
             string newName="",
             [Description("assignRole and unassignRole: system or custom role of the project.")] string roleName="",
             [Description("serverUserName: user name of the UMC server account.")] string serverUserName="",

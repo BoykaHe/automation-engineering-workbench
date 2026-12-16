@@ -116,7 +116,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ReadUnifiedLibraryTypeV4(string softwarePath,
                 [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
-                string typePath, string version, string cursor = "", int limit = 100, int budgetMs = 5000)
+                [Description("Absolute /Folder/Type path in the project library.")] string typePath,
+                    [Description("Exact version of the type, e.g. 1.0.0; there is no default.")] string version, string cursor = "", int limit = 100,
+                    int budgetMs = 5000)
             => HmiInspectionContract
                 .Run("GetUnifiedLibraryType", false, false, () =>
                     ReadUnifiedLibraryType(softwarePath, expectedProject, typePath, version, cursor, limit, budgetMs), cursor: cursor, pageSize: limit);
@@ -133,7 +135,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ReadUnifiedFaceplateInstanceV4(string softwarePath,
                 [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
-                string screenPath, [Description("Faceplate instance on the screen.")] string itemName, string typePath = "", string version = "",
+                string screenPath, [Description("Faceplate instance on the screen.")] string itemName,
+                    [Description("Optional check: absolute /Folder/Type path the instance must come from.")] string typePath = "",
+                    [Description("Optional check: library version the instance must use, e.g. 1.0.0.")] string version = "",
                     string cursor = "", int limit = 100, int budgetMs = 5000)
             => HmiInspectionContract
                 .Run("GetUnifiedFaceplateInstance", false, false, () =>
@@ -152,7 +156,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ListUnifiedLibraryFolderV4(string softwarePath,
                 [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
-                string folderPath = "/", string cursor = "", int limit = 100, int budgetMs = 5000)
+                [Description("Absolute project library folder, e.g. /Faceplates; / is the root and '' is refused.")] string folderPath = "/", string cursor =
+                    "", int limit = 100, int budgetMs = 5000)
             => HmiInspectionContract
                 .Run("ListUnifiedLibraryFolderEntries", false, false, () =>
                     ListUnifiedLibraryFolder(softwarePath, expectedProject, folderPath, cursor, limit, budgetMs), cursor: cursor, pageSize: limit);
@@ -165,7 +170,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ReleaseUnifiedReadCursor"),
                 Description("[L2][HMI-Unified][READ]Release one collection cursor and its temporary export files. Never saves or closes TIA Portal. Cursors " +
                 "otherwise expire after 30 minutes without use or on project switch/server restart.")]
-        public CallToolResult ReleaseUnifiedReadCursorV4(string cursor)
+        public CallToolResult ReleaseUnifiedReadCursorV4([Description("nextCursor of the paged read to end.")] string cursor)
             => HmiInspectionContract.Run("ReleaseUnifiedReadCursor", false, false, () => ReleaseUnifiedReadCursor(cursor));
 
         public ResponseMessage ReleaseUnifiedReadCursor(string cursor)

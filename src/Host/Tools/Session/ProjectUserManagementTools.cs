@@ -13,7 +13,8 @@ internal sealed class ProjectUserManagementTools
                 "users/anonymousUser/systemRoles/customRoles/engineeringRights/customDeviceRights/umcUsers/umcUserGroups/passwordPolicy/deviceRights/roleDeviceRights. Optional exact name filter; deviceRights/roleDeviceRights need devicePath (+itemPath) arrays of exact names. Requires the native UmacConfigurator service (protected project); passwords never readable. Nothing modified.")]
         public CallToolResult GetProjectUserManagement([Description("users | anonymousUser | systemRoles | customRoles | engineeringRights | " +
             "customDeviceRights | umcUsers | umcUserGroups | passwordPolicy | deviceRights | roleDeviceRights; the last two need devicePath.")] string category=
-                "users", string name="", string[] devicePath=null!, string[] itemPath=null!, int offset=
+                "users", [Description("Exact user, role or right to read, empty lists all; for roleDeviceRights the role.")] string name="",
+                    string[] devicePath=null!, string[] itemPath=null!, int offset=
                 0, int limit=100)
             => SecurityToolContract.Invoke("GetProjectUserManagement", true, false,
                 () => _service.ReadProjectUserManagement(category,name,SecurityToolContract.Path(devicePath),SecurityToolContract.Path(itemPath),offset,limit));
@@ -30,7 +31,7 @@ internal sealed class ProjectUserManagementTools
             [Description("createUser | deleteUser | setUserPassword | activateUser | deactivateUser | assignRole | unassignRole | createRole | deleteRole | " +
                 "assignEngineeringRight | unassignEngineeringRight | assignDeviceRight | unassignDeviceRight | createDeviceRight | deleteDeviceRight | " +
                 "activateAnonymousUser | deactivateAnonymousUser. ")] string action,
-            string name,
+            [Description("User, custom role or device right the action works on; leave empty for the anonymous user actions.")] string name,
             string password="",
             [Description("assignRole and unassignRole: role given to or taken from the user.")] string roleName="",
             [Description("rightName: exact name of the engineering / device right.")] string rightName="",

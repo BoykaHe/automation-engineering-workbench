@@ -69,7 +69,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetLibraryTypeV4(
             string libraryName="",
-            string typePath="",
+            [Description("'Folder/Type' of the library type, relative to the library's Types folder. Give this or guid.")] string typePath="",
             [Description("guid: GUID of the type ('' = look up by name).")] string guid="",
             int offset=0,
             int limit=100)
@@ -95,7 +95,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "libraries are refused before setters. Default dryRun=true; preview does not prove native setter safety. No save/compile/download. Current " +
                 "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageLibraryTypeV4(
-            string typePath,
+            [Description("'Folder/Type' of the library type, relative to the library's Types folder.")] string typePath,
             [Description("action: the operation to perform - update | delete | updateLibrary | updateProject.")] string action,
             string libraryName="",
             [Description("New values for Name, DoNotUse or SetForUpdate where the selected library permits them.")]
@@ -196,7 +196,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("structureConflictResolutionMode: UpdateStructure | RetainStructure | " +
                 "CancelIfStructureConflicts.")] string structureConflictResolutionMode=
                 "RetainStructure",
-            [Description("harmonizeProject only: HarmonizeNames and/or HarmonizePaths.")] string[] harmonizeOptions = null!,
+            [Description("harmonizeProject only: HarmonizeNames (renames) and HarmonizePaths (moves); omitted means both.")] string[] harmonizeOptions = null!,
             [Description("cleanUpMode: PreserveDefaultVersionOfUnusedTypes | DeleteUnusedTypes.")] string cleanUpMode="PreserveDefaultVersionOfUnusedTypes",
             bool confirmChange=false,
             bool dryRun=true)
@@ -299,7 +299,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("dependenciesMode: native dependency mode required for release. Leave empty for other actions.")] string dependenciesMode="",
             [Description("author: author text of the version.")] string author="",
             [Description("comment: comment text.")] string comment="",
-            string targetSoftwarePath="",
+            [Description("instantiate and edit: PLC or HMI software path from GetProjectTree.")] string targetSoftwarePath="",
             bool dryRun=true,
             [Description("targetGroupPath: exact destination block group or Classic screen folder; empty selects root. Encode name segments.")]
                 string targetGroupPath="",
@@ -341,7 +341,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("sourceKind: block | type | device | screen.")] string sourceKind,
             [Description("sourcePath: 'Group/Name' of the source object.")] string sourcePath,
             string softwarePath="",
-            string folderPath="",
+            [Description("Existing folder under Master copies that receives the copy ('' = its root).")] string folderPath="",
             string libraryName="",
             bool dryRun=true)
             => LibraryToolContract.Run("CreateLibraryMasterCopy", !dryRun, true, () =>
@@ -374,7 +374,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             bool dryRun=true,
             [Description("targetKind: block | blockGroup | tagTable | tag | device | classicScreen | classicTagTable. blockGroup checks parent group names " +
                 "only; blocks inside the copied group are not checked against PLC-wide names.")] string targetKind="",
-            string targetSoftwarePath="",
+            [Description("instantiate only: PLC or HMI software path from GetProjectTree; not needed for a device.")] string targetSoftwarePath="",
             [Description("targetGroupPath: exact PLC group, tag table (Group/Table), device group or Classic folder; empty=root except tag. " +
                 "Encode each name segment.")] string targetGroupPath="",
             [Description("copyMode: empty refuses name clashes; ThrowIfExists | Rename | Replace require V20+ and a PLC target.")] string copyMode="",
@@ -413,14 +413,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportLibraryTypeDocumentsV4(
             string filePath,
-            string folderPath="",
-            string libraryName="",
+            [Description("Folder under Types for a new type ('' = the Types root).")] string folderPath="",
+            [Description("Leave empty; TIA imports documents into the project library only.")] string libraryName="",
             [Description("importOptions: import option - None | SkipInactiveCultures | ActivateInactiveCultures.")] string importOptions="None",
-            string typePath="",
+            [Description("Existing type that gets a new version, 'Folder/Type' under Types; empty creates a new type.")] string typePath="",
             [Description("createOptions: None | Override.")] string createOptions="None",
             string targetSoftwarePath="",
             [Description("targetGroupKind: blocks or types - which group receives the imported documents.")] string targetGroupKind="",
-            string targetGroupPath="",
+            [Description("STEP 7 documents only: block or data type group used as the target environment ('' = root).")] string targetGroupPath="",
             bool dryRun=true)
             => LibraryToolContract.Run("ImportLibraryTypeDocuments", !dryRun, true, () =>
             {
@@ -452,9 +452,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageGlobalLibraryV4(
             [Description("action: the operation to perform - list | infos | create | open | openInfo | retrieve | save | saveAs | close | " +
                 "archive.")] string action,
-            string libraryName="",
+            [Description("Exact global library name, for every action except list and infos.")] string libraryName="",
             string filePath="",
-            string destinationDirectory="",
+            [Description("Absolute folder on the TIA machine: a new one for create, retrieve and saveAs, the target folder for " +
+                "archive.")] string destinationDirectory=
+                "",
             [Description("openMode: how to open the library - ReadOnly or ReadWrite.")] string openMode="ReadOnly",
             [Description("upgrade: true opens with an upgrade to the current TIA version when the file is older.")] bool upgrade=false,
             [Description("archiveName: file name of the library archive to write. TIA writes this name without adding an extension.")] string archiveName="",
@@ -482,7 +484,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "Workbench write approval.")]
         public CallToolResult ManageLibraryFolderV4(
             [Description("folderKind: types | masterCopies.")] string folderKind,
-            string folderPath,
+            [Description("Folder under Types or Master copies to act on; for create the new folder's full path.")] string folderPath,
             [Description("action: the operation to perform - read | create | rename | delete.")] string action,
             string libraryName="",
             string newName="",

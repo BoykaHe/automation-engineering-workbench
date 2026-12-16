@@ -23,7 +23,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Classic][READ] Classic (non-Unified) WinCC VB scripts under an exact script folder path: folder tree, script names and " +
                 "every readable attribute advertised by the object. Script source is not a typed Openness property; export it with ManageClassicHmiScript. " +
                 "Live pagination; Unified targets are refused.")]
-        public CallToolResult ListClassicHmiScripts(string softwarePath,string folderPath="",int offset=0,int limit=100)
+        public CallToolResult ListClassicHmiScripts(string softwarePath,[Description("VB script folder to start at ('' = root).")] string folderPath="",
+                int offset=0,int limit=100)
             => ClassicMotionToolContract.Invoke("ListClassicHmiScripts", true, false,
                 () => _motionProDiagClassicHmi.ReadClassicHmiScripts(softwarePath,folderPath,offset,limit));
         [McpServerTool(Name="ManageClassicHmiScript"),
@@ -41,7 +42,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "None",
             [Description("Writable attributes of the VB script at scriptPath, keyed by the attribute names advertised by read.")]
             AttributeMap<Scalar> attributes = null!,
-            bool confirmDelete=false,
+            [Description("Required with dryRun=false for delete and for import with Override; keep false until the user agreed.")] bool confirmDelete=false,
             bool dryRun=true,
             [Description("exportOptions: None | WithDefaults (default) | WithReadOnly.")] string exportOptions = "WithDefaults")
             => ClassicMotionToolContract.Invoke("ManageClassicHmiScript", dryRun, action,
@@ -64,7 +65,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             AttributeMap<Scalar> attributes = null!,
             int offset=0,
             int limit=100,
-            bool confirmDelete=false,
+            [Description("Required with dryRun=false for delete and for import with Override; keep false until the user agreed.")] bool confirmDelete=false,
             bool dryRun=true,
             [Description("exportOptions: None | WithDefaults (default) | WithReadOnly.")] string exportOptions = "WithDefaults")
             => ClassicMotionToolContract.Invoke("ManageClassicHmiCycle", dryRun, action,
@@ -92,7 +93,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             AttributeMap<Scalar> attributes = null!,
             int offset=0,
             int limit=100,
-            bool confirmDelete=false,
+            [Description("Required with dryRun=false for delete and for import with Override; keep false until the user agreed.")] bool confirmDelete=false,
             bool dryRun=true,
             [Description("exportOptions: None | WithDefaults (default) | WithReadOnly.")] string exportOptions = "WithDefaults")
             => ClassicMotionToolContract
@@ -104,7 +105,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Classic][READ] Project multilingual graphics via project.Graphics (V14 SP1-V20) or project GraphicsProvider (V21): " +
                 "names, scalar properties and advertised attributes with live pagination. softwarePath is retained for compatibility; no classic device is " +
                 "required. Image bytes are not read.")]
-        public CallToolResult GetClassicHmiGlobalization(string softwarePath,int offset=0,int limit=100)
+        public CallToolResult GetClassicHmiGlobalization([Description("Kept for compatibility; graphics belong to the project, so this selects " +
+            "nothing.")] string softwarePath,
+                int offset=0,int limit=100)
             => ClassicMotionToolContract.Invoke("GetClassicHmiGlobalization", true, false,
                 () => _motionProDiagClassicHmi.ReadClassicHmiGlobalization(softwarePath,offset,limit));
         [McpServerTool(Name="ListClassicHmiFaceplates"),
@@ -113,7 +116,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ListClassicHmiFaceplates(
             [Description("kind: faceplate | vbScript | cScript | all.")] string kind="faceplate",
             string libraryName="",
-            string folderPath="",
+            [Description("Folder under the library's Types to start at ('' = root).")] string folderPath="",
             int offset=0,
             int limit=100)
             => ClassicMotionToolContract.Invoke("ListClassicHmiFaceplates", true, false,

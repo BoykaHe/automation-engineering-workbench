@@ -52,4 +52,36 @@ public sealed class ParameterDescriptionCheckTests
             """)!;
         Assert.Equal("calls.json p/T.a has a placeholder note", Assert.Single(ToolsListChecks.ParameterNoteProblems(calls)));
     }
+
+    // Names whose meaning depends on the tool must not fall back to one shared text.
+    [Theory]
+    [InlineData("name"), InlineData("action"), InlineData("kind"), InlineData("category"), InlineData("objectPath"), InlineData("groupPath")]
+    [InlineData("folderPath"), InlineData("typePath"), InlineData("tablePath"), InlineData("version"), InlineData("eventType")]
+    public void Names_with_a_meaning_per_tool_have_no_shared_text(string name) =>
+        Assert.Null(TiaMcp.Logic.ModelContextProtocol.ParameterVocabulary.Describe(name));
+
+    [Theory]
+    [InlineData("GetLibraryType", "typePath", "Types folder")]
+    [InlineData("ManageTechnologyObject", "version", "technology object version")]
+    [InlineData("ManageSafetyFunction", "groupPath", "array of names")]
+    [InlineData("ListUnifiedLibraryFolderEntries", "folderPath", "/ is the root")]
+    [InlineData("ManageMotionAxis", "name", "alias")]
+    [InlineData("ManageDccBlock", "libraryName", "DCB library")]
+    [InlineData("ReleaseUnifiedReadCursor", "cursor", "to end")]
+    [InlineData("GetPlcBlockFingerprints", "pgPcInterface", "Exact")]
+    public void Served_text_says_what_the_name_means_in_that_tool(string tool, string parameter, string detail) =>
+        Assert.Contains(detail, (string?)Property(tool, parameter)["description"]);
+
+    [Theory]
+    [InlineData("ManageMotionAxis", "target"), InlineData("PlanHardwareNetworkConfiguration", "plan"), InlineData("PatchPlcBlockDocument", "changes")]
+    [InlineData("GetUnifiedObjectProperties", "objectPath"), InlineData("BuildAndImportPlcArtifact", "spec")]
+    public void Fields_of_structured_values_are_described(string tool, string parameter)
+    {
+        var value = Property(tool, parameter).DeepClone().AsObject();
+        value.Remove("description");
+        Assert.Contains("\"description\"", value.ToJsonString());
+    }
+
+    private static JsonNode Property(string tool, string parameter) => Read("manifest/contracts/v4/baseline/21.json")["tools"]!.AsArray()
+        .Single(row => (string?)row!["name"] == tool)!["inputSchema"]!["properties"]![parameter]!;
 }

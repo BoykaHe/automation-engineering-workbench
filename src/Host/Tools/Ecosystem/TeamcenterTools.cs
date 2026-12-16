@@ -90,13 +90,15 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: the operation to perform - readCustomAttributes | save | saveWithProxyObject | saveToItem | saveToItemWithProxyObject | " +
                 "saveAsNewItem | saveAsNewItemWithProxyObject | saveAsNewRevision | saveAsNewRevisionWithProxyObject.")] string action,
             [Description("Object to save: project (default) or globalLibrary (with libraryName).")] string target="project",
-            string libraryName="",
-            [Description("Teamcenter item type whose attributes are read or set, e.g. T4TiaProject.")] string itemType="",
+            [Description("target=globalLibrary only: name of the open global library, required there.")] string libraryName="",
+            [Description("Teamcenter item type, e.g. T4TiaProject: for readCustomAttributes and saveAsNewRevision; refused for saveAsNewItem, which takes " +
+                "itemDetails.teamcenterItemType.")] string itemType=
+                "",
             [Description("itemId: Teamcenter item id.")] string itemId="",
             [Description("revisionId: Teamcenter revision id.")] string revisionId="",
             [Description("localCacheOption: Overwrite | DoNotOverwrite.")] string localCacheOption="",
-            [Description("saveAsNewItem actions: itemName and teamcenterItemType, optionally itemId, revisionId, comment, folder and " +
-                "project.")] TeamcenterItemSpec itemDetails =
+            [Description("saveAsNewItem actions: itemName and teamcenterItemType, optionally itemId, revisionId, comment, teamcenterFolder and " +
+                "teamcenterProject.")] TeamcenterItemSpec itemDetails =
                 null!,
             [Description("revisionDetails: JSON object of revision details.")] TeamcenterRevisionSpec revisionDetails = null!,
             [Description("customAttributes: JSON object attribute name -> value.")] AttributeMap<Scalar> customAttributes = null!,

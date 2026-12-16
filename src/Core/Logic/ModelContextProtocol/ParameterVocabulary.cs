@@ -8,8 +8,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
     // the derived examples, and the model has to guess its meaning. This vocabulary fills the gap generically; a
     // hand-written [Description] on the parameter always wins (SpecsOf uses the vocabulary only when none exists),
     // and the build statistics still count the source-level gap so it keeps shrinking. Only names that mean the same in
-    // every tool belong here; action, kind, category, importOptions and other names with per-tool values are described on
-    // their own parameter. check-tools-list refuses empty, placeholder, name-only and overlong texts. Zero dependencies.
+    // every tool belong here; action, kind, name, objectPath, groupPath, version and other names with a per-tool meaning
+    // are described on their own parameter. check-tools-list refuses empty, placeholder, name-only and overlong texts. Zero dependencies.
     public static class ParameterVocabulary
     {
         private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -35,7 +35,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 "expectedProject: the name of the project this call must run in (GetProjectInfo); the call is refused when another project is bound.",
             ["previewToken"] = "previewToken: the token a preceding dryRun=true call returned; passing it proves the same change is being applied.",
             ["devicePath"] = "Exact device path segments: [\"Station\"], [\"Group\",\"Station\"] or [\"$ungrouped\",\"Station\"] from GetProjectTree.",
-            ["itemPath"] = "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            ["itemPath"] = "Exact device-item names within the station, from parent to child; [] is the station itself.",
             ["partnerDevicePath"] = "Array naming the partner station, in the same form as devicePath.",
             ["partnerItemPath"] = "Exact device-item names on the partner, in order from parent to child.",
             ["devicePathJson"] =
@@ -67,19 +67,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["outputPath"] = "outputPath: full file path on the TIA machine to write.",
             ["directory"] = "directory: folder on the TIA machine.",
             ["destinationDirectory"] = "destinationDirectory: folder on the TIA machine that receives the output.",
-            ["folderPath"] = "folderPath: group / folder path inside the software ('' = root).",
-            ["groupPath"] = "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
             ["targetGroupPath"] = "targetGroupPath: group path that receives the result ('' = root).",
             ["blockPath"] = "blockPath: 'Group/Subgroup/Name' of the block as GetSoftwareTree shows it; a root block is its bare name.",
-            ["typePath"] = "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
-            ["objectPath"] = "objectPath: path of the object inside the software ('Group/Name').",
-            ["tablePath"] = "tablePath: 'Group/Table' path of the table as the read tools show it.",
-            ["chartPath"] = "chartPath: 'Folder/Chart' path of the chart.",
-            ["screenPath"] = "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            ["chartPath"] = "chartPath: DCC chart path, 'Chart' or 'Chart/Subchart'.",
+            ["screenPath"] = "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             ["masterCopyPath"] = "masterCopyPath: 'Folder/Name' of the master copy in the library.",
-            ["libraryName"] = "libraryName: name of the global library ('' = the project library).",
-            ["targetLibraryName"] = "targetLibraryName: name of the target global library ('' = the project library).",
-            ["name"] = "name: exact name of the object (case-sensitive).",
+            ["libraryName"] = "libraryName: name of an open global library ('' = the project library).",
+            ["targetLibraryName"] = "targetLibraryName: name of the open target library ('' = the project library).",
             ["newName"] = "newName: the new name (rename actions).",
             ["itemName"] = "itemName: exact screen item name, as GetHmiScreenSnapshot lists it.",
             ["unitName"] = "unitName: software unit name when the object lives in a unit ('' = the PLC program itself).",
@@ -92,17 +86,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["maxDepth"] = "maxDepth: how deep to walk the tree.",
             ["maxItems"] = "maxItems: cap on items returned.",
             ["budgetMs"] = "budgetMs: time budget in milliseconds for the walk.",
-            ["version"] = "version: catalog / firmware version string, e.g. 'V2.9'.",
             ["family"] = "family: device family hint, e.g. 'S7-1200', 'S7-1500', 'WinCCUnifiedPC'.",
             ["pgPcInterface"] = "pgPcInterface: PG/PC interface name substring, e.g. 'PLCSIM' " +
                 "([[ScanAccessibleDevices|ListTransferRoutes / ScanAccessibleDevices list them|ListTransferRoutes lists them]]).",
             ["subnetName"] = "subnetName: subnet name, e.g. 'PN/IE_1'.",
-            ["driveObjectNumber"] = "driveObjectNumber: drive object number (DO) inside the drive unit.",
-            ["driveObjectIndex"] = "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            ["driveObjectNumber"] = "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
+            ["driveObjectIndex"] = "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             ["sensorIndex"] = "sensorIndex: 0-based encoder / sensor index.",
             ["propertyName"] = "propertyName: exact property of the item, e.g. 'Visible' or 'BackColor'.",
             ["includeIdentical"] = "includeIdentical: true also lists objects that compare equal.",
-            ["eventType"] = "eventType: HmiButtonEventType value, e.g. Down (press), Up (release), Tapped.",
             ["allowedFilePath"] = "allowedFilePath: the authorized absolute source file path, matching filePath exactly including case.",
             ["batchId"] = "batchId: identifier of the staging batch to clean up, from ListStagedImportFiles.",
             ["blockGroupPath"] = "blockGroupPath: destination group relative to the block root in GetSoftwareTree, or '' for the root.",
@@ -122,7 +114,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["sourceDir"] = "sourceDir: absolute input directory on the TIA host to scan recursively for program XML files.",
             ["stopOnImportFailure"] = "stopOnImportFailure: keep true to stop the import at the first failure, the only supported mode.",
             ["tagFolderPath"] = "tagFolderPath: destination group relative to the PLC tag-table root, or '' for the root.",
-            ["tagTableName"] = "tagTableName: exact table name from ListPlcTagTables or ListHmiTagTables for the selected software.",
+            ["tagTableName"] = "tagTableName: exact PLC tag table name from ListPlcTagTables.",
             ["typeGroupPath"] = "typeGroupPath: destination group relative to the PLC data type root in GetSoftwareTree, or '' for the root.",
             ["watchTableName"] = "watchTableName: exact watch-table path from ListPlcWatchTables, including any parent groups.",
         };

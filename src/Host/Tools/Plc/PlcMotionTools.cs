@@ -25,7 +25,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Optional paginated parameters. No drive or motion command.")]
         public CallToolResult GetMotionAxisConfiguration(
             string softwarePath,
-            string objectPath,
+            [Description("'Group/Name' of the technology object; the bare name at the root.")] string objectPath,
             [Description("includeParameters: true also returns parameters.")] bool includeParameters=false,
             int offset=0,
             int limit=100)
@@ -42,14 +42,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageMotionAxis(
             string softwarePath,
-            string objectPath,
+            [Description("'Group/Name' of the technology object; the bare name at the root.")] string objectPath,
             [Description("read | addMasterValue | removeMasterValue | createMapping | updateMapping | deleteMapping | connect | disconnect | " +
                 "connectIdent. ")] string action,
             [Description("Master values: synchronousSetPoint | synchronousActualValue | synchronousDelayed | conveyorSetPoint | conveyorActualValue | " +
                 "conveyorDelayed | superimposingSetPoint; mappings: toMapping | dbMemberMapping; hardware: actor | sensor | torque | encoder | " +
                 "measuringInput | outputCam.")] string aspect=
                 "",
-            string name="",
+            [Description("Master values: exact path of the master technology object; mappings: the alias.")] string name="",
             [Description("Hardware to connect: devicePath with itemPath (and a channel), dbMemberPath, plcTagPath, address or encoder bit " +
                 "addresses.")] MotionTarget target =
                 null!,
@@ -68,7 +68,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ExchangeMotionCamData(
             string softwarePath,
-            string objectPath,
+            [Description("'Group/Name' of the technology object; the bare name at the root.")] string objectPath,
             [Description("export | import | exportBinary | importBinary | exportPoints. Text, native binary or point-list exchange.")] string action,
             [Description("filePath: absolute cam data file. Text/point-list actions use the selected format and separator (e.g. Cam_1.txt); binary actions " +
                 "use the native binary format. New output or existing import file.")] string filePath,
@@ -87,7 +87,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ConfigureMotionHardwareConnection(
             string softwarePath,
-            string objectPath,
+            [Description("'Group/Name' of the technology object; the bare name at the root.")] string objectPath,
             [Description("interfaceKind: actor | sensor | torque.")] string interfaceKind,
             [Description("action: the operation to perform - read | connect | disconnect.")] string action,
             [Description("Nonnegative integer input BIT address; e.g. byte 10 bit 0 is 80.")] int inputBitAddress=0,

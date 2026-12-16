@@ -29,7 +29,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "approval.")]
         public CallToolResult ListTestSuiteCases(
             [Description("category: styleGuide | application | system.")] string category,
-            string name="",
+            [Description("Exact case or test set to read; empty lists all.")] string name="",
             int offset=0,
             int limit=100,
             [Description("case (default) or testSet (application category, V20+).")] string kind="case")
@@ -51,9 +51,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ExchangeTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
             [Description("action: the operation to perform - import | export | delete | importTestSets.")] string action,
-            string name,
+            [Description("Exact case or test set for export and delete; optional check after an import.")] string name,
             string filePath="",
-            [Description("import only: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.")] string importOptions="None",
+            [Description("import and importTestSets: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.")] string importOptions=
+                "None",
             [Description("loadOptions: Openness load option name ('' = default).")] string loadOptions="",
             bool dryRun=true,
             [Description("case (default) or testSet (application category, V20+).")] string kind="case")
@@ -77,7 +78,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult RunTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
-            string name="",
+            [Description("One case or test set to run; use names for several or runAll for all.")] string name="",
             [Description("confirmExternalExecution: must be true to run against an externally managed PLCSIM instance.")] bool confirmExternalExecution=false,
             bool dryRun=true,
             [Description("names: Array of exact names (or a comma-separated list where the tool says so).")] string[] names = null!,
@@ -105,13 +106,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTestSuiteCase(
             [Description("category: styleGuide | application | system.")] string category,
-            string name,
+            [Description("Exact case or test set; optional new name for createFromMasterCopy.")] string name,
             [Description("action: read | rename | setScope | copyScope | createFromMasterCopy | showInEditor. " +
                 "showInEditor is UI only without approval; other mutating actions remain WRITE.")] string action=
                 "read",
             [Description("case (default) or testSet (application category, V20+).")] string kind="case",
             string newName="",
-            string softwarePath="",
+            [Description("setScope of application cases only: PLC software path from GetProjectTree.")] string softwarePath="",
             [Description("instanceName: exact PLCSIM Advanced instance name.")] string instanceName="",
             [Description("executionMode: SystemManagedPLCSIMInstance | ExternallyManagedPLCSIMInstance.")] string executionMode="",
             [Description("opcUaServerAddress: OPC UA server endpoint URL.")] string opcUaServerAddress="",

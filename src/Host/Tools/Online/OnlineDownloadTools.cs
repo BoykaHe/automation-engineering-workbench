@@ -590,7 +590,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DownloadPlcToFolderV4(
             string softwarePath,
-            string destinationDirectory,
+            [Description("New or empty absolute folder on the TIA machine for the memory-card image.")] string destinationDirectory,
             [Description("targetForSoftware: the TargetForSoftware prompt answer (TargetForSoftwareSelections, V19+): CPU (default, a real CPU's memory " +
                 "card) or PlcSimulationAdvanced. The folder itself is destinationDirectory.")] string targetForSoftware =
                 "CPU",

@@ -48,7 +48,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageSivarcRule(
             [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
             [Description("Exact property/name steps to the rule collection; index selection is not supported.")] PropertyStep[] collectionPath,
-            string name,
+            [Description("Exact rule, folder or table name at the given path.")] string name,
             [Description("create | update | delete. ")] string action,
             [Description("Writable scalar fields from the ListSivarcRules property schema for the rule, folder or table to create or update.")]
             AttributeMap<Scalar> properties = null!,

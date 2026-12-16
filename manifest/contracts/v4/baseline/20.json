@@ -1348,7 +1348,7 @@
         "properties": {
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Block group to analyse, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxBlocks": {
@@ -2959,6 +2959,7 @@
                 "minProperties": 0,
                 "properties": {
                   "members": {
+                    "description": "udt: members of the data type.",
                     "items": {
                       "anyOf": [
                         {
@@ -2971,6 +2972,7 @@
                               "type": "string"
                             },
                             "datatype": {
+                              "description": "TIA data type, e.g. Bool.",
                               "maxLength": 4096,
                               "minLength": 0,
                               "pattern": "\\S",
@@ -3045,6 +3047,7 @@
                 "minProperties": 0,
                 "properties": {
                   "tableName": {
+                    "description": "tagtable: name of the tag table.",
                     "maxLength": 4096,
                     "minLength": 0,
                     "pattern": "\\S",
@@ -3062,6 +3065,7 @@
                           "type": "string"
                         },
                         "logicalAddress": {
+                          "description": "Absolute address, e.g. %I0.0.",
                           "maxLength": 4096,
                           "minLength": 0,
                           "pattern": "\\S",
@@ -3097,6 +3101,7 @@
                 "minProperties": 0,
                 "properties": {
                   "dbName": {
+                    "description": "globaldb: name of the data block.",
                     "maxLength": 4096,
                     "minLength": 0,
                     "pattern": "\\S",
@@ -3108,6 +3113,7 @@
                     "type": "integer"
                   },
                   "staticMembers": {
+                    "description": "Members of the data block.",
                     "items": {
                       "anyOf": [
                         {
@@ -3135,6 +3141,7 @@
                               "type": "string"
                             },
                             "startValue": {
+                              "description": "Start value as TIA writes it.",
                               "maxLength": 4096,
                               "minLength": 0,
                               "type": "string"
@@ -3201,6 +3208,7 @@
                 "minProperties": 0,
                 "properties": {
                   "blockName": {
+                    "description": "fc and fb: name of the block.",
                     "maxLength": 4096,
                     "minLength": 0,
                     "pattern": "\\S",
@@ -3358,6 +3366,7 @@
                   },
                   "structuredText": {
                     "additionalProperties": false,
+                    "description": "Body as ordered operations.",
                     "minProperties": 0,
                     "properties": {
                       "firstUid": {
@@ -3392,6 +3401,7 @@
                                       "type": "string"
                                     },
                                     "target": {
+                                      "description": "Variable that is assigned.",
                                       "maxLength": 4096,
                                       "minLength": 0,
                                       "pattern": "\\S",
@@ -3415,6 +3425,7 @@
                                       "type": "integer"
                                     },
                                     "literalValue": {
+                                      "description": "Literal to assign, instead of source.",
                                       "maxLength": 4096,
                                       "minLength": 0,
                                       "type": "string"
@@ -6996,7 +7007,7 @@
         "properties": {
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "maxItems": {
@@ -7412,7 +7423,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -7465,7 +7476,7 @@
           },
           "targetLibraryName": {
             "default": "",
-            "description": "targetLibraryName: name of the target global library ('' = the project library).",
+            "description": "targetLibraryName: name of the open target library ('' = the project library).",
             "type": "string"
           },
           "targetProjectName": {
@@ -11721,7 +11732,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "outputBitAddress": {
@@ -12313,12 +12324,12 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Existing folder under Master copies that receives the copy ('' = its root).",
             "type": "string"
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "softwarePath": {
@@ -12367,7 +12378,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "softwarePath": {
@@ -12411,11 +12422,11 @@
           },
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Block group that receives the DB, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Name of the new instance DB.",
             "type": "string"
           },
           "number": {
@@ -12563,7 +12574,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "softwarePath": {
@@ -12773,7 +12784,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "softwarePath": {
@@ -12807,7 +12818,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Absolute /Group/Subgroup path of the empty screen group.",
             "type": "string"
           },
           "softwarePath": {
@@ -13118,7 +13129,7 @@
             "type": "boolean"
           },
           "eventType": {
-            "description": "eventType: HmiButtonEventType value, e.g. Down (press), Up (release), Tapped.",
+            "description": "HmiButtonEventType value, e.g. Down (press), Up (release) or Tapped.",
             "type": "string"
           },
           "onlyIfEmpty": {
@@ -13132,7 +13143,7 @@
             "type": "string"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -13181,7 +13192,7 @@
             "type": "string"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -13923,7 +13934,7 @@
             "type": "boolean"
           },
           "destinationDirectory": {
-            "description": "destinationDirectory: folder on the TIA machine that receives the output.",
+            "description": "New or empty absolute folder on the TIA machine for the memory-card image.",
             "type": "string"
           },
           "dryRun": {
@@ -14570,7 +14581,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "pointCount": {
@@ -14779,7 +14790,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -14837,7 +14848,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "import only: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.",
+            "description": "import and importTestSets: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.",
             "type": "string"
           },
           "kind": {
@@ -14851,7 +14862,7 @@
             "type": "string"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact case or test set for export and delete; optional check after an import.",
             "type": "string"
           }
         },
@@ -15615,7 +15626,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Block group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxItems": {
@@ -15694,7 +15705,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Block group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxItems": {
@@ -15825,7 +15836,7 @@
             "type": "boolean"
           },
           "tagTableName": {
-            "description": "tagTableName: exact table name from ListPlcTagTables or ListHmiTagTables for the selected software.",
+            "description": "tagTableName: exact PLC tag table name from ListPlcTagTables.",
             "type": "string"
           },
           "unitName": {
@@ -15885,7 +15896,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC tag table group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxItems": {
@@ -16011,7 +16022,7 @@
             "type": "boolean"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Group/Name' of the PLC data type, as GetSoftwareTree shows it.",
             "type": "string"
           },
           "unitName": {
@@ -16071,7 +16082,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC data type group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "limit": {
@@ -16501,7 +16512,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "Kind of list to export.",
+            "description": "Kind of list to export; graphicLists needs V21.",
             "enum": [
               "textLists",
               "graphicLists",
@@ -16510,7 +16521,7 @@
             "type": "string"
           },
           "destinationDirectory": {
-            "description": "destinationDirectory: folder on the TIA machine that receives the output.",
+            "description": "New absolute folder on the TIA machine for the exported files.",
             "type": "string"
           },
           "dryRun": {
@@ -16519,7 +16530,7 @@
             "type": "boolean"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact list to export, from ListUnifiedEngineeringObjects.",
             "type": "string"
           },
           "softwarePath": {
@@ -17217,7 +17228,7 @@
             "type": "integer"
           },
           "softwarePath": {
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "Kept for compatibility; graphics belong to the project, so this selects nothing.",
             "type": "string"
           }
         },
@@ -17242,7 +17253,7 @@
         "properties": {
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Screen, popup or template folder to start at, with that kind ('' = root).",
             "type": "string"
           },
           "kind": {
@@ -17295,16 +17306,16 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -17333,6 +17344,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -17340,10 +17352,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -17392,7 +17406,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -17689,7 +17703,7 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "examples": [
               0
             ],
@@ -17697,7 +17711,7 @@
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "examples": [
               0
             ],
@@ -17728,7 +17742,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "examples": [
               [
                 "<exact drive/control unit item>"
@@ -17921,7 +17935,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -17994,7 +18008,7 @@
             "type": "integer"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -18034,7 +18048,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "maxDepth": {
@@ -18071,7 +18085,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "limit": {
@@ -18088,7 +18102,7 @@
           },
           "typePath": {
             "default": "",
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Folder/Type' of the library type, relative to the library's Types folder. Give this or guid.",
             "type": "string"
           }
         },
@@ -18120,7 +18134,7 @@
             "type": "integer"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "offset": {
@@ -18213,7 +18227,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -18233,12 +18247,12 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "plcBlock, plcType and plcTagTable only: 'Group/Name' of the object in the PLC.",
             "type": "string"
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "PLC software path from GetProjectTree; only for kinds that name a PLC object.",
             "type": "string"
           }
         },
@@ -18321,12 +18335,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "includeBits": {
@@ -18345,7 +18359,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -18579,7 +18593,7 @@
           },
           "pgPcInterface": {
             "default": "",
-            "description": "pgPcInterface: PG/PC interface name substring, e.g. 'PLCSIM' (ListTransferRoutes / ScanAccessibleDevices list them).",
+            "description": "Exact PG/PC interface name; needed only when several interfaces reach targetIpAddress.",
             "type": "string"
           },
           "softwarePath": {
@@ -18911,7 +18925,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the block or PLC data type, relative to its root in the PLC or unit.",
             "type": "string"
           },
           "softwarePath": {
@@ -19160,7 +19174,7 @@
             "type": "string"
           },
           "tablePath": {
-            "description": "tablePath: 'Group/Table' path of the table as the read tools show it.",
+            "description": "'Group/Table' of the PLC tag table, as ListPlcTagTables returns it.",
             "type": "string"
           },
           "unitKind": {
@@ -19203,7 +19217,7 @@
             "type": "string"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Group/Name' of the PLC data type, as GetSoftwareTree shows it.",
             "type": "string"
           }
         },
@@ -19462,7 +19476,7 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "TIA Portal settings folder, segments separated by /; empty lists the root folders.",
             "type": "string"
           },
           "limit": {
@@ -19540,7 +19554,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -19554,7 +19568,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact user, role or right to read, empty lists all; for roleDeviceRights the role.",
             "type": "string"
           },
           "offset": {
@@ -19657,7 +19671,7 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Rule folder of the category to start at ('' = root); not together with tablePath.",
             "type": "string"
           },
           "includeRules": {
@@ -19684,7 +19698,7 @@
           },
           "tablePath": {
             "default": "",
-            "description": "tablePath: 'Group/Table' path of the table as the read tools show it.",
+            "description": "'Folder/Table' of one rule table to read with its rules; empty lists the folders.",
             "type": "string"
           }
         },
@@ -19757,7 +19771,7 @@
         "properties": {
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Technology object group to start at, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "includeMotionView": {
@@ -19886,7 +19900,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact object name; empty reads all of the category.",
             "type": "string"
           },
           "offset": {
@@ -19936,7 +19950,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact object name; empty reads all of the category.",
             "type": "string"
           },
           "offset": {
@@ -19992,6 +20006,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -19999,10 +20014,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -20066,7 +20083,7 @@
             "type": "integer"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -20075,12 +20092,12 @@
           },
           "typePath": {
             "default": "",
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "Optional check: absolute /Folder/Type path the instance must come from.",
             "type": "string"
           },
           "version": {
             "default": "",
-            "description": "version: catalog / firmware version string, e.g. 'V2.9'.",
+            "description": "Optional check: library version the instance must use, e.g. 1.0.0.",
             "type": "string"
           }
         },
@@ -20184,7 +20201,7 @@
             "type": "integer"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -20219,11 +20236,11 @@
             "type": "string"
           },
           "eventType": {
-            "description": "eventType: HmiButtonEventType value, e.g. Down (press), Up (release), Tapped.",
+            "description": "HmiButtonEventType value, e.g. Down (press), Up (release) or Tapped.",
             "type": "string"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -20262,7 +20279,7 @@
             "type": "string"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -20356,11 +20373,11 @@
             "type": "string"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "Absolute /Folder/Type path in the project library.",
             "type": "string"
           },
           "version": {
-            "description": "version: catalog / firmware version string, e.g. 'V2.9'.",
+            "description": "Exact version of the type, e.g. 1.0.0; there is no default.",
             "type": "string"
           }
         },
@@ -20409,6 +20426,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -20416,10 +20434,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -20487,6 +20507,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -20494,10 +20515,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -20564,6 +20587,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -20571,10 +20595,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -20835,7 +20861,7 @@
             "type": "integer"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -21459,7 +21485,7 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder under Types for a new type ('' = the Types root).",
             "type": "string"
           },
           "importOptions": {
@@ -21474,7 +21500,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "Leave empty; TIA imports documents into the project library only.",
             "type": "string"
           },
           "targetGroupKind": {
@@ -21484,7 +21510,7 @@
           },
           "targetGroupPath": {
             "default": "",
-            "description": "targetGroupPath: group path that receives the result ('' = root).",
+            "description": "STEP 7 documents only: block or data type group used as the target environment ('' = root).",
             "type": "string"
           },
           "targetSoftwarePath": {
@@ -21494,7 +21520,7 @@
           },
           "typePath": {
             "default": "",
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "Existing type that gets a new version, 'Folder/Type' under Types; empty creates a new type.",
             "type": "string"
           }
         },
@@ -21698,7 +21724,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing block group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importOptions": {
@@ -21782,7 +21808,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing block group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importPath": {
@@ -21921,7 +21947,7 @@
             "type": "array"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing block group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importPath": {
@@ -21985,7 +22011,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing block group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importOptions": {
@@ -22261,7 +22287,7 @@
             "type": "string"
           },
           "folderPath": {
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Existing PLC tag table group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importOptions": {
@@ -22414,7 +22440,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing PLC data type group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importOptions": {
@@ -22494,7 +22520,7 @@
           },
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing watch and force table group, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "softwarePath": {
@@ -22724,7 +22750,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "textLists or graphicLists, matching the file.",
+            "description": "textLists, or graphicLists on V21, matching the file.",
             "type": "string"
           },
           "dryRun": {
@@ -23693,7 +23719,7 @@
         "properties": {
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder under the library's Types to start at ('' = root).",
             "type": "string"
           },
           "kind": {
@@ -23709,7 +23735,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "limit": {
@@ -23743,7 +23769,7 @@
         "properties": {
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "VB script folder to start at ('' = root).",
             "type": "string"
           },
           "limit": {
@@ -23784,7 +23810,7 @@
         "properties": {
           "chartPath": {
             "default": "",
-            "description": "chartPath: 'Folder/Chart' path of the chart.",
+            "description": "chartPath: DCC chart path, 'Chart' or 'Chart/Subchart'.",
             "type": "string"
           },
           "devicePath": {
@@ -23796,12 +23822,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "includeBlocks": {
@@ -23820,7 +23846,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -23901,7 +23927,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the IO module; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -24007,7 +24033,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "examples": [
               [
                 "<exact drive/control unit item>"
@@ -24226,7 +24252,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the network interface. Goes with devicePath, instead of subnetName.",
             "items": {
               "type": "string"
             },
@@ -24517,7 +24543,7 @@
           },
           "unitName": {
             "default": "",
-            "description": "unitName: software unit name when the object lives in a unit ('' = the PLC program itself).",
+            "description": "Exact unit to read; empty lists all units of unitKind.",
             "type": "string"
           }
         },
@@ -24826,6 +24852,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -24833,10 +24860,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -24961,7 +24990,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact case or test set to read; empty lists all.",
             "type": "string"
           },
           "offset": {
@@ -25019,7 +25048,7 @@
             "type": "integer"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the network interface.",
             "items": {
               "type": "string"
             },
@@ -25096,7 +25125,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "Kind of HMI objects to list; textLists and systemTextLists need V20+.",
+            "description": "Kind of HMI objects to list; textLists and systemTextLists need V20+, graphicLists V21.",
             "enum": [
               "alarmClasses",
               "discreteAlarms",
@@ -25121,7 +25150,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact object name; empty reads all of the category.",
             "type": "string"
           },
           "offset": {
@@ -25244,7 +25273,7 @@
           },
           "folderPath": {
             "default": "/",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Absolute project library folder, e.g. /Faceplates; / is the root and '' is refused.",
             "type": "string"
           },
           "limit": {
@@ -25373,7 +25402,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "cycleName": {
@@ -25476,7 +25505,7 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder to read or delete, or the parent for create ('' = the system folder).",
             "type": "string"
           },
           "newName": {
@@ -25523,7 +25552,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -25557,11 +25586,11 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact graphic to read, export or delete.",
             "type": "string"
           },
           "softwarePath": {
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "Kept for compatibility; graphics belong to the project, so this selects nothing.",
             "type": "string"
           }
         },
@@ -25597,7 +25626,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -25642,7 +25671,7 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Folder/Name' of the popup or template, or Top, Bottom, Left or Right for a slide-in; for import the target folder.",
             "type": "string"
           },
           "softwarePath": {
@@ -25706,7 +25735,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -25806,7 +25835,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -25913,12 +25942,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -25932,7 +25961,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "read: device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -25978,7 +26007,7 @@
             "type": "string"
           },
           "chartPath": {
-            "description": "chartPath: 'Folder/Chart' path of the chart.",
+            "description": "chartPath: DCC chart path, 'Chart' or 'Chart/Subchart'.",
             "type": "string"
           },
           "confirmDelete": {
@@ -25995,12 +26024,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -26009,7 +26038,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -26017,7 +26046,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "create only: DCB library that provides blockType; empty lets TIA choose.",
             "type": "string"
           },
           "properties": {
@@ -26104,12 +26133,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -26128,7 +26157,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -26193,7 +26222,7 @@
             "type": "string"
           },
           "chartPath": {
-            "description": "chartPath: 'Folder/Chart' path of the chart.",
+            "description": "chartPath: DCC chart path, 'Chart' or 'Chart/Subchart'.",
             "type": "string"
           },
           "confirmDelete": {
@@ -26210,12 +26239,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -26229,7 +26258,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -26300,7 +26329,7 @@
             "type": "string"
           },
           "chartPath": {
-            "description": "chartPath: 'Folder/Chart' path of the chart.",
+            "description": "chartPath: DCC chart path, 'Chart' or 'Chart/Subchart'.",
             "type": "string"
           },
           "confirmDelete": {
@@ -26317,12 +26346,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -26331,7 +26360,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -26409,7 +26438,7 @@
             "type": "string"
           },
           "chartPath": {
-            "description": "chartPath: 'Folder/Chart' path of the chart.",
+            "description": "chartPath: DCC chart path, 'Chart' or 'Chart/Subchart'.",
             "type": "string"
           },
           "devicePath": {
@@ -26421,12 +26450,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -26435,7 +26464,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -26589,7 +26618,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -26597,7 +26626,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Object to change: web application or data point name; for setServiceGroupName the service Id or Guid.",
             "type": "string"
           },
           "properties": {
@@ -26661,7 +26690,7 @@
           },
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Device group in the project tree, e.g. 'Line1/Cell2'; empty only for read, which lists the root.",
             "type": "string"
           },
           "newName": {
@@ -26732,7 +26761,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -26850,12 +26879,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -26864,7 +26893,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -26950,7 +26979,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -27008,12 +27037,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -27022,7 +27051,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -27097,12 +27126,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -27128,7 +27157,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -27141,7 +27170,7 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "connectTechnologyObject only: 'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "outputSize": {
@@ -27161,7 +27190,7 @@
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "connectTechnologyObject only: PLC software path from GetProjectTree.",
             "type": "string"
           },
           "telegramNumber": {
@@ -27281,7 +27310,7 @@
           },
           "destinationDirectory": {
             "default": "",
-            "description": "destinationDirectory: folder on the TIA machine that receives the output.",
+            "description": "Absolute folder on the TIA machine: a new one for create, retrieve and saveAs, the target folder for archive.",
             "type": "string"
           },
           "dryRun": {
@@ -27296,7 +27325,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "Exact global library name, for every action except list and infos.",
             "type": "string"
           },
           "openMode": {
@@ -27462,7 +27491,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "exportOpcUa: device-item names down to the PLC; exportCardReaderPsc: leave [] to take the station.",
             "items": {
               "type": "string"
             },
@@ -27550,7 +27579,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the network interface.",
             "items": {
               "type": "string"
             },
@@ -27558,7 +27587,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "create only: name of the new IO system; empty takes the TIA default.",
             "type": "string"
           },
           "properties": {
@@ -27633,12 +27662,12 @@
             "type": "string"
           },
           "folderPath": {
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder under Types or Master copies to act on; for create the new folder's full path.",
             "type": "string"
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "newName": {
@@ -27717,7 +27746,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "sourcePath": {
@@ -27746,7 +27775,7 @@
           },
           "targetSoftwarePath": {
             "default": "",
-            "description": "targetSoftwarePath: the target PLC software path from GetProjectTree (e.g. 'PLC_1').",
+            "description": "instantiate only: PLC or HMI software path from GetProjectTree; not needed for a device.",
             "type": "string"
           }
         },
@@ -27811,7 +27840,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "properties": {
@@ -27854,11 +27883,11 @@
           },
           "targetLibraryName": {
             "default": "",
-            "description": "targetLibraryName: name of the target global library ('' = the project library).",
+            "description": "targetLibraryName: name of the open target library ('' = the project library).",
             "type": "string"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Folder/Type' of the library type, relative to the library's Types folder.",
             "type": "string"
           }
         },
@@ -27929,7 +27958,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "newVersion": {
@@ -27944,7 +27973,7 @@
           },
           "targetSoftwarePath": {
             "default": "",
-            "description": "targetSoftwarePath: the target PLC software path from GetProjectTree (e.g. 'PLC_1').",
+            "description": "instantiate and edit: PLC or HMI software path from GetProjectTree.",
             "type": "string"
           },
           "typePath": {
@@ -28105,11 +28134,11 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Master values: exact path of the master technology object; mappings: the alias.",
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "properties": {
@@ -28150,6 +28179,7 @@
                 "minProperties": 0,
                 "properties": {
                   "devicePath": {
+                    "description": "Station path from GetProjectTree.",
                     "items": {
                       "minLength": 1,
                       "type": "string"
@@ -28159,6 +28189,7 @@
                     "type": "array"
                   },
                   "itemPath": {
+                    "description": "Device-item names from the station down to the module.",
                     "items": {
                       "minLength": 1,
                       "type": "string"
@@ -28179,6 +28210,7 @@
                 "minProperties": 0,
                 "properties": {
                   "connectOption": {
+                    "description": "Default or AllowAllModules.",
                     "minLength": 1,
                     "type": "string"
                   },
@@ -28201,6 +28233,7 @@
                     "type": "array"
                   },
                   "secondItemPath": {
+                    "description": "Second device item in the same station.",
                     "items": {
                       "minLength": 1,
                       "type": "string"
@@ -28222,6 +28255,7 @@
                 "minProperties": 0,
                 "properties": {
                   "channelIndex": {
+                    "description": "Measuring input: channel index on the device item.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -28257,15 +28291,18 @@
                 "minProperties": 0,
                 "properties": {
                   "channelIoType": {
+                    "description": "Input, Output or Complex.",
                     "minLength": 1,
                     "type": "string"
                   },
                   "channelNumber": {
+                    "description": "Channel number from ListDeviceItemChannels.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "channelType": {
+                    "description": "Analog, Digital or Technology.",
                     "minLength": 1,
                     "type": "string"
                   },
@@ -28302,6 +28339,7 @@
                 "minProperties": 0,
                 "properties": {
                   "dbMemberPath": {
+                    "description": "Data block member that holds the telegram.",
                     "minLength": 1,
                     "type": "string"
                   }
@@ -28316,6 +28354,7 @@
                 "minProperties": 0,
                 "properties": {
                   "plcTagPath": {
+                    "description": "PLC tag as 'Group/Table/Tag'.",
                     "minLength": 1,
                     "type": "string"
                   }
@@ -28330,6 +28369,7 @@
                 "minProperties": 0,
                 "properties": {
                   "address": {
+                    "description": "Bit address.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -28349,11 +28389,13 @@
                     "type": "string"
                   },
                   "inputBitAddress": {
+                    "description": "Bit address of the input telegram.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "outputBitAddress": {
+                    "description": "Bit address of the output telegram.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -28522,7 +28564,7 @@
             "type": "string"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact sync or MRP domain name on the subnet, new for create.",
             "type": "string"
           },
           "participantDevicePath": {
@@ -28623,12 +28665,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -28647,7 +28689,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -29093,7 +29135,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the CPU; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -29283,7 +29325,7 @@
           },
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC data type group, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importOption": {
@@ -29299,7 +29341,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "masterCopyPath": {
@@ -29309,7 +29351,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact document or PLC data type name, also the file name without extension; not needed for list.",
             "type": "string"
           },
           "objectKind": {
@@ -29327,7 +29369,7 @@
           },
           "typePath": {
             "default": "",
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "createFromLibraryType only: 'Folder/Type' of the library type, relative to the library's Types folder.",
             "type": "string"
           },
           "unitKind": {
@@ -29357,7 +29399,7 @@
           },
           "version": {
             "default": "",
-            "description": "version: catalog / firmware version string, e.g. 'V2.9'.",
+            "description": "createFromLibraryType only: version of the library type, e.g. 1.0.0.",
             "type": "string"
           }
         },
@@ -29916,7 +29958,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "masterCopyPath": {
@@ -29926,7 +29968,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact software unit, new for create; not needed for list.",
             "type": "string"
           },
           "properties": {
@@ -31047,7 +31089,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "newName": {
@@ -31105,7 +31147,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the port.",
             "items": {
               "type": "string"
             },
@@ -31288,14 +31330,14 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "User, custom role or device right the action works on; leave empty for the anonymous user actions.",
             "type": "string"
           },
           "password": {
@@ -31564,6 +31606,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -31571,10 +31614,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -31594,7 +31639,7 @@
             "type": "boolean"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact rule, folder or table name at the given path.",
             "type": "string"
           },
           "properties": {
@@ -31676,7 +31721,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "path": {
@@ -31685,7 +31730,7 @@
           },
           "typePath": {
             "default": "",
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "createFromType only: 'Folder/Type' of the rule table type in the library.",
             "type": "string"
           },
           "typeVersion": {
@@ -31776,7 +31821,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "masterCopyPath": {
@@ -31886,7 +31931,7 @@
             "type": "string"
           },
           "tablePath": {
-            "description": "tablePath: 'Group/Table' path of the table as the read tools show it.",
+            "description": "'Folder/Table' of the rule table in the category.",
             "type": "string"
           }
         },
@@ -32050,14 +32095,14 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "examples": [
               0
             ],
             "type": "integer"
           },
           "driveObjectNumber": {
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "examples": [
               0
             ],
@@ -32072,7 +32117,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "examples": [
               [
                 "<exact drive/control unit item>"
@@ -32203,7 +32248,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -32211,7 +32256,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact project syslog server; read without it lists all.",
             "type": "string"
           },
           "properties": {
@@ -32483,7 +32528,7 @@
           },
           "itemDetails": {
             "additionalProperties": false,
-            "description": "saveAsNewItem actions: itemName and teamcenterItemType, optionally itemId, revisionId, comment, folder and project.",
+            "description": "saveAsNewItem actions: itemName and teamcenterItemType, optionally itemId, revisionId, comment, teamcenterFolder and teamcenterProject.",
             "minProperties": 0,
             "properties": {
               "comment": {
@@ -32534,12 +32579,12 @@
           },
           "itemType": {
             "default": "",
-            "description": "Teamcenter item type whose attributes are read or set, e.g. T4TiaProject.",
+            "description": "Teamcenter item type, e.g. T4TiaProject: for readCustomAttributes and saveAsNewRevision; refused for saveAsNewItem, which takes itemDetails.teamcenterItemType.",
             "type": "string"
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "target=globalLibrary only: name of the open global library, required there.",
             "type": "string"
           },
           "localCacheOption": {
@@ -32627,12 +32672,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -32656,7 +32701,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Drive actions: device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -32740,7 +32785,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "parameter": {
@@ -32795,7 +32840,7 @@
           },
           "version": {
             "default": "",
-            "description": "version: catalog / firmware version string, e.g. 'V2.9'.",
+            "description": "create only: technology object version as major.minor, e.g. 5.0.",
             "type": "string"
           }
         },
@@ -32874,7 +32919,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "masterCopyPath": {
@@ -32883,7 +32928,7 @@
             "type": "string"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact case or test set; optional new name for createFromMasterCopy.",
             "type": "string"
           },
           "newName": {
@@ -33011,7 +33056,7 @@
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "setScope of application cases only: PLC software path from GetProjectTree.",
             "type": "string"
           },
           "targetName": {
@@ -33102,7 +33147,7 @@
             "type": "integer"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the network interface.",
             "items": {
               "type": "string"
             },
@@ -33124,7 +33169,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact transfer area, new for create; positionNumber can select it instead.",
             "type": "string"
           },
           "partnerDevicePath": {
@@ -33297,7 +33342,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact UMC user or group; read without it lists all.",
             "type": "string"
           },
           "newName": {
@@ -33492,6 +33537,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -33499,10 +33545,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -33577,7 +33625,7 @@
             "type": "string"
           },
           "category": {
-            "description": "Kind of HMI object; connections and tagTables allow delete only.",
+            "description": "Kind of HMI object; systemTags and systemTextLists cannot be changed, textLists (V20+) and graphicLists (V21) not created, connections and tagTables only deleted.",
             "enum": [
               "alarmClasses",
               "discreteAlarms",
@@ -33611,7 +33659,7 @@
             "type": "string"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact object name; for tagTables the absolute /Group/Sub/Table path.",
             "type": "string"
           },
           "properties": {
@@ -33690,7 +33738,7 @@
             "type": "boolean"
           },
           "eventType": {
-            "description": "eventType: HmiButtonEventType value, e.g. Down (press), Up (release), Tapped.",
+            "description": "Event of the object's type, e.g. Loaded or Unloaded for a screen, Tapped for a button; property events are Change or QualityCodeChange.",
             "type": "string"
           },
           "objectPath": {
@@ -33710,6 +33758,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -33717,10 +33766,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -33814,7 +33865,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Absolute /Group/Subgroup path of the folder to create, rename or delete.",
             "type": "string"
           },
           "newName": {
@@ -33861,7 +33912,7 @@
             "type": "string"
           },
           "category": {
-            "description": "Kind of list that holds the entries.",
+            "description": "Kind of list that holds the entries; graphicLists needs V21.",
             "enum": [
               "textLists",
               "graphicLists",
@@ -33953,7 +34004,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact logging tag below the tag, new for create; read without it lists all.",
             "type": "string"
           },
           "properties": {
@@ -33998,6 +34049,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -34005,10 +34057,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -34086,6 +34140,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -34093,10 +34148,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -34190,7 +34247,7 @@
             "type": "boolean"
           },
           "name": {
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact alarm type name, new for create.",
             "type": "string"
           },
           "nodeId": {
@@ -34393,7 +34450,7 @@
             "type": "object"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -34446,7 +34503,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "create and rename only: the new screen name.",
             "type": "string"
           },
           "objectPath": {
@@ -34466,6 +34523,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -34473,10 +34531,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -34574,7 +34634,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the CPU; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -34582,7 +34642,7 @@
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "assign and unassign: PLC software path from GetProjectTree.",
             "type": "string"
           },
           "tableKind": {
@@ -34596,7 +34656,7 @@
           },
           "tablePath": {
             "default": "",
-            "description": "tablePath: 'Group/Table' path of the table as the read tools show it.",
+            "description": "assign and unassign: 'Group/Table' of the watch or force table.",
             "type": "string"
           }
         },
@@ -34807,10 +34867,12 @@
                       "type": "string"
                     },
                     "culture": {
+                      "description": "Language tag, e.g. zh-CN.",
                       "minLength": 0,
                       "type": "string"
                     },
                     "expectedValue": {
+                      "description": "Current value; the change is refused when it differs.",
                       "minLength": 0,
                       "type": "string"
                     },
@@ -34823,6 +34885,7 @@
                       "type": "string"
                     },
                     "value": {
+                      "description": "New value.",
                       "minLength": 0,
                       "type": "string"
                     }
@@ -34864,6 +34927,7 @@
                       "type": "string"
                     },
                     "networkIndex": {
+                      "description": "0-based network.",
                       "maximum": 2147483647,
                       "minimum": 0,
                       "type": "integer"
@@ -34899,10 +34963,12 @@
                       "type": "string"
                     },
                     "memberPath": {
+                      "description": "Member path with slashes, e.g. Motor/Speed.",
                       "minLength": 0,
                       "type": "string"
                     },
                     "section": {
+                      "description": "Interface section, e.g. Static; None for a data type.",
                       "minLength": 0,
                       "type": "string"
                     },
@@ -35135,6 +35201,7 @@
                       "minProperties": 0,
                       "properties": {
                         "anchorDeviceItemPath": {
+                          "description": "Device item whose PROFINET node creates or finds the subnet, from GetProjectTree.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -35143,6 +35210,7 @@
                           "type": "string"
                         },
                         "ip": {
+                          "description": "IPv4 address for the node.",
                           "minLength": 0,
                           "type": "string"
                         },
@@ -35155,6 +35223,7 @@
                           "type": "string"
                         },
                         "subnetType": {
+                          "description": "IndustrialEthernet, PROFINET or PN/IE.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -35183,6 +35252,7 @@
                           "type": "string"
                         },
                         "deviceItemPath": {
+                          "description": "Device item to attach, from GetProjectTree.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -35191,6 +35261,7 @@
                           "type": "string"
                         },
                         "interfaceIndex": {
+                          "description": "0-based position among its Ethernet nodes.",
                           "maximum": 2147483647,
                           "minimum": 0,
                           "type": "integer"
@@ -35228,6 +35299,7 @@
                       "minProperties": 0,
                       "properties": {
                         "cpuPath": {
+                          "description": "CPU device-item path from GetProjectTree.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -35253,6 +35325,7 @@
                                   }
                                 ]
                               },
+                              "description": "CPU attribute names read from the device, with their new values.",
                               "minProperties": 1,
                               "type": "object"
                             }
@@ -35959,7 +36032,7 @@
         "additionalProperties": false,
         "properties": {
           "cursor": {
-            "description": "cursor: continuation token from the previous page ('' = first page).",
+            "description": "nextCursor of the paged read to end.",
             "type": "string"
           }
         },
@@ -37211,7 +37284,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "One case or test set to run; use names for several or runAll for all.",
             "type": "string"
           },
           "names": {
@@ -37799,7 +37872,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the module that owns the address; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -37970,7 +38043,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the IO module; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -38286,7 +38359,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the block or PLC data type inside the unit.",
             "type": "string"
           },
           "softwarePath": {
@@ -38294,7 +38367,7 @@
             "type": "string"
           },
           "unitName": {
-            "description": "unitName: software unit name when the object lives in a unit ('' = the PLC program itself).",
+            "description": "Exact software unit that holds the object; required.",
             "type": "string"
           }
         },
@@ -38692,6 +38765,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -38699,10 +38773,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -38797,6 +38873,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -38804,10 +38881,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -38879,6 +38958,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -38886,10 +38966,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -38972,6 +39054,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -38979,10 +39062,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }
@@ -39127,7 +39212,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -39149,12 +39234,12 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "PLC kinds only: 'Group/Name' of the block, type or table in the PLC.",
             "type": "string"
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "PLC software path from GetProjectTree; only for kinds that name a PLC object.",
             "type": "string"
           },
           "view": {
@@ -39449,7 +39534,7 @@
             "type": "string"
           },
           "harmonizeOptions": {
-            "description": "harmonizeProject only: HarmonizeNames and/or HarmonizePaths.",
+            "description": "harmonizeProject only: HarmonizeNames (renames) and HarmonizePaths (moves); omitted means both.",
             "items": {
               "type": "string"
             },
@@ -39457,7 +39542,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "scopeSoftwarePaths": {
@@ -39517,7 +39602,7 @@
           },
           "targetLibraryName": {
             "default": "",
-            "description": "targetLibraryName: name of the target global library ('' = the project library).",
+            "description": "targetLibraryName: name of the open target library ('' = the project library).",
             "type": "string"
           }
         },
@@ -39935,6 +40020,7 @@
                   "type": "integer"
                 },
                 "key": {
+                  "description": "Member property that name matches; default Name.",
                   "enum": [
                     "Name",
                     "PropertyName"
@@ -39942,10 +40028,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "description": "Exact member of that collection.",
                   "minLength": 1,
                   "type": "string"
                 },
                 "property": {
+                  "description": "Public property to follow, e.g. Screens.",
                   "minLength": 1,
                   "type": "string"
                 }

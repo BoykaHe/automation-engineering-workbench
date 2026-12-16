@@ -29,8 +29,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetSivarcRuleTreeV4(
             [Description("category: screens | tags | advancedTags | alarms | copies | textLists.")] string category,
-            string folderPath="",
-            string tablePath="",
+            [Description("Rule folder of the category to start at ('' = root); not together with tablePath.")] string folderPath="",
+            [Description("'Folder/Table' of one rule table to read with its rules; empty lists the folders.")] string tablePath="",
             [Description("includeRules: true also returns the rules of each table.")] bool includeRules=true,
             int maxDepth=4,
             int offset=0,
@@ -63,7 +63,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("path: exact path of the object ('Folder/Name').")] string path,
             [Description("action: the operation to perform - read | create | createFromType | delete.")] string action="read",
             string libraryName="",
-            string typePath="",
+            [Description("createFromType only: 'Folder/Type' of the rule table type in the library.")] string typePath="",
             [Description("typeVersion: version string of the rule table type ('' = default).")] string typeVersion="",
             bool confirmDelete=false,
             bool dryRun=true)
@@ -104,7 +104,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSivarcTableRuleV4(
             [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
-            string tablePath,
+            [Description("'Folder/Table' of the rule table in the category.")] string tablePath,
             [Description("rulePath: 'Table/Group/Rule' path of the rule.")] string rulePath="",
             [Description("kind: rule | group.")] string kind="rule",
             [Description("action: the operation to perform - read | create | createFromMasterCopy | update | delete.")] string action="read",
@@ -193,7 +193,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Definition access is disabled on V17 through V20.")]
             string blockPath,
             [Description("kind: tagDefinition | textDefinition | tagMemberSettings | commonParameters | blockParameter.")] string kind,
-            string name="",
+            [Description("Exact definition or block parameter name; not used for tagMemberSettings and commonParameters.")] string name="",
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
             [Description("Fields for the selected SiVArc definition kind, such as Value on a tagDefinition or Expression on a textDefinition.")]
             AttributeMap<Scalar> properties = null!,
@@ -234,7 +234,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Definition access is disabled on V17 through V20.")]
             string blockPath,
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the HMI device item; [] is refused.")] string[] itemPath,
             [Description("libraryItemKind: masterCopy | libraryType.")] string libraryItemKind,
             [Description("libraryItemPath: 'Folder/Name' of the library item the expression refers to.")] string libraryItemPath,
             [Description("expression: the SiVArc expression to resolve.")] string expression,

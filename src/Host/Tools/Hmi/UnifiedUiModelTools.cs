@@ -120,7 +120,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("Property steps from Unified software to a named screen, or to its Screens collection for create.")] PropertyStep[] objectPath,
             [Description("action: the operation to perform - read | create | rename | update | resize | delete.")] string action="read",
-            string name="",
+            [Description("create and rename only: the new screen name.")] string name="",
             [Description("Writable scalar or color fields on the selected Unified screen, such as its background color. Use #AARRGGBB for colors.")]
             AttributeMap<Scalar>? properties = null,
             bool confirmDelete=false,
@@ -145,7 +145,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "NotSupported without changing anything; use ExportUnifiedEngineeringList/ImportUnifiedEngineeringList for entry content. Default preview.")]
         public CallToolResult ManageUnifiedListEntriesV4(
             string softwarePath,
-            [Description("Kind of list that holds the entries.")] string category,
+            [Description("Kind of list that holds the entries; graphicLists needs V21.")] string category,
             [Description("Exact list name from ListUnifiedEngineeringObjects.")] string listName,
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
             [Description("entryKey: key of the list entry.")] string entryKey="",
@@ -171,7 +171,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][READ] Read-only HmiAlarmCommon dump: alarmClasses with the four AlarmStatusVisuals states (colors as " +
                 "#AARRGGBB, flashing), or discreteAlarms/analogAlarms with AlarmBase scalars and every EventText/InfoText language. Exact optional name; " +
                 "live offset/limit pagination; AlarmParameterTags excluded.")]
-        public CallToolResult ReadUnifiedAlarmCommonV4(string softwarePath,[Description("Alarm objects to read.")] string category,string name="",int offset=0,
+        public CallToolResult ReadUnifiedAlarmCommonV4(string softwarePath,[Description("Alarm objects to read.")] string category,
+                [Description("Exact object name; empty reads all of the category.")] string name="",int offset=0,
                 int limit=100)
             => UnifiedHmiContract
                 .Run("GetUnifiedAlarmCommon", false, false, () => ReadUnifiedAlarmCommon(softwarePath, category, name, offset, limit), offset, limit);
@@ -183,7 +184,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][READ] Read-only HmiAudit dump: alarmAuditClasses scalars (comment required, confirmation mode, GMP, function " +
                 "rights) or auditTrails with nested Backup/Segment/Settings and log durations. Exact optional name; live offset/limit pagination; no edit.")]
         public CallToolResult ReadUnifiedAuditSettingsV4(string softwarePath,
-                [Description("Audit objects to read; alarmAuditClasses needs V20+.")] string category,string name="",int offset=0,int limit=100)
+                [Description("Audit objects to read; alarmAuditClasses needs V20+.")] string category,
+                    [Description("Exact object name; empty reads all of the category.")] string name="",int offset=0,int limit=100)
             => UnifiedHmiContract
                 .Run("GetUnifiedAuditSettings", false, false, () => ReadUnifiedAuditSettings(softwarePath, category, name, offset, limit), offset, limit);
 
