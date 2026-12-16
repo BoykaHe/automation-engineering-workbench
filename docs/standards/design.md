@@ -663,7 +663,7 @@ paging = {mode: "offset"|"cursor", unit: "items"|"utf16", offset: int32|null, li
 ### 4.14 V4 D1 行为能力披露
 
 - 发布行为与 V4 名称、输入类型和信封版本无关。`ToolProfiles.resx` 的 `behaviorPolicies` 由[真机台账](../reference/real-machine-ledger.md)的逐发布键 L5 记录生成；九版的 DEVICE、IMPORT、EXPORT、SESSION、CLOSE、SOURCE、COMPILE、FALLBACK 行为族目前都是 `current / NOT RUN`，没有启用的 safe-v4 族。只有明确的逐版 L5 证据能把一个族切换到 safe-v4（[ADR 0002](decisions/0002-native-behavior-by-family-acceptance.md)）。
-- `InitializeEnvironment` 和 `RunCapabilitySelfTest` 通过 `data.behaviorCapabilities` 返回所选发布键的行为能力表，每项含 `family`、`state`、`l5` 和 `entries`。空 `entries` 表示该宿主没有此族入口。离线 `--catalog` 报告同一张表，`GetToolUsage()` 通过 `data.behaviorCapabilitiesSource` 指明查询入口。适用的目标信封无论成败都保留 `meta.behaviorPolicy=current` 与 `UNVERIFIED_BEHAVIOR`；桥接或批次派发前的拒绝保留桥接身份，同时披露已选定的目标族。`tools/list` 与 `FindTools` 的描述不重复验证状态，`GetToolUsage(toolName)` 的完整描述中写明（[ADR 0062](decisions/0062-shorter-tool-list.md)）。
+- `InitializeEnvironment` 和 `RunCapabilitySelfTest` 通过 `data.behaviorCapabilities` 返回所选发布键的行为能力表，每项含 `family`、`state`、`l5` 和 `entries`。空 `entries` 表示该宿主没有此族入口。离线 `--catalog` 报告同一张表，`GetToolUsage()` 通过 `data.behaviorCapabilitiesSource` 指明查询入口。适用的目标信封无论成败都保留 `meta.behaviorPolicy=current` 与 `UNVERIFIED_BEHAVIOR`；桥接或批次派发前的拒绝保留桥接身份，同时披露已选定的目标族。`tools/list` 的描述不重复验证状态，`GetToolUsage(toolName)` 与 `FindTools` 的完整描述中写明（[ADR 0062](decisions/0062-shorter-tool-list.md)）。
 - 当前 schema 保留已实现的参数和真实缺省（如 `confirm`、`expectedProjectFile`、计划哈希），不能只凭参数名删除现行能力；候选专用参数不在现行目录中广告，Strict 验包与 Release 构建拒绝 `TiaMcpTestPolicy` 标记。契约快照记录每个工具的 `outputSchema` 和实际查询的行为能力表。
 
 ### 4.15 CLI 退出码

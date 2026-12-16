@@ -17,6 +17,18 @@ public sealed class ParameterDescriptionCheckTests
         Assert.Empty(ToolsListChecks.ParameterDescriptionProblems(release, contract));
     }
 
+    // FoundationTool gives an action parameter without a text this placeholder; a contract that serves it must not pass check-tools-list.
+    [Fact]
+    public void The_placeholder_of_a_foundation_tool_is_found_in_a_contract()
+    {
+        var contract = Read("manifest/contracts/v4/baseline/21.json");
+        var tool = contract["tools"]!.AsArray().Single(row => (string?)row!["name"] == "ExchangeUnifiedTags")!;
+        tool["inputSchema"]!["properties"]!["action"]!["description"] =
+            "action: the operation to perform - the tool description lists the accepted values (case-sensitive); 'read' is the safe one where offered.";
+        Assert.Equal("21/ExchangeUnifiedTags.action has a placeholder description",
+            Assert.Single(ToolsListChecks.ParameterDescriptionProblems("21", contract)));
+    }
+
     [Fact]
     public void Usage_notes_are_not_placeholders() =>
         Assert.Empty(ToolsListChecks.ParameterNoteProblems(Read("content/reference/tool-examples/calls.json")));

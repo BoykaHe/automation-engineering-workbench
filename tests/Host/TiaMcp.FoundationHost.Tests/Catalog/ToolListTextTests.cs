@@ -140,6 +140,17 @@ public sealed class ToolListTextTests(ITestOutputHelper output)
         Assert.EndsWith("[call via CallTool]", await Line("GeneratePlcSourceFromBlocks"));
     }
 
+    // A client meets tools outside its list here first, so the complete description with its side notes is useful.
+    [Fact]
+    public async Task FindTools_returns_the_complete_description()
+    {
+        using var fixture = new DiscoveryFixture("21");
+        string line = (string)(await fixture.Call("FindTools", new { query = "ImportPlcBlock", limit = 1 }))["data"]!["items"]![1]!;
+        string usage = (string)(await fixture.Call("GetToolUsage", new { toolName = "ImportPlcBlock" }))["data"]!["description"]!;
+        Assert.Equal(usage, line.Trim());
+        Assert.Contains("Root behavior is unchanged when absent.", line, StringComparison.Ordinal);
+    }
+
     // Limits a caller runs into must be in the list itself, not only in GetToolUsage.
     [Theory, InlineData("CompileHmiDiagnostics", "including its hardware"), InlineData("RestartOpennessWorker", "Detaches the attached"),
         InlineData("ExportPlcTypes", "whole selection, not only this page"), InlineData("WritePlcSclSourceFile", "such as Chinese comments"),

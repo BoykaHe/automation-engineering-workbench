@@ -27,8 +27,8 @@
 - `RunToolTransaction` 的 `calls` 参数结构写明了可接受的内容：1 到 20 项，每项的 `arguments` 为对象。以前有效的调用仍然有效。
 - The server instructions are now a short list of rules and the three shortest call chains. They and the MCP prompts state that `approval.readOnly=true` does not make the project read-only and that a `NOT RUN` note does not forbid a call.
 - 服务器开场说明改为简短的规则清单和三条最短调用链。开场说明和 MCP 提示模板都写明：`approval.readOnly=true` 不表示工程只读，`NOT RUN` 说明也不禁止调用。
-- The default tool list is about 70 % smaller (V21: 520 KB to 170 KB), so the AI has more room for the project. It no longer repeats the output schema, which is the same for every tool, and side notes and verification remarks are now only in `GetToolUsage(toolName)`. What a call writes, deletes or needs approval for is still in the list. `--profile full` keeps the output schema.
-- 默认工具列表缩小约 70%（V21 从 520 KB 降到 170 KB），给 AI 留出更多上下文。列表不再重复每个工具都相同的输出 schema；边注和验证说明只在 `GetToolUsage(toolName)` 中给出。写入、删除和需要审批的说明仍在列表中。`--profile full` 保留输出 schema。
+- The default tool list is about 70 % smaller (V21: 520 KB to 170 KB), so the AI has more room for the project. It no longer repeats the output schema, which is the same for every tool, and side notes and verification remarks are now only in `GetToolUsage(toolName)` and `FindTools`. What a call writes, deletes or needs approval for is still in the list. `--profile full` keeps the output schema.
+- 默认工具列表缩小约 70%（V21 从 520 KB 降到 170 KB），给 AI 留出更多上下文。列表不再重复每个工具都相同的输出 schema；边注和验证说明只在 `GetToolUsage(toolName)` 和 `FindTools` 中给出。写入、删除和需要审批的说明仍在列表中。`--profile full` 保留输出 schema。
 - An unknown value of `--profile` or `TIA_MCP_PROFILE` is refused with the list of valid values. Before, the host used lite without saying so.
 - `--profile` 或 `TIA_MCP_PROFILE` 的值无法识别时，宿主拒绝启动并列出可用的值；此前会不加说明地使用 lite。
 

@@ -6,8 +6,8 @@ using TiaMcp.Logic.V4;
 namespace TiaMcp.Logic.ModelContextProtocol
 {
     /// <summary>
-    /// The description a tool shows in tools/list and FindTools. Every client pays for that text on every turn, so side notes and
-    /// verification remarks are left out of it. GetToolUsage(toolName) returns the complete description, which holds each of them.
+    /// The description a tool shows in tools/list. Every client pays for that text on every turn, so side notes and
+    /// verification remarks are left out of it. GetToolUsage(toolName) and FindTools return the complete description, which holds each of them.
     /// Write the complete text at the tool and name the sentence here to keep it out of the list. Never name a sentence that says a call
     /// writes, deletes, goes online, needs approval or cannot be undone: the list must keep it.
     /// </summary>

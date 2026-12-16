@@ -179,6 +179,9 @@ internal static class FoundationTools
 
 internal sealed partial class FoundationTool : McpServerTool
 {
+    // Only for a definition without a text of its own. A served tool never shows it: check-tools-list refuses this placeholder.
+    private const string ActionFallback =
+        "action: the operation to perform - the tool description lists the accepted values (case-sensitive); 'read' is the safe one where offered.";
     internal WorkbenchControlSession ControlSession => WorkbenchControlSession.For(worker);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IFoundationWorker, TiaMcp.Logic.ModelContextProtocol.ImportStagingStore> StagingStores = new();
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IFoundationWorker, TiaMcp.Logic.ModelContextProtocol.ImportStagingSession> StagingSessions = new();
@@ -246,7 +249,7 @@ internal sealed partial class FoundationTool : McpServerTool
         foreach (var p in definition.Arguments)
         {
             string? description = p.Description ?? CompatibilityTools.PreviewParameterDescriptions.GetValueOrDefault(p.Name)
-                ?? ParameterVocabulary.Describe(p.Name);
+                ?? ParameterVocabulary.Describe(p.Name) ?? (p.Name == "action" ? ActionFallback : null);
             if (string.IsNullOrWhiteSpace(description))
                 throw new InvalidOperationException($"Missing parameter description for {definition.Name}.{p.Name}.");
             var schema = definition.Name == "StageImportFiles" && p.Name == "files"
