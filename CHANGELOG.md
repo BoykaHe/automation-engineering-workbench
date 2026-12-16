@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The Workbench and HTML atlas now keep nested LAD contact branches compact when a contact has a multiline comment. Only the gap below that row grows to fit the comment.
+- 工作台和 HTML 图册在绘制嵌套并联触点时，按注释换行后的高度调整所在行下方的间距，避免一条多行注释拉大整组支路的间距。
+
 ## [4.6.5] - 2026-12-16
 
 [版本说明](docs/releases/v4.6.5.md) · [Release notes](docs/releases/v4.6.5.md#english).

@@ -225,6 +225,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 }
                 height += above + below + 28;
             }
+            height = CompactNestedBranches(nodes, layout, height);
             height = Math.Max(120, height + 12);
             var b = new StringBuilder();
             b.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Static ladder network\" width=\"").Append(width)
@@ -425,6 +426,65 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 || instruction.Equals("RCV_PTP", StringComparison.OrdinalIgnoreCase) && name.ToUpperInvariant() is "NDR" or "ERROR" or "STATUS" or "LENGTH"
                 || new[] { "out", "eno", "q", "qu", "qd", "et", "cv", "ret_val", "output" }.Any(p => name.Equals(p, StringComparison.OrdinalIgnoreCase))
                 || NumberedPin(name, "out");
+
+        // Only contact legs move. Boxes, unrelated rungs and outputs beyond the shared join
+        // keep their original positions and still contribute to the canvas height.
+        private static int CompactNestedBranches(List<DiagramNode> nodes, LadNetworkLayout layout, int height)
+        {
+            if (nodes.Count == 0 || nodes.Any(n => n.Row >= layout.RowCount)) return height;
+            int main = nodes.Min(n => n.Row);
+            var rows = nodes.ToLookup(n => n.Row);
+            var vertical = layout.Wires.Where(w => w.FromColumn == w.ToColumn).ToArray();
+            var returns = vertical.Where(w => w.ToRow == main && w.FromRow > main).GroupBy(w => w.ToColumn);
+            foreach (var join in returns)
+            {
+                // All legs must feed one single-input symbol. A fan-out at one column is not nested.
+                if (!rows[main].Any(n => n.Column == join.Key &&
+                    (IsBranchContact(n) || n.Symbol.StartsWith("coil", StringComparison.Ordinal)))) continue;
+                var legs = join.Select(w => w.FromRow).Distinct().OrderBy(r => r).ToArray();
+                if (legs.Length < 2 || legs.Last() - legs.First() + 1 != legs.Length) continue;
+                bool InGroup(int row) => row >= legs[0] && row <= legs[legs.Length - 1];
+                var forks = vertical.Where(w => w.FromRow < w.ToRow && InGroup(w.ToRow)).ToArray();
+                if (forks.Select(w => w.FromColumn).Distinct().Count() < 2 ||
+                    forks.Any(w => w.FromRow != main && !InGroup(w.FromRow))) continue;
+                int start = forks.Min(w => w.FromColumn);
+                // Never pull a later group through an intervening rung or its continuation to the rail.
+                if (nodes.Any(n => n.Row > main && n.Row < legs[0] && n.Column < join.Key)) continue;
+                if (legs.Any(r => !rows[r].Any() ||
+                    rows[r].Any(n => n.Column <= start || n.Column >= join.Key || !IsBranchContact(n)))) continue;
+
+                var previous = rows[main].Where(n => n.Column > start && n.Column < join.Key);
+                int y = rows[main].First().Y;
+                foreach (int leg in legs)
+                {
+                    var row = rows[leg];
+                    // Retain the original clearance below a timer, comparator or other instruction.
+                    int original = row.First().Y;
+                    int top = NextBranchTop(previous, y, original);
+                    y = Math.Min(original, top + row.Max(n => n.Above));
+                    foreach (var contact in row) contact.Y = y;
+                    previous = row;
+                }
+            }
+            return nodes.Max(n => n.Y + n.Below) + 28;
+        }
+
+        private static bool IsBranchContact(DiagramNode node)
+            => (node.Symbol is "contact-no" or "contact-nc") && node.Finding.Length == 0;
+
+        private static int NextBranchTop(IEnumerable<DiagramNode> row, int y, int fallback)
+        {
+            const int contactDepth = 16, labelGap = 12;
+            int depth = contactDepth;
+            foreach (var node in row)
+            {
+                if (!IsBranchContact(node)) return fallback;
+                // Measure already includes every wrapped comment line. Contacts on the same
+                // row share that space, so only the deepest comment sets the next row's top.
+                if (node.Comment.Length > 0) depth = Math.Max(depth, node.Below);
+            }
+            return y + depth + labelGap;
+        }
 
         private static void DrawWire(StringBuilder b, XElement wire, Dictionary<string, DiagramNode> nodes)
         {
