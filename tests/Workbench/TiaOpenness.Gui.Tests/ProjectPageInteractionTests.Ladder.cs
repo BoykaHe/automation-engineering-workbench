@@ -47,6 +47,7 @@ public sealed partial class ProjectPageInteractionTests
     [Theory]
     [InlineData("content/templates/mcp-full-e2e-verify/plc/blocks/MCPVerify_FC_LAD.xml")]
     [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BranchShapes.xml")]
+    [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/ConveyorN5N6.xml")]
     [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml")]
     [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/ReceiveBranches.xml")]
     public void Review_samples_draw_at_their_canvas_size_and_keep_geometry_when_metadata_arrives(string relative)

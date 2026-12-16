@@ -538,9 +538,70 @@ namespace TiaMcp.Logic.ModelContextProtocol
             b.Append("</text>");
         }
 
+        // Keep long global operands readable at the same member boundaries in measurement and drawing.
+        // Short paths still follow the normal operand width, including the narrower pin fallback.
+        private static IEnumerable<string> Wrap(string text, int width)
+        {
+            if (text.Length > Math.Max(22, width) && text[0] == '"' && text.IndexOf('.') >= 0
+                && text.IndexOf('\n') < 0 && text.IndexOf('\r') < 0)
+            {
+                var parts = MemberLines(text);
+                if (parts != null) return JoinAdjacentMembers(parts, width);
+            }
+            return WrapText(text, width);
+        }
+
+        // Keep the DB on its own line. Prefer a qualifying member beside the final
+        // value (for example .Status.JogPermitted), never splitting a component.
+        private static List<string> JoinAdjacentMembers(List<string> parts, int width)
+        {
+            int budget = width * TextWidth("M");
+            var rows = new List<string>(parts.Count);
+            for (int i = parts.Count - 1; i > 0; i--)
+            {
+                string row = parts[i];
+                if (i > 1 && TextWidth(parts[i - 1]) + TextWidth(row) <= budget)
+                {
+                    row = parts[i - 1] + row;
+                    i--;
+                }
+                rows.Add(row);
+            }
+            rows.Add(parts[0]);
+            rows.Reverse();
+            return rows;
+        }
+
+        // A dot inside a quoted component or an array index belongs to that component.
+        // Keep the separator with the following member so concatenation preserves the operand.
+        private static List<string>? MemberLines(string text)
+        {
+            bool quoted = false;
+            int brackets = 0, start = 0;
+            var parts = new List<string>();
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '"') quoted = !quoted;
+                if (quoted) continue;
+                if (c == '[') brackets++;
+                if (c == ']') brackets--;
+                if (brackets < 0) return null;
+                if (brackets != 0) continue;
+                if (char.IsWhiteSpace(c)) return null;
+                if (c != '.') continue;
+                if (i <= start + 1 || i + 1 == text.Length) return null;
+                parts.Add(text.Substring(start, i - start));
+                start = i;
+            }
+            if (quoted || brackets != 0 || parts.Count == 0) return null;
+            parts.Add(text.Substring(start));
+            return parts;
+        }
+
         // Lines hold at most width characters. A line ends after '.' or '_', or before '%' or an opening quote, when one is in
         // reach, so names break between their words; otherwise it ends at the full width. Joining the lines restores the text.
-        private static IEnumerable<string> Wrap(string text, int width)
+        private static IEnumerable<string> WrapText(string text, int width)
         {
             foreach (string source in text.Replace("\r", "").TrimEnd('\n').Split('\n'))
             {

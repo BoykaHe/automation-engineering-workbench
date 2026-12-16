@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Workbench and HTML atlas wrap long LAD data block paths at member boundaries. The DB name stays on the first line, and adjacent members such as `.InfeedStable.Q` share a line when they fit. Quoted names and array indices stay intact.
+- 工作台和 HTML 图册中的长 LAD 数据块路径按成员边界换行。DB 名保留在首行，宽度允许时将相邻两级成员（如 `.InfeedStable.Q`）放在同一行，保留带引号的名称和数组下标。
+
 ## [4.6.5] - 2026-12-16
 
 [版本说明](docs/releases/v4.6.5.md) · [Release notes](docs/releases/v4.6.5.md#english).

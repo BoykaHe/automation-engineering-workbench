@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic two-network excerpt from the FB_Conveyor visual example. Not exported by TIA Portal. -->
+<Document>
+  <Engineering version="V16" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList><Name>FB_Conveyor</Name><Number>100</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList>
+    <ObjectList>
+      <SW.Blocks.CompileUnit ID="5" CompositionName="CompileUnits">
+        <AttributeList>
+          <ProgrammingLanguage>LAD</ProgrammingLanguage>
+          <NetworkSource>
+            <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+              <Parts>
+                <Access Scope="GlobalVariable" UId="100"><Symbol><Component Name="ConveyorData"/><Component Name="Status"/><Component Name="MotorRunning"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="101"><Symbol><Component Name="ConveyorData"/><Component Name="Mode"/><Component Name="AutomaticActive"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="102"><Symbol><Component Name="ConveyorData"/><Component Name="Interlock"/><Component Name="StartPermitted"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="103"><Symbol><Component Name="ConveyorData"/><Component Name="Infeed"/><Component Name="SensorActive"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="104"><Symbol><Component Name="ConveyorData"/><Component Name="Timing"/><Component Name="InfeedFilterTime"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="105"><Symbol><Component Name="ConveyorData"/><Component Name="Diagnostics"/><Component Name="InfeedElapsed"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="106"><Symbol><Component Name="ConveyorData"/><Component Name="Buffer"/><Component Name="MaterialReady"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="107"><Symbol><Component Name="ConveyorData"/><Component Name="Buffer"/><Component Name="ReleaseEnabled"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="108"><Symbol><Component Name="ConveyorData"/><Component Name="Auto"/><Component Name="ResumeRequested"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="109"><Symbol><Component Name="ConveyorData"/><Component Name="Mode"/><Component Name="ManualActive"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="110"><Symbol><Component Name="ConveyorData"/><Component Name="ManualControl"/><Component Name="Status"/><Component Name="JogPermitted"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="111"><Symbol><Component Name="ConveyorData"/><Component Name="Alarm"/><Component Name="JamDetected"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="112"><Symbol><Component Name="ConveyorData"/><Component Name="Status"/><Component Name="RunningRisingEdge"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="113"><Symbol><Component Name="ConveyorData"/><Component Name="EdgeMemory"/><Component Name="PreviousRunningForRise"/></Symbol></Access>
+                <Part Name="Contact" UId="10"></Part>
+                <Part Name="Contact" UId="11"></Part>
+                <Part Name="Contact" UId="12"></Part>
+                <Part Name="Contact" UId="13"></Part>
+                <Part Name="TON" UId="19"><Instance Scope="GlobalVariable" UId="45"><Component Name="ConveyorTimers"/><Component Name="InfeedStable"/></Instance><TemplateValue Name="time_type" Type="Type">Time</TemplateValue></Part>
+                <Part Name="Contact" UId="14"></Part>
+                <Part Name="Contact" UId="15"></Part>
+                <Part Name="Contact" UId="16"></Part>
+                <Part Name="Contact" UId="17"></Part>
+                <Part Name="Contact" UId="18"></Part>
+                <Part Name="O" UId="30"><TemplateValue Name="Card" Type="Cardinality">4</TemplateValue></Part>
+                <Part Name="Contact" UId="21"><Negated Name="operand" /></Part>
+                <Part Name="PCoil" UId="22" />
+              </Parts>
+              <Wires>
+                <Wire UId="200"><IdentCon UId="100" /><NameCon UId="10" Name="operand" /></Wire>
+                <Wire UId="201"><Powerrail /><NameCon UId="10" Name="in" /></Wire>
+                <Wire UId="202"><IdentCon UId="101" /><NameCon UId="11" Name="operand" /></Wire>
+                <Wire UId="203"><IdentCon UId="102" /><NameCon UId="12" Name="operand" /></Wire>
+                <Wire UId="204"><IdentCon UId="103" /><NameCon UId="13" Name="operand" /></Wire>
+                <Wire UId="205"><IdentCon UId="104" /><NameCon UId="19" Name="PT" /></Wire>
+                <Wire UId="206"><NameCon UId="19" Name="ET" /><IdentCon UId="105" /></Wire>
+                <Wire UId="207"><IdentCon UId="106" /><NameCon UId="14" Name="operand" /></Wire>
+                <Wire UId="208"><IdentCon UId="107" /><NameCon UId="15" Name="operand" /></Wire>
+                <Wire UId="209"><IdentCon UId="108" /><NameCon UId="16" Name="operand" /></Wire>
+                <Wire UId="210"><IdentCon UId="109" /><NameCon UId="17" Name="operand" /></Wire>
+                <Wire UId="211"><IdentCon UId="110" /><NameCon UId="18" Name="operand" /></Wire>
+                <Wire UId="212"><NameCon UId="10" Name="out" /><NameCon UId="11" Name="in" /><NameCon UId="17" Name="in" /></Wire>
+                <Wire UId="213"><NameCon UId="11" Name="out" /><NameCon UId="12" Name="in" /><NameCon UId="16" Name="in" /></Wire>
+                <Wire UId="214"><NameCon UId="12" Name="out" /><NameCon UId="13" Name="in" /><NameCon UId="14" Name="in" /></Wire>
+                <Wire UId="215"><NameCon UId="13" Name="out" /><NameCon UId="19" Name="IN" /></Wire>
+                <Wire UId="216"><NameCon UId="14" Name="out" /><NameCon UId="15" Name="in" /></Wire>
+                <Wire UId="217"><NameCon UId="17" Name="out" /><NameCon UId="18" Name="in" /></Wire>
+                <Wire UId="218"><NameCon UId="19" Name="Q" /><NameCon UId="30" Name="in1" /></Wire>
+                <Wire UId="219"><NameCon UId="15" Name="out" /><NameCon UId="30" Name="in2" /></Wire>
+                <Wire UId="220"><NameCon UId="16" Name="out" /><NameCon UId="30" Name="in3" /></Wire>
+                <Wire UId="221"><NameCon UId="18" Name="out" /><NameCon UId="30" Name="in4" /></Wire>
+                <Wire UId="222"><IdentCon UId="111" /><NameCon UId="21" Name="operand" /></Wire>
+                <Wire UId="223"><IdentCon UId="112" /><NameCon UId="22" Name="operand" /></Wire>
+                <Wire UId="224"><IdentCon UId="113" /><NameCon UId="22" Name="bit" /></Wire>
+                <Wire UId="225"><NameCon UId="30" Name="out" /><NameCon UId="21" Name="in" /></Wire>
+                <Wire UId="226"><NameCon UId="21" Name="out" /><NameCon UId="22" Name="in" /></Wire>
+              </Wires>
+            </FlgNet>
+          </NetworkSource>
+        </AttributeList>
+        <ObjectList><MultilingualText CompositionName="Title"><ObjectList>
+          <MultilingualTextItem><AttributeList><Culture>zh-CN</Culture><Text>网络 5 · 进料信号延时确认</Text></AttributeList></MultilingualTextItem>
+        </ObjectList></MultilingualText></ObjectList>
+      </SW.Blocks.CompileUnit>
+      <SW.Blocks.CompileUnit ID="6" CompositionName="CompileUnits">
+        <AttributeList>
+          <ProgrammingLanguage>LAD</ProgrammingLanguage>
+          <NetworkSource>
+            <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+              <Parts>
+                <Access Scope="GlobalVariable" UId="100"><Symbol><Component Name="ConveyorData"/><Component Name="Status"/><Component Name="MotorRunning"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="101"><Symbol><Component Name="ConveyorData"/><Component Name="Mode"/><Component Name="ManualActive"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="102"><Symbol><Component Name="ConveyorData"/><Component Name="ManualControl"/><Component Name="Status"/><Component Name="JogPermitted"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="103"><Symbol><Component Name="ConveyorData"/><Component Name="Mode"/><Component Name="AutomaticActive"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="104"><Symbol><Component Name="ConveyorData"/><Component Name="Auto"/><Component Name="ResumeRequested"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="105"><Symbol><Component Name="ConveyorData"/><Component Name="Interlock"/><Component Name="StartPermitted"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="106"><Symbol><Component Name="ConveyorData"/><Component Name="Buffer"/><Component Name="MaterialReady"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="107"><Symbol><Component Name="ConveyorData"/><Component Name="Buffer"/><Component Name="ReleaseEnabled"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="108"><Symbol><Component Name="ConveyorTimers"/><Component Name="InfeedStable"/><Component Name="Q"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="109"><Symbol><Component Name="ConveyorData"/><Component Name="Alarm"/><Component Name="JamDetected"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="110"><Symbol><Component Name="ConveyorData"/><Component Name="Status"/><Component Name="RunningFallingEdge"/></Symbol></Access>
+                <Access Scope="GlobalVariable" UId="111"><Symbol><Component Name="ConveyorData"/><Component Name="EdgeMemory"/><Component Name="PreviousRunningForFall"/></Symbol></Access>
+                <Part Name="Contact" UId="10"></Part>
+                <Part Name="Contact" UId="11"></Part>
+                <Part Name="Contact" UId="12"></Part>
+                <Part Name="Contact" UId="13"></Part>
+                <Part Name="Contact" UId="14"></Part>
+                <Part Name="Contact" UId="15"></Part>
+                <Part Name="Contact" UId="16"></Part>
+                <Part Name="Contact" UId="17"></Part>
+                <Part Name="Contact" UId="18"></Part>
+                <Part Name="O" UId="30"><TemplateValue Name="Card" Type="Cardinality">4</TemplateValue></Part>
+                <Part Name="Contact" UId="21"><Negated Name="operand" /></Part>
+                <Part Name="NCoil" UId="22" />
+              </Parts>
+              <Wires>
+                <Wire UId="200"><IdentCon UId="100" /><NameCon UId="10" Name="operand" /></Wire>
+                <Wire UId="201"><Powerrail /><NameCon UId="10" Name="in" /></Wire>
+                <Wire UId="202"><IdentCon UId="101" /><NameCon UId="11" Name="operand" /></Wire>
+                <Wire UId="203"><IdentCon UId="102" /><NameCon UId="12" Name="operand" /></Wire>
+                <Wire UId="204"><IdentCon UId="103" /><NameCon UId="13" Name="operand" /></Wire>
+                <Wire UId="205"><IdentCon UId="104" /><NameCon UId="14" Name="operand" /></Wire>
+                <Wire UId="206"><IdentCon UId="105" /><NameCon UId="15" Name="operand" /></Wire>
+                <Wire UId="207"><IdentCon UId="106" /><NameCon UId="16" Name="operand" /></Wire>
+                <Wire UId="208"><IdentCon UId="107" /><NameCon UId="17" Name="operand" /></Wire>
+                <Wire UId="209"><IdentCon UId="108" /><NameCon UId="18" Name="operand" /></Wire>
+                <Wire UId="210"><NameCon UId="10" Name="out" /><NameCon UId="11" Name="in" /><NameCon UId="13" Name="in" /></Wire>
+                <Wire UId="211"><NameCon UId="11" Name="out" /><NameCon UId="12" Name="in" /></Wire>
+                <Wire UId="212"><NameCon UId="13" Name="out" /><NameCon UId="14" Name="in" /><NameCon UId="15" Name="in" /></Wire>
+                <Wire UId="213"><NameCon UId="15" Name="out" /><NameCon UId="16" Name="in" /><NameCon UId="18" Name="in" /></Wire>
+                <Wire UId="214"><NameCon UId="16" Name="out" /><NameCon UId="17" Name="in" /></Wire>
+                <Wire UId="215"><NameCon UId="12" Name="out" /><NameCon UId="30" Name="in1" /></Wire>
+                <Wire UId="216"><NameCon UId="14" Name="out" /><NameCon UId="30" Name="in2" /></Wire>
+                <Wire UId="217"><NameCon UId="17" Name="out" /><NameCon UId="30" Name="in3" /></Wire>
+                <Wire UId="218"><NameCon UId="18" Name="out" /><NameCon UId="30" Name="in4" /></Wire>
+                <Wire UId="219"><IdentCon UId="109" /><NameCon UId="21" Name="operand" /></Wire>
+                <Wire UId="220"><IdentCon UId="110" /><NameCon UId="22" Name="operand" /></Wire>
+                <Wire UId="221"><IdentCon UId="111" /><NameCon UId="22" Name="bit" /></Wire>
+                <Wire UId="222"><NameCon UId="30" Name="out" /><NameCon UId="21" Name="in" /></Wire>
+                <Wire UId="223"><NameCon UId="21" Name="out" /><NameCon UId="22" Name="in" /></Wire>
+              </Wires>
+            </FlgNet>
+          </NetworkSource>
+        </AttributeList>
+        <ObjectList><MultilingualText CompositionName="Title"><ObjectList>
+          <MultilingualTextItem><AttributeList><Culture>zh-CN</Culture><Text>网络 6 · 读取定时器 Q</Text></AttributeList></MultilingualTextItem>
+        </ObjectList></MultilingualText></ObjectList>
+      </SW.Blocks.CompileUnit>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>
