@@ -22,7 +22,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcSoftwareUnitsV4(
             string softwarePath,
-            string unitName="",
+            [Description("Exact unit to read; empty lists all units of unitKind.")] string unitName="",
             [Description("unitKind: which unit collection unitName refers to - all | unit | safety.")] string unitKind="all",
             [Description("includeContents: true also returns the contents of each unit.")] bool includeContents=true,
             int offset=0,
@@ -60,7 +60,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ReadPlcObjectFingerprintsV4(
             string softwarePath,
             [Description("objectKind: block | type.")] string objectKind,
-            string objectPath,
+            [Description("'Group/Name' of the block or PLC data type, relative to its root in the PLC or unit.")] string objectPath,
             string unitName="",
             [Description("unitKind: which unit collection unitName refers to - unit | safety.")] string unitKind="unit")
             => EngineeringToolContract
@@ -119,7 +119,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("action: the operation to perform - list | read | create | createFromMasterCopy | delete | update | createRelation | " +
                 "deleteRelation.")] string action,
-            string name="",
+            [Description("Exact software unit, new for create; not needed for list.")] string name="",
             [Description("relatedUnit: exact name of the related software unit.")] string relatedUnit="",
             [Description("relationType: SoftwareUnit | NonUnitDB | TODB.")] string relationType="",
             [Description("Author or NamespacePreset to update on the selected software unit. Supply localized comments separately in comments.")]
@@ -155,9 +155,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][PLC-Software][WRITE] V16–V21: publish/unpublish a block or PLC type inside an exact software unit using official Access attribute. access=Published/Unpublished. objectPath includes nested groups relative to the unit's block/type root; OB publication is refused by native API. dryRun=true default; writes require Offline and readback. No save/compile/download. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SetPlcUnitObjectAccessV4(
             string softwarePath,
-            string unitName,
+            [Description("Exact software unit that holds the object; required.")] string unitName,
             [Description("block | type. Object family inside the exact software unit.")] string objectKind,
-            string objectPath,
+            [Description("'Group/Name' of the block or PLC data type inside the unit.")] string objectPath,
             [Description("Published | Unpublished. Native software-unit object publication state.")] string access,
             bool dryRun=true)
             => EngineeringToolContract

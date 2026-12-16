@@ -102,9 +102,12 @@ namespace TiaMcp.Logic.Generation
                         throw new InvalidOperationException("Demo type " + id + " must use SCL sources under sources/plc/.");
                     files[file] = basic.ReadFile(file);
                 }
-                // No declared interface: every card lists the pins read from the source.
+                // The declared interface carries the bilingual pin comments; the index checks it against the source.
+                var pins = source["interface"]!.DeepClone().AsObject();
+                // A caller does not connect the static members of a block; only a data type lists them.
+                if ((string?)source["kind"] != "UDT") pins.Remove("static");
                 types.Add(new JsonObject { ["id"] = id, ["kind"] = source["kind"]!.DeepClone(), ["version"] = source["version"]!.DeepClone(),
-                    ["interface"] = new JsonObject(), ["implementations"] = implementations });
+                    ["interface"] = pins, ["implementations"] = implementations });
             }
             foreach (var file in files.OrderBy(f => f.Key, StringComparer.Ordinal))
                 sources.Add(new JsonObject { ["path"] = file.Key, ["source"] = DemoSourcePackage + "/" + file.Key, ["license"] = "MIT",
@@ -126,8 +129,8 @@ namespace TiaMcp.Logic.Generation
             RequireLimits(files, new PackageLoadLimits());
             var package = StandardPackageLoader.Finish(files);
             var index = LibraryInterfaceIndexer.Index(package);
-            if (index.Errors.Count != 0 || index.Cards.Count != DemoTypeIds.Count || index.Cards.Any(c => (string?)c.Json["interfaceSource"] != "source"))
-                throw new InvalidOperationException("The demo component package does not index with source interfaces for every type.");
+            if (index.Errors.Count != 0 || index.Cards.Count != DemoTypeIds.Count || index.Cards.Any(c => (string?)c.Json["interfaceSource"] != "declared"))
+                throw new InvalidOperationException("The demo component package does not index with its declared interface for every type.");
             return package;
 
             static void AddDocument(Dictionary<string, byte[]> files, string name, JsonObject value)

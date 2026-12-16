@@ -251,6 +251,8 @@ public sealed class HostCatalogTests : IDisposable
         Assert.Contains("CallTool", data.Instructions);
         Assert.Contains("InitializeEnvironment", data.Instructions);
         Assert.Equal("lite", TiaMcp.FoundationHost.HostOptions.Parse(new[] { "--release-key", release }, AppContext.BaseDirectory).Profile);
+        Assert.Equal("compact", TiaMcp.FoundationHost.HostOptions.Parse(new[] { "--release-key", release, "--profile", "compact" },
+            AppContext.BaseDirectory).Profile);
     }
 
     [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"),
@@ -261,7 +263,7 @@ public sealed class HostCatalogTests : IDisposable
             .Select(row => (string)row!["currentName"]!).ToHashSet(StringComparer.Ordinal);
         var (host, _, _) = Build(release);
         var requirements = TiaMcp.ToolPipeline.ModelContextProtocol.McpPromptRegistration.Requirements(universe);
-        Assert.Equal(30, requirements.Count);
+        Assert.Equal(35, requirements.Count);
         Assert.All(requirements.Values, tools => Assert.Contains("GetToolUsage", tools));
         var services = new ServiceCollection();
         TiaMcp.ToolPipeline.ModelContextProtocol.McpPromptRegistration.Configure(services.AddMcpServer(), host.All.Keys, universe);
@@ -365,6 +367,9 @@ public sealed class HostCatalogTests : IDisposable
             string descriptionHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                 System.Text.Encoding.UTF8.GetBytes(tool.Description ?? ""))).ToLowerInvariant();
             Assert.True((string?)row["descriptionSha256"] == descriptionHash, release + "/" + name + "/description");
+            string listedHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+                TiaMcp.Logic.ModelContextProtocol.ToolListText.Listed(tool.Description)))).ToLowerInvariant();
+            Assert.True((string?)row["listedDescriptionSha256"] == listedHash, release + "/" + name + "/listed description");
 
         }
     }

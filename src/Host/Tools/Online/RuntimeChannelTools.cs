@@ -78,7 +78,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("username: web server user configured in TIA (Protection & Security > User management), e.g. 'Anonymous' or " +
                 "'monitor'.")] string username,
             [Description("password: that user's password (empty for Anonymous). Passed to Api.Login only.")] string password,
-            [Description("vars: structured string array input.")] string[] vars,
+            [Description("Symbolic variable names, e.g. '\"DB_Motor\".\"Speed\"'; no duplicates.")] string[] vars,
             [Description("ignoreCertificateErrors: false (default) validates the CPU's TLS certificate against the Windows trust store; true accepts any " +
                 "certificate for this host (only for lab/PLCSIM).")] bool ignoreCertificateErrors =
                 false,

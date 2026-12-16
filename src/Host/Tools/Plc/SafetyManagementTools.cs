@@ -39,7 +39,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string password="",
             [Description("confirmSafetyChange: must be true together with dryRun=false to change safety settings.")] bool confirmSafetyChange=false,
             [Description("mainSafetyBlockPath: path of the main safety block ('Group/Name').")] string mainSafetyBlockPath="",
-            [Description("mainSafetyInstanceDbPath: path of the main safety instance DB.")] string mainSafetyInstanceDbPath="")
+            [Description("createRuntimeGroup with an FB as main safety block: 'Group/Name' of its instance DB.")] string mainSafetyInstanceDbPath="")
             => SecurityToolContract.Invoke("ManagePlcSafety", dryRun || WriteStages.IsReadAction("ManagePlcSafety", action), true,
                 () => _service
                     .ManagePlcSafety(softwarePath,action,runtimeGroup,SecurityToolContract.Map(properties),dryRun,password,confirmSafetyChange,

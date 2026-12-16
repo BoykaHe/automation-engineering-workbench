@@ -71,7 +71,7 @@ internal static class HostToolsListWriter
                 ["returnType"] = shared ? "CallToolResult" : ReleaseCatalogData.Releases[release].ManifestReturnTypes
                     .GetValueOrDefault(tool.Name, method!.ReturnType.Name),
                 ["parameters"] = new JsonArray(properties.Select(parameter => (JsonNode?)JsonValue.Create(parameter)).ToArray()),
-                ["description"] = tool.Description, ["example"] = example.ToJsonString()
+                ["description"] = ToolListText.Listed(tool.Description), ["example"] = example.ToJsonString()
             });
         }
         var sorted = rows.ToArray();

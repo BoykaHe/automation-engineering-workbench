@@ -65,8 +65,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult CreatePlcInstanceDbV4(
             string softwarePath,
             [Description("fbPath: 'Group/Name' of the function block the instance DB is created for.")] string fbPath,
-            string name,
-            string groupPath="",
+            [Description("Name of the new instance DB.")] string name,
+            [Description("Block group that receives the DB, e.g. 'Group/Subgroup' ('' = root).")] string groupPath="",
             [Description("autoNumber: true lets TIA assign the block number.")] bool autoNumber=true,
             [Description("number: block number when autoNumber is false.")] int number=0,
             bool dryRun=true)
@@ -192,7 +192,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcTagTableConstantsV4(
             string softwarePath,
-            string tablePath,
+            [Description("'Group/Table' of the PLC tag table, as ListPlcTagTables returns it.")] string tablePath,
             [Description("kind: all | user | system.")] string kind="all",
             string unitName="",
             [Description("unitKind: which unit collection unitName refers to - unit | safety.")] string unitKind="unit",

@@ -240,7 +240,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "OpenProject. Supports Text, AlternateText and ToolTipText when present on the control. Check ok and meta.completeness.")]
         public CallToolResult ReadUnifiedHmiTextsV4(
             string hmiSoftwarePath,
-            [Description("screenName: exact screen name.")] string screenName,
+            [Description("Screen name or /Group/Screen path from ListHmiScreenPaths.")] string screenName,
             string itemName,
             [Description("textProperty: name of the multilingual text property to read ('' = all).")] string textProperty = "Text")
             => UnifiedHmiContract.Run("GetUnifiedHmiTexts", false, false, () => ReadUnifiedHmiTexts(hmiSoftwarePath, screenName, itemName, textProperty));

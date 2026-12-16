@@ -430,7 +430,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             return plan;
         }
 
-        private static string? PlanProjectFile(JsonNode? targetIdentity)
+        internal static string? PlanProjectFile(JsonNode? targetIdentity)
         {
             string? project = (string?)(targetIdentity?["identity"]?["projectPath"] ?? targetIdentity?["projectFile"]
                 ?? targetIdentity?["projectPath"] ?? targetIdentity?["project"]);

@@ -7,7 +7,7 @@ namespace TiaMcp.Logic
         public string? TiaReleaseKey { get; set; } // the exact key behind TiaMajorVersion
         public string? TiaPortalLocation { get; set; } // explicit install root, e.g. D:\app\TIA20\Portal V20
         public int? Logging { get; set; } // 1=stderr, 2=Debug, 3=EventLog
-        // Tool roster: "lite" (default) or "full" (everything).
+        // Tool roster: "lite" (default), "full" (everything) or "compact" (core tools).
         // null = not given on the command line; TIA_MCP_PROFILE then decides.
         public string? Profile { get; set; }
         public bool EngineWorker { get; set; }

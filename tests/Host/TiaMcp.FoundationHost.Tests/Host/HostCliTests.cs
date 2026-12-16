@@ -283,8 +283,11 @@ public sealed class HostCliTests : IDisposable
     [InlineData("audit")]
     [InlineData("audit", "verify", "--path", "relative")]
     [InlineData("config", "--print", "--full", "--lite")]
+    [InlineData("config", "--print", "--full", "--compact")]
     [InlineData("schema", "extra")]
     [InlineData("version", "--profile", "bad")]
+    [InlineData("config", "--print", "--profile", "ful")]
+    [InlineData("config", "--print", "--profile", "compact", "--full")]
     public void Syntax_is_rejected_before_a_worker_is_needed(params string[] args)
     {
         var result = Run(args);
@@ -402,7 +405,7 @@ public sealed class HostCliTests : IDisposable
         string config = Path.Combine(scratch, "mcp.json");
         const string original = "{\"other\":true,\"mcpServers\":{\"retained\":{\"command\":\"keep\"}}}";
         File.WriteAllText(config, original);
-        Installer.Apply(config, "host.exe", release, Installer.HostStyle.McpServers, true);
+        Installer.Apply(config, "host.exe", release, Installer.HostStyle.McpServers, "full");
         Assert.Equal(original, File.ReadAllText(config + ".bak"));
         var root = JsonNode.Parse(File.ReadAllText(config))!;
         Assert.True((bool)root["other"]!);
@@ -412,6 +415,29 @@ public sealed class HostCliTests : IDisposable
         Assert.Equal(release, (string?)entry["args"]?[1]);
         Assert.Equal("full", (string?)entry["env"]?["TIA_MCP_PROFILE"]);
         Assert.Contains("\"" + release + "\"", Installer.Snippet("host.exe", release, Installer.HostStyle.CodexToml));
+        Assert.DoesNotContain("TIA_MCP_PROFILE", Installer.Snippet("host.exe", release));
+        Assert.Contains("\"TIA_MCP_PROFILE\": \"compact\"", Installer.Snippet("host.exe", release, profile: "compact"));
+        Assert.Contains("TIA_MCP_PROFILE = \"compact\"", Installer.Snippet("host.exe", release, Installer.HostStyle.CodexToml, "compact"));
+    }
+
+    [Fact]
+    public void An_unknown_profile_is_refused_with_the_valid_values()
+    {
+        string? previous = Environment.GetEnvironmentVariable("TIA_MCP_PROFILE");
+        try
+        {
+            Environment.SetEnvironmentVariable("TIA_MCP_PROFILE", null);
+            HostOptions Parse(params string[] more) => HostOptions.Parse(["--release-key", "21", .. more], AppContext.BaseDirectory);
+            Assert.Equal("full", Parse("--profile", "ALL").Profile);
+            var option = Assert.Throws<ArgumentException>(() => Parse("--profile", "compakt"));
+            Assert.Equal("Unknown profile 'compakt' in --profile. Use full, lite or compact.", option.Message);
+            Environment.SetEnvironmentVariable("TIA_MCP_PROFILE", "");
+            Assert.Equal("lite", Parse().Profile);
+            Environment.SetEnvironmentVariable("TIA_MCP_PROFILE", "small");
+            Assert.Contains("TIA_MCP_PROFILE. Use full, lite or compact.", Assert.Throws<ArgumentException>(() => Parse()).Message);
+            Assert.Equal("compact", Parse("--profile", "compact").Profile);
+        }
+        finally { Environment.SetEnvironmentVariable("TIA_MCP_PROFILE", previous); }
     }
 
     [Fact]

@@ -23,11 +23,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "RenderPlcBlockDocument"),
                 Description("[L2][Validation][READ] Render ONE exported PLC block document as Markdown: header (type/number/language/title/comment), interface table, then one section per network — SCL networks as a ```scl listing reconstructed from the StructuredText tokens, LAD/FBD networks as a part listing plus a ```mermaid flowchart (power rail, parts with instance/template, operands, pin-labelled wires). Source is EITHER filePath (absolute; SimaticML .xml, .s7dcl with sibling .s7res, or .scl) OR softwarePath + blockPath (block exported to a temp directory that is deleted afterwards; this native export branch retains behaviorPolicy=current). mermaidDirection LR (default) or TD. Returns the Markdown in data.markdown (truncated to maxChars, default 60000, full length in data.markdownLength); outputPath (optional, NEW absolute .md file) writes the complete text and returns bytes+sha256. The Mermaid graph follows the wires in the export (branches/feedback are edges, not a ladder drawing); nothing is saved, compiled or downloaded.")]
         public CallToolResult RenderPlcBlockDocumentV4(
-            [Description("filePath: See the operation description and its bounds.")] string filePath = "",
-            [Description("softwarePath: See the operation description and its bounds.")] string softwarePath = "",
-            [Description("blockPath: See the operation description and its bounds.")] string blockPath = "",
+            [Description("Absolute path of an exported block document; give this or blockPath.")] string filePath = "",
+            [Description("PLC software path from GetProjectTree; needed with blockPath.")] string softwarePath = "",
+            [Description("Block in the open project to export and render; give this or filePath.")] string blockPath = "",
             [Description("mermaidDirection: direction of the generated Mermaid diagram - TB or LR.")] string mermaidDirection = "LR",
-            [Description("outputPath: See the operation description and its bounds.")] string outputPath = "",
+            [Description("New absolute .md file that also receives the full text; empty writes nothing.")] string outputPath = "",
             [Description("maxChars: cap on characters rendered.")] int maxChars = 60000)
             => OfflineContracts
                 .Run("RenderPlcBlockDocument", () => RenderPlcBlockDocument(filePath, softwarePath, blockPath, mermaidDirection, outputPath, maxChars), writes
@@ -94,12 +94,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "GeneratePlcDocumentation"),
                 Description("[L2][Validation][FILE] Generate ONE Markdown program handbook from a directory of exported PLC documents (absolute path; recursive by default; extensions default [\".xml\",\".s7dcl\",\".scl\"]): an index table (block, type, number, language, networks, interface members, calls), a call cross-reference (called block → callers, flagged when the callee is not in the export), then every block rendered as by RenderPlcBlockDocument (interface table, SCL listings, Mermaid LAD/FBD graphs). outputPath must be a NEW absolute .md file (existing files are refused); returns bytes+sha256, block counts and per-file parse failures.[[ExportPlcBlocksDocuments| Typical input: the folder written by ExportPlcBlocksDocuments.]] No TIA Portal connection; nothing is saved, compiled or downloaded.")]
         public CallToolResult GeneratePlcDocumentationV4(
-            [Description("directory: See the operation description and its bounds.")] string directory,
-            [Description("outputPath: See the operation description and its bounds.")] string outputPath,
+            [Description("Absolute folder of exported PLC documents.")] string directory,
+            [Description("New absolute .md file; an existing file is refused.")] string outputPath,
             [Description("title: document title.")] string title = "",
             [Description("recursive: true also scans subfolders.")] bool recursive = true,
-            [Description("extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] string[]
-                ? extensions = null,
+            [Description("File extensions to read; default .xml, .s7dcl and .scl.")] string[]? extensions = null,
             [Description("mermaidDirection: direction of the generated Mermaid diagram - TB or LR.")] string mermaidDirection = "LR")
             => OfflineContracts
                 .Run("GeneratePlcDocumentation", () =>
@@ -151,10 +150,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "and browser leftovers in WinCC Unified JavaScript as hints only.")]
         public CallToolResult LintPlcSclSourceV4(
             [Description("sourceText: the SCL source text to lint.")] string sourceText = "",
-            [Description("filePath: See the operation description and its bounds.")] string filePath = "",
-            [Description("rules: LintRules. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] LintRules? rules =
+            [Description("Absolute .scl or .txt file (UTF-8); give this or sourceText.")] string filePath = "",
+            [Description("Lint settings: disabled rule ids, maxLineLength (120), maxNesting (5) and markers.")] LintRules? rules =
                 null,
-            [Description("limit: See the operation description and its bounds.")] int limit = 500,
+            [Description("Most findings to return, 1 to 5000.")] int limit = 500,
             [Description("language: scl (default) | stl | unifiedJs.")] string language = "scl")
             => OfflineContracts
                 .Run("AnalyzePlcSclSource", () => LintPlcSclSource(sourceText, filePath, OfflineContracts.Domain(rules, "{}"), limit, language),

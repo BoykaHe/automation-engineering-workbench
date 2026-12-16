@@ -61,25 +61,28 @@ namespace TiaMcp.FoundationHost
             { errors.WriteLine("PLC test history or JUnit output is unavailable: " + error.GetType().Name); return 70; }
         }
 
+        private static string ConfigProfile(string[] args) => Flag(args, "--full") ? "full" : Flag(args, "--compact") ? "compact"
+            : Opt(args, "--profile")?.ToLowerInvariant() ?? "lite";
+
         private static int Config(string[] args, string ver)
         {
             string exe = McpConfigInstaller.ExeForVersion(ver);
             // A plain config uses the host's default profile.
-            // --full selects the complete roster; --lite explicitly selects the default.
-            bool full = Flag(args, "--full");
+            // --full selects the complete roster, --compact the core tools; --lite explicitly selects the default.
+            string profile = ConfigProfile(args);
 
             if (Flag(args, "--print"))
             {
                 Console.WriteLine("Claude Desktop / Claude Code / Cursor (mcpServers):");
-                Console.WriteLine(McpConfigInstaller.Snippet(exe, ver, McpConfigInstaller.HostStyle.McpServers, full));
+                Console.WriteLine(McpConfigInstaller.Snippet(exe, ver, McpConfigInstaller.HostStyle.McpServers, profile));
                 Console.WriteLine();
                 Console.WriteLine("VS Code — %APPDATA%\\Code\\User\\mcp.json (servers):");
-                Console.WriteLine(McpConfigInstaller.Snippet(exe, ver, McpConfigInstaller.HostStyle.VsCode, full));
+                Console.WriteLine(McpConfigInstaller.Snippet(exe, ver, McpConfigInstaller.HostStyle.VsCode, profile));
                 Console.WriteLine();
                 Console.WriteLine("Gemini CLI / Windsurf / Cline use the same mcpServers shape as the first snippet.");
                 Console.WriteLine();
                 Console.WriteLine("Codex — %USERPROFILE%\\.codex\\config.toml (TOML):");
-                Console.WriteLine(McpConfigInstaller.Snippet(exe, ver, McpConfigInstaller.HostStyle.CodexToml, full));
+                Console.WriteLine(McpConfigInstaller.Snippet(exe, ver, McpConfigInstaller.HostStyle.CodexToml, profile));
                 return 0;
             }
 
@@ -90,7 +93,7 @@ namespace TiaMcp.FoundationHost
             TextWriter output, TextWriter diagnostics)
         {
             string? only = Opt(args, "--host"); // claude|claude-code|cursor|vscode (default: all installed)
-            bool full = Flag(args, "--full");
+            string profile = ConfigProfile(args);
             int done = 0, failed = 0;
             foreach (var h in hosts)
             {
@@ -107,12 +110,12 @@ namespace TiaMcp.FoundationHost
                     continue;
                 }
 
-                try { output.WriteLine("  [ok]     " + h.Name + ": " + McpConfigInstaller.Apply(h.ConfigPath, exe, ver, h.Style, full)); done++; }
+                try { output.WriteLine("  [ok]     " + h.Name + ": " + McpConfigInstaller.Apply(h.ConfigPath, exe, ver, h.Style, profile)); done++; }
                 catch (Exception ex) { diagnostics.WriteLine("  [failed] " + h.Name + ": " + ex.Message); failed++; }
             }
 
             output.WriteLine(done > 0
-                ? $"Configured {done} host(s) for TIA {TiaMcp.Versioning.TiaVersionCatalog.Get(ver).Label(false)} -> {exe}{(full ? " [full profile: all tools — exceeds VS Code/Copilot's 128 and Windsurf's 100 tool cap]" : " [default lite profile: ~48 core tools; the rest stay reachable via FindTools/CallTool]")}. Restart the AI client to load it. (original config backed up as *.bak)"
+                ? $"Configured {done} host(s) for TIA {TiaMcp.Versioning.TiaVersionCatalog.Get(ver).Label(false)} -> {exe}{(profile == "full" ? " [full profile: all tools — exceeds VS Code/Copilot's 128 and Windsurf's 100 tool cap]" : profile == "compact" ? " [compact profile: the core tools only; the rest stay reachable via FindTools/CallTool]" : " [default lite profile: ~48 core tools; the rest stay reachable via FindTools/CallTool]")}. Restart the AI client to load it. (original config backed up as *.bak)"
                 : "No host config written. Targeted host not found, or use `config --print` to copy the snippet manually.");
             output.WriteLine("For other hosts, run `config --print` and paste the matching snippet.");
             return failed > 0 && done == 0 ? 2 : 0;
@@ -279,7 +282,7 @@ USAGE
                                                           Report stored tests without TIA or PLCSIM execution
   tia schema                                              Print the legacy spec field reference
   tia version
-  tia config [--host claude|claude-code|cursor|vscode|codex|gemini|windsurf|cline] [--print] [--full]
+  tia config [--host claude|claude-code|cursor|vscode|codex|gemini|windsurf|cline] [--print] [--full|--compact]
                                                           Register the selected FoundationHost in AI clients
   tia install-plc-tools [--python PATH] [--environment-path DIR]
                                                           Install companion dependencies for Python 3.12+

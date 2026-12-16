@@ -34,7 +34,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(GetRunSequence). NotSupported when the drive object provides no DCC. Read-only.")]
         public CallToolResult ReadDccCharts(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             string chartPath="",
@@ -68,13 +68,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccChart(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             [Description("chartName: chart path 'Root/Sub' (exact names).")] string chartName="",
             [Description("action: the operation to perform - read | readSequence | create | update | delete | export | exportAll | import | optimizeSequence " +
                 "| showEditor.")] string action=
                 "read",
             string filePath="",
-            string importOptions="",
+            [Description("import only: None (default) | RenameOnConflict.")] string importOptions="",
             [Description("Chart fields to set by name, such as Comment or HorizontalSheets. Partition names a partition in the parent chart.")]
             AttributeMap<Scalar> properties = null!,
             bool dryRun=true,
@@ -105,12 +105,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccBlock(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             string chartPath,
             [Description("blockName: exact block name inside the chart.")] string blockName="",
             [Description("action: the operation to perform - read | create | update | delete | setAsPredecessor.")] string action="read",
             [Description("blockType: DCB block type identifier ('Library/Type') to create.")] string blockType="",
-            string libraryName="",
+            [Description("create only: DCB library that provides blockType; empty lets TIA choose.")] string libraryName="",
             [Description("DCC block fields to set by name, such as PositionX, PositionY or GenericInputsNumber. Partition selects a chart partition.")]
             AttributeMap<Scalar> properties = null!,
             ushort driveObjectNumber=0,
@@ -143,7 +143,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccPin(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             string chartPath,
             [Description("blockName: exact block name inside the chart.")] string blockName,
             [Description("pinName: exact pin name on the block.")] string pinName,
@@ -184,7 +184,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccChartInterface(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             string chartPath,
             [Description("interfaceName: exact chart interface name.")] string interfaceName="",
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
@@ -217,9 +217,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDccChartPartition(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             string chartPath,
-            [Description("partitionName: exact partition name.")] string partitionName="",
+            [Description("Partition to create, change or delete; read without it returns all.")] string partitionName="",
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
             [Description("New Name or Comment for the partition selected by partitionName.")] AttributeMap<Scalar> properties = null!,
             ushort driveObjectNumber=0,
@@ -248,7 +248,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageDcbLibraries(
             [Description("action: the operation to perform - read | import.")] string action="read",
             string[] devicePath = null!,
-            string[] itemPath = null!,
+            [Description("read: device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath = null!,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             string filePath="",
@@ -269,7 +269,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "DriveControlChartContainer) with bounded scalar pagination; the typed views are ListDccCharts[[ManageDccBlock,ManageDccPin| / " +
                 "ManageDccBlock / ManageDccPin]]. Complex " +
                 "properties excluded explicitly; no complete internal binding guarantee.")]
-        public CallToolResult ReadDccObject(string[] devicePath, string[] itemPath,
+        public CallToolResult ReadDccObject(string[] devicePath,
+                [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             [Description("Steps from the drive's DriveControlChartContainer, each naming a property and optionally an exact collection member.")]
             PropertyStep[] objectPath = null!,
             int offset=0, int limit=100, int driveObjectIndex=-1, ushort driveObjectNumber=0)

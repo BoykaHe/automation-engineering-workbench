@@ -24,12 +24,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public Task<CallToolResult> ManagePlcGitRepositoryV4(
             [Description("Existing absolute Git working tree directory for exported PLC files.")] string repositoryPath,
             [Description("status | history | diff | show | stage | commit. status/history/diff/show/stage/commit.")] string action = "status",
-            [Description("files: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] string[]? files =
+            [Description("Repository-relative file paths; exactly one for show, required for stage and commit.")] string[]? files =
                 null,
             [Description("Git revision used by show, default HEAD.")] string revision = "HEAD",
             [Description("Commit message; required for commit.")] string message = "",
             [Description("true previews without executing the requested write/action; false executes.")] bool dryRun = true,
-            [Description("Maximum returned items; see tool limits.")] int limit = 30)
+            [Description("Commits returned by history, 1 to 200.")] int limit = 30)
             => OfflineContracts
                 .RunAsync("ManagePlcGitRepository", () =>
                     ManagePlcGitRepository(repositoryPath, action, OfflineContracts.Names(files, "[]"), revision, message, dryRun, limit), writes

@@ -29,11 +29,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ComparePlcBlockDocumentsV4(
             [Description("leftFilePath: full path of the left document on the TIA machine.")] string leftFilePath = "",
             [Description("rightFilePath: full path of the right document on the TIA machine.")] string rightFilePath = "",
-            [Description("softwarePath: See the operation description and its bounds.")] string softwarePath = "",
-            [Description("leftBlockPath: block path inside the left document ('' = the whole file).")] string leftBlockPath = "",
-            [Description("rightBlockPath: block path inside the right document ('' = the whole file).")] string rightBlockPath = "",
-            [Description("offset: See the operation description and its bounds.")] int offset = 0,
-            [Description("limit: See the operation description and its bounds.")] int limit = 100,
+            [Description("PLC software path from GetProjectTree; needed with leftBlockPath or rightBlockPath.")] string softwarePath = "",
+            [Description("Left block in the open project, instead of leftFilePath.")] string leftBlockPath = "",
+            [Description("Right block in the open project, instead of rightFilePath.")] string rightBlockPath = "",
+            [Description("Zero-based start of the page; continue with the returned nextOffset.")] int offset = 0,
+            [Description("Line hunks per page, 1 to 500.")] int limit = 100,
             [Description("contextLines: lines of context around each difference.")] int contextLines = 2)
             => OfflineContracts
                 .Run("ComparePlcBlockDocuments", () =>
@@ -96,14 +96,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 ".s7res. Returns paginated rows {file, blockName, network, line, marker, text, kind}. csvPath (optional) must be a NEW absolute file: all " +
                 "rows are written as CSV and hashed; an existing file is refused. No TIA Portal connection, nothing is saved, compiled or downloaded.")]
         public CallToolResult ScanPlcSourceAnnotationsV4(
-            [Description("directory: See the operation description and its bounds.")] string directory,
+            [Description("Absolute folder of exported PLC documents.")] string directory,
             [Description("recursive: true also scans subfolders.")] bool recursive = true,
-            [Description("extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] string[]
-                ? extensions = null,
-            [Description("markers: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] string[]
-                ? markers = null,
-            [Description("offset: See the operation description and its bounds.")] int offset = 0,
-            [Description("limit: See the operation description and its bounds.")] int limit = 200,
+            [Description("File extensions to read; default .xml, .s7dcl and .scl.")] string[]? extensions = null,
+            [Description("Whole words to look for, case-sensitive; default TODO, FIXME, HACK, XXX, NOTE and BUG.")] string[]? markers = null,
+            [Description("Zero-based start of the page; continue with the returned nextOffset.")] int offset = 0,
+            [Description("Rows per page, 1 to 500.")] int limit = 200,
             [Description("csvPath: full path of the CSV file to write ('' = no CSV).")] string csvPath = "")
             => OfflineContracts
                 .Run("ScanPlcSourceAnnotations", () =>
@@ -169,10 +167,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ExtractPlcBlockMetricsV4(
             [Description("path: absolute path of an exported document file or of a directory of exports on the TIA machine.")] string path,
             [Description("recursive: true also scans subfolders.")] bool recursive = true,
-            [Description("extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] string[]
-                ? extensions = null,
-            [Description("offset: See the operation description and its bounds.")] int offset = 0,
-            [Description("limit: See the operation description and its bounds.")] int limit = 100)
+            [Description("File extensions to read; default .xml, .s7dcl and .scl.")] string[]? extensions = null,
+            [Description("Zero-based start of the page; continue with the returned nextOffset.")] int offset = 0,
+            [Description("Rows per page, 1 to 500.")] int limit = 100)
             => OfflineContracts
                 .Run("ExtractPlcBlockMetrics", () => ExtractPlcBlockMetrics(path, recursive, OfflineContracts.Names(extensions, ""), offset, limit), writes
                     : false, current: false, offset: offset, limit: limit);

@@ -54,7 +54,7 @@ internal sealed class OnlineDataTools
             string softwarePath,
             [Description("targetIpAddress: IP address of the PLC as [[ScanAccessibleDevices|ScanAccessibleDevices|ListTransferRoutes]] lists " +
                 "it.")] string targetIpAddress,
-            string pgPcInterface="",
+            [Description("Exact PG/PC interface name; needed only when several interfaces reach targetIpAddress.")] string pgPcInterface="",
             string password="",
             int offset=0,
             int limit=100,

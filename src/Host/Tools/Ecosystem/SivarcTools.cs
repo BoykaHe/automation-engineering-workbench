@@ -29,8 +29,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult GetSivarcRuleTreeV4(
             [Description("category: screens | tags | advancedTags | alarms | copies | textLists.")] string category,
-            string folderPath="",
-            string tablePath="",
+            [Description("Rule folder of the category to start at ('' = root); not together with tablePath.")] string folderPath="",
+            [Description("'Folder/Table' of one rule table to read with its rules; empty lists the folders.")] string tablePath="",
             [Description("includeRules: true also returns the rules of each table.")] bool includeRules=true,
             int maxDepth=4,
             int offset=0,
@@ -58,12 +58,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "generates or saves. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
                     "approval.")]
         public CallToolResult ManageSivarcRuleContainerV4(
-            string category,
+            [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
             [Description("kind: folder | table.")] string kind,
             [Description("path: exact path of the object ('Folder/Name').")] string path,
             [Description("action: the operation to perform - read | create | createFromType | delete.")] string action="read",
             string libraryName="",
-            string typePath="",
+            [Description("createFromType only: 'Folder/Type' of the rule table type in the library.")] string typePath="",
             [Description("typeVersion: version string of the rule table type ('' = default).")] string typeVersion="",
             bool confirmDelete=false,
             bool dryRun=true)
@@ -103,15 +103,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(SetAttributes), deviceNames reads them. Screen rules also report GetLayoutFields(). Default preview; never generates or saves. Current " +
                 "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSivarcTableRuleV4(
-            string category,
-            string tablePath,
+            [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
+            [Description("'Folder/Table' of the rule table in the category.")] string tablePath,
             [Description("rulePath: 'Table/Group/Rule' path of the rule.")] string rulePath="",
             [Description("kind: rule | group.")] string kind="rule",
             [Description("action: the operation to perform - read | create | createFromMasterCopy | update | delete.")] string action="read",
             [Description("Scalar fields supported by the selected rule or group's category, such as Comment or Condition.")]
             AttributeMap<Scalar> properties = null!,
-            [Description("references: JSON object of library references for the rule (see the tool description).")] Dictionary<string, SivarcReference
-                ?> references = null!,
+            [Description("Library objects or PLC blocks by rule property, e.g. " +
+                "{\"ProgramBlock\":{\"kind\":\"plcBlock\",\"softwarePath\":\"PLC_1\",\"path\":\"Main\"}}.")] Dictionary<string,
+                SivarcReference?> references = null!,
             [Description("deviceSelection: JSON object selecting PLC / HMI devices for the rule.")] Dictionary<string, bool> deviceSelection = null!,
             [Description("deviceNames: JSON array of device names.")] string[] deviceNames = null!,
             string libraryName="",
@@ -192,7 +193,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Definition access is disabled on V17 through V20.")]
             string blockPath,
             [Description("kind: tagDefinition | textDefinition | tagMemberSettings | commonParameters | blockParameter.")] string kind,
-            string name="",
+            [Description("Exact definition or block parameter name; not used for tagMemberSettings and commonParameters.")] string name="",
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
             [Description("Fields for the selected SiVArc definition kind, such as Value on a tagDefinition or Expression on a textDefinition.")]
             AttributeMap<Scalar> properties = null!,
@@ -233,7 +234,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Definition access is disabled on V17 through V20.")]
             string blockPath,
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the HMI device item; [] is refused.")] string[] itemPath,
             [Description("libraryItemKind: masterCopy | libraryType.")] string libraryItemKind,
             [Description("libraryItemPath: 'Folder/Name' of the library item the expression refers to.")] string libraryItemPath,
             [Description("expression: the SiVArc expression to resolve.")] string expression,
@@ -274,7 +275,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSivarcScreenLayoutV4(
             string softwarePath,
-            [Description("screenName: exact screen name.")] string screenName,
+            [Description("Screen name or /Group/Screen path from ListHmiScreenPaths.")] string screenName,
             [Description("action: the operation to perform - export | import.")] string action,
             [Description("filePath: absolute YML (.yml) layout file; new output or existing import file.")] string filePath,
             bool dryRun=true,

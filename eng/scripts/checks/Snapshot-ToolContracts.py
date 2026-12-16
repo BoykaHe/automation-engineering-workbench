@@ -181,7 +181,7 @@ def engine_host_server(args, release, portal_root, profile, env_overrides):
 FORMAT_VERSION = 2
 CONTRACT_FIELDS = {'formatVersion', 'release', 'profile', 'tools', 'behaviorCapabilities'}
 ENGINE_CONTRACT_FIELDS = CONTRACT_FIELDS | {'liteTools'}
-TOOL_FIELDS = {'name', 'inputSchema', 'outputSchema', 'descriptionSha256', 'annotations'}
+TOOL_FIELDS = {'name', 'inputSchema', 'outputSchema', 'descriptionSha256', 'listedDescriptionSha256', 'annotations'}
 CAPABILITY_FIELDS = {'family', 'state', 'l5', 'entries'}
 FOUNDATION_UNAVAILABLE_BELOW_20 = {
     'ExportPlcBlockDocuments', 'ExportPlcBlocksDocuments',
@@ -275,6 +275,9 @@ def validate_contract_snapshot(snapshot, path):
             raise ValueError(f'{path}: {tool["name"]} has dryRun but is annotated read-only')
         if not isinstance(tool['descriptionSha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', tool['descriptionSha256']):
             raise ValueError(f'{path}: {tool["name"]} descriptionSha256 must be lowercase SHA-256')
+        listed = tool['listedDescriptionSha256']
+        if not isinstance(listed, str) or not re.fullmatch(r'[0-9a-f]{64}', listed):
+            raise ValueError(f'{path}: {tool["name"]} listedDescriptionSha256 must be lowercase SHA-256')
     for row in snapshot['behaviorCapabilities']:
         if not isinstance(row, dict) or set(row) != CAPABILITY_FIELDS:
             actual = set(row) if isinstance(row, dict) else set()
@@ -291,13 +294,18 @@ def validate_contract_snapshot(snapshot, path):
                                     or snapshot['liteTools'] != sorted(snapshot['liteTools'])):
         raise ValueError(f'{path}: liteTools must be an array of nonempty tool names')
 
-def tool_records(tools):
+def text_hash(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def tool_records(tools, complete=None):
+    """complete maps each tool to its whole description (GetToolUsage); tools/list leaves side notes out (ADR 0062)."""
     names = [tool['name'] for tool in tools]
     if not names or len(names) != len(set(names)):
         raise ValueError('Tool catalog must be nonempty with unique names')
     return sorted(({'name': tool['name'], 'inputSchema': tool['inputSchema'], 'outputSchema': tool.get('outputSchema'), 'annotations': tool.get('annotations'),
-                    'descriptionSha256': hashlib.sha256(
-                        tool.get('description', '').encode('utf-8')).hexdigest()}
+                    'descriptionSha256': text_hash(tool.get('description', '') if complete is None else complete[tool['name']]),
+                    'listedDescriptionSha256': text_hash(tool.get('description', ''))}
                    for tool in tools), key=lambda tool: tool['name'])
 
 
@@ -306,6 +314,13 @@ def read_behavior_capabilities(rpc):
     result = reply['result']
     body = result.get('structuredContent') or json.loads(result['content'][0]['text'])
     return body['data']['behaviorCapabilities']
+
+
+def usage_description(rpc, name):
+    reply = rpc('tools/call', params={'name': 'GetToolUsage', 'arguments': {'toolName': name}})
+    result = reply['result']
+    body = result.get('structuredContent') or json.loads(result['content'][0]['text'])
+    return body['data']['description']
 
 
 def capture(args):
@@ -368,7 +383,9 @@ def capture(args):
                             break
                         resources.require(cursor not in seen, 'Repeated tools/list cursor')
                         seen.add(cursor)
-                    rosters[profile] = tool_records(tools)
+                    complete = {tool['name']: usage_description(rpc, tool['name']) for tool in tools}
+                    if profile == 'full': complete_full = complete
+                    rosters[profile] = tool_records(tools, complete)
                     table = read_behavior_capabilities(rpc)
                     if 'behaviorCapabilities' in snapshot and snapshot['behaviorCapabilities'] != table:
                         raise ValueError('Full/lite behavior capabilities disagree')
@@ -379,9 +396,12 @@ def capture(args):
                             if profile == 'full' and entry not in disclosures:
                                 raise ValueError('Behavior entry absent from full roster: ' + entry)
                             if entry in disclosures and row['state'] == 'current':
-                                text = disclosures[entry]
+                                # ADR 0062: the complete description states it, tools/list does not repeat it.
+                                text = complete[entry]
                                 if 'behaviorPolicy=current' not in text or 'does not change Workbench write approval' not in text:
                                     raise ValueError('Missing D1 description disclosure: ' + entry)
+                                if 'behaviorPolicy=current;' in disclosures[entry]:
+                                    raise ValueError('Verification note repeated in tools/list: ' + entry)
             snapshot.update(profile='plc-foundation', tools=rosters['full'],
                             liteTools=[tool['name'] for tool in rosters['lite']])
             if not set(snapshot['liteTools']) <= {tool['name'] for tool in snapshot['tools']}:
@@ -390,7 +410,7 @@ def capture(args):
             result = subprocess.run(command, check=True, capture_output=True,
                                     text=True, encoding='utf-8', timeout=60)
             catalog = json.loads(result.stdout)
-            resources.require(tool_records(catalog['tools']) == rosters['full'], 'Transport/catalog contracts differ')
+            resources.require(tool_records(catalog['tools'], complete_full) == rosters['full'], 'Transport/catalog contracts differ')
             resources.require(catalog['behaviorCapabilities'] == snapshot['behaviorCapabilities'], 'Transport/catalog behavior capabilities differ')
             resources.require(catalog['profile'] == 'plc-foundation' and set(catalog) ==
                               {'releaseKey', 'profile', 'behaviorCapabilities', 'callDiscipline', 'tools'}, 'Catalog presentation differs')
@@ -528,6 +548,8 @@ def compare(args):
                         changes.append(('breaking', name + ': annotations changed'))
                     if a[name]['descriptionSha256'] != b[name]['descriptionSha256']:
                         changes.append(('info', name + ': description hash changed'))
+                    if a[name].get('listedDescriptionSha256') != b[name]['listedDescriptionSha256']:
+                        changes.append(('info', name + ': listed description hash changed'))
             for name in sorted(set(old.get('liteTools', [])) - set(new.get('liteTools', []))):
                 changes.append(('breaking', name + ': lite entry removed'))
             for name in sorted(set(new.get('liteTools', [])) - set(old.get('liteTools', []))):
@@ -597,7 +619,7 @@ def compare_migration(args):
         # Guidance in other groups' tools may only change by this group's renames (Check-DeadToolReferences --fix).
         guidance = [name for name in changed_other if phase6_groups.renamed(a[name], subs) == b[name]]
         # Snapshots keep only a description hash; such changes are listed for the reviewer's source rename check.
-        unhashed = lambda tool: {key: value for key, value in tool.items() if key != 'descriptionSha256'}
+        unhashed = lambda tool: {key: value for key, value in tool.items() if key not in ('descriptionSha256', 'listedDescriptionSha256')}
         described = [name for name in changed_other if name not in guidance
                      and unhashed(phase6_groups.renamed(a[name], subs)) == unhashed(b[name])]
         problems += [name + ': unmigrated contract changed' for name in changed_other if name not in guidance + described]

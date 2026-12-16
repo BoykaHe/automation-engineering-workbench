@@ -183,7 +183,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "change Workbench write approval.")]
         public CallToolResult ReadTechnologyObjectTreeV4(
             string softwarePath,
-            string groupPath="",
+            [Description("Technology object group to start at, e.g. 'Group/Subgroup' ('' = root).")] string groupPath="",
             [Description("includeParameters: true also returns parameters.")] bool includeParameters=false,
             [Description("includeMotionView: true also returns the motion view of each object.")] bool includeMotionView=false,
             int maxDepth=4)
@@ -211,12 +211,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTechnologyObjectV4(
             string softwarePath,
-            string objectPath,
+            [Description("'Group/Name' of the technology object; the bare name at the root.")] string objectPath,
             [Description("action: the operation to perform - read | create | delete | setParameter.")] string action,
             [Description("typeIdentifier: technology-object type identifier, e.g. 'TO_PositioningAxis', 'TO_SpeedAxis' or 'PID_Compact'; " +
                 "required for create together with an officially supported version.")] string typeIdentifier=
                 "",
-            string version="",
+            [Description("create only: technology object version as major.minor, e.g. 5.0.")] string version="",
             [Description("parameter: exact parameter name.")] string parameter="",
             [Description("value: scalar parameter value (number, string, boolean or null); arrays and objects are refused.")] NativeValue value = default,
             bool dryRun=true,

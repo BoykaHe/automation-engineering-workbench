@@ -102,7 +102,7 @@
 | V21.1（未经真机验证） | 509 | 106 |
 <!-- generated:tool-counts:end -->
 
-- **精简模型上下文**：九个版本默认使用 `lite` 档；其余工具通过 `FindTools` 检索、用 `CallTool` 调用，也可通过 `--profile full` 全量开启。调用不熟悉的操作前，用 `GetToolUsage(toolName, operation)` 获取对应版本的参数说明、完整编程示例（`language` / `exampleId`）和返回解释。
+- **精简模型上下文**：九个版本默认使用 `lite` 档；其余工具通过 `FindTools` 检索、用 `CallTool` 调用，也可通过 `--profile full` 全量开启；`--profile compact` 只列 27 个核心工具（小于 40 KB），适合本地小模型。调用不熟悉的操作前，用 `GetToolUsage(toolName, operation)` 获取对应版本的参数说明、完整编程示例（`language` / `exampleId`）和返回解释。
 - **精确版本**：V14 SP1、V15.1 不等同于原版 V14、V15。
 - **运行时**：工作台与宿主所需的 .NET 10 运行时已随包附带（`runtime/dotnet`）；PLC worker 使用系统自带的 .NET Framework 4.8（Windows 10 1903 及以上）。
 
@@ -140,10 +140,10 @@ V21.1（未经真机验证）：未运行，509 个注册工具。
 
 ## 开发和维护
 
-仓库仅维护 `master` 分支，运行二进制通过 GitHub Releases 分发而不纳入 Git 跟踪。配置好文档规定的官方 SDK 目录与固定版本伴随 Python 环境后，可在干净工作树根目录按 `eng/msbuild/Version.props` 当前版本（`4.6.4`）构建并打包全部九个版本：
+仓库仅维护 `master` 分支，运行二进制通过 GitHub Releases 分发而不纳入 Git 跟踪。配置好文档规定的官方 SDK 目录与固定版本伴随 Python 环境后，可在干净工作树根目录按 `eng/msbuild/Version.props` 当前版本（`4.6.5`）构建并打包全部九个版本：
 
 ```powershell
-dotnet run --project eng/release -- prepare -Version 4.6.4 -BuildOnly -PublicApiRoot <SDK-root> -Python <python.exe>
+dotnet run --project eng/release -- prepare -Version 4.6.5 -BuildOnly -PublicApiRoot <SDK-root> -Python <python.exe>
 ```
 
 `-BuildOnly` 仅编译并生成九版交付目录，不执行完整发布门禁，也不封存正式候选包。

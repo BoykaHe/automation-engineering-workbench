@@ -43,8 +43,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult PlcBuildAndImportV4(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'. Required only when dryRun=false.")] string softwarePath,
             [Description("kind: udt|tagtable|globaldb|fc|fb")] string kind,
-            [Description("spec: PlcArtifactSpec(kind). Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] PlcArtifactSpec spec,
+            [Description("Content of the artifact in the shape of kind: the same object the matching BuildPlc tool takes.")] PlcArtifactSpec spec,
             [Description("typeGroupPath: PLC data type group path for kind=udt.")] string typeGroupPath = "",
             [Description("tagFolderPath: PLC tag table group path for kind=tagtable.")] string tagFolderPath = "",
             [Description("blockGroupPath: PLC block group path for kind=globaldb|fc.")] string blockGroupPath = "",

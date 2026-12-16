@@ -63,11 +63,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("confirmInstanceChange: must be true together with dryRun=false to execute the action.")] bool confirmInstanceChange = false,
             [Description("dryRun: true (default) previews; false executes.")] bool dryRun = true,
             [Description("apiPath: optional path of the PLCSIM Advanced API DLL or folder; empty = auto-detect.")] string apiPath = "",
-            [Description("communicationInterface: for register / powerOn only - TCPIP (reachable through the 'Siemens PLCSIM Virtual Ethernet Adapter' PG/PC " +
-                "interface at the instance IP, API default 192.168.0.1[[DownloadPlc,ConnectOnlinePlc| - what DownloadPlc / ConnectOnlinePlc need]]), " +
-                "Softbus, or an ENetworkMode name " +
-                "(TCPIPMultipleAdapter / TCPIPSingleAdapter / Softbus) for PLCSIM Advanced 6+ where the choice is the global network mode; empty = leave the " +
-                "current setting.")] string communicationInterface =
+            [Description("register and powerOn only: TCPIP (reachable through the 'Siemens PLCSIM Virtual Ethernet Adapter' at the instance IP, default " +
+                "192.168.0.1[[DownloadPlc,ConnectOnlinePlc|, as DownloadPlc / ConnectOnlinePlc need]]) or Softbus; PLCSIM Advanced 6+ also takes " +
+                "TCPIPMultipleAdapter or TCPIPSingleAdapter. Empty keeps the current setting.")] string communicationInterface =
                 "")
             => RuntimeToolContract.Run("ManagePlcSimAdvancedInstance", dryRun, true, () =>
             {
@@ -80,7 +78,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Simulation][ONLINE] Read from ONE S7-PLCSIM Advanced instance: with names (array of PLCSIM tag names, e.g. [\"\\\"Start\\\"\", \"\\\"DB_Motor\\\".Speed\", \"%I0.0\" is NOT supported — use symbolic names as PLCSIM lists them]) the current value and primitive type of each tag; without names the tag list of the instance (UpdateTagList + TagInfos) filtered by areaFilter (Input/Output/Marker/DataBlock/... or empty) and nameContains, paginated with offset/limit (max 500). Read-only; requires the instance to be powered on with a loaded program. Per-tag errors are reported in items[].error.")]
         public CallToolResult ReadPlcSimAdvancedTagsV4(
             [Description("instanceName: registered PLCSIM Advanced instance.")] string instanceName,
-            [Description("names: structured string array input.")] string[] names = null!,
+            [Description("PLCSIM tag names to read, e.g. 'DB_Motor.Speed'; empty lists the instance's tags instead.")] string[] names = null!,
             [Description("areaFilter: for listing; EArea name such as Input, Output, Marker, DataBlock; empty = all.")] string areaFilter = "",
             [Description("nameContains: for listing; case-insensitive substring filter on the tag name.")] string nameContains = "",
             int offset = 0,

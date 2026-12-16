@@ -21,7 +21,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI][READ] Exact SiVArc rule category and property-only path; live scalar pagination with schema, complex values excluded. " +
                 "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval. " +
                     "No generation.")]
-        public CallToolResult ListSivarcRules(string category,
+        public CallToolResult ListSivarcRules([Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | " +
+            "textLists.")] string category,
             [Description("Property steps from the SiVArc root for category. Use name to select a collection member, or [] to read the category root.")]
             PropertyStep[] objectPath = null!,
             int offset=0, int limit=100)
@@ -45,9 +46,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     +
                 "generation/save/compile/download.")]
         public CallToolResult ManageSivarcRule(
-            string category,
+            [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
             [Description("Exact property/name steps to the rule collection; index selection is not supported.")] PropertyStep[] collectionPath,
-            string name,
+            [Description("Exact rule, folder or table name at the given path.")] string name,
             [Description("create | update | delete. ")] string action,
             [Description("Writable scalar fields from the ListSivarcRules property schema for the rule, folder or table to create or update.")]
             AttributeMap<Scalar> properties = null!,

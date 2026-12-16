@@ -16,7 +16,7 @@ internal sealed class ProjectSecurityTools
         public CallToolResult ManageMultiuserSession(
             [Description("read | listServerProjects | readLockState | listLocalSessions | connectServer | disconnectServer | commit. ")] string action="read",
             [Description("serverName: multiuser server name.")] string serverName="",
-            [Description("projectName: exact project name.")] string projectName="",
+            [Description("Project name on the server, for readLockState and listLocalSessions.")] string projectName="",
             [Description("protocol: Https or Http.")] string protocol="Https",
             [Description("host: server host name or IP address.")] string host="",
             [Description("port: supply the TCP port configured for the server when using connectServer.")] int port=0,

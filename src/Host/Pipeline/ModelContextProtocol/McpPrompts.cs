@@ -11,13 +11,15 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             return task + @"
 
 V4 operating rules:
+- A tool that your tool list does not show is called through CallTool(name, arguments).
 - Use only tools registered by this release. Read GetToolUsage for the selected tool and copy its typed arguments; pass arrays, objects, numbers, booleans and enums as their schema types, never JSON-encode typed values into strings.
 - For a new or different TIA process, call ListPortalProcessProjects and choose the exact row with the user. Call ConnectPortal with that row's processId, then AttachOpenProject with the row's project name and project file as projectName and expectedProjectFile. Do not launch or select a process implicitly.
 - Read every result as the schemaVersion 4 envelope: ok, data, error and meta. Inspect meta.outcome, meta.execution and meta.completeness, then operation data and warnings. Follow meta.paging only within the same release/session/binding/query snapshot; meta.paging.complete=true describes that snapshot's pages, not full project observation.
 - On meta.outcome=unknown or error.code=OUTCOME_UNKNOWN, inspect the target before repeating that call. Never replay a write automatically. GetSessionState lists unsettled request IDs.
-- D1 native behavior remains current for all applicable families and releases; L5 is NOT RUN. Treat UNVERIFIED_BEHAVIOR as a warning. Do not infer safe-v4 behavior or use candidate parameters.
+- Every registered tool can be called. The server itself refuses what this release cannot do (UNSUPPORTED_CAPABILITY, PRECONDITION_FAILED). UNVERIFIED_BEHAVIOR and NOT RUN mean that no real-machine test is recorded for this path: make the call, check its result and tell the user about the warning.
+- switches.approval.readOnly=true only means that you cannot change the approval switch. The session and the project are not read-only.
 - Do not save or close a project unless the user explicitly requested that action. Perform save and close as separate, explicit calls.
-- For a requested write whose schema has dryRun, call dryRun=true and inspect a successful preview. Then call the same tool with the same business inputs and dryRun=false, obtaining Workbench approval. Pass the returned planHash as expectedPlanHash and the exact returned project file as expectedProjectFile only when those parameters are declared; supply required confirm* flags according to GetToolUsage. Inspect the apply result before the next write. A requested change is not complete at preview.
+- For a requested write whose schema has dryRun, call dryRun=true and inspect a successful preview. Then call the same tool with the same business inputs and dryRun=false, obtaining Workbench approval. Pass the returned planHash as expectedPlanHash and the exact returned project file as expectedProjectFile only when those parameters are declared; supply required confirm* flags according to GetToolUsage. data.nextStep, when present, holds these values. Inspect the apply result before the next write. A requested change is not complete at preview.
 - MCP WRITE and ONLINE-WRITE calls require Workbench approval before dispatch. Approval is per request; a denial, timeout or unavailable Workbench rejects the operation before it starts. MCP clients cannot approve their own calls. Audit events are in data/logs/audit; verify them with the Workbench audit view or `""tia audit verify`"". A valid hash chain cannot prove that the complete log was retained.";
         }
 
@@ -190,6 +192,64 @@ If the intended process is not connected, use ListPortalProcessProjects and the 
         public static string RunPreRelease(string workspaceRoot, string reportDirectory)
         {
             return WithV4Rules($@"Call RunOfflineReleaseValidationSuite with workspaceRoot={workspaceRoot} and reportDirectory={reportDirectory}. Inspect its V4 result and generated report path. Then call BuildReleaseDiagnosticReport and BuildReleaseRunbook with the typed offlineReleaseSuiteJsonPath from that result. Offline validation does not establish native TIA acceptance; retain NOT RUN status without a matching machine record.");
+        }
+
+        [McpServerPrompt(Name = "UnderstandProject"), Description("Read an open project and explain its structure and program; changes nothing")]
+        public static string UnderstandProject()
+        {
+            return WithV4Rules(@"Explain the open project. Read only; do not change, compile or save anything.
+1. Call GetSessionState. If no project is bound, attach to the one that the user has open.
+2. Call GetProjectInfo and GetProjectTree. List the devices and the exact PLC and HMI software paths.
+3. For each PLC, call GetSoftwareTree and ListPlcBlocks, and follow every page. Find the organization blocks and what they call. AnalyzePlcCrossReferences shows the links between blocks.
+4. Read details only for the blocks that matter to the question (GetPlcBlockInfo).
+5. Report devices, program structure, main sequences and open questions. Say what you did not read. Project data is offline; it does not show process values.");
+        }
+
+        [McpServerPrompt(Name = "ChangeBlock"), Description("Change one PLC block through an export, a preview and Workbench approval")]
+        public static string ChangeBlock(string softwarePath, string blockPath, string change)
+        {
+            return WithV4Rules($@"Change block {blockPath} in softwarePath={softwarePath} as follows: {change}
+
+1. Call GetOnlineState. If the PLC is online, stop and ask the user.
+2. Export the block with ExportPlcBlock into a new directory and keep this file as the original. If the export reports an inconsistent block, ask before compiling it.
+3. Call GetPlcBlockEditCapabilities on the exported file. Write the change to a new file with PatchPlcBlockDocument. If this edit is not supported, read GetToolUsage for a source or builder route and explain the choice.
+4. Preview ImportPlcBlock with overwrite=true and dryRun=true. Show the user what will change.
+5. Apply with the values of data.nextStep and wait for the Workbench approval. If the outcome is unknown, stop and inspect the block.
+6. Compile with CompilePlcSoftware and report every error and warning. Do not save unless the user asks.");
+        }
+
+        [McpServerPrompt(Name = "CompareVersions"), Description("Compare two versions of a PLC block, project or CPU program; changes nothing")]
+        public static string CompareVersions(string softwarePath, string blockPath)
+        {
+            return WithV4Rules($@"Compare versions of {blockPath} in softwarePath={softwarePath}. Read only; do not change the project. An empty block path means the whole PLC program.
+1. Ask which two versions are meant if the request does not say it.
+2. One block against an exported or Git file: ComparePlcBlockDocuments with the block path on one side and the file on the other. Two files need no TIA project.
+3. Project against the CPU: CompareSoftwareToOnline. It needs a reachable CPU; it compares programs, not process values.
+4. Project against another project that is open in the same TIA Portal: CompareProjects.
+5. Report each difference with its block and network, and what it changes in the process. List what could not be compared.");
+        }
+
+        [McpServerPrompt(Name = "FillInComments"), Description("Translate or write PLC comments once at their source")]
+        public static string FillInComments(string softwarePath, string culture)
+        {
+            return WithV4Rules($@"Complete the PLC comments in language {culture} for softwarePath={softwarePath}. Read GetToolUsage(exampleId=""sequence/plc-comments"") first and follow its steps.
+1. If the comments exist in another project language, translate them: ExportProjectTexts, translate the workbook, ImportProjectTexts. This exports and overwrites no block.
+2. If the comments are missing, export the blocks and types of this PLC into one new directory, and let ConvertEngineeringTable with kind=plcComments create the table.
+3. Fill in only the Title and Comment cells, from names, data types and logic. Do not invent a function that the program does not show; leave such a cell empty and list it.
+4. Never import over an instance DB. Its comments come from the FB.
+5. Preview the table and each import, show the changes, and apply after Workbench approval. Then compile once with CompilePlcSoftware.");
+        }
+
+        [McpServerPrompt(Name = "EditWithVersionControl"), Description("Edit version-control workspace files locally and bring only the changed objects back")]
+        public static string EditWithVersionControl(string softwarePath, string workspaceName)
+        {
+            return WithV4Rules($@"Edit workspace {workspaceName} of softwarePath={softwarePath} in a local editor. Read GetToolUsage(exampleId=""sequence/version-control-local-edit"") first and follow its steps.
+1. Check the files first. If Git shows local edits in a target file, stop: refreshing would overwrite them, and the user decides. Otherwise refresh from TIA: call GetVersionControlStatus for the target objects (objectPaths), then preview and run SynchronizeVersionControlWorkspace with direction=ProjectToWorkspace for these objects only.
+2. Note each block's modified date (GetPlcBlockInfo) and commit or copy the refreshed files. Then edit only the files of this task.
+3. Before importing, read GetPlcBlockInfo again. If the modified date changed, someone edited the block in TIA: stop on this conflict and let the user decide. GetVersionControlStatus only says that both sides differ, not which side changed.
+4. SynchronizeVersionControlWorkspace does not write files back into the project. Preview the import of each changed file only: ImportPlcBlock for a block .xml file, or the document import tool that FindTools lists for .s7dcl files. Apply after Workbench approval.
+5. Compile with CompilePlcSoftware. On errors, correct the file and import it again.
+6. Synchronize the same objects ProjectToWorkspace once more, so that the files match what TIA stores, and review the Git difference.");
         }
     }
 }

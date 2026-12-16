@@ -148,7 +148,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI]Describe one HMI tag table object (members/methods) by name under an HMI software.")]
         public CallToolResult DescribeHmiTagTableV4(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
-            [Description("tagTableName: tag table name")] string tagTableName,
+            [Description("HMI tag table name or path from ListHmiTagTables.")] string tagTableName,
             [Description("maxMembers: max member count")] int maxMembers = 200)
             => HmiInspectionContract.Run("DescribeHmiTagTable", false, false, () => DescribeHmiTagTable(softwarePath, tagTableName, maxMembers));
 
@@ -181,8 +181,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "DescribeHmiTag"), Description("[L2][HMI]Describe one HMI tag object (members/methods) by name under an HMI tag table.")]
         public CallToolResult DescribeHmiTagV4(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
-            [Description("tagTableName: tag table name")] string tagTableName,
-            [Description("tagName: tag name")] string tagName,
+            [Description("HMI tag table name or path from ListHmiTagTables.")] string tagTableName,
+            [Description("Exact HMI tag name from ListHmiTags.")] string tagName,
             [Description("maxMembers: max member count")] int maxMembers = 200)
             => HmiInspectionContract.Run("DescribeHmiTag", false, false, () => DescribeHmiTag(softwarePath, tagTableName, tagName, maxMembers));
 

@@ -10,6 +10,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
     // Windsurf 100) can load the server at all, and every turn carries ~8k instead of
     // ~40k tokens of schema. Opt out per session with --profile full / TIA_MCP_PROFILE=full;
     // reach any individual non-lite tool without opting out via FindTools + CallTool.
+    // compact lists about 25 core tools for small local models and clients that share one tool cap between many servers.
     public static partial class McpServer
     {
         private static readonly HashSet<string> LiteToolNames = new HashSet<string>(
@@ -50,20 +51,22 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             _profileOverride = string.IsNullOrWhiteSpace(profile) ? null : profile!.Trim();
         }
 
-        /// <summary>Resolved profile name, always lowercase: "lite" or "full".</summary>
+        /// <summary>Resolved profile name, always lowercase: "lite", "full" or "compact".</summary>
         public static string ResolvedProfile()
         {
             string? p = _profileOverride;
-            if (string.IsNullOrEmpty(p)) p = Environment.GetEnvironmentVariable("TIA_MCP_PROFILE");
-            p = p?.Trim();
-            if (string.IsNullOrEmpty(p)) return "lite";
-            // Only "full" (and the historical "all") opts out; anything else — including a
-            // typo — stays on the safe, host-compatible lite roster rather than silently
-            // blowing past a host's tool cap.
-            if (string.Equals(p, "full", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p, "all", StringComparison.OrdinalIgnoreCase)) return "full";
-            return "lite";
+            return string.IsNullOrEmpty(p) ? ParseProfile(Environment.GetEnvironmentVariable("TIA_MCP_PROFILE"), "TIA_MCP_PROFILE")
+                : ParseProfile(p, "--profile");
         }
+
+        /// <summary>Empty means lite and "all" is the historical spelling of full. An unknown value is refused, so that a typo is noticed.</summary>
+        internal static string ParseProfile(string? value, string source) => value?.Trim().ToLowerInvariant() switch
+        {
+            null or "" or "lite" => "lite",
+            "full" or "all" => "full",
+            "compact" => "compact",
+            _ => throw new ArgumentException("Unknown profile '" + value!.Trim() + "' in " + source + ". Use full, lite or compact.")
+        };
 
         public static bool IsLiteProfile()
         {

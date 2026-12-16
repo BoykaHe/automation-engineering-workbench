@@ -9,17 +9,29 @@
           {
             "name": "Basic",
             "type": "UDT_BasicStatus",
-            "role": "static.Basic"
+            "role": "static.Basic",
+            "comment": {
+              "en-US": "Common status",
+              "zh-CN": "公共状态"
+            }
           },
           {
             "name": "Feedback",
             "type": "Bool",
-            "role": "static.Feedback"
+            "role": "static.Feedback",
+            "comment": {
+              "en-US": "Contactor feedback",
+              "zh-CN": "接触器反馈"
+            }
           },
           {
             "name": "Permitted",
             "type": "Bool",
-            "role": "static.Permitted"
+            "role": "static.Permitted",
+            "comment": {
+              "en-US": "Release for operation is present",
+              "zh-CN": "动作允许已给出"
+            }
           }
         ]
       },
@@ -52,22 +64,38 @@
           {
             "name": "CmdStart",
             "type": "Bool",
-            "role": "static.CmdStart"
+            "role": "static.CmdStart",
+            "comment": {
+              "en-US": "Start command",
+              "zh-CN": "启动命令"
+            }
           },
           {
             "name": "CmdStop",
             "type": "Bool",
-            "role": "static.CmdStop"
+            "role": "static.CmdStop",
+            "comment": {
+              "en-US": "Stop command",
+              "zh-CN": "停止命令"
+            }
           },
           {
             "name": "CmdReset",
             "type": "Bool",
-            "role": "static.CmdReset"
+            "role": "static.CmdReset",
+            "comment": {
+              "en-US": "Resets a latched fault",
+              "zh-CN": "复位已锁存的故障"
+            }
           },
           {
             "name": "Status",
             "type": "UDT_MotorDolStatus",
-            "role": "static.Status"
+            "role": "static.Status",
+            "comment": {
+              "en-US": "Status shown on the HMI",
+              "zh-CN": "供 HMI 显示的状态"
+            }
           }
         ]
       },
@@ -100,17 +128,29 @@
           {
             "name": "Basic",
             "type": "UDT_BasicStatus",
-            "role": "static.Basic"
+            "role": "static.Basic",
+            "comment": {
+              "en-US": "Common status; Ready means that the target position is reached",
+              "zh-CN": "公共状态；其中 Ready 表示已到达目标位置"
+            }
           },
           {
             "name": "Open",
             "type": "Bool",
-            "role": "static.Open"
+            "role": "static.Open",
+            "comment": {
+              "en-US": "Open position reached",
+              "zh-CN": "已到开位"
+            }
           },
           {
             "name": "Closed",
             "type": "Bool",
-            "role": "static.Closed"
+            "role": "static.Closed",
+            "comment": {
+              "en-US": "Closed position reached",
+              "zh-CN": "已到关位"
+            }
           }
         ]
       },
@@ -143,22 +183,38 @@
           {
             "name": "CmdOpen",
             "type": "Bool",
-            "role": "static.CmdOpen"
+            "role": "static.CmdOpen",
+            "comment": {
+              "en-US": "Open command",
+              "zh-CN": "打开命令"
+            }
           },
           {
             "name": "CmdClose",
             "type": "Bool",
-            "role": "static.CmdClose"
+            "role": "static.CmdClose",
+            "comment": {
+              "en-US": "Close command; takes priority over open",
+              "zh-CN": "关闭命令；优先于打开"
+            }
           },
           {
             "name": "CmdReset",
             "type": "Bool",
-            "role": "static.CmdReset"
+            "role": "static.CmdReset",
+            "comment": {
+              "en-US": "Resets a latched fault",
+              "zh-CN": "复位已锁存的故障"
+            }
           },
           {
             "name": "Status",
             "type": "UDT_Valve2PosStatus",
-            "role": "static.Status"
+            "role": "static.Status",
+            "comment": {
+              "en-US": "Status shown on the HMI",
+              "zh-CN": "供 HMI 显示的状态"
+            }
           }
         ]
       },
@@ -191,17 +247,29 @@
           {
             "name": "Basic",
             "type": "UDT_BasicStatus",
-            "role": "static.Basic"
+            "role": "static.Basic",
+            "comment": {
+              "en-US": "Common status",
+              "zh-CN": "公共状态"
+            }
           },
           {
             "name": "Raw",
             "type": "Bool",
-            "role": "static.Raw"
+            "role": "static.Raw",
+            "comment": {
+              "en-US": "Input signal as read",
+              "zh-CN": "未处理的输入信号"
+            }
           },
           {
             "name": "Value",
             "type": "Bool",
-            "role": "static.Value"
+            "role": "static.Value",
+            "comment": {
+              "en-US": "Signal after inversion and debouncing",
+              "zh-CN": "取反和防抖后的信号"
+            }
           }
         ]
       },
@@ -234,7 +302,11 @@
           {
             "name": "Status",
             "type": "UDT_DigitalSensorStatus",
-            "role": "static.Status"
+            "role": "static.Status",
+            "comment": {
+              "en-US": "Status shown on the HMI",
+              "zh-CN": "供 HMI 显示的状态"
+            }
           }
         ]
       },
@@ -267,17 +339,29 @@
           {
             "name": "Basic",
             "type": "UDT_BasicStatus",
-            "role": "static.Basic"
+            "role": "static.Basic",
+            "comment": {
+              "en-US": "Common status",
+              "zh-CN": "公共状态"
+            }
           },
           {
             "name": "Valid",
             "type": "Bool",
-            "role": "static.Valid"
+            "role": "static.Valid",
+            "comment": {
+              "en-US": "Value is valid; the ranges are usable",
+              "zh-CN": "数值有效；量程设置可用"
+            }
           },
           {
             "name": "Clamped",
             "type": "Bool",
-            "role": "static.Clamped"
+            "role": "static.Clamped",
+            "comment": {
+              "en-US": "Value was limited to the engineering range",
+              "zh-CN": "数值已被限制在工程量程内"
+            }
           }
         ]
       },
@@ -310,7 +394,11 @@
           {
             "name": "Status",
             "type": "UDT_AnalogInStatus",
-            "role": "static.Status"
+            "role": "static.Status",
+            "comment": {
+              "en-US": "Status shown on the HMI",
+              "zh-CN": "供 HMI 显示的状态"
+            }
           }
         ]
       },
@@ -439,47 +527,83 @@
           {
             "name": "Active",
             "type": "Bool",
-            "role": "static.Active"
+            "role": "static.Active",
+            "comment": {
+              "en-US": "Function is active",
+              "zh-CN": "功能处于激活状态"
+            }
           },
           {
             "name": "Ready",
             "type": "Bool",
-            "role": "static.Ready"
+            "role": "static.Ready",
+            "comment": {
+              "en-US": "Ready; the exact meaning depends on the block",
+              "zh-CN": "就绪；具体含义取决于所用的块"
+            }
           },
           {
             "name": "Error",
             "type": "Bool",
-            "role": "static.Error"
+            "role": "static.Error",
+            "comment": {
+              "en-US": "Fault is present",
+              "zh-CN": "存在故障"
+            }
           },
           {
             "name": "Warning",
             "type": "Bool",
-            "role": "static.Warning"
+            "role": "static.Warning",
+            "comment": {
+              "en-US": "Warning is present",
+              "zh-CN": "存在警告"
+            }
           },
           {
             "name": "State",
             "type": "Int",
-            "role": "static.State"
+            "role": "static.State",
+            "comment": {
+              "en-US": "State number, depends on the block",
+              "zh-CN": "状态号，含义取决于所用的块"
+            }
           },
           {
             "name": "ErrorCode",
             "type": "Int",
-            "role": "static.ErrorCode"
+            "role": "static.ErrorCode",
+            "comment": {
+              "en-US": "Fault number; 0 means no fault",
+              "zh-CN": "故障号；0 表示无故障"
+            }
           },
           {
             "name": "Setpoint",
             "type": "Real",
-            "role": "static.Setpoint"
+            "role": "static.Setpoint",
+            "comment": {
+              "en-US": "Setpoint",
+              "zh-CN": "设定值"
+            }
           },
           {
             "name": "Actual",
             "type": "Real",
-            "role": "static.Actual"
+            "role": "static.Actual",
+            "comment": {
+              "en-US": "Actual value",
+              "zh-CN": "实际值"
+            }
           },
           {
             "name": "Output",
             "type": "Real",
-            "role": "static.Output"
+            "role": "static.Output",
+            "comment": {
+              "en-US": "Output value",
+              "zh-CN": "输出值"
+            }
           }
         ]
       },
@@ -615,41 +739,69 @@
           {
             "name": "Permit",
             "type": "Bool",
-            "role": "Permit"
+            "role": "Permit",
+            "comment": {
+              "en-US": "Release for operation; FALSE switches the output off",
+              "zh-CN": "动作允许；为 FALSE 时关断输出"
+            }
           },
           {
             "name": "Feedback",
             "type": "Bool",
-            "role": "Feedback"
+            "role": "Feedback",
+            "comment": {
+              "en-US": "Contactor feedback",
+              "zh-CN": "接触器反馈"
+            }
           },
           {
             "name": "Overload",
             "type": "Bool",
-            "role": "Overload"
+            "role": "Overload",
+            "comment": {
+              "en-US": "TRUE when the overload protection has tripped; latches a fault",
+              "zh-CN": "过载保护动作时为 TRUE；会锁存故障"
+            }
           },
           {
             "name": "CycleMs",
             "type": "DInt",
-            "role": "CycleMs"
+            "role": "CycleMs",
+            "comment": {
+              "en-US": "Time since the last call in ms; must be above 0 for the time monitoring",
+              "zh-CN": "距上次调用的时间（ms）；大于 0 时时间监视才有效"
+            }
           },
           {
             "name": "FeedbackTimeoutMs",
             "type": "DInt",
-            "role": "FeedbackTimeoutMs"
+            "role": "FeedbackTimeoutMs",
+            "comment": {
+              "en-US": "Longest wait for the feedback in ms; 0 switches the monitoring off",
+              "zh-CN": "等待反馈的最长时间（ms）；0 表示不监视"
+            }
           }
         ],
         "out": [
           {
             "name": "Run",
             "type": "Bool",
-            "role": "Run"
+            "role": "Run",
+            "comment": {
+              "en-US": "Contactor output",
+              "zh-CN": "接触器输出"
+            }
           }
         ],
         "static": [
           {
             "name": "Hmi",
             "type": "UDT_MotorDolHmi",
-            "role": "hmi.interface"
+            "role": "hmi.interface",
+            "comment": {
+              "en-US": "Commands from and status for the HMI faceplate",
+              "zh-CN": "HMI 面板的命令与状态"
+            }
           }
         ]
       },
@@ -682,46 +834,78 @@
           {
             "name": "Permit",
             "type": "Bool",
-            "role": "Permit"
+            "role": "Permit",
+            "comment": {
+              "en-US": "Release for operation; FALSE switches the output off",
+              "zh-CN": "动作允许；为 FALSE 时关断输出"
+            }
           },
           {
             "name": "OpenFeedback",
             "type": "Bool",
-            "role": "OpenFeedback"
+            "role": "OpenFeedback",
+            "comment": {
+              "en-US": "Limit switch for the open position",
+              "zh-CN": "开位限位开关"
+            }
           },
           {
             "name": "ClosedFeedback",
             "type": "Bool",
-            "role": "ClosedFeedback"
+            "role": "ClosedFeedback",
+            "comment": {
+              "en-US": "Limit switch for the closed position",
+              "zh-CN": "关位限位开关"
+            }
           },
           {
             "name": "CycleMs",
             "type": "DInt",
-            "role": "CycleMs"
+            "role": "CycleMs",
+            "comment": {
+              "en-US": "Time since the last call in ms; must be above 0 for the time monitoring",
+              "zh-CN": "距上次调用的时间（ms）；大于 0 时时间监视才有效"
+            }
           },
           {
             "name": "TravelTimeoutMs",
             "type": "DInt",
-            "role": "TravelTimeoutMs"
+            "role": "TravelTimeoutMs",
+            "comment": {
+              "en-US": "Longest travel time in ms; 0 switches the monitoring off",
+              "zh-CN": "最长动作时间（ms）；0 表示不监视"
+            }
           }
         ],
         "out": [
           {
             "name": "OpenCommand",
             "type": "Bool",
-            "role": "OpenCommand"
+            "role": "OpenCommand",
+            "comment": {
+              "en-US": "Output that opens the valve",
+              "zh-CN": "开阀输出"
+            }
           },
           {
             "name": "CloseCommand",
             "type": "Bool",
-            "role": "CloseCommand"
+            "role": "CloseCommand",
+            "comment": {
+              "en-US": "Output that closes the valve",
+              "zh-CN": "关阀输出"
+            }
           }
         ],
         "static": [
           {
             "name": "Hmi",
             "type": "UDT_Valve2PosHmi",
-            "role": "hmi.interface"
+            "role": "hmi.interface",
+            "comment": {
+              "en-US": "Commands from and status for the HMI faceplate",
+              "zh-CN": "HMI 面板的命令与状态"
+            }
           }
         ]
       },
@@ -754,22 +938,38 @@
           {
             "name": "Input",
             "type": "Bool",
-            "role": "Input"
+            "role": "Input",
+            "comment": {
+              "en-US": "Sensor signal",
+              "zh-CN": "传感器信号"
+            }
           },
           {
             "name": "Invert",
             "type": "Bool",
-            "role": "Invert"
+            "role": "Invert",
+            "comment": {
+              "en-US": "Inverts the sensor signal",
+              "zh-CN": "对传感器信号取反"
+            }
           },
           {
             "name": "CycleMs",
             "type": "DInt",
-            "role": "CycleMs"
+            "role": "CycleMs",
+            "comment": {
+              "en-US": "Time since the last call in ms; must be above 0 for debouncing",
+              "zh-CN": "距上次调用的时间（ms）；大于 0 时防抖才有效"
+            }
           },
           {
             "name": "DebounceMs",
             "type": "DInt",
-            "role": "DebounceMs"
+            "role": "DebounceMs",
+            "comment": {
+              "en-US": "Debounce time in ms; 0 passes the signal on at once",
+              "zh-CN": "防抖时间（ms）；0 表示信号立即生效"
+            }
           }
         ],
         "out": [],
@@ -777,7 +977,11 @@
           {
             "name": "Hmi",
             "type": "UDT_DigitalSensorHmi",
-            "role": "hmi.interface"
+            "role": "hmi.interface",
+            "comment": {
+              "en-US": "Commands from and status for the HMI faceplate",
+              "zh-CN": "HMI 面板的命令与状态"
+            }
           }
         ]
       },
@@ -810,27 +1014,47 @@
           {
             "name": "Raw",
             "type": "Int",
-            "role": "Raw"
+            "role": "Raw",
+            "comment": {
+              "en-US": "Raw value of the analog input",
+              "zh-CN": "模拟量输入的原始值"
+            }
           },
           {
             "name": "RawMin",
             "type": "Real",
-            "role": "RawMin"
+            "role": "RawMin",
+            "comment": {
+              "en-US": "Raw value at the lower range limit",
+              "zh-CN": "量程下限对应的原始值"
+            }
           },
           {
             "name": "RawMax",
             "type": "Real",
-            "role": "RawMax"
+            "role": "RawMax",
+            "comment": {
+              "en-US": "Raw value at the upper range limit",
+              "zh-CN": "量程上限对应的原始值"
+            }
           },
           {
             "name": "EngMin",
             "type": "Real",
-            "role": "EngMin"
+            "role": "EngMin",
+            "comment": {
+              "en-US": "Engineering value at the lower range limit",
+              "zh-CN": "工程量程下限"
+            }
           },
           {
             "name": "EngMax",
             "type": "Real",
-            "role": "EngMax"
+            "role": "EngMax",
+            "comment": {
+              "en-US": "Engineering value at the upper range limit",
+              "zh-CN": "工程量程上限"
+            }
           }
         ],
         "out": [],
@@ -838,7 +1062,11 @@
           {
             "name": "Hmi",
             "type": "UDT_AnalogInHmi",
-            "role": "hmi.interface"
+            "role": "hmi.interface",
+            "comment": {
+              "en-US": "Commands from and status for the HMI faceplate",
+              "zh-CN": "HMI 面板的命令与状态"
+            }
           }
         ]
       },
@@ -1168,44 +1396,76 @@
           {
             "name": "RawValue",
             "type": "Real",
-            "role": "in.RawValue"
+            "role": "in.RawValue",
+            "comment": {
+              "en-US": "Input value to be scaled",
+              "zh-CN": "待换算的输入值"
+            }
           },
           {
             "name": "RawMin",
             "type": "Real",
-            "role": "in.RawMin"
+            "role": "in.RawMin",
+            "comment": {
+              "en-US": "Lower limit of the raw range",
+              "zh-CN": "原始量程下限"
+            }
           },
           {
             "name": "RawMax",
             "type": "Real",
-            "role": "in.RawMax"
+            "role": "in.RawMax",
+            "comment": {
+              "en-US": "Upper limit of the raw range",
+              "zh-CN": "原始量程上限"
+            }
           },
           {
             "name": "EngMin",
             "type": "Real",
-            "role": "in.EngMin"
+            "role": "in.EngMin",
+            "comment": {
+              "en-US": "Lower limit of the engineering range",
+              "zh-CN": "工程量程下限"
+            }
           },
           {
             "name": "EngMax",
             "type": "Real",
-            "role": "in.EngMax"
+            "role": "in.EngMax",
+            "comment": {
+              "en-US": "Upper limit of the engineering range",
+              "zh-CN": "工程量程上限"
+            }
           }
         ],
         "out": [
           {
             "name": "EngValue",
             "type": "Real",
-            "role": "out.EngValue"
+            "role": "out.EngValue",
+            "comment": {
+              "en-US": "Scaled and limited value",
+              "zh-CN": "换算并限幅后的值"
+            }
           },
           {
             "name": "Valid",
             "type": "Bool",
-            "role": "out.Valid"
+            "role": "out.Valid",
+            "comment": {
+              "en-US": "TRUE when the raw range is usable",
+              "zh-CN": "原始量程可用时为 TRUE"
+            }
           },
           {
             "name": "Clamped",
             "type": "Bool",
-            "role": "out.Clamped"
+            "role": "out.Clamped",
+            "comment": {
+              "en-US": "TRUE when the value was limited",
+              "zh-CN": "数值被限幅时为 TRUE"
+            }
           }
         ]
       },

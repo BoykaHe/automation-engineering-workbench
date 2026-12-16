@@ -33,7 +33,7 @@ tia audit verify
 | `audit verify [--path <绝对目录>]` | 输出审计链 JSON 报告；完整返回 0，损坏返回 3 |
 | `schema` | 原样输出旧版 JSON/YAML spec 字段参考，供维护已有 spec；新工程使用生成框架 |
 | `version` | 输出 `tia <程序集版本>` |
-| `config [--host <客户端>] [--print] [--full]` | 为所选版本生成或写入 MCP 客户端配置；`--print` 只打印 JSON/TOML，`--full` 显式选择完整工具清单 |
+| `config [--host <客户端>] [--print] [--full\|--compact]` | 为所选版本生成或写入 MCP 客户端配置；`--print` 只打印 JSON/TOML，`--full` 选择完整工具清单，`--compact` 只列核心工具 |
 | `install-plc-tools [--python <路径>] [--environment-path <绝对目录>]` | 使用 Python 3.12+ 建立伴随环境并安装依赖 |
 | `help` / `--help` / `-h` | 输出用法、九版发布键、替代工具和超时说明 |
 

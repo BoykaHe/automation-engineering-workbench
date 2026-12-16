@@ -620,7 +620,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "dryRun=true previews the native validation and returns planHash. Execution requires dryRun=false, expectedPlanHash and " +
                 "expectedProjectFile from this preview. filePath is on the MCP server. Current native policy; real-machine verification status: see " +
                     "behaviorCapabilities; this does not change Workbench write approval.")]
-        public CallToolResult ImportPlcWatchTableOfflineV4(string softwarePath, string filePath, string groupPath = "", bool dryRun = true,
+        public CallToolResult ImportPlcWatchTableOfflineV4(string softwarePath, string filePath,
+                [Description("Existing watch and force table group, e.g. 'Group/Subgroup' ('' = root).")] string groupPath = "", bool dryRun = true,
             [Description("tableKind: watch (default) | force; native SimaticML offline configuration only.")] string tableKind = "watch",
             [Description("expectedPlanHash: planHash from this tool's preview; required when dryRun=false.")] string expectedPlanHash = "",
             [Description("expectedProjectFile: exact bound project file from this tool's preview; required when dryRun=false.")]

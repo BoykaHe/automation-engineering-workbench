@@ -46,6 +46,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             var properties = schema["properties"]!.AsObject();
             if (name == "CallTool" || name == "PreviewToolCall")
                 properties["arguments"] = new JsonObject { ["type"] = "object", ["description"] = "Arguments validated against the named tool's inputSchema." };
+            if (name == "RunToolTransaction")
+            {
+                // Extra members of a call were always ignored, so the row stays open; the rest is what RunTransaction enforces.
+                var calls = JsonNode.Parse("""
+                    {"type":"array","minItems":1,"maxItems":20,"items":{"type":"object",
+                     "required":["name","arguments"],"properties":{"name":{"type":"string"},"arguments":{"type":"object"}}}}
+                    """)!.AsObject();
+                calls["description"] = properties["calls"]!["description"]!.DeepClone();
+                properties["calls"] = calls;
+            }
             if (name == "RunReadOnlyToolBatch" || name == "PreviewToolBatch")
             {
                 var operations = JsonNode.Parse("""

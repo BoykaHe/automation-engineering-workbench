@@ -86,6 +86,7 @@ namespace TiaMcp.FoundationHost
         internal Func<TiaMcp.Logic.ModelContextProtocol.ImportStagingSession>? StagingOwner;
         internal IToolCatalogView? Catalog;
         internal IToolInvoker? Invoker;
+        // True for lite and compact: some tools are reached only through CallTool. LiteToolNames then holds the listed names.
         internal Func<bool> IsLiteProfile = () => false;
         internal ISet<string> LiteToolNames = new HashSet<string>(StringComparer.Ordinal);
         private readonly ConditionalWeakTable<object, BatchPlanStore> batchPlans = new();
@@ -168,16 +169,23 @@ namespace TiaMcp.FoundationHost
             Instructions = catalog.Instructions;
             BehaviorCapabilities = catalog.BehaviorCapabilities;
             McpServer.SetProfileOverride(profile);
-            McpServer.ConfigureToolBridge(published, new WorkerToolInvoker(published, worker, stagingLifetime, sharedTools), McpServer.IsLiteProfile,
-                new HashSet<string>(published.Lite.Select(t => t.Name), StringComparer.Ordinal));
+            // The profile is read once: the advertised list never changes during a session.
+            string roster = McpServer.ResolvedProfile();
+            bool partial = roster != "full";
+            var selected = roster switch {
+                "full" => published.All.Values.ToArray(),
+                "compact" => ReleaseCatalogData.CompactNames.Where(published.All.ContainsKey).Select(name => published.All[name]).ToArray(),
+                _ => published.Lite };
+            McpServer.ConfigureToolBridge(published, new WorkerToolInvoker(published, worker, stagingLifetime, sharedTools), () => partial,
+                new HashSet<string>((partial ? selected : published.Lite).Select(t => t.Name), StringComparer.Ordinal));
             InvocationJournal.BindingSnapshot = () => HostConfiguration.SessionBinding;
-            var selected = McpServer.IsLiteProfile() ? published.Lite : published.All.Values.ToArray();
             foreach (var descriptor in published.All.Values.Where(t => t.Execution == "foundation"))
                 if (sharedTools == null || sharedTools.Count(t => t.ProtocolTool.Name == descriptor.Name) != 1)
                     throw new InvalidDataException("Foundation implementation coverage mismatch: " + descriptor.Name);
             Tools = selected.SelectMany(t => t.Execution == "foundation"
                 ? new[] { sharedTools!.Single(s => s.ProtocolTool.Name == t.Name) }
-                : McpServer.WrapTools(new[] { McpServer.ToolInvoker.CreateTool(t) })).Select(t => (McpServerTool)new SessionTool(this, t)).ToList();
+                : McpServer.WrapTools(new[] { McpServer.ToolInvoker.CreateTool(t) }))
+                .Select(t => (McpServerTool)new SessionTool(this, t, Advertised(t.ProtocolTool, outputSchema: !partial))).ToList();
             AllTools = published.All.Values.Select(t => t.Execution == "foundation"
                 ? sharedTools!.Single(s => s.ProtocolTool.Name == t.Name) : McpServer.ToolInvoker.CreateTool(t))
                 .Select(t => (McpServerTool)new SessionTool(this, t)).ToArray();
@@ -198,11 +206,11 @@ namespace TiaMcp.FoundationHost
             InvocationJournal.BindingSnapshot = () => HostConfiguration.SessionBinding;
             // Sparse in-process fixtures can inspect native contracts without implementations.
             // The public runtime constructor above still requires complete Foundation coverage.
-            Tools = catalog.All.Values.SelectMany(t => t.Execution == "foundation" && sharedTools.Any(s => s.ProtocolTool.Name == t.Name)
+            var tools = catalog.All.Values.SelectMany(t => t.Execution == "foundation" && sharedTools.Any(s => s.ProtocolTool.Name == t.Name)
                 ? new[] { sharedTools.Single(s => s.ProtocolTool.Name == t.Name) }
-                : McpServer.WrapTools(new[] { McpServer.ToolInvoker.CreateTool(t) }))
-                .Select(t => (McpServerTool)new SessionTool(this, t)).ToList();
-            AllTools = Tools.ToArray();
+                : McpServer.WrapTools(new[] { McpServer.ToolInvoker.CreateTool(t) })).ToArray();
+            Tools = tools.Select(t => (McpServerTool)new SessionTool(this, t, Advertised(t.ProtocolTool, outputSchema: true))).ToList();
+            AllTools = tools.Select(t => (McpServerTool)new SessionTool(this, t)).ToArray();
         }
 
         internal IDisposable EnterSession()
@@ -253,7 +261,7 @@ namespace TiaMcp.FoundationHost
 
         private sealed class OperatorSessionTool(ToolHostPipeline owner, McpServerTool inner) : McpServerTool
         {
-            public override Tool ProtocolTool => inner.ProtocolTool;
+            public override Tool ProtocolTool { get; } = Advertised(inner.ProtocolTool, outputSchema: true);
             public override IReadOnlyList<object> Metadata => inner.Metadata;
             public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                     default)
@@ -270,10 +278,17 @@ namespace TiaMcp.FoundationHost
             context.Exports.Dispose();
             context.Exports = new SessionExports();
         }
-        private sealed class SessionTool(ToolHostPipeline owner, McpServerTool inner) : McpServerTool
+        // What tools/list shows. AllTools keeps the complete declaration, which GetToolUsage returns. Every tool has the same output schema,
+        // the V4 envelope, so the short lists leave this optional field out; replies are still built and checked as V4 envelopes.
+        private static Tool Advertised(Tool tool, bool outputSchema) => new()
+        {
+            Name = tool.Name, Title = tool.Title, Description = TiaMcp.Logic.ModelContextProtocol.ToolListText.Listed(tool.Description),
+            InputSchema = tool.InputSchema, OutputSchema = outputSchema ? tool.OutputSchema : null, Annotations = tool.Annotations, Meta = tool.Meta
+        };
+        private sealed class SessionTool(ToolHostPipeline owner, McpServerTool inner, Tool? advertised = null) : McpServerTool
         {
             internal McpServerTool Inner => inner;
-            public override Tool ProtocolTool => inner.ProtocolTool;
+            public override Tool ProtocolTool => advertised ?? inner.ProtocolTool;
             public override IReadOnlyList<object> Metadata => inner.Metadata;
             public override async ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancellationToken =
                     default)
@@ -285,7 +300,8 @@ namespace TiaMcp.FoundationHost
                 var evidence = await owner.DownloadEvidence(request, cancellationToken).ConfigureAwait(false);
                 using var target = evidence is { } observed
                     ? TiaMcp.Logic.Siemens.DownloadTargetPolicy.UseSources(() => observed.Instances, _ => observed.Network) : null;
-                return await CanonicalParameterTool.InvokeWithDefaults(inner, request, cancellationToken).ConfigureAwait(false);
+                var result = await CanonicalParameterTool.InvokeWithDefaults(inner, request, cancellationToken).ConfigureAwait(false);
+                return NextStep.Attach(result, request, inner.ProtocolTool);
             }
         }
         internal IDisposable RegisterStagingSession(string id) => RegisterStagingSession(id, false);

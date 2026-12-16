@@ -73,8 +73,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("kind: device | deviceItem | plcBlock | plcType | plcTagTable.")] string kind="device",
             string[]? devicePath = null,
             string[]? itemPath = null,
-            string softwarePath="",
-            string objectPath="",
+            [Description("PLC software path from GetProjectTree; only for kinds that name a PLC object.")] string softwarePath="",
+            [Description("plcBlock, plcType and plcTagTable only: 'Group/Name' of the object in the PLC.")] string objectPath="",
             [Description("identifier: exact identifier of the object as the read action lists it.")] string identifier="")
             => SessionToolContract
                 .Run("GetObjectIdentifier", false, false, () =>
@@ -102,8 +102,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string kind="device",
             string[]? devicePath = null,
             string[]? itemPath = null,
-            string softwarePath="",
-            string objectPath="",
+            [Description("PLC software path from GetProjectTree; only for kinds that name a PLC object.")] string softwarePath="",
+            [Description("PLC kinds only: 'Group/Name' of the block, type or table in the PLC.")] string objectPath="",
             [Description("dryRun: false (default) opens the editor without approval or project changes; true previews without touching the UI.")]
             bool dryRun=false,
             [Description("view: empty (default) uses parameterless ShowInEditor; device | network | topology selects the official device view. " +
@@ -166,7 +166,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     +
                 "tree, summary of all states, non-identical records paginated. No online access; nothing modified.")]
         public CallToolResult CompareProjects(
-            string kind,
+            [Description("software (two PLC programs) | softwareToLibrary | hardware (two devices).")] string kind,
             string softwarePath="",
             string[] devicePath=null!,
             string[] itemPath=null!,
@@ -191,7 +191,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Project][READ] Read TIA Portal settings folders (exact slash-separated folderPath; empty lists root folders) with scalar " +
                 "setting values, paginated; optional customIdentityKey reads the project-root CustomIdentityProvider value. Read-only; nothing modified.")]
         public CallToolResult GetProjectSettings(
-            string folderPath="",
+            [Description("TIA Portal settings folder, segments separated by /; empty lists the root folders.")] string folderPath="",
             [Description("customIdentityKey: key of the custom identity to read ('' = all).")] string customIdentityKey="",
             int offset=0,
             int limit=100)
@@ -227,7 +227,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "before starting. Commits only with explicit operation success, CanCommit and CommitRequested, and successful disposal. dryRun=true " +
                 "validates arguments only, not native semantics. Real execution needs confirmChange. No save.")]
         public CallToolResult RunToolTransactionV4(
-            [Description("calls: Array of {name, arguments:{...}} supported tool calls to run inside one transaction.")] ToolCall[] calls,
+            [Description("1 to 20 tool calls in execution order, each with a supported tool name and its arguments object; nothing " +
+                "is committed if one fails.")] ToolCall[] calls,
             [Description("text: transaction text shown in TIA's undo history.")] string text,
             bool confirmChange=false,
             bool dryRun=true)

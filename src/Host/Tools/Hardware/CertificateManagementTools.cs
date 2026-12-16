@@ -28,7 +28,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "refuses overwrite; private keys are never exported.")]
         public CallToolResult ManagePlcCertificate(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the CPU; [] is refused.")] string[] itemPath,
             [Description("list | read | template | create | import | export | delete | assign | unassign. ")] string action,
             [Description("certificateId: certificate id from the read action.")] string certificateId="",
             string filePath="",

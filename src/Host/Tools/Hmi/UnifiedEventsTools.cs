@@ -27,9 +27,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("Property steps from Unified software to the event's screen or control, using the path inspected with GetUnifiedObjectEvents.")]
             PropertyStep[] objectPath,
-            string eventType,
+            [Description("Event of the object's type, e.g. Loaded or Unloaded for a screen, Tapped for a button; property events are Change or " +
+                "QualityCodeChange.")] string eventType,
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
-            string propertyName="",
+            [Description("Property whose change event is meant; empty for an event of the object itself.")] string propertyName="",
             [Description("scriptProperties: Object of script properties to set.")] AttributeMap<Scalar> scriptProperties = null!,
             string previewToken="",
             bool dryRun=true)
