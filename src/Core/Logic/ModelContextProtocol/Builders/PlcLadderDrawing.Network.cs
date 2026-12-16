@@ -65,10 +65,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
         internal const int TimerWidth = 150;
 
         internal static string NetworkSvg(NetworkSourceDefinition network, Func<string, string?> callLink, ISet<string>? unknownParts = null)
-            => NetworkSvg(SafeXml.ParseElement(network.RawXml!), callLink, unknownParts, out _);
+            => NetworkSvg(SafeXml.ParseElement(network.RawXml!), callLink, unknownParts, out _, out _);
 
-        internal static string NetworkSvg(XElement xml, Func<string, string?> callLink, ISet<string>? unknownParts, out bool compact)
+        internal static string NetworkSvg(XElement xml, Func<string, string?> callLink, ISet<string>? unknownParts, out bool compact,
+            out Wiring wiring)
         {
+            wiring = new Wiring();
             if (xml.Name.LocalName != "FlgNet") throw new ArgumentException("Expected one FlgNet network.");
             var elements = xml.Elements().Where(e => e.Name.LocalName == "Parts").Elements()
                 .Where(e => e.Name.LocalName is "Call" or "Part").ToArray();
@@ -188,6 +190,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 positions.TryGetValue(node.Id, out var position);
                 node.Column = position?.Column ?? 1;
                 node.Row = position?.Row ?? nextRow++;
+                wiring.Cells[node.Id] = (node.Column, node.Row);
             }
             var byId = nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);
             int width = 52;
@@ -236,7 +239,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             b.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Static ladder network\" width=\"").Append(width)
                 .Append("\" height=\"").Append(height).Append("\" viewBox=\"0 0 ").Append(width).Append(' ').Append(height).Append("\">");
             Path(b, "power-rail", "M 24 16 V " + (height - 16));
-            foreach (var wire in joinedWires) DrawWire(b, wire, byId);
+            foreach (var wire in joinedWires) DrawWire(b, wire, byId, wiring.Nets);
             foreach (var node in nodes)
             {
                 string? target = node.Xml.Name.LocalName == "Call" ? callLink(node.Name) : null;
@@ -287,7 +290,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             node.CellWidth = node.IsBox ? Math.Max(node.BoxWidth + 2 * Math.Max(left, right), boxText) + 24 : Math.Max(140, symbolText + 24);
         }
 
-        // Left and right pins share a row in their order. Operand lines are 16 apart, so a row grows by 8 on both sides of its pin per extra line.
+        // Left and right pins share a row in their order. The pin lies in the middle of a row as high as its longest operand.
         private static void MeasurePinRows(DiagramNode node)
         {
             var sides = new[] { false, true }.Select(output => node.Side(output).Select(p => Wrap(p.Value, 18).Count()).ToArray()).ToArray();
@@ -299,11 +302,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 node.PinSpan = (node.PinRows.Length - 1) * pitch;
                 return;
             }
-            int[] extra = node.PinRows.Select((_, i) => (sides.Max(side => i < side.Length ? Math.Max(1, side[i]) : 1) - 1) * 8).ToArray();
-            for (int i = 1; i < extra.Length; i++) node.PinRows[i] = node.PinRows[i - 1] + extra[i - 1] + 28 + extra[i];
-            node.PinSpan = node.PinRows[extra.Length - 1];
-            node.RowsAbove = extra[0];
-            node.RowsBelow = extra[extra.Length - 1];
+            int[] heights = node.PinRows.Select((_, i) => Math.Max(28, sides.Max(side => i < side.Length ? side[i] : 0) * 15 + 8)).ToArray();
+            for (int i = 1; i < heights.Length; i++) node.PinRows[i] = node.PinRows[i - 1] + heights[i - 1] - heights[i - 1] / 2 + heights[i] / 2;
+            node.PinSpan = node.PinRows[heights.Length - 1];
+            node.RowsAbove = heights[0] / 2 - 14;
+            node.RowsBelow = heights[heights.Length - 1] - heights[heights.Length - 1] / 2 - 14;
         }
 
         private static string SymbolKind(XElement node)
@@ -452,10 +455,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 || new[] { "out", "eno", "q", "qu", "qd", "et", "cv", "ret_val", "output" }.Any(p => name.Equals(p, StringComparison.OrdinalIgnoreCase))
                 || NumberedPin(name, "out");
 
-        private static void DrawWire(StringBuilder b, XElement wire, Dictionary<string, DiagramNode> nodes)
+        private static void DrawWire(StringBuilder b, XElement wire, Dictionary<string, DiagramNode> nodes, List<Net> nets)
         {
             if (wire.Elements().Any(e => e.Name.LocalName == "IdentCon")) return;
             var ends = new List<(int x, int y, bool output)>();
+            var net = new Net();
             bool marked = false;
             foreach (var connection in wire.Elements().Where(e => e.Name.LocalName == "NameCon"))
             {
@@ -466,26 +470,30 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 bool output = pin?.Output ?? IsOutputPin(node.Name, name);
                 marked |= node.IsBox ? pin?.Mark == OpenPinClass : output && !IsFlowOutput(name);
                 ends.Add((output ? node.Right : node.Left, node.IsBox ? pin?.Y ?? node.Y : node.Y, output));
+                net.Pins.Add((node.Id, ends[ends.Count - 1].y, output));
             }
-            bool rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
+            string tag = " " + NetAttribute + "=\"" + nets.Count.ToString(CultureInfo.InvariantCulture) + "\"";
+            bool rail = net.Rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
             if (rail && ends.Count > 0) ends.Insert(0, (24, ends[0].y, true));
             if (ends.Count == 1 && wire.Elements().Any(e => e.Name.LocalName == "OpenCon" || e.Name.LocalName == "Openbranch"))
             {
                 if (marked) return; // Unconnected data pins carry the mark beside the pin instead of an open wire end.
+                net.Open = true; nets.Add(net);
                 var end = ends[0]; int x = end.x + (end.output ? 18 : -18);
-                Path(b, "wire", $"M {end.x} {end.y} H {x}");
-                b.Append("<circle class=\"open-pin\" cx=\"").Append(x).Append("\" cy=\"").Append(end.y).Append("\" r=\"3\"/>");
+                Path(b, "wire", $"M {end.x} {end.y} H {x}", tag);
+                b.Append("<circle class=\"open-pin\" cx=\"").Append(x).Append("\" cy=\"").Append(end.y).Append("\" r=\"3\"").Append(tag).Append("/>");
                 return;
             }
             if (ends.Count < 2) return;
+            nets.Add(net);
             var sources = ends.Where(e => e.output).ToArray(); var targets = ends.Where(e => !e.output).ToArray();
             int bus = rail ? 24 : sources.Length > 0 && targets.Length > 0 ? (sources.Max(e => e.x) + targets.Min(e => e.x)) / 2 : ends.Min(e => e.x) - 20;
-            foreach (var end in ends) Path(b, "wire", $"M {end.x} {end.y} H {bus}");
+            foreach (var end in ends) Path(b, "wire", $"M {end.x} {end.y} H {bus}", tag);
             int top = ends.Min(e => e.y), bottom = ends.Max(e => e.y);
-            if (top != bottom) Path(b, "branch", $"M {bus} {top} V {bottom}");
+            if (top != bottom) Path(b, "branch", $"M {bus} {top} V {bottom}", tag);
             if (ends.Count > 2)
                 foreach (int y in ends.Select(e => e.y).Distinct()) b.Append("<circle class=\"junction\" cx=\"").Append(bus).Append("\" cy=\"").Append(y)
-                    .Append("\" r=\"2.5\"/>");
+                    .Append("\" r=\"2.5\"").Append(tag).Append("/>");
         }
 
         private static void DrawSymbol(StringBuilder b, DiagramNode node)
@@ -550,8 +558,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             Text(b, "symbol-comment", node.X, bottom + 20 + Wrap(node.LowerOperand, 22).Count() * 16, node.Comment, "middle", 24);
         }
 
-        private static void Path(StringBuilder b, string kind, string path)
-            => b.Append("<path class=\"").Append(kind).Append("\" d=\"").Append(path).Append("\"/>");
+        private static void Path(StringBuilder b, string kind, string path, string attributes = "")
+            => b.Append("<path class=\"").Append(kind).Append("\" d=\"").Append(path).Append('"').Append(attributes).Append("/>");
 
         private static void Text(StringBuilder b, string kind, int x, int y, string value, string anchor, int wrap = 100)
         {

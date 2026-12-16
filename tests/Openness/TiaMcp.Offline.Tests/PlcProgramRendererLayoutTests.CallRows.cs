@@ -52,6 +52,14 @@ namespace TiaMcp.Offline.Tests
                     : new CallPin(label.Value, output, y, string.Concat(own[0].lines), own[0].lines.Length, own[0].first);
             }).OrderBy(p => p.Output).ThenBy(p => p.Y).ToArray();
             Assert.Empty(values);
+            // Every line of an operand starts five units beyond the end of its pin, on the side of the pin.
+            var ends = Kind(node, "pin").Select(e => ((string)e.Attribute("d")!).Split(' ')).Select(d => (x: int.Parse(d[4]), y: int.Parse(d[2]))).ToArray();
+            foreach (var text in Kind(node, "pin-value"))
+            {
+                int x = (int)text.Attribute("x")!, y = (int)text.Attribute("y")! - 4 + (Lines(text).Length - 1) * 8;
+                Assert.Contains((x + ((string?)text.Attribute("text-anchor") == "start" ? -5 : 5), y), ends);
+                Assert.All(text.Elements(), line => Assert.Equal(x, (int)line.Attribute("x")!));
+            }
             return pins;
         }
 
@@ -60,8 +68,10 @@ namespace TiaMcp.Offline.Tests
             var pins = CallPins(svg, id);
             var rows = pins.GroupBy(p => p.Y).OrderBy(g => g.Key).Select(g => (y: g.Key, lines: g.Max(p => p.Lines))).ToArray();
             Assert.Equal(Math.Max(pins.Count(p => p.Output), pins.Count(p => !p.Output)), rows.Length);
+            // The former pitch of the whole box, now for each row; the pin lies in its middle.
+            int Height(int lines) => Math.Max(28, lines * 15 + 8);
             for (int i = 1; i < rows.Length; i++)
-                Assert.Equal(28 + (rows[i - 1].lines - 1) * 8 + (rows[i].lines - 1) * 8, rows[i].y - rows[i - 1].y);
+                Assert.Equal((Height(rows[i - 1].lines) + 1) / 2 + Height(rows[i].lines) / 2, rows[i].y - rows[i - 1].y);
             var node = svg.Descendants().Single(e => (string?)e.Attribute("data-uid") == id);
             int divider = int.Parse(((string)Kind(node, "box-divider").Single().Attribute("d")!).Split(' ')[2]);
             var box = CallBox(svg, id);
@@ -108,13 +118,46 @@ namespace TiaMcp.Offline.Tests
         {
             XElement plain = DrawCallRows(false), longer = DrawCallRows(true);
             // With one common pitch these boxes were 1224 and 1630 high; the longer operand raised the first one to 1644.
-            Assert.Equal(new[] { 646, 750 }, CallIds.Select(id => (int)CallBox(plain, id).Attribute("height")!));
-            Assert.Equal(new[] { 678, 750 }, CallIds.Select(id => (int)CallBox(longer, id).Attribute("height")!));
+            Assert.Equal(new[] { 604, 700 }, CallIds.Select(id => (int)CallBox(plain, id).Attribute("height")!));
+            Assert.Equal(new[] { 634, 700 }, CallIds.Select(id => (int)CallBox(longer, id).Attribute("height")!));
             Assert.Equal((string?)plain.Attribute("width"), (string?)longer.Attribute("width"));
             CallPin[] before = CallPins(plain, "10"), after = CallPins(longer, "10");
             int changed = before.Single(p => p.Name == "Occupied").Y;
-            Assert.Equal(before.Select(p => p.Y + (p.Y < changed ? 0 : p.Y == changed ? 16 : 32)), after.Select(p => p.Y));
+            Assert.Equal(before.Select(p => p.Y + (p.Y < changed ? 0 : p.Y == changed ? 15 : 30)), after.Select(p => p.Y));
             Assert.Equal(CallPins(plain, "11"), CallPins(longer, "11"));
+        }
+
+        [Fact]
+        public void No_call_is_higher_than_with_the_former_common_pitch()
+        {
+            string[] words = { "\"DB_LineStations\".", "EntryLightBarrier.", "BeamInterrupted.", "FilteredSignal.", "UpperSensorPair." };
+            var random = new Random(39);
+            for (int round = 0; round < 300; round++)
+            {
+                int inputs = random.Next(0, 13), outputs = random.Next(inputs == 0 ? 1 : 0, 13), most = random.Next(1, 9), access = 100;
+                bool eno = round % 3 != 0;
+                var parts = new List<XElement> { Block(2, inputs, outputs) };
+                var wires = new List<XElement> { Wire("rail", "2.en") };
+                if (eno) { parts.Add(Part(3, "Coil")); wires.Add(Wire("2.eno", "3.in")); }
+                foreach (string pin in Enumerable.Range(1, inputs).Select(i => "I" + i).Concat(Enumerable.Range(1, outputs).Select(i => "Q" + i)))
+                {
+                    // Every third network has operands of one length only.
+                    int lines = round % 3 == 1 ? most : random.Next(1, most + 1);
+                    parts.Add(Access(++access, string.Concat(Enumerable.Range(0, lines).Select(i => words[i % words.Length].Trim('"').Replace("\"", "")))));
+                    wires.Add(Operand(access, 2, pin));
+                }
+                var svg = Draw(Network(parts.ToArray(), wires.ToArray()));
+                string where = "round " + round;
+                AssertLabels(svg, where, "2");
+                AssertRows(svg, "2");
+                var pins = CallPins(svg, "2");
+                var box = CallBox(svg, "2");
+                int rows = pins.Select(p => p.Y).Distinct().Count(), pitch = Math.Max(28, pins.Max(p => p.Lines) * 15 + 8);
+                // Without ENO the first output shares the row of EN; its further lines used to lie outside the box and now lie in it.
+                int first = Math.Max(28, pins.Where(p => p.Y == pins[0].Y).Max(p => p.Lines) * 15 + 8) - 28;
+                Assert.True(!eno || first == 0);
+                Assert.InRange((int)box.Attribute("height")!, 1, 28 + 16 + (rows - 1) * pitch + 18 + first);
+            }
         }
 
         [Fact]

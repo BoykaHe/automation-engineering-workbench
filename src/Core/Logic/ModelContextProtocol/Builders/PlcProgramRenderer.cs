@@ -345,8 +345,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         private static XElement RenderLadderNetwork(XElement network, Func<string, string?> link, ISet<string> unknownParts, out string[] findings)
         {
-            string drawing = PlcLadderDrawing.NetworkSvg(network, link, unknownParts, out bool compact);
-            return PrimerSvg(drawing, compact, out findings);
+            string drawing = PlcLadderDrawing.NetworkSvg(network, link, unknownParts, out bool compact, out var wiring);
+            var svg = PrimerSvg(drawing, compact, out findings);
+            if (PlcLadderDrawing.NeedsRouting(svg))
+            {
+                // The squeezed canvas has no room for separate lines; every column keeps its own width here.
+                if (compact) svg = PrimerSvg(drawing, false, out findings);
+                PlcLadderDrawing.RouteWires(svg, wiring);
+            }
+            foreach (var element in svg.Elements()) element.SetAttributeValue(PlcLadderDrawing.NetAttribute, null);
+            return svg;
         }
 
         // Presentation only: retain the shared routing, node identities, labels and inspection findings.
@@ -446,7 +454,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         }
 
         // The horizontal extent of a node including all of its labels.
-        private static (int left, int right) LabelExtent(XElement node, int left, int right)
+        internal static (int left, int right) LabelExtent(XElement node, int left, int right)
         {
             foreach (var text in node.Descendants(node.Name.Namespace + "text"))
             {
@@ -469,7 +477,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     y: int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture), bus: int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture));
             }).ToArray();
             var endpoints = new Dictionary<(int x, int y), (int x, int y)>();
-            var outputs = new List<(int x, int y)>();
+            var outputs = new List<(int x, int y, string id)>();
             var nodes = new List<(XElement node, bool box, int left, int right, int y, int? outputY, bool terminal, int clearance,
                 (int left, int right) extent)>();
             var extents = new Dictionary<(int x, int y), int>();
@@ -545,7 +553,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         if (element.Attribute(coordinate) != null) element.SetAttributeValue(coordinate, (int)element.Attribute(coordinate)! + shift);
                     if (element.Attribute("d") != null) element.SetAttributeValue("d", ShiftPath((string)element.Attribute("d")!, shift));
                 }
-                if (outputY.HasValue) outputs.Add((right + shift, outputY.Value));
+                if (outputY.HasValue) outputs.Add((right + shift, outputY.Value, (string)node.Attribute("data-uid")!));
             }
             // Move each shared bus between its relocated sources and targets, including every branch/junction.
             foreach (var group in wires.GroupBy(w => w.bus))
@@ -578,11 +586,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
             foreach (var output in outputs)
                 svg
                     .Add(new XElement(svg.Name.Namespace + "path", new XAttribute("class", "wire"),
-                            new XAttribute("d", $"M {output.x} {output.y} H {rail}")));
+                            new XAttribute("d", $"M {output.x} {output.y} H {rail}"),
+                            new XAttribute(PlcLadderDrawing.NetAttribute, PlcLadderDrawing.RightRailNet + output.id)));
             return rail;
         }
 
-        private static string ShiftPath(string path, int shift)
+        internal static string ShiftPath(string path, int shift, int down = 0)
         {
             string command = ""; int coordinate = 0;
             return System.Text.RegularExpressions.Regex.Replace(path, @"[A-Z]|-?\d+", m =>
@@ -590,7 +599,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (char.IsLetter(m.Value[0])) { command = m.Value; coordinate = 0; return m.Value; }
                 bool horizontal = command == "H" || (command != "V" && coordinate % 2 == 0);
                 coordinate++;
-                return horizontal ? (int.Parse(m.Value, CultureInfo.InvariantCulture) + shift).ToString(CultureInfo.InvariantCulture) : m.Value;
+                return (int.Parse(m.Value, CultureInfo.InvariantCulture) + (horizontal ? shift : down)).ToString(CultureInfo.InvariantCulture);
             });
         }
 

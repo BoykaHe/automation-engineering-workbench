@@ -10,11 +10,13 @@
 - `ConvertEngineeringTable` 新增 `hmiDiscreteAlarms`，用于 V19、V20、V21 和 V21.1 的 WinCC Unified。`toTable` 列出导出的全局 DB 和 PLC 变量表中的每个 Bool 及其 PLC 注释，不预先标记任何报警。由你标记报警并填写 HMI 变量和报警类别，`fromTable` 再返回供 `PreviewToolBatch` 使用的创建调用，每页最多 50 个。某行有误、只排序了部分列、两行或多行互换了 PLC 注释或导出已改变时，拒绝整张表并指出行号。有信号未能列出时，结果标为不完整。变量绑定、报警类别和已有报警名称不做检查。经典 WinCC 会被拒绝：所有版本都没有用于 HMI 报警的 Openness 接口。尚未在真实 TIA Portal 上测试。
 ### Changed
 
-- In drawn ladder networks, each pin row of a block call is only as high as its own operands, and an operand of several lines is centred on its pin. One long operand no longer spreads all pins of the box. The Project page, the **Libraries** page and the HTML atlas use the same drawing ([#39](https://github.com/asckye/automation-engineering-workbench/issues/39)).
-- 梯形图中，块调用的每一行引脚只按本行的实参计算高度，多行实参以引脚为中心对齐；一个较长的实参不再拉开整个方框的引脚。项目页、**组件库** 页和 HTML 图册使用同一画法（[#39](https://github.com/asckye/automation-engineering-workbench/issues/39)）。
+- In drawn ladder networks, each pin row of a block call is only as high as its own longest operand needs, at most the former distance that applied to the whole box, and an operand of several lines is centred on its pin. One long operand no longer spreads all pins of the box. The Project page, the **Libraries** page and the HTML atlas use the same drawing ([#39](https://github.com/asckye/automation-engineering-workbench/issues/39)).
+- 梯形图中，块调用的每一行引脚只按本行最长的实参计算高度，不超过原来整个方框共用的间距；多行实参以引脚为中心对齐；一个较长的实参不再拉开整个方框的引脚。项目页、**组件库** 页和 HTML 图册使用同一画法（[#39](https://github.com/asckye/automation-engineering-workbench/issues/39)）。
 
 ### Fixed
 
+- In drawn ladder networks, wires of different signals could lie on top of each other, for example contacts at two inputs of the same call, and looked connected. Each signal now has its own vertical line, and a wire no longer runs through an instruction or a text; such networks are drawn wider.
+- 梯形图中，不同信号的连线可能重叠（例如接到同一个块两个输入的触点），看起来像短接。现在每个信号有自己的竖线，连线也不再穿过指令或文字；这类网络会画得更宽。
 - The Workbench could stop with an error when a list was refreshed while a screen reader or another accessibility tool was active.
 - 屏幕阅读器等辅助工具运行时，工作台刷新列表偶尔会报错；现已修复。
 

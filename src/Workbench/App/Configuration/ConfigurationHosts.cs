@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Controls;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
@@ -16,6 +17,7 @@ public sealed partial class ConfigurationView
 {
     private readonly DispatcherTimer hostTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private HostLifecycleService? hosts;
+    private readonly RowPool<VisibleHost> hostRows = new();
     private bool refreshingHosts;
     private void InitializeHosts(bool enabled)
     {
@@ -43,9 +45,7 @@ public sealed partial class ConfigurationView
             if (!HostList.Items.Cast<VisibleHost>().SequenceEqual(found))
             {
                 var selected = HostList.SelectedItem as VisibleHost;
-                // An unchanged service stays the same row of the list.
-                found = found.Select(host => HostList.Items.Cast<VisibleHost>().FirstOrDefault(host.Equals) ?? host).ToArray();
-                HostList.ItemsSource = found;
+                HostList.ItemsSource = found = found.Select(hostRows.Keep).ToArray();
                 if (selected != null)
                     HostList.SelectedItem = found.FirstOrDefault(host => host.Pid == selected.Pid && host.StartTicks == selected.StartTicks);
             }
