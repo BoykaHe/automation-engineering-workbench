@@ -60,6 +60,18 @@ public sealed partial class McpProjectClient
         && Session.ToolSchema("ExportPlcType") != null && Session.ToolSchema("ExtractComponentLibrary") != null
         && Session.ToolSchema("ListPlcTypes") != null;
 
+    /// <summary>The Libraries page switches a library through the package tool of the operator session.</summary>
+    internal bool CanSwitchLibrary => Session.SessionKey != null && Session.ToolSchema("ManageStandardPackage") != null;
+
+    /// <summary>Previews and applies the AI switch of one component library; approval and audit are the host's, as for any write.</summary>
+    internal async Task SwitchLibraryAsync(string packageId, string version, bool enable)
+    {
+        var applied = await Write("ManageStandardPackage", new() { ["action"] = enable ? "enable" : "disable", ["packageId"] = packageId,
+            ["version"] = version });
+        if ((bool?)applied["executed"] != true || (bool?)applied["enabledForAi"] != enable)
+            throw new InvalidDataException(Localization.Loc.Current["Libraries.SwitchNotApplied"]);
+    }
+
     /// <summary>
     /// Exports the selected blocks into the staging directory, then repeats the read-only candidate report of ExtractComponentLibrary and
     /// exports each missing closure member (blocks through <paramref name="blockPath"/>, PLC data types through ListPlcTypes and

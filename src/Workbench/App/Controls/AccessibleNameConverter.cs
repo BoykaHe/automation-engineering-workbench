@@ -25,6 +25,7 @@ public sealed class AccessibleNameConverter : IMultiValueConverter
             BlockRow row => Loc.Current.T("Access.Block", row.Name, row.Kind, row.Number, row.Path),
             DeviceNode node => node.Label,
             BlockNode node => node.Name + " · " + node.Detail,
+            LibraryRow or LibraryBlockRow => values[0].ToString()!,
             ResultPresentation.LogRow row => Loc.Current.T("Access.Log", row.Time, Level(row.Level), row.Message),
             TiaMcp.Versioning.TiaVersionDescriptor release => release.Label(Loc.Current.IsChinese)
                 + (parameter is "Apartment" ? " (" + release.OwnerApartment + ")" : ""),

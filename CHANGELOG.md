@@ -8,6 +8,12 @@
 
 - With the product folder in a protected place such as `C:\Program Files` and the service started as administrator, TIA Portal could not write exports and `DescribePlcBlockLogic` reported an internal error. Exports, temporary files, reports and recovery backups now go to the user folder when normal programs cannot write to the product folder. If TIA still cannot write, tools that read block logic return `ACCESS_DENIED` with the folder and what to do. The **Doctor** page and `doctor` show the finding (#37).
 - 产品文件夹位于 `C:\Program Files` 等受保护位置且服务以管理员身份启动时，TIA Portal 无法写入导出文件，`DescribePlcBlockLogic` 报告内部错误。现在普通程序不能写入产品文件夹时，导出、临时文件、报告和恢复备份改存到用户目录。TIA 仍不能写入时，读取块逻辑的工具返回 `ACCESS_DENIED`，并给出目录和处理办法。**检查** 页和 `doctor` 会显示该问题（#37）。
+### Added
+
+- The Workbench **Libraries** page lists the installed component libraries with version, licence and number of blocks. It searches blocks and pins and shows the selected block's pins, what else it needs and how to call it. A switch lets AI use a library or not; it goes through the MCP session with the usual preview, approval and audit. Packages that cannot be read are listed with the reason.
+- 工作台 **组件库** 页列出已安装的组件库，显示版本、许可证和块数；可以搜索库块和引脚，并查看所选块的引脚、还需要的块和调用说明。开关决定 AI 能否使用某个库，经 MCP 会话执行，照常预览、审批和审计。读不了的包会列出原因。
+- Without a component library, the page explains what one is, creates a built-in demo library with five sample blocks (off for AI until you switch it on), and lists the entry IDs of official Siemens libraries to copy. Nothing is downloaded.
+- 还没有组件库时，页面说明组件库是什么，可以生成含 5 个示例块的内置演示组件包（打开开关前 AI 不使用），并列出可复制的西门子官方库编号。不联网下载。
 
 ## [4.6.2] - 2026-12-15
 

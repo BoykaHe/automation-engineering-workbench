@@ -41,6 +41,48 @@ public sealed class LibraryBrowseTests : IDisposable
         Assert.Empty(Store.Search("valve")["matches"]!.AsArray());
     }
 
+    [Fact]
+    public void Libraries_lists_every_component_library_with_its_cards_and_the_packages_that_cannot_be_read()
+    {
+        Install(UserRoot);
+        Disable();
+        string broken = Path.Combine(UserRoot, "broken.package", "1.0.0");
+        Directory.CreateDirectory(broken);
+        File.WriteAllText(Path.Combine(broken, "package.json"), "{}");
+        var result = Store.Libraries();
+        // The repository package is a standard package, not a component library.
+        var library = Assert.Single(result["items"]!.AsArray())!;
+        Assert.Equal(Id, (string?)library["id"]);
+        Assert.False((bool?)library["enabledForAi"]);
+        Assert.Equal(Path.Combine(UserRoot, Id, PackageVersion), (string?)library["path"]);
+        Assert.Equal(Store.LibraryCards(Id, PackageVersion)["cards"]!.ToJsonString(), library["cards"]!.ToJsonString());
+        Assert.Empty(library["issues"]!.AsArray());
+        var invalid = Assert.Single(result["invalid"]!.AsArray())!;
+        Assert.Equal(broken, (string?)invalid["path"]);
+        Assert.NotEmpty(invalid["errors"]!.AsArray());
+        Assert.False(result.ContainsKey("stateError"));
+        File.WriteAllText(Path.Combine(UserRoot, "library-state.json"), "{}");
+        Assert.NotNull(Store.Libraries()["stateError"]);
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public void Libraries_honor_a_disable_or_state_error_even_if_recovered_during_the_walk(bool malformed)
+    {
+        Install(UserRoot);
+        if (malformed) File.WriteAllText(Path.Combine(UserRoot, "library-state.json"), "{}");
+        else Disable();
+        var reader = Store;
+        reader.BetweenLibraryReads = () =>
+        {
+            var preview = Store.Manage("enable", Id, PackageVersion, "", "", "", "", true, "");
+            Store.Manage("enable", Id, PackageVersion, "", "", "", "", false, (string)preview["planHash"]!);
+        };
+        var result = reader.Libraries();
+        Assert.Equal(malformed, result.ContainsKey("stateError"));
+        Assert.False((bool?)Assert.Single(result["items"]!.AsArray())!["enabledForAi"]);
+        Assert.True((bool?)Store.LibraryCards(Id, PackageVersion)["enabledForAi"]);
+    }
+
     [Theory]
     [InlineData("list", false), InlineData("list", true)]
     [InlineData("cards", false), InlineData("cards", true)]

@@ -1,0 +1,43 @@
+using System;
+using System.Collections.Generic;
+
+namespace TiaOpenness.Gui.Services;
+
+/// <summary>A pin of a library block; <paramref name="Section"/> is the card's section name (in, out, inOut, static or return).</summary>
+public sealed record LibraryPin(string Name, string Section, string Type, IReadOnlyDictionary<string, string> Comment);
+
+/// <summary>How a library block must be called; every part is optional.</summary>
+public sealed record LibraryCallContract(string TriggerPin, string TriggerKind, IReadOnlyList<string> ObClasses,
+    IReadOnlyList<IReadOnlyList<string>> ExclusivePins, IReadOnlyList<(string Pin, string Value)> Defaults)
+{
+    public static LibraryCallContract None { get; } = new("", "", [], [], []);
+}
+
+/// <summary>A block or data type of a component library, read from its interface card.</summary>
+public sealed record LibraryBlock(string Reference, string Name, string Kind, string Language, IReadOnlyDictionary<string, string> Title,
+    IReadOnlyDictionary<string, string> Description, IReadOnlyList<LibraryPin> Pins, IReadOnlyList<string> Requires,
+    IReadOnlyList<string> Missing, LibraryCallContract Contract, bool InterfaceDiffers);
+
+/// <summary>An installed component library.</summary>
+public sealed record ComponentLibrary(string Id, string Version, IReadOnlyDictionary<string, string> Title, string License, string Path,
+    bool EnabledForAi, IReadOnlyList<LibraryBlock> Blocks)
+{
+    internal string Key => Id + "@" + Version;
+}
+
+/// <summary>A package or the switch file that cannot be read, with the reader's own messages.</summary>
+public sealed record LibraryIssue(string Location, string Message, bool SwitchFile = false);
+
+public sealed record LibraryInventory(IReadOnlyList<ComponentLibrary> Libraries, IReadOnlyList<LibraryIssue> Issues);
+
+/// <summary>The blocks a search found, as (library key, block name); <paramref name="Truncated"/> when the store returned only the first.</summary>
+public sealed record LibraryMatches(IReadOnlySet<(string Library, string Block)> Blocks, bool Truncated);
+
+/// <summary>The component libraries on this computer. Every member reads or writes the disk; callers run it off the UI thread.</summary>
+public interface ILibraryCatalog
+{
+    public LibraryInventory Read();
+    public LibraryMatches Search(string query);
+    /// <summary>Installs the built-in demo library, switched off for the AI; refused when it is already installed.</summary>
+    public void InstallDemo();
+}

@@ -23,7 +23,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
     internal MainViewModel(bool offlineDemo)
         : this(new McpProjectClient(offlineDemo ? new OfflineSessionClient() : new McpSessionClient()), new WpfDialogService(), offlineDemo) { }
 
-    public MainViewModel(IProjectClient client, IDialogService dialogs, bool offlineDemo = false, IVersionControlClient? versionControl = null)
+    public MainViewModel(IProjectClient client, IDialogService dialogs, bool offlineDemo = false, IVersionControlClient? versionControl = null,
+        ILibraryCatalog? libraries = null)
     {
         OfflineDemo = offlineDemo;
         _client = client;
@@ -43,6 +44,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
             Panel = new McpSessionPanel(_mcp, () => SelectedReleaseKey, Activity, Session.ApplySharedStateAsync);
             project.ResultChanged += OnMcpResult;
         }
+        Libraries = new LibrariesViewModel(libraries ?? new LibraryCatalogService(), client as McpProjectClient, Activity);
+        Engineering.ComponentLibraryChanged += Libraries.OnLibrarySaved;
         Session.PropertyChanged += OnSessionChanged;
         Engineering.PropertyChanged += OnEngineeringChanged;
         Activity.PropertyChanged += OnActivityChanged;
@@ -113,6 +116,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
     public SessionViewModel Session { get; }
     public EngineeringViewModel Engineering { get; }
     public VersionControlViewModel VersionControl { get; }
+    public LibrariesViewModel Libraries { get; }
     public WorkbenchActivity Activity { get; }
     internal Services.Stubs.IAtlasService AtlasService { get; }
 
@@ -293,6 +297,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable, IAsyncDisposa
         Activity.PropertyChanged -= OnActivityChanged;
         _client.Log -= OnClientLog;
         _client.Progress -= OnBridgeProgress;
+        Engineering.ComponentLibraryChanged -= Libraries.OnLibrarySaved;
+        Libraries.Dispose();
         Session.Dispose();
         Engineering.Dispose();
         VersionControl.Dispose();

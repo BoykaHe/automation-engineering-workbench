@@ -104,6 +104,27 @@
       </DataTrigger>
     </Style.Triggers>
   </Style>
+  <!-- Libraries page: whether the AI uses the library, and a row of the pin table. -->
+  <Style x:Key="Primer.LibraryAiTag" TargetType="Border" BasedOn="{StaticResource Primer.Tag}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding EnabledForAi}" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Primer.okBg}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Primer.ok}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <!-- The default group container indents its rows; here they line up with the group heading. -->
+  <Style x:Key="Primer.LibraryBlockGroup" TargetType="GroupItem">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Primer.LibraryPinRow" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource Primer.divider}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="0,6"/>
+  </Style>
   <Style x:Key="Primer.CallButton" TargetType="Button" BasedOn="{StaticResource Primer.TableButton}">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="14,10"/>

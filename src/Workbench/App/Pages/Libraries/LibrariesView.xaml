@@ -1,22 +1,250 @@
 <UserControl xmlns:l="clr-namespace:TiaOpenness.Gui.Localization" xmlns:ux="clr-namespace:TiaOpenness.Gui.Controls"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  x:Class="TiaOpenness.Gui.Views.LibrariesView" Margin="-16,-12">
+  x:Class="TiaOpenness.Gui.Views.LibrariesView" Margin="-16,-12" SizeChanged="OnPageSizeChanged">
   <DockPanel>
     <Border DockPanel.Dock="Top" Style="{StaticResource Primer.IdeBar}">
-      <TextBlock x:Name="Heading" Text="{l:Tr Libraries.Heading}" Style="{StaticResource Primer.ContainerTitle}" VerticalAlignment="Center"
-        TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level2"/>
+      <ux:PageHeadPanel VerticalAlignment="Center" Spacing="8">
+        <TextBlock x:Name="Heading" Text="{l:Tr Libraries.Heading}" Style="{StaticResource Primer.ContainerTitle}" VerticalAlignment="Center"
+          TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level2"/>
+        <WrapPanel VerticalAlignment="Center">
+          <Label x:Name="SearchLabel" Target="{Binding ElementName=SearchBox}" Content="{l:Tr Libraries.Search}"
+            AutomationProperties.Name="{l:Tr Libraries.Search}" Style="{StaticResource Primer.FormLabel}" Visibility="Collapsed"/>
+          <TextBox x:Name="SearchBox" AutomationProperties.Name="{l:Tr Libraries.Search}" MaxLength="200"
+            AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}" Tag="{l:Tr Libraries.Search}" Style="{StaticResource Primer.IdeSearch}"
+            MinWidth="224" MinHeight="28" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+            Visibility="{Binding HasLibraries, Converter={StaticResource BoolToVisibility}}"/>
+          <Button x:Name="RefreshButton" Content="{l:Tr Common.Reload}" AutomationProperties.Name="{l:Tr Common.Reload}"
+            Command="{Binding Refresh}" Style="{StaticResource Primer.IdeToolButton}" Margin="4,0,0,0"/>
+        </WrapPanel>
+      </ux:PageHeadPanel>
     </Border>
-    <Grid x:Name="LibraryPanes" Margin="16,12">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="320" MinWidth="240"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <Border x:Name="PackagesPane" Style="{StaticResource Primer.Container}" AutomationProperties.Name="{l:Tr Libraries.Packages}" Visibility="Collapsed">
-        <TextBlock Text="{l:Tr Libraries.Packages}" Style="{StaticResource Primer.SectionLabel}"/>
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <ProgressBar Grid.RowSpan="3" VerticalAlignment="Top" Height="2" Style="{StaticResource Primer.Progress}" IsIndeterminate="{Binding Loading}"
+        AutomationProperties.Name="{l:Tr Libraries.Loading}" Visibility="{Binding Loading, Converter={StaticResource BoolToVisibility}}"/>
+      <Border x:Name="FailureNote" Style="{StaticResource Primer.Alert.Error}" Margin="16,12,16,0"
+        Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel>
+          <Path DockPanel.Dock="Left" Style="{StaticResource Primer.AlertIcon.Error}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+          <TextBlock x:Name="FailureText" Text="{Binding Failure}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"
+            AutomationProperties.LiveSetting="Assertive" ux:AccessibleStatus.Text="{Binding Failure}"/>
+        </DockPanel>
       </Border>
-      <Border x:Name="CardsPane" Grid.Column="2" Style="{StaticResource Primer.Container}" AutomationProperties.Name="{l:Tr Libraries.Cards}"
-        Visibility="Collapsed">
-        <TextBlock Text="{l:Tr Libraries.Cards}" Style="{StaticResource Primer.SectionLabel}"/>
+      <Border x:Name="IssuesNote" Grid.Row="1" Style="{StaticResource Primer.Alert.Warning}" Margin="16,12,16,0"
+        Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel>
+          <Path DockPanel.Dock="Left" Style="{StaticResource Primer.AlertIcon.Warning}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+          <ScrollViewer MaxHeight="132" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+            AutomationProperties.Name="{l:Tr Libraries.IssuesTitle}">
+            <StackPanel>
+              <TextBlock Text="{l:Tr Libraries.IssuesTitle}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock Text="{l:Tr Libraries.IssuesHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0"/>
+              <ItemsControl x:Name="IssueList" ItemsSource="{Binding Issues}" Focusable="False">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <StackPanel Margin="0,8,0,0">
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBlock Text="{Binding Location}" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" TextTrimming="None"/>
+                  </StackPanel>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
-      <ux:WorkbenchState x:Name="EmptyLibraries" Grid.ColumnSpan="3" Style="{StaticResource Primer.Workbench.EmptyState}"
-        ux:Ux.Icon="{DynamicResource Icon.WorkbenchLibraries}" Title="{l:Tr Libraries.EmptyTitle}" Description="{l:Tr Libraries.EmptyDescription}"/>
+      <ScrollViewer x:Name="PanesScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+        SizeChanged="OnPanesSizeChanged" Visibility="{Binding HasLibraries, Converter={StaticResource BoolToVisibility}}">
+        <Grid x:Name="LibraryPanes" Margin="16,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="LibraryColumn" Width="300"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition x:Name="BlockColumn" Width="288"/>
+            <ColumnDefinition x:Name="DetailGap" Width="12"/>
+            <ColumnDefinition x:Name="DetailColumn"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition x:Name="LibraryPaneRow"/>
+            <RowDefinition x:Name="StackGap" Height="0"/>
+            <RowDefinition x:Name="StackRow" Height="0"/>
+          </Grid.RowDefinitions>
+          <Border x:Name="PackagesPane" Style="{StaticResource Primer.TableContainer}" AutomationProperties.Name="{l:Tr Libraries.Packages}">
+            <DockPanel>
+              <Border x:Name="SwitchPane" DockPanel.Dock="Bottom" Style="{StaticResource Primer.FooterStrip}" SizeChanged="OnPanesSizeChanged">
+                <StackPanel>
+                  <ToggleButton x:Name="AiSwitch" Style="{StaticResource Primer.Switch}" Content="{l:Tr Libraries.Switch}"
+                    AutomationProperties.Name="{l:Tr Libraries.Switch}" AutomationProperties.HelpText="{Binding SwitchHint}"
+                    IsChecked="{Binding EnabledForAi, Mode=OneWay}" Command="{Binding Switch}"/>
+                  <TextBlock x:Name="SwitchHint" Text="{Binding SwitchHint}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+                    Margin="0,6,0,0"/>
+                </StackPanel>
+              </Border>
+              <ListBox x:Name="LibraryList" ItemsSource="{Binding Libraries}" SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}"
+                AutomationProperties.Name="{l:Tr Libraries.Packages}" Style="{StaticResource Primer.VirtualList}"
+                ItemContainerStyle="{StaticResource Primer.JournalTableItem}">
+                <ListBox.ItemTemplate><DataTemplate>
+                  <StackPanel Margin="14,10">
+                    <DockPanel>
+                      <Border DockPanel.Dock="Right" Style="{StaticResource Primer.LibraryAiTag}" Margin="8,0,0,0">
+                        <TextBlock Text="{Binding AiState}" VerticalAlignment="Center"/>
+                      </Border>
+                      <TextBlock Text="{Binding Title}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Primer.Muted}" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DataTemplate></ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <Border x:Name="CardsPane" Grid.Column="2" Style="{StaticResource Primer.TableContainer}" AutomationProperties.Name="{l:Tr Libraries.Cards}">
+            <DockPanel>
+              <TextBlock x:Name="SearchNote" DockPanel.Dock="Top" Text="{Binding SearchNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+                TextTrimming="None" Margin="14,10" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding SearchNote}"
+                Visibility="{Binding HasSearchNote, Converter={StaticResource BoolToVisibility}}"/>
+              <ListBox x:Name="BlockList" ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedBlock, Mode=TwoWay}"
+                IsSynchronizedWithCurrentItem="False" AutomationProperties.Name="{l:Tr Libraries.Cards}"
+                Style="{StaticResource Primer.VirtualList}" ItemContainerStyle="{StaticResource Primer.JournalTableItem}">
+                <ListBox.GroupStyle>
+                  <GroupStyle ContainerStyle="{StaticResource Primer.LibraryBlockGroup}">
+                    <GroupStyle.HeaderTemplate><DataTemplate>
+                      <TextBlock Text="{Binding Name}" Style="{StaticResource Primer.SectionLabel}" Margin="14,12,14,6"/>
+                    </DataTemplate></GroupStyle.HeaderTemplate>
+                  </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemTemplate><DataTemplate>
+                  <DockPanel Margin="14,8">
+                    <Border DockPanel.Dock="Left" Style="{StaticResource Primer.BlkBadge}" VerticalAlignment="Top" Margin="0,0,8,0">
+                      <TextBlock Text="{Binding Kind}" Style="{StaticResource Primer.BlkBadgeText}"/>
+                    </Border>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" Style="{StaticResource Primer.Mono.text}"/>
+                      <TextBlock Text="{Binding Title}" Style="{StaticResource Primer.Muted}" Margin="0,2,0,0"
+                        Visibility="{Binding HasTitle, Converter={StaticResource BoolToVisibility}}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate></ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <Border x:Name="DetailPane" Grid.Column="4" Style="{StaticResource Primer.TableContainer}" AutomationProperties.Name="{l:Tr Libraries.Detail}">
+            <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="True"
+              IsTabStop="True" AutomationProperties.Name="{l:Tr Libraries.Detail}">
+              <Grid Visibility="{Binding HasSelectedBlock, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel DataContext="{Binding SelectedBlock}" Margin="20,16">
+                  <WrapPanel>
+                    <TextBlock x:Name="BlockName" Text="{Binding Name}" Style="{StaticResource Primer.ContainerTitle}"
+                    FontFamily="{DynamicResource Ui.FontMono}"
+                      TextWrapping="Wrap" TextTrimming="None" Margin="0,0,12,0"/>
+                    <TextBlock Style="{StaticResource Primer.Muted}" VerticalAlignment="Center">
+                      <Run Text="{Binding Kind, Mode=OneWay}"/><Run Text="{Binding LanguageSuffix, Mode=OneWay}"/>
+                    </TextBlock>
+                  </WrapPanel>
+                  <TextBlock Text="{Binding Title}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0"
+                    Visibility="{Binding HasTitle, Converter={StaticResource BoolToVisibility}}"/>
+                  <TextBlock Text="{Binding Description}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,0"
+                    Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}"/>
+                  <StackPanel Margin="0,16,0,0" Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{l:Tr Libraries.CallNotes}" Style="{StaticResource Primer.SectionLabel}"/>
+                    <ItemsControl x:Name="NoteList" ItemsSource="{Binding Notes}" Focusable="False">
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0"/>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <TextBlock Text="{l:Tr Libraries.Interface}" Style="{StaticResource Primer.SectionLabel}" Margin="0,16,0,6"/>
+                  <TextBlock x:Name="DiffersNote" Text="{l:Tr Libraries.InterfaceDiffers}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+                    TextTrimming="None" Margin="0,0,0,4" Visibility="{Binding InterfaceDiffers, Converter={StaticResource BoolToVisibility}}"/>
+                  <TextBlock Text="{l:Tr Libraries.NoPins}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap"
+                    Visibility="{Binding HasPins, Converter={StaticResource NotBoolToVisibility}}"/>
+                  <Grid x:Name="PinHeader" Visibility="{Binding HasPins, Converter={StaticResource BoolToVisibility}}" Margin="0,4">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="80"/><ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="{Binding CommentColumn}"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{l:Tr Libraries.PinName}" Style="{StaticResource Primer.TableHeader}"/>
+                    <TextBlock Grid.Column="1" Text="{l:Tr Libraries.PinDirection}" Style="{StaticResource Primer.TableHeader}"/>
+                    <TextBlock Grid.Column="2" Text="{l:Tr Libraries.PinType}" Style="{StaticResource Primer.TableHeader}"/>
+                    <TextBlock Grid.Column="3" Text="{l:Tr Libraries.PinComment}" Style="{StaticResource Primer.TableHeader}"
+                      Visibility="{Binding HasComments, Converter={StaticResource BoolToVisibility}}"/>
+                  </Grid>
+                  <ItemsControl x:Name="PinTable" ItemsSource="{Binding Pins}" Focusable="False" AutomationProperties.Name="{l:Tr Libraries.Interface}">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Border Style="{StaticResource Primer.LibraryPinRow}">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="80"/><ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="{Binding CommentColumn}"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Name}" Style="{StaticResource Primer.Mono.text}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,12,0"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Direction}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+                            Margin="0,0,12,0"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Type}" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" TextTrimming="None"
+                            Margin="0,0,12,0"/>
+                          <TextBlock Grid.Column="3" Text="{Binding Comment}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Margin="0,16,0,0" Visibility="{Binding HasRequires, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{l:Tr Libraries.Requires}" Style="{StaticResource Primer.SectionLabel}"/>
+                    <ItemsControl x:Name="RequiresList" ItemsSource="{Binding Requires}" Focusable="False" Margin="0,6,0,0">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <Border Style="{StaticResource Primer.Tag}" Margin="0,0,6,6">
+                          <TextBlock Text="{Binding Mode=OneWay}" FontFamily="{DynamicResource Ui.FontMono}" VerticalAlignment="Center"/>
+                        </Border>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <TextBlock x:Name="MissingText" Text="{Binding Missing}" Style="{StaticResource Primer.Text.warn}" TextWrapping="Wrap" TextTrimming="None"
+                    Margin="0,8,0,0" Visibility="{Binding HasMissing, Converter={StaticResource BoolToVisibility}}"/>
+                  <Expander AutomationProperties.Name="{l:Tr Libraries.MoreDetails}" Margin="0,16,0,0" Padding="0,6,0,0"
+                    HorizontalContentAlignment="Left" Style="{StaticResource Primer.Expander}" FontSize="{DynamicResource Ui.FontSize.Caption}">
+                    <Expander.Header>
+                      <Grid MinHeight="24">
+                        <ContentPresenter Content="{l:Tr Libraries.MoreDetails}" ContentTemplate="{StaticResource Pages.DisclosureHeading}"
+                          VerticalAlignment="Center"/>
+                      </Grid>
+                    </Expander.Header>
+                    <TextBlock Text="{Binding Details}" Style="{StaticResource Primer.Mono}" TextWrapping="Wrap" TextTrimming="None"/>
+                  </Expander>
+                </StackPanel>
+              </Grid>
+            </ScrollViewer>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+      <ScrollViewer x:Name="EmptyPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+        AutomationProperties.Name="{l:Tr Libraries.EmptyTitle}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel MaxWidth="560" Margin="16,12" VerticalAlignment="Center">
+          <ux:WorkbenchState x:Name="EmptyLibraries" Style="{StaticResource Primer.Workbench.EmptyState}" MinHeight="0" Padding="0"
+            ux:Ux.Icon="{DynamicResource Icon.WorkbenchLibraries}" Title="{l:Tr Libraries.EmptyTitle}" Description="{l:Tr Libraries.EmptyDescription}"
+            ActionLabel="{l:Tr Libraries.InstallDemo}" ActionCommand="{Binding InstallDemo}"/>
+          <TextBlock Text="{l:Tr Libraries.DemoHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None" TextAlignment="Center"
+            Margin="0,8,0,0"/>
+          <Border Style="{StaticResource Primer.Container}" Margin="0,24,0,0">
+            <StackPanel>
+              <TextBlock Text="{l:Tr Libraries.SiemensTitle}" Style="{StaticResource Primer.Text}" FontWeight="SemiBold"
+                AutomationProperties.HeadingLevel="Level2"/>
+              <TextBlock Text="{l:Tr Libraries.SiemensHelp}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,8"/>
+              <ItemsControl x:Name="SiemensList" ItemsSource="{Binding SiemensLibraries}" Focusable="False"
+                AutomationProperties.Name="{l:Tr Libraries.SiemensTitle}">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <Grid Margin="0,2">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="Auto" MinWidth="88"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Primer.Mono.text}" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Purpose}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="2" Text="{Binding EntryId}" Style="{StaticResource Primer.Mono.text}"/>
+                    <Button Grid.Column="3" Content="{l:Tr Libraries.CopyId}" AutomationProperties.Name="{Binding CopyName}" Click="OnCopyId"
+                      Style="{StaticResource Primer.Button.Ghost.Small}"/>
+                  </Grid>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
     </Grid>
   </DockPanel>
 </UserControl>

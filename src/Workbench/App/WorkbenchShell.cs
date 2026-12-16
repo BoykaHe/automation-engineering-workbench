@@ -384,6 +384,7 @@ public partial class MainWindow
         VersionControlContent.Visibility = page == "VersionControl" ? Visibility.Visible : Visibility.Collapsed;
         LogContent.Visibility = page == "Log" ? Visibility.Visible : Visibility.Collapsed;
         LibrariesContent.Visibility = page == "Libraries" ? Visibility.Visible : Visibility.Collapsed;
+        _model.Libraries.SetShown(page == "Libraries");
         _model.IsConfigurationPage = page == "Mcp";
         ConfigurationHost.Visibility = page == "Mcp" ? Visibility.Visible : Visibility.Collapsed;
         ProjectOverview.Visibility = page == "Engineering" ? Visibility.Visible : Visibility.Collapsed;

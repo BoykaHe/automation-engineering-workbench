@@ -200,7 +200,7 @@
               <views:VersionControlView x:Name="VersionControlContent" Grid.Column="1" Tag="{Binding Tag,ElementName=Root}" Visibility="Collapsed"/>
             </Grid>
             <views:LogView x:Name="LogContent" StorageSettingsRequested="OnStorageSettings" Tag="{Binding Tag,ElementName=Root}" Visibility="Collapsed"/>
-            <views:LibrariesView x:Name="LibrariesContent" Visibility="Collapsed"/>
+            <views:LibrariesView x:Name="LibrariesContent" DataContext="{Binding Libraries}" Visibility="Collapsed"/>
           </Grid>
         </Grid>
         <Border x:Name="IdeStatusBar" Grid.Row="3" Grid.ColumnSpan="2" Style="{StaticResource Primer.Workbench.StatusBar}">
