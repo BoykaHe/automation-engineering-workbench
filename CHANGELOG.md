@@ -7,7 +7,7 @@
 ### Added
 
 - `ConvertEngineeringTable` has the kind `hmiDiscreteAlarms` for WinCC Unified on V19, V20, V21 and V21.1. `toTable` lists every Bool of the exported global DBs and PLC tag tables with its PLC comment; nothing is marked as an alarm. You mark the alarms and enter the HMI tag and the alarm class, and `fromTable` returns the create calls for `PreviewToolBatch`, at most 50 for each page. It refuses a table with a faulty row, partly sorted rows, swapped PLC comments or a changed export and names the row. If signals had to be left out, the result is partial. Tag bindings, alarm classes and existing alarm names are not checked. Classic WinCC is refused: it has no Openness API for HMI alarms on any release. Not yet tested on a real TIA Portal.
-- `ConvertEngineeringTable` 新增 `hmiDiscreteAlarms`，用于 V19、V20、V21 和 V21.1 的 WinCC Unified。`toTable` 列出导出的全局 DB 和 PLC 变量表中的每个 Bool 及其 PLC 注释，不预先标记任何报警。由你标记报警并填写 HMI 变量和报警类别，`fromTable` 再返回供 `PreviewToolBatch` 使用的创建调用，每页最多 50 个。某行有误、只排序了部分列、两行互换了 PLC 注释或导出已改变时，拒绝整张表并指出行号。有信号未能列出时，结果标为不完整。变量绑定、报警类别和已有报警名称不做检查。经典 WinCC 会被拒绝：所有版本都没有用于 HMI 报警的 Openness 接口。尚未在真实 TIA Portal 上测试。
+- `ConvertEngineeringTable` 新增 `hmiDiscreteAlarms`，用于 V19、V20、V21 和 V21.1 的 WinCC Unified。`toTable` 列出导出的全局 DB 和 PLC 变量表中的每个 Bool 及其 PLC 注释，不预先标记任何报警。由你标记报警并填写 HMI 变量和报警类别，`fromTable` 再返回供 `PreviewToolBatch` 使用的创建调用，每页最多 50 个。某行有误、只排序了部分列、两行或多行互换了 PLC 注释或导出已改变时，拒绝整张表并指出行号。有信号未能列出时，结果标为不完整。变量绑定、报警类别和已有报警名称不做检查。经典 WinCC 会被拒绝：所有版本都没有用于 HMI 报警的 Openness 接口。尚未在真实 TIA Portal 上测试。
 
 ## [4.6.5] - 2026-12-16
 

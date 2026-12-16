@@ -230,7 +230,7 @@
 - `AlarmClass`：HMI 中已有的报警类别。
 - `EventText[语言]`：默认是 PLC 注释原文，为空时必须补写；可以增加其他语言的列。
 
-不要改动 `PlcSymbol`、`DataType`、`File` 和 `Fingerprint`。排序时选中整张表：两行互换了 PLC 注释时，工具拒绝整张表；某行文本是其他信号的注释时，`rowWarnings` 给出行号。你自己写的文本，以及单独移动的 `Create`、`AlarmClass`、`Priority` 单元格，工具无法发现错位。
+不要改动 `PlcSymbol`、`DataType`、`File` 和 `Fingerprint`。排序时选中整张表：两行或多行互换了 PLC 注释时，工具拒绝整张表；某行文本是其他信号的注释时，`rowWarnings` 给出行号。你自己写的文本，以及单独移动的 `Create`、`AlarmClass`、`Priority` 单元格，工具无法发现错位。
 
 有多台 PLC 时，核对 HMI 变量的连接：两台 PLC 可以有同名的 DB。多行文本、格式字段（`@...@`）和文本长度上限尚未在 TIA Portal 中验证；文本含 `@` 的行会有警告，请在 TIA Portal 中核对。`Note` 标明“Not accessible from the HMI”的信号要先在 PLC 中开放访问；安全数据只用于显示，报警不具有安全功能。
 
@@ -243,7 +243,7 @@
 | `leftOut` 的数量不为 0 | 有些对象或成员的 Bool 不在表中，可能缺少报警 | 查看 `skipped`、`missingTypes` 和 `notRead`，补全导出后重新生成表。 |
 | `missingTypes` 不为空 | DB 用到的 PLC 数据类型没有导出，其中的 Bool 不在表中 | 把列出的类型导出到同一目录，再生成表。 |
 | `notConverted` 不为空 | 这些块使用 `Program_Alarm` 或 ProDiag | 工具不转换它们。 |
-| `skipped` 中有 DB | 背景 DB、重复导出的 DB，或只有 `.s7dcl` 的对象 | 按原因处理；只保留当前的 SimaticML XML 导出。 |
+| `skipped` 中有 DB | 背景 DB、数组 DB、工艺对象 DB、重复导出的 DB，或只有 `.s7dcl` 的对象 | 按原因处理；只保留当前的 SimaticML XML 导出。其中有 Bool 的背景 DB 等不能生成报警行，结果标为不完整；需要时把信号复制到全局 DB，或在 TIA Portal 中创建报警。 |
 | `fromTable` 指出某一行有误 | 缺少变量、类别或文本，名称或变量重复，或只排序了部分列 | 改正该行后重新运行；有一行错误时不返回任何调用。 |
 | `fromTable` 提示导出已改变 | 生成表之后又导出过 | 用当前导出重新生成表。 |
 

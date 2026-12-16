@@ -92,6 +92,9 @@ namespace TiaMcp.Logic.Exchange
             private readonly HashSet<XElement> readElements = new HashSet<XElement>();
             // Skipped objects and members that hold, or can hold, global Bool signals.
             internal int LeftOut;
+            private readonly Dictionary<string, XElement[]> functionBlocks = new Dictionary<string, XElement[]>(StringComparer.OrdinalIgnoreCase);
+            // Data blocks without rows. Whether they hold a Bool is known only after all types have been read.
+            private readonly List<(string Kind, string Name, XElement[] Members)> otherDataBlocks = new List<(string, string, XElement[])>();
 
             internal Exports(string directory, Func<string, bool> selected)
             {
@@ -115,12 +118,19 @@ namespace TiaMcp.Logic.Exchange
                             var text = OfflineAnalysisLogic.ParseFile(path, null, readResources: false);
                             if (exported.Contains(text.BlockName)) continue;
                             Skip("SIMATIC SD text only: export this object as SimaticML XML", text.BlockName + " (" + Relative(path) + ")");
-                            if (selected(path) && text.BlockType is not ("FB" or "FC" or "OB" or "InstanceDB" or "PlcStruct")) LeftOut++;
+                            if (selected(path) && text.BlockType is not ("FB" or "FC" or "OB" or "PlcStruct")) LeftOut++;
                             continue;
                         }
                         Read(PlcCommentExchange.Load(path), Relative(path), selected(path), exported, Skip);
                     }
                     catch (Exception error) when (PlcCommentExchange.UnreadableFile(error)) { Unreadable(path, error.Message); }
+                }
+                foreach (var (kind, name, members) in otherDataBlocks)
+                {
+                    bool holds = members.Length == 0 || HoldsBool(members, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                    Skips.Add(kind + (holds ? " that holds or can hold Bool signals: they are not in the table, which lists only global DBs and PLC tag tables"
+                        : " without a Bool signal"), name);
+                    if (holds) LeftOut++;
                 }
                 foreach (var twice in Sources.GroupBy(source => (source.TagTable, source.Name.ToUpperInvariant())).Where(group => group.Count() > 1).ToArray())
                     foreach (var source in twice)
@@ -158,9 +168,37 @@ namespace TiaMcp.Logic.Exchange
                         Content = table ? string.Join("\n", members.Select(e => e.ToString(SaveOptions.DisableFormatting)))
                             : PlcDocumentEditing.Canonical(document) });
                 }
-                else if (PlcDocumentEditing.IsInstanceDb(item)) skip("instance DB: only global DBs and PLC tag tables are listed", name);
-                else skip("other object: only global DBs and PLC tag tables are listed", name);
+                else if (type.EndsWith("DB", StringComparison.Ordinal))
+                {
+                    if (!selected) return;
+                    var members = Interface(item);
+                    string elementType = PlcDocumentEditing.Value(PlcDocumentEditing.Child(item, "AttributeList"), "ArrayDataType");
+                    if (elementType.Length != 0)
+                        members = members.Append(new XElement("Member", new XAttribute("Name", name), new XAttribute("Datatype", elementType))).ToArray();
+                    otherDataBlocks.Add((PlcDocumentEditing.IsInstanceDb(item) ? "instance DB" : "other data block", name, members));
+                }
+                else
+                {
+                    if (type == "SW.Blocks.FB") functionBlocks[name] = Interface(item);
+                    skip("other object: only global DBs and PLC tag tables are listed", name);
+                }
             }
+
+            // True also for a type whose content the exports do not show.
+            private bool HoldsBool(IEnumerable<XElement> members, HashSet<string> seen) => members.Any(member =>
+            {
+                string type = Type(member);
+                for (var array = DataBlockLayoutExchange.ArrayType.Match(type); array.Success; array = DataBlockLayoutExchange.ArrayType.Match(type))
+                    type = array.Groups[2].Value.Trim();
+                if (IsBool(type)) return true;
+                var expanded = Members(member).Concat(member.Elements().Where(e => e.Name.LocalName == "Sections").Elements().SelectMany(Members)).ToArray();
+                if (expanded.Length != 0) return HoldsBool(expanded, seen);
+                // Only system types carry a version.
+                if (UdtName(type) is not { } name) return member.Attribute("Version") != null;
+                if (!seen.Add(name)) return false;
+                if (types.TryGetValue(name, out var udt)) return udt == null || HoldsBool(udt.Value.Members, seen);
+                return !functionBlocks.TryGetValue(name, out var block) || HoldsBool(block, seen);
+            });
 
             // A tag in the shape of a DB member, so that tags and members with a PLC data type are read alike.
             private static XElement[] Tags(XElement table) => table.Elements().Where(e => e.Name.LocalName == "ObjectList").Elements()
@@ -451,6 +489,27 @@ namespace TiaMcp.Logic.Exchange
             }));
         }
 
+        // The shortest way from a row over the rows whose comments it and they hold back to the same row; empty without one.
+        private static List<int> Cycle(int start, Func<int, IEnumerable<int>> next)
+        {
+            var from = new Dictionary<int, int>();
+            var open = new Queue<int>(new[] { start });
+            while (open.Count != 0)
+            {
+                int row = open.Dequeue();
+                foreach (int other in next(row))
+                {
+                    if (from.ContainsKey(other)) continue;
+                    from.Add(other, row);
+                    if (other != start) { open.Enqueue(other); continue; }
+                    var cycle = new List<int> { start };
+                    for (int at = row; at != start; at = from[at]) cycle.Add(at);
+                    return cycle;
+                }
+            }
+            return new List<int>();
+        }
+
         private static JsonArray Strings(IEnumerable<string> values) => new JsonArray(values.Select(value => (JsonNode)JsonValue.Create(value)!).ToArray());
         private static JsonObject Named(ICollection<string> names, string reason)
             => new JsonObject { ["count"] = names.Count, ["reason"] = reason, ["names"] = Strings(names) };
@@ -517,15 +576,19 @@ namespace TiaMcp.Logic.Exchange
                 string Own(Bit bit) => bit.Texts.TryGetValue(language.Key, out var text) ? PlcCommentExchange.LineFeeds(text) : "";
                 var owners = signals.Values.SelectMany(bits => bits.Values).Where(bit => Own(bit).Length != 0).ToLookup(Own, bit => bit.Symbol);
                 var changed = Enumerable.Range(0, table.Rows.Count).Where(row => Text(row).Trim().Length != 0 && Text(row) != Own(rowSignals[row])).ToArray();
-                var moved = changed.ToLookup(row => (Own(rowSignals[row]), Text(row)));
+                var byOwn = changed.Where(row => Own(rowSignals[row]).Length != 0).ToLookup(row => Own(rowSignals[row]));
                 foreach (int row in changed.Where(row => owners.Contains(Text(row))))
                 {
-                    foreach (int other in moved[(Text(row), Own(rowSignals[row]))])
-                        if (Marked(row) || Marked(other))
-                            throw At(Math.Max(row, other), header, "Rows " + table.RowNumber(Math.Min(row, other)) + " and "
-                                + table.RowNumber(Math.Max(row, other)) + " hold each other's PLC comment. Sort whole rows only, or write other texts.");
-                    if (Marked(row))
-                        Warn(row, header, "This text is the PLC comment of " + owners[Text(row)].First() + ", not of " + rowSignals[row].Symbol + ".");
+                    if (!Marked(row)) continue;
+                    var cycle = Cycle(row, next => byOwn[Text(next)]);
+                    if (cycle.Count != 0)
+                    {
+                        string[] numbers = cycle.OrderBy(item => item).Select(item => table.RowNumber(item).ToString(CultureInfo.InvariantCulture)).ToArray();
+                        throw At(cycle.Max(), header, "Rows " + (numbers.Length > 10 ? string.Join(", ", numbers.Take(10)) + " and " + (numbers.Length - 10)
+                                + " more" : string.Join(", ", numbers.Take(numbers.Length - 1)) + " and " + numbers.Last())
+                            + " hold each other's PLC comment. Sort whole rows only, or write other texts.");
+                    }
+                    Warn(row, header, "This text is the PLC comment of " + owners[Text(row)].First() + ", not of " + rowSignals[row].Symbol + ".");
                 }
                 foreach (int row in Enumerable.Range(0, table.Rows.Count).Where(row => Marked(row) && Text(row).IndexOf('@') >= 0))
                     Warn(row, header,

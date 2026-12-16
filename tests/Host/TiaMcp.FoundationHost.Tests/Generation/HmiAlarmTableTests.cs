@@ -109,7 +109,9 @@ public sealed class HmiAlarmTableTests
             new[] { "Create", "DataType", "TriggerTag", "TriggerBit", "AlarmClass", "Priority" }.Select(column => Cell(table, row, column))));
         Assert.Equal(["FB_B2_Fbd_DB"], Skipped(body, "instance DB"));
         Assert.Equal(["FB_B2_Fbd", "FB_B2_Scl", "FC_B2_Calc", "OB_B2_Cyclic"], Skipped(body, "other object").Order(StringComparer.Ordinal));
-        Assert.Equal("complete", (string?)body["meta"]!["completeness"]);
+        // The instance DB holds the Bool pins of the FB_B2_Scl instance.
+        Assert.Equal(1, (int)body["data"]!["leftOut"]!["count"]!);
+        Assert.Equal("partial", (string?)body["meta"]!["completeness"]);
         Assert.Equal(root, (string?)body["data"]!["templatePath"]);
 
         var none = await FromTable(fixture, table, root);
@@ -193,6 +195,7 @@ public sealed class HmiAlarmTableTests
     {
         using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
         string root = Exports(fixture);
+        File.Delete(Path.Combine(root, "blocks", "FB_B2_Fbd_DB.xml"));
         Assert.Equal(0, (int)(await ToTable(fixture, root)).Body["data"]!["leftOut"]!["count"]!);
         if (reason == "duplicate") File.Copy(Std(root), Path.Combine(root, "old.xml"));
         else if (reason == "text-only")
@@ -208,6 +211,61 @@ public sealed class HmiAlarmTableTests
         Assert.False((bool?)body["data"]!["dataComplete"]);
         Assert.Equal(reason == "duplicate" ? 2 : 1, (int)body["data"]!["leftOut"]!["count"]!);
         Assert.Contains("alarms can be missing", (string?)body["data"]!["leftOut"]!["reason"]);
+    }
+
+    // Array DB and technology object: synthetic, with the attributes of the Openness object model.
+    [Theory]
+    [InlineData("SW.Blocks.InstanceDB", "Bool", true)]
+    [InlineData("SW.Blocks.InstanceDB", "Array[0..3] of Bool", true)]
+    [InlineData("SW.Blocks.InstanceDB", "\"UDT_B2_Point\"", true)]
+    [InlineData("SW.Blocks.InstanceDB", "\"FB_Unknown\"", true)]
+    [InlineData("SW.Blocks.InstanceDB", "Int", false)]
+    [InlineData("SW.Blocks.ArrayDB", "Bool", true)]
+    [InlineData("SW.Blocks.ArrayDB", "\"UDT_B2_Point\"", true)]
+    [InlineData("SW.Blocks.ArrayDB", "Real", false)]
+    [InlineData("SW.TechnologicalObjects.TechnologicalInstanceDB", "", true)]
+    public async Task Other_data_blocks_with_bool_content_make_the_result_partial(string kind, string type, bool partial)
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture), instance = Path.Combine(root, "blocks", "FB_B2_Fbd_DB.xml"), other = Path.Combine(root, "Other.xml");
+        if (kind == "SW.Blocks.InstanceDB")
+            Edit(instance, document =>
+            {
+                document.Descendants("Name").First().Value = "Other";
+                Section(document, "Static").ReplaceNodes(Member("Value", type));
+            }, other);
+        else File.WriteAllText(other, new XElement("Document", new XElement(kind, new XElement("AttributeList",
+            kind == "SW.Blocks.ArrayDB" ? new XElement("ArrayDataType", type) : null, new XElement("Name", "Other")))).ToString());
+        File.Delete(instance);
+        var (body, _) = await ToTable(fixture, root);
+        Assert.Equal(partial ? 1 : 0, (int)body["data"]!["leftOut"]!["count"]!);
+        Assert.Equal(partial ? "partial" : "complete", (string?)body["meta"]!["completeness"]);
+        Assert.Equal(["Other"], Skipped(body, (kind == "SW.Blocks.InstanceDB" ? "instance DB" : "other data block")
+            + (partial ? " that holds or can hold Bool signals" : " without a Bool signal")));
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(12)]
+    public async Task Rotated_comments_are_refused_and_a_chain_only_warns(int length)
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        Edit(Std(root), document => Section(document, "Static").Add(Enumerable.Range(1, length).Select(i => Member("F" + i, "Bool", Comment("text " + i)))));
+        var (_, table) = await ToTable(fixture, root);
+        string Symbol(int i) => "\"DB_B2_Std\".F" + i;
+        for (int i = 1; i <= length; i++) Set(table, Row(table, Symbol(i)), "EventText[zh-CN]", "text " + (i % length + 1));
+        // One marked row of the cycle is enough.
+        Mark(table, Symbol(2), "HMI_2");
+        int first = table.Rows.IndexOf(Row(table, Symbol(1))) + 2;
+        string message = (string)(await FromTable(fixture, table, root))["error"]!["message"]!;
+        Assert.Contains("row " + (first + length - 1) + ",", message);
+        Assert.Contains("hold each other's PLC comment", message);
+        Assert.Contains(length == 3 ? $"Rows {first}, {first + 1} and {first + 2} hold" : "and 2 more hold", message);
+        Set(table, Row(table, Symbol(length)), "EventText[zh-CN]", "own words");
+        var chain = await FromTable(fixture, table, root);
+        Assert.True((bool?)chain["ok"], chain.ToJsonString());
+        Assert.Single(chain["data"]!["rowWarnings"]!.AsArray());
     }
 
     [Fact]
