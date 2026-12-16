@@ -14,12 +14,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
 {
     internal static partial class PlcLadderDrawing
     {
+        private const int PinValueWidth = 18;
+        private const int TextLineHeight = 16;
+
         private sealed class DiagramPin
         {
             internal string Name = "", Label = "", Value = "", Type = "";
             internal bool Output, Connected, Open, Assigned;
             internal string Mark = ""; // OpenPinClass or UnresolvedPinClass when the pin has no operand to show.
-            internal int Y;
+            internal int OffsetY, ValueRise;
         }
 
         private sealed class DiagramNode
@@ -28,7 +31,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal string Id = "", Name = "", Title = "", Symbol = "", Operand = "", LowerOperand = "", Instance = "", Comment = "", Finding = "", Preset =
                 "";
             internal List<DiagramPin> Pins = new List<DiagramPin>();
-            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Pitch, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
+            internal int Column, Row, X, Y, Left, Right, Top, BoxDepth, BoxWidth, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
             internal bool IsBox => Symbol.Length == 0;
             internal bool IsCall => Xml.Name.LocalName == "Call";
             internal int SymbolHalfWidth => Symbol == "compare" ? 42 : Symbol == "not" ? 36 : 30;
@@ -216,12 +219,6 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     node.Left = node.X - (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
                     node.Right = node.X + (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
                     node.Top = node.Y - HeaderHeight(node) - 16;
-                    node.Bottom = node.Y + (Math.Max(node.Side(false).Count(), node.Side(true).Count()) - 1) * node.Pitch + 18;
-                    foreach (bool output in new[] { false, true })
-                    {
-                        int index = 0;
-                        foreach (var pin in node.Side(output)) pin.Y = node.Y + index++ * node.Pitch;
-                    }
                 }
                 height += above + below + 28;
             }
@@ -257,14 +254,14 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 .Max(132, Math.Min(200, Math.Max(node.Title.Length, node.Pins.Select(p => p.Label.Length * 2).DefaultIfEmpty(0).Max()) * 7 + 28));
             int operandLines = Wrap(node.Operand, 22).Count(), commentLines = Wrap(node.Comment, 24).Count();
             int instanceLines = Wrap(node.Instance, 24).Count();
-            node.Pitch = Math.Max(28, node.Pins.Select(p => Wrap(p.Value, 18).Count() * 15 + 8).DefaultIfEmpty(28).Max());
+            if (node.IsBox) node.BoxDepth = MeasurePinRows(node);
             int lowerLines = Wrap(node.LowerOperand, 22).Count();
             node.Above = node.IsBox ? HeaderHeight(node) + 28 + instanceLines * 16 : Math.Max(42, operandLines * 16 + (node.Symbol == "compare" ? 36 : 22));
-            node.Below = node.IsBox ? Math.Max(0, Math.Max(node.Side(false).Count(), node.Side(true).Count()) - 1) * node.Pitch + 30
+            node.Below = node.IsBox ? Math.Max(18, node.BoxDepth) + 12
                 + (commentLines + lowerLines) * 16
                 : Math.Max(34, (commentLines + lowerLines) * 16 + (node.Symbol == "compare" ? 46 : 26));
-            int left = node.Side(false).Select(p => LabelWidth(p.Value, 18) + 22).DefaultIfEmpty(28).Max();
-            int right = node.Side(true).Select(p => LabelWidth(p.Value, 18) + 22).DefaultIfEmpty(28).Max();
+            int left = node.Side(false).Select(p => LabelWidth(p.Value, PinValueWidth) + 22).DefaultIfEmpty(28).Max();
+            int right = node.Side(true).Select(p => LabelWidth(p.Value, PinValueWidth) + 22).DefaultIfEmpty(28).Max();
             int symbolText = Math.Max(LabelWidth(node.LowerOperand, 22), Math.Max(LabelWidth(node.Operand, 22), LabelWidth(node.Comment, 24)));
             int pinNames = node.Side(false).Select(p => LabelWidth(p.Label, 100)).DefaultIfEmpty(0).Max()
                 + node.Side(true).Select(p => LabelWidth(p.Label, 100)).DefaultIfEmpty(0).Max();
@@ -278,6 +275,42 @@ namespace TiaMcp.Logic.ModelContextProtocol
             node.LeftExtent = node.IsBox ? Math.Max(half + left, (boxText + 1) / 2) : Math.Max(node.SymbolHalfWidth, (symbolText + 1) / 2);
             node.RightExtent = node.IsBox ? Math.Max(half + right, (boxText + 1) / 2) : node.LeftExtent;
             node.CellWidth = node.IsBox ? Math.Max(node.BoxWidth + 2 * Math.Max(left, right), boxText) + 24 : Math.Max(140, symbolText + 24);
+        }
+
+        private static int MeasurePinRows(DiagramNode node)
+        {
+            const int minPitch = 28;
+            var inputs = node.Side(false).ToArray();
+            var outputs = node.Side(true).ToArray();
+            int rows = Math.Max(inputs.Length, outputs.Length);
+            if (rows == 0) return 0;
+
+            bool enablePair = node.IsCall && inputs.Length > 0 && outputs.Length > 0
+                && inputs[0].Name.Equals("en", StringComparison.OrdinalIgnoreCase)
+                && outputs[0].Name.Equals("eno", StringComparison.OrdinalIgnoreCase)
+                && inputs[0].Value.Length == 0 && outputs[0].Value.Length == 0;
+            if (!enablePair)
+            {
+                int pitch = Math.Max(minPitch, node.Pins.Max(p => Wrap(p.Value, PinValueWidth).Count() * 15 + 8));
+                for (int i = 0; i < inputs.Length; i++) inputs[i].OffsetY = i * pitch;
+                for (int i = 0; i < outputs.Length; i++) outputs[i].OffsetY = i * pitch;
+                return (rows - 1) * pitch + 18;
+            }
+
+            // EN and ENO stay on the rung. Reserve half the extra text height on each side
+            // of the row centre, even when only one side still has a pin.
+            foreach (var pin in node.Pins)
+                pin.ValueRise = Math.Max(0, Wrap(pin.Value, PinValueWidth).Count() - 1) * TextLineHeight / 2;
+            int offset = 0, previousExtra = 0;
+            for (int i = 1; i < rows; i++)
+            {
+                int extra = Math.Max(i < inputs.Length ? inputs[i].ValueRise : 0, i < outputs.Length ? outputs[i].ValueRise : 0);
+                offset += minPitch + previousExtra + extra;
+                if (i < inputs.Length) inputs[i].OffsetY = offset;
+                if (i < outputs.Length) outputs[i].OffsetY = offset;
+                previousExtra = extra;
+            }
+            return offset + previousExtra + 18;
         }
 
         private static string SymbolKind(XElement node)
@@ -439,7 +472,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 pin ??= node.Pins.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
                 bool output = pin?.Output ?? IsOutputPin(node.Name, name);
                 marked |= node.IsBox ? pin?.Mark == OpenPinClass : output && !IsFlowOutput(name);
-                ends.Add((output ? node.Right : node.Left, node.IsBox ? pin?.Y ?? node.Y : node.Y, output));
+                ends.Add((output ? node.Right : node.Left, node.Y + (pin?.OffsetY ?? 0), output));
             }
             bool rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
             if (rail && ends.Count > 0) ends.Insert(0, (24, ends[0].y, true));
@@ -499,7 +532,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         private static void DrawBox(StringBuilder b, DiagramNode node)
         {
-            int header = HeaderHeight(node), bottom = Math.Max(node.Top + header + 32, node.Bottom);
+            int header = HeaderHeight(node), bottom = Math.Max(node.Top + header + 32, node.Y + node.BoxDepth);
             b.Append("<rect class=\"box\" x=\"").Append(node.Left).Append("\" y=\"").Append(node.Top).Append("\" width=\"").Append(node.Right - node.Left)
                 .Append("\" height=\"").Append(bottom - node.Top).Append("\"/>");
             Path(b, "box-divider", $"M {node.Left} {node.Top + header} H {node.Right}");
@@ -510,13 +543,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             foreach (var pin in node.Pins)
             {
                 int edge = pin.Output ? node.Right : node.Left, outer = edge + (pin.Output ? 16 : -16);
-                Path(b, "pin", $"M {edge} {pin.Y} H {outer}");
-                Text(b, "pin-name", edge + (pin.Output ? -8 : 8), pin.Y + 4, pin.Label, pin.Output ? "end" : "start");
+                int y = node.Y + pin.OffsetY;
+                Path(b, "pin", $"M {edge} {y} H {outer}");
+                Text(b, "pin-name", edge + (pin.Output ? -8 : 8), y + 4, pin.Label, pin.Output ? "end" : "start");
                 // The pin name lets a reader of the drawing name the pin in its own language.
                 string label = pin.Label.Length > 0 ? pin.Label : pin.Name;
                 if (pin.Mark.Length > 0) b.Append("<g data-pin=\"").Append(E(label)).Append("\"><title>").Append(E(label))
                     .Append(pin.Mark == OpenPinClass ? ": not connected" : ": operand could not be resolved").Append("</title>");
-                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
+                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), y + 4, pin.Value,
+                    pin.Output ? "start" : "end", PinValueWidth, -pin.ValueRise);
                 if (pin.Mark.Length > 0) b.Append("</g>");
             }
             Text(b, "edge-memory", node.X, bottom + 20, node.LowerOperand, "middle", 22);
@@ -526,15 +561,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static void Path(StringBuilder b, string kind, string path)
             => b.Append("<path class=\"").Append(kind).Append("\" d=\"").Append(path).Append("\"/>");
 
-        private static void Text(StringBuilder b, string kind, int x, int y, string value, string anchor, int wrap = 100)
+        private static void Text(StringBuilder b, string kind, int x, int y, string value, string anchor, int wrap = 100, int firstLineDy = 0)
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             b.Append("<text class=\"").Append(kind).Append("\" x=\"").Append(x).Append("\" y=\"").Append(y).Append("\" text-anchor=\"").Append(anchor)
                 .Append("\">");
             var lines = Wrap(value, wrap).ToArray();
             if (lines.Length == 1) b.Append(E(lines[0]));
-            else for (int i = 0; i < lines.Length; i++) b.Append("<tspan x=\"").Append(x).Append("\" dy=\"").Append(i == 0 ? 0 : 16).Append("\">")
-                .Append(E(lines[i])).Append("</tspan>");
+            else for (int i = 0; i < lines.Length; i++)
+                b.Append("<tspan x=\"").Append(x).Append("\" dy=\"").Append(i == 0 ? firstLineDy : TextLineHeight).Append("\">")
+                    .Append(E(lines[i])).Append("</tspan>");
             b.Append("</text>");
         }
 

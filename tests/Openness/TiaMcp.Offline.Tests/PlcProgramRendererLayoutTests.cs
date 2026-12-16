@@ -60,15 +60,26 @@ namespace TiaMcp.Offline.Tests
             return (rails[0], rails[1]);
         }
 
+        private static IEnumerable<(string Text, int Baseline)> PositionedLines(XElement text)
+        {
+            int y = (int)text.Attribute("y")!;
+            if (!text.HasElements) yield return (text.Value, y);
+            foreach (var span in text.Elements())
+            {
+                y += (int)span.Attribute("dy")!;
+                yield return (span.Value, y);
+            }
+        }
+
         // One box per drawn text line, at the 7 units per Latin character the layout reserves.
         private static Box[] Labels(XElement svg) => svg.Descendants().Where(e => e.Name.LocalName == "text").SelectMany(text =>
         {
-            int x = (int)text.Attribute("x")!, y = (int)text.Attribute("y")!;
-            return Lines(text).Select((line, index) =>
+            int x = (int)text.Attribute("x")!;
+            return PositionedLines(text).Select(line =>
             {
-                int width = line.Sum(c => c <= 255 ? 7 : 14), baseline = y + index * 16;
+                int width = line.Text.Sum(c => c <= 255 ? 7 : 14);
                 int left = (string?)text.Attribute("text-anchor") switch { "end" => x - width, "middle" => x - width / 2, _ => x };
-                return new Box((string)text.Attribute("class")!, line, left, baseline - 9, left + width, baseline + 3);
+                return new Box((string)text.Attribute("class")!, line.Text, left, line.Baseline - 9, left + width, line.Baseline + 3);
             });
         }).ToArray();
 

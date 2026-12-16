@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic offline rendering fixture. Not exported by TIA Portal. No deployable FB implementations or DBs. -->
+<Document>
+  <Engineering version="V16" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <Name>FB_Conveyor</Name>
+      <Number>100</Number>
+      <ProgrammingLanguage>LAD</ProgrammingLanguage>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v4">
+          <Section Name="Static">
+            <Member Name="InfeedCheck" Datatype="&quot;FB_InfeedCheck&quot;" />
+            <Member Name="OutfeedCheck" Datatype="&quot;FB_OutfeedCheck&quot;" />
+          </Section>
+        </Sections>
+      </Interface>
+    </AttributeList>
+    <ObjectList>
+      <SW.Blocks.CompileUnit ID="1" CompositionName="CompileUnits">
+        <AttributeList>
+          <ProgrammingLanguage>LAD</ProgrammingLanguage>
+          <NetworkSource>
+            <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+              <Parts>
+                <Access UId="100" Scope="LocalVariable"><Symbol><Component Name="CheckEnabled" /></Symbol></Access>
+                <Access UId="101" Scope="LocalVariable"><Symbol><Component Name="AutoMode" /></Symbol></Access>
+                <Access UId="102" Scope="LocalVariable"><Symbol><Component Name="ManualCheck" /></Symbol></Access>
+                <Access UId="103" Scope="GlobalVariable"><Symbol><Component Name="ConveyorData" /><Component Name="Line01" /><Component Name="Station03" /><Component Name="Infeed" /><Component Name="Sensors" /><Component Name="Photoelectric" /><Component Name="CabinetSection" /><Component Name="SignalChannel" /><Component Name="ProductDetected" /></Symbol></Access>
+                <Access UId="104" Scope="LocalVariable"><Symbol><Component Name="InfeedHold" /></Symbol></Access>
+                <Access UId="105" Scope="GlobalVariable"><Symbol><Component Name="Timing" /><Component Name="EntryTimeout" /></Symbol></Access>
+                <Access UId="106" Scope="LocalVariable"><Symbol><Component Name="Reset" /></Symbol></Access>
+                <Access UId="107" Scope="LiteralConstant"><Constant><ConstantType>UInt</ConstantType><ConstantValue>1</ConstantValue></Constant></Access>
+                <Access UId="108" Scope="GlobalVariable"><Symbol><Component Name="Line01" /><Component Name="Station03" /><Component Name="Upstream" /><Component Name="Transfer" /><Component Name="Permit" /></Symbol></Access>
+                <Access UId="109" Scope="LocalVariable"><Symbol><Component Name="AutoMode" /></Symbol></Access>
+                <Access UId="110" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#80ms</ConstantValue></Constant></Access>
+                <Access UId="111" Scope="LiteralConstant"><Constant><ConstantType>UInt</ConstantType><ConstantValue>12</ConstantValue></Constant></Access>
+                <Access UId="112" Scope="GlobalVariable"><Symbol><Component Name="RemoteIO" /><Component Name="Infeed" /><Component Name="Channel" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>1</ConstantValue></Constant></Access></Component><Component Name="Valid" /></Symbol></Access>
+                <Access UId="113" Scope="LiteralConstant"><Constant><ConstantType>Bool</ConstantType><ConstantValue>TRUE</ConstantValue></Constant></Access>
+                <Access UId="114" Scope="LocalVariable"><Symbol><Component Name="CarrierId" /></Symbol></Access>
+                <Access UId="115" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#150ms</ConstantValue></Constant></Access>
+                <Access UId="116" Scope="GlobalVariable"><Symbol><Component Name="Settings" /><Component Name="Infeed" /><Component Name="Trace" /><Component Name="SaveEvent" /></Symbol></Access>
+                <Access UId="117" Scope="GlobalVariable"><Symbol><Component Name="InfeedState" /><Component Name="Ready" /></Symbol></Access>
+                <Access UId="118" Scope="LocalVariable"><Symbol><Component Name="InfeedFault" /></Symbol></Access>
+                <Access UId="119" Scope="GlobalVariable"><Symbol><Component Name="InfeedState" /><Component Name="Diag" /><Component Name="StatusCode" /></Symbol></Access>
+                <Access UId="120" Scope="LocalVariable"><Symbol><Component Name="EntryActive" /></Symbol></Access>
+                <Access UId="121" Scope="LocalVariable"><Symbol><Component Name="EntryBusy" /></Symbol></Access>
+                <Access UId="122" Scope="GlobalVariable"><Symbol><Component Name="AlarmDB" /><Component Name="Infeed" /><Component Name="Jammed" /></Symbol></Access>
+                <Access UId="123" Scope="LocalVariable"><Symbol><Component Name="EntryTimeLeft" /></Symbol></Access>
+                <Access UId="124" Scope="LocalVariable"><Symbol><Component Name="EntryDone" /></Symbol></Access>
+                <Access UId="125" Scope="GlobalVariable"><Symbol><Component Name="Production" /><Component Name="Line01" /><Component Name="Shift" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="Infeed" /><Component Name="PartCount" /></Symbol></Access>
+                <Access UId="126" Scope="LocalVariable"><Symbol><Component Name="LastEntryId" /></Symbol></Access>
+                <Access UId="127" Scope="LocalVariable"><Symbol><Component Name="BufferFull" /></Symbol></Access>
+                <Access UId="128" Scope="LocalVariable"><Symbol><Component Name="ExitOccupied" /></Symbol></Access>
+                <Access UId="129" Scope="GlobalVariable"><Symbol><Component Name="Outfeed" /><Component Name="Interlock" /><Component Name="Blocked" /></Symbol></Access>
+                <Access UId="130" Scope="GlobalVariable"><Symbol><Component Name="Timing" /><Component Name="ExitTimeout" /></Symbol></Access>
+                <Access UId="131" Scope="LocalVariable"><Symbol><Component Name="Reset" /></Symbol></Access>
+                <Access UId="132" Scope="LiteralConstant"><Constant><ConstantType>UInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access>
+                <Access UId="133" Scope="GlobalVariable"><Symbol><Component Name="Line01" /><Component Name="Station04" /><Component Name="Downstream" /><Component Name="Transfer" /><Component Name="Permit" /></Symbol></Access>
+                <Access UId="134" Scope="LocalVariable"><Symbol><Component Name="AutoMode" /></Symbol></Access>
+                <Access UId="135" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#60ms</ConstantValue></Constant></Access>
+                <Access UId="136" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#250ms</ConstantValue></Constant></Access>
+                <Access UId="137" Scope="GlobalVariable"><Symbol><Component Name="RemoteIO" /><Component Name="Line01" /><Component Name="Outfeed" /><Component Name="Photoeye" /><Component Name="Channel" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="Valid" /></Symbol></Access>
+                <Access UId="138" Scope="LocalVariable"><Symbol><Component Name="CarrierId" /></Symbol></Access>
+                <Access UId="139" Scope="LiteralConstant"><Constant><ConstantType>Bool</ConstantType><ConstantValue>TRUE</ConstantValue></Constant></Access>
+                <Access UId="140" Scope="LocalVariable"><Symbol><Component Name="OutfeedReady" /></Symbol></Access>
+                <Access UId="141" Scope="GlobalVariable"><Symbol><Component Name="OutfeedState" /><Component Name="Fault" /></Symbol></Access>
+                <Access UId="142" Scope="GlobalVariable"><Symbol><Component Name="ConveyorData" /><Component Name="Line01" /><Component Name="Outfeed" /><Component Name="Diagnostics" /><Component Name="LastCheck" /><Component Name="DiagnosticStatusWord" /></Symbol></Access>
+                <Access UId="143" Scope="LocalVariable"><Symbol><Component Name="ExitActive" /></Symbol></Access>
+                <Access UId="144" Scope="LocalVariable"><Symbol><Component Name="ExitBusy" /></Symbol></Access>
+                <Access UId="145" Scope="GlobalVariable"><Symbol><Component Name="AlarmDB" /><Component Name="Outfeed" /><Component Name="Jammed" /></Symbol></Access>
+                <Access UId="146" Scope="LocalVariable"><Symbol><Component Name="ExitTimeLeft" /></Symbol></Access>
+                <Access UId="147" Scope="LocalVariable"><Symbol><Component Name="ExitDone" /></Symbol></Access>
+                <Access UId="148" Scope="GlobalVariable"><Symbol><Component Name="Production" /><Component Name="Line01" /><Component Name="Shift" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="Outfeed" /><Component Name="PartCount" /></Symbol></Access>
+                <Access UId="149" Scope="LocalVariable"><Symbol><Component Name="LastExitId" /></Symbol></Access>
+                <Access UId="150" Scope="LocalVariable"><Symbol><Component Name="ExitSensorOK" /></Symbol></Access>
+                <Access UId="151" Scope="GlobalVariable"><Symbol><Component Name="OutfeedState" /><Component Name="WarningCode" /></Symbol></Access>
+                <Access UId="152" Scope="LocalVariable"><Symbol><Component Name="WaitForNext" /></Symbol></Access>
+                <Access UId="153" Scope="LocalVariable"><Symbol><Component Name="ExitClear" /></Symbol></Access>
+                <Access UId="154" Scope="GlobalVariable"><Symbol><Component Name="Line01" /><Component Name="Status" /><Component Name="ExitBlocked" /></Symbol></Access>
+                <Access UId="155" Scope="GlobalVariable"><Symbol><Component Name="History" /><Component Name="Line01" /><Component Name="Outfeed" /><Component Name="Event" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>0</ConstantValue></Constant></Access></Component><Component Name="EventCode" /></Symbol></Access>
+                <Access UId="156" Scope="GlobalVariable"><Symbol><Component Name="ConveyorData" /><Component Name="Monitor" /><Component Name="ChainENO" /></Symbol></Access>
+                <Access UId="157" Scope="GlobalVariable"><Symbol><Component Name="InfeedState" /><Component Name="Ready" /></Symbol></Access>
+                <Access UId="158" Scope="LocalVariable"><Symbol><Component Name="OutfeedReady" /></Symbol></Access>
+                <Access UId="159" Scope="GlobalVariable"><Symbol><Component Name="ConveyorData" /><Component Name="Status" /><Component Name="TransferReady" /></Symbol></Access>
+                <Access UId="160" Scope="LocalVariable"><Symbol><Component Name="InfeedFault" /></Symbol></Access>
+                <Access UId="161" Scope="GlobalVariable"><Symbol><Component Name="OutfeedState" /><Component Name="Fault" /></Symbol></Access>
+                <Access UId="162" Scope="GlobalVariable"><Symbol><Component Name="ConveyorData" /><Component Name="Alarm" /><Component Name="ZoneFaultLatched" /></Symbol></Access>
+                <Part Name="Contact" UId="10" />
+                <Part Name="Contact" UId="11" />
+                <Part Name="Contact" UId="12" />
+                <Part Name="O" UId="13"><TemplateValue Name="Card" Type="Cardinality">2</TemplateValue></Part>
+                <Call UId="20">
+                  <CallInfo Name="FB_InfeedCheck" BlockType="FB">
+                    <Instance Scope="LocalVariable" UId="21"><Component Name="InfeedCheck" /></Instance>
+                    <Parameter Name="Occupied" Section="Input" Type="Bool" />
+                    <Parameter Name="Inhibit" Section="Input" Type="Bool" />
+                    <Parameter Name="Timeout" Section="Input" Type="Time" />
+                    <Parameter Name="Reset" Section="Input" Type="Bool" />
+                    <Parameter Name="ZoneId" Section="Input" Type="UInt" />
+                    <Parameter Name="Permit" Section="Input" Type="Bool" />
+                    <Parameter Name="AutoMode" Section="Input" Type="Bool" />
+                    <Parameter Name="Debounce" Section="Input" Type="Time" />
+                    <Parameter Name="MaxParts" Section="Input" Type="UInt" />
+                    <Parameter Name="SensorOK" Section="Input" Type="Bool" />
+                    <Parameter Name="UseBuffer" Section="Input" Type="Bool" />
+                    <Parameter Name="TrackId" Section="Input" Type="DInt" />
+                    <Parameter Name="MinGap" Section="Input" Type="Time" />
+                    <Parameter Name="LogEvent" Section="Input" Type="Bool" />
+                    <Parameter Name="Ready" Section="Output" Type="Bool" />
+                    <Parameter Name="Fault" Section="Output" Type="Bool" />
+                    <Parameter Name="Status" Section="Output" Type="Word" />
+                    <Parameter Name="Active" Section="Output" Type="Bool" />
+                    <Parameter Name="Busy" Section="Output" Type="Bool" />
+                    <Parameter Name="Jammed" Section="Output" Type="Bool" />
+                    <Parameter Name="TimeLeft" Section="Output" Type="Time" />
+                    <Parameter Name="Complete" Section="Output" Type="Bool" />
+                    <Parameter Name="Count" Section="Output" Type="DInt" />
+                    <Parameter Name="PartId" Section="Output" Type="DInt" />
+                    <Parameter Name="Full" Section="Output" Type="Bool" />
+                  </CallInfo>
+                </Call>
+                <Call UId="30">
+                  <CallInfo Name="FB_OutfeedCheck" BlockType="FB">
+                    <Instance Scope="LocalVariable" UId="31"><Component Name="OutfeedCheck" /></Instance>
+                    <Parameter Name="Occupied" Section="Input" Type="Bool" />
+                    <Parameter Name="Inhibit" Section="Input" Type="Bool" />
+                    <Parameter Name="Timeout" Section="Input" Type="Time" />
+                    <Parameter Name="Reset" Section="Input" Type="Bool" />
+                    <Parameter Name="ZoneId" Section="Input" Type="UInt" />
+                    <Parameter Name="Permit" Section="Input" Type="Bool" />
+                    <Parameter Name="AutoMode" Section="Input" Type="Bool" />
+                    <Parameter Name="Debounce" Section="Input" Type="Time" />
+                    <Parameter Name="MinGap" Section="Input" Type="Time" />
+                    <Parameter Name="SensorOK" Section="Input" Type="Bool" />
+                    <Parameter Name="TrackId" Section="Input" Type="DInt" />
+                    <Parameter Name="LogEvent" Section="Input" Type="Bool" />
+                    <Parameter Name="Ready" Section="Output" Type="Bool" />
+                    <Parameter Name="Fault" Section="Output" Type="Bool" />
+                    <Parameter Name="Status" Section="Output" Type="Word" />
+                    <Parameter Name="Active" Section="Output" Type="Bool" />
+                    <Parameter Name="Busy" Section="Output" Type="Bool" />
+                    <Parameter Name="Jammed" Section="Output" Type="Bool" />
+                    <Parameter Name="TimeLeft" Section="Output" Type="Time" />
+                    <Parameter Name="Complete" Section="Output" Type="Bool" />
+                    <Parameter Name="Count" Section="Output" Type="DInt" />
+                    <Parameter Name="PartId" Section="Output" Type="DInt" />
+                    <Parameter Name="SensorOKOut" Section="Output" Type="Bool" />
+                    <Parameter Name="WarnCode" Section="Output" Type="Word" />
+                    <Parameter Name="Waiting" Section="Output" Type="Bool" />
+                    <Parameter Name="Clear" Section="Output" Type="Bool" />
+                    <Parameter Name="Blocked" Section="Output" Type="Bool" />
+                    <Parameter Name="LastEvent" Section="Output" Type="Word" />
+                  </CallInfo>
+                </Call>
+                <Part Name="Coil" UId="40" />
+                <Part Name="Contact" UId="41" />
+                <Part Name="Contact" UId="42" />
+                <Part Name="Coil" UId="43" />
+                <Part Name="Contact" UId="44" />
+                <Part Name="Contact" UId="45" />
+                <Part Name="O" UId="46"><TemplateValue Name="Card" Type="Cardinality">2</TemplateValue></Part>
+                <Part Name="SCoil" UId="47" />
+              </Parts>
+              <Wires>
+                <Wire UId="300"><IdentCon UId="100" /><NameCon UId="10" Name="operand" /></Wire>
+                <Wire UId="301"><IdentCon UId="101" /><NameCon UId="11" Name="operand" /></Wire>
+                <Wire UId="302"><IdentCon UId="102" /><NameCon UId="12" Name="operand" /></Wire>
+                <Wire UId="303"><IdentCon UId="103" /><NameCon UId="20" Name="Occupied" /></Wire>
+                <Wire UId="304"><IdentCon UId="104" /><NameCon UId="20" Name="Inhibit" /></Wire>
+                <Wire UId="305"><IdentCon UId="105" /><NameCon UId="20" Name="Timeout" /></Wire>
+                <Wire UId="306"><IdentCon UId="106" /><NameCon UId="20" Name="Reset" /></Wire>
+                <Wire UId="307"><IdentCon UId="107" /><NameCon UId="20" Name="ZoneId" /></Wire>
+                <Wire UId="308"><IdentCon UId="108" /><NameCon UId="20" Name="Permit" /></Wire>
+                <Wire UId="309"><IdentCon UId="109" /><NameCon UId="20" Name="AutoMode" /></Wire>
+                <Wire UId="310"><IdentCon UId="110" /><NameCon UId="20" Name="Debounce" /></Wire>
+                <Wire UId="311"><IdentCon UId="111" /><NameCon UId="20" Name="MaxParts" /></Wire>
+                <Wire UId="312"><IdentCon UId="112" /><NameCon UId="20" Name="SensorOK" /></Wire>
+                <Wire UId="313"><IdentCon UId="113" /><NameCon UId="20" Name="UseBuffer" /></Wire>
+                <Wire UId="314"><IdentCon UId="114" /><NameCon UId="20" Name="TrackId" /></Wire>
+                <Wire UId="315"><IdentCon UId="115" /><NameCon UId="20" Name="MinGap" /></Wire>
+                <Wire UId="316"><IdentCon UId="116" /><NameCon UId="20" Name="LogEvent" /></Wire>
+                <Wire UId="317"><NameCon UId="20" Name="Ready" /><IdentCon UId="117" /></Wire>
+                <Wire UId="318"><NameCon UId="20" Name="Fault" /><IdentCon UId="118" /></Wire>
+                <Wire UId="319"><NameCon UId="20" Name="Status" /><IdentCon UId="119" /></Wire>
+                <Wire UId="320"><NameCon UId="20" Name="Active" /><IdentCon UId="120" /></Wire>
+                <Wire UId="321"><NameCon UId="20" Name="Busy" /><IdentCon UId="121" /></Wire>
+                <Wire UId="322"><NameCon UId="20" Name="Jammed" /><IdentCon UId="122" /></Wire>
+                <Wire UId="323"><NameCon UId="20" Name="TimeLeft" /><IdentCon UId="123" /></Wire>
+                <Wire UId="324"><NameCon UId="20" Name="Complete" /><IdentCon UId="124" /></Wire>
+                <Wire UId="325"><NameCon UId="20" Name="Count" /><IdentCon UId="125" /></Wire>
+                <Wire UId="326"><NameCon UId="20" Name="PartId" /><IdentCon UId="126" /></Wire>
+                <Wire UId="327"><NameCon UId="20" Name="Full" /><IdentCon UId="127" /></Wire>
+                <Wire UId="328"><IdentCon UId="128" /><NameCon UId="30" Name="Occupied" /></Wire>
+                <Wire UId="329"><IdentCon UId="129" /><NameCon UId="30" Name="Inhibit" /></Wire>
+                <Wire UId="330"><IdentCon UId="130" /><NameCon UId="30" Name="Timeout" /></Wire>
+                <Wire UId="331"><IdentCon UId="131" /><NameCon UId="30" Name="Reset" /></Wire>
+                <Wire UId="332"><IdentCon UId="132" /><NameCon UId="30" Name="ZoneId" /></Wire>
+                <Wire UId="333"><IdentCon UId="133" /><NameCon UId="30" Name="Permit" /></Wire>
+                <Wire UId="334"><IdentCon UId="134" /><NameCon UId="30" Name="AutoMode" /></Wire>
+                <Wire UId="335"><IdentCon UId="135" /><NameCon UId="30" Name="Debounce" /></Wire>
+                <Wire UId="336"><IdentCon UId="136" /><NameCon UId="30" Name="MinGap" /></Wire>
+                <Wire UId="337"><IdentCon UId="137" /><NameCon UId="30" Name="SensorOK" /></Wire>
+                <Wire UId="338"><IdentCon UId="138" /><NameCon UId="30" Name="TrackId" /></Wire>
+                <Wire UId="339"><IdentCon UId="139" /><NameCon UId="30" Name="LogEvent" /></Wire>
+                <Wire UId="340"><NameCon UId="30" Name="Ready" /><IdentCon UId="140" /></Wire>
+                <Wire UId="341"><NameCon UId="30" Name="Fault" /><IdentCon UId="141" /></Wire>
+                <Wire UId="342"><NameCon UId="30" Name="Status" /><IdentCon UId="142" /></Wire>
+                <Wire UId="343"><NameCon UId="30" Name="Active" /><IdentCon UId="143" /></Wire>
+                <Wire UId="344"><NameCon UId="30" Name="Busy" /><IdentCon UId="144" /></Wire>
+                <Wire UId="345"><NameCon UId="30" Name="Jammed" /><IdentCon UId="145" /></Wire>
+                <Wire UId="346"><NameCon UId="30" Name="TimeLeft" /><IdentCon UId="146" /></Wire>
+                <Wire UId="347"><NameCon UId="30" Name="Complete" /><IdentCon UId="147" /></Wire>
+                <Wire UId="348"><NameCon UId="30" Name="Count" /><IdentCon UId="148" /></Wire>
+                <Wire UId="349"><NameCon UId="30" Name="PartId" /><IdentCon UId="149" /></Wire>
+                <Wire UId="350"><NameCon UId="30" Name="SensorOKOut" /><IdentCon UId="150" /></Wire>
+                <Wire UId="351"><NameCon UId="30" Name="WarnCode" /><IdentCon UId="151" /></Wire>
+                <Wire UId="352"><NameCon UId="30" Name="Waiting" /><IdentCon UId="152" /></Wire>
+                <Wire UId="353"><NameCon UId="30" Name="Clear" /><IdentCon UId="153" /></Wire>
+                <Wire UId="354"><NameCon UId="30" Name="Blocked" /><IdentCon UId="154" /></Wire>
+                <Wire UId="355"><NameCon UId="30" Name="LastEvent" /><IdentCon UId="155" /></Wire>
+                <Wire UId="356"><IdentCon UId="156" /><NameCon UId="40" Name="operand" /></Wire>
+                <Wire UId="357"><IdentCon UId="157" /><NameCon UId="41" Name="operand" /></Wire>
+                <Wire UId="358"><IdentCon UId="158" /><NameCon UId="42" Name="operand" /></Wire>
+                <Wire UId="359"><IdentCon UId="159" /><NameCon UId="43" Name="operand" /></Wire>
+                <Wire UId="360"><IdentCon UId="160" /><NameCon UId="44" Name="operand" /></Wire>
+                <Wire UId="361"><IdentCon UId="161" /><NameCon UId="45" Name="operand" /></Wire>
+                <Wire UId="362"><IdentCon UId="162" /><NameCon UId="47" Name="operand" /></Wire>
+                <Wire UId="363"><Powerrail /><NameCon UId="10" Name="in" /></Wire>
+                <Wire UId="364"><NameCon UId="10" Name="out" /><NameCon UId="11" Name="in" /><NameCon UId="12" Name="in" /></Wire>
+                <Wire UId="365"><NameCon UId="11" Name="out" /><NameCon UId="13" Name="in1" /></Wire>
+                <Wire UId="366"><NameCon UId="12" Name="out" /><NameCon UId="13" Name="in2" /></Wire>
+                <Wire UId="367"><NameCon UId="13" Name="out" /><NameCon UId="20" Name="en" /></Wire>
+                <Wire UId="368"><NameCon UId="20" Name="eno" /><NameCon UId="30" Name="en" /></Wire>
+                <Wire UId="369"><NameCon UId="30" Name="eno" /><NameCon UId="40" Name="in" /><NameCon UId="41" Name="in" /><NameCon UId="44" Name="in" /><NameCon UId="45" Name="in" /></Wire>
+                <Wire UId="370"><NameCon UId="41" Name="out" /><NameCon UId="42" Name="in" /></Wire>
+                <Wire UId="371"><NameCon UId="42" Name="out" /><NameCon UId="43" Name="in" /></Wire>
+                <Wire UId="372"><NameCon UId="44" Name="out" /><NameCon UId="46" Name="in1" /></Wire>
+                <Wire UId="373"><NameCon UId="45" Name="out" /><NameCon UId="46" Name="in2" /></Wire>
+                <Wire UId="374"><NameCon UId="46" Name="out" /><NameCon UId="47" Name="in" /></Wire>
+              </Wires>
+            </FlgNet>
+          </NetworkSource>
+        </AttributeList>
+      </SW.Blocks.CompileUnit>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

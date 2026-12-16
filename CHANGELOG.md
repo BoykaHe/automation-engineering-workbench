@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- In LAD call boxes with EN and ENO, wrapped operands now expand only their own row. Each value is centred on its pin, including the last row when the two sides have different pin counts (#39).
+- LAD 调用框带有 EN 和 ENO 时，长实参换行只增加所在行的高度。实参文字与对应引脚垂直居中，左右引脚数量不同时，末行文字也能保持在方框底边上方（#39）。
+
 ## [4.6.4] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.4.md) · [Release notes](docs/releases/v4.6.4.md#english).

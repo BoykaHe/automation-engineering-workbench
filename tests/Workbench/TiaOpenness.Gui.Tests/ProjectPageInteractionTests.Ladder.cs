@@ -49,6 +49,8 @@ public sealed partial class ProjectPageInteractionTests
     [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BranchShapes.xml")]
     [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Parts/BoxParts.xml")]
     [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/ReceiveBranches.xml")]
+    [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/Conveyor53.xml")]
+    [InlineData("tests/Openness/TiaMcp.Offline.Tests/Fixtures/PlcRender/LongerOccupied.xml")]
     public void Review_samples_draw_at_their_canvas_size_and_keep_geometry_when_metadata_arrives(string relative)
     {
         var block = XDocument.Load(Path.Combine(McpOperatorFixture.RepositoryRoot, relative));
