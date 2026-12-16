@@ -9,6 +9,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.Core.Protocol;
 using TiaMcp.Logic.V4;
+using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.McpSdk;
 using TiaMcp.Shared;
 using McpServer = TiaMcp.ToolPipeline.ModelContextProtocol.McpServer;
@@ -24,14 +25,17 @@ internal static class NextStep
     internal const int ByteLimit = 2048;
     internal const string ApplyNote = "Review this preview first. To apply it, repeat the call with the same other arguments and these values. "
         + "The Workbench still asks for approval when the call needs it.";
+    internal const string PreviewAgainNote = "The flags in confirm are part of the plan. Ask the user first. If the user agrees, preview again with the "
+        + "same other arguments and these flags set to true, and apply that new plan.";
     internal const string ListNote = "Lists the running TIA Portal instances and their projects. Attach to the one that has the project open.";
     internal const string ConnectNote = "This is the only running instance. Connect to it if it is the one the user means.";
     internal const string AttachNote = "This project is open in the connected instance. Attach to it if it is the one the user means.";
     // Declared parameter and the reply fields that carry its value.
-    private static readonly (string Parameter, Func<JsonObject, JsonNode?> Value)[] Hashes = {
+    private static readonly (string Parameter, Func<JsonObject, JsonNode?> Value)[] Evidence = {
         ("expectedPlanHash", data => data["planHash"] ?? (data["evidence"] as JsonObject)?["planHash"]),
         ("expectedInventoryHash", data => data["inventoryHash"]),
-        ("expectedPackageHash", data => data["packageFingerprint"]) };
+        ("expectedPackageHash", data => data["packageFingerprint"]),
+        ("previewToken", data => data["previewToken"] ?? (data["evidence"] as JsonObject)?["previewToken"]) };
 
     internal static CallToolResult Attach(CallToolResult result, RequestContext<CallToolRequestParams> request, Tool declaration)
     {
@@ -54,6 +58,8 @@ internal static class NextStep
                 ? Call("ApplyToolBatch", new JsonObject { ["previewToken"] = token.DeepClone() },
                     "Review every item first. The Workbench still asks for approval when an item needs it.") : null,
             _ => ForPreview(declaration, arguments, body, data) };
+        if (step != null && HostConfiguration.CurrentOrNull is { } host && host.IsLiteProfile() && !host.LiteToolNames.Contains((string)step["tool"]!))
+            step["via"] = "CallTool";
         if (step == null || Encoding.UTF8.GetByteCount(step.ToJsonString()) > ByteLimit) return result;
         data[Field] = step;
         string text = body.ToJsonString();
@@ -73,39 +79,46 @@ internal static class NextStep
         bool False(string key) => data[key] is JsonValue value && value.TryGetValue<bool>(out var flag) && !flag;
         bool preview = arguments.TryGetProperty("dryRun", out var dryRun) ? dryRun.ValueKind == JsonValueKind.True : defaultPreview;
         if (!hasDryRun || !preview || McpServer.IsReadAction(declaration, arguments) || True("readOnlyInvocation") || True("applyBlocked")
-            || False("canApply") || False("targetBound") || HostBehavior.PreviewHasNoEffect(body)) return null;
+            || False("canApply") || False("targetBound") || !WholePlanSeen(body["meta"]!.AsObject()) || EmptyPlan(declaration.Name, body, data)) return null;
         var properties = declaration.InputSchema.GetProperty("properties");
         bool Declared(string name) => properties.TryGetProperty(name, out _);
-        bool Supplied(string name) => arguments.TryGetProperty(name, out var value)
-            && (value.ValueKind == JsonValueKind.String ? value.GetString()!.Length != 0 : value.ValueKind == JsonValueKind.True
-                || value.ValueKind == JsonValueKind.Array && value.GetArrayLength() != 0);
+        bool Supplied(string name) => IsSupplied(arguments, name);
+        // An inspected package is not built, and the build needs a target file.
+        if (declaration.Name == "ManageUnifiedCwcPackage"
+            && (!arguments.TryGetProperty("action", out var action) || action.GetString() != "build" || !Supplied("outputPath"))) return null;
+        if (NeededFlags(declaration, arguments, data) is not { } flags) return null;
+        // plannedChanges holds the arguments that the plan hash covers. Setting such a flag later makes the reviewed hash stale.
+        if (data["plannedChanges"] is JsonObject planArguments && flags.Any(planArguments.ContainsKey))
+        {
+            var again = Call(declaration.Name, new JsonObject { ["dryRun"] = true }, PreviewAgainNote);
+            again["keepOtherArguments"] = true;
+            again["confirm"] = Names(flags);
+            return again;
+        }
         var call = new JsonObject { ["dryRun"] = false };
         bool planned = PendingApproval.IsHash(Text(data["planHash"]));
-        foreach (var (parameter, read) in Hashes.Where(hash => Declared(hash.Parameter)))
+        foreach (var (parameter, read) in Evidence.Where(entry => Declared(entry.Parameter)))
         {
-            if (Text(read(data)) is not { Length: > 0 } hash) return null;
-            call[parameter] = hash;
-            planned = true;
+            if (Text(read(data)) is not { Length: > 0 } value) return null;
+            call[parameter] = value;
+            planned |= parameter != "previewToken";
         }
         if (!planned) return null;
         if (Declared("expectedProjectFile") && !Supplied("expectedProjectFile"))
-        {
-            string? project = Text(data["expectedProjectFile"]) ?? Text(data["projectFile"])
+            call["expectedProjectFile"] = Text(data["expectedProjectFile"]) ?? Text(data["projectFile"])
                 ?? McpServer.PlanProjectFile(data["targetIdentity"] as JsonObject) ?? Session()?.Project;
-            if (project == null) return null;
-            call["expectedProjectFile"] = project;
-        }
+        // Whatever else apply compares with the preview must be in the call already.
+        if (properties.EnumerateObject().Any(property => property.Name.StartsWith("expected", StringComparison.Ordinal)
+            && !Supplied(property.Name) && Text(call[property.Name]) is not { Length: > 0 })) return null;
         var step = Call(declaration.Name, call, ApplyNote);
         step["keepOtherArguments"] = true;
-        var confirm = properties.EnumerateObject().Where(property =>
-            (property.Name.StartsWith("confirm", StringComparison.Ordinal) || property.Name == "allowWrite") && !Supplied(property.Name))
-                .Select(property => (JsonNode)property.Name).ToArray();
         // A person's or the model's decision, never filled in here.
-        if (confirm.Length != 0) step["confirm"] = new JsonArray(confirm);
+        if (flags.Length != 0) step["confirm"] = Names(flags);
         if (Declared("importOrder") && !Supplied("importOrder"))
         {
             var order = data["importOrder"] as JsonArray ?? new JsonArray((data["items"] as JsonArray ?? new JsonArray())
                 .Select(item => item?["target"]?.DeepClone()).ToArray());
+            if (order.Count == 0 || order.Any(item => Text(item) is not { Length: > 0 })) return null;
             call["importOrder"] = order.DeepClone();
             if (Encoding.UTF8.GetByteCount(step.ToJsonString()) > ByteLimit)
             {
@@ -115,6 +128,54 @@ internal static class NextStep
         }
         return step;
     }
+
+    private static bool IsSupplied(JsonElement arguments, string name) => arguments.TryGetProperty(name, out var value)
+        && (value.ValueKind == JsonValueKind.String ? value.GetString()!.Length != 0 : value.ValueKind == JsonValueKind.True
+            || value.ValueKind == JsonValueKind.Array && value.GetArrayLength() != 0);
+
+    // A later page starts at an offset that apply refuses, and the first page alone is only part of the plan.
+    private static bool WholePlanSeen(JsonObject meta)
+        => Text(meta["completeness"]) is null or "complete" && (meta["paging"] is not JsonObject paging
+            || (bool?)paging["complete"] != false && ((int?)paging["offset"] ?? 0) == 0 && Text(paging["cursor"]) is null or "");
+
+    private static bool EmptyPlan(string tool, JsonObject body, JsonObject data)
+    {
+        if (HostBehavior.PreviewHasNoEffect(body) || data["items"] is JsonArray { Count: 0 }) return true;
+        if (tool != "SynchronizeVersionControlWorkspace") return false;
+        int Count(string key) => (int?)(data["evidence"] as JsonObject)?[key] ?? (int?)data[key] ?? 0;
+        return Count("wouldSynchronize") + Count("wouldVerify") == 0;
+    }
+
+    // Confirmation flags that this action needs and the caller has not set. Null: the action accepts no apply fields.
+    private static string[]? NeededFlags(Tool declaration, JsonElement arguments, JsonObject data)
+    {
+        var missing = declaration.InputSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name)
+            .Where(name => name.StartsWith("confirm", StringComparison.Ordinal) && !IsSupplied(arguments, name)).ToArray();
+        if (TiaMcp.Adapters.Contracts.ReleaseToolFamilies.CompatibilityTargets.ContainsKey(declaration.Name)
+            && declaration.Name is "ManagePlcExternalSources" or "ManagePlcTagDefinition")
+        {
+            var confirmed = JsonObject.Create(arguments)!;
+            var needed = new List<string>();
+            while (true)
+            {
+                var (reviewed, _, error) = CompatibilityActionConfirmation.Check(declaration.Name,
+                    JsonSerializer.SerializeToElement(confirmed), executing: true);
+                if (!reviewed) return null;
+                if (error?.Details is not TiaMcp.Core.Protocol.V4.InvalidArgumentDetails { Parameter: { } field }) return needed.ToArray();
+                field = field.TrimStart('/');
+                if (!missing.Contains(field) || needed.Contains(field)) return null;
+                needed.Add(field);
+                confirmed[field] = true;
+            }
+        }
+        string? action = arguments.TryGetProperty("action", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        return missing.Where(name => name switch {
+            "confirmPhysicalTarget" => data["requiresPhysicalConfirmation"] is not JsonValue physical || (bool)physical,
+            "confirmDelete" => action == null || action.StartsWith("delete", StringComparison.Ordinal),
+            _ => true }).ToArray();
+    }
+
+    private static JsonArray Names(string[] names) => new(names.Select(name => (JsonNode)name).ToArray());
 
     private static JsonObject? ForProcesses(JsonObject data)
     {

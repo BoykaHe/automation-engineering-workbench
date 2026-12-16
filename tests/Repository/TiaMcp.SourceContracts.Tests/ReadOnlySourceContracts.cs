@@ -102,10 +102,8 @@ public sealed class ReadOnlySourceContracts
     }
 
     private static string Read(string path) => SourceFamily.Read(Path.Combine(Root, path));
-    private static void Contains(string source, params string[] values) {
-        foreach (var value in values) Assert.Contains(value, source, StringComparison.Ordinal); }
-    private static void Excludes(string source, params string[] values) {
-        foreach (var value in values) Assert.DoesNotContain(value, source, StringComparison.Ordinal); }
+    private static void Contains(string source, params string[] values) { foreach (var value in values) Assert.Contains(value, source, StringComparison.Ordinal); }
+    private static void Excludes(string source, params string[] values) { foreach (var value in values) Assert.DoesNotContain(value, source, StringComparison.Ordinal); }
     private static void Count(string source, string value, int expected) => Assert.Equal(expected, Regex.Matches(source, Regex.Escape(value)).Count);
 
     [Fact]
@@ -178,9 +176,7 @@ public sealed class ReadOnlySourceContracts
         Contains(AdapterSourceList.BlockAfter(doctor, "if (Runtime.OpennessReadiness.Ready)"), "ReadPortalState()");
         Contains(doctorGroup, "HostToolServices.Observe(fix ? \"group.fix\" : \"group\", new JsonObject())"); Excludes(doctorGroup, "Siemens.Openness.");
         var doctorSource = Read("src/Host/Pipeline/McpServer.Doctor.cs");
-        Assert
-            .Matches(@"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s+private static \(bool Connected, string\? ProjectName\) ReadPortalState",
-                doctorSource);
+        Assert.Matches(@"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s+private static \(bool Connected, string\? ProjectName\) ReadPortalState", doctorSource);
         Contains(AdapterSourceList.BlockAfter(doctorSource, "private static (bool Connected, string? ProjectName) ReadPortalState()"),
             "HostToolServices.Observe(\"session.GetState\", new JsonObject())");
         Excludes(doctorSource, "EngineServices.", "Siemens.Portal");
@@ -235,24 +231,12 @@ public sealed class ReadOnlySourceContracts
         var entry = Sources.Sources.Single(p => Path.GetFileName(p.Key) == "McpPrompts.cs");
         Assert.Equal(Path.GetFullPath(Path.Combine(Root, "src/Host/Pipeline/ModelContextProtocol/McpPrompts.cs")), entry.Key);
         var source = entry.Value;
-        Contains(source, "private static string WithV4Rules", "ListPortalProcessProjects", "ConnectPortal with that row's processId, then AttachOpenProject",
-                "schemaVersion 4 envelope", "OUTCOME_UNKNOWN", "Every registered tool can be called", "switches.approval.readOnly=true only means",
-                "Do not save or close a project unless the user explicitly requested that action", "Workbench approval before dispatch", "data/logs/audit",
-                "tia audit verify");
-        Excludes(source, "EnsureOpennessUserGroup", "fbBlockJson", "designJson", "ConnectPortal — attach to a running", "meta.success / meta.operationSuccess",
-                "SaveProject — save any pending changes first", "ConnectProject", "L5 is NOT RUN", "use candidate parameters");
-        string[] tools =
-            ["ListPortalProcessProjects", "ConnectPortal", "AttachOpenProject", "GetSessionState", "OpenProject", "GetProjectTree", "CloseProject",
-                "SaveProject", "DisconnectPortal", "CreateProject", "SearchHardwareCatalog", "CreateHardwareDevice", "CreateHardwareCatalogDevice",
-                "ConnectDeviceNodesToProfinetSubnet", "GetSoftwareTree", "ExportPlcBlocks", "ExportPlcTypes", "ExportPlcBlocksDocuments",
-                "ImportPlcBlockDocuments", "ImportPlcBlocksDocuments", "BuildAndImportPlcArtifact", "CompilePlcDiagnostics", "EnsureUnifiedHmiConnection",
-                "EnsureUnifiedHmiScreen", "EnsureUnifiedHmiTagTable", "EnsureUnifiedHmiTag", "EnsureUnifiedHmiScreenItem", "ApplyUnifiedHmiScreenDesign",
-                "EnsureUnifiedHmiDynamization", "SetUnifiedHmiRuntimeState", "BuildUnifiedHmiLayoutDesign", "ApplyUnifiedHmiLayout", "BuildClassicHmiScreen",
-                "WriteClassicHmiMinimalPackageFiles", "ValidateClassicHmiMinimalPackageFiles", "ImportHmiScreen", "ImportHmiTagTable",
-                "PlanOnlineReadOnlyMonitoring", "ProbePlcMonitorOnlineCapabilities", "ListPlcWatchTables", "GetPlcWatchTableCurrentValuesReadOnly",
-                "RunOfflineReleaseValidationSuite", "BuildReleaseDiagnosticReport", "BuildReleaseRunbook", "GetToolUsage"];
-        var names = Directory.EnumerateFiles(Path.Combine(Root, "manifest/contracts/v4/baseline"), "*.json")
-            .SelectMany(p => JsonNode.Parse(Repository.ReadSource(p))!["tools"]!.AsArray().Select(t => t!["name"]!.GetValue<string>())).ToHashSet();
+        Contains(source, "private static string WithV4Rules", "ListPortalProcessProjects", "ConnectPortal with that row's processId, then AttachOpenProject", "schemaVersion 4 envelope", "OUTCOME_UNKNOWN", "Do not save or close a project unless the user explicitly requested that action", "Workbench approval before dispatch", "data/logs/audit", "tia audit verify");
+        Contains(source, "Every registered tool can be called", "switches.approval.readOnly=true only means");
+        Excludes(source, "L5 is NOT RUN", "use candidate parameters");
+        Excludes(source, "EnsureOpennessUserGroup", "fbBlockJson", "designJson", "ConnectPortal — attach to a running", "meta.success / meta.operationSuccess", "SaveProject — save any pending changes first", "ConnectProject");
+        string[] tools = ["ListPortalProcessProjects", "ConnectPortal", "AttachOpenProject", "GetSessionState", "OpenProject", "GetProjectTree", "CloseProject", "SaveProject", "DisconnectPortal", "CreateProject", "SearchHardwareCatalog", "CreateHardwareDevice", "CreateHardwareCatalogDevice", "ConnectDeviceNodesToProfinetSubnet", "GetSoftwareTree", "ExportPlcBlocks", "ExportPlcTypes", "ExportPlcBlocksDocuments", "ImportPlcBlockDocuments", "ImportPlcBlocksDocuments", "BuildAndImportPlcArtifact", "CompilePlcDiagnostics", "EnsureUnifiedHmiConnection", "EnsureUnifiedHmiScreen", "EnsureUnifiedHmiTagTable", "EnsureUnifiedHmiTag", "EnsureUnifiedHmiScreenItem", "ApplyUnifiedHmiScreenDesign", "EnsureUnifiedHmiDynamization", "SetUnifiedHmiRuntimeState", "BuildUnifiedHmiLayoutDesign", "ApplyUnifiedHmiLayout", "BuildClassicHmiScreen", "WriteClassicHmiMinimalPackageFiles", "ValidateClassicHmiMinimalPackageFiles", "ImportHmiScreen", "ImportHmiTagTable", "PlanOnlineReadOnlyMonitoring", "ProbePlcMonitorOnlineCapabilities", "ListPlcWatchTables", "GetPlcWatchTableCurrentValuesReadOnly", "RunOfflineReleaseValidationSuite", "BuildReleaseDiagnosticReport", "BuildReleaseRunbook", "GetToolUsage"];
+        var names = Directory.EnumerateFiles(Path.Combine(Root, "manifest/contracts/v4/baseline"), "*.json").SelectMany(p => JsonNode.Parse(Repository.ReadSource(p))!["tools"]!.AsArray().Select(t => t!["name"]!.GetValue<string>())).ToHashSet();
         foreach (var tool in tools) Assert.Contains(tool, names);
     }
     [Fact]
@@ -266,13 +250,11 @@ public sealed class ReadOnlySourceContracts
             "public HmiMessage GoOffline(string softwarePath)", "public OnlineDownloadResult DownloadToPlc(OnlineRequest request)" })
             Contains(AdapterSourceList.BlockAfter(adapter, entry), "_session.ResolvePlc(softwarePath, false)");
         var download = AdapterSourceList.BlockAfter(adapter, "public OnlineDownloadResult DownloadToPlc(OnlineRequest request)");
-        Contains(download, "RequireDownloadOffline(softwarePath, plcSoftware, rhTarget)", "rh.Configuration",
-                "downloadProvider!.Download(downloadConfig, preDelegate, postDelegate, options)");
+        Contains(download, "RequireDownloadOffline(softwarePath, plcSoftware, rhTarget)", "rh.Configuration", "downloadProvider!.Download(downloadConfig, preDelegate, postDelegate, options)");
         Excludes(download, "GetMethods(", ".Invoke(downloadProvider");
         Contains(AdapterSourceList.BlockAfter(adapter, "public HmiMessage GoOffline(string softwarePath)"),
             "OnlineTransitionPolicy.GoOfflineOutcome(softwarePath, before, after)");
-        Excludes(adapter, "AttachOnlineLegitimationHandler(provider.Configuration, password, meta, true)",
-                "AttachOnlineLegitimationHandler(providerConfiguration, password, meta, true)");
+        Excludes(adapter, "AttachOnlineLegitimationHandler(provider.Configuration, password, meta, true)", "AttachOnlineLegitimationHandler(providerConfiguration, password, meta, true)");
         Excludes(Read("src/Openness/Adapters/Native/Online/OnlineDataAdapter.cs"), "TlsSelectionToApply(true,");
     }
 
@@ -295,8 +277,7 @@ public sealed class ReadOnlySourceContracts
         // F2: credentials become a SecureString UmacDelegate (and the V17+ Authentication answer) for the one call; no plain-text echo.
         Contains(guards, "secret = EngineeringCredentialRules.ToSecureString(password!);", "credentials.SetPassword(secret);",
             "internal UmacDelegate? Delegate => secret == null ? null : new UmacDelegate(Fill);", "portal.Authentication += handler;",
-            "portal.Authentication -= handler", "e.AuthenticationTypeProvider = AuthenticationTypeProvider.Credentials;",
-                "public void Dispose() => secret?.Dispose();");
+            "portal.Authentication -= handler", "e.AuthenticationTypeProvider = AuthenticationTypeProvider.Credentials;", "public void Dispose() => secret?.Dispose();");
         Contains(engine, "connection.Projects.Open(input, login.Delegate)",
             "using var login = ProjectLifecycleOperations.UmacCredentialsFor(umacUserName, umacPassword, umacUserType, \"umacUserName\");");
         Contains(lifecycle, "connection.Projects.Retrieve(file, directory, login.Delegate)", "connection.Projects.RetrieveWithUpgrade(file, directory, login.Delegate)");
@@ -326,8 +307,7 @@ public sealed class ReadOnlySourceContracts
         {
             var source = Read(file);
             Contains(source, "#if PROJECT_BASE\nusing EngineeringProject = Siemens.Engineering.ProjectBase;");
-            Excludes(source, "#if PLC_SAFETY\nusing EngineeringProject", "#if PLC_SAFETY\n                localSession",
-                    "#if PLC_SAFETY\n            localSession");
+            Excludes(source, "#if PLC_SAFETY\nusing EngineeringProject", "#if PLC_SAFETY\n                localSession", "#if PLC_SAFETY\n            localSession");
         }
         // F15: the exclusive-access text names the running tool.
         foreach (var file in new[] { "src/Openness/Adapters/Session/AdapterRoot.WorkerSession.cs",
@@ -400,8 +380,7 @@ public sealed class ReadOnlySourceContracts
         var network = Read("src/Openness/Adapters/Native/Hardware/HardwareNetworkLegacy.cs");
         Contains(AdapterSourceList.BlockAfter(network, "public Dictionary<string, object?> HardwareGetProjectTopology()"), "ProjectDeviceWalk.Walk(project!.Devices, project.DeviceGroups, project.UngroupedDevicesGroup)");
         Contains(AdapterSourceList.BlockAfter(network, "private List<string> HardwareBuildSubnetReadbackLines(string subnetName)"), "EnumerateAllDevices()");
-        Excludes(network, "foreach (var device in project.Devices)", "foreach (Device device in project!.Devices)",
-                "Devices placed inside device groups are not enumerated here");
+        Excludes(network, "foreach (var device in project.Devices)", "foreach (Device device in project!.Devices)", "Devices placed inside device groups are not enumerated here");
         var exact = AdapterSourceList.BlockAfter(Read("src/Openness/Adapters/Native/Hardware/HardwareAddressingSteps.cs"),
             "internal HardwareObject ExactHardware(");
         Contains(exact, Uses + "ResolveDevice(",
@@ -437,8 +416,7 @@ public sealed class ReadOnlySourceContracts
         // P8-81e F8 removes guessed PLC-family/driver writes; exact partner resolution must still find every device location.
         var connection = AdapterSourceList.BlockAfter(Read("src/Openness/Adapters/Native/Hmi/UnifiedHmiAdapter.cs"),
             "public HmiDescribe EnsureUnifiedHmiConnection(string hmiSoftwarePath, string connectionName = \"HMI_Connection_1\", string plcName = \"PLC_1\")");
-        Contains(connection, "_session.GetSoftwareContainer(plcName)?.Parent as DeviceItem",
-                "HmiExchangePolicy.RequireConnection(connection, expectedPartner)");
+        Contains(connection, "_session.GetSoftwareContainer(plcName)?.Parent as DeviceItem", "HmiExchangePolicy.RequireConnection(connection, expectedPartner)");
         Excludes(connection, "TryInferPlcFamily", "_session.CurrentProject.Devices", "foreach (var device in");
         Contains(Read("src/Openness/Adapters/Native/Hmi/HmiSession.cs"),
             "internal SoftwareContainer? GetSoftwareContainer(string path) => session.GetSoftwareContainer(path);");
@@ -504,8 +482,7 @@ public sealed class ReadOnlySourceContracts
         Excludes(modules, "BuildPlugTypeIdentifiers", "TryFormatMlfbWithSpaces");
         // The scaffold passes the requested version and the HMI type; there is no empty family default create.
         var scaffold = Read("src/Host/Tools/Session/ProjectLifecycleProjectTools.cs");
-        Contains(scaffold, "_service.AddDeviceWithFallback(plcMlfb, plcVersion, plcName, plcFamily)",
-                "_service.AddDeviceWithFallback(hmiMlfb, hmiVersion, hmiName, hmiFamily)",
+        Contains(scaffold, "_service.AddDeviceWithFallback(plcMlfb, plcVersion, plcName, plcFamily)", "_service.AddDeviceWithFallback(hmiMlfb, hmiVersion, hmiName, hmiFamily)",
             "DeviceCreationRules.SpecProblem(plcMlfb, plcVersion, \"plcMlfb\", \"plcVersion\")");
         Excludes(scaffold, "AddDeviceWithFallback(\"\", \"\", hmiName, hmiFamily)", "AddDeviceWithFallback(plcMlfb, \"\", plcName, plcFamily)");
         // Typed refusals from the worker stay typed preconditions for exactly the creation operations.
@@ -517,8 +494,7 @@ public sealed class ReadOnlySourceContracts
     public void SupplementaryReadsUseExplicitSourcesTypedAccessAndReadOnlyDispatch()
     {
         var sources = XDocument.Parse(Read("src/Openness/Adapters/build/Adapter.Sources.props")).Descendants("AdapterSource").ToArray();
-        string Full(XElement n) => Path
-            .GetFullPath(Path.Combine(Root, "src", n.Attribute("Include")!.Value.Replace("$(AdapterSourceRoot)/", "", StringComparison.Ordinal)));
+        string Full(XElement n) => Path.GetFullPath(Path.Combine(Root, "src", n.Attribute("Include")!.Value.Replace("$(AdapterSourceRoot)/", "", StringComparison.Ordinal)));
         var files = sources.Where(n => (string?)n.Attribute("Primitive") != "true").Select(Full).ToList();
         // The domain primitives (formerly src/Core/Shared/shared-native) are the AdapterSource items marked Primitive="true".
         foreach (var node in sources.Where(n => (string?)n.Attribute("Primitive") == "true")) files.Add(Full(node));
@@ -574,15 +550,13 @@ public sealed class ReadOnlySourceContracts
         Assert.Empty(simulatorReads.Except(simulator));
         var native = Read("src/Openness/Adapters/Native/Plc/PlcSupplementaryRead.cs");
         Count(native, "PlcSupplementaryReadPolicy.RequireRelease(ReleaseKey", 2); Count(native, "PlcSupplementaryReadPolicy.ReadSnapshot(", 2);
-        Excludes(native, ".ForceTables", "GetType().Get", "GetAttributeInfos", "GetAttribute(", "SetAttribute(", "IEngineeringObject", "NativeCalls.Attribute(",
-                "NativeCalls.SetAttribute(");
+        Excludes(native, ".ForceTables", "GetType().Get", "GetAttributeInfos", "GetAttribute(", "SetAttribute(", "IEngineeringObject", "NativeCalls.Attribute(", "NativeCalls.SetAttribute(");
         Contains(native, "()=>item.OfSystemLibElement,()=>item.OfSystemLibVersion", "PlcSupplementaryReadPolicy.TechnologyMetadata(NativeCalls.Name(item)");
         Assert.DoesNotMatch(@"item\.OfSystemLib(?:Element|Version)\s*=(?!=)", native);
         Contains(Read("src/Openness/PlcWorker/FoundationWorkerDispatcher.cs"), "WorkerOperations.IsReadOnly(name)");
         var readOnly = Regex.Match(Read("src/Openness/PlcWorker/WorkerOperations.cs"), @"IsReadOnly\(string name\)\s*=>(.*?);",
             RegexOptions.Singleline).Groups[1].Value;
-        foreach (var name in new[] { "ReadWatchTableNames", "ReadTechnologyObjects", "ReadState", "ReadPortalProcessProjects", "ReadPortalConnectReadiness" })
-            Contains(readOnly, $"name==\"{name}\"");
+        foreach (var name in new[] { "ReadWatchTableNames", "ReadTechnologyObjects", "ReadState", "ReadPortalProcessProjects", "ReadPortalConnectReadiness" }) Contains(readOnly, $"name==\"{name}\"");
     }
     [Theory]
     [InlineData("V14Sp1", false, false)] [InlineData("V15_1", true, false)] [InlineData("V16", true, false)] [InlineData("V17", true, false)]
@@ -599,8 +573,7 @@ public sealed class ReadOnlySourceContracts
     // building that reference rewrote the running release tool's output during the release pipeline (locked BuildCommon.dll).
     private static string DefineConstants(string project, params string[] properties)
     {
-        var start = new System.Diagnostics.ProcessStartInfo("dotnet") {
-            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = Root };
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = Root };
         foreach (var argument in new[] { "msbuild", project, "-nologo", "-getProperty:DefineConstants", "-p:Configuration=Release" }.Concat(properties))
             start.ArgumentList.Add(argument);
         var process = ProcessDeadline.Capture(start, 120000);

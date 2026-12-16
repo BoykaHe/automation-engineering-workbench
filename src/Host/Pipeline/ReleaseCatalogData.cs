@@ -36,13 +36,13 @@ internal sealed record ReleaseCatalogData(string Instructions, bool HasLite, boo
     // Sent once to every client: rules first, then the shortest call chains. Background belongs in GetToolUsage.
     private const string DiscoveryInstructions = """
         HARD RULES
-        - Attach first. Attach to the running TIA Portal that has the project open. Use OpenProject only when no running instance has it open. If several match, let the user choose.
+        - Attach first, to the running TIA Portal that has the project open. Use OpenProject only when no running instance has it open. If several match, let the user choose.
         - Offline first. Before changing PLC or hardware structure, check GetOnlineState. If the PLC is online, ask the user before DisconnectOnlinePlc.
-        - Preview first. For a tool with dryRun, preview with dryRun=true. If the tool supports apply, repeat the same inputs with dryRun=false, copy the declared expectedPlanHash, expectedInventoryHash and expectedProjectFile values from the preview and set the required confirm flags to true. data.nextStep, when present, holds the filled follow-up call.
-        - Approval. WRITE and ONLINE-WRITE calls wait for a person in the Workbench. You cannot approve them. After a denial or timeout, stop and ask.
+        - Preview first. For a tool with dryRun, preview with dryRun=true. If the tool supports apply, repeat the same inputs with dryRun=false, copy the declared expectedPlanHash, expectedInventoryHash and expectedProjectFile values from the preview and set the required confirm flags to true. data.nextStep, when present, names the follow-up call with the values the server knows.
+        - Approval. By default WRITE and ONLINE-WRITE calls wait for a person in the Workbench. You cannot approve them. After a denial or timeout, stop and ask.
         - Unknown outcome. After OUTCOME_UNKNOWN never repeat the call. Read GetCallResult(requestId) and inspect the target first.
         - Save, close and download only when the user asks, each as its own call.
-        - Live values. Project data and block exports are offline values, not process values. Read a running CPU only with the live-value tools (GetPlcLiveValuesS7, GetPlcLiveValuesOpcUa, GetPlcWebVars). One reading is a snapshot.
+        - Live values. Project data and block exports are offline values, not process values. For a running CPU use a live-value tool such as GetPlcLiveValuesS7. One reading is a snapshot.
 
         DO NOT MISREAD
         - switches.approval.readOnly=true only means that you cannot change the approval switch. The session and the project are not read-only.
@@ -50,15 +50,12 @@ internal sealed record ReleaseCatalogData(string Instructions, bool HasLite, boo
 
         SHORTEST CALL CHAINS
         1. Connect: InitializeEnvironment > ListPortalProcessProjects > ConnectPortal(processId) > AttachOpenProject(projectName, expectedProjectFile) > GetProjectTree
-        2. Understand: GetProjectTree > GetSoftwareTree(softwarePath) > ListPlcBlocks > GetPlcBlockInfo
-        3. Change a block: ExportPlcBlock > GetPlcBlockEditCapabilities > PatchPlcBlockDocument > ImportPlcBlock > CompilePlcSoftware
-        4. Compare: ExportPlcBlock > ComparePlcBlockDocuments, or CompareSoftwareToOnline for the CPU
-        5. Anything else: FindTools > GetToolUsage(toolName) > the tool, or CallTool when it is not listed
+        2. Change a block: ExportPlcBlock > GetPlcBlockEditCapabilities > PatchPlcBlockDocument > ImportPlcBlock > CompilePlcSoftware
+        3. Anything else: FindTools (complete catalog) > GetToolUsage(toolName, operation) > the tool, or CallTool when it is not listed
 
         LOOK UP
-        - InitializeEnvironment reports the current connection and environment. FindTools searches the complete release catalog, including tools omitted by the lite profile; CallTool invokes a discovered tool.
-        - GetToolUsage(toolName, operation) gives this release's call examples, input origins and result interpretation. GetToolUsage(language) lists programming examples; exampleId reads a complete example or call sequence. GetToolUsage(query/documentId) searches/reads the embedded Siemens references. Examples identify placeholders, version requirements and validation evidence.
-        - Parameters: softwarePath is the PLC or HMI software path exactly as GetProjectTree shows it. devicePath and itemPath are arrays of exact names from GetProjectTree. Pass typed values as their schema types, never as JSON-encoded strings. Use the parameter descriptions for value sources.
+        - GetToolUsage gives this release's call examples, input origins and result interpretation.
+        - Parameters: softwarePath is the PLC or HMI software path exactly as GetProjectTree shows it. devicePath and itemPath are arrays of exact names from GetProjectTree. Pass typed values as their schema types, never as JSON-encoded strings.
         - When GetSessionState data.libraries lists enabled component libraries, search them with ListStandardPackages(query) and reuse a matching block's interface card before writing a new PLC block. data.libraries.pending lists blocks the operator picked; prefer them.
         """;
 

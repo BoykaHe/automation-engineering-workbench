@@ -9,7 +9,7 @@ using TiaMcp.Shared;
 using Xunit;
 using Data = TiaMcp.FoundationHost.ReleaseCatalogData;
 
-public sealed class NextStepTests
+public sealed class NextStepTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const string Project = "C:/Projects/original.ap21";
     private static readonly string Hash = new('b', 64);
@@ -34,26 +34,35 @@ public sealed class NextStepTests
         new(SdkRequests.NewDetached(), SdkRequests.JsonRpc("tools/call"), new CallToolRequestParams {
             Name = name, Arguments = JsonSerializer.SerializeToElement(args).Deserialize<Dictionary<string, JsonElement>>() });
 
-    private static CallToolResult Reply(string tool, JsonObject data, bool ok = true, string outcome = "succeeded")
+    private static CallToolResult Reply(string tool, JsonObject data, bool ok = true, string outcome = "succeeded", JsonObject? paging = null,
+        string completeness = "complete")
     {
         var body = new JsonObject { ["schemaVersion"] = 4, ["ok"] = ok, ["data"] = data, ["error"] = null,
-            ["meta"] = new JsonObject { ["tool"] = tool, ["outcome"] = outcome } };
+            ["meta"] = new JsonObject { ["tool"] = tool, ["outcome"] = outcome, ["completeness"] = completeness,
+                ["paging"] = paging } };
         return new CallToolResult { IsError = !ok, StructuredContent = StructuredContentBoundary.ToElement(body),
             Content = new[] { new TextContentBlock { Text = body.ToJsonString() } } };
     }
 
     private static (JsonObject Body, JsonObject? Step) Attach(string tool, JsonObject data, object args, bool ok = true, string outcome = "succeeded",
-        bool viaCallTool = false, bool connected = true, int? processId = 123, string? project = Project)
+        bool viaCallTool = false, bool connected = true, int? processId = 123, string? project = Project, JsonObject? paging = null,
+        string completeness = "complete", bool lite = false)
     {
         using var worker = new SessionWorker(connected, processId, project);
         using var foundation = new FakeWorker();
         var shared = LegacyHostToolRegistry.Create(foundation, "21", false, hostPorts: false);
         using var pipeline = new ToolHostPipeline("21", worker, shared);
         using var session = pipeline.EnterSession();
+        if (lite)
+        {
+            HostConfiguration.Current.IsLiteProfile = () => true;
+            HostConfiguration.Current.LiteToolNames = new HashSet<string> { "ImportPlcBlock" };
+        }
         Tool Declaration(string name) => pipeline.Tools.Single(entry => entry.ProtocolTool.Name == name).ProtocolTool;
         var result = viaCallTool
-            ? NextStep.Attach(Reply(tool, data, ok, outcome), Request("CallTool", new { name = tool, arguments = args }), Declaration("CallTool"))
-            : NextStep.Attach(Reply(tool, data, ok, outcome), Request(tool, args), Declaration(tool));
+            ? NextStep.Attach(Reply(tool, data, ok, outcome, paging, completeness), Request("CallTool", new { name = tool, arguments = args }),
+                Declaration("CallTool"))
+            : NextStep.Attach(Reply(tool, data, ok, outcome, paging, completeness), Request(tool, args), Declaration(tool));
         var body = result.Structured()!.AsObject();
         Assert.Equal(body.ToJsonString(), ((TextContentBlock)result.Content.Single()).Text);
         return (body, body["data"]![NextStep.Field] as JsonObject);
@@ -73,7 +82,7 @@ public sealed class NextStepTests
         Assert.Equal("""["confirm"]""", step["confirm"]!.ToJsonString());
         Assert.Contains("Workbench still asks for approval", (string?)step["note"]);
         Assert.Equal(new[] { "schemaVersion", "ok", "data", "error", "meta" }, body.Select(pair => pair.Key));
-        Assert.Equal(new[] { "tool", "outcome" }, body["meta"]!.AsObject().Select(pair => pair.Key));
+        Assert.Equal(new[] { "tool", "outcome", "completeness", "paging" }, body["meta"]!.AsObject().Select(pair => pair.Key));
     }
 
     [Fact]
@@ -140,6 +149,109 @@ public sealed class NextStepTests
         Assert.Null(Attach("CreateDevice", full, new { dryRun = true }).Step);
     }
 
+    [Fact]
+    public void A_preview_that_was_only_partly_reviewed_has_no_hint()
+    {
+        object args = new { softwarePath = "PLC_1", dryRun = true };
+        JsonObject Page(int offset, bool complete) => new() { ["mode"] = "offset", ["offset"] = offset, ["complete"] = complete };
+        JsonObject Data() => new() { ["inventoryHash"] = Hash };
+        Assert.NotNull(Attach("ExportPlcTypes", Data(), args, paging: Page(0, true)).Step);
+        Assert.Null(Attach("ExportPlcTypes", Data(), args, paging: Page(0, false)).Step);
+        Assert.Null(Attach("ExportPlcTypes", Data(), args, paging: Page(32, true)).Step);
+        Assert.Null(Attach("ExportPlcTypes", Data(), args, completeness: "partial").Step);
+    }
+
+    [Fact]
+    public void An_empty_plan_has_no_hint()
+    {
+        JsonObject Sync(int? objects) { var data = new JsonObject { ["planHash"] = Hash, ["items"] = new JsonArray("FB | skipped"),
+            ["evidence"] = new JsonObject { ["wouldVerify"] = 0 } }; if (objects != null) data["evidence"]!["wouldSynchronize"] = objects; return data; }
+        Assert.NotNull(Attach("SynchronizeVersionControlWorkspace", Sync(1), new { dryRun = true }).Step);
+        Assert.Null(Attach("SynchronizeVersionControlWorkspace", Sync(null), new { dryRun = true }).Step);
+        var none = Plan(); none["items"] = new JsonArray();
+        Assert.Null(Attach("ImportPlcProgramFromDirectory", none, new { softwarePath = "PLC_1", sourceDir = "C:/x" }).Step);
+    }
+
+    [Theory, InlineData("SetUnifiedRuntimeSettings"), InlineData("SetUnifiedGlobalScript")]
+    public void A_required_preview_token_is_filled_or_there_is_no_hint(string tool)
+    {
+        object args = new { softwarePath = "HMI_1", expectedProject = "original", dryRun = true };
+        Assert.Null(Attach(tool, Plan(), args).Step);
+        var data = Plan(); data["evidence"] = new JsonObject { ["previewToken"] = "content-token" };
+        Assert.Equal("content-token", (string?)Attach(tool, data, args).Step!["arguments"]!["previewToken"]);
+        // An apply comparison that is neither filled nor supplied leaves the call incomplete.
+        Assert.Null(Attach(tool, data.DeepClone().AsObject(), new { softwarePath = "HMI_1", dryRun = true }).Step);
+    }
+
+    [Fact]
+    public void A_tool_outside_the_served_profile_is_called_through_CallTool()
+    {
+        Assert.Equal("CallTool", (string?)Attach("CreateDevice", Plan(), new { dryRun = true }, viaCallTool: true, lite: true).Step!["via"]);
+        Assert.Null(Attach("ImportPlcBlock", Plan(), new { dryRun = true }, lite: true).Step!["via"]);
+        Assert.Null(Attach("CreateDevice", Plan(), new { dryRun = true }).Step!["via"]);
+    }
+
+    [Theory, InlineData("createFromFile", "confirm"), InlineData("deleteGroup", "confirmDelete,confirm"), InlineData("delete", "confirmDelete")]
+    public void Only_the_flags_that_the_action_needs_are_listed(string action, string flags)
+    {
+        var step = Attach("ManagePlcExternalSources", Plan(), new { softwarePath = "PLC_1", action, name = "Source" }).Step!;
+        Assert.Equal(flags, string.Join(",", step["confirm"]!.AsArray().Select(flag => (string?)flag)));
+        Assert.Null(Attach("ManagePlcTableEntries", Plan(), new { action = "createTable" }).Step!["confirm"]);
+    }
+
+    [Fact]
+    public void A_simulator_download_needs_no_physical_confirmation()
+    {
+        var data = Plan(); data["plannedChanges"] = new JsonObject { ["confirmPhysicalTarget"] = false }; data["requiresPhysicalConfirmation"] = false;
+        var step = Attach("DownloadPlc", data, new { softwarePath = "PLC_1" }).Step!;
+        Assert.False((bool?)step["arguments"]!["dryRun"]);
+        Assert.Null(step["confirm"]);
+    }
+
+    // Walks every tool with a confirmation flag and compares the hint with what the flag really does to the plan hash.
+    [Theory, MemberData(nameof(Releases))]
+    public async Task Every_confirmation_flag_in_the_plan_hash_leads_to_a_new_preview(string release)
+    {
+        using var fixture = new CatalogCallHarness(release);
+        var again = new HashSet<string>(StringComparer.Ordinal);
+        var apply = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var tool in fixture.Tools)
+        {
+            string name = tool.ProtocolTool.Name;
+            var flags = tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name)
+                .Where(property => property.StartsWith("confirm", StringComparison.Ordinal)).ToArray();
+            if (flags.Length == 0) continue;
+            await foreach (var (operation, bound) in fixture.Bind(tool, allOperations: true))
+            {
+                var args = bound.DeepClone().AsObject();
+                foreach (string flag in flags) args.Remove(flag);
+                Task<JsonNode> Preview() => fixture.WithExampleContext(tool, args, () => ToolHintOnceTests.Invoke(tool, args));
+                var first = await Preview();
+                if (first["data"]?[NextStep.Field] is not JsonObject step || step["confirm"] is not JsonArray needed) continue;
+                foreach (var flag in needed) args[(string)flag!] = true;
+                var second = await Preview();
+                string label = $"{release} {name}/{operation}";
+                Assert.True((bool?)second["ok"], label + ": " + second);
+                static string? PlanHash(JsonNode reply) => (string?)(reply["data"]!["planHash"] ?? reply["data"]!["inventoryHash"]
+                    ?? reply["data"]!["evidence"]?["planHash"]);
+                bool hashed = PlanHash(first) != PlanHash(second);
+                Assert.True(hashed == (bool?)step["arguments"]!["dryRun"], label + ": " + step);
+                Assert.Equal(!hashed, step["arguments"]!.AsObject().Any(pair => pair.Key.EndsWith("Hash", StringComparison.Ordinal)));
+                var confirmed = second["data"]![NextStep.Field]!;
+                Assert.False((bool?)confirmed["arguments"]!["dryRun"], label);
+                Assert.Null(confirmed["confirm"]);
+                (hashed ? again : apply).Add(name);
+            }
+        }
+        output.WriteLine($"{release}: new preview: {string.Join(", ", again.Order())}; apply: {string.Join(", ", apply.Order())}");
+        string[] expected = release switch {
+            "14sp1" => [],
+            "15.1" or "16" => ["DownloadPlc", "ManageOnlineDriveFunctions"],
+            _ => ["DownloadPlc", "ManageOnlineDriveFunctions", "ManagePlcTableEntries"] };
+        Assert.Equal(expected, again.Order(StringComparer.Ordinal));
+        Assert.Contains("ImportPlcBlock", apply);
+    }
+
     private static JsonObject Processes(params (int Id, string? Project)[] rows) => new() { ["processes"] = new JsonArray(rows.Select(row =>
         (JsonNode)new JsonObject { ["processId"] = row.Id, ["projectPath"] = row.Project }).ToArray()) };
 
@@ -194,14 +306,14 @@ public sealed class NextStepTests
     {
         string text = Data.Releases[release].Instructions;
         Assert.InRange(text.Split('\n').Length, 20, 35);
-        Assert.InRange(Encoding.UTF8.GetByteCount(text), 1, 4096);
+        Assert.InRange(Encoding.UTF8.GetByteCount(text), 1, 2662);
         Assert.DoesNotContain('\r', text);
-        foreach (string rule in new[] { "Attach first.", "Offline first.", "Preview first.", "You cannot approve them.",
-            "After OUTCOME_UNKNOWN never repeat the call.", "offline values, not process values",
+        foreach (string rule in new[] { "Attach first,", "Offline first.", "Preview first.", "You cannot approve them.",
+            "After OUTCOME_UNKNOWN never repeat the call.", "By default WRITE", "offline values, not process values",
             "switches.approval.readOnly=true only means that you cannot change the approval switch.", "Every registered tool can be called.",
             "expectedInventoryHash", "expectedProjectFile", "required confirm flags", "never as JSON-encoded strings" })
             Assert.Contains(rule, text);
-        Assert.Equal(5, text.Split('\n').Count(line => line.Length > 2 && char.IsDigit(line[0]) && line[1] == '.'));
+        Assert.Equal(3, text.Split('\n').Count(line => line.Length > 2 && char.IsDigit(line[0]) && line[1] == '.'));
         // Every tool that the text names exists in this release.
         var registered = TiaMcp.Logic.ToolUsageCatalog.ProfileEntries(release).Select(row => (string)row!["currentName"]!)
             .Append("GetCallResult").ToHashSet(StringComparer.Ordinal);
