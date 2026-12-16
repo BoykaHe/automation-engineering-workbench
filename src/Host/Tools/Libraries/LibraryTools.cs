@@ -299,7 +299,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("dependenciesMode: native dependency mode required for release. Leave empty for other actions.")] string dependenciesMode="",
             [Description("author: author text of the version.")] string author="",
             [Description("comment: comment text.")] string comment="",
-            [Description("instantiate and edit: PLC or HMI software path from GetProjectTree.")] string targetSoftwarePath="",
+            [Description("instantiate, updateInstances, findInstances and edit of STEP 7 types: PLC or HMI software path from GetProjectTree.")]
+                string targetSoftwarePath="",
             bool dryRun=true,
             [Description("targetGroupPath: exact destination block group or Classic screen folder; empty selects root. Encode name segments.")]
                 string targetGroupPath="",
