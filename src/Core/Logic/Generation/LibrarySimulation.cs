@@ -57,6 +57,8 @@ namespace TiaMcp.Logic.Generation
             foreach (var component in components)
             {
                 foreach (var pin in Pins(component)) if (!known.Contains(pin)) return "simulation pin " + pin + " is not a pin of the block.";
+                if (component.Any(f => f.Value is JsonValue value && value.TryGetValue<string>(out var text) && text.IndexOf(PinMark) >= 0))
+                    return "a text of the simulation contains a control character.";
                 if (component.ContainsKey("id")) return "a simulation component has an id; the tool adds it.";
             }
             PlcPlantModel.Definition model;
@@ -65,7 +67,7 @@ namespace TiaMcp.Logic.Generation
                 model = new PlcPlantModel.Definition(new JsonObject { ["cycleMs"] = 1, ["components"] = new JsonArray(components
                     .Select((c, i) => (JsonNode)Component(c, "component" + i, pin => Dummy(pin))).ToArray()) });
             }
-            catch (ArgumentException ex) { return "its simulation is not a valid plant model: " + ex.Message; }
+            catch (ArgumentException ex) { return "its simulation is not a valid plant model: " + ex.Message.Replace(Dummy(""), ""); }
             foreach (var tag in model.BoundTags)
             {
                 if (!tag.StartsWith(Dummy(""), StringComparison.Ordinal))
@@ -89,10 +91,12 @@ namespace TiaMcp.Logic.Generation
                 PlcSimAdvancedLogic.ParseScenario(new JsonObject { ["instance"] = "check", ["mode"] = "singleStep",
                     ["steps"] = new JsonArray(smoke.Select(s => (JsonNode)Step(s!.AsObject(), pin => Dummy(pin))).ToArray()) }.ToJsonString());
             }
-            catch (ArgumentException ex) { return "its smoke steps are not valid scenario steps: " + ex.Message; }
+            catch (ArgumentException ex) { return "its smoke steps are not valid scenario steps: " + ex.Message.Replace(Dummy(""), ""); }
             return null;
         }
 
-        private static string Dummy(string pin) => "pin:" + pin;
+        // A control character no literal of a template may contain, so a literal is never taken for a pin.
+        private const char PinMark = '\u0001';
+        private static string Dummy(string pin) => PinMark + pin;
     }
 }

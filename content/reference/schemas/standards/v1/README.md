@@ -32,7 +32,8 @@ Two more optional fields are allowed in component libraries only. Neither is par
 - `hardwareMatch` holds 1 to 32 rules of the library author that say for which module the block is meant:
   `orderNumberPrefix`, `gsdTypeIdentifierPrefix` (starts with `GSD:`) and `telegramNumber`. All conditions
   of a rule must hold. Prefixes are compared literally, without spaces and case; there are no wildcards,
-  and the firmware after the slash counts only when the prefix contains a slash. `telegramType` names a
+  and the firmware after the slash counts only when the prefix contains a slash; without a given firmware
+  it is reported as not checked. `telegramType` names a
   UDT type id of the same package.
 
 ```json

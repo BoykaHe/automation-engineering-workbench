@@ -133,6 +133,43 @@ public sealed class DemoComponentPackageTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(other, StandardPackageStore.DemoPackageId)));
     }
 
+    [Theory, InlineData(true), InlineData(false)]
+    public void An_older_demo_is_replaced_and_keeps_its_switch_and_the_picks(bool enabled)
+    {
+        // The current package under an older version number stands for the former demo.
+        string old = Path.Combine(UserRoot, StandardPackageStore.DemoPackageId, "1.0.0");
+        var package = Store.DemoPackage();
+        foreach (string name in package.FileNames)
+        {
+            string path = Path.Combine(old, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            byte[] bytes = package.ReadFile(name);
+            if (name == "package.json")
+            {
+                var manifest = JsonNode.Parse(bytes)!;
+                manifest["version"] = "1.0.0";
+                bytes = CanonicalJson.Encode(CanonicalJson.Parse(manifest.ToJsonString()));
+            }
+            File.WriteAllBytes(path, bytes);
+        }
+        const string pick = "lib:tiamcp.demo-components/FB_MotorDol";
+        Store.AddPending(pick);
+        if (!enabled)
+        {
+            var disable = Store.Manage("disable", StandardPackageStore.DemoPackageId, "1.0.0", "", "", "", "", true, "");
+            Store.Manage("disable", StandardPackageStore.DemoPackageId, "1.0.0", "", "", "", "", false, (string)disable["planHash"]!);
+        }
+        Assert.True(StandardPackageStore.IsOlderDemo(StandardPackageStore.DemoPackageId, "1.0.0"));
+        var result = InstallDemo(Store);
+        Assert.Equal("1.0.0", (string?)Assert.Single(result["replaces"]!.AsArray())!["version"]);
+        Assert.False(Directory.Exists(old));
+        var row = Store.List()["items"]!.AsArray().Single(r => (string?)r!["id"] == StandardPackageStore.DemoPackageId)!;
+        Assert.Equal((StandardPackageStore.DemoPackageVersion, enabled), ((string?)row["version"], (bool?)row["enabledForAi"]));
+        Assert.Equal(pick, (string?)Assert.Single(Store.ReadPending()["pending"]!.AsArray())!["ref"]);
+        Assert.DoesNotContain("1.0.0", File.ReadAllText(StateFile));
+        Assert.Contains("already installed", Assert.Throws<ArgumentException>(() => Store.InstallDemoComponents(true, "")).Message);
+    }
+
     // A reader that walked the store before an install completes must not pair the new package with older switches.
     private StandardPackageStore ReaderInstallingInBetween()
     {

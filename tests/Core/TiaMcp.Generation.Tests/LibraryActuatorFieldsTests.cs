@@ -67,6 +67,8 @@ public sealed class LibraryActuatorFieldsTests : IDisposable
     [InlineData("\"extendedSensor\":{\"pin\":\"OpenFeedback\"}", "\"extendedSensor\":{\"pin\":\"CloseCommand\"}",
         "drives CloseCommand, which is not an in pin")]
     [InlineData("\"extend\":{\"pin\":\"OpenCommand\"}", "\"extend\":\"DB_Io.Open\"", "must be given as a pin")]
+    [InlineData("\"extend\":{\"pin\":\"OpenCommand\"}", "\"extend\":\"pin:OpenCommand\"", "must be given as a pin")]
+    [InlineData("\"extend\":{\"pin\":\"OpenCommand\"}", "\"extend\":\"\\u0001OpenCommand\"", "control character")]
     [InlineData("\"travelMs\":500", "\"travelMs\":0", "travelMs")]
     [InlineData("\"travelMs\":500", "\"travelMs\":500,\"speed\":1", "speed")]
     [InlineData("\"travelMs\":500", "\"travelMs\":500,\"id\":\"x\"", "has an id")]
@@ -151,6 +153,17 @@ public sealed class LibraryActuatorFieldsTests : IDisposable
         Assert.Equal("orderNumberPrefix", Assert.Single(Find("", "", 105)!.NotChecked));
         Assert.Empty(Find("", "", 1)!.NotChecked);
         Assert.Null(Find("", "", 0));
+    }
+
+    [Fact]
+    public void A_firmware_that_was_not_given_is_not_checked()
+    {
+        var cards = Index(l => Type(l, "fb.valve2Pos")["hardwareMatch"] = JsonNode.Parse("""[{"orderNumberPrefix":"6SL3210-5HB10-1xFx/V5.2"}]""")).Cards;
+        LibraryHardwareMatch.Result[] Find(string order, string type) => LibraryHardwareMatch.Find(cards, new LibraryHardwareMatch.Module(order, type));
+        Assert.Equal("firmware", Assert.Single(Assert.Single(Find("6SL3210-5HB10-1xFx", "")).NotChecked));
+        Assert.Empty(Assert.Single(Find("", "OrderNumber:6SL3210-5HB10-1xFx/V5.2.3/S210")).NotChecked);
+        Assert.Empty(Find("6SL3210-5HB10-1xF0", ""));
+        Assert.Empty(Find("6SL3210-5HB10-1xFx/V6.1", ""));
     }
 
     [Fact]

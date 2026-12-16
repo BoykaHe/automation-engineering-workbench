@@ -11,7 +11,8 @@ namespace TiaMcp.Logic.Generation
     /// </summary>
     internal static class LibraryHardwareMatch
     {
-        internal const string OrderNumber = "orderNumberPrefix", GsdTypeIdentifier = "gsdTypeIdentifierPrefix", Telegram = "telegramNumber";
+        internal const string OrderNumber = "orderNumberPrefix", GsdTypeIdentifier = "gsdTypeIdentifierPrefix", Telegram = "telegramNumber",
+            Firmware = "firmware";
         private const string OrderNumberKind = "OrderNumber:", GsdKind = "GSD:";
 
         internal sealed class Module
@@ -97,8 +98,12 @@ namespace TiaMcp.Logic.Generation
                     result.NotChecked.Add(name);
                     return true;
                 }
-                if (!matches(prefix, value)) return false;
+                // The prefix names a firmware after the slash and only the order number was given.
+                int slash = name == OrderNumber ? prefix.IndexOf('/') : -1;
+                bool open = slash >= 0 && value.IndexOf('/') < 0;
+                if (open ? Bare(Normalize(prefix.Substring(0, slash))) != value : !matches(prefix, value)) return false;
                 result.Matched.Add(name);
+                if (open) result.NotChecked.Add(Firmware);
                 return true;
             }
         }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using TiaMcp.Logic.Generation;
@@ -14,6 +13,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         internal sealed class Operand
         {
             internal string Root = "", Symbol = "", Reason = "";
+            internal IReadOnlyList<PathPart> Path = Array.Empty<PathPart>();
             internal bool Member => Symbol.Length != Root.Length;
             internal static Operand Failed(string reason) => new Operand { Reason = reason };
         }
@@ -23,8 +23,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal string File = "", Caller = "", Instance = "";
             internal int? Network, Line;
             internal bool LocalInstance;
-            // Null when the instance DB is missing from the exports.
+            // Null when nothing shows that a library block is called; Callee is then the name as far as it is known.
             internal LibraryCard? Card;
+            internal string Callee = "", Problem = "";
+            // Under IF, CASE or a loop, or with a wired EN: the block may not run in every cycle.
+            internal bool Conditional;
             internal Dictionary<string, Operand> Pins = new Dictionary<string, Operand>(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -32,18 +35,32 @@ namespace TiaMcp.Logic.ModelContextProtocol
             || blockTypes.TryGetValue(name, out var type) && type == "InstanceDB"
             || sites.Any(s => !s.LocalInstance && s.InstanceName.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+        // "Io".Motor.Feedback: a pin of an instance inside a global DB.
+        internal bool IsInstanceMember(Operand operand) => sites.Any(s => !s.LocalInstance && s.InstanceName.Length < operand.Symbol.Length
+            && s.InstanceName.Length != 0 && operand.Symbol.StartsWith(s.InstanceName + ".", StringComparison.OrdinalIgnoreCase));
+
         internal bool IsGlobalDb(string name) => blockTypes.TryGetValue(name, out var type) && type == "GlobalDB" && !IsInstanceDb(name);
 
-        /// <summary>Every call of a library block and every call whose instance DB is missing. Use instead of Finish, after all Collect calls.</summary>
+        /// <summary>
+        /// Every call of a library block, and every call of which the exports do not show the block. Use instead of Finish, after all Collect calls.
+        /// </summary>
         internal IReadOnlyList<LibraryCall> Calls()
         {
             var calls = new List<LibraryCall>();
             foreach (var site in sites)
             {
                 LibraryCard? card = null;
-                if (ResolveCallee(site, out bool missing) ? !cards.TryGetValue(site.Callee, out card) : !missing) continue;
+                string problem = site.Problem;
+                if (!site.Unnamed)
+                {
+                    bool known = ResolveCallee(site, out string reason);
+                    if (!known && reason.Length == 0) continue;
+                    if (!known) problem = reason;
+                    else if (ambiguous.Contains(site.Callee)) problem = "ambiguousLibraryBlock";
+                    else if (!cards.TryGetValue(site.Callee, out card)) continue;
+                }
                 var call = new LibraryCall { File = site.File, Caller = site.Caller, Instance = site.InstanceName, LocalInstance = site.LocalInstance,
-                    Network = site.Network, Line = site.Line, Card = card };
+                    Network = site.Network, Line = site.Line, Card = card, Callee = site.Callee, Problem = problem, Conditional = site.Conditional };
                 foreach (var pin in site.Pins) call.Pins[pin.Name] = pin.Wired;
                 calls.Add(call);
             }
@@ -111,23 +128,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             if (scope == "LocalVariable") return Operand.Failed("localVariable");
             if (scope == "Address") return Operand.Failed("absoluteAddress");
             if (scope != "GlobalVariable") return Operand.Failed("expression");
-            var path = new List<(string Name, string Index)>();
-            foreach (var component in Child(access, "Symbol")?.Elements().Where(e => e.Name.LocalName == "Component") ?? Enumerable.Empty<XElement>())
-            {
-                string slice = (string?)component.Attribute("SliceAccessModifier") ?? "";
-                if (slice.Length != 0 && slice != "undef") return Operand.Failed("expression");
-                var indexes = new List<string>();
-                foreach (var index in component.Elements().Where(e => e.Name.LocalName == "Access"))
-                {
-                    string value = Child(Child(index, "Constant"), "ConstantValue")?.Value.Trim() ?? "";
-                    if ((string?)index.Attribute("Scope") != "LiteralConstant"
-                        || !long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number))
-                        return Operand.Failed("variableIndex");
-                    indexes.Add(number.ToString(CultureInfo.InvariantCulture));
-                }
-                path.Add(((string?)component.Attribute("Name") ?? "", string.Join(",", indexes)));
-            }
-            return Global(path);
+            if (Child(access, "Symbol")?.Elements().Any(e => ((string?)e.Attribute("SliceAccessModifier") ?? "undef") is not ("" or "undef")) == true)
+                return Operand.Failed("expression");
+            return Global(PathPart.Of(access));
         }
 
         private static Operand TextOperand(List<PlcSemanticHazardAnalyzer.Token> tokens, int start)
@@ -146,49 +149,18 @@ namespace TiaMcp.Logic.ModelContextProtocol
             if (Enumerable.Range(start, end - start).All(i => !tokens[i].Name || tokens[i].Is("TRUE") || tokens[i].Is("FALSE")))
                 return Operand.Failed("constant");
             if (first.Text[0] != '#' && first.Text[0] != '"') return Operand.Failed("expression");
-            var path = new List<(string Name, string Index)>();
-            bool variable = false;
-            for (int i = start; i < end; i++)
-            {
-                if (!tokens[i].Name) return Operand.Failed("expression");
-                path.AddRange(Segments(tokens[i].Text.TrimStart('#')).Select(name => (name, "")));
-                if (i + 1 < end && tokens[i + 1].Is("["))
-                {
-                    int close = i + 2;
-                    while (close < end && !tokens[close].Is("]")) close++;
-                    if (close >= end) return Operand.Failed("expression");
-                    var index = Enumerable.Range(i + 2, close - i - 2).Select(k => tokens[k]).ToArray();
-                    variable |= index.Length == 0 || index.Any(t => !t.Number && !t.Is(",") && !t.Is("-"));
-                    path[path.Count - 1] = (path[path.Count - 1].Name, string.Concat(index.Select(t => t.Text)));
-                    i = close;
-                }
-                if (i + 1 >= end) break;
-                if (!tokens[++i].Is(".") || i + 1 >= end) return Operand.Failed("expression");
-            }
-            return first.Text[0] == '#' ? Operand.Failed("localVariable") : variable ? Operand.Failed("variableIndex") : Global(path);
-        }
-
-        // "DB"."Member".Field; a dot inside quotes belongs to the name.
-        private static IEnumerable<string> Segments(string path)
-        {
-            for (int i = 0; i < path.Length;)
-            {
-                int start = i;
-                if (path[i] == '"') i = path.IndexOf('"', i + 1) + 1;
-                else while (i < path.Length && path[i] != '.') i++;
-                if (i <= start) { yield return path.Substring(start); yield break; }
-                yield return path.Substring(start, i - start).Trim('"');
-                i++;
-            }
+            var path = PathPart.Read(tokens, start, out int last);
+            if (last != end || tokens.Skip(start).Take(end - start).Any(t => t.Is("%"))) return Operand.Failed("expression");
+            return first.Text[0] == '#' ? Operand.Failed("localVariable") : Global(path);
         }
 
         // PLCSIM Advanced names tags without quotes: DB.Member[1].Field.
-        private static Operand Global(IReadOnlyList<(string Name, string Index)> path)
+        private static Operand Global(IReadOnlyList<PathPart> path)
         {
             if (path.Count == 0 || path.Any(p => p.Name.Length == 0)) return Operand.Failed("expression");
+            if (path.Any(p => p.Index == PathPart.Any)) return Operand.Failed("variableIndex");
             if (path.Any(p => p.Name.IndexOfAny(new[] { '.', '[', ']', '"' }) >= 0)) return Operand.Failed("specialName");
-            string symbol = string.Join(".", path.Select(p => p.Index.Length == 0 ? p.Name : p.Name + "[" + p.Index + "]"));
-            return new Operand { Root = path[0].Name, Symbol = symbol };
+            return new Operand { Root = path[0].Name, Symbol = PathPart.Text(path), Path = path };
         }
     }
 }

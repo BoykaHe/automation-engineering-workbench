@@ -403,6 +403,27 @@ public sealed class LibrariesPageTests(WpfContext wpf)
     }));
 
     [Fact]
+    public void An_older_demo_library_offers_its_update() => WithStore((user, catalog) => WithModel(catalog, null, (model, activity) =>
+    {
+        Show(model);
+        Assert.False(model.DemoOutdated);
+        Execute(model, model.InstallDemo);
+        Assert.False(model.DemoOutdated);
+        // The same package under an older version number.
+        string folder = Path.Combine(user, "tiamcp.demo-components"), manifest = Path.Combine(folder, "1.0.0", "package.json");
+        Directory.Move(Path.Combine(folder, "1.1.0"), Path.Combine(folder, "1.0.0"));
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"version\":\"1.1.0\"", "\"version\":\"1.0.0\"", StringComparison.Ordinal));
+        Execute(model, model.Refresh);
+        Assert.True(model.DemoOutdated);
+        Assert.Contains("1.1.0", model.DemoNote, StringComparison.Ordinal);
+        Execute(model, model.InstallDemo);
+        Assert.False(model.HasFailure, model.Failure);
+        Assert.False(model.DemoOutdated);
+        Assert.StartsWith("1.1.0", Assert.Single(model.Libraries).Summary, StringComparison.Ordinal);
+        Assert.Contains(Loc.Current["Libraries.DemoUpdated"], activity.Log);
+    }));
+
+    [Fact]
     public void Default_catalog_finds_the_shipped_standards_from_the_workbench_directory()
         => Assert.DoesNotContain(new LibraryCatalogService().Read().Libraries, library => library.Id == "tiamcp.basic");
 

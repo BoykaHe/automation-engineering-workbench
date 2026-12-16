@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Threading;
+using TiaMcp.Logic.Generation;
 using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
@@ -112,6 +113,10 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
         .Where(text => text.Length != 0));
     public bool HasFailure => Failure.Length != 0;
 
+    /// <summary>The installed demo library is older than the built-in one; InstallDemo then replaces it.</summary>
+    public bool DemoOutdated => _inventory?.Libraries is { } all && all.Any(library => StandardPackageStore.IsOlderDemo(library.Id, library.Version));
+    public string DemoNote => Loc.Current.T("Libraries.DemoOutdated", StandardPackageStore.DemoPackageVersion);
+
     public bool EnabledForAi => SelectedLibrary?.EnabledForAi == true;
     private string? SwitchBlocker => _host?.Session.SessionKey == null ? Loc.Current["Libraries.SwitchNeedsSession"]
         : !_host.CanSwitchLibrary ? Loc.Current["Libraries.SwitchNeedsTool"] : null;
@@ -209,7 +214,8 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
         finally { _applying = false; }
         Select(Libraries.FirstOrDefault(row => row.Library.Key == library) ?? Libraries.FirstOrDefault(), block);
         ShowPicks();
-        foreach (string name in new[] { nameof(Issues), nameof(HasIssues), nameof(HasSwitchFault), nameof(CanRepairSwitches),
+        foreach (string name in new[] {
+                nameof(Issues), nameof(HasIssues), nameof(DemoOutdated), nameof(DemoNote), nameof(HasSwitchFault), nameof(CanRepairSwitches),
             nameof(SwitchFault), nameof(SwitchFaultLocation), nameof(HasLibraries), nameof(IsEmpty), nameof(SearchNote), nameof(HasSearchNote) }) Raise(name);
 
         LibraryRow Row(ComponentLibrary item) => new(item, item.Blocks.Where(card => _matches == null || _matches.Blocks.Contains((item.Key, card.Name)))
@@ -300,12 +306,13 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
     private async Task InstallDemoAsync()
     {
         Fail(ref _writeFailure, LocalizedText.Empty);
+        bool update = DemoOutdated;
         await _activity.Guarded("Libraries.DemoInstalling", async () =>
         {
             try
             {
                 await Task.Run(_catalog.InstallDemo);
-                _activity.SetStatus("Libraries.DemoInstalled", ToastKind.Success);
+                _activity.SetStatus(update ? "Libraries.DemoUpdated" : "Libraries.DemoInstalled", ToastKind.Success);
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {

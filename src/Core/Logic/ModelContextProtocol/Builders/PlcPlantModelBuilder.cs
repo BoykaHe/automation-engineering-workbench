@@ -36,6 +36,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["absoluteAddress"] = "The operand is an absolute address without a symbol.",
             ["variableIndex"] = "The array index is not a literal number.",
             ["specialName"] = "The symbol contains a dot, bracket or quotation mark that a scenario tag name cannot express.",
+            ["unknownCallee"] = "No export shows whether this is a library block or an instance of one.",
+            ["unresolvedInstance"] = "The declaration of the instance was not found, so the called block is not known.",
+            ["variableInstance"] = "The index of the called instance is not a literal number.",
+            ["ambiguousLibraryBlock"] = "Several enabled libraries have a block with this name. Switch one of them off.",
+            ["sdGraphicalCall"] = "The wiring of LAD and FBD calls in .s7dcl files is not read. Export the block as SimaticML.",
+            ["unreadLanguage"] = "The wiring of calls in this network language is not read.",
+            ["writtenByProgram"] = "The program writes this tag itself, so the model must not drive it. Wire the block to the tag that is read first.",
             ["instanceDbMember"] = "The operand belongs to an instance DB; the call of that instance overwrites it.",
         };
 
@@ -52,6 +59,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal JsonObject Simulation = null!;
             // The first smoke pin without one usable symbol; the smoke steps of this call are then left out.
             internal (string? Pin, string? Reason) SmokeProblem;
+            internal string Label => Components[0].Id;
             internal List<(string Id, JsonObject Template)> Components = new List<(string, JsonObject)>();
         }
 
@@ -69,8 +77,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
             var analyzer = new PlcLibraryContractAnalyzer(libraries);
             var tags = new Tags();
             var notRead = new JsonArray();
-            var names = Read(directory, analyzer, tags, notRead);
+            var writes = new PlcProgramWrites();
+            var names = Read(directory, analyzer, tags, writes, notRead);
             var calls = analyzer.Calls();
+            writes.Complete(analyzer.Section);
+            foreach (string block in analyzer.MissingBlocks) writes.NotSeen("block " + block + " is called but not exported");
+            foreach (var row in notRead) writes.NotSeen((string?)row!["file"] + ": not read");
             var filter = new HashSet<string>((blocks ?? Array.Empty<string>()).Select(b => b.Trim().Trim('"')), StringComparer.OrdinalIgnoreCase);
             var unknown = filter.Where(b => !names.Contains(b)).OrderBy(b => b, StringComparer.Ordinal).ToArray();
             if (unknown.Length != 0)
@@ -86,7 +98,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             foreach (var call in selected)
             {
                 var row = Row(call);
-                if (call.Card == null) { NotModelled(row, "missingExport", null, call.Instance); continue; }
+                if (call.Card == null || call.Problem.Length != 0) { NotModelled(row, call.Problem, null, null); continue; }
                 if (call.Card.Json["simulation"] is not JsonObject simulation) { NotModelled(row, "noTemplate", null, null); continue; }
                 if (call.Instance.Length != 0 && repeated.Contains(Key(call))) { NotModelled(row, "instanceCalledSeveralTimes", null, null); continue; }
                 var templates = simulation["components"]!.AsArray().Select(c => c!.AsObject()).ToArray();
@@ -97,15 +109,26 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     continue;
                 }
                 var entry = new Modelled { Call = call, Simulation = simulation, Name = call.Instance.Length != 0 ? call.Instance : call.Card.Name };
-                if (simulation["smoke"] is JsonArray smoke)
+                // The model follows the wired tags also when the block is skipped, so a conditional call is modelled. Its steps may not hold.
+                if (call.Conditional) entry.SmokeProblem = (null, "The call is conditional: the block may not run when the steps expect it.");
+                else if (simulation["smoke"] is JsonArray smoke)
                     entry.SmokeProblem = FirstProblem(call, smoke.SelectMany(step => LibrarySimulation.StepPins(step!.AsObject())));
                 foreach (var template in templates) entry.Components.Add((Id(call, entry.Name), template));
+                var written = Definition(entry).OutputTags.Select(pin => (Pin: pin, By: writes.Find(Wired(call, pin).Path))).FirstOrDefault(w => w.By != null);
+                if (written.By != null)
+                {
+                    foreach (var (id, _) in entry.Components) ids.Remove(id);
+                    row["writtenBy"] = written.By;
+                    NotModelled(row, "writtenByProgram", written.Pin, Wired(call, written.Pin).Symbol);
+                    continue;
+                }
                 modelled.Add(entry);
             }
             RequireDistinctTargets(modelled);
             RequireLimits(modelled);
+            CheckSmokeWrites(modelled, writes);
 
-            var result = new JsonObject { ["counts"] = new JsonObject { ["libraryCalls"] = selected.Length,
+            var result = new JsonObject { ["counts"] = new JsonObject { ["libraryCalls"] = selected.Count(c => c.Card != null),
                 ["components"] = modelled.Sum(m => m.Components.Count), ["notModelled"] = notModelled.Count } };
             if (modelled.Count != 0) Assemble(result, modelled, cycleMs, instance);
             result["notModelled"] = new JsonArray(notModelled.Take(MaxListed).ToArray());
@@ -113,12 +136,14 @@ namespace TiaMcp.Logic.ModelContextProtocol
             result["reasons"] = new JsonObject(notModelled.Select(r => (string)r["reason"]!).Distinct().OrderBy(r => r, StringComparer.Ordinal)
                 .Select(r => new KeyValuePair<string, JsonNode?>(r, Reasons[r])));
             result["notRead"] = notRead;
+            result["writesNotSeen"] = writes.NotSeenRows;
             result["notChecked"] = analyzer.NotRun();
             result["limits"] = new JsonArray(
                 "Each template is the library author's simplification with times from the card. A passed run checks the program against this model; "
                     + "it says nothing about the machine and must not be used as evidence for a safety function.",
-                "Calls are not checked for being reached from an OB. If the program itself writes a tag that the model drives, for example in a block "
-                    + "that copies inputs, it overwrites the simulated value: use the tag that is read first.");
+                "Calls are not checked for being reached from an OB. The model drives no tag that the read exports write. Writes elsewhere cannot be seen: "
+                    + "in the places of writesNotSeen, in blocks that are not exported, from an HMI, through pointers, PEEK and POKE, or through InOut pins "
+                    + "of instructions and a second tag at the same address.");
             return result;
 
             (string? Pin, string? Reason) FirstProblem(PlcLibraryContractAnalyzer.LibraryCall call, IEnumerable<string> pins) =>
@@ -130,7 +155,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (operand.Reason.Length != 0) return operand.Reason;
                 if (tags.Names.Contains(operand.Root)) return null;
                 if (tags.Constants.Contains(operand.Root)) return "constant";
-                if (analyzer.IsInstanceDb(operand.Root)) return "instanceDbMember";
+                if (analyzer.IsInstanceDb(operand.Root) || analyzer.IsInstanceMember(operand)) return "instanceDbMember";
                 // Without its export a DB cannot be told from an instance DB. A plain symbol can only be a PLC tag or a constant.
                 return !operand.Member || analyzer.IsGlobalDb(operand.Root) ? null : "missingExport";
             }
@@ -166,6 +191,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             if (call.Network.HasValue) row["network"] = call.Network.Value;
             else if (call.Line.HasValue) row["line"] = call.Line.Value;
             if (call.Instance.Length != 0) row["instance"] = call.Instance;
+            if (call.Conditional) row["conditional"] = true;
+            if (call.Card == null && call.Callee.Length != 0) row["calledBlock"] = call.Callee;
             if (call.Card != null) { row["libraryBlock"] = call.Card.Reference; row["version"] = call.Card.Version; }
             return row;
         }
@@ -190,14 +217,18 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     if ((string?)entry.Simulation["note"] is { } note) row["note"] = note;
                     rows.Add(row);
                 }
-                string label = entry.Components[0].Id;
                 if (entry.Simulation["smoke"] is not JsonArray smoke)
                 {
-                    without.Add(new JsonObject { ["component"] = label, ["reason"] = "The card has no smoke steps." });
+                    without.Add(new JsonObject { ["component"] = entry.Label, ["reason"] = "The card has no smoke steps." });
                     continue;
                 }
                 if (entry.SmokeProblem.Reason != null)
-                    without.Add(new JsonObject { ["component"] = label, ["pin"] = entry.SmokeProblem.Pin, ["reason"] = Reasons[entry.SmokeProblem.Reason] });
+                {
+                    var row = new JsonObject { ["component"] = entry.Label };
+                    if (entry.SmokeProblem.Pin != null) row["pin"] = entry.SmokeProblem.Pin;
+                    row["reason"] = Reasons.TryGetValue(entry.SmokeProblem.Reason, out var text) ? text : entry.SmokeProblem.Reason;
+                    without.Add(row);
+                }
                 else
                     foreach (var step in smoke) steps.Add(LibrarySimulation.Step(step!.AsObject(), pin => Wired(entry.Call, pin).Symbol));
             }
@@ -229,6 +260,27 @@ namespace TiaMcp.Logic.ModelContextProtocol
                             + ". Select one of the calling blocks with blocks or correct the wiring.", "duplicate-model-target", "blocks");
                     drivers.Add(tag, driver);
                 }
+        }
+
+        // A step may write only a tag that neither the program nor a model sets, and not a tag that the same steps check.
+        private static void CheckSmokeWrites(List<Modelled> modelled, PlcProgramWrites writes)
+        {
+            var driven = modelled.SelectMany(m => Definition(m).OutputTags.Select(pin => Wired(m.Call, pin).Path)).ToArray();
+            foreach (var entry in modelled.Where(m => m.SmokeProblem.Reason == null && m.Simulation["smoke"] is JsonArray))
+            {
+                var steps = entry.Simulation["smoke"]!.AsArray().Select(s => s!.AsObject()).ToArray();
+                var read = steps.Where(s => s["write"] == null).SelectMany(LibrarySimulation.StepPins).Select(pin => Wired(entry.Call, pin).Path).ToArray();
+                foreach (string pin in steps.Where(s => s["write"] != null).SelectMany(LibrarySimulation.StepPins))
+                {
+                    var path = Wired(entry.Call, pin).Path;
+                    string? reason = writes.Find(path) != null ? "A step would write a tag that the program writes itself."
+                        : driven.Any(tag => PathPart.Overlap(tag, path)) ? "A step would write a tag that a model drives."
+                        : read.Any(tag => PathPart.Overlap(tag, path)) ? "A step would write the tag that the steps check." : null;
+                    if (reason == null) continue;
+                    entry.SmokeProblem = (pin, reason);
+                    break;
+                }
+            }
         }
 
         private static string Describe(Modelled entry) => entry.Name + " (" + entry.Call.Card!.Name + " in " + entry.Call.Caller + ")";
@@ -263,7 +315,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         }
 
         // Returns the block names of the directory.
-        private static HashSet<string> Read(string directory, PlcLibraryContractAnalyzer analyzer, Tags tags, JsonArray notRead)
+        private static HashSet<string> Read(string directory, PlcLibraryContractAnalyzer analyzer, Tags tags, PlcProgramWrites writes,
+            JsonArray notRead)
         {
             string root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var files = EnumerateDocuments(directory, true, Extensions);
@@ -301,6 +354,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     if (document.AdditionalDeclarationLine > 0)
                         Skip("Only the first block was read; line " + document.AdditionalDeclarationLine + " declares another one.");
                     analyzer.Collect(file, document, xml);
+                    writes.Read(document, xml);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException || ex is ArgumentException
                     || ex is InvalidDataException || ex is InvalidOperationException)

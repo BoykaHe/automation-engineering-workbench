@@ -40,22 +40,28 @@ namespace TiaMcp.Logic.Generation
 
         /// <summary>
         /// Previews or installs the demo component package in the user store. The state switch is written before the package appears,
-        /// under the library state lock, so the AI never sees the demo enabled.
+        /// under the library state lock, so the AI never sees a new demo enabled. An older demo is replaced: its switch is kept, and the
+        /// picks stay valid because their references have no version.
         /// </summary>
         public JsonObject InstallDemoComponents(bool dryRun, string expectedPlanHash)
         {
             var package = DemoPackage();
             string target = DemoTarget();
-            RequireDemoAbsent(target);
+            var older = OlderDemos(target);
+            bool enabled = older.Length != 0 && ReadLibraryState().Enabled(LibraryKey(older[0].Package));
             var index = LibraryInterfaceIndexer.Index(package);
             var plan = new JsonObject { ["action"] = "installDemo",
                 ["target"] = new JsonObject { ["store"] = "user", ["path"] = DemoPackageId + "/" + DemoPackageVersion },
-                ["contentHash"] = package.ContentHash, ["enabledForAi"] = false };
+                ["contentHash"] = package.ContentHash, ["enabledForAi"] = enabled };
+            if (older.Length != 0)
+                plan["replaces"] = new JsonArray(older.Select(e => (JsonNode)new JsonObject { ["version"] = e.Package.Manifest.Version,
+                    ["contentHash"] = e.Package.ContentHash }).ToArray());
             string hash = CanonicalJson.Hash(CanonicalJson.Parse(plan.ToJsonString()));
             var result = Summary(package);
             result["action"] = "installDemo"; result["targetPath"] = target; result["dryRun"] = dryRun; result["executed"] = false;
             result["planHash"] = hash;
-            result["enabledForAi"] = false;
+            result["enabledForAi"] = enabled;
+            if (plan["replaces"] is { } replaces) result["replaces"] = replaces.DeepClone();
             result["cards"] = new JsonArray(index.Cards.Select(c => (JsonNode)c.Json.DeepClone()).ToArray());
             RequirePlan(dryRun, expectedPlanHash, hash);
             if (dryRun)
@@ -65,18 +71,26 @@ namespace TiaMcp.Logic.Generation
             }
             WithLibraryStateLock(true, () =>
             {
-                RequireDemoAbsent(target);
+                var current = OlderDemos(target);
                 var state = ReadLibraryState();
                 // Rewriting an unreadable state file would enable every other library; recovery goes through enable/disable.
                 if (state.Error != null)
                     throw new IOException("The component library state cannot be read; repair it with ManageStandardPackage enable or disable first: "
                         + (string?)state.Error["message"]);
-                state.Disabled.Add(LibraryKey(package));
+                if (current.Length != older.Length || older.Length != 0 && state.Enabled(LibraryKey(current[0].Package)) != enabled)
+                    throw new ArgumentException("The installed demo component package changed; review a fresh preview.", nameof(expectedPlanHash));
+                if (!enabled) state.Disabled.Add(LibraryKey(package));
                 Safe(UserRoot);
                 Directory.CreateDirectory(UserRoot);
                 WriteLibraryState(state);
                 DemoBeforePublish?.Invoke();
                 Publish(package, target);
+                foreach (var entry in current)
+                {
+                    Remove(entry);
+                    state.Disabled.Remove(LibraryKey(entry.Package));
+                }
+                if (current.Length != 0) WriteLibraryState(state);
                 return true;
             });
             result["executed"] = true;
@@ -90,10 +104,16 @@ namespace TiaMcp.Logic.Generation
             return target;
         }
 
-        private void RequireDemoAbsent(string target)
+        /// <summary>True for an installed demo version that the built-in one can replace.</summary>
+        public static bool IsOlderDemo(string id, string version) => id == DemoPackageId && SemVerComparer.Compare(version, DemoPackageVersion) < 0;
+
+        // The installed demo versions to replace, newest first; refuses when this version or a newer one is there.
+        private Entry[] OlderDemos(string target)
         {
-            if (Inventory().Any(e => e.Package.Manifest.Id == DemoPackageId) || File.Exists(target) || Directory.Exists(target))
+            var installed = Inventory().Where(e => e.Package.Manifest.Id == DemoPackageId).ToArray();
+            if (installed.Any(e => !IsOlderDemo(DemoPackageId, e.Package.Manifest.Version)) || File.Exists(target) || Directory.Exists(target))
                 throw new ArgumentException("The demo component package is already installed.");
+            return installed.OrderByDescending(e => e.Package.Manifest.Version, SemVerComparer).ToArray();
         }
 
         // Built in memory from the loaded (hash-checked) repository package; equal inputs give an equal content hash.

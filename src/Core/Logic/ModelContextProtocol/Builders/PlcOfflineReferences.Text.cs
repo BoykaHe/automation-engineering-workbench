@@ -16,7 +16,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             private readonly List<(string Path, string Id)> sdFiles = new();
             private readonly Dictionary<string, HashSet<string>> udtMembers = new(StringComparer.OrdinalIgnoreCase);
             private const string UnknownAccess = "One or more operand accesses could not be classified";
-            private static readonly Regex IecInstanceType = new Regex(
+            internal static readonly Regex IecInstanceType = new Regex(
                 @"\A(?:(?:TONR?|TOF|TP|IEC_L?TIMER)(?:_L?TIME)?|(?:CTUD?|CTD|IEC_U?[SDL]?COUNTER)(?:_U?[SDL]?INT)?|[RF]_TRIG)\z",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 

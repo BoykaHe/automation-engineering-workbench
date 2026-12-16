@@ -184,7 +184,8 @@ public sealed class PlcPlantModelBuilderTests : IDisposable
 
         foreach (var (operand, reason) in new[] { ("NOT \"B1\"", "negated"), ("\"B1\" AND \"B2\"", "expression"), ("TRUE", "constant"),
             ("#b1", "localVariable"),
-            ("\"DB_Io\".Valves[#i]", "variableIndex"), ("%I0.0", "absoluteAddress"), ("\"DB_Io\".Word.%X3", "expression"), ("F(\"B1\")", "expression") })
+            ("\"DB_Io\".Valves[#i]", "variableIndex"), ("\"DB_Io\".Valves[3-1]", "variableIndex"), ("%I0.0", "absoluteAddress"),
+                ("\"DB_Io\".Word.%X3", "expression"), ("F(\"B1\")", "expression") })
         {
             Save("Station.scl", "FUNCTION_BLOCK \"Station\"\nVERSION : 0.1\nBEGIN\n    \"DB_Valve1\"(OpenFeedback := " + operand
                 + ", ClosedFeedback := \"B_Closed\", OpenCommand => \"Y_Open\", CloseCommand => \"Y_Close\");\nEND_FUNCTION_BLOCK\n");
@@ -260,6 +261,183 @@ public sealed class PlcPlantModelBuilderTests : IDisposable
         Save("Station.xml", Block("Station", Motor("DB_Motor1", Global("B1"), Global("K1"))
             .Replace("</CallInfo></Call>", "</CallInfo><Negated Name=\"Feedback\" /></Call>", StringComparison.Ordinal)));
         Assert.Equal("negated", (string?)NotModelled(Build())["reason"]);
+    }
+
+    private static string Station(string declarations, string body) => "FUNCTION_BLOCK \"Station\"\nVERSION : 0.1\n" + declarations + "BEGIN\n" + body
+        + "\nEND_FUNCTION_BLOCK\n";
+
+    private const string Pins = "(Feedback := \"B1\", Run => \"K1\");";
+
+    [Theory]
+    [InlineData("#Motors[1]", "Motors[1]", "")]
+    [InlineData("#Motors[#i]", "Motors[*]", "variableInstance")]
+    [InlineData("#S.M", "S.M", "")]
+    [InlineData("#Lost.M", "Lost.M", "unresolvedInstance")]
+    [InlineData("\"Io\".M", "Io.M", "")]
+    [InlineData("\"Io\".Gone", "Io.Gone", "unresolvedInstance")]
+    [InlineData("\"Absent\".M", "Absent.M", "missingExport")]
+    [InlineData("\"Motor7\"", "Motor7", "unknownCallee")]
+    [InlineData("#Motors[2]{ S7_Note := \"x\" }", "Motors[2]", "")]
+    public void Every_form_of_a_text_call_is_modelled_or_named(string call, string instance, string reason)
+    {
+        Save("Station.scl", Station("VAR\n    Motors : Array[1..3] of \"FB_MotorDol\";\n    S : Struct\n        M : \"FB_MotorDol\";\n    END_STRUCT;\n"
+            + "    i : Int;\nEND_VAR\n", "    " + call + Pins));
+        Save("Io.xml", Database("Io").Replace("<Section Name=\"Static\" />",
+            "<Section Name=\"Static\"><Member Name=\"M\" Datatype=\"&quot;FB_MotorDol&quot;\" /></Section>", StringComparison.Ordinal));
+        var result = Build();
+        Assert.True(reason.Length != 0 || result["components"] != null, result.ToJsonString());
+        var row = reason.Length == 0 ? Assert.Single(result["components"]!.AsArray())!.AsObject() : NotModelled(result);
+        Assert.Equal((instance, reason), ((string?)row["instance"], (string?)row["reason"] ?? ""));
+        Assert.DoesNotContain("look like", result["notChecked"]!.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Keywords_instructions_and_system_instances_are_no_calls()
+    {
+        Save("Station.scl", Station("VAR\n    T : TON_TIME;\nEND_VAR\n", "    IF (\"A\" AND (\"B\" OR \"C\")) THEN\n        #T(IN := \"A\", PT := T#1s);\n"
+            + "        \"Io\".T.TON(IN := \"A\", PT := T#1s); // \"Comment\"(x)\n    END_IF;\n    \"X\" := ABS(\"Y\") > MAX(IN1 := 1, IN2 := 2);"));
+        var result = Build();
+        Assert.Empty(result["notModelled"]!.AsArray());
+        Assert.DoesNotContain("look like", result["notChecked"]!.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_call_the_reader_does_not_reach_is_reported_by_the_second_count()
+    {
+        // The title of a region is no code for the reader; the simpler count takes it for a call and says so.
+        Save("Station.scl", Station("", "    REGION \"DB_Motor1\"(old)\n    \"X\" := TRUE;\n    END_REGION"));
+        Assert.Contains("1 places look like a block call, 0 were read", Build()["notChecked"]!.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    public static TheoryData<string, string> Writers => new()
+    {
+        { "call", Motor("DB_Other1", Global("B2"), Global("B1")) },
+        { "coil", """
+            <SW.Blocks.CompileUnit ID="9" CompositionName="CompileUnits"><AttributeList><NetworkSource>
+              <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v5"><Parts>
+                <Access Scope="GlobalVariable" UId="21"><Symbol><Component Name="B1" /></Symbol></Access><Part Name="SCoil" UId="22" /></Parts>
+                <Wires><Wire UId="23"><Powerrail /><NameCon UId="22" Name="in" /></Wire>
+                  <Wire UId="24"><IdentCon UId="21" /><NameCon UId="22" Name="operand" /></Wire></Wires></FlgNet>
+              </NetworkSource><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList></SW.Blocks.CompileUnit>
+            """ },
+        { "scl", "\"B1\" := \"I1\";" },
+        { "scl", "IF \"I1\" THEN \"B1\" := TRUE; END_IF;" },
+        { "scl", "\"FC_Copy\"(IN := \"I1\", OUT => \"B1\");" },
+        { "scl", "\"FC_Swap\"(Value := \"B1\");" },
+        { "s7dcl", "RUNG \"I1\"\n            Coil( \"B1\" )\n        END_RUNG" },
+    };
+
+    [Theory, MemberData(nameof(Writers))]
+    public void A_sensor_that_the_program_writes_is_not_driven(string form, string writer)
+    {
+        Save("Station.xml", Block("Station", Motor("DB_Motor1", Global("B1"), Global("K1"))));
+        Assert.Single(Build()["components"]!.AsArray());
+        Save("FC_Swap.scl", "FUNCTION \"FC_Swap\" : Void\nVERSION : 0.1\nVAR_IN_OUT\n    Value : Bool;\nEND_VAR\nBEGIN\n    ;\nEND_FUNCTION\n");
+        if (form is "call" or "coil") Save("Writer.xml", Block("Writer", writer));
+        else if (form == "scl") Save("Writer.scl", Station("", "    " + writer).Replace("\"Station\"", "\"Writer\""));
+        else
+            Save("Writer.s7dcl", "FUNCTION_BLOCK \"Writer\"\n    { S7_Language := \"LAD\" }\n    NETWORK\n        " + writer
+                + "\n    END_NETWORK\nEND_FUNCTION_BLOCK\n");
+        var result = Build();
+        var row = result["notModelled"]!.AsArray().Single(r => (string?)r!["instance"] == "DB_Motor1")!;
+        Assert.Equal(("writtenByProgram", "Feedback", "B1"), ((string?)row["reason"], (string?)row["pin"], (string?)row["operand"]));
+        Assert.Equal("Writer", (string?)row["writtenBy"]!["block"]);
+        Assert.DoesNotContain(result["components"]?.AsArray() ?? [], c => (string?)c!["instance"] == "DB_Motor1");
+    }
+
+    [Fact]
+    public void Outputs_of_the_modelled_calls_are_never_driven()
+    {
+        Save("Station.xml", Block("Station", Motor("DB_Motor1", Global("Q1"), Global("Q1")) + Motor("DB_Motor2", Global("Q1"), Global("Q2"))));
+        var result = Build();
+        Assert.Null(result["scenario"]);
+        Assert.Equal(["writtenByProgram", "writtenByProgram"], result["notModelled"]!.AsArray().Select(r => (string?)r!["reason"]));
+    }
+
+    [Fact]
+    public void Array_elements_are_compared_by_their_index_and_unseen_writes_are_named()
+    {
+        Save("Station.xml", Block("Station", Motor("DB_Motor1", Global("DB_Io", "Ready"), Global("K1"))));
+        Save("DB_Io.xml", Database("DB_Io"));
+        Save("Writer.scl", Station("", "    \"DB_Io\".In[2] := TRUE;\n    \"FC_Elsewhere\"(Value := \"B7\");\n    %Q0.0 := TRUE;")
+                .Replace("\"Station\"", "\"Writer\""));
+        Save("Motor.scl", Station("", "    \"DB_Motor3\"(Feedback := \"DB_Io\".In[1], Run => \"K3\");").Replace("\"Station\"", "\"Motor\""));
+        Save("DB_Motor3.xml", Database("DB_Motor3", "FB_MotorDol"));
+        var result = Build();
+        Assert.Equal(2, result["components"]!.AsArray().Count);
+        string unseen = result["writesNotSeen"]!.ToJsonString();
+        Assert.Contains("FC_Elsewhere", unseen, StringComparison.Ordinal);
+        Assert.Contains("absolute address", unseen, StringComparison.Ordinal);
+        Assert.Contains("Writes elsewhere cannot be seen", result["limits"]!.ToJsonString(), StringComparison.Ordinal);
+
+        Save("Writer.scl", Station("", "    \"DB_Io\".In[#i] := TRUE;").Replace("\"Station\"", "\"Writer\""));
+        Assert.Equal("DB_Motor3", (string?)NotModelled(Build())["instance"]);
+        Save("Writer.scl", Station("", "    \"DB_Io\" := \"DB_Old\";").Replace("\"Station\"", "\"Writer\""));
+        Assert.Equal(2, Build()["notModelled"]!.AsArray().Count);
+    }
+
+    [Theory]
+    [InlineData("K9", "", "Permit", "program writes itself")]
+    [InlineData("B1", "", "Permit", "a model drives")]
+    [InlineData("P1", "P1", "Permit", "the steps check")]
+    [InlineData("P1", "", null, "")]
+    public void Steps_do_not_write_tags_that_others_set_or_that_they_check(string permit, string overload, string? pin, string reason)
+    {
+        var index = Demo;
+        index.Cards.Single(c => c.Name == "FB_MotorDol").Json["simulation"]!["smoke"] = JsonNode.Parse(overload.Length == 0
+            ? """[{"write":{"Permit":true}},{"cycles":2},{"assert":{"Run":false}}]""" : """[{"write":{"Permit":true}},{"assert":{"Overload":true}}]""");
+        var inputs = new List<(string, string)> { ("Feedback", Global("B1")), ("Permit", Global(permit)) };
+        if (overload.Length != 0) inputs.Add(("Overload", Global(overload)));
+        Save("Station.xml", Block("Station", Call("FB_MotorDol", "DB_Motor1", inputs.ToArray(), [("Run", Global("K1"))])));
+        Save("Writer.scl", Station("", "    \"K9\" := TRUE;").Replace("\"Station\"", "\"Writer\""));
+        var smoke = PlcPlantModelBuilder.Build(Exports, 10, "PLC_1", null, index)["smoke"]!;
+        Assert.Equal(pin == null ? "library cards" : "none", (string?)smoke["source"]);
+        Assert.Equal(pin, (string?)smoke["without"]!.AsArray().SingleOrDefault()?["pin"]);
+        Assert.Contains(reason, (string?)smoke["without"]!.AsArray().SingleOrDefault()?["reason"] ?? "", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Array_instances_of_an_xml_export_keep_their_index()
+    {
+        static string Indexed(string call, string index) => call.Replace("<Component Name=\"Motors\" />", "<Component Name=\"Motors\" AccessModifier=\"Array\">"
+            + index + "</Component>", StringComparison.Ordinal);
+        static string Literal(int value) => "<Access Scope=\"LiteralConstant\"><Constant><ConstantType>DInt</ConstantType><ConstantValue>" + value
+            + "</ConstantValue></Constant></Access>";
+        string First(int number) => Motor("Motors", Global("B" + number), Global("K" + number), scope: "LocalVariable");
+        Save("Station.xml", Block("Station", Indexed(First(1), Literal(1)) + Indexed(First(2), Literal(2))));
+        Assert.Equal(["Motors[1]", "Motors[2]"], Build()["components"]!.AsArray().Select(c => (string?)c!["instance"]));
+        Save("Station.xml", Block("Station", Indexed(First(1), "<Access Scope=\"LocalVariable\"><Symbol><Component Name=\"i\" /></Symbol></Access>")));
+        Assert.Equal("variableInstance", (string?)NotModelled(Build())["reason"]);
+    }
+
+    [Fact]
+    public void Ambiguous_graphical_text_and_conditional_calls_are_named()
+    {
+        Save("Station.xml", Block("Station", Motor("DB_Motor1", Global("B1"), Global("K1"))));
+        var demo = Demo.Cards;
+        var second = new LibraryCard { PackageId = "other", Version = "1.0.0", Name = "FB_MotorDol", Reference = "lib:other/FB_MotorDol",
+            Json = demo.Single(c => c.Name == "FB_MotorDol").Json };
+        var ambiguous = NotModelled(PlcPlantModelBuilder.Build(Exports, 10, "PLC_1", null, new LibraryIndex { Cards = [.. demo, second] }));
+        Assert.Equal(("ambiguousLibraryBlock", "FB_MotorDol"), ((string?)ambiguous["reason"], (string?)ambiguous["calledBlock"]));
+
+        // A wired EN: modelled with a note, without the steps of the card.
+        Save("Station.xml", Block("Station", Motor("DB_Motor1", Global("B1"), Global("K1"))
+            .Replace("<OpenCon UId=\"25\" />", "<NameCon UId=\"70\" Name=\"out\" />", StringComparison.Ordinal)));
+        var result = Build();
+        Assert.True((bool?)Assert.Single(result["components"]!.AsArray())!["conditional"]);
+        Assert.Contains("conditional", (string?)Assert.Single(result["smoke"]!["without"]!.AsArray())!["reason"]);
+        File.Delete(Path.Combine(Exports, "Station.xml"));
+        Save("DB_Motor1.xml", Database("DB_Motor1", "FB_MotorDol"));
+        Save("Station.scl", Station("", "    IF \"On\" THEN\n        \"DB_Motor1\"" + Pins + "\n    END_IF;"));
+        Assert.True((bool?)Assert.Single(Build()["components"]!.AsArray())!["conditional"]);
+        File.Delete(Path.Combine(Exports, "Station.scl"));
+
+        Save("Station.s7dcl",
+                "FUNCTION_BLOCK \"Station\"\n    VAR\n        Motor : _.FB_MotorDol;\n    END_VAR\n\n    { S7_Language := \"FBD\" }\n    NETWORK\n"
+            + "        RUNG\n            #Motor(\n                Feedback := \"B1\",\n                Run => \"K1\"\n            )\n        END_RUNG\n"
+            + "    END_NETWORK\nEND_FUNCTION_BLOCK\n");
+        var graphical = NotModelled(Build());
+        Assert.Equal(("sdGraphicalCall", "Motor"), ((string?)graphical["reason"], (string?)graphical["instance"]));
     }
 
     [Fact]
