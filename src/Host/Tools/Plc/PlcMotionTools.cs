@@ -45,9 +45,14 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string objectPath,
             [Description("read | addMasterValue | removeMasterValue | createMapping | updateMapping | deleteMapping | connect | disconnect | " +
                 "connectIdent. ")] string action,
-            [Description("aspect: which aspect of the axis to manage (see the tool description).")] string aspect="",
+            [Description("Master values: synchronousSetPoint | synchronousActualValue | synchronousDelayed | conveyorSetPoint | conveyorActualValue | " +
+                "conveyorDelayed | superimposingSetPoint; mappings: toMapping | dbMemberMapping; hardware: actor | sensor | torque | encoder | " +
+                "measuringInput | outputCam.")] string aspect=
+                "",
             string name="",
-            [Description("target: Object naming the target (see the tool description).")] MotionTarget target = null!,
+            [Description("Hardware to connect: devicePath with itemPath (and a channel), dbMemberPath, plcTagPath, address or encoder bit " +
+                "addresses.")] MotionTarget target =
+                null!,
             [Description("Interpreter mapping fields for createMapping or updateMapping. TechnologicalObject takes an exact path for toMapping.")]
             AttributeMap<Scalar> properties = null!,
             int sensorIndex=0,

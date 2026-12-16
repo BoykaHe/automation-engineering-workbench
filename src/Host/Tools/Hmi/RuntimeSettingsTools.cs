@@ -28,7 +28,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
-            [Description("fields: structured string array input.")] string[] fields = null!)
+            [Description("1 to 12 setting names, dotted when nested, e.g. OpcUaServerRuntimeSettings.MaxSessionCount; default StartScreen and " +
+                "ScreenResolution.")] string[] fields =
+                null!)
             => RuntimeToolContract.Run("GetUnifiedRuntimeSettings", true, true, () =>
             {
                 return ReadUnifiedRuntimeSettings(softwarePath, expectedProject, RuntimeToolContract
@@ -60,7 +62,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
-            [Description("changes: structured AttributeMap<Scalar> input.")] AttributeMap<Scalar> changes,
+            [Description("1 to 12 new values by setting name, e.g. {\"ScreenResolution\":\"SR_1920X1080\"}; GetUnifiedRuntimeSettings returns names and enum " +
+                "values.")] AttributeMap<Scalar> changes,
             bool dryRun = true,
             string previewToken = "",
             [Description("planHash from this tool's preview for the same arguments and bound project; required for execution.")] string expectedPlanHash = "",

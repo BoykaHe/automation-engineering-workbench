@@ -28,8 +28,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "plain HMI tags and symbolic PLC bindings through Connection + ControllerTag/PlcTag. It does not connect to TIA Portal, import tags, or " +
                 "modify projects.")]
         public CallToolResult BuildClassicHmiTagTableXmlV4(
-            [Description("table: ClassicTagTableSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] ClassicTagTableSpec table)
+            [Description("Table name and tags[] with name, data type and optional PLC connection and tag.")] ClassicTagTableSpec table)
             => OfflineContracts
                 .Run("BuildClassicHmiTagTable", () => BuildClassicHmiTagTableXml(table.ToBuilderInput().ToJsonString()), writes: false, current: false);
 
@@ -57,8 +56,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "1280x800; the builder default is 640x480): a classic screen imported with another size makes TIA Portal V21 exit (crash 10, guarded by " +
                 "ImportHmiScreen when the panel already has a screen).")]
         public CallToolResult BuildClassicHmiMinimalPackageV4(
-            [Description("package: ClassicPackageSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] ClassicPackageSpec package)
+            [Description("Package name with one tag table and one screen design that uses its tags.")] ClassicPackageSpec package)
             => OfflineContracts
                 .Run("BuildClassicHmiMinimalPackage", () => BuildClassicHmiMinimalPackage(package.ToBuilderInput().ToJsonString()), writes: false, current
                     : false);
@@ -93,8 +91,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the panel display (TP700 Comfort 800x480, TP900 800x480, TP1200 1280x800; the builder default is 640x480): a classic screen imported with " +
                 "another size makes TIA Portal V21 exit (crash 10, guarded by ImportHmiScreen when the panel already has a screen).")]
         public CallToolResult WriteClassicHmiMinimalPackageFilesV4(
-            [Description("package: ClassicPackageSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] ClassicPackageSpec package,
+            [Description("Package name with one tag table and one screen design that uses its tags.")] ClassicPackageSpec package,
             [Description("outputDirectory: directory where tag-table XML, screen XML, and manifest JSON will be written.")] string outputDirectory)
             => OfflineContracts
                 .Run("WriteClassicHmiMinimalPackageFiles", () => WriteClassicHmiMinimalPackageFiles(package.ToBuilderInput().ToJsonString(), outputDirectory),
@@ -169,8 +166,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "caller-provided exact PLC symbol list. It does not connect to TIA Portal or modify projects.")]
         public CallToolResult ValidateClassicHmiMinimalPackagePlcSyncV4(
             [Description("path: package output directory or *_manifest.json path to validate.")] string path,
-            [Description("plcSymbols: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] string[] plcSymbols)
+            [Description("Exact symbol names that exist in the PLC, e.g. 'DB_HMI.Start'.")] string[] plcSymbols)
             => OfflineContracts
                 .Run("ValidateClassicHmiMinimalPackagePlcSync", () => ValidateClassicHmiMinimalPackagePlcSync(path, OfflineContracts.Names(plcSymbols, null)),
                     writes: false, current: false);

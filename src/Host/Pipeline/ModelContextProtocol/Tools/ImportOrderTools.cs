@@ -29,8 +29,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "dependencies and cycles with no executable order. Does not infer dependencies from source, inspect TIA, validate native import formats or " +
                 "import files. Reuses the MIT EidoTiaWorkbench planner.")]
         public CallToolResult PlanArtifactImportOrderV4(
-            [Description("artifacts: Artifact[]. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] Artifact[] artifacts)
+            [Description("1 to 256 artifacts: id, optionally dependencies (ids), target and priority (lower first).")] Artifact[] artifacts)
             => OfflineContracts
                 .Run("PlanArtifactImportOrder", () => PlanArtifactImportOrder(OfflineContracts.Domain(artifacts)), writes: false, current: false);
 

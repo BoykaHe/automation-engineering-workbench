@@ -1551,7 +1551,7 @@
         "properties": {
           "filePath": {
             "default": "",
-            "description": "filePath: See the operation description and its bounds.",
+            "description": "Absolute .scl or .txt file (UTF-8); give this or sourceText.",
             "type": "string"
           },
           "language": {
@@ -1566,13 +1566,13 @@
           },
           "limit": {
             "default": 500,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Most findings to return, 1 to 5000.",
             "minimum": 1,
             "type": "integer"
           },
           "rules": {
             "additionalProperties": false,
-            "description": "rules: LintRules. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Lint settings: disabled rule ids, maxLineLength (120), maxNesting (5) and markers.",
             "minProperties": 0,
             "properties": {
               "disabled": {
@@ -2738,7 +2738,7 @@
           },
           "guidelineProfile": {
             "default": "",
-            "description": "Optional comma-separated guideline profiles. plc-core adds offline hints after the Siemens S7-1200/1500 programming guideline and style guide (SIOS 81318674). wincc-unified also reads .js/.hmi.js script files and adds hints after the WinCC Unified engineering guideline (SIOS 109827603) and HMI style guide (SIOS 81318674). library-unit reports FB/FC blocks whose call or PLC data type closure needs a block or type missing from the directory, after the guideline on library handling (SIOS 109747503). Hints go to data.guideline and never change findings or qualityPassed. Empty (default) adds nothing.",
+            "description": "Comma-separated guideline profiles: plc-core (programming and style guide hints), wincc-unified (also reads .js/.hmi.js scripts), library-unit (FB/FC blocks that need a block or type missing from the directory). Hints go to data.guideline and never change findings or qualityPassed. Empty adds nothing.",
             "type": "string"
           },
           "maxNetworks": {
@@ -2748,7 +2748,7 @@
           },
           "preflight": {
             "default": false,
-            "description": "true runs the offline import preflight: SCL syntax lint, SimaticML XSD (with schemaDirectory), duplicate block names and numbers, and the semantic rules. Read data.preflight.passed, each check and notRun. Checks files only; the import preview still checks the project. A passing verdict with notRun entries covers only the checks that ran. With enabled component libraries it also checks calls to their blocks against the interface cards and call contracts.",
+            "description": "true runs the offline import preflight: SCL syntax lint, SimaticML XSD (with schemaDirectory), duplicate block names and numbers, the semantic rules and, with enabled component libraries, calls to their blocks. Read data.preflight.passed with each check's notRun. Checks files only; the import preview still checks the project.",
             "type": "boolean"
           },
           "reportPath": {
@@ -2757,7 +2757,7 @@
             "type": "string"
           },
           "rules": {
-            "description": "rules: XPathRule[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "XPath checks on the files: id and xpath, optionally files, minCount, maxCount, valuePattern and severity.",
             "items": {
               "additionalProperties": false,
               "minProperties": 0,
@@ -2816,7 +2816,7 @@
           },
           "semanticRules": {
             "default": false,
-            "description": "true adds semantic hazard rules: stateful-on-temp (timers, counters, edge detectors or edge memory in Temp) and state-machine-deadend (CASE jumps to an undefined state, or a state without exit). Opt-in; default output is unchanged. Supply exports from one PLC per directory. multi-assign-coil checks global operands (DB members and PLC tags) only. It warns on repeated LAD/FBD assign coils on the same element or slice. It excludes variable or expression indices, set/reset coils, SCL assignments (statement nesting is not tracked), and call or part outputs. cross-ob-shared-write compares only ProgramCycle and CyclicInterrupt OB call trees. It warns when both access overlapping global operands and either writes. It excludes unknown access directions and interrupt-to-interrupt comparisons. Startup and PullOrPlugOfModules are excluded. semanticScope.semanticNotCovered lists the remaining OB classes, including error OBs.",
+            "description": "true adds semantic hazard rules: stateful-on-temp (timers, counters, edge detectors or edge memory in Temp) and state-machine-deadend (CASE jumps to an undefined state, or a state without exit), multi-assign-coil and cross-ob-shared-write. Supply exports from one PLC per directory.",
             "type": "boolean"
           }
         },
@@ -4490,7 +4490,7 @@
                 "type": "object"
               }
             ],
-            "description": "spec: PlcArtifactSpec(kind). Supply the structured value directly; exact camelCase fields, no null or JSON string encoding."
+            "description": "Content of the artifact in the shape of kind: the same object the matching BuildPlc tool takes."
           },
           "tagFolderPath": {
             "default": "",
@@ -4528,7 +4528,7 @@
             "$comment": "Runtime also enforces case-insensitive unique names and containment in the selected screen (default 640x480).",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
-            "description": "design: ClassicScreenSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Screen (name and size) and the items[] on it.",
             "properties": {
               "items": {
                 "items": {
@@ -5246,7 +5246,7 @@
             "$comment": "Runtime enforces at most 5000 device items across all devices and item depth 0..8. JSON depth remains 64; current H parsers have no character/string-length cap.",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
-            "description": "spec: JSON object describing the document to build (see the tool description).",
+            "description": "Hardware to describe: projectName, devices[] with nested deviceItems[] (rack, modules, interfaces with nodes), and subnets[].",
             "properties": {
               "devices": {
                 "items": {
@@ -5871,7 +5871,7 @@
             "type": "boolean"
           },
           "spec": {
-            "description": "spec: JSON object describing the project to generate. See tool description for keys.",
+            "description": "JSON text of the project: projectName and plcMlfb are required; plcName, plcVersion, udt, globalDb, tagTable, sclSourceFiles and more are optional.",
             "examples": [
               "{\"projectName\":\"Demo\",\"directoryPath\":\"C:\\\\Projects\",\"plcName\":\"PLC_1\",\"plcFamily\":\"S7-1500\",\"plcMlfb\":\"6ES7 513-1AM03-0AB0\",\"plcVersion\":\"V3.0\"}"
             ],
@@ -7291,7 +7291,7 @@
           },
           "leftBlockPath": {
             "default": "",
-            "description": "leftBlockPath: block path inside the left document ('' = the whole file).",
+            "description": "Left block in the open project, instead of leftFilePath.",
             "type": "string"
           },
           "leftFilePath": {
@@ -7301,19 +7301,19 @@
           },
           "limit": {
             "default": 100,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Line hunks per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "offset: See the operation description and its bounds.",
+            "description": "Zero-based start of the page; continue with the returned nextOffset.",
             "minimum": 0,
             "type": "integer"
           },
           "rightBlockPath": {
             "default": "",
-            "description": "rightBlockPath: block path inside the right document ('' = the whole file).",
+            "description": "Right block in the open project, instead of rightFilePath.",
             "type": "string"
           },
           "rightFilePath": {
@@ -7323,7 +7323,7 @@
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: See the operation description and its bounds.",
+            "description": "PLC software path from GetProjectTree; needed with leftBlockPath or rightBlockPath.",
             "type": "string"
           }
         },
@@ -7419,7 +7419,7 @@
             "type": "array"
           },
           "kind": {
-            "description": "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
+            "description": "software (two PLC programs) | softwareToLibrary | hardware (two devices).",
             "enum": [
               "software",
               "softwareToLibrary",
@@ -13168,7 +13168,7 @@
             "type": "boolean"
           },
           "itemName": {
-            "description": "itemName: exact name of the item.",
+            "description": "itemName: exact screen item name, as GetHmiScreenSnapshot lists it.",
             "type": "string"
           },
           "previewToken": {
@@ -13177,7 +13177,7 @@
             "type": "string"
           },
           "propertyName": {
-            "description": "propertyName: exact name of the property.",
+            "description": "propertyName: exact property of the item, e.g. 'Visible' or 'BackColor'.",
             "type": "string"
           },
           "screenPath": {
@@ -13323,11 +13323,11 @@
             "type": "string"
           },
           "tagName": {
-            "description": "tagName: tag name",
+            "description": "Exact HMI tag name from ListHmiTags.",
             "type": "string"
           },
           "tagTableName": {
-            "description": "tagTableName: tag table name",
+            "description": "HMI tag table name or path from ListHmiTagTables.",
             "type": "string"
           }
         },
@@ -13362,7 +13362,7 @@
             "type": "string"
           },
           "tagTableName": {
-            "description": "tagTableName: tag table name",
+            "description": "HMI tag table name or path from ListHmiTagTables.",
             "type": "string"
           }
         },
@@ -13459,7 +13459,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: object path",
+            "description": "Path in the project tree for Device, DeviceItem and Software; block or type path for Block and Type.",
             "type": "string"
           },
           "propertyPath": {
@@ -13663,7 +13663,7 @@
           },
           "itemType": {
             "default": "",
-            "description": "itemType: the item type - the tool description lists the accepted values.",
+            "description": "Item type such as HmiCircle or Widgets.HmiSlider; empty lists every type.",
             "type": "string"
           }
         },
@@ -13844,7 +13844,7 @@
               "minLength": 0,
               "type": "string"
             },
-            "description": "promptAnswers: structured AttributeMap<string> input.",
+            "description": "Answers by TIA prompt type, e.g. {\"WaitOnReboot\":\"Wait\"}: a selection name, or 'true'/'false' for a checkbox.",
             "type": "object"
           },
           "rhTarget": {
@@ -13946,7 +13946,7 @@
               "minLength": 0,
               "type": "string"
             },
-            "description": "promptAnswers: structured AttributeMap<string> input.",
+            "description": "Answers by TIA prompt type: a selection name, or 'true'/'false' for a checkbox.",
             "type": "object"
           },
           "softwarePath": {
@@ -14720,7 +14720,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import and importSettings only: None (default) | Override.",
             "type": "string"
           },
           "softwarePath": {
@@ -14837,12 +14837,12 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.",
             "type": "string"
           },
           "kind": {
             "default": "case",
-            "description": "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
+            "description": "case (default) or testSet (application category, V20+).",
             "type": "string"
           },
           "loadOptions": {
@@ -16354,12 +16354,12 @@
             "type": "boolean"
           },
           "filePath": {
-            "description": "Absolute input/output path on the MCP server, with the documented extension.",
+            "description": "Absolute path of the new .zip file on the MCP server.",
             "type": "string"
           },
           "softwarePath": {
             "default": "",
-            "description": "Exact PLC software name/path; empty selects project only where documented.",
+            "description": "Exact PLC software path; empty exports the whole project.",
             "type": "string"
           }
         },
@@ -16501,7 +16501,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "Kind of list to export.",
             "enum": [
               "textLists",
               "graphicLists",
@@ -16601,7 +16601,7 @@
         "additionalProperties": false,
         "properties": {
           "extensions": {
-            "description": "extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "File extensions to read; default .xml, .s7dcl and .scl.",
             "items": {
               "type": "string"
             },
@@ -16609,13 +16609,13 @@
           },
           "limit": {
             "default": 100,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Rows per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "offset: See the operation description and its bounds.",
+            "description": "Zero-based start of the page; continue with the returned nextOffset.",
             "minimum": 0,
             "type": "integer"
           },
@@ -16886,7 +16886,7 @@
               "minimum": -2147483648,
               "type": "integer"
             },
-            "description": "Area-to-level map; see tool description; safety permits only 0 or 1.",
+            "description": "Access per area, e.g. {\"Inputs\":1}: 0 excluded, 1 read, 2 write, 3 read/write, 4 as in the project; safety areas allow 0 or 1 only.",
             "type": "object"
           },
           "dryRun": {
@@ -16954,17 +16954,17 @@
         "additionalProperties": false,
         "properties": {
           "directory": {
-            "description": "directory: See the operation description and its bounds. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
+            "description": "Absolute folder of exported PLC documents. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
             "type": "string"
           },
           "exportFile": {
-            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. See the operation description and its bounds. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive. Omit the target to use the session output directory when available; otherwise supply it explicitly.",
+            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. New absolute .md file; an existing file is refused. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive. Omit the target to use the session output directory when available; otherwise supply it explicitly.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
           },
           "extensions": {
-            "description": "extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "File extensions to read; default .xml, .s7dcl and .scl.",
             "items": {
               "type": "string"
             },
@@ -16976,7 +16976,7 @@
             "type": "string"
           },
           "outputPath": {
-            "description": "outputPath: See the operation description and its bounds. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
+            "description": "New absolute .md file; an existing file is refused. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
             "type": "string"
           },
           "recursive": {
@@ -16985,7 +16985,7 @@
             "type": "boolean"
           },
           "sourceDirectory": {
-            "description": "Absolute input directory on the TIA host. See the operation description and its bounds. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
+            "description": "Absolute input directory on the TIA host. Absolute folder of exported PLC documents. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
@@ -18467,7 +18467,7 @@
           },
           "limit": {
             "default": 100,
-            "description": "Maximum returned items; see tool limits.",
+            "description": "Guides or lines per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
@@ -18682,7 +18682,7 @@
             "type": "integer"
           },
           "softwarePath": {
-            "description": "Exact PLC software name/path; empty selects project only where documented.",
+            "description": "Exact PLC software path from GetProjectTree.",
             "type": "string"
           }
         },
@@ -18805,7 +18805,7 @@
             "type": "string"
           },
           "nodeIds": {
-            "description": "nodeIds: structured string array input.",
+            "description": "OPC UA node IDs, e.g. 'ns=3;s=\"DB10\".\"X\"' or 'i=2258'.",
             "items": {
               "type": "string"
             },
@@ -18865,7 +18865,7 @@
             "type": "string"
           },
           "items": {
-            "description": "items: structured string array input.",
+            "description": "Absolute S7 addresses with optional type, e.g. 'DB10.DBD0:REAL' or 'M0.0'.",
             "items": {
               "type": "string"
             },
@@ -19095,7 +19095,7 @@
             "type": "string"
           },
           "names": {
-            "description": "names: structured string array input.",
+            "description": "PLCSIM tag names to read, e.g. 'DB_Motor.Speed'; empty lists the instance's tags instead.",
             "examples": [
               [
                 "MCP_SimDB.Cycles",
@@ -19328,7 +19328,7 @@
             "type": "string"
           },
           "vars": {
-            "description": "vars: structured string array input.",
+            "description": "Symbolic variable names, e.g. '\"DB_Motor\".\"Speed\"'; no duplicates.",
             "items": {
               "type": "string"
             },
@@ -19529,7 +19529,7 @@
         "properties": {
           "category": {
             "default": "users",
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "users | anonymousUser | systemRoles | customRoles | engineeringRights | customDeviceRights | umcUsers | umcUserGroups | passwordPolicy | deviceRights | roleDeviceRights; the last two need devicePath.",
             "type": "string"
           },
           "devicePath": {
@@ -19870,7 +19870,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "Alarm objects to read.",
             "enum": [
               "alarmClasses",
               "discreteAlarms",
@@ -19921,7 +19921,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "Audit objects to read; alarmAuditClasses needs V20+.",
             "enum": [
               "alarmAuditClasses",
               "auditTrails"
@@ -20056,7 +20056,7 @@
             "type": "string"
           },
           "itemName": {
-            "description": "itemName: exact name of the item.",
+            "description": "Faceplate instance on the screen.",
             "type": "string"
           },
           "limit": {
@@ -20254,11 +20254,11 @@
         "additionalProperties": false,
         "properties": {
           "itemName": {
-            "description": "itemName: exact name of the item.",
+            "description": "itemName: exact screen item name, as GetHmiScreenSnapshot lists it.",
             "type": "string"
           },
           "propertyName": {
-            "description": "propertyName: exact name of the property.",
+            "description": "propertyName: exact property of the item, e.g. 'Visible' or 'BackColor'.",
             "type": "string"
           },
           "screenPath": {
@@ -20297,11 +20297,11 @@
             "type": "string"
           },
           "itemName": {
-            "description": "itemName: exact name of the item.",
+            "description": "itemName: exact screen item name, as GetHmiScreenSnapshot lists it.",
             "type": "string"
           },
           "screenName": {
-            "description": "screenName: exact screen name.",
+            "description": "Screen name or /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "textProperty": {
@@ -20637,7 +20637,7 @@
             "type": "string"
           },
           "systemNames": {
-            "description": "systemNames: structured string array input.",
+            "description": "Unified Runtime system names; empty reads all systems.",
             "items": {
               "type": "string"
             },
@@ -20670,7 +20670,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "fields: structured string array input.",
+            "description": "1 to 12 setting names, dotted when nested, e.g. OpcUaServerRuntimeSettings.MaxSessionCount; default StartScreen and ScreenResolution.",
             "items": {
               "type": "string"
             },
@@ -20707,7 +20707,7 @@
             "type": "string"
           },
           "tags": {
-            "description": "tags: structured string array input.",
+            "description": "Runtime tag names, e.g. 'Tag_1' or 'HMI_RT_1::Tag_1'; no duplicates.",
             "items": {
               "type": "string"
             },
@@ -20825,7 +20825,7 @@
           },
           "itemName": {
             "default": "",
-            "description": "itemName: exact name of the item.",
+            "description": "Screen item to read; empty reads from the screen itself.",
             "type": "string"
           },
           "limit": {
@@ -20909,7 +20909,7 @@
             "type": "boolean"
           },
           "objectPaths": {
-            "description": "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, * stands for any characters, case is ignored. Objects outside the filter are not compared; the names and folders of every mapping are still read. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.",
+            "description": "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, * stands for any characters, case is ignored. Objects outside the filter are not compared. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.",
             "items": {
               "type": "string"
             },
@@ -22724,7 +22724,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "textLists or graphicLists, matching the file.",
             "type": "string"
           },
           "dryRun": {
@@ -22785,7 +22785,7 @@
             "type": "string"
           },
           "connectionName": {
-            "description": "connectionName: exact connection name.",
+            "description": "OPC UA connection of this HMI, from ListHmiConnections.",
             "type": "string"
           },
           "displayName": {
@@ -22887,7 +22887,7 @@
         "additionalProperties": false,
         "properties": {
           "filePath": {
-            "description": "Absolute input/output path on the MCP server, with the documented extension.",
+            "description": "Absolute path of the .s7dcl file to inspect, on the MCP server.",
             "type": "string"
           },
           "installedUpdate": {
@@ -22936,7 +22936,7 @@
             "type": "string"
           },
           "rows": {
-            "description": "rows: TemplateRow[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "1 to 100 files to write: fileName, and values with one entry per template token.",
             "items": {
               "additionalProperties": false,
               "minProperties": 0,
@@ -24800,7 +24800,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.",
             "type": "string"
           },
           "limit": {
@@ -24950,7 +24950,7 @@
           },
           "kind": {
             "default": "case",
-            "description": "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
+            "description": "case (default) or testSet (application category, V20+).",
             "type": "string"
           },
           "limit": {
@@ -25096,7 +25096,7 @@
         "additionalProperties": false,
         "properties": {
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "Kind of HMI objects to list; textLists and systemTextLists need V20+.",
             "enum": [
               "alarmClasses",
               "discreteAlarms",
@@ -25378,7 +25378,7 @@
           },
           "cycleName": {
             "default": "",
-            "description": "cycleName: exact cycle name.",
+            "description": "Exact cycle to read, export or change; read without it returns all cycles.",
             "type": "string"
           },
           "dryRun": {
@@ -25403,7 +25403,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) refuses existing objects | Override replaces them and needs confirmDelete=true.",
             "type": "string"
           },
           "limit": {
@@ -25731,7 +25731,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) refuses existing objects | Override replaces them and needs confirmDelete=true.",
             "type": "string"
           },
           "scriptPath": {
@@ -25836,7 +25836,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) refuses existing objects | Override replaces them and needs confirmDelete=true.",
             "type": "string"
           },
           "limit": {
@@ -25855,7 +25855,7 @@
           },
           "listName": {
             "default": "",
-            "description": "listName: exact list name.",
+            "description": "Exact list to read, export or change; read without it returns all lists.",
             "type": "string"
           },
           "offset": {
@@ -26124,7 +26124,7 @@
           },
           "importOptions": {
             "default": "",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) | RenameOnConflict.",
             "type": "string"
           },
           "itemPath": {
@@ -26339,7 +26339,7 @@
           },
           "partitionName": {
             "default": "",
-            "description": "partitionName: exact partition name.",
+            "description": "Partition to create, change or delete; read without it returns all.",
             "type": "string"
           },
           "properties": {
@@ -26749,7 +26749,7 @@
             "type": "string"
           },
           "permissions": {
-            "description": "permissions: array of permission names (see the tool description).",
+            "description": "webserver: flags such as ReadTag and DoDiagnosis; simpleWebserver: None, ReadOnly or ReadWrite; unused for opcUa.",
             "items": {
               "type": "string"
             },
@@ -26757,7 +26757,7 @@
           },
           "userName": {
             "default": "",
-            "description": "userName: user name.",
+            "description": "Exact user name, new for create; read without it returns all users.",
             "type": "string"
           }
         },
@@ -27546,7 +27546,7 @@
           },
           "ioSystemName": {
             "default": "",
-            "description": "ioSystemName: exact IO system name.",
+            "description": "connect only: IO system on subnetName to join, from ListIoSystems.",
             "type": "string"
           },
           "itemPath": {
@@ -28090,7 +28090,7 @@
           },
           "aspect": {
             "default": "",
-            "description": "aspect: which aspect of the axis to manage (see the tool description).",
+            "description": "Master values: synchronousSetPoint | synchronousActualValue | synchronousDelayed | conveyorSetPoint | conveyorActualValue | conveyorDelayed | superimposingSetPoint; mappings: toMapping | dbMemberMapping; hardware: actor | sensor | torque | encoder | measuringInput | outputCam.",
             "type": "string"
           },
           "confirmDelete": {
@@ -28143,7 +28143,7 @@
             "type": "string"
           },
           "target": {
-            "description": "target: Object naming the target (see the tool description).",
+            "description": "Hardware to connect: devicePath with itemPath (and a channel), dbMemberPath, plcTagPath, address or encoder bit addresses.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -28442,7 +28442,7 @@
           },
           "projectName": {
             "default": "",
-            "description": "projectName: exact project name.",
+            "description": "Project name on the server, for readLockState and listLocalSessions.",
             "type": "string"
           },
           "protocol": {
@@ -28905,7 +28905,7 @@
         "additionalProperties": false,
         "properties": {
           "action": {
-            "description": "list | read | export | import. Operation name from the supported actions in the tool description.",
+            "description": "list | read | export | import of SIMATIC SD block documents.",
             "enum": [
               "list",
               "read",
@@ -28946,7 +28946,7 @@
             "type": "string"
           },
           "softwarePath": {
-            "description": "Exact PLC software name/path; empty selects project only where documented.",
+            "description": "Exact PLC software path from GetProjectTree.",
             "type": "string"
           },
           "unitKind": {
@@ -29552,7 +29552,7 @@
             "type": "boolean"
           },
           "files": {
-            "description": "files: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Repository-relative file paths; exactly one for show, required for stage and commit.",
             "items": {
               "type": "string"
             },
@@ -29560,7 +29560,7 @@
           },
           "limit": {
             "default": 30,
-            "description": "Maximum returned items; see tool limits.",
+            "description": "Commits returned by history, 1 to 200.",
             "minimum": 1,
             "type": "integer"
           },
@@ -29732,7 +29732,7 @@
           },
           "mainSafetyInstanceDbPath": {
             "default": "",
-            "description": "mainSafetyInstanceDbPath: path of the main safety instance DB.",
+            "description": "createRuntimeGroup with an FB as main safety block: 'Group/Name' of its instance DB.",
             "type": "string"
           },
           "password": {
@@ -29813,7 +29813,7 @@
           },
           "communicationInterface": {
             "default": "",
-            "description": "communicationInterface: for register / powerOn only - TCPIP (reachable through the 'Siemens PLCSIM Virtual Ethernet Adapter' PG/PC interface at the instance IP, API default 192.168.0.1 - what DownloadPlc / ConnectOnlinePlc need), Softbus, or an ENetworkMode name (TCPIPMultipleAdapter / TCPIPSingleAdapter / Softbus) for PLCSIM Advanced 6+ where the choice is the global network mode; empty = leave the current setting.",
+            "description": "register and powerOn only: TCPIP (reachable through the 'Siemens PLCSIM Virtual Ethernet Adapter' at the instance IP, default 192.168.0.1, as DownloadPlc / ConnectOnlinePlc need) or Softbus; PLCSIM Advanced 6+ also takes TCPIPMultipleAdapter or TCPIPSingleAdapter. Empty keeps the current setting.",
             "examples": [
               "Softbus"
             ],
@@ -31310,7 +31310,7 @@
           },
           "roleName": {
             "default": "",
-            "description": "roleName: exact role name.",
+            "description": "assignRole and unassignRole: role given to or taken from the user.",
             "type": "string"
           }
         },
@@ -31387,7 +31387,7 @@
         "additionalProperties": false,
         "properties": {
           "action": {
-            "description": "archive | retrieve | fAddressArchive. Operation name from the supported actions in the tool description.",
+            "description": "archive | retrieve (inserts a device) | fAddressArchive (not on V17).",
             "enum": [
               "archive",
               "retrieve",
@@ -31418,7 +31418,7 @@
             "type": "boolean"
           },
           "filePath": {
-            "description": "Absolute input/output path on the MCP server, with the documented extension.",
+            "description": "Absolute .dsf path on the MCP server: a new file to write, or the archive to retrieve.",
             "type": "string"
           },
           "itemPath": {
@@ -31479,7 +31479,7 @@
         "properties": {
           "action": {
             "default": "read",
-            "description": "read | set. Operation name from the supported actions in the tool description.",
+            "description": "read returns the current mode; set changes it.",
             "enum": [
               "read",
               "set"
@@ -31544,7 +31544,7 @@
             "type": "string"
           },
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.",
             "type": "string"
           },
           "collectionPath": {
@@ -31653,7 +31653,7 @@
             "type": "string"
           },
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.",
             "type": "string"
           },
           "confirmDelete": {
@@ -31728,7 +31728,7 @@
             "type": "string"
           },
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.",
             "type": "string"
           },
           "confirmDelete": {
@@ -31876,7 +31876,7 @@
                 }
               ]
             },
-            "description": "references: JSON object of library references for the rule (see the tool description).",
+            "description": "Library objects or PLC blocks by rule property, e.g. {\"ProgramBlock\":{\"kind\":\"plcBlock\",\"softwarePath\":\"PLC_1\",\"path\":\"Main\"}}.",
             "minProperties": 0,
             "type": "object"
           },
@@ -32324,7 +32324,7 @@
           },
           "userName": {
             "default": "",
-            "description": "userName: user name.",
+            "description": "connect only: Teamcenter user.",
             "type": "string"
           }
         },
@@ -32357,7 +32357,7 @@
           },
           "datasetName": {
             "default": "",
-            "description": "datasetName: exact dataset name.",
+            "description": "Teamcenter dataset to check out, check in or release.",
             "type": "string"
           },
           "datasetType": {
@@ -32382,7 +32382,7 @@
           },
           "itemName": {
             "default": "",
-            "description": "itemName: exact name of the item.",
+            "description": "search only: Teamcenter item name; wildcards allowed.",
             "type": "string"
           },
           "itemType": {
@@ -32483,7 +32483,7 @@
           },
           "itemDetails": {
             "additionalProperties": false,
-            "description": "itemDetails: JSON object of item details (see the tool description).",
+            "description": "saveAsNewItem actions: itemName and teamcenterItemType, optionally itemId, revisionId, comment, folder and project.",
             "minProperties": 0,
             "properties": {
               "comment": {
@@ -32534,7 +32534,7 @@
           },
           "itemType": {
             "default": "",
-            "description": "itemType: the item type - the tool description lists the accepted values.",
+            "description": "Teamcenter item type whose attributes are read or set, e.g. T4TiaProject.",
             "type": "string"
           },
           "libraryName": {
@@ -32576,7 +32576,7 @@
           },
           "target": {
             "default": "project",
-            "description": "target: the target of the action (see the tool description).",
+            "description": "Object to save: project (default) or globalLibrary (with libraryName).",
             "type": "string"
           }
         },
@@ -32869,7 +32869,7 @@
           },
           "kind": {
             "default": "case",
-            "description": "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
+            "description": "case (default) or testSet (application category, V20+).",
             "type": "string"
           },
           "libraryName": {
@@ -32897,7 +32897,7 @@
             "type": "string"
           },
           "scope": {
-            "description": "scope: Array of typed test scopes (see the tool description).",
+            "description": "Style-guide setScope only: objects to check, e.g. [{\"kind\":\"blocks\",\"softwarePath\":\"PLC_1\"}] or [{\"kind\":\"project\"}].",
             "items": {
               "oneOf": [
                 {
@@ -33313,7 +33313,7 @@
           },
           "roleName": {
             "default": "",
-            "description": "roleName: exact role name.",
+            "description": "assignRole and unassignRole: system or custom role of the project.",
             "type": "string"
           },
           "serverPassword": {
@@ -33424,7 +33424,7 @@
           },
           "dynamizationKind": {
             "default": "",
-            "description": "dynamizationKind: dynamization kind (see the tool description).",
+            "description": "create only: Tag | Script | ResourceList | Flashing | Expression (V20+) | TagParameter (V20+).",
             "type": "string"
           },
           "mappingEntries": {
@@ -33538,7 +33538,7 @@
             "type": "object"
           },
           "propertyName": {
-            "description": "propertyName: exact name of the property.",
+            "description": "propertyName: exact property of the item, e.g. 'Visible' or 'BackColor'.",
             "type": "string"
           },
           "softwarePath": {
@@ -33577,7 +33577,7 @@
             "type": "string"
           },
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "Kind of HMI object; connections and tagTables allow delete only.",
             "enum": [
               "alarmClasses",
               "discreteAlarms",
@@ -33741,7 +33741,7 @@
           },
           "propertyName": {
             "default": "",
-            "description": "propertyName: exact name of the property.",
+            "description": "Property whose change event is meant; empty for an event of the object itself.",
             "type": "string"
           },
           "scriptProperties": {
@@ -33861,7 +33861,7 @@
             "type": "string"
           },
           "category": {
-            "description": "category: the category - the tool description lists the accepted values.",
+            "description": "Kind of list that holds the entries.",
             "enum": [
               "textLists",
               "graphicLists",
@@ -33906,7 +33906,7 @@
             "type": "string"
           },
           "listName": {
-            "description": "listName: exact list name.",
+            "description": "Exact list name from ListUnifiedEngineeringObjects.",
             "type": "string"
           },
           "softwarePath": {
@@ -34117,12 +34117,12 @@
           },
           "partKind": {
             "default": "",
-            "description": "partKind: kind of part (see the tool description).",
+            "description": "create only: expected element type of the collection, e.g. HmiTrendAreaPart; empty skips the check.",
             "type": "string"
           },
           "partName": {
             "default": "",
-            "description": "partName: exact name of the part.",
+            "description": "Name of a named part; use partIndex for unnamed ones.",
             "type": "string"
           },
           "properties": {
@@ -34323,12 +34323,12 @@
           },
           "itemName": {
             "default": "",
-            "description": "itemName: exact name of the item.",
+            "description": "Exact screen item name; not needed for list.",
             "type": "string"
           },
           "itemType": {
             "default": "",
-            "description": "itemType: the item type - the tool description lists the accepted values.",
+            "description": "create only: type from DescribeUnifiedScreenItemType, e.g. Widgets.HmiIOField.",
             "type": "string"
           },
           "limit": {
@@ -36018,18 +36018,18 @@
         "properties": {
           "blockPath": {
             "default": "",
-            "description": "blockPath: See the operation description and its bounds.",
+            "description": "Block in the open project to export and render; give this or filePath.",
             "type": "string"
           },
           "exportFile": {
-            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. See the operation description and its bounds. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive.",
+            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. New absolute .md file that also receives the full text; empty writes nothing. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
           },
           "filePath": {
             "default": "",
-            "description": "filePath: See the operation description and its bounds.",
+            "description": "Absolute path of an exported block document; give this or blockPath.",
             "type": "string"
           },
           "maxChars": {
@@ -36044,12 +36044,12 @@
           },
           "outputPath": {
             "default": "",
-            "description": "outputPath: See the operation description and its bounds. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
+            "description": "New absolute .md file that also receives the full text; empty writes nothing. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
             "type": "string"
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: See the operation description and its bounds.",
+            "description": "PLC software path from GetProjectTree; needed with blockPath.",
             "type": "string"
           }
         },
@@ -36491,7 +36491,7 @@
         "additionalProperties": false,
         "properties": {
           "arguments": {
-            "description": "arguments: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Command line of the companion, one entry per word, e.g. [\"code\",\"lint\",\"--help\"].",
             "items": {
               "type": "string"
             },
@@ -37206,7 +37206,7 @@
           },
           "kind": {
             "default": "case",
-            "description": "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
+            "description": "case (default) or testSet (application category, V20+).",
             "type": "string"
           },
           "name": {
@@ -37247,10 +37247,12 @@
         "additionalProperties": false,
         "properties": {
           "calls": {
-            "description": "calls: Array of {name, arguments:{...}} supported tool calls to run inside one transaction.",
+            "description": "1 to 20 tool calls in execution order, each with a supported tool name and its arguments object; nothing is committed if one fails.",
             "items": {
               "properties": {
-                "arguments": true,
+                "arguments": {
+                  "type": "object"
+                },
                 "name": {
                   "type": "string"
                 }
@@ -37261,6 +37263,8 @@
               ],
               "type": "object"
             },
+            "maxItems": 20,
+            "minItems": 1,
             "type": "array"
           },
           "confirmChange": {
@@ -37318,7 +37322,7 @@
             "type": "string"
           },
           "items": {
-            "description": "items: structured string array input.",
+            "description": "Absolute S7 addresses with optional type, e.g. 'DB10.DBD0:REAL' or 'M0.0'.",
             "items": {
               "type": "string"
             },
@@ -37521,11 +37525,11 @@
             "type": "string"
           },
           "directory": {
-            "description": "directory: See the operation description and its bounds. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
+            "description": "Absolute folder of exported PLC documents. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
             "type": "string"
           },
           "extensions": {
-            "description": "extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "File extensions to read; default .xml, .s7dcl and .scl.",
             "items": {
               "type": "string"
             },
@@ -37533,12 +37537,12 @@
           },
           "limit": {
             "default": 200,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Rows per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
           "markers": {
-            "description": "markers: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Whole words to look for, case-sensitive; default TODO, FIXME, HACK, XXX, NOTE and BUG.",
             "items": {
               "type": "string"
             },
@@ -37546,7 +37550,7 @@
           },
           "offset": {
             "default": 0,
-            "description": "offset: See the operation description and its bounds.",
+            "description": "Zero-based start of the page; continue with the returned nextOffset.",
             "minimum": 0,
             "type": "integer"
           },
@@ -37556,7 +37560,7 @@
             "type": "boolean"
           },
           "sourceDirectory": {
-            "description": "Absolute input directory on the TIA host. See the operation description and its bounds. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
+            "description": "Absolute input directory on the TIA host. Absolute folder of exported PLC documents. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
@@ -39057,7 +39061,7 @@
                 }
               ]
             },
-            "description": "changes: structured AttributeMap<Scalar> input.",
+            "description": "1 to 12 new values by setting name, e.g. {\"ScreenResolution\":\"SR_1920X1080\"}; GetUnifiedRuntimeSettings returns names and enum values.",
             "type": "object"
           },
           "dryRun": {
@@ -39445,7 +39449,7 @@
             "type": "string"
           },
           "harmonizeOptions": {
-            "description": "harmonizeOptions: Array of harmonisation option names (see the tool description).",
+            "description": "harmonizeProject only: HarmonizeNames and/or HarmonizePaths.",
             "items": {
               "type": "string"
             },
@@ -39553,7 +39557,7 @@
             "type": "boolean"
           },
           "objectPaths": {
-            "description": "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, * stands for any characters, case is ignored. Objects outside the filter are not compared; the names and folders of every mapping are still read. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.",
+            "description": "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, * stands for any characters, case is ignored. Objects outside the filter are not compared. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.",
             "items": {
               "type": "string"
             },
@@ -39729,7 +39733,7 @@
               "minLength": 0,
               "type": "string"
             },
-            "description": "promptAnswers: structured AttributeMap<string> input.",
+            "description": "Answers by TIA prompt type: a selection name, or 'true'/'false' for a checkbox.",
             "type": "object"
           },
           "targetIpAddress": {
@@ -39826,7 +39830,7 @@
             "type": "string"
           },
           "plcSymbols": {
-            "description": "plcSymbols: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Exact symbol names that exist in the PLC, e.g. 'DB_HMI.Start'.",
             "items": {
               "type": "string"
             },
@@ -39993,7 +39997,7 @@
           "package": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
-            "description": "package: ClassicPackageSpec. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Package name with one tag table and one screen design that uses its tags.",
             "properties": {
               "name": {
                 "type": "string"

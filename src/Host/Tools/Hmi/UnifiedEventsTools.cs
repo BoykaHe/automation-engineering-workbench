@@ -29,7 +29,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             PropertyStep[] objectPath,
             string eventType,
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
-            string propertyName="",
+            [Description("Property whose change event is meant; empty for an event of the object itself.")] string propertyName="",
             [Description("scriptProperties: Object of script properties to set.")] AttributeMap<Scalar> scriptProperties = null!,
             string previewToken="",
             bool dryRun=true)

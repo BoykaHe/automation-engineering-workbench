@@ -60,7 +60,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: the operation to perform - create | delete | update | connect | disconnect.")] string action,
             string name="",
             string subnetName="",
-            [Description("ioSystemName: exact IO system name.")] string ioSystemName="",
+            [Description("connect only: IO system on subnetName to join, from ListIoSystems.")] string ioSystemName="",
             [Description("New Name or Number for the IO system on the selected interface.")] AttributeMap<Scalar> properties = null!,
             [Description("Dynamic attribute names and new scalar values for the IO system selected on the interface.")] AttributeMap<Scalar> attributes = null!,
             bool confirmDelete=false,

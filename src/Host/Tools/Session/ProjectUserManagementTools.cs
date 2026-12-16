@@ -11,7 +11,9 @@ internal sealed class ProjectUserManagementTools
         [McpServerTool(Name="GetProjectUserManagement"),
                 Description("[L2][Security][READ] Paginated UMAC listing of the bound project: category " +
                 "users/anonymousUser/systemRoles/customRoles/engineeringRights/customDeviceRights/umcUsers/umcUserGroups/passwordPolicy/deviceRights/roleDeviceRights. Optional exact name filter; deviceRights/roleDeviceRights need devicePath (+itemPath) arrays of exact names. Requires the native UmacConfigurator service (protected project); passwords never readable. Nothing modified.")]
-        public CallToolResult GetProjectUserManagement(string category="users", string name="", string[] devicePath=null!, string[] itemPath=null!, int offset=
+        public CallToolResult GetProjectUserManagement([Description("users | anonymousUser | systemRoles | customRoles | engineeringRights | " +
+            "customDeviceRights | umcUsers | umcUserGroups | passwordPolicy | deviceRights | roleDeviceRights; the last two need devicePath.")] string category=
+                "users", string name="", string[] devicePath=null!, string[] itemPath=null!, int offset=
                 0, int limit=100)
             => SecurityToolContract.Invoke("GetProjectUserManagement", true, false,
                 () => _service.ReadProjectUserManagement(category,name,SecurityToolContract.Path(devicePath),SecurityToolContract.Path(itemPath),offset,limit));
@@ -30,7 +32,7 @@ internal sealed class ProjectUserManagementTools
                 "activateAnonymousUser | deactivateAnonymousUser. ")] string action,
             string name,
             string password="",
-            [Description("roleName: exact role name.")] string roleName="",
+            [Description("assignRole and unassignRole: role given to or taken from the user.")] string roleName="",
             [Description("rightName: exact name of the engineering / device right.")] string rightName="",
             [Description("comment: comment text.")] string comment="",
             [Description("group: group name.")] string group="",

@@ -185,7 +185,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][FILE] Export exactly named textLists/graphicLists/systemTextLists through native Export when available. New " +
                 "destination directory only; output files nonempty and hashed. Default preview; no project modification; entries not independently verified. " +
                 "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
-        public CallToolResult ExportUnifiedEngineeringListV4(string softwarePath, string category, string name, string destinationDirectory, bool dryRun=true)
+        public CallToolResult ExportUnifiedEngineeringListV4(string softwarePath, [Description("Kind of list to export.")] string category, string name,
+                string destinationDirectory, bool dryRun=true)
             => HmiInspectionContract
                 .Run("ExportUnifiedEngineeringList", !dryRun, true, () =>
                     ExportUnifiedEngineeringList(softwarePath, category, name, destinationDirectory, dryRun));

@@ -196,7 +196,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("structureConflictResolutionMode: UpdateStructure | RetainStructure | " +
                 "CancelIfStructureConflicts.")] string structureConflictResolutionMode=
                 "RetainStructure",
-            [Description("harmonizeOptions: Array of harmonisation option names (see the tool description).")] string[] harmonizeOptions = null!,
+            [Description("harmonizeProject only: HarmonizeNames and/or HarmonizePaths.")] string[] harmonizeOptions = null!,
             [Description("cleanUpMode: PreserveDefaultVersionOfUnusedTypes | DeleteUnusedTypes.")] string cleanUpMode="PreserveDefaultVersionOfUnusedTypes",
             bool confirmChange=false,
             bool dryRun=true)

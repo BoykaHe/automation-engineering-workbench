@@ -197,7 +197,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("Optional exact software unit name; empty selects the PLC scope.")] string unitName = "",
                 [Description("Include project folders in the generated address space.")] bool keepFolderStructure = false,
                 [Description("Retain data blocks without accessible variables.")] bool keepEmptyDataBlocks = false,
-                [Description("Area-to-level map; see tool description; safety permits only 0 or 1.")] AttributeMap<int> accessLevels = null!,
+                [Description("Access per area, e.g. {\"Inputs\":1}: 0 excluded, 1 read, 2 write, 3 read/write, 4 as in the project; safety areas allow 0 or " +
+                    "1 only.")] AttributeMap<int> accessLevels =
+                    null!,
                 [Description("true previews without executing the requested write/action; false executes.")] bool dryRun = true)
             => EngineeringToolContract
                 .Run("GenerateOpcUaModelledInterface", !dryRun, () =>
@@ -244,7 +246,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("action: the operation to perform - createRole | addStandardRole | deleteRole | setProjectRole | setPermission | " +
                 "setRestriction.")] string action,
-            [Description("roleName: exact role name.")] string roleName="",
+            [Description("Exact OPC UA role to create, change or delete, as GetOpcUaAccessControl lists it.")] string roleName="",
             [Description("definedInNamespace: namespace URI in which the role is defined.")] string definedInNamespace="",
             [Description("projectRole: exact project role name.")] string projectRole="",
             [Description("namespaceUri: OPC UA namespace URI.")] string namespaceUri="",

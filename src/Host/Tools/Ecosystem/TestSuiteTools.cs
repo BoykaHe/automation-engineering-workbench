@@ -32,7 +32,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string name="",
             int offset=0,
             int limit=100,
-            string kind="case")
+            [Description("case (default) or testSet (application category, V20+).")] string kind="case")
             => OptionalPackageContract
                 .Run("ListTestSuiteCases", false, () => _testSuite.ReadTestSuiteCases(category,name,offset,limit,kind), string.IsNullOrEmpty(name) ? offset
                     : (int?)null, string.IsNullOrEmpty(name) ? limit : (int?)null);
@@ -53,10 +53,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: the operation to perform - import | export | delete | importTestSets.")] string action,
             string name,
             string filePath="",
-            string importOptions="None",
+            [Description("import only: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.")] string importOptions="None",
             [Description("loadOptions: Openness load option name ('' = default).")] string loadOptions="",
             bool dryRun=true,
-            string kind="case")
+            [Description("case (default) or testSet (application category, V20+).")] string kind="case")
             => OptionalPackageContract
                 .Run("ExchangeTestSuiteCase", !dryRun, () => _testSuite
                     .ExchangeTestSuiteCase(category,action,name,filePath,importOptions,loadOptions,dryRun,kind));
@@ -82,7 +82,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             bool dryRun=true,
             [Description("names: Array of exact names (or a comma-separated list where the tool says so).")] string[] names = null!,
             [Description("runAll: true runs every test case of the category.")] bool runAll=false,
-            string kind="case")
+            [Description("case (default) or testSet (application category, V20+).")] string kind="case")
             => OptionalPackageContract
                 .Run("RunTestSuiteCase", !dryRun, () => _testSuite
                     .RunTestSuiteCase(category,name,confirmExternalExecution,dryRun,V4Json.Serialize(names ?? Array.Empty<string>()),runAll,kind));
@@ -109,7 +109,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: read | rename | setScope | copyScope | createFromMasterCopy | showInEditor. " +
                 "showInEditor is UI only without approval; other mutating actions remain WRITE.")] string action=
                 "read",
-            string kind="case",
+            [Description("case (default) or testSet (application category, V20+).")] string kind="case",
             string newName="",
             string softwarePath="",
             [Description("instanceName: exact PLCSIM Advanced instance name.")] string instanceName="",
@@ -118,7 +118,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("serverInterfaceType: UserDefined | StandardSIMATIC | SiOMECompanionSpecification.")] string serverInterfaceType="",
             [Description("interfaceFolderPath: folder path of the OPC UA server interface.")] string interfaceFolderPath="",
             [Description("updateOptions: update option name ('' = default).")] string updateOptions="",
-            [Description("scope: Array of typed test scopes (see the tool description).")] TestScope[] scope = null!,
+            [Description("Style-guide setScope only: objects to check, e.g. [{\"kind\":\"blocks\",\"softwarePath\":\"PLC_1\"}] or " +
+                "[{\"kind\":\"project\"}].")] TestScope[] scope =
+                null!,
             [Description("targetName: exact name of the target object.")] string targetName="",
             string masterCopyPath="",
             string libraryName="",

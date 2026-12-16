@@ -87,7 +87,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
             string screenPath,
-            string itemName = "",
+            [Description("Screen item to read; empty reads from the screen itself.")] string itemName = "",
             [Description("branch: exact property, attribute, nonnegative index or name selection steps.")] BranchStep[] branch = null!,
             string cursor = "",
             int limit = 100,
@@ -133,7 +133,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ReadUnifiedFaceplateInstanceV4(string softwarePath,
                 [Description("Exact project NAME, e.g. ExampleProject; a file path is invalid. Match Project.Name, not " +
                 "expectedProjectFile.")] string expectedProject,
-                string screenPath, string itemName, string typePath = "", string version = "", string cursor = "", int limit = 100, int budgetMs = 5000)
+                string screenPath, [Description("Faceplate instance on the screen.")] string itemName, string typePath = "", string version = "",
+                    string cursor = "", int limit = 100, int budgetMs = 5000)
             => HmiInspectionContract
                 .Run("GetUnifiedFaceplateInstance", false, false, () =>
                     ReadUnifiedFaceplateInstance(softwarePath, expectedProject, screenPath, itemName, typePath, version, cursor, limit, budgetMs), cursor

@@ -58,7 +58,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "generates or saves. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write " +
                     "approval.")]
         public CallToolResult ManageSivarcRuleContainerV4(
-            string category,
+            [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
             [Description("kind: folder | table.")] string kind,
             [Description("path: exact path of the object ('Folder/Name').")] string path,
             [Description("action: the operation to perform - read | create | createFromType | delete.")] string action="read",
@@ -103,15 +103,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "(SetAttributes), deviceNames reads them. Screen rules also report GetLayoutFields(). Default preview; never generates or saves. Current " +
                 "native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSivarcTableRuleV4(
-            string category,
+            [Description("SiVArc rule family: screens | tags | advancedTags (V20+) | alarms | copies | textLists.")] string category,
             string tablePath,
             [Description("rulePath: 'Table/Group/Rule' path of the rule.")] string rulePath="",
             [Description("kind: rule | group.")] string kind="rule",
             [Description("action: the operation to perform - read | create | createFromMasterCopy | update | delete.")] string action="read",
             [Description("Scalar fields supported by the selected rule or group's category, such as Comment or Condition.")]
             AttributeMap<Scalar> properties = null!,
-            [Description("references: JSON object of library references for the rule (see the tool description).")] Dictionary<string, SivarcReference
-                ?> references = null!,
+            [Description("Library objects or PLC blocks by rule property, e.g. " +
+                "{\"ProgramBlock\":{\"kind\":\"plcBlock\",\"softwarePath\":\"PLC_1\",\"path\":\"Main\"}}.")] Dictionary<string,
+                SivarcReference?> references = null!,
             [Description("deviceSelection: JSON object selecting PLC / HMI devices for the rule.")] Dictionary<string, bool> deviceSelection = null!,
             [Description("deviceNames: JSON array of device names.")] string[] deviceNames = null!,
             string libraryName="",
@@ -274,7 +275,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "Real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSivarcScreenLayoutV4(
             string softwarePath,
-            [Description("screenName: exact screen name.")] string screenName,
+            [Description("Screen name or /Group/Screen path from ListHmiScreenPaths.")] string screenName,
             [Description("action: the operation to perform - export | import.")] string action,
             [Description("filePath: absolute YML (.yml) layout file; new output or existing import file.")] string filePath,
             bool dryRun=true,

@@ -27,7 +27,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "name) returns its properties classified as scalar/color/multilingual/part/collection/reference with CLR type, enum values, writability, " +
                 "part sub-properties to depth, event types and Delete availability. Use before ManageUnifiedScreenItem so property names and enums are exact.")]
         public CallToolResult DescribeUnifiedScreenItemTypeV4(
-            string itemType="",
+            [Description("Item type such as HmiCircle or Widgets.HmiSlider; empty lists every type.")] string itemType="",
             [Description("depth: how deep to describe nested items (0 = the item itself).")] int depth=2)
             => UnifiedHmiContract.Run("DescribeUnifiedScreenItemType", false, false, () => DescribeUnifiedScreenItemType(itemType, depth));
 
@@ -49,8 +49,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             string screenPath,
             [Description("action: the operation to perform - read | list | create | update | delete.")] string action="read",
-            string itemName="",
-            string itemType="",
+            [Description("Exact screen item name; not needed for list.")] string itemName="",
+            [Description("create only: type from DescribeUnifiedScreenItemType, e.g. Widgets.HmiIOField.")] string itemType="",
             [Description("Screen-item fields for create or update. Use nested objects for parts such as Font and culture keys for multilingual Text.")]
             CompositeAttributeMap? properties=null,
             [Description("depth: how deep to describe nested items (0 = the item itself).")] int depth=2,

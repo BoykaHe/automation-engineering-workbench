@@ -61,7 +61,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string filePath="",
             [Description("exportOptions: Openness export option name for the export action ('' = default).")] string exportOptions="",
             [Description("documentInfoOptions: Openness document-info option name for the export action ('' = default).")] string documentInfoOptions="",
-            string importOptions="",
+            [Description("import only: None (default) | Override | Rename | SkipInactiveCultures | ActivateInactiveCultures.")] string importOptions="",
             bool confirmDelete=false,
             bool dryRun=true)
             => SecurityToolContract
@@ -113,7 +113,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string filePath="",
             [Description("exportOptions: Openness export option name for the export action ('' = default).")] string exportOptions="",
             [Description("documentInfoOptions: Openness document-info option name for the export action ('' = default).")] string documentInfoOptions="",
-            string importOptions="",
+            [Description("import only: None | Override | SkipInactiveCultures | ActivateInactiveCultures; default None.")] string importOptions="",
             bool confirmDelete=false,
             bool dryRun=true,
             [Description("signals: exact trace signal names, accepted only by setTrace. Omission preserves the current list; an empty array clears " +
@@ -145,9 +145,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("action: the operation to perform - read | create | update | checkValidity | delete.")] string action="read",
             string[] groupPath=null!,
             [Description("index: 0-based index of the condition.")] int index=-1,
-            [Description("deviceName: exact device name.")] string deviceName="",
+            [Description("create only: device that carries the signal, from the activation test's available devices.")] string deviceName="",
             [Description("signalUsage: OperatingMode | InputCondition | Response.")] string signalUsage="",
-            [Description("signalName: exact signal name.")] string signalName="",
+            [Description("create only: signal of deviceName to evaluate.")] string signalName="",
             [Description("Condition fields such as comment or signalName. Set initialInput, executedInput or response according to signalUsage.")]
             AttributeMap<Scalar> properties=null!,
             bool dryRun=true)

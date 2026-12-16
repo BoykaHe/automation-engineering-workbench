@@ -42,7 +42,8 @@ internal sealed class ProjectLifecycleProjectTools
                 "PLC block JSON shapes, SCL[[ImportPlcBlockDocuments|/LAD]] file paths[[EnsureUnifiedHmiScreen|, designJson]]) WITHOUT connecting to TIA " +
                 "or creating anything; after a clean dry run, call again with dryRun=false to actually create the project.")]
         public CallToolResult BuildProjectScaffoldV4(
-            [Description("spec: JSON object describing the project to generate. See tool description for keys.")] string spec,
+            [Description("JSON text of the project: projectName and plcMlfb are required; plcName, plcVersion, udt, globalDb, tagTable, sclSourceFiles and " +
+                "more are optional.")] string spec,
             [Description("dryRun: DEFAULT true — validates the spec offline (no TIA connection, nothing created). Pass dryRun=false explicitly to actually create the project (after a clean dry run).")] bool dryRun =
                 true)
         {

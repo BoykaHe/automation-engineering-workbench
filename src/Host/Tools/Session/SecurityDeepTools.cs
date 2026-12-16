@@ -81,7 +81,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "read",
             string name="",
             string newName="",
-            [Description("roleName: exact role name.")] string roleName="",
+            [Description("assignRole and unassignRole: system or custom role of the project.")] string roleName="",
             [Description("serverUserName: user name of the UMC server account.")] string serverUserName="",
             [Description("serverPassword: password of the UMC server account; never logged.")] string serverPassword="",
             bool confirmChange=false,

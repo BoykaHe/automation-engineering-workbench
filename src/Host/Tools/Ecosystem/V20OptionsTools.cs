@@ -23,9 +23,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "archive is unavailable on V17. Password Archive/F-address overloads require V19; password Retrieve requires V20. Requires SINUMERIK option; " +
                 "no API in the supplied V21 SDK. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not " +
                     "change Workbench write approval.")]
-        public CallToolResult ManageSinumerikArchive([Description("archive | retrieve | fAddressArchive. Operation name from the supported actions in the " +
-            "tool description.")] string action,
-                [Description("Absolute input/output path on the MCP server, with the documented extension.")] string filePath,
+        public CallToolResult ManageSinumerikArchive([Description("archive | retrieve (inserts a device) | fAddressArchive (not on V17).")] string action,
+                [Description("Absolute .dsf path on the MCP server: a new file to write, or the archive to retrieve.")] string filePath,
                 [Description("Array of exact device-group/device names.")] string[] devicePath = null!,
                 [Description("Array of exact PLC device-item names below the selected device.")] string[] itemPath = null!,
                 [Description("Array of exact modified PLC device-group/device names.")] string[] modifiedDevicePath = null!,
@@ -61,7 +60,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Requires SINUMERIK option; no API in the supplied V21 SDK. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageSinumerikSafetyMode([Description("Array of exact device-group/device names.")] string[] devicePath,
-                [Description("read | set. Operation name from the supported actions in the tool description.")] string action = "read",
+                [Description("read returns the current mode; set changes it.")] string action = "read",
                 [Description("For action=set, select None, NcSI or DbSI.")] string mode = "",
                 [Description("true previews without invoking the native mutation/export; false executes.")] bool dryRun = true,
                 [Description("Must be true with dryRun=false for a safety-mode write.")] bool confirmSafetyChange = false)
@@ -84,8 +83,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "selects project; otherwise one exact PLC. Requires SIMATIC SCADA Export for TIA Portal option. Default dryRun=true; existing file refused " +
                 "and resulting nonempty ZIP hashed. Available on V17-V20. Does not deploy WinCC runtime. No API in the supplied V21 SDK. Native " +
                 "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
-        public CallToolResult ExportScadaData([Description("Absolute input/output path on the MCP server, with the documented extension.")] string filePath,
-                [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath = "",
+        public CallToolResult ExportScadaData([Description("Absolute path of the new .zip file on the MCP server.")] string filePath,
+                [Description("Exact PLC software path; empty exports the whole project.")] string softwarePath = "",
                 [Description("true previews without invoking the native mutation/export; false executes.")] bool dryRun = true) =>
             OptionalPackageContract.Run("ExportScadaData", !dryRun, () => _v20Options.ExportScadaData(filePath, softwarePath, dryRun));
     }

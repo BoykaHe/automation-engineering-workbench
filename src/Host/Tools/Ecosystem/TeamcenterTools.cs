@@ -28,7 +28,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTeamcenterConnection(
             [Description("action: the operation to perform - read | connect | connectSso | disconnect.")] string action="read",
-            [Description("userName: user name.")] string userName="",
+            [Description("connect only: Teamcenter user.")] string userName="",
             string password="",
             [Description("group: group name.")] string group="",
             [Description("role: Teamcenter role name.")] string role="",
@@ -58,10 +58,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("itemId: Teamcenter item id.")] string itemId="",
             [Description("revisionId: Teamcenter revision id.")] string revisionId="",
             [Description("datasetType: T4TiaProjectDataset | T4TiaLibraryDataset.")] string datasetType="",
-            [Description("datasetName: exact dataset name.")] string datasetName="",
+            [Description("Teamcenter dataset to check out, check in or release.")] string datasetName="",
             [Description("itemType: Project | GlobalLibrary.")] string itemType="",
             [Description("tiaObjectName: name of the TIA project / library object.")] string tiaObjectName="",
-            string itemName="",
+            [Description("search only: Teamcenter item name; wildcards allowed.")] string itemName="",
             [Description("localCacheOption: Overwrite | DoNotOverwrite.")] string localCacheOption="",
             bool dryRun=true)
             => DriveToolContract.Run("ManageTeamcenterDataset", !dryRun && !WriteStages.IsReadAction("ManageTeamcenterDataset", action), true, () =>
@@ -89,13 +89,15 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageTeamcenterWorkflow(
             [Description("action: the operation to perform - readCustomAttributes | save | saveWithProxyObject | saveToItem | saveToItemWithProxyObject | " +
                 "saveAsNewItem | saveAsNewItemWithProxyObject | saveAsNewRevision | saveAsNewRevisionWithProxyObject.")] string action,
-            [Description("target: the target of the action (see the tool description).")] string target="project",
+            [Description("Object to save: project (default) or globalLibrary (with libraryName).")] string target="project",
             string libraryName="",
-            string itemType="",
+            [Description("Teamcenter item type whose attributes are read or set, e.g. T4TiaProject.")] string itemType="",
             [Description("itemId: Teamcenter item id.")] string itemId="",
             [Description("revisionId: Teamcenter revision id.")] string revisionId="",
             [Description("localCacheOption: Overwrite | DoNotOverwrite.")] string localCacheOption="",
-            [Description("itemDetails: JSON object of item details (see the tool description).")] TeamcenterItemSpec itemDetails = null!,
+            [Description("saveAsNewItem actions: itemName and teamcenterItemType, optionally itemId, revisionId, comment, folder and " +
+                "project.")] TeamcenterItemSpec itemDetails =
+                null!,
             [Description("revisionDetails: JSON object of revision details.")] TeamcenterRevisionSpec revisionDetails = null!,
             [Description("customAttributes: JSON object attribute name -> value.")] AttributeMap<Scalar> customAttributes = null!,
             [Description("confirmSave: must be true together with dryRun=false to save to Teamcenter.")] bool confirmSave=false,

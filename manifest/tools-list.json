@@ -10,9 +10,9 @@
   "note": "Full product roster. Lite advertises the unified proposal, shared Foundation tools, F00, discovery bridge and host-only tools intersected with this release. Withdrawn lifecycle tools are absent. Runtime tools/list is authoritative.",
   "callDiscipline": {
     "parameters": 2964,
-    "parametersUndocumented": 769,
-    "parametersFromVocabulary": 769,
-    "toolsWithUndocumentedParameters": 203,
+    "parametersUndocumented": 736,
+    "parametersFromVocabulary": 736,
+    "toolsWithUndocumentedParameters": 202,
     "toolsWithEnumHints": 176,
     "enumHints": 274,
     "defaultHints": 1716,

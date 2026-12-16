@@ -65,7 +65,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "ManageUnifiedOpcUaAlarmType. Default preview; no save/compile/download.")]
         public CallToolResult ImportUnifiedOpcUaAlarms(
             string softwarePath,
-            [Description("connectionName: exact connection name.")] string connectionName,
+            [Description("OPC UA connection of this HMI, from ListHmiConnections.")] string connectionName,
             [Description("read | import. ")] string action="read",
             [Description("xmlPath: full path of the XML file on the TIA machine.")] string xmlPath="",
             [Description("displayName: display name of the alarm.")] string displayName="",

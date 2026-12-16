@@ -74,7 +74,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "| showEditor.")] string action=
                 "read",
             string filePath="",
-            string importOptions="",
+            [Description("import only: None (default) | RenameOnConflict.")] string importOptions="",
             [Description("Chart fields to set by name, such as Comment or HorizontalSheets. Partition names a partition in the parent chart.")]
             AttributeMap<Scalar> properties = null!,
             bool dryRun=true,
@@ -219,7 +219,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string[] devicePath,
             string[] itemPath,
             string chartPath,
-            [Description("partitionName: exact partition name.")] string partitionName="",
+            [Description("Partition to create, change or delete; read without it returns all.")] string partitionName="",
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
             [Description("New Name or Comment for the partition selected by partitionName.")] AttributeMap<Scalar> properties = null!,
             ushort driveObjectNumber=0,

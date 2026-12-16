@@ -166,7 +166,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     +
                 "tree, summary of all states, non-identical records paginated. No online access; nothing modified.")]
         public CallToolResult CompareProjects(
-            string kind,
+            [Description("software (two PLC programs) | softwareToLibrary | hardware (two devices).")] string kind,
             string softwarePath="",
             string[] devicePath=null!,
             string[] itemPath=null!,
@@ -227,7 +227,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "before starting. Commits only with explicit operation success, CanCommit and CommitRequested, and successful disposal. dryRun=true " +
                 "validates arguments only, not native semantics. Real execution needs confirmChange. No save.")]
         public CallToolResult RunToolTransactionV4(
-            [Description("calls: Array of {name, arguments:{...}} supported tool calls to run inside one transaction.")] ToolCall[] calls,
+            [Description("1 to 20 tool calls in execution order, each with a supported tool name and its arguments object; nothing " +
+                "is committed if one fails.")] ToolCall[] calls,
             [Description("text: transaction text shown in TIA's undo history.")] string text,
             bool confirmChange=false,
             bool dryRun=true)

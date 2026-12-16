@@ -26,7 +26,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ImportUnifiedEngineeringListV4(
             string softwarePath,
-            string category,
+            [Description("textLists or graphicLists, matching the file.")] string category,
             string filePath,
             [Description("expectedNames: Array of names expected after the import (verified).")] string[] expectedNames,
             bool dryRun=true,
@@ -49,7 +49,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "auditTrails/opcUaAlarmTypes. " +
                 "Optional exact name. Returns counts, nextOffset, field failures and excluded complex properties. Not a complete export of entries or " +
                 "bindings; live pagination requires unchanged collection.")]
-        public CallToolResult ReadUnifiedEngineeringObjectsV4(string softwarePath,string category,string name="",int offset=0,int limit=100)
+        public CallToolResult ReadUnifiedEngineeringObjectsV4(string softwarePath,
+                [Description("Kind of HMI objects to list; textLists and systemTextLists need V20+.")] string category,string name="",int offset=0,int limit=
+                100)
             => HmiInspectionContract
                 .Run("ListUnifiedEngineeringObjects", false, false, () => ReadUnifiedEngineeringObjects(softwarePath, category, name, offset, limit), offset
                     : offset, pageSize: limit);
@@ -69,7 +71,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "incomplete rollback. For bulk alarms use ApplyToolBatch with one call per alarm; stops at first failure, earlier calls stay. " +
                 "No save/compile/download. Delete impact on references is not analyzed. Native " +
                 "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
-        public CallToolResult ManageUnifiedEngineeringObjectV4(string softwarePath,string category,string name,
+        public CallToolResult ManageUnifiedEngineeringObjectV4(string softwarePath,
+                [Description("Kind of HMI object; connections and tagTables allow delete only.")] string category,string name,
                 [Description("create | update | delete. ")] string action,
                 [Description("Writable scalar fields of the selected Unified object for create or update. Use texts for localized alarm messages.")]
                 AttributeMap<Scalar> properties = null!,

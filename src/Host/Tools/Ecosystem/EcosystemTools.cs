@@ -80,7 +80,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("Case-insensitive text to search; empty lists all guides.")] string query = "",
             [Description("Exact document ID returned by listing; empty lists documents.")] string document = "",
             [Description("Zero-based item/line offset.")] int offset = 0,
-            [Description("Maximum returned items; see tool limits.")] int limit = 100)
+            [Description("Guides or lines per page, 1 to 500.")] int limit = 100)
             => OfflineContracts
                 .Run("GetOpennessGuidance", () => ReadOpennessGuidance(query, document, offset, limit), writes: false, current: false, offset: offset, limit
                     : limit);
@@ -107,8 +107,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public Task<CallToolResult> RunPlcCompanionToolV4(
             [Description("Existing absolute project directory used by the companion command.")] string workingDirectory,
             [Description("catalog/help/run; catalog and help do not execute command callbacks.")] string mode = "catalog",
-            [Description("arguments: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] string[]
-                ? arguments = null,
+            [Description("Command line of the companion, one entry per word, e.g. [\"code\",\"lint\",\"--help\"].")] string[]? arguments = null,
             [Description("true previews without executing the requested write/action; false executes.")] bool dryRun = true,
             [Description("Command-tree timeout in seconds, 1..300; partial effects may remain after timeout.")] int timeoutSeconds = 60)
             => OfflineContracts

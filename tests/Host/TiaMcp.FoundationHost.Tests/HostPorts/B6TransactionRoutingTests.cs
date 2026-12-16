@@ -27,6 +27,32 @@ public sealed class B6TransactionRoutingTests
             (string?)usage["data"]?["interpretation"]?["result"]);
     }
 
+    [Theory, MemberData(nameof(B3HostPortsTests.Releases), MemberType = typeof(B3HostPortsTests))]
+    public void Transaction_schema_declares_its_calls_and_keeps_valid_ones(string release)
+    {
+        using var fixture = new DiscoveryFixture(release);
+        using var session = fixture.EnterSession();
+        var calls = fixture.Tools.Single(tool => tool.ProtocolTool.Name == "RunToolTransaction").ProtocolTool.InputSchema
+            .GetProperty("properties").GetProperty("calls");
+        Assert.Equal((1, 20), (calls.GetProperty("minItems").GetInt32(), calls.GetProperty("maxItems").GetInt32()));
+        Assert.Equal("object", calls.GetProperty("items").GetProperty("properties").GetProperty("arguments").GetProperty("type").GetString());
+        string? Refusal(string rows)
+        {
+            var arguments = JsonSerializer.SerializeToElement(new { calls = JsonNode.Parse(rows), text = "Batch" });
+            var error = Host.McpServer.ToolInvoker.Bind("RunToolTransaction", new ToolArguments(arguments), out _);
+            return error == null ? null : (string?)JsonNode.Parse(TiaMcp.Core.Protocol.V4.V4Json.Serialize(error))!["code"];
+        }
+        const string row = """{"name":"CreatePlcTypeGroup","arguments":{"softwarePath":"PLC","groupPath":"Types"}}""";
+        string Rows(int count) => "[" + string.Join(",", Enumerable.Repeat(row, count)) + "]";
+        Assert.Null(Refusal(Rows(1)));
+        Assert.Null(Refusal(Rows(20)));
+        // An extra member of a call has always been ignored.
+        Assert.Null(Refusal("""[{"name":"CreatePlcTypeGroup","arguments":{},"note":"kept"}]"""));
+        Assert.Equal("INVALID_ARGUMENT", Refusal("[]"));
+        Assert.Equal("LIMIT_EXCEEDED", Refusal(Rows(21)));
+        Assert.Equal("INVALID_ARGUMENT", Refusal("""[{"name":"CreatePlcTypeGroup","arguments":[]}]"""));
+    }
+
     [Fact]
     public async Task Ported_PLC_hardware_and_engine_Unified_children_reuse_the_transaction_worker_lane()
     {

@@ -7,7 +7,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
     // limit and confirmDelete. A parameter without a description is invisible to the schema hints, the preflight and
     // the derived examples, and the model has to guess its meaning. This vocabulary fills the gap generically; a
     // hand-written [Description] on the parameter always wins (SpecsOf uses the vocabulary only when none exists),
-    // and the build statistics still count the source-level gap so it keeps shrinking. Zero dependencies.
+    // and the build statistics still count the source-level gap so it keeps shrinking. Only names that mean the same in
+    // every tool belong here; action, kind, category, importOptions and other names with per-tool values are described on
+    // their own parameter. check-tools-list refuses empty, placeholder, name-only and overlong texts. Zero dependencies.
     public static class ParameterVocabulary
     {
         private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -54,7 +56,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 "[{\"property\":\"TagTables\",\"name\":\"Table\"},{\"property\":\"Tags\",\"name\":\"Tag\"}]. property selects a public property; optional " +
                 "name selects an exact collection member. [] selects the root. No parent/backlinks.",
             ["groupPathJson"] = "groupPathJson: JSON array path of the group, e.g. [\"Folder\",\"Subfolder\"]; [] = the root.",
-            ["propertiesJson"] = "propertiesJson: JSON object property name -> value to write (scalars; the tool description lists the supported names).",
+            ["propertiesJson"] = "propertiesJson: JSON object property name -> value to write (scalars).",
             ["attributesJson"] = "attributesJson: JSON object attribute name -> value to write.",
             ["promptAnswersJson"] = "promptAnswersJson: JSON object of explicit answers to TIA prompts by prompt type name.",
             ["filePath"] = "filePath: full path of the file on the TIA machine (engine host), e.g. 'C:\\Temp\\file.xml'.",
@@ -79,13 +81,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["targetLibraryName"] = "targetLibraryName: name of the target global library ('' = the project library).",
             ["name"] = "name: exact name of the object (case-sensitive).",
             ["newName"] = "newName: the new name (rename actions).",
-            ["itemName"] = "itemName: exact name of the item.",
+            ["itemName"] = "itemName: exact screen item name, as GetHmiScreenSnapshot lists it.",
             ["unitName"] = "unitName: software unit name when the object lives in a unit ('' = the PLC program itself).",
             ["unitKind"] = "unitKind: which unit collection unitName refers to - unit or safety (read tools also accept all).",
             ["password"] = "password: password when the object is protected; never logged.",
             ["culture"] = "culture: language tag such as 'en-US' or 'zh-CN'.",
             ["offset"] = "offset: index of the first item to return (paging), 0 = beginning.",
-            ["limit"] = "limit: maximum number of items to return (paging).",
             ["limit"] = "limit: items per page.",
             ["cursor"] = "cursor: continuation token from the previous page ('' = first page).",
             ["maxDepth"] = "maxDepth: how deep to walk the tree.",
@@ -99,22 +100,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["driveObjectNumber"] = "driveObjectNumber: drive object number (DO) inside the drive unit.",
             ["driveObjectIndex"] = "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
             ["sensorIndex"] = "sensorIndex: 0-based encoder / sensor index.",
-            ["propertyName"] = "propertyName: exact name of the property.",
+            ["propertyName"] = "propertyName: exact property of the item, e.g. 'Visible' or 'BackColor'.",
             ["includeIdentical"] = "includeIdentical: true also lists objects that compare equal.",
-            ["action"] =
-                "action: the operation to perform - the tool description lists the accepted values (case-sensitive); 'read' is the safe one where offered.",
-            ["kind"] = "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
-            ["objectKind"] = "objectKind: the object kind - the tool description lists the accepted values.",
-            ["category"] = "category: the category - the tool description lists the accepted values.",
-            ["mode"] = "mode: the mode - the tool description lists the accepted values.",
-            ["itemType"] = "itemType: the item type - the tool description lists the accepted values.",
             ["eventType"] = "eventType: HmiButtonEventType value, e.g. Down (press), Up (release), Tapped.",
-            ["connectionType"] = "connectionType: the connection type - the tool description lists the accepted values.",
-            ["importOption"] = "importOption: import option name (Override replaces objects of the same name; the tool description lists the values).",
-            ["importOptions"] = "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
-            ["copyMode"] = "copyMode: how to copy - the tool description lists the accepted values.",
-            ["generateOption"] = "generateOption: generate option name - the tool description lists the accepted values.",
-            ["targetKind"] = "targetKind: the target kind - the tool description lists the accepted values.",
             ["allowedFilePath"] = "allowedFilePath: the authorized absolute source file path, matching filePath exactly including case.",
             ["batchId"] = "batchId: identifier of the staging batch to clean up, from ListStagedImportFiles.",
             ["blockGroupPath"] = "blockGroupPath: destination group relative to the block root in GetSoftwareTree, or '' for the root.",
