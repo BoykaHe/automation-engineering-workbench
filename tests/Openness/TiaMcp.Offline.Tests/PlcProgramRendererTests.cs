@@ -333,6 +333,45 @@ namespace TiaMcp.Offline.Tests
         }
 
         [Theory]
+        [InlineData("Coil", false, "", 18)]
+        [InlineData("Coil", true, "", 18)]
+        [InlineData("SCoil", false, "S", 18)]
+        [InlineData("RCoil", false, "R", 18)]
+        [InlineData("PCoil", false, "P", 24)]
+        [InlineData("NCoil", false, "N", 24)]
+        public void Output_coils_keep_open_arcs_on_the_wire_after_alignment(string name, bool negated, string letter, int halfWidth)
+        {
+            var part = new XElement("Part", new XAttribute("Name", name), new XAttribute("UId", 10));
+            if (negated) part.Add(new XElement("Negated", new XAttribute("Name", "operand")));
+            var network = new XElement("FlgNet", new XElement("Parts", part),
+                XElement.Parse("<Wires><Wire><Powerrail/><NameCon UId='10' Name='in'/></Wire></Wires>"));
+            var svg = PlcProgramRenderer.RenderLadderNetwork(network, new System.Collections.Generic.HashSet<string>());
+            var coil = svg.Descendants().Single(e => (string?)e.Attribute("data-uid") == "10");
+            var paths = coil.Elements().Where(e => e.Name.LocalName == "path").ToArray();
+            Assert.Equal(negated ? 2 : 1, paths.Length);
+            var d = (string)paths[0].Attribute("d")!;
+            var leads = Regex.Match(d, @"^M (\d+) (\d+) H (\d+) M (\d+) \2 H (\d+)");
+            Assert.True(leads.Success, d);
+            int x = int.Parse(leads.Groups[1].Value) + 30, y = int.Parse(leads.Groups[2].Value);
+            Assert.Equal(x + 30, int.Parse(leads.Groups[5].Value));
+            foreach (var sign in new[] { -1, 1 })
+            {
+                int join = x + sign * halfWidth;
+                decimal end = join - sign * 2.5m;
+                Assert.Equal(join, int.Parse(leads.Groups[sign < 0 ? 3 : 4].Value));
+                Assert.Contains(FormattableString.Invariant($"M {end} {y - 12} Q {join} {y - 6} {join} {y} Q {join} {y + 6} {end} {y + 12}"), d);
+            }
+            if (negated) Assert.Equal(FormattableString.Invariant($"M {x - 12.5m} {y + 11} L {x + 12.5m} {y - 11}"), (string?)paths[1].Attribute("d"));
+            var mark = coil.Elements().SingleOrDefault(e => (string?)e.Attribute("class") == "symbol-mark");
+            Assert.Equal(letter, mark?.Value ?? "");
+            if (mark != null)
+            {
+                Assert.Equal(x, (int)mark.Attribute("x")!);
+                Assert.Equal(20.5, (double)mark.Attribute("font-size")!);
+            }
+        }
+
+        [Theory]
         [InlineData("Contact", false, "contact-no", "")]
         [InlineData("Contact", true, "contact-nc", "")]
         [InlineData("PContact", false, "contact-positive", "P")]

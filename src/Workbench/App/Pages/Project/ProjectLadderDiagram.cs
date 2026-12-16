@@ -71,7 +71,7 @@ public sealed class ProjectLadderDiagram : Panel
                     // The right rail lies on the canvas edge; one unit inwards keeps its full stroke inside the scrolled extent.
                     if (kind == "power-rail" && geometry.Bounds.Left >= Width)
                         (geometry = geometry.Clone()).Transform = new TranslateTransform(-1, 0);
-                    AddShape(geometry, kind, null);
+                    AddShape(geometry, kind, null, (double?)element.Attribute("stroke-width"));
                     break;
                 case "rect":
                     var bounds = new Rect(Position(element), new Size((double)element.Attribute("width")!, (double)element.Attribute("height")!));
@@ -94,10 +94,10 @@ public sealed class ProjectLadderDiagram : Panel
 
     private static Point Position(XElement element) => new((double)element.Attribute("x")!, (double)element.Attribute("y")!);
 
-    private void AddShape(Geometry geometry, string kind, string? fill)
+    private void AddShape(Geometry geometry, string kind, string? fill, double? strokeWidth = null)
     {
         geometry.Freeze();
-        var path = new Path { Data = geometry, StrokeThickness = kind is "symbol" or "power-rail" ? 2 : 1.4 };
+        var path = new Path { Data = geometry, StrokeThickness = strokeWidth ?? (kind is "symbol" or "power-rail" ? 2 : 1.4) };
         path.SetResourceReference(Shape.StrokeProperty, kind == "finding" ? "Primer.warn" : "Primer.text");
         if (fill != null) path.SetResourceReference(Shape.FillProperty, fill);
         Children.Add(path);
@@ -118,7 +118,8 @@ public sealed class ProjectLadderDiagram : Panel
                 Tag = new Anchor(x, point.Y, anchor), ToolTip = tip
             };
             label.SetResourceReference(TextBlock.FontFamilyProperty, "Ui.FontMono");
-            label.SetResourceReference(TextBlock.FontSizeProperty, "Ui.FontSize.12");
+            if ((double?)element.Attribute("font-size") is double size) label.FontSize = size;
+            else label.SetResourceReference(TextBlock.FontSizeProperty, "Ui.FontSize.12");
             label.SetResourceReference(TextBlock.ForegroundProperty, kind switch
             {
                 "operand" or "pin-value" or "compare-operand" => "Primer.accent",

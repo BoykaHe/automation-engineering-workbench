@@ -462,6 +462,29 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     .Append("\" r=\"2.5\"/>");
         }
 
+        private static void DrawCoil(StringBuilder b, DiagramNode node)
+        {
+            int x = node.X, y = node.Y;
+            int halfWidth = node.Symbol is "coil-positive" or "coil-negative" ? 24 : 18;
+            const int halfHeight = 12;
+            const decimal inset = 2.5m;
+
+            // Two quadratic halves meet the wire at the widest point of each open arc.
+            string Arc(int sign)
+            {
+                int join = x + sign * halfWidth;
+                decimal end = join - sign * inset;
+                return FormattableString.Invariant(
+                    $"M {end} {y - halfHeight} Q {join} {y - halfHeight / 2} {join} {y} Q {join} {y + halfHeight / 2} {end} {y + halfHeight}");
+            }
+
+            Path(b, "symbol", $"M {node.Left} {y} H {x - halfWidth} M {x + halfWidth} {y} H {node.Right} {Arc(-1)} {Arc(1)}");
+            if (node.Symbol == "coil-negated")
+                Path(b, "symbol", FormattableString.Invariant($"M {x - 12.5m} {y + 11} L {x + 12.5m} {y - 11}"));
+            string mark = node.Symbol switch { "coil-set" => "S", "coil-reset" => "R", "coil-positive" => "P", "coil-negative" => "N", _ => "" };
+            Text(b, "symbol-mark", x, y + 7, mark, "middle");
+        }
+
         private static void DrawSymbol(StringBuilder b, DiagramNode node)
         {
             int x = node.X, y = node.Y;
@@ -482,14 +505,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (node.Symbol == "contact-positive" || node.Symbol == "contact-negative")
                     Text(b, "symbol-mark", x, y + 5, node.Symbol == "contact-positive" ? "P" : "N", "middle");
             }
-            else
-            {
-                Path(b, "symbol",
-                        $"M {x - 30} {y} H {x - 15} M {x + 15} {y} H {x + 30} M {x - 6} {y - 15} Q {x - 24} {y} {x - 6} {y + 15} M {x + 6} {y - 15} Q {x + 24} {y} {x + 6} {y + 15}");
-                if (node.Symbol == "coil-negated") Path(b, "symbol", $"M {x - 6} {y + 12} L {x + 6} {y - 12}");
-                string mark = node.Symbol switch { "coil-set" => "S", "coil-reset" => "R", "coil-positive" => "P", "coil-negative" => "N", _ => "" };
-                Text(b, "symbol-mark", x, y + 5, mark, "middle");
-            }
+            else DrawCoil(b, node);
             int lowerY = y + (node.Symbol == "compare" ? 49 : 34);
             Text(b, node.Symbol == "compare" ? "compare-operand" : "edge-memory", x, lowerY, node.LowerOperand, "middle", 22);
             Text(b, "symbol-comment", x, lowerY + Wrap(node.LowerOperand, 22).Count() * 16, node.Comment, "middle", 24);

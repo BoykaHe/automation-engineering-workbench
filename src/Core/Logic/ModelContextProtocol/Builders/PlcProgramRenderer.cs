@@ -361,15 +361,30 @@ namespace TiaMcp.Logic.ModelContextProtocol
             {
                 string kind = (string)node.Attribute("class")!;
                 var symbol = node.Elements().FirstOrDefault(e => (string?)e.Attribute("class") == "symbol");
-                if (symbol != null && (kind.StartsWith("contact-", StringComparison.Ordinal) || kind.StartsWith("coil", StringComparison.Ordinal)))
+                if (kind.StartsWith("coil", StringComparison.Ordinal))
+                {
+                    // WPF reads the SVG attributes. Inline styles override the atlas defaults for coils only.
+                    const string weight = "2.1", size = "20.5";
+                    foreach (var stroke in node.Elements().Where(e => (string?)e.Attribute("class") == "symbol"))
+                    {
+                        stroke.SetAttributeValue("stroke-width", weight);
+                        stroke.SetAttributeValue("style", "stroke-width:" + weight);
+                    }
+                    var mark = node.Elements().FirstOrDefault(e => (string?)e.Attribute("class") == "symbol-mark");
+                    if (mark != null)
+                    {
+                        mark.SetAttributeValue("font-size", size);
+                        mark.SetAttributeValue("style", "font-size:" + size + "px;stroke:var(--card);stroke-width:.45;stroke-linejoin:round");
+                    }
+                }
+                else if (symbol != null && kind.StartsWith("contact-", StringComparison.Ordinal))
                 {
                     var start = System.Text.RegularExpressions.Regex.Match((string)symbol.Attribute("d")!, @"^M (-?\d+) (-?\d+)");
                     int x = int.Parse(start.Groups[1].Value, CultureInfo.InvariantCulture) + 30, y = int
                         .Parse(start.Groups[2].Value, CultureInfo.InvariantCulture);
                     int half = ContactGap / 2, tall = ContactHeight / 2;
-                    symbol.SetAttributeValue("d", kind.StartsWith("contact-", StringComparison.Ordinal)
-                        ? $"M {x - 30} {y} H {x - half} M {x + half} {y} H {x + 30} M {x - half} {y - tall} V {y + tall} M {x + half} {y - tall} V {y + tall}"
-                        : $"M {x - 30} {y} H {x - 18} M {x + 18} {y} H {x + 30} M {x - 18} {y} Q {x - 12} {y - 12} {x} {y - 12} Q {x + 12} {y - 12} {x + 18} {y} Q {x + 12} {y + 12} {x} {y + 12} Q {x - 12} {y + 12} {x - 18} {y}");
+                    symbol.SetAttributeValue("d",
+                        $"M {x - 30} {y} H {x - half} M {x + half} {y} H {x + 30} M {x - half} {y - tall} V {y + tall} M {x + half} {y - tall} V {y + tall}");
                     var finding = node.Elements().FirstOrDefault(e => (string?)e.Attribute("class") == "finding");
                     if (finding != null)
                     {
@@ -578,12 +593,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static string ShiftPath(string path, int shift)
         {
             string command = ""; int coordinate = 0;
-            return System.Text.RegularExpressions.Regex.Replace(path, @"[A-Z]|-?\d+", m =>
+            return System.Text.RegularExpressions.Regex.Replace(path, @"[A-Z]|-?\d+(?:\.\d+)?", m =>
             {
                 if (char.IsLetter(m.Value[0])) { command = m.Value; coordinate = 0; return m.Value; }
                 bool horizontal = command == "H" || (command != "V" && coordinate % 2 == 0);
                 coordinate++;
-                return horizontal ? (int.Parse(m.Value, CultureInfo.InvariantCulture) + shift).ToString(CultureInfo.InvariantCulture) : m.Value;
+                return horizontal ? (decimal.Parse(m.Value, CultureInfo.InvariantCulture) + shift).ToString(CultureInfo.InvariantCulture) : m.Value;
             });
         }
 

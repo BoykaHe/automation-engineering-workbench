@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Workbench and HTML atlas now draw all six LAD coil variants with open arcs and larger S, R, P and N labels. The wider P and N coils keep their original wire endpoints (#34).
+- 工作台和 HTML 图册中的普通、取反、置位、复位、上升沿和下降沿线圈改用开口弧线。S、R、P、N 字母更大，P、N 线圈加宽，外部接线点保持原位（#34）。
+
 ## [4.6.4] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.4.md) · [Release notes](docs/releases/v4.6.4.md#english).
