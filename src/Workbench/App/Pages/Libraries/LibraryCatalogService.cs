@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading;
 using TiaMcp.Core.Protocol.Locations;
 using TiaMcp.Logic.Generation;
 
@@ -47,7 +48,8 @@ internal sealed class LibraryCatalogService(Func<StandardPackageStore>? store = 
             (bool?)data["truncated"] == true);
     }
 
-    public LibraryBlockSource? ReadSource(string library, string version, string block) => _store().LibrarySource(library, version, block);
+    public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token)
+        => _store().LibrarySource(library.Path, library.Id, library.Version, block, token);
 
     public void InstallDemo()
     {

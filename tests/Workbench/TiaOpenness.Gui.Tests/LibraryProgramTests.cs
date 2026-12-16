@@ -30,6 +30,9 @@ public sealed class LibraryProgramTests(WpfContext wpf)
     private static string Sample(string name) => File.ReadAllText(
         Path.Combine(Repository, "content", "reference", "samples", "aew-sample-v21", "blocks", name));
 
+    private static string Document(string name) => Path.Combine(Repository, "tests", "Host", "TiaMcp.FoundationHost.Tests", "Fixtures", "SimaticSd",
+        name.StartsWith("FC_S42", StringComparison.Ordinal) ? "20" : "21", name);
+
     private static readonly XNamespace Flg = "http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v4";
 
     private static XElement Symbol(int id, string name, bool local = false) => new(Flg + "Access",
@@ -146,15 +149,19 @@ public sealed class LibraryProgramTests(WpfContext wpf)
 
         """;
 
+    private static readonly string Parts = ("// 输送线通用功能\n" + Ramp + "\n// 驱动的数据\n" + DriveType).ReplaceLineEndings("\r\n");
+
     private static readonly (string Id, string Kind, string? File, string Text)[] Types =
     [
         ("fb.conveyor", "FB", "FB_Conveyor.xml", Conveyor()),
         ("fb.graph", "FB", "FB_Sequence.xml", Conveyor().Replace("FB_Conveyor", "FB_Sequence").Replace(">LAD<", ">GRAPH<")),
         ("fb.fbd", "FB", "FB_B2_Fbd.xml", ""), ("fb.scl", "FB", "FB_B2_Scl.xml", ""),
         // One file with two declarations: each block shows only its own.
-        ("fc.limit", "FC", "Parts.scl", Ramp + DriveType), ("udt.drive", "UDT", "Parts.scl", Ramp + DriveType),
+        ("fc.limit", "FC", "Parts.scl", Parts), ("udt.drive", "UDT", "Parts.scl", Parts),
         ("fc.secret", "FC", "FC_Secret.scl", Ramp.Replace("FC_LimitSpeed", "FC_Secret").Replace("VERSION : 0.1", "VERSION : 0.1\nKNOW_HOW_PROTECT")),
         ("fc.external", "FC", null, ""),
+        // Exports of TIA Portal V20 and V21 as documents, each with its .s7res.
+        ("fc.document", "FC", "FC_S42_Lad.s7dcl", ""), ("fc.calc", "FC", "FC_B2_Calc.s7dcl", ""),
     ];
 
     private static void Install(string user)
@@ -171,7 +178,9 @@ public sealed class LibraryProgramTests(WpfContext wpf)
         var types = new JsonArray();
         foreach (var (id, kind, file, text) in Types)
         {
-            if (file != null) File.WriteAllText(Path.Combine(folder, file), text.Length != 0 ? text.ReplaceLineEndings("\n") : Sample(file));
+            if (file?.EndsWith(".s7dcl", StringComparison.Ordinal) == true)
+                foreach (string part in new[] { file, Path.ChangeExtension(file, ".s7res") }) File.Copy(Document(part), Path.Combine(folder, part));
+            else if (file != null) File.WriteAllText(Path.Combine(folder, file), text.Length != 0 ? text : Sample(file));
             var implementation = file == null
                 ? new JsonObject { ["kind"] = "globalLibrary", ["library"] = "example.external", ["typePath"] = "Types/FC_External", ["versionRange"] = "^1" }
                 : new JsonObject { ["kind"] = file.EndsWith(".scl", StringComparison.Ordinal) ? "sclSource" : "plcDocument", ["files"] = new JsonArray(file) };
@@ -202,12 +211,18 @@ public sealed class LibraryProgramTests(WpfContext wpf)
         public LibraryMatches Search(string query) => store.Search(query);
         public void InstallDemo() => store.InstallDemo();
         public void RepairSwitches() => store.RepairSwitches();
-        public LibraryBlockSource? ReadSource(string library, string version, string block)
+        internal int Running, MostRunning;
+        public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token)
         {
             Interlocked.Increment(ref Sources);
             SourceThread = Environment.CurrentManagedThreadId;
-            BeforeSource?.Invoke(block);
-            return store.ReadSource(library, version, block);
+            MostRunning = Math.Max(MostRunning, Interlocked.Increment(ref Running));
+            try
+            {
+                BeforeSource?.Invoke(block);
+                return store.ReadSource(library, block, token);
+            }
+            finally { Interlocked.Decrement(ref Running); }
         }
     }
 
@@ -282,10 +297,11 @@ public sealed class LibraryProgramTests(WpfContext wpf)
     {
         Open(model, "FC_LimitSpeed");
         Assert.Equal("SCL", model.ProgramLanguage);
-        Assert.Equal("FUNCTION \"FC_LimitSpeed\" : Real", model.ProgramLines[0]);
+        Assert.Equal(["// 输送线通用功能", "FUNCTION \"FC_LimitSpeed\" : Real"], model.ProgramLines.Take(2));
         Assert.Equal("END_FUNCTION", model.ProgramLines[^1]);
         Assert.DoesNotContain(model.ProgramLines, line => line.Contains("UDT_Drive", StringComparison.Ordinal));
-        Assert.Equal(string.Join("\n", model.ProgramLines), model.ProgramText.TrimEnd('\n'));
+        // Copying gives the part of the file as it is, line ends and the comment above included.
+        Assert.Equal(("// 输送线通用功能\n" + Ramp).TrimEnd('\n').ReplaceLineEndings("\r\n") + "\r\n", model.ProgramText);
         Assert.False(model.HasProgramNetworks);
         // SCL from a TIA Portal export is the listing the Project page shows.
         Open(model, "FB_B2_Scl");
@@ -342,27 +358,162 @@ public sealed class LibraryProgramTests(WpfContext wpf)
     });
 
     [Fact]
-    public void Newer_selection_wins_over_a_slow_source_and_leaving_the_page_drops_it() => WithPage((model, catalog) =>
+    public void Running_through_the_list_loads_one_source_at_a_time_and_only_the_newest_is_shown() => WithPage((model, catalog) =>
     {
         using var gate = new ManualResetEventSlim();
         catalog.BeforeSource = block => { if (block == "FB_Conveyor") gate.Wait(TimeSpan.FromSeconds(30)); };
+        var rows = model.Blocks!.Cast<LibraryBlockRow>().ToArray();
+        model.ShowProgram = true;
+        model.SelectedBlock = rows.Single(row => row.Name == "FB_Conveyor");
+        WpfContext.Settle(new Border(), () => catalog.Sources == 1);
+        Assert.True(model.ReadingProgram);
+        // The slow load is still running while the selection passes every other block.
+        foreach (var row in rows) model.SelectedBlock = row;
+        Assert.Equal(1, catalog.Sources);
+        gate.Set(); WpfContext.Complete(model.ProgramReading);
+        Assert.Equal(2, catalog.Sources);
+        Assert.Equal(1, catalog.MostRunning);
+        Assert.Equal("UDT_Drive", model.SelectedBlock!.Name);
+        Assert.True(model.HasProgramMembers);
+        Assert.False(model.ReadingProgram || model.HasProgramNetworks);
+    });
+
+    [Fact]
+    public void Leaving_the_page_stops_the_running_load_and_starts_no_other() => WithPage((model, catalog) =>
+    {
+        using var gate = new ManualResetEventSlim();
+        catalog.BeforeSource = _ => gate.Wait(TimeSpan.FromSeconds(30));
         model.ShowProgram = true;
         model.SelectedBlock = model.Blocks!.Cast<LibraryBlockRow>().Single(row => row.Name == "FB_Conveyor");
-        var slow = model.ProgramReading;
-        Assert.True(model.ReadingProgram);
-        Open(model, "FC_LimitSpeed");
-        Assert.False(model.ReadingProgram);
-        gate.Set(); WpfContext.Complete(slow);
-        Assert.True(model.HasProgramLines);
-        Assert.False(model.HasProgramNetworks);
-
-        gate.Reset();
-        model.SelectedBlock = model.Blocks!.Cast<LibraryBlockRow>().Single(row => row.Name == "FB_Conveyor");
-        slow = model.ProgramReading;
+        WpfContext.Settle(new Border(), () => catalog.Sources == 1);
+        model.SelectedBlock = model.Blocks!.Cast<LibraryBlockRow>().Single(row => row.Name == "FC_LimitSpeed");
         model.SetShown(false);
         Assert.False(model.ReadingProgram);
-        gate.Set(); WpfContext.Complete(slow);
-        Assert.False(model.HasProgramNetworks);
+        gate.Set(); WpfContext.Complete(model.ProgramReading);
+        Assert.Equal(1, catalog.Sources);
+        Assert.False(model.HasProgramNetworks || model.HasProgramLines || model.HasProgramNotice);
+    });
+
+    [Fact]
+    public void Source_comes_from_the_package_alone_and_only_from_the_store() => LibrariesPageTests.WithStore((user, store) =>
+    {
+        Install(user);
+        var library = Assert.Single(store.Read().Libraries);
+        // Another package that cannot be loaded does not matter, because it is not read.
+        string broken = Path.Combine(user, "broken", "1.0.0");
+        Directory.CreateDirectory(broken);
+        File.WriteAllText(Path.Combine(broken, "package.json"), "{");
+        Assert.NotNull(store.ReadSource(library, "FB_Conveyor", default));
+        string outside = Path.Combine(Path.GetDirectoryName(user)!, "outside");
+        Directory.Move(library.Path, outside);
+        Assert.Throws<ArgumentException>(() => store.ReadSource(library with { Path = outside }, "FB_Conveyor", default));
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Directory.Move(outside, library.Path);
+        Assert.Throws<OperationCanceledException>(() => store.ReadSource(library, "FB_Conveyor", cancelled.Token));
+    });
+
+    [Fact]
+    public void Document_of_TIA_Portal_shows_its_titles_and_says_that_ladder_stays_text()
+    {
+        WithPage((model, _) =>
+        {
+            Open(model, "FC_S42_Lad");
+            Assert.Equal(Loc.Current["Libraries.ProgramNotDrawn"], model.ProgramNotice);
+            Assert.Contains(model.ProgramLines, line => line.Trim() == "S7_NetworkTitle := \"与逻辑\"");
+            Assert.Contains(model.ProgramLines, line => line.Trim() == "{ S7_MLC := \"输入一\" }");
+            Assert.DoesNotContain(model.ProgramLines, line => line.Contains("MLC_", StringComparison.Ordinal));
+            Assert.Equal("SCL", model.ProgramLanguage);
+            // Copying keeps the file, which can be imported again.
+            Assert.Equal(File.ReadAllText(Document("FC_S42_Lad.s7dcl")), model.ProgramText);
+            // SCL in a document has nothing to draw.
+            Open(model, "FC_B2_Calc");
+            Assert.False(model.HasProgramNotice);
+            Assert.Contains(model.ProgramLines, line => line.Contains("operand A", StringComparison.Ordinal));
+        });
+        WithPage((model, _) =>
+        {
+            Open(model, "FC_S42_Lad");
+            Assert.Contains(model.ProgramLines, line => line.Trim() == "S7_NetworkTitle := \"AND logic\"");
+        }, AppLanguage.English);
+    }
+
+    private static LibraryBlockRow Row(string kind = "FB", params LibraryPin[] pins)
+    {
+        var none = new Dictionary<string, string>();
+        var block = new LibraryBlock("lib:a/B", "B", kind, "", none, none, pins, [], [], LibraryCallContract.None, false);
+        return new(new ComponentLibrary("a", "1.0.0", none, "", "", true, [block]), block);
+    }
+
+    [Fact]
+    public void Too_large_undrawable_and_empty_sources_fall_back_like_the_Project_page() => wpf.RunWithLanguage(AppLanguage.Chinese, () =>
+    {
+        string xml = Conveyor();
+        // Above the limit of the drawing the listing is shown.
+        string title = new('x', PlcProgramRenderer.MaxNetworkSourceChars);
+        var large = LibraryProgram.From(new() { Format = "SimaticML", Language = "LAD", Text = xml.Replace("堵料检测", title) }, Row());
+        Assert.Equal(Loc.Current["Project.DiagramTooLarge"], large.Notice.Resolve());
+        Assert.Empty(large.Networks);
+        Assert.Contains(large.Lines, line => line.StartsWith("── 程序段 1", StringComparison.Ordinal));
+        // Above the network count the networks keep their listing without a drawing.
+        var document = XDocument.Parse(xml);
+        var unit = document.Descendants("SW.Blocks.CompileUnit").First();
+        for (int i = 0; i < PlcProgramRenderer.MaxNetworks; i++) unit.AddAfterSelf(new XElement(unit));
+        var many = LibraryProgram.From(new() { Format = "SimaticML", Language = "LAD", Text = document.ToString() }, Row());
+        Assert.Equal(PlcProgramRenderer.MaxNetworks + 3, many.Networks.Count);
+        Assert.All(many.Networks, network => Assert.False(network.HasDiagram));
+        // Text has a limit of its own; one character less is shown.
+        var text = new LibraryBlockSource { Format = "SCL", Language = "SCL", Text = title + "x" };
+        Assert.Equal(Loc.Current["Libraries.ProgramTooLarge"], LibraryProgram.From(text, Row()).Notice.Resolve());
+        Assert.Single(LibraryProgram.From(new() { Format = "SCL", Language = "SCL", Text = title }, Row()).Lines);
+        // A block without networks says so in the interface language.
+        document = XDocument.Parse(xml);
+        document.Descendants("SW.Blocks.CompileUnit").Remove();
+        var empty = LibraryProgram.From(new() { Format = "SimaticML", Language = "LAD", Text = document.ToString() }, Row());
+        Assert.Equal("这个块没有网络。", empty.Notice.Resolve());
+        Assert.Empty(empty.Lines);
+    });
+
+    [Fact]
+    public void Quoted_member_keeps_its_comment() => wpf.RunWithLanguage(AppLanguage.Chinese, () =>
+    {
+        var source = new LibraryBlockSource { Format = "SCL", Language = "SCL", Text = "x", Members = [new() { Path = "\"On Time\"", Type = "Time" },
+            new() { Path = "\"Limits\".\"High\"", Type = "Real" }] };
+        var rows = LibraryProgram.From(source, Row("UDT", new LibraryPin("On Time", "static", "Time", new Dictionary<string, string> { ["zh-CN"] = "接通时间" })))
+            .Members;
+        Assert.Equal([("On Time", "接通时间"), ("\"Limits\".\"High\"", "")], rows.Select(row => (row.Name, row.Comment)));
+    });
+
+    // A shown window: the folded state is applied when a network header loads.
+    [Fact]
+    public void Reading_the_same_block_again_keeps_its_zoom_and_folded_networks() => WithPage((model, catalog) =>
+    {
+        var view = new LibraryProgramView { DataContext = model };
+        var window = new Window { Content = view, Width = 900, Height = 700 };
+        WpfContext.ShowWindow(window);
+        try
+        {
+            Open(model, "FB_Conveyor");
+            WpfContext.Settle(window);
+            UnifiedDesktopTests.ClickControl(DesktopCapture.Descendants<LadderNetworkToggle>(view).ElementAt(1));
+            view.LadderView.ActualSize();
+            // The AI switch ends with this read; the language reads the source again too.
+            model.Refresh.Execute(null);
+            WpfContext.Complete(model.Reading); WpfContext.Complete(model.ProgramReading);
+            Loc.Current.Language = AppLanguage.English;
+            WpfContext.Complete(model.ProgramReading);
+            WpfContext.Settle(window);
+            Assert.Equal(3, catalog.Sources);
+            Assert.Equal("100%", view.ZoomLevel.Text);
+            Assert.Equal([Visibility.Visible, Visibility.Collapsed, Visibility.Visible], DesktopCapture.Descendants<StackPanel>(view)
+                .Where(body => body.Name == "NetworkBody").Select(body => body.Visibility));
+            Open(model, "FB_B2_Fbd");
+            WpfContext.Settle(window);
+            Assert.True(view.LadderView.FitWidth);
+            Assert.All(DesktopCapture.Descendants<StackPanel>(view).Where(body => body.Name == "NetworkBody"),
+                body => Assert.Equal(Visibility.Visible, body.Visibility));
+        }
+        finally { window.Close(); }
     });
 
     /// <summary>Lays out the tab for each kind of program; TIA_WORKBENCH_RENDER_DIR keeps the pictures.</summary>
@@ -387,7 +538,7 @@ public sealed class LibraryProgramTests(WpfContext wpf)
                         var view = (LibrariesView)window.FindName("LibrariesContent");
                         var model = (LibrariesViewModel)view.DataContext;
                         foreach (var (name, block) in new[] { ("ladder", "FB_Conveyor"), ("fbd", "FB_B2_Fbd"), ("scl", "FC_LimitSpeed"),
-                            ("udt", "UDT_Drive"), ("protected", "FC_Secret") })
+                            ("udt", "UDT_Drive"), ("document", "FC_S42_Lad"), ("protected", "FC_Secret") })
                         {
                             string context = $"{name}-{(language == AppLanguage.Chinese ? "zh" : "en")}-{theme.ToString().ToLowerInvariant()}-{width}x{height}";
                             Open(model, block);

@@ -66,7 +66,7 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         public LibraryMatches Search(string query) => OnSearch?.Invoke(query) ?? Matches(Libraries, query);
         public void RepairSwitches() => throw new InvalidOperationException("not used");
         public void InstallDemo() => throw new InvalidOperationException("not used");
-        public LibraryBlockSource? ReadSource(string library, string version, string block) => null;
+        public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token) => null;
         internal static LibraryMatches Matches(ComponentLibrary[] libraries, string query) => new(libraries.SelectMany(library => library.Blocks
             .Where(block => block.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(block => (library.Id + "@" + library.Version, block.Name)))
             .ToHashSet(), false);

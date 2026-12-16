@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using TiaMcp.Logic.Generation;
 
 namespace TiaOpenness.Gui.Services;
@@ -44,7 +45,7 @@ public interface ILibraryCatalog
     public LibraryInventory Read();
     public LibraryMatches Search(string query);
     /// <summary>The packaged source of one block; null when the package only refers to a library on the computer.</summary>
-    public LibraryBlockSource? ReadSource(string library, string version, string block);
+    public LibraryBlockSource? ReadSource(ComponentLibrary library, string block, CancellationToken token);
     /// <summary>Installs the built-in demo library, switched off for the AI; refused when it is already installed.</summary>
     public void InstallDemo();
     /// <summary>Replaces a damaged switch file; every library stays off for the AI.</summary>

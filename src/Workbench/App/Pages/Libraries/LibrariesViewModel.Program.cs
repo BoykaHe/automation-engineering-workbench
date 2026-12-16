@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using TiaOpenness.Gui.Localization;
@@ -10,13 +11,22 @@ namespace TiaOpenness.Gui.ViewModels;
 /// <summary>The program tab of the selected block. Its source is read and drawn only while the tab is open; a newer selection wins.</summary>
 public sealed partial class LibrariesViewModel
 {
-    private bool _showProgram, _readingProgram;
-    private int _programRead;
-    private LibraryProgram? _program;
-    // The library and block the shown or running read belongs to.
-    private (string Library, string Block)? _programOf;
+    private sealed record ProgramRequest(Services.ComponentLibrary Library, LibraryBlockRow Block)
+    {
+        internal (string, string) Key => (Library.Key, Block.Name);
+    }
 
-    /// <summary>The latest read of a program; tests wait for it.</summary>
+    // Holding an arrow key passes many blocks; only the one it rests on is loaded.
+    internal static TimeSpan ProgramDelay { get; } = TimeSpan.FromMilliseconds(150);
+
+    private bool _showProgram, _readingProgram, _programLoop;
+    private LibraryProgram? _program;
+    // The block the view was opened for, and the one whose source is shown or asked for; the second is forgotten when the libraries are read again.
+    private (string Library, string Block)? _programView, _programOf;
+    private ProgramRequest? _programWanted;
+    private CancellationTokenSource? _programLoad;
+
+    /// <summary>The loop that reads programs; tests wait for it.</summary>
     internal Task ProgramReading { get; private set; } = Task.CompletedTask;
     /// <summary>Another block opens: the view starts again at its own zoom with every network unfolded.</summary>
     internal event EventHandler? ProgramOpened;
@@ -57,34 +67,66 @@ public sealed partial class LibrariesViewModel
 
     private void OpenProgram()
     {
-        if (!_showProgram || _selectedLibrary is not { } library || _selectedBlock is not { } block) return;
-        var key = (library.Library.Key, block.Name);
-        if (_programOf == key) return;
-        _programOf = key;
-        ProgramReading = ReadProgramAsync(library.Library, block);
+        if (!_showProgram || _disposed || _selectedLibrary is not { } library || _selectedBlock is not { } block) return;
+        var request = new ProgramRequest(library.Library, block);
+        if (_programOf == request.Key) return;
+        _programOf = request.Key;
+        // Reading the same block again, after a switch or a change of language, keeps its zoom, folded networks and position.
+        if (_programView != request.Key)
+        {
+            _programView = request.Key;
+            SetProgram(null);
+            ProgramOpened?.Invoke(this, EventArgs.Empty);
+        }
+        _programWanted = request;
+        _programLoad?.Cancel();
+        ReadingProgram = true;
+        if (!_programLoop) ProgramReading = ReadProgramsAsync();
     }
 
     // A library that is read again may carry another source for the same block.
     private void ForgetProgram()
     {
-        _programRead++;
+        _programWanted = null;
+        _programLoad?.Cancel();
         _programOf = null;
         ReadingProgram = false;
     }
 
-    private async Task ReadProgramAsync(Services.ComponentLibrary library, LibraryBlockRow block)
+    // The only loop that loads sources: one at a time, always the newest request, none after the page closed.
+    private async Task ReadProgramsAsync()
     {
-        int read = ++_programRead;
-        SetProgram(null);
-        ProgramOpened?.Invoke(this, EventArgs.Empty);
-        ReadingProgram = true;
-        LibraryProgram program;
-        try { program = await Task.Run(() => LibraryProgram.From(_catalog.ReadSource(library.Id, library.Version, block.Name), block)); }
+        _programLoop = true;
+        try
+        {
+            while (_programWanted is { } request)
+            {
+                await Task.Delay(ProgramDelay);
+                if (_programWanted != request) continue;
+                using var load = _programLoad = new CancellationTokenSource();
+                var program = await Task.Run(() => Load(request, load.Token));
+                _programLoad = null;
+                if (_programWanted != request) continue;
+                _programWanted = null;
+                ReadingProgram = false;
+                SetProgram(program);
+            }
+        }
+        finally { _programLoop = false; }
+    }
+
+    // A cancelled load ends in the last line; its request is no longer wanted, so the result is dropped.
+    private LibraryProgram Load(ProgramRequest request, CancellationToken token)
+    {
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            var source = _catalog.ReadSource(request.Library, request.Block.Name, token);
+            token.ThrowIfCancellationRequested();
+            return LibraryProgram.From(source, request.Block);
+        }
         catch (Exception error) when (error is not OutOfMemoryException)
-        { program = LibraryProgram.Nothing(LocalizedText.Key("Libraries.ProgramFailed", error.Message)); }
-        if (read != _programRead) return;
-        ReadingProgram = false;
-        SetProgram(program);
+        { return LibraryProgram.Nothing(LocalizedText.Key("Libraries.ProgramFailed", error.Message)); }
     }
 
     private void SetProgram(LibraryProgram? program)
