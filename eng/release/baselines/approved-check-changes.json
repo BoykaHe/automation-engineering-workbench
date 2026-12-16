@@ -48160,6 +48160,18 @@
           "identifier": "TiaOpenness.Gui.Tests.WorkbenchRenderTests/Render_all_handoff_states_without_an_engine( ):e1ac015eb3d1def6f6bf870666a003015937a28a77463076d43dc868c99a86d8:1"
         }
       ]
+    },
+    {
+      "task": "4.6.2",
+      "maintainerDate": "2026-12-15",
+      "reason": "A missing TIA API folder is reported as an environment problem that names the option to correct. The cold status test expects that error instead of FileNotFoundException and also checks its text; the recovery steps after it are unchanged.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Session/NoLockTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.NoLockTests/Cold_status_start_failure_allows_start_after_the_prerequisite_is_fixed( string release ):61ac6ade4526f46260dfd20c37d31ccdd6a583d3f4620593c411ff03223385d4:1"
+        }
+      ]
     }
   ]
 }
