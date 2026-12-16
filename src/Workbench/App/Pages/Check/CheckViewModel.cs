@@ -66,13 +66,16 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     private void RefreshEnvironmentSelection()
     {
         string? id = _selectedEnvironment?.Check.Id;
-        _selectedEnvironment = _groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Check.Id == id)
-            ?? AttentionChecks.FirstOrDefault(row => row.Warning) ?? AttentionChecks.FirstOrDefault() ?? PassedChecks.FirstOrDefault();
+        // The lists let go of the old row before they get new rows; a list that is given its row too early does not select it.
+        _selectedEnvironment = null;
+        Raise(nameof(SelectedEnvironment));
         Notify(nameof(EnvironmentSnapshot), nameof(LastEnvironmentCheck));
         Notify(nameof(FailedChecks), nameof(PendingChecks), nameof(FailedHeader), nameof(PassedHeader), nameof(PendingHeader),
             nameof(NotNeededChecks), nameof(HasNotNeededChecks), nameof(NotNeededHeader));
-        Notify(nameof(HasEnvironmentStats), nameof(EnvironmentStats), nameof(EnvironmentRows), nameof(AttentionChecks), nameof(PassedChecks),
-            nameof(SelectedEnvironment));
+        Notify(nameof(HasEnvironmentStats), nameof(EnvironmentStats), nameof(EnvironmentRows), nameof(AttentionChecks), nameof(PassedChecks));
+        _selectedEnvironment = _groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Check.Id == id)
+            ?? AttentionChecks.FirstOrDefault(row => row.Warning) ?? AttentionChecks.FirstOrDefault() ?? PassedChecks.FirstOrDefault();
+        Raise(nameof(SelectedEnvironment));
     }
     public int EnvironmentCheckCount => EnvironmentRows.Count(r => !r.NotNeeded);
     public int EnvironmentPassedCount => EnvironmentRows.Count(r => r.Passed);

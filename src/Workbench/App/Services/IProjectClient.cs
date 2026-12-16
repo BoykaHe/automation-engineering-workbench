@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TiaOpenness.Contracts.Models;
+using TiaOpenness.Gui.Common;
 
 namespace TiaOpenness.Gui.Services;
 
@@ -10,7 +11,7 @@ public sealed record SoftwareUnitInfo(string Name, string NamespacePreset, IRead
 {
     public IEnumerable<UnitBlockInfo> Children => System.Linq.Enumerable.Select(Blocks, name => new UnitBlockInfo(this, name));
 }
-public sealed record UnitBlockInfo(SoftwareUnitInfo Unit, string Name);
+public sealed record UnitBlockInfo(SoftwareUnitInfo Unit, string Name) : ListRow;
 public enum ProjectLeaseState { Unknown, Available, Held }
 public sealed record ProjectProcessObservation(PortalProcessInfo Process, ProjectLeaseState Lease);
 public sealed record BlockMember(string Section, string Name, string Datatype, string Comment);

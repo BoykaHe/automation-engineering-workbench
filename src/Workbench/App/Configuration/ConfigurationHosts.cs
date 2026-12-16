@@ -43,6 +43,8 @@ public sealed partial class ConfigurationView
             if (!HostList.Items.Cast<VisibleHost>().SequenceEqual(found))
             {
                 var selected = HostList.SelectedItem as VisibleHost;
+                // An unchanged service stays the same row of the list.
+                found = found.Select(host => HostList.Items.Cast<VisibleHost>().FirstOrDefault(host.Equals) ?? host).ToArray();
                 HostList.ItemsSource = found;
                 if (selected != null)
                     HostList.SelectedItem = found.FirstOrDefault(host => host.Pid == selected.Pid && host.StartTicks == selected.StartTicks);

@@ -385,6 +385,7 @@ public sealed partial class SetupWizardViewModel
     private void FindAddresses()
     {
         var all = Shell?.Addresses() ?? [];
+        var shown = _addresses;
         _hypervisorHost = all.Any(a => a.HypervisorHost);
         _addresses = all.Where(a => a.Eligible).OrderBy(a => a.Name, StringComparer.Ordinal)
             .Select(a => new SetupWizardAddress(a.Address.ToString(), a.Name, a.Description)).Distinct().ToArray();
@@ -394,6 +395,8 @@ public sealed partial class SetupWizardViewModel
                 || a.Address.ToString() == Shell?.SavedService?.Address);
         if (_oneClick && _addresses.Count > 1)
             _addresses = _addresses.Select(a => a.Address == likely?.Address.ToString() ? a with { Suggested = true } : a).ToArray();
+        // An unchanged address stays the same row of the list.
+        _addresses = _addresses.Select(a => shown.FirstOrDefault(a.Equals) ?? a).ToArray();
         var kept = _addresses.FirstOrDefault(a => a.Address == (_address?.Address ?? LostAddress));
         if (kept != null) LostAddress = "";
         if (kept == null) _setup = null;

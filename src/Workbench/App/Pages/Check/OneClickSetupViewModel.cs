@@ -588,7 +588,8 @@ public sealed class OneClickSetupViewModel : ObservableObject
         // The service ended after the setup: there is no address to show, so the first page offers to start it again.
         if (IsDone && Address.Length == 0) Reset();
         var releases = _guide.InstalledKeys
-            .Select(key => new SetupReleaseChoice(key, TiaMcp.Versioning.TiaVersionCatalog.Get(key).Label(Loc.Current.IsChinese))).ToArray();
+            .Select(key => new SetupReleaseChoice(key, TiaMcp.Versioning.TiaVersionCatalog.Get(key).Label(Loc.Current.IsChinese)))
+            .Select(choice => Releases.FirstOrDefault(choice.Equals) ?? choice).ToArray();
         // The same list instance keeps the selection of the list on screen.
         if (!releases.SequenceEqual(Releases)) Releases = releases;
         foreach (var row in Rows) row.Refresh();
