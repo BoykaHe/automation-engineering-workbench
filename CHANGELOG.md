@@ -8,6 +8,15 @@
 
 - `ConvertEngineeringTable` has the kind `hmiDiscreteAlarms` for WinCC Unified on V19, V20, V21 and V21.1. `toTable` lists every Bool of the exported global DBs and PLC tag tables with its PLC comment; nothing is marked as an alarm. You mark the alarms and enter the HMI tag and the alarm class, and `fromTable` returns the create calls for `PreviewToolBatch`, at most 50 for each page. It refuses a table with a faulty row, partly sorted rows, swapped PLC comments or a changed export and names the row. If signals had to be left out, the result is partial. Tag bindings, alarm classes and existing alarm names are not checked. Classic WinCC is refused: it has no Openness API for HMI alarms on any release. Not yet tested on a real TIA Portal.
 - `ConvertEngineeringTable` 新增 `hmiDiscreteAlarms`，用于 V19、V20、V21 和 V21.1 的 WinCC Unified。`toTable` 列出导出的全局 DB 和 PLC 变量表中的每个 Bool 及其 PLC 注释，不预先标记任何报警。由你标记报警并填写 HMI 变量和报警类别，`fromTable` 再返回供 `PreviewToolBatch` 使用的创建调用，每页最多 50 个。某行有误、只排序了部分列、两行或多行互换了 PLC 注释或导出已改变时，拒绝整张表并指出行号。有信号未能列出时，结果标为不完整。变量绑定、报警类别和已有报警名称不做检查。经典 WinCC 会被拒绝：所有版本都没有用于 HMI 报警的 Openness 接口。尚未在真实 TIA Portal 上测试。
+### Changed
+
+- In drawn ladder networks, each pin row of a block call is only as high as its own operands, and an operand of several lines is centred on its pin. One long operand no longer spreads all pins of the box. The Project page, the **Libraries** page and the HTML atlas use the same drawing ([#39](https://github.com/asckye/automation-engineering-workbench/issues/39)).
+- 梯形图中，块调用的每一行引脚只按本行的实参计算高度，多行实参以引脚为中心对齐；一个较长的实参不再拉开整个方框的引脚。项目页、**组件库** 页和 HTML 图册使用同一画法（[#39](https://github.com/asckye/automation-engineering-workbench/issues/39)）。
+
+### Fixed
+
+- The Workbench could stop with an error when a list was refreshed while a screen reader or another accessibility tool was active.
+- 屏幕阅读器等辅助工具运行时，工作台刷新列表偶尔会报错；现已修复。
 
 ## [4.6.5] - 2026-12-16
 

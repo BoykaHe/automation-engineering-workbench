@@ -28,9 +28,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal string Id = "", Name = "", Title = "", Symbol = "", Operand = "", LowerOperand = "", Instance = "", Comment = "", Finding = "", Preset =
                 "";
             internal List<DiagramPin> Pins = new List<DiagramPin>();
-            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Pitch, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
+            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
+            // Distance of each pin row from the first one, and the room a centred operand needs beyond the outer rows.
+            internal int[] PinRows = Array.Empty<int>();
+            internal int PinSpan, RowsAbove, RowsBelow;
             internal bool IsBox => Symbol.Length == 0;
             internal bool IsCall => Xml.Name.LocalName == "Call";
+            /// <summary>A block call on the enable line spaces its pin rows by their own text and centres the operands on their pins.</summary>
+            internal bool HasOwnRowHeights => IsCall && Pins.Any(p => p.Name.Equals("en", StringComparison.OrdinalIgnoreCase)
+                || p.Name.Equals("eno", StringComparison.OrdinalIgnoreCase));
             internal int SymbolHalfWidth => Symbol == "compare" ? 42 : Symbol == "not" ? 36 : 30;
             internal IEnumerable<DiagramPin> Side(bool output) => Pins.Where(p => p.Output == output);
         }
@@ -215,12 +221,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     node.Y = height + above;
                     node.Left = node.X - (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
                     node.Right = node.X + (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
-                    node.Top = node.Y - HeaderHeight(node) - 16;
-                    node.Bottom = node.Y + (Math.Max(node.Side(false).Count(), node.Side(true).Count()) - 1) * node.Pitch + 18;
+                    node.Top = node.Y - node.RowsAbove - HeaderHeight(node) - 16;
+                    node.Bottom = node.Y + node.PinSpan + node.RowsBelow + 18;
                     foreach (bool output in new[] { false, true })
                     {
                         int index = 0;
-                        foreach (var pin in node.Side(output)) pin.Y = node.Y + index++ * node.Pitch;
+                        foreach (var pin in node.Side(output)) pin.Y = node.Y + node.PinRows[index++];
                     }
                 }
                 height += above + below + 28;
@@ -257,10 +263,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 .Max(132, Math.Min(200, Math.Max(node.Title.Length, node.Pins.Select(p => p.Label.Length * 2).DefaultIfEmpty(0).Max()) * 7 + 28));
             int operandLines = Wrap(node.Operand, 22).Count(), commentLines = Wrap(node.Comment, 24).Count();
             int instanceLines = Wrap(node.Instance, 24).Count();
-            node.Pitch = Math.Max(28, node.Pins.Select(p => Wrap(p.Value, 18).Count() * 15 + 8).DefaultIfEmpty(28).Max());
+            MeasurePinRows(node);
             int lowerLines = Wrap(node.LowerOperand, 22).Count();
-            node.Above = node.IsBox ? HeaderHeight(node) + 28 + instanceLines * 16 : Math.Max(42, operandLines * 16 + (node.Symbol == "compare" ? 36 : 22));
-            node.Below = node.IsBox ? Math.Max(0, Math.Max(node.Side(false).Count(), node.Side(true).Count()) - 1) * node.Pitch + 30
+            node.Above = node.IsBox ? HeaderHeight(node) + 28 + node.RowsAbove + instanceLines * 16
+                : Math.Max(42, operandLines * 16 + (node.Symbol == "compare" ? 36 : 22));
+            node.Below = node.IsBox ? Math.Max(0, node.PinSpan) + node.RowsBelow + 30
                 + (commentLines + lowerLines) * 16
                 : Math.Max(34, (commentLines + lowerLines) * 16 + (node.Symbol == "compare" ? 46 : 26));
             int left = node.Side(false).Select(p => LabelWidth(p.Value, 18) + 22).DefaultIfEmpty(28).Max();
@@ -278,6 +285,25 @@ namespace TiaMcp.Logic.ModelContextProtocol
             node.LeftExtent = node.IsBox ? Math.Max(half + left, (boxText + 1) / 2) : Math.Max(node.SymbolHalfWidth, (symbolText + 1) / 2);
             node.RightExtent = node.IsBox ? Math.Max(half + right, (boxText + 1) / 2) : node.LeftExtent;
             node.CellWidth = node.IsBox ? Math.Max(node.BoxWidth + 2 * Math.Max(left, right), boxText) + 24 : Math.Max(140, symbolText + 24);
+        }
+
+        // Left and right pins share a row in their order. Operand lines are 16 apart, so a row grows by 8 on both sides of its pin per extra line.
+        private static void MeasurePinRows(DiagramNode node)
+        {
+            var sides = new[] { false, true }.Select(output => node.Side(output).Select(p => Wrap(p.Value, 18).Count()).ToArray()).ToArray();
+            node.PinRows = new int[sides.Max(side => side.Length)];
+            if (!node.HasOwnRowHeights)
+            {
+                int pitch = Math.Max(28, node.Pins.Select(p => Wrap(p.Value, 18).Count() * 15 + 8).DefaultIfEmpty(28).Max());
+                for (int i = 0; i < node.PinRows.Length; i++) node.PinRows[i] = i * pitch;
+                node.PinSpan = (node.PinRows.Length - 1) * pitch;
+                return;
+            }
+            int[] extra = node.PinRows.Select((_, i) => (sides.Max(side => i < side.Length ? Math.Max(1, side[i]) : 1) - 1) * 8).ToArray();
+            for (int i = 1; i < extra.Length; i++) node.PinRows[i] = node.PinRows[i - 1] + extra[i - 1] + 28 + extra[i];
+            node.PinSpan = node.PinRows[extra.Length - 1];
+            node.RowsAbove = extra[0];
+            node.RowsBelow = extra[extra.Length - 1];
         }
 
         private static string SymbolKind(XElement node)
@@ -516,7 +542,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 string label = pin.Label.Length > 0 ? pin.Label : pin.Name;
                 if (pin.Mark.Length > 0) b.Append("<g data-pin=\"").Append(E(label)).Append("\"><title>").Append(E(label))
                     .Append(pin.Mark == OpenPinClass ? ": not connected" : ": operand could not be resolved").Append("</title>");
-                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
+                int first = pin.Y + 4 - (node.HasOwnRowHeights ? Math.Max(0, Wrap(pin.Value, 18).Count() - 1) * 8 : 0);
+                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), first, pin.Value, pin.Output ? "start" : "end", 18);
                 if (pin.Mark.Length > 0) b.Append("</g>");
             }
             Text(b, "edge-memory", node.X, bottom + 20, node.LowerOperand, "middle", 22);

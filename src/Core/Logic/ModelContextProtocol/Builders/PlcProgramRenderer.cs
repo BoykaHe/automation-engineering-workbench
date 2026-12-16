@@ -438,6 +438,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
         // Text beside a pin: its operand, or the mark of a pin without one.
         private static bool IsPinText(string kind) => kind is "pin-value" or PlcLadderDrawing.OpenPinClass or PlcLadderDrawing.UnresolvedPinClass;
 
+        // An operand of several lines starts at its pin, or above it when a block call centres it.
+        private static bool CoversPin(XElement text, int pinY)
+        {
+            int first = (int)text.Attribute("y")! - 4, last = first + Math.Max(0, text.Elements().Count() - 1) * 16;
+            return first <= pinY && pinY <= last;
+        }
+
         // The horizontal extent of a node including all of its labels.
         private static (int left, int right) LabelExtent(XElement node, int left, int right)
         {
@@ -490,7 +497,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     terminal = !wires.Any(w => w.x == right && pins.Contains(w.y));
                     if (terminal && flow != null
                         && !node.Descendants().Any(e => (string?)e.Attribute("class") is "pin-value" or PlcLadderDrawing.UnresolvedPinClass
-                        && (int)e.Attribute("x")! > right && (int)e.Attribute("y")! == y + 4)) outputY = y;
+                        && (int)e.Attribute("x")! > right && CoversPin(e, y))) outputY = y;
                 }
                 else if (symbol != null)
                 {

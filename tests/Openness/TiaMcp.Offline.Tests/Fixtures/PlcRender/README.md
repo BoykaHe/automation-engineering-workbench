@@ -112,6 +112,13 @@ V16-form fixture for this geometry (RCV_PTP at the rung end, a long PORT name,
 connected and unconnected outputs, a coil branch), with no native export
 provenance. `ReceiveBranches.xml` is unchanged.
 
+LAD-ROWS-39 (issue #39) gives every pin row of a block call with EN or ENO the
+height of its own operands, 28 units plus 16 per extra line, and centres operands
+of several lines on their pin. Single-line calls and all instruction boxes are
+unchanged, so no golden changes. `CallRows.xml` is a **synthetic** V16-form
+fixture (two FB calls in series with 53 data pins and operands of one to six
+lines, three coil branches), with no native export provenance.
+
 The existing cookbook goldens cover O, NOT, all six comparisons, MOVE, ADD, SUB,
 MUL, DIV, MOD, normal/negated contacts and coils, S/R coils, TON and conversions.
 
