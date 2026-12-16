@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using TiaMcp.Logic.Siemens;
+using LibraryPolicy = TiaMcp.Adapters.Libraries.LibraryPolicy;
 using HmiReadSafety = TiaMcp.Adapters.Native.Hmi.HmiReadSafety;
 
 namespace TiaMcp.Offline.Tests
@@ -13,6 +14,34 @@ namespace TiaMcp.Offline.Tests
         // Same simple name as the Openness exception; HmiReadSafety classifies by type name only.
         private sealed class EngineeringObjectDisposedException : Exception { public EngineeringObjectDisposedException(string m, Exception? inner = null) : base(m, inner) { } }
         private sealed class RemotingException : Exception { public RemotingException(string m) : base(m) { } }
+
+        private static void ReleaseVersions(Action<bool, string> check)
+        {
+            foreach (var (requested, inWork, others, refusal) in new (string, string?, string?[], string?)[] {
+                ("0.0.0", "0.0.1", new string?[0], "only zeros"), ("0.0", "0.0.1", new string?[0], "only zeros"),
+                ("0.0.0.0", null, new string?[0], "only zeros"), ("0.0.0", "0.0.0", new string?[0], "Give 0.0.1 or a higher number"),
+                ("0.0.1", "0.0.2", new string?[0], "Give 0.0.2 or a higher number"), ("1.0", "1.0.1", new string?[0], "lower than the version in work"),
+                ("0.0.1", "0.0.1", new string?[0], null), ("1.0", "1.0.0", new string?[0], null), ("1.0.0", "1.0", new string?[] { null }, null),
+                ("1.0.2", "1.0.1", new[] { "1.0.0", "1.0.2" }, "Give a number higher than 1.0.2"),
+                ("1.0.2", "1.0.1", new[] { "1.0.10", "1.0.0" }, "highest other version: 1.0.10"),
+                ("1.1", "1.0.1", new[] { "1.1.0" }, "not higher than every other version"),
+                ("1.0.2", "1.0.2", new[] { "1.0.1", null }, null), ("2.0", "1.0.2", new[] { "1.0.1" }, null), ("1.0.1", null, new string?[] { null }, null),
+                ("", "0.0.1", new string?[0], "Provide a version number"), ("V1.0.1", "0.0.1", new string?[0], "Provide a version number"),
+                ("1", "0.0.1", new string?[0], "Provide a version number") })
+            {
+                string? message = null;
+                Version? result = null;
+                try
+                {
+                    result = LibraryPolicy.ReleaseVersion(requested, inWork == null ? null : Version.Parse(inWork),
+                        others.Select(other => other == null ? null : Version.Parse(other)));
+                }
+                catch (ArgumentException error) when (error.ParamName == "newVersion") { message = error.Message; }
+                check(refusal == null ? result == Version.Parse(requested) : message?.Contains(refusal) == true,
+                    "library release " + requested + " with " + (inWork ?? "unknown") + " in work and others [" + string.Join(", ", others) + "]: "
+                        + (refusal ?? "accepted unchanged"));
+            }
+        }
 
         internal static void Run(Action<bool, string> check)
         {
@@ -117,6 +146,7 @@ namespace TiaMcp.Offline.Tests
             check(noTypes.Contains("SystemGlobalLibrary") && noTypes.Contains("UpdateCheck") && noTypes.Contains("Nothing was called on TIA"), "libdeep: no-TypeFolder refusal names the class, the operation and that TIA was not called");
             var userOnly = LibraryDeepLogic.UserGlobalLibraryOnlyMessage("close", "Buttons-and-Switches", "SystemGlobalLibrary");
             check(userOnly.Contains("'Buttons-and-Switches'") && userOnly.Contains("action=close") && userOnly.Contains("UserGlobalLibrary") && userOnly.Contains("SystemGlobalLibrary"), "libdeep: user-library-only refusal names library, class, action and the API constraint");
+            ReleaseVersions(check);
             // HmiReadSafety: a disposed Openness proxy alone is not a session loss; anything remoting-shaped in the chain still is.
             check(HmiReadSafety.DisposedObjectOnly(new EngineeringObjectDisposedException("Access to a disposed object of type 'Siemens.Engineering.HW.MrpDomain' is not possible.")), "safety: disposed-object exception alone is classified as disposed-only");
             check(HmiReadSafety.DisposedObjectOnly(new InvalidOperationException("wrap", new EngineeringObjectDisposedException("inner"))), "safety: disposed-object inner exception is classified as disposed-only");

@@ -73,6 +73,20 @@ public sealed class NativeRefusalOutcomeTests
         Assert.Equal("selection", (string?)body["error"]?["details"]?["parameter"]);
     }
 
+    [Theory, InlineData(true), InlineData(false)]
+    public void Library_release_number_refusal_reaches_the_caller_before_the_operation(bool preview)
+    {
+        int releases = 0;
+        var reply = Native.ReleaseLibraryVersion("0.0.0", preview, () => releases++);
+        var response = new Host.ResponseMessage { Message = reply.Message, Meta = JsonSerializer.SerializeToNode(reply.Meta)!.AsObject() };
+        var body = Host.LibraryToolContract.Map("ManageLibraryTypeVersion", response, !preview).Structured()!;
+        Assert.Equal(0, releases);
+        Assert.Equal("rejected-before-operation", (string?)body["meta"]?["outcome"]);
+        Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]?["code"]);
+        Assert.Equal("/newVersion", (string?)body["error"]?["details"]?["parameter"]);
+        Assert.Contains("Give 0.0.2 or a higher number in newVersion.", (string?)body["error"]?["message"]);
+    }
+
     [Fact]
     public void SetAttribute_preview_dispatches_a_read_only_worker_request()
     {

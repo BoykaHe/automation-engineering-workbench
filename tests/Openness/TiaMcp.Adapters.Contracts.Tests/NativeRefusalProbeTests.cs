@@ -137,6 +137,36 @@ public sealed class NativeRefusalProbeTests
         Assert.Equal(true, SynchronizeSelection(preview, "nested").Meta["operationSuccess"]);
     }
 
+    public static HardwareAddressingReply ReleaseLibraryVersion(string newVersion, bool preview, Action release)
+    {
+        var type = new global::Siemens.Engineering.Library.Types.LibraryType();
+        var selected = new global::Siemens.Engineering.Library.Types.LibraryTypeVersion { VersionNumber = new Version(0, 0, 2) };
+        type.Versions.Add(new global::Siemens.Engineering.Library.Types.LibraryTypeVersion { VersionNumber = new Version(0, 0, 1) });
+        type.Versions.Add(new global::Siemens.Engineering.Library.Types.LibraryTypeVersion { VersionNumber = null! });
+        type.Versions.Add(selected);
+        return MutationEvidenceTests.RunStep("21", "ManageLibraryTypeVersion", meta => {
+            LibraryOperations.ReleaseVersion(newVersion, type, selected);
+            if (preview) return "Preview";
+            meta["mayHaveChanged"] = true;
+            release();
+            return "Released";
+        });
+    }
+
+    [Theory, InlineData("0.0.0", true), InlineData("0.0.0", false), InlineData("0.0.1", true), InlineData("0.0.1", false)]
+    public void Library_release_number_is_refused_before_the_native_release(string newVersion, bool preview)
+    {
+        int releases = 0;
+        var refused = ReleaseLibraryVersion(newVersion, preview, () => releases++);
+        Assert.Equal(0, releases);
+        Assert.False(refused.MayHaveChanged);
+        Assert.Equal("InvalidParams", refused.Meta["status"]);
+        Assert.Equal("newVersion", refused.Meta["parameter"]);
+        Assert.Contains("Version in work: 0.0.2; highest other version: 0.0.1.", (string?)refused.Meta["nativeMessage"]);
+        Assert.Equal(true, ReleaseLibraryVersion("0.0.2", preview, () => releases++).Meta["operationSuccess"]);
+        Assert.Equal(preview ? 0 : 1, releases);
+    }
+
     private sealed class AttributeTarget : global::Siemens.Engineering.IEngineeringObject
     {
         internal Action? Set;

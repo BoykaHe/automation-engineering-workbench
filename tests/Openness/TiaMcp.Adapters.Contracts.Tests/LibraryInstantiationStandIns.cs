@@ -12,7 +12,11 @@ namespace Siemens.Engineering.Library.Types
         public List<LibraryTypeUserFolder> Folders { get; } = new();
     }
     public sealed class LibraryTypeUserFolder : LibraryTypeFolder { }
-    public sealed class LibraryType : ILibraryTypeOrFolderSelection { public string Name { get; set; } = "Motor"; }
+    public sealed class LibraryType : ILibraryTypeOrFolderSelection
+    {
+        public string Name { get; set; } = "Motor";
+        public List<LibraryTypeVersion> Versions { get; } = new();
+    }
     public class LibraryTypeVersion
     {
         public LibraryTypeVersionState State { get; set; } = LibraryTypeVersionState.Committed;

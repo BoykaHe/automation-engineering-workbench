@@ -3,6 +3,7 @@ using System.Linq;
 using Siemens.Engineering.Library.MasterCopies;
 using Siemens.Engineering.Library.Types;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Libraries;
 using TiaMcp.Adapters.Native.Plc;
 
 namespace TiaMcp.Adapters
@@ -17,6 +18,10 @@ namespace TiaMcp.Adapters
             string name = parts.LastOrDefault() ?? "";
             return (name, folders, parts.Length == 0 ? parent : PlcGroupOperations.Find(folders, name));
         }
+
+        internal static System.Version ReleaseVersion(string newVersion, LibraryType type, LibraryTypeVersion selected)
+            => LibraryPolicy.ReleaseVersion(newVersion, selected.VersionNumber, PlcGroupOperations.Items(type.Versions).Cast<LibraryTypeVersion>()
+                .Select(v => v.VersionNumber).Where(number => number != selected.VersionNumber));
 
         internal static Dictionary<string, object?> MasterCopyRow(MasterCopy copy, System.Func<object?, object?> render)
         {

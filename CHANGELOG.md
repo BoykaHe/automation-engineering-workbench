@@ -50,6 +50,8 @@
 - 文本框中选中的文字可以看清，此前被实心色块盖住。服务活动日志中选中的时间也保持足够的对比度。
 - The address field on the **MCP** page shows a whole IPv4 address.
 - **MCP** 页的地址输入框可完整显示 IPv4 地址。
+- `ManageLibraryTypeVersion` `release` (V20 and later) refuses a `newVersion` of 0.0.0, one lower than the version in work, or one not higher than every other version of the type, in the preview and before TIA is asked to release. A user reported that releasing 0.0.0 ended TIA Portal V21 with unsaved changes lost. The exact trigger is unknown and we have not verified it on a real machine. `InvokeObject` and `InvokeService` refuse `Release` on a library type version and name this tool (#38).
+- `ManageLibraryTypeVersion` 的 `release`（V20 及以上）拒绝以下 `newVersion`：0.0.0、低于编辑中的版本，或不高于该类型的其他所有版本；预览时也拒绝，并且在要求 TIA 发布之前。有用户报告发布 0.0.0 时 TIA Portal V21 退出，未保存的修改丢失。确切的触发条件未知，我们也没有在真机上验证。`InvokeObject` 和 `InvokeService` 拒绝对库类型版本调用 `Release`，并指出应使用此工具（#38）。
 
 ## [4.6.1] - 2026-12-15
 

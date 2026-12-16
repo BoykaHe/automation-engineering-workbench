@@ -90,6 +90,8 @@ namespace TiaMcp.Adapters.Contracts
             else if (typeName == "Siemens.Engineering.SW.Blocks.PlcBlockProtectionProvider") tool = "ManagePlcBlockProtection";
             else if (typeName == "Siemens.Engineering.SW.Blocks.PlcBlockWriteProtectionProvider") tool = "ManagePlcBlockWriteProtection";
             else if (typeName == "Siemens.Engineering.HmiUnified.Library.ScriptModuleType") tool = "ManageLibraryType";
+            else if (typeName == "Siemens.Engineering.Library.Types.LibraryTypeVersion" && method.Equals("Release", StringComparison.OrdinalIgnoreCase))
+                tool = "ManageLibraryTypeVersion";
             else if (typeName.StartsWith("Siemens.Engineering.HW.Features.", StringComparison.Ordinal))
             {
                 string name = typeName.Substring("Siemens.Engineering.HW.Features.".Length);

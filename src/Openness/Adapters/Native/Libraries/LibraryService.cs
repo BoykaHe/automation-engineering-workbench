@@ -79,7 +79,7 @@ namespace TiaMcp.Adapters
                             + ". Use a software scope with a single matching instance; ambiguous edits are refused.");
                     editInstance = instances[0];
                 }
-                if (action == "release") releaseVersion = LibraryPolicy.ReleaseVersion(newVersion);
+                if (action == "release") releaseVersion = ReleaseVersion(newVersion, type, selected);
 #endif
                 if (action == "updateInstances")
                 {

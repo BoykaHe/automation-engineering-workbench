@@ -186,6 +186,7 @@ namespace TiaMcp.Adapters.Contracts.Tests
         [InlineData("Siemens.Engineering.Umac.UmacConfigurator", "Activate", "ManageProjectUserManagement")]
         [InlineData("Siemens.Engineering.SW.Blocks.PlcBlockProtectionProvider", "Protect", "ManagePlcBlockProtection")]
         [InlineData("Siemens.Engineering.HmiUnified.Library.ScriptModuleType", "SetAttribute", "ManageLibraryType")]
+        [InlineData("Siemens.Engineering.Library.Types.LibraryTypeVersion", "Release", "ManageLibraryTypeVersion")]
         public void Guarded_write_surfaces_point_to_the_dedicated_tool(string type, string method, string tool)
         {
             Assert.Contains(tool, OpennessReflectionPolicy.GuardedWriteRefusal(type, method, 1));

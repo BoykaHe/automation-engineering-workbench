@@ -13,6 +13,26 @@ namespace TiaMcp.Adapters.Libraries
             => Version.TryParse(newVersion, out var version) ? version
                 : throw new ArgumentException("Provide a version number in newVersion for release.", nameof(newVersion));
 
+        // User-reported V21 Update 3 incident (issue 38): releasing version 0.0.0 of a type whose version in work was 0.0.1 ended TIA Portal.
+        // Whether 0.0.0 or the step below the version in work is the trigger is unknown, so both are refused.
+        internal static Version ReleaseVersion(string newVersion, Version? inWork, IEnumerable<Version?> otherVersions)
+        {
+            static Version Full(Version value) => new Version(value.Major, value.Minor, Math.Max(value.Build, 0), Math.Max(value.Revision, 0));
+            var version = ReleaseVersion(newVersion);
+            var requested = Full(version);
+            var zero = new Version(0, 0, 0, 0);
+            var highest = otherVersions.Where(other => other != null).OrderByDescending(other => Full(other!)).FirstOrDefault();
+            string? reason = requested == zero ? "a version number with only zeros is not allowed"
+                : inWork != null && requested < Full(inWork) ? "it is lower than the version in work"
+                : highest != null && requested <= Full(highest) ? "it is not higher than every other version of the type" : null;
+            if (reason == null) return version;
+            string instead = highest != null && (inWork == null || Full(highest) >= Full(inWork)) ? "a number higher than " + highest
+                : (inWork == null || Full(inWork) == zero ? "0.0.1" : inWork.ToString()) + " or a higher number";
+            throw new ArgumentException("Release as version " + version + " refused: " + reason + ". Version in work: " + (inWork?.ToString() ?? "unknown")
+                + "; highest other version: " + (highest?.ToString() ?? "none") + ". Give " + instead + " in newVersion. Release was not called on TIA.",
+                nameof(newVersion));
+        }
+
         internal static bool CanUseDocumentImportCountProof(string importOptions, string createOptions, bool hasTargetEnvironment)
             => importOptions == "None" && createOptions == "None" && !hasTargetEnvironment;
 
