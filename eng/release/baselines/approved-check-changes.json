@@ -48172,6 +48172,38 @@
           "identifier": "TiaMcp.FoundationHost.Tests.NoLockTests/Cold_status_start_failure_allows_start_after_the_prerequisite_is_fixed( string release ):61ac6ade4526f46260dfd20c37d31ccdd6a583d3f4620593c411ff03223385d4:1"
         }
       ]
+    },
+    {
+      "task": "4.6.4",
+      "maintainerDate": "2026-12-15",
+      "reason": "Three golden tool lists (V17, V20, V21) carry the two new version control filter parameters, the new table kind plcComments and the updated texts of the two block editing tools. The stand-in for a native export (two findings in one method) can now also report a folder that TIA Portal cannot write. No assertion is removed, no test is skipped and no minimum is lowered.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.SpecialExportShape.Tests/WatchNativeShapeSession.cs",
+          "kind": "assertion-guarded",
+          "identifier": "TiaMcp.Adapters.Native.Plc.PlcOrganisationAdapter/TechnologyExport( object target , string path , bool overwrite ):1e1cddb133f9e230872262de0452326a801a5feeb332359b24b28cddf7cc197b:1:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855-\u003E80732e816ab3f53f97cd9dbd9fc4dc940d0e17896b6790a2fcdcafec25841736"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.SpecialExportShape.Tests/WatchNativeShapeSession.cs",
+          "kind": "helper-changed",
+          "identifier": "TiaMcp.Adapters.Native.Plc.PlcOrganisationAdapter/TechnologyExport( object target , string path , bool overwrite ):3b89c976b40a095c6a050c1caf859fbb1517afac8447b1d7418144fb313b9068-\u003E4b017a6c52f60ccea61d487bbf3991feb0a806dbfa35d13d2a412a3ac2521909"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "6d28b019236d1ea4270c4ddf8d1c239988d6053f47c80d523a6b80ee330fc33b-\u003Ecad2b22a4284be499d7857e5ab0ef4ae5d195d9cdb4c8fc8d66d5099c1049b33"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "6c77a1405cc169df4f07e26dd26865ff75f9f8d60b7c25624655af65a688a3b9-\u003E52ca29757da3c0c141f0bf8cb6c6edf62b5c75da4337ca864f188e87656b5203"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "1c5163c1db9ad3fa531fef27e8374671b51ad445311dd46def5634b6a5b6e317-\u003Ec8b00f9fb0c7975d42801c8f2c7d3e1821eb8f302469500b5ab287fd86c08682"
+        }
+      ]
     }
   ]
 }
