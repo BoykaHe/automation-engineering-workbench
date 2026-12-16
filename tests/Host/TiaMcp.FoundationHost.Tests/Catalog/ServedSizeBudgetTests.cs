@@ -30,18 +30,13 @@ public sealed class ServedSizeBudgetTests(ITestOutputHelper output)
     }
 
     [Theory, MemberData(nameof(Releases))]
-    public void Advertised_lite_list_fits_its_budget(string release)
+    public async Task Advertised_lite_list_fits_its_budget(string release)
     {
-        using var fixture = new DiscoveryFixture(release);
-        using var session = fixture.EnterSession();
-        var tools = fixture.Tools.ToDictionary(entry => entry.ProtocolTool.Name, entry => entry.ProtocolTool);
-        var lite = Server.CatalogView.Lite.Select(entry => tools[entry.Name]).ToArray();
+        // The list an AI client receives. Before 4.6.5 it was 430 to 518 KB, two thirds of it the repeated output schema.
+        var (lite, length) = await ToolListTextTests.Served(release, "lite");
         Assert.NotEmpty(lite);
-        var items = lite.Select(tool => new { name = tool.Name, description = tool.Description, inputSchema = tool.InputSchema,
-            outputSchema = tool.OutputSchema, annotations = tool.Annotations });
-        int length = JsonSerializer.Serialize(new { tools = items }).Length;
-        output.WriteLine($"{release} lite ({lite.Length} tools): {length}, outputSchema: {JsonSerializer.Serialize(lite[0].OutputSchema).Length}");
-        Assert.True(length <= 600000, $"{release} lite tools/list: {length}");
+        output.WriteLine($"{release} lite ({lite.Length} tools): {length}");
+        Assert.True(length <= 180000, $"{release} lite tools/list: {length}");
     }
 
     [Theory, MemberData(nameof(Releases))]

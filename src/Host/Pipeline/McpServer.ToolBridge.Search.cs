@@ -207,7 +207,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     bool listed = !lite || liteNames.Contains(h.Name);
                     lines.Add(m.Signature
                               + (listed ? "  [already listed - call it directly]" : "  [call via CallTool]"));
-                    lines.Add("    " + ToolDescription(m));
+                    lines.Add("    " + ToolListText.Listed(ToolDescription(m)));
                     // A worked call next to the signature is what stops the guess-and-retry loop.
                     lines.Add("    " + ToolExamples.Render(ToolExamples.FindOrDerive(h.Name, SpecsOf(m), ReleaseKey)));
                 }

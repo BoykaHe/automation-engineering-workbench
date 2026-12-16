@@ -283,6 +283,7 @@ public sealed class HostCliTests : IDisposable
     [InlineData("audit")]
     [InlineData("audit", "verify", "--path", "relative")]
     [InlineData("config", "--print", "--full", "--lite")]
+    [InlineData("config", "--print", "--full", "--compact")]
     [InlineData("schema", "extra")]
     [InlineData("version", "--profile", "bad")]
     public void Syntax_is_rejected_before_a_worker_is_needed(params string[] args)
@@ -402,7 +403,7 @@ public sealed class HostCliTests : IDisposable
         string config = Path.Combine(scratch, "mcp.json");
         const string original = "{\"other\":true,\"mcpServers\":{\"retained\":{\"command\":\"keep\"}}}";
         File.WriteAllText(config, original);
-        Installer.Apply(config, "host.exe", release, Installer.HostStyle.McpServers, true);
+        Installer.Apply(config, "host.exe", release, Installer.HostStyle.McpServers, "full");
         Assert.Equal(original, File.ReadAllText(config + ".bak"));
         var root = JsonNode.Parse(File.ReadAllText(config))!;
         Assert.True((bool)root["other"]!);
@@ -412,6 +413,9 @@ public sealed class HostCliTests : IDisposable
         Assert.Equal(release, (string?)entry["args"]?[1]);
         Assert.Equal("full", (string?)entry["env"]?["TIA_MCP_PROFILE"]);
         Assert.Contains("\"" + release + "\"", Installer.Snippet("host.exe", release, Installer.HostStyle.CodexToml));
+        Assert.DoesNotContain("TIA_MCP_PROFILE", Installer.Snippet("host.exe", release));
+        Assert.Contains("\"TIA_MCP_PROFILE\": \"compact\"", Installer.Snippet("host.exe", release, profile: "compact"));
+        Assert.Contains("TIA_MCP_PROFILE = \"compact\"", Installer.Snippet("host.exe", release, Installer.HostStyle.CodexToml, "compact"));
     }
 
     [Fact]

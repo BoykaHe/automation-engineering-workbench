@@ -220,7 +220,7 @@ namespace TiaMcp.Logic
                 if (usage.ToJsonString().Length < UsageCharacterLimit) return;
             }
             usage.Remove("outputSchema");
-            usage["outputSchemaSource"] = "Read the complete outputSchema from this tool's tools/list entry.";
+            usage["outputSchemaSource"] = "Every tool returns the same V4 envelope. The full profile's tools/list entries carry its complete outputSchema.";
             if (usage.ToJsonString().Length < UsageCharacterLimit) return;
 
             KeepOnly(usage, "toolName", "description", "inputSchema", "outputSchemaSource", "example", "examples", "parameterSources",

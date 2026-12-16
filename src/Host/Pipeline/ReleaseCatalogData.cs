@@ -63,6 +63,15 @@ internal sealed record ReleaseCatalogData(string Instructions, bool HasLite, boo
         .GetTypes().SelectMany(type => type.GetMethods())
         .Where(method => method.GetCustomAttribute<McpServerToolAttribute>() != null).ToArray());
 
+    // The compact profile: the call chains of the instructions plus lists, compile, save, state, results and usage, then the way to every
+    // other tool. The tools are the same on every release. ToolListTextTests keeps the list below 40 KB.
+    internal static readonly IReadOnlyList<string> CompactNames = [
+        "InitializeEnvironment", "ListPortalProcessProjects", "ConnectPortal", "AttachOpenProject", "GetProjectTree", "GetSessionState",
+        "GetOnlineState", "GetSoftwareTree", "ListPlcBlocks", "GetPlcBlockInfo", "ListPlcTagTables", "ListPlcTags",
+        "ExportPlcBlock", "GetPlcBlockEditCapabilities", "PatchPlcBlockDocument", "ImportPlcBlock", "CompilePlcSoftware", "CompilePlcDiagnostics",
+        "SaveProject", "GetApprovalStatus", "GetCallResult", "GetExportContent", "GetToolUsage",
+        "FindTools", "CallTool", "PreviewToolCall", "RunReadOnlyToolBatch"];
+
     internal sealed record Roster(IReadOnlyList<string> PreferredOrder, IReadOnlyList<string> LiteNames);
 
     internal static IReadOnlyDictionary<string, Roster> Rosters { get; } =

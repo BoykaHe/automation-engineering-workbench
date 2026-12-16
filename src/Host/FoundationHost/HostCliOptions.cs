@@ -23,7 +23,7 @@ internal sealed class HostCliOptions
             throw new ArgumentException("Unknown or retired command. Run tia help for supported commands; use MCP tools and the project generation framework " +
                 "for project changes.");
         var allowed = new HashSet<string>(HostValues, StringComparer.OrdinalIgnoreCase);
-        allowed.UnionWith(new[] { "--plc-worker", "--offline", "--with-ui", "--full", "--lite" });
+        allowed.UnionWith(new[] { "--plc-worker", "--offline", "--with-ui", "--full", "--lite", "--compact" });
         switch (verb)
         {
             case "doctor": allowed.UnionWith(new[] { "--fix", "--json" }); break;
@@ -74,13 +74,15 @@ internal sealed class HostCliOptions
             if (option == "--junit" && (!Path.IsPathFullyQualified(value!) || !Directory.Exists(Path.GetDirectoryName(value))))
                 throw new ArgumentException("--junit requires an absolute file path with an existing parent directory.");
             if (option == "--profile" && !string.Equals(value, "full", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(value, "lite", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("--profile must be full or lite.");
+                && !string.Equals(value, "lite", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(value, "compact", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("--profile must be full, lite or compact.");
             if (option == "--logging" && (!int.TryParse(value, out int logging) || logging < 0 || logging > 3))
                 throw new ArgumentException("--logging must be 0..3.");
             if (hostOption) { hostArgs.Add(option); if (value != null) hostArgs.Add(value); }
             commandArgs.Add(option); if (value != null) commandArgs.Add(value);
         }
-        if (seen.Contains("--full") && seen.Contains("--lite")) throw new ArgumentException("--full and --lite conflict.");
+        if (new[] { "--full", "--lite", "--compact" }.Count(seen.Contains) > 1) throw new ArgumentException("--full, --lite and --compact conflict.");
         var marker = Path.Combine(directory, "release-key.txt");
         release ??= File.Exists(marker) ? File.ReadAllText(marker).Trim() : "21";
         hostArgs.AddRange(new[] { "--release-key", release });

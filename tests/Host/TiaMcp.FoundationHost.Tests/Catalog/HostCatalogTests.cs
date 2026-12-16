@@ -251,6 +251,8 @@ public sealed class HostCatalogTests : IDisposable
         Assert.Contains("CallTool", data.Instructions);
         Assert.Contains("InitializeEnvironment", data.Instructions);
         Assert.Equal("lite", TiaMcp.FoundationHost.HostOptions.Parse(new[] { "--release-key", release }, AppContext.BaseDirectory).Profile);
+        Assert.Equal("compact", TiaMcp.FoundationHost.HostOptions.Parse(new[] { "--release-key", release, "--profile", "compact" },
+            AppContext.BaseDirectory).Profile);
     }
 
     [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"),
@@ -363,7 +365,7 @@ public sealed class HostCatalogTests : IDisposable
             var output = tool.OutputSchema.HasValue ? JsonNode.Parse(tool.OutputSchema.Value.GetRawText()) : null;
             Assert.True(JsonNode.DeepEquals(expectedOutput, output), release + "/" + name + "/output");
             string descriptionHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes(tool.Description ?? ""))).ToLowerInvariant();
+                System.Text.Encoding.UTF8.GetBytes(TiaMcp.Logic.ModelContextProtocol.ToolListText.Listed(tool.Description)))).ToLowerInvariant();
             Assert.True((string?)row["descriptionSha256"] == descriptionHash, release + "/" + name + "/description");
 
         }

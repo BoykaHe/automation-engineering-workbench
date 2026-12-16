@@ -308,6 +308,13 @@ def read_behavior_capabilities(rpc):
     return body['data']['behaviorCapabilities']
 
 
+def usage_description(rpc, name):
+    reply = rpc('tools/call', params={'name': 'GetToolUsage', 'arguments': {'toolName': name}})
+    result = reply['result']
+    body = result.get('structuredContent') or json.loads(result['content'][0]['text'])
+    return body['data']['description']
+
+
 def capture(args):
     spec = importlib.util.spec_from_file_location('resource_discovery',
         Path(__file__).with_name('Test-ResourceDiscovery.py'))
@@ -378,10 +385,14 @@ def capture(args):
                         for entry in row['entries']:
                             if profile == 'full' and entry not in disclosures:
                                 raise ValueError('Behavior entry absent from full roster: ' + entry)
+                            # ADR 0062: the list leaves the verification state to GetToolUsage, which must state it.
                             if entry in disclosures and row['state'] == 'current':
-                                text = disclosures[entry]
-                                if 'behaviorPolicy=current' not in text or 'does not change Workbench write approval' not in text:
-                                    raise ValueError('Missing D1 description disclosure: ' + entry)
+                                if 'behaviorPolicy=current;' in disclosures[entry]:
+                                    raise ValueError('Verification note repeated in tools/list: ' + entry)
+                                text = usage_description(rpc, entry) if profile == 'full' else None
+                                if text is not None and ('behaviorPolicy=current' not in text
+                                                         or 'does not change Workbench write approval' not in text):
+                                    raise ValueError('Missing D1 usage disclosure: ' + entry)
             snapshot.update(profile='plc-foundation', tools=rosters['full'],
                             liteTools=[tool['name'] for tool in rosters['lite']])
             if not set(snapshot['liteTools']) <= {tool['name'] for tool in snapshot['tools']}:

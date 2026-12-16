@@ -209,7 +209,7 @@ runtime/v<发布键>/        （九个发布键相同）
 - 每个运行目录的依赖和 `worker/` 必须放在一起；net10 与 net48 依赖分目录，不能混放。V14 SP1 与 V15.1 保留准确的发布键；原版 V14、V15 不在支持范围。
 - `runtime/dotnet` 是随包的 .NET 10 运行时（基础、ASP.NET Core 与 Windows Desktop），FoundationHost 和工作台优先加载；PLC worker 需要 .NET Framework 4.8。只运行 AI 的电脑也保留完整交付包。对应版本的 Siemens PublicAPI 程序集来自已安装的 TIA Portal，不随包分发。
 - 宿主用 EXE 旁的 `release-key.txt` 选择并核对发布键（`--release-key <发布键>` 须与之一致），从 `BundleLayout` 定位 `worker/TiaMcp.PlcWorker.<发布键>.exe`；显式 `--worker-exe` 选择开发 worker。宿主自己生成工具目录，交付包不含引擎程序与 `tool-catalog.json`。
-- 宿主支持 stdio 与带鉴权的 HTTP、`--catalog`、`--public-api`、`--release-key` 和 `--profile`（默认 `lite`，也可用 `TIA_MCP_PROFILE`；九版均有 lite 档，展示名称统一为 `plc-foundation`）。`--offline` 显式禁用原生 worker 调用；正常启动不附着 TIA，worker 在第一次调用原生工具时启动。
+- 宿主支持 stdio 与带鉴权的 HTTP、`--catalog`、`--public-api`、`--release-key` 和 `--profile`（默认 `lite`，也可用 `TIA_MCP_PROFILE`；九版均有 lite 档，展示名称统一为 `plc-foundation`；`full` 列出完整目录，`compact` 只列核心工具。lite 与 compact 的 `tools/list` 不带 `outputSchema`，见 [ADR 0062](decisions/0062-shorter-tool-list.md)）。`--offline` 显式禁用原生 worker 调用；正常启动不附着 TIA，worker 在第一次调用原生工具时启动。
 - `CallTool` 是 MCP 工具，不是命令行动词。九版宿主的命令行动词为 `doctor`、`audit verify`、`schema`、`version`、`config`、`install-plc-tools` 和 `help`。
 - 审批请求、审计和调用日志的 host 标记沿用原值：`FoundationV4Tool` 执行的工具为 `foundation`，`TiaMcp.ToolPipeline`（`src/Host/TiaMcp.ToolPipeline.csproj`）的宿主流程（桥接、批次及其审批路径）为 `engine`，九版相同（`src/Host/Pipeline/ReleaseCatalogData.cs`）。
 
@@ -663,7 +663,7 @@ paging = {mode: "offset"|"cursor", unit: "items"|"utf16", offset: int32|null, li
 ### 4.14 V4 D1 行为能力披露
 
 - 发布行为与 V4 名称、输入类型和信封版本无关。`ToolProfiles.resx` 的 `behaviorPolicies` 由[真机台账](../reference/real-machine-ledger.md)的逐发布键 L5 记录生成；九版的 DEVICE、IMPORT、EXPORT、SESSION、CLOSE、SOURCE、COMPILE、FALLBACK 行为族目前都是 `current / NOT RUN`，没有启用的 safe-v4 族。只有明确的逐版 L5 证据能把一个族切换到 safe-v4（[ADR 0002](decisions/0002-native-behavior-by-family-acceptance.md)）。
-- `InitializeEnvironment` 和 `RunCapabilitySelfTest` 通过 `data.behaviorCapabilities` 返回所选发布键的行为能力表，每项含 `family`、`state`、`l5` 和 `entries`。空 `entries` 表示该宿主没有此族入口。离线 `--catalog` 报告同一张表，`GetToolUsage()` 通过 `data.behaviorCapabilitiesSource` 指明查询入口。适用的目标信封无论成败都保留 `meta.behaviorPolicy=current` 与 `UNVERIFIED_BEHAVIOR`；桥接或批次派发前的拒绝保留桥接身份，同时披露已选定的目标族。
+- `InitializeEnvironment` 和 `RunCapabilitySelfTest` 通过 `data.behaviorCapabilities` 返回所选发布键的行为能力表，每项含 `family`、`state`、`l5` 和 `entries`。空 `entries` 表示该宿主没有此族入口。离线 `--catalog` 报告同一张表，`GetToolUsage()` 通过 `data.behaviorCapabilitiesSource` 指明查询入口。适用的目标信封无论成败都保留 `meta.behaviorPolicy=current` 与 `UNVERIFIED_BEHAVIOR`；桥接或批次派发前的拒绝保留桥接身份，同时披露已选定的目标族。`tools/list` 与 `FindTools` 的描述不重复验证状态，`GetToolUsage(toolName)` 的完整描述中写明（[ADR 0062](decisions/0062-shorter-tool-list.md)）。
 - 当前 schema 保留已实现的参数和真实缺省（如 `confirm`、`expectedProjectFile`、计划哈希），不能只凭参数名删除现行能力；候选专用参数不在现行目录中广告，Strict 验包与 Release 构建拒绝 `TiaMcpTestPolicy` 标记。契约快照记录每个工具的 `outputSchema` 和实际查询的行为能力表。
 
 ### 4.15 CLI 退出码

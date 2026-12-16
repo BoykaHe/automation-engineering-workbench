@@ -172,6 +172,17 @@ public sealed class NextStepTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Null(Attach("ImportPlcProgramFromDirectory", none, new { softwarePath = "PLC_1", sourceDir = "C:/x" }).Step);
     }
 
+    [Theory, InlineData(0), InlineData(1)]
+    public void A_move_into_the_present_group_has_no_hint(int planned)
+    {
+        // The reply PlcToolContract.Map builds from the adapter's move preview.
+        var data = new JsonObject { ["summary"] = "Move preview; no export, import or deletion.", ["evidence"] = new JsonObject {
+            ["planHash"] = Hash, ["dryRun"] = true, ["operationSuccess"] = true, ["mayHaveChanged"] = false, ["plannedChangeCount"] = planned,
+            ["projectFile"] = Project } };
+        var step = Attach("MovePlcBlockToGroup", data, new { softwarePath = "PLC_1", blockName = "FC_A", targetGroupPath = "G", dryRun = true }).Step;
+        Assert.Equal(planned == 0, step == null);
+    }
+
     [Theory, InlineData("SetUnifiedRuntimeSettings"), InlineData("SetUnifiedGlobalScript")]
     public void A_required_preview_token_is_filled_or_there_is_no_hint(string tool)
     {

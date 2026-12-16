@@ -189,8 +189,8 @@
 | V20/V21 专有工具 | V20/V21 专有工具 | V20/V21-only tools | 不适用 | 完整引擎工具 | 原生调用在 PLC worker 中执行 |
 | Foundation 适配器 | Foundation 适配器 | Foundation adapters | `TiaMcp.Adapter.<发布键>.dll`、`src/Openness/Adapters` | 共享适配器、Foundation 代码（混用） | 按发布键编译八次 |
 | 能力族 | 能力族（F01–F35） | capability family | `ReleaseToolFamilies` | 族、工具族（混用） | 已移入适配器的称“已移植族” |
-| 工具目录 | 工具目录 | tool catalog | `tools/list` | 工具清单（指运行时目录时） | 分 lite 档和 full 档 |
-| lite 档、full 档 | lite 档、full 档 | lite profile、full profile | `--profile full`、`TIA_MCP_PROFILE` | 精简模式、完整模式 | 九版默认 lite，`--profile full` 列出完整目录；工作台操作员会话始终使用完整目录 |
+| 工具目录 | 工具目录 | tool catalog | `tools/list` | 工具清单（指运行时目录时） | 分 lite、compact 和 full 三档 |
+| lite 档、compact 档、full 档 | lite 档、compact 档、full 档 | lite profile、compact profile、full profile | `--profile`、`TIA_MCP_PROFILE` | 精简模式、完整模式 | 九版默认 lite，`--profile full` 列出完整目录，`--profile compact` 只列核心工具；工作台操作员会话始终使用完整目录 |
 | MCP 会话 | MCP 会话 | MCP session | 不适用 | 连接、会话（与 TIA 会话混用时） | 每个 MCP 会话一个 worker |
 | V4 会话 | V4 会话；上下文清楚时简称会话 | V4 session | 不适用 | 连接（指会话状态时） | 宿主为一个 MCP 会话维护的全部状态：worker、租约、绑定、会话锁、计划、句柄 |
 | worker 代次 | worker 代次 | worker generation | 不适用 | worker 代 | 一次 worker 进程的生命周期；故障后经 `RestartOpennessWorker` 或 `DisconnectPortal` 开始新代次 |

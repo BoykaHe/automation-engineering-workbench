@@ -141,9 +141,11 @@ internal static class NextStep
     private static bool EmptyPlan(string tool, JsonObject body, JsonObject data)
     {
         if (HostBehavior.PreviewHasNoEffect(body) || data["items"] is JsonArray { Count: 0 }) return true;
+        int? Count(string key) => (int?)(data["evidence"] as JsonObject)?[key] ?? (int?)data[key];
+        // MovePlcBlockToGroup into the group that already holds the block.
+        if (Count("plannedChangeCount") == 0) return true;
         if (tool != "SynchronizeVersionControlWorkspace") return false;
-        int Count(string key) => (int?)(data["evidence"] as JsonObject)?[key] ?? (int?)data[key] ?? 0;
-        return Count("wouldSynchronize") + Count("wouldVerify") == 0;
+        return (Count("wouldSynchronize") ?? 0) + (Count("wouldVerify") ?? 0) == 0;
     }
 
     // Confirmation flags that this action needs and the caller has not set. Null: the action accepts no apply fields.

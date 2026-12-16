@@ -147,7 +147,17 @@ worker 超时预算默认为 120 秒，每个代次的首次附着为 300 秒，
 | V21.1（未经真机验证） | 509 | 106 |
 <!-- generated:tool-counts:end -->
 
-九个版本默认使用 lite 档，可用 `FindTools` / `CallTool` 访问其余工具，或向宿主传入 `--profile full`。九版共用 `plc-foundation` 展示名称，提供发现、桥接和批处理入口。所有版本都用 `GetToolUsage` 读取自己的参数、语言示例和调用序列。修改配置后重启服务与客户端，刷新目录缓存。
+九个版本默认使用 lite 档，可用 `FindTools` / `CallTool` 访问其余工具，或向宿主传入 `--profile full`。
+
+| 档位 | 内容 | 适用 |
+|---|---|---|
+| `lite`（默认） | 常用工具，约 100 个 | 大多数客户端 |
+| `compact` | 27 个核心工具，列表小于 40 KB | 本地小模型，以及限制工具数量、同时接入多个 MCP 服务的客户端 |
+| `full` | 全部注册工具 | 需要直接看到每个工具，并且没有数量限制的客户端 |
+
+用宿主参数 `--profile <档位>` 或环境变量 `TIA_MCP_PROFILE` 选择，`config` 命令用 `--compact` 或 `--full` 写入。档位只影响列出的工具，不影响能调用的工具；会话中途不会改变。
+
+九版共用 `plc-foundation` 展示名称，提供发现、桥接和批处理入口。所有版本都用 `GetToolUsage` 读取自己的参数、语言示例和调用序列。修改配置后重启服务与客户端，刷新目录缓存。
 
 Foundation 的单项软件工具接受工程树中的精确 `softwarePath`，也接受唯一的 PLC/device 别名；`plc` 参数使用同一规则。`table` 可传 `ListPlcTagTables` 返回的精确转义路径，或唯一的单段原始 `Name`（包含中文名称）。批量块/类型导出和目录导入保留精确软件路径及组路径要求。`ExportPlcBlock`、`ExportPlcBlocks` 与 `ExportPlcTypes` 接受已有目标目录；`ExportPlcBlock` 的实际输出文件从 `data.outputFile` 读取。变量表等单项 XML 导出的路径类型不同，按当前版本的 `GetToolUsage` 核对。
 
