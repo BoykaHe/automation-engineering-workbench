@@ -552,6 +552,14 @@
     <Setter Property="BorderThickness" Value="1,0,0,0"/>
     <Setter Property="Padding" Value="16"/>
   </Style>
+  <!-- Where the whole page scrolls, the sidebar is as tall as the page: its commands stay below its content, not at the page end. -->
+  <Style x:Key="Primer.SidebarContent" TargetType="DockPanel">
+    <Style.Triggers>
+      <Trigger Property="ux:ResponsiveLayout.IsPageScrolling" Value="True">
+        <Setter Property="VerticalAlignment" Value="Top"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
   <Style x:Key="Primer.NetworkPanel" TargetType="Border" BasedOn="{StaticResource Primer.Container}">
     <Setter Property="Background" Value="{DynamicResource Primer.sidebar}"/>
     <Setter Property="Padding" Value="0"/>

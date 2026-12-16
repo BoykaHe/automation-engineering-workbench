@@ -301,6 +301,9 @@ public static class EnvironmentCheckCatalogue
             "firewall" => "Env.Firewall", "proxy-remote" => "Env.ProxyRemote", "openness-allowlist" => "Env.OpennessAllowList", _ => "Env.FirstConnection",
         });
 
+    internal static LocalizedText Fix(EnvironmentFinding finding) => finding.Result is "Loopback" or "LocalStopped"
+        ? LocalizedText.Key("Env.NothingToDo") : finding.Result == "ProtectedFolder" ? LocalizedText.Key("Env.FixProtectedFolder")
+            : Fix(finding.Id, finding.Result == "NewLogon");
     public static LocalizedText Fix(string id, bool newLogon = false) => LocalizedText.Key(FixKey(id, newLogon));
     public static string FixKey(string id, bool newLogon = false) => id.StartsWith("engine-", StringComparison.Ordinal) ? "Env.FixFiles" : id switch
     {
@@ -339,10 +342,7 @@ public static class EnvironmentCheckCatalogue
             _ => null,
         };
         return new(finding.Id, status, Name(finding.Id), result, action ?? LocalizedText.Empty,
-            LocalizedText.Key("Env.CheckDetail", result,
-                finding.Result is "Loopback" or "LocalStopped" ? LocalizedText.Key("Env.NothingToDo")
-                    : finding.Result == "ProtectedFolder" ? LocalizedText.Key("Env.FixProtectedFolder") : Fix(finding.Id, finding.Result == "NewLogon"),
-                    evidence))
+            LocalizedText.Key("Env.CheckDetail", result, Fix(finding), evidence))
             { Evidence = evidence, Issue = issue, CanRepair = allowFix && action.HasValue };
     }
 

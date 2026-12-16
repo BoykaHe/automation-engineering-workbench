@@ -1,0 +1,58 @@
+namespace TiaOpenness.Gui.Localization;
+
+// The report.html of the diagnostic bundle and the problem report dialog on the Check page (DIAG-FEEDBACK).
+internal static partial class Strings
+{
+    private static (string Key, string En, string Zh)[] FeedbackCatalogue =>
+    [
+        ("Feedback.Open", "Report a problem (_P)", "反馈问题（_P）"),
+        ("Feedback.Title", "Report a problem", "反馈问题"),
+        ("Feedback.Intro", "The Workbench sends nothing. Check the text below, then send it yourself.", "工作台不会发送任何内容。请核对下面的文字，再由你自己发送。"),
+        ("Feedback.Description", "What went wrong? (one line)", "遇到了什么问题？（一句话）"),
+        ("Feedback.Call", "Which call failed? (optional)", "与哪次失败的调用有关？（可不选）"),
+        ("Feedback.CallNone", "Not about a specific call", "与具体调用无关"),
+        ("Feedback.Preview", "Text to share", "将要分享的文字"),
+        ("Feedback.IssueNote",
+            "GitHub opens with only the versions and, if you chose a call, its tool name and error code. Paste the copied text there. " +
+                "The diagnostic bundle is never attached for you: export it and add the file to the issue by hand.",
+            "打开 GitHub 时只带上版本，以及所选调用的工具名和错误码，复制的文字请自己粘贴。诊断包不会自动附上，需要导出后手动添加到 issue。"),
+        ("Feedback.Copy", "Copy _text", "复制文字(_T)"),
+        ("Feedback.OpenIssue", "Open _GitHub", "打开 GitHub(_G)"),
+        ("Feedback.Export", "_Export diagnostic bundle", "导出诊断包(_E)"),
+        ("Feedback.OpenFolder", "Open _folder", "打开文件夹(_F)"),
+        ("Feedback.Close", "_Close", "关闭(_C)"),
+        ("Feedback.IssueOpened", "The browser is opening. Nothing is submitted until you submit the issue.", "正在打开浏览器。在你提交 issue 之前，不会提交任何内容。"),
+        ("Feedback.Saved", "Diagnostic bundle saved: {0}", "诊断包已保存：{0}"),
+        ("Feedback.TextProblem", "Problem: {0}", "问题：{0}"),
+        ("Feedback.NotDescribed", "(not described)", "（未填写）"),
+        ("Feedback.TextVersions", "Workbench {0} · {1}", "工作台 {0} · {1}"),
+        ("Feedback.TextReleases", "TIA Portal found: {0}", "已找到的 TIA Portal：{0}"),
+        ("Feedback.TextMode", "Connection: {0}", "连接方式：{0}"),
+        ("Feedback.TextCall", "Failed call", "失败的调用"),
+        ("Feedback.ReportTitle", "Diagnostic report", "诊断报告"),
+        ("Feedback.ReportNote", "Created on this computer with names, folders and secrets masked. Nothing has been sent. Read it before you share it.",
+            "在这台电脑上生成，已遮盖用户名、用户目录和密钥，没有发送给任何人。分享前请先看一遍。"),
+        ("Feedback.Version", "Workbench version", "工作台版本"),
+        ("Feedback.Windows", "Windows", "Windows 版本"),
+        ("Feedback.Releases", "TIA Portal found", "已找到的 TIA Portal"),
+        ("Feedback.NoneFound", "none", "没有找到"),
+        ("Feedback.Mode", "Connection", "连接方式"),
+        ("Feedback.ModeNone", "no HTTP service saved", "没有已保存的 HTTP 服务"),
+        ("Feedback.ModeLocal", "HTTP, this computer only", "HTTP，仅本机地址"),
+        ("Feedback.ModeNetwork", "HTTP, network address", "HTTP，网络地址"),
+        ("Feedback.Created", "Created", "生成时间"),
+        ("Feedback.Checks", "Checks that need attention", "需要处理的检查"),
+        ("Feedback.NoFindings", "No check reported a problem.", "没有检查报告问题。"),
+        ("Feedback.ChecksRunning", "The checks are still running.", "检查正在进行，还没有结果。"),
+        ("Feedback.ChecksNotRun", "The checks have not run yet. Select “Re-check” on the Environment Check page.", "还没有运行检查。请在“环境检查”页点击“重新检查”。"),
+        ("Feedback.Fix", "What to do:", "处理方法："),
+        ("Feedback.Calls", "Latest calls that failed or have no known outcome", "最近失败或结果未知的调用"),
+        ("Feedback.NoCalls", "The call journal has no such calls.", "调用日志中没有这样的调用。"),
+        ("Feedback.Time", "Time", "时间"),
+        ("Feedback.Tool", "Tool", "工具"),
+        ("Feedback.Meaning", "What it means", "含义"),
+        ("Feedback.RequestId", "Request ID", "请求编号"),
+        ("Feedback.Files", "Files in this bundle", "诊断包中的文件"),
+        ("Feedback.FileCount", "{0} files", "{0} 个文件"),
+    ];
+}

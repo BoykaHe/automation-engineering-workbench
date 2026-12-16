@@ -112,7 +112,13 @@ internal static class FeaturePageFixtures
         private DiagnosticProgress _progress = new(DiagnosticState.Idle, LocalizedText.Empty);
         public DiagnosticProgress Progress { get => _progress; set => Set(ref _progress, value); }
         internal int OpenCount;
-        public string Export() { Progress = new(DiagnosticState.Running, Text("Collecting logs", "收集日志"), 35); return "Env.Checking"; }
+        internal IReadOnlyCollection<string>? NotNeeded;
+        public string Export(IReadOnlyCollection<string>? notNeeded = null)
+        {
+            NotNeeded = notNeeded;
+            Progress = new(DiagnosticState.Running, Text("Collecting logs", "收集日志"), 35);
+            return "Env.Checking";
+        }
         public LocalizedText OpenFolder() { OpenCount++; return LocalizedText.Empty; }
         internal void Complete() => Progress = new(DiagnosticState.Done, LocalizedText.Empty, 100, @"C:\Users\Engineer\Desktop\TIA-Diagnostics-20261004.zip");
     }

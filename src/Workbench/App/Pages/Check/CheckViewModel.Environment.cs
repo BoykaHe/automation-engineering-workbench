@@ -35,6 +35,8 @@ public sealed partial class CheckViewModel
         }
     }
 
+    internal FeedbackViewModel CreateFeedback() => new(this);
+
     public void CopyEnvironmentSummary()
     {
         var lines = new[] { EnvironmentSummary, LastEnvironmentCheck }

@@ -1,0 +1,47 @@
+<Window x:ClassModifier="internal" x:Class="TiaOpenness.Gui.Views.FeedbackDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="clr-namespace:TiaOpenness.Gui.Localization" xmlns:ux="clr-namespace:TiaOpenness.Gui.Controls"
+    Title="{l:Tr Feedback.Title}" AutomationProperties.Name="{l:Tr Feedback.Title}"
+    Style="{StaticResource Ui.Window}" Width="620" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
+    AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <Border x:Name="Card" Style="{StaticResource Primer.ActionDialog}" Padding="24">
+    <StackPanel>
+      <TextBlock Text="{l:Tr Feedback.Title}" FontSize="{DynamicResource Ui.FontSize.DialogTitle}" FontWeight="SemiBold"
+        AutomationProperties.HeadingLevel="Level2"/>
+      <TextBlock x:Name="Intro" Text="{l:Tr Feedback.Intro}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0"/>
+      <Label x:Name="DescriptionLabel" Target="{Binding ElementName=Description}" Content="{l:Tr Feedback.Description}"
+        Style="{StaticResource Primer.FormLabel}" Margin="0,16,0,0"/>
+      <TextBox x:Name="Description" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" Style="{StaticResource Primer.Input}"
+        AutomationProperties.Name="{l:Tr Feedback.Description}" AutomationProperties.LabeledBy="{Binding ElementName=DescriptionLabel}"/>
+      <Label x:Name="CallLabel" Target="{Binding ElementName=FailedCall}" Content="{l:Tr Feedback.Call}"
+        Style="{StaticResource Primer.FormLabel}" Margin="0,12,0,0"/>
+      <ComboBox x:Name="FailedCall" ItemsSource="{Binding Calls}" SelectedItem="{Binding SelectedCall, Mode=TwoWay}" DisplayMemberPath="Label"
+        Style="{StaticResource Primer.Select}" AutomationProperties.Name="{l:Tr Feedback.Call}"
+        AutomationProperties.LabeledBy="{Binding ElementName=CallLabel}"/>
+      <Label x:Name="PreviewLabel" Target="{Binding ElementName=Preview}" Content="{l:Tr Feedback.Preview}"
+        Style="{StaticResource Primer.FormLabel}" Margin="0,12,0,0"/>
+      <TextBox x:Name="Preview" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="208"
+        Padding="10,8" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Style="{StaticResource Primer.Input}"
+        AutomationProperties.Name="{l:Tr Feedback.Preview}" AutomationProperties.LabeledBy="{Binding ElementName=PreviewLabel}"/>
+      <TextBlock x:Name="IssueNote" Text="{l:Tr Feedback.IssueNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
+        Margin="0,10,0,0"/>
+      <TextBlock x:Name="StatusLine" Text="{Binding Status}" Style="{StaticResource Primer.Text}" TextWrapping="Wrap" TextTrimming="None" MinHeight="20"
+        Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite" ux:AccessibleStatus.Text="{Binding Status}"/>
+      <DockPanel Margin="0,10,0,0" LastChildFill="False">
+        <Button x:Name="ExportAction" Content="{l:Tr Feedback.Export}" AutomationProperties.Name="{l:Tr Feedback.Export}"
+          IsEnabled="{Binding CanExport}" Style="{StaticResource Primer.Button.Secondary.Medium}" Click="OnExport"/>
+        <Button x:Name="FolderAction" Content="{l:Tr Feedback.OpenFolder}" AutomationProperties.Name="{l:Tr Feedback.OpenFolder}"
+          Visibility="{Binding Exported, Converter={StaticResource BoolToVisibility}}" Margin="8,0,0,0"
+          Style="{StaticResource Primer.Button.Secondary.Medium}" Click="OnFolder"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="CloseAction" Content="{l:Tr Feedback.Close}" AutomationProperties.Name="{l:Tr Feedback.Close}"
+            Style="{StaticResource Primer.Button.Secondary.Medium}" IsCancel="True"/>
+          <Button x:Name="IssueAction" Content="{l:Tr Feedback.OpenIssue}" AutomationProperties.Name="{l:Tr Feedback.OpenIssue}"
+            Style="{StaticResource Primer.Button.Secondary.Medium}" Margin="8,0,0,0" Click="OnIssue"/>
+          <Button x:Name="CopyAction" Content="{l:Tr Feedback.Copy}" AutomationProperties.Name="{l:Tr Feedback.Copy}"
+            Style="{StaticResource Primer.Button.Primary.Medium}" Margin="8,0,0,0" IsDefault="True" Click="OnCopy"/>
+        </StackPanel>
+      </DockPanel>
+    </StackPanel>
+  </Border>
+</Window>

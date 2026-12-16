@@ -22,6 +22,8 @@ namespace TiaOpenness.Core
         public string Release { get; internal set; } = "";
         public string Tool { get; internal set; } = "";
         public bool IsWrite { get; internal set; }
+        /// <summary>BEFORE, AFTER, RETURNED or INTERRUPTED, as recorded.</summary>
+        public string Phase { get; internal set; } = "";
         public string Outcome { get; internal set; } = "";
         public string Execution { get; internal set; } = "";
         public string Completeness { get; internal set; } = "";
@@ -177,7 +179,8 @@ namespace TiaOpenness.Core
                     RequestId = Text("requestId"), Time = DateTimeOffset.Parse(Text("startedUtc"), CultureInfo.InvariantCulture),
                     Updated = DateTimeOffset.Parse(Text("utc"), CultureInfo.InvariantCulture), Host = Text("host"), Release = Text("releaseKey"), Tool =
                         Text("tool"),
-                    IsWrite = Flag("isWrite"), Outcome = outcome, Execution = execution, Completeness = completeness, DisplayOutcome = display,
+                    IsWrite = Flag("isWrite"), Phase = Text("phase"),
+                    Outcome = outcome, Execution = execution, Completeness = completeness, DisplayOutcome = display,
                     DurationMs = value.TryGetProperty("durationMs", out var duration) && duration.ValueKind == JsonValueKind.Number && duration
                         .TryGetInt32(out int milliseconds) ? milliseconds : (int?)null,
                     Target = CallJournalPayload.Bound(Text("target")), Arguments = Preview(arguments, argumentsCut), Result = Preview(result, resultCut),

@@ -5,7 +5,10 @@ namespace TiaOpenness.Gui.Localization;
 
 public static class ToolResultText
 {
-    public static LocalizedText Outcome(HostToolResult result) => result.DisplayOutcome switch
+    public static LocalizedText Outcome(HostToolResult result) => Outcome(result.DisplayOutcome);
+
+    /// <summary>The wording of an outcome name on the wire or of <see cref="HostToolResult.DisplayOutcome"/>.</summary>
+    public static LocalizedText Outcome(string outcome) => outcome switch
     {
         "succeeded" => LocalizedText.Key("Engine.Outcome.Succeeded"),
         HostToolResult.LimitedSuccess => LocalizedText.Key("Calls.LimitedSuccess"),

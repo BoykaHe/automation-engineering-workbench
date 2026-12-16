@@ -41,6 +41,7 @@ public sealed record CallRecord(string RequestId, DateTimeOffset Time, string Ho
     public string? Actor { get; init; }
     public string? McpSession { get; init; }
     public string ResultJson { get; init; } = "null";
+    public string Phase { get; init; } = "";
     public string Outcome { get; init; } = "";
     public string Execution { get; init; } = "";
     public string Completeness { get; init; } = "";

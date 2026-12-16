@@ -19,7 +19,7 @@ internal static partial class Strings
     /// <summary>key, English, Chinese.</summary>
     internal static (string Key, string En, string Zh)[] Catalogue =>
         [.. CommonCatalogue, .. ProjectPagesCatalogue, .. ToolResultCatalogue, .. SessionCatalogue, .. LayoutCatalogue, .. OverlaysCatalogue,
-            .. SafetyCatalogue];
+            .. SafetyCatalogue, .. FeedbackCatalogue];
 
     private static readonly (string Key, string En, string Zh)[] SessionCatalogue =
     [

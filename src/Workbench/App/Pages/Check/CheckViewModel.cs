@@ -103,7 +103,7 @@ public sealed partial class CheckViewModel : FeaturePageViewModel
     public void Export() =>
         Run(() =>
         {
-            string message = Diagnostics.Export();
+            string message = Diagnostics.Export(Wizard.ChecksNotNeeded);
             return message.Length == 0 ? LocalizedText.Empty : LocalizedText.Key(message);
         }, "diagnostics", ToastKind.Info);
     internal static FeatureTone CheckTone(IReadOnlyList<EnvironmentCheck> rows) => rows.Any(r => r.Status == CheckStatus.Checking) ? FeatureTone.Accent

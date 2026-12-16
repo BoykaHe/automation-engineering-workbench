@@ -127,12 +127,12 @@
 - 审计记录沿用上述去敏规则。写入预览的计划哈希使用同一敏感值识别规则，以宿主进程内的随机密钥计算敏感值的 HMAC-SHA-256。应用须使用预览时相同的密码，宿主重启后须重新预览。计划还绑定输入文件的 SHA-256，以及输入目录中按相对名称排序的全部文件摘要，内容变化后须重新预览。
 - V4 信封的 `details` 和 `data` 不含堆栈与凭据：`Clean()` 删除键名含 `stack` 或等于 `password` 的字段，把多行堆栈文本替换为固定占位；`HostBehavior.SafeDiagnostic` 把盘符和 UNC 路径替换为 `<path>`。
 - 审批卡上来自工程的文本中的控制字符和双向控制字符转义显示；工程数据和写入 TIA 的值不变。
-- 工作台诊断包遮蔽 Windows 用户名和用户目录路径，默认不包含调用日志中的工程内容（保留工具名、错误码和耗时），写入 ZIP 之前列出文件供用户确认或取消。工作台调用抽屉遮蔽声明为凭据的字段。
+- 工作台诊断包遮蔽 Windows 用户名和用户目录路径，默认不包含调用日志中的工程内容（保留工具名、错误码、请求编号和耗时），写入 ZIP 之前列出文件供用户确认或取消。包内 `report.html` 略去当前配置角色不需要的检查，只用脱敏后的数据生成，全部经过 HTML 编码，不含脚本、链接和外部资源。“反馈问题”不发送任何内容；GitHub 地址只允许产品版本、已支持的 TIA 版本、已发布的工具名和已定义的错误码，其他值一律省略。工作台调用抽屉遮蔽声明为凭据的字段。
 - 审批卡沿用调用日志的敏感名称规则遮蔽参数，无论值是字符串、数值、数组还是其他 JSON 类型。批次子调用的 `arguments` 字段名不区分大小写。`customIdentityKey`、`entryKey`、`outputReleaseKey` 和已批准预览的持有者令牌 `previewToken` 均被遮蔽。工程记录以 `name` 或 `key` 标识数据时，凭据属性的 `value` 仍被遮蔽，`Door_Key`、`TokenCount` 等变量显示实际写入值。
 - 在线写入（`ONLINE-WRITE`）的审批卡完整显示每一个写入值：只遮蔽该工具声明的凭据参数（如 `password`、`moduleAccessPassword`），`$masked` 只计这些参数。`name`/`key` 记录中的变量名不会导致遮蔽，名为 `UserPassword` 的 HMI 变量也显示实际写入值。其他会被遮蔽的值——字段名读作凭据（如嵌套的 `AlarmPassword`、未声明的 `password`）、自由文本中的凭据片段、含凭据参数文本的值——在发卡前以 `INVALID_ARGUMENT` 拒绝，不会隐藏后获批。卡片只能以字节数和 SHA-256 显示的值——超过 4096 个字符，或位于名称以 `content`、`text` 结尾或名为 `base64` 的字段下——在发卡前以 `INVALID_ARGUMENT` 拒绝，须缩短值或拆分调用。输出路径和宿主添加的 `onlineTarget`、`promptAnswerPlan` 照常完整显示。其他审批卡不变。
 - 审批摘要用宿主进程随机密钥计算 HMAC-SHA-256，绑定结构化敏感值（含内嵌 JSON）和自由文本中的凭据片段，如 `password=…`、`token: …`。无法解析的 JSON 文本、超过审阅深度的字符串和超过扫描长度的自由文本按整串计算 HMAC。卡片继续遮蔽凭据片段。已批准的值变化或宿主重启后须重新请求审批。
-- 实现：`src/Core/Shared/CallJournalPayload.cs`、`src/Core/Shared/ApprovalProtocol.cs`、`src/Host/Tools/Plc/PlcToolContract.cs`、`src/Core/Logic/V4/HostBehavior.cs`、`src/Workbench/App/Services/DiagnosticBundleService.cs`、`src/Workbench/Core/Environment/DiagnosticRedactor.cs`。
-- 测试：`tests/Host/TiaMcp.FoundationHost.Tests/Approval/SessionAuditHostTests.cs`、`tests/Workbench/TiaOpenness.Core.Tests/DiagnosticRedactorTests.cs`。
+- 实现：`src/Core/Shared/CallJournalPayload.cs`、`src/Core/Shared/ApprovalProtocol.cs`、`src/Host/Tools/Plc/PlcToolContract.cs`、`src/Core/Logic/V4/HostBehavior.cs`、`src/Workbench/App/Services/DiagnosticBundleService.cs`、`src/Workbench/App/Services/ProblemReport.cs`、`src/Workbench/Core/Environment/DiagnosticRedactor.cs`。
+- 测试：`tests/Host/TiaMcp.FoundationHost.Tests/Approval/SessionAuditHostTests.cs`、`tests/Workbench/TiaOpenness.Core.Tests/DiagnosticRedactorTests.cs`、`tests/Workbench/TiaOpenness.Gui.Tests/ProblemReportTests.cs`。
 
 ### SEC-07 worker 身份核对
 

@@ -105,7 +105,8 @@ public sealed class CallJournalService : ObservableObject, ICallJournalService, 
             }, c.DurationMs, c.Target, c.Arguments, LocalizedText.Key("Calls.JournalSummary", c.Outcome, c.Execution, c.Completeness),
             c.ErrorCode, LocalizedText.Empty, LocalizedText.Key("Calls.ApprovalUnavailable"))
         {
-            JournalKey = c.Identity, Updated = c.Updated, ResultJson = c.Result, Outcome = c.Outcome, Execution = c.Execution, Completeness = c.Completeness,
+            JournalKey = c.Identity, Updated = c.Updated, ResultJson = c.Result, Phase = c.Phase, Outcome = c.Outcome,
+            Execution = c.Execution, Completeness = c.Completeness,
             Actor = c.Actor, McpSession = c.McpSession,
             ParametersTruncated = c.ArgumentsTruncated, ResultTruncated = c.ResultTruncated
         };

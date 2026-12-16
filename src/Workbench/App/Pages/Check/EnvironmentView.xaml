@@ -101,7 +101,7 @@
       </StackPanel>
     </ScrollViewer>
     <Border Grid.Column="1" x:Name="SnapshotPane" Style="{StaticResource Primer.ConfigurationSidebar}">
-      <DockPanel>
+      <DockPanel Style="{StaticResource Primer.SidebarContent}">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
           <Button DockPanel.Dock="Right" Content="{l:Tr Env.CopySummary}" AutomationProperties.Name="{l:Tr Env.CopySummary}"
               x:Name="CopySummary" Style="{StaticResource Primer.Button.Secondary.Small}" Click="OnCopySummary"/>
@@ -117,6 +117,9 @@
                 Content="{l:Tr Env.ExportRedacted}"
                 AutomationProperties.Name="{l:Tr Env.ExportRedacted}" Style="{StaticResource Primer.Button.Secondary.Medium}"
                 ContentTemplate="{StaticResource Primer.CommandText}" Margin="0,6,0,0"/>
+            <Button x:Name="FeedbackButton" Content="{l:Tr Feedback.Open}" AutomationProperties.Name="{l:Tr Feedback.Open}"
+                Style="{StaticResource Primer.Button.Secondary.Medium}" ContentTemplate="{StaticResource Primer.CommandText}" Margin="0,6,0,0"
+                Click="OnFeedback"/>
           </StackPanel>
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

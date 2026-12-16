@@ -1,6 +1,8 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using TiaOpenness.Gui.Controls;
+using TiaOpenness.Gui.Services;
 using TiaOpenness.Gui.ViewModels;
 
 namespace TiaOpenness.Gui.Views;
@@ -29,6 +31,13 @@ public partial class EnvironmentView : UserControl
         if (DataContext is not CheckViewModel model) return;
         HasChecked = true;
         model.Run(model.Environment.Recheck);
+    }
+    internal Action<FeedbackViewModel, Window?> ShowFeedback { get; set; } = FeedbackDialog.Show;
+    private void OnFeedback(object sender, RoutedEventArgs e)
+    {
+        using var feedback = Model.CreateFeedback();
+        if (feedback.Checks == ReportChecks.NotRun) Recheck();
+        ShowFeedback(feedback, Window.GetWindow(this));
     }
     private void OnCopySummary(object sender, RoutedEventArgs e) => Model.CopyEnvironmentSummary();
     private void OnChangeRole(object sender, RoutedEventArgs e) => Model.Wizard.AskRoleAgain();

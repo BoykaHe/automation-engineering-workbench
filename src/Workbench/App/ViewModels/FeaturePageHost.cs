@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows.Threading;
 using TiaOpenness.Gui.Localization;
@@ -46,6 +47,8 @@ internal sealed class FeaturePageHost : IDisposable
     internal bool DetailVisible { get; private set; }
     internal string Release { get; set; } = TiaOpenness.Core.Environment.WorkbenchReleaseSelection.DefaultKey();
     internal Action<string> CopyText { get; set; } = System.Windows.Clipboard.SetText;
+    /// <summary>Opens a web page in the default browser; only after a click.</summary>
+    internal Action<string> OpenPage { get; set; } = address => Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
     internal event EventHandler<string>? DrawerRequested;
     internal event EventHandler<FeatureFeedback>? Feedback;
 

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -47,7 +48,7 @@ public class DiagnosticBundleService : ObservableObject, IDiagnosticBundleServic
 
     internal static string OutputDirectory(string dataRoot) => Path.Combine(dataRoot, "reports");
 
-    public string Export()
+    public string Export(IReadOnlyCollection<string>? notNeeded = null)
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0) return "";
         Update(new(DiagnosticState.Running, LocalizedText.Key("Env.BundleChecks"), 5));
@@ -84,6 +85,7 @@ public class DiagnosticBundleService : ObservableObject, IDiagnosticBundleServic
                 }
                 Update(new(DiagnosticState.Running, LocalizedText.Key("Env.BundleRedact"), 40));
                 var entries = new List<(string Name, string Content)>();
+                var journals = new List<string>();
                 var checkDocument = JsonSerializer.Serialize(new
                 {
                     capturedAtUtc = DateTimeOffset.UtcNow,
@@ -104,12 +106,13 @@ public class DiagnosticBundleService : ObservableObject, IDiagnosticBundleServic
                     payloads[index] = default;
                     var redacted = redactor.Redact(payload.Text, Format(payload.Input));
                     entries.Add((redactor.Redact(payload.Input.Entry).Text, redacted.Text));
+                    if (payload.Input.Category == "call-journal") journals.Add(redacted.Text);
                     manifest.Add(Item(payload.Input, "included", payload.Truncated, redacted.Rules));
                     Update(new(DiagnosticState.Running, LocalizedText.Key("Env.BundleRedact"), 50 + 40 * (index + 1) / Math.Max(1, payloads.Count)));
                 }
                 var manifestText = JsonSerializer.Serialize(new
                 {
-                    format = "tia-workbench-diagnostics-v1", createdAtUtc = DateTimeOffset.UtcNow,
+                    format = "tia-workbench-diagnostics-v1", createdAtUtc = DateTimeOffset.UtcNow, report = "report.html",
                     limits = new { logTailBytes = 262144, logTailLines = 200, configBytes = 2097152 },
                     redaction = new[] {
                         "secret-field", "xml-secret", "auth-scheme", "url-userinfo", "query-secret", "text-secret", "private-key", "known-secret",
@@ -122,6 +125,10 @@ public class DiagnosticBundleService : ObservableObject, IDiagnosticBundleServic
                     }),
                 }, JsonOptions);
                 entries.Add(("manifest.json", manifestText));
+                entries.Insert(0, ("report.html", ProblemReport.Html(
+                    new(ViewModels.MainViewModel.AppVersion, RuntimeInformation.OSDescription, ProblemReport.Releases(findings),
+                        ProblemReport.Mode(context.HttpPrefix), ProblemReport.Findings(findings, notNeeded ?? []), ProblemReport.Calls(journals)),
+                    entries.Select(entry => entry.Name).ToArray(), DateTimeOffset.Now, redactor)));
                 string listing = string.Join(Environment.NewLine, entries.Select(entry =>
                     Loc.Current.T("Env.BundleFileSize", entry.Name, Encoding.UTF8.GetByteCount(entry.Content))));
                 Update(new(DiagnosticState.Running, LocalizedText.Key("Env.BundlePreview"), 90));
@@ -196,7 +203,7 @@ public class DiagnosticBundleService : ObservableObject, IDiagnosticBundleServic
                 if (row.RootElement.ValueKind != JsonValueKind.Object) continue;
                 var fields = new Dictionary<string, JsonElement>();
                 foreach (var field in row.RootElement.EnumerateObject())
-                    if (field.Name is "tool" or "phase" or "event" or "utc" or "startedUtc" or "durationMs" or "errorCode" or "outcome"
+                    if (field.Name is "tool" or "phase" or "event" or "utc" or "startedUtc" or "durationMs" or "errorCode" or "outcome" or "requestId"
                         or "execution" or "completeness" or "release" or "releaseKey" or "index"
                         && field.Value.ValueKind is JsonValueKind.String or JsonValueKind.Number)
                         fields[field.Name] = field.Value;
