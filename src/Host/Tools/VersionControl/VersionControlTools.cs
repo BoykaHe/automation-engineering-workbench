@@ -15,6 +15,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
     {
         private readonly VersionControlPortService _versionControl;
 
+        private const string ObjectPathsText = "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an " +
+            "object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, " +
+            "* stands for any characters, case is ignored. " +
+            "Objects outside the filter are not compared. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.";
+        private const string WorkspacePathsText = "workspacePaths: limit the call to these workspace files or folders, at most 100, " +
+            "relative to the workspace folder, with the same rules as objectPaths, e.g. 'PLC_1_Program blocks_FB_Motor.xml'. Empty = all mapped objects.";
+
         public VersionControlTools(VersionControlPortService versionControl) => _versionControl = versionControl;
 
         [McpServerTool(Name = "ListVersionControlWorkspaces"), Description(
@@ -70,16 +77,20 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult GetVersionControlStatusV4(
             [Description("workspaceName: which workspace. Empty = the first one in the project.")] string workspaceName = "",
             [Description("changedOnly: default true lists differing, unknown and refused-refresh Equal rows. false lists every mapped object.")]
-                bool changedOnly = true)
+                bool changedOnly = true,
+            [Description(ObjectPathsText)] string[]? objectPaths = null,
+            [Description(WorkspacePathsText)] string[]? workspacePaths = null)
             => LibraryToolContract.Run("GetVersionControlStatus", false, true, () =>
             {
-                return GetVersionControlStatus(workspaceName, changedOnly);
+                return GetVersionControlStatus(workspaceName, changedOnly, objectPaths, workspacePaths);
             });
 
         internal ResponseStringList GetVersionControlStatus(
             string workspaceName = "",
-            bool changedOnly = true)
-        => _versionControl.GetVersionControlStatus(workspaceName, changedOnly);
+            bool changedOnly = true,
+            string[]? objectPaths = null,
+            string[]? workspacePaths = null)
+        => _versionControl.GetVersionControlStatus(workspaceName, changedOnly, objectPaths, workspacePaths);
 
         [McpServerTool(Name = "SynchronizeVersionControlWorkspace"), Description(
             "[L1][VersionControl] Synchronize a VCI workspace. ProjectToWorkspace exports project objects as text files. " +
@@ -93,18 +104,22 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("dryRun: DEFAULT true — only reports what would change. Pass false to actually synchronize.")] bool dryRun = true,
             [Description("changedOnly: true selects known differences. False also attempts Unknown objects. " +
                 "A refused refresh on Equal requires content verification in both modes.")] bool changedOnly =
-                true)
+                true,
+            [Description(ObjectPathsText)] string[]? objectPaths = null,
+            [Description(WorkspacePathsText)] string[]? workspacePaths = null)
             => LibraryToolContract.Run("SynchronizeVersionControlWorkspace", !dryRun, true, () =>
             {
-                return SyncVersionControlWorkspace(direction, workspaceName, dryRun, changedOnly);
+                return SyncVersionControlWorkspace(direction, workspaceName, dryRun, changedOnly, objectPaths, workspacePaths);
             });
 
         internal ResponseStringList SyncVersionControlWorkspace(
             string direction = "ProjectToWorkspace",
             string workspaceName = "",
             bool dryRun = true,
-            bool changedOnly = true)
-        => _versionControl.SyncVersionControlWorkspace(direction, workspaceName, dryRun, changedOnly);
+            bool changedOnly = true,
+            string[]? objectPaths = null,
+            string[]? workspacePaths = null)
+        => _versionControl.SyncVersionControlWorkspace(direction, workspaceName, dryRun, changedOnly, objectPaths, workspacePaths);
 
         [McpServerTool(Name = "ConnectProjectToWorkspace"), Description(
             "[L2][VersionControl] Map supported project objects to a VCI workspace without using the TIA UI. " +

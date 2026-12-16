@@ -115,10 +115,23 @@ namespace TiaMcp.Adapters.Native.Plc
         }
         private static Dictionary<string, object?> TechnologyExport(object target, string path, bool overwrite)
         {
-            ((PlcWatchTable)target).Export(new FileInfo(path), Siemens.Engineering.ExportOptions.None);
-            return new Dictionary<string, object?> { ["success"] = true };
+            var evidence = new Dictionary<string, object?> { ["success"] = true };
+            try { ((PlcWatchTable)target).Export(new FileInfo(path), Siemens.Engineering.ExportOptions.None); }
+            catch (Exception error) when (ExportFolderRefusal.For(path, error) is { } refusal)
+            { evidence["success"] = false; ExportFolderRefusal.Record(refusal, evidence); }
+            return evidence;
         }
         private static void Page(object?[] values, int offset, int limit, Dictionary<string, object?> meta)
             => meta["items"] = values.Skip(offset).Take(limit).ToArray();
+    }
+}
+
+namespace TiaMcp.Core.Protocol.Locations
+{
+    internal sealed class DataLocations
+    {
+        internal static DataLocations Current { get; } = new();
+        internal static readonly AsyncLocal<string?> Protected = new();
+        internal string? FolderTiaCannotWrite(string folder) => Protected.Value == folder ? folder : null;
     }
 }

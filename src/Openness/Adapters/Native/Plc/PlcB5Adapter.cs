@@ -49,6 +49,15 @@ namespace TiaMcp.Adapters.Native.Plc
             return new PlcB5Reply {
                 Message = reply.Message, Meta = reply.Meta, MayHaveChanged = reply.MayHaveChanged, OutcomeUnknown = reply.OutcomeUnknown };
         }
+        // The three direct exports and the OPC UA interface export build their own reply; the other exports throw the refusal in their step.
+        private static PlcB5Reply? FolderRefusal(string exportPath, Exception error)
+        {
+            if (ExportFolderRefusal.For(exportPath, error) is not { } refusal) return null;
+            var meta = PlcB5Meta.Unstamped(false, ("operationSuccess", false), ("apiCallSuccess", false));
+            ExportFolderRefusal.Record(refusal, meta);
+            return new PlcB5Reply { Message = refusal.Message, Meta = meta };
+        }
+
         private void ValidateRequest() { if (request.ValidationError != null) throw new ArgumentException(request.ValidationError); }
         private bool ValidatedWriting() { ValidateRequest(); return request.ValidatedWriting; }
         private PlcB5Request XlsxRequest() { ValidateRequest(); return request; }

@@ -35,6 +35,7 @@
   </ItemGroup>
   <ItemGroup Label="Engineering">
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringWriteJournal.cs" />
+    <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/ExportFolderRefusal.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/AdapterRoot.WorkerFamilyCallbacks.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringEvidence.cs" />
     <AdapterSource Include="$(AdapterSourceRoot)/Openness/Adapters/Native/Engineering/EngineeringFailureDetail.cs" />

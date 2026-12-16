@@ -242,6 +242,7 @@ namespace TiaMcp.Adapters.Native.Plc
             catch (Exception ex)
             {
                 _session.RecordExportFailure(ex);
+                if (FolderRefusal(exportPath, ex) is { } refused) return refused;
                 string reason = ex.GetBaseException().Message;
                 return new PlcB5Reply { Message = $"Export failed: {reason}",
                     Meta = ResponseMeta.Unstamped(false, ("action", "export"), ("apiCallSuccess", false),

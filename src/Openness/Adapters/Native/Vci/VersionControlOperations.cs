@@ -23,12 +23,14 @@ public sealed partial class VersionControlOperations
         var reply = request.Operation switch
         {
             "ListVersionControlWorkspaces" => VersionControl.GetVersionControlWorkspaces(),
-            "GetVersionControlStatus" => VersionControl.GetVersionControlStatus(request.WorkspaceName, request.ChangedOnly),
+            "GetVersionControlStatus" => VersionControl
+                .GetVersionControlStatus(request.WorkspaceName, request.ChangedOnly, request.ObjectPaths, request.WorkspacePaths),
             "CreateVersionControlWorkspace" => VersionControl.CreateVersionControlWorkspace(request.WorkspaceName, request.FolderPath, dryRun),
             "ConnectProjectToWorkspace" => VersionControl
                 .ConnectProjectToWorkspace(request.WorkspaceName, dryRun, request.DeviceFilter, request.MaxObjects, request.WalkTrace),
             "SynchronizeVersionControlWorkspace" => VersionControl
-                .SyncVersionControlWorkspace(request.Direction, request.WorkspaceName, dryRun, request.ChangedOnly),
+                .SyncVersionControlWorkspace(request.Direction, request.WorkspaceName, dryRun, request.ChangedOnly,
+                    request.ObjectPaths, request.WorkspacePaths),
             _ => throw new ArgumentException("Unregistered VCI operation: " + request.Operation)
         };
         return VersionControlAdapter.WithWriteOutcome(request, reply);

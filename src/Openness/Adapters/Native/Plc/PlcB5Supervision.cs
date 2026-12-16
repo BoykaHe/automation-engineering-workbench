@@ -79,7 +79,8 @@ namespace TiaMcp.Adapters.Native.Plc
                         throw new NotSupportedException("Native SupervisionSettingsProvider." + method + "(FileInfo) unavailable.");
                     if (dryRun) return "Supervision settings " + method.ToLowerInvariant() + " preview; no file or project change.";
                     meta["mayHaveChanged"] = import; meta["mayHaveWrittenFiles"] = !import;
-                    var result = EngineeringGroupOperations.Call(provider, method, new[] { typeof(FileInfo) }, file);
+                    object? Exchange() => EngineeringGroupOperations.Call(provider, method, new[] { typeof(FileInfo) }, file);
+                    var result = import ? Exchange() : ExportFolderRefusal.Run(file.FullName, Exchange);
                     AttachResult(meta, result);
                     // Typed SupervisionSettingsExportImportResult (State / ErrorCount / WarningCount / Messages of SupervisionSettingsExportImportResultMessage).
                     if (result is global::Siemens.Engineering.SW.Supervision.SupervisionSettingsExportImportResult typed)

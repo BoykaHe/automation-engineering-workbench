@@ -217,11 +217,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             Clean(data, legacyStatusRows);
             var proofRows = (evidence["items"] as JsonArray)?.OfType<JsonObject>().Where(r => (string?)r["outcome"] == "verify-before-export").ToArray();
             if (!writes && tool is ("ConnectProjectToWorkspace" or "SynchronizeVersionControlWorkspace")
-                && (evidence["plannedFiles"] is JsonArray || proofRows?.Length > 0))
+                && (evidence["plannedFiles"] is JsonArray || proofRows?.Length > 0 || evidence["filter"] is JsonObject))
             {
                 var plan = new JsonObject { ["release"] = HardwareContract.ReleaseKey, ["tool"] = tool,
                     ["workspace"] = evidence["workspaceName"]?.DeepClone(), ["root"] = evidence["rootPath"]?.DeepClone(),
                     ["files"] = evidence["plannedFiles"]?.DeepClone(), ["items"] = data["items"]?.DeepClone() };
+                if (evidence["filter"] is JsonObject filter) plan["filter"] = filter.DeepClone();
                 if (proofRows?.Length > 0) plan["verifyBeforeExport"] = new JsonArray(proofRows.Select(r => r.DeepClone()).ToArray());
                 data["planHash"] = TiaMcp.Shared.PendingApproval.Hash(TiaMcp.Shared.PendingApproval.Canonical(plan));
             }

@@ -263,6 +263,23 @@ public sealed class PlcWatchNativeWriteTests
         Assert.Equal(0, fixture.Session.ExactCalls); Assert.Equal(0, table.ExportCalls); Assert.False(Directory.Exists(fixture.Output));
     }
 
+    [Theory]
+    [InlineData("watch")]
+    [InlineData("force")]
+    public void Directory_export_into_a_folder_that_TIA_cannot_write_is_refused_before_the_first_table(string kind)
+    {
+        using var fixture = new Fixture();
+        fixture.Root.WatchTables.Add(new PlcWatchTable { Name = "W", Exporting = _ => throw new InvalidOperationException("Localized refusal.") });
+        fixture.Root.ForceTables.Add(new PlcForceTable { Name = "F", Exporting = _ => throw new InvalidOperationException("Localized refusal.") });
+        var preview = fixture.Adapter.ExportPlcWatchTablesToDirectory("PLC", fixture.Output, tableKind: kind);
+        TiaMcp.Core.Protocol.Locations.DataLocations.Protected.Value = fixture.Output;
+        var refusal = Assert.Throws<AdapterPreconditionException>(() => fixture.Adapter.ExportPlcWatchTablesToDirectory("PLC", fixture.Output,
+            tableKind: kind, dryRun: false, expectedPlanHash: kind == "force" ? (string)preview.Meta!["planHash"]! : ""));
+        Assert.Equal(AdapterPreconditionException.FolderNotWritableCondition, refusal.Condition);
+        Assert.Contains(fixture.Output, refusal.Message);
+        Assert.Empty(Directory.GetFiles(fixture.Output));
+    }
+
     [Fact]
     public void Raw_watch_directory_dry_run_creates_no_directory_or_export()
     {

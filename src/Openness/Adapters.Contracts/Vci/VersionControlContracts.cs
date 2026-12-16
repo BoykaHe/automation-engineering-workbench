@@ -10,6 +10,8 @@ public sealed class VersionControlRequest
     public string FolderPath { get; set; } = "";
     public string Direction { get; set; } = "ProjectToWorkspace";
     public string DeviceFilter { get; set; } = "";
+    public string[]? ObjectPaths { get; set; }
+    public string[]? WorkspacePaths { get; set; }
     public bool ChangedOnly { get; set; } = true;
     public bool WalkTrace { get; set; }
     public int MaxObjects { get; set; } = 3000;

@@ -100,7 +100,8 @@ namespace Siemens.Engineering.SW.WatchAndForceTables
         public int DeleteCalls { get; private set; }
         public void Delete() { DeleteCalls++; Deleting?.Invoke(); }
         public int ExportCalls { get; private set; }
-        public void Export(FileInfo file, Siemens.Engineering.ExportOptions options) { ExportCalls++; }
+        public Action<FileInfo>? Exporting { get; set; }
+        public void Export(FileInfo file, Siemens.Engineering.ExportOptions options) { ExportCalls++; Exporting?.Invoke(file); }
     }
 }
 namespace Siemens.Engineering.SW.TechnologicalObjects

@@ -37,6 +37,11 @@ internal static class VciWorkerRuntimeTests
                 return 0;
             }
 #endif
+            if (args.Length == 2 && args[0] == "--filter-replies")
+            {
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciFilterFixture.Run(workspace, args[1])));
+                return 0;
+            }
             if (args.Length == 2 && args[0] == "--workspace-files")
             {
                 Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(VciExportFixture.WorkspaceFileStatus(workspace, args[1])));

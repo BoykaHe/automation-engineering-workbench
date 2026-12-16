@@ -12,6 +12,13 @@
 - **组件库** 页新增待用清单，最多 16 个希望 AI 优先使用的块；AI 看不到的块会标明原因。库块的引用可以复制。
 - Compare an FB or FC with a library block from the **Libraries** page or the **Project** page: the open project block or an exported file. The result lists missing pins, different types and points to improve. It needs an MCP session and changes nothing.
 - 可以从 **组件库** 页或 **项目** 页把 FB 或 FC 与库块对比，对比对象是当前打开的工程块或导出文件。结果列出缺少的引脚、不同的类型和可以改进的地方。需要 MCP 会话，不更改任何内容。
+- `GetVersionControlStatus` and `SynchronizeVersionControlWorkspace` accept `objectPaths` (object names or paths in the project) and `workspacePaths` (files or folders in the workspace), each with at most 100 entries. A folder includes everything below it and `*` stands for any characters. Only the selected objects are compared, so a call for a few blocks no longer reads the status of the whole project. The reply says how many objects were left out and which entries match nothing. A filter that matches nothing is refused; it never becomes a full run. The time saved on V16–V19 has not been measured on a real machine.
+- `GetVersionControlStatus` 和 `SynchronizeVersionControlWorkspace` 新增 `objectPaths`（工程中的对象名或路径）和 `workspacePaths`（工作区中的文件或文件夹），每个最多 100 项。文件夹包含其下全部对象，`*` 代表任意字符。只比较选中的对象，查询几个块时不再读取整个工程的状态。回复写明排除了多少对象，以及哪些条目没有匹配。过滤条件没有匹配任何对象时拒绝执行，不会变成全量运行。V16–V19 节省的时间尚未在真机上测量。
+
+### Fixed
+
+- More exports name the folder when TIA Portal has no write access to it: blocks, data types, tag tables and SIMATIC SD documents, watch and force tables, technology objects, alarm classes and texts, supervisions, OPC UA interfaces, classic HMI screens, tag tables and connections, and the project archive. They return `ACCESS_DENIED` with the folder instead of an internal or unknown error, as long as no file was written (#37).
+- 更多导出会在 TIA Portal 没有写入权限时指出目录：块、数据类型、变量表和 SIMATIC SD 文档，监控表和强制表，工艺对象，报警类别和报警文本，监控（Supervision），OPC UA 接口，经典 HMI 画面、变量表和连接，以及工程归档。没有写出任何文件时返回 `ACCESS_DENIED` 和该目录，不再是内部错误或未知结果（#37）。
 
 ## [4.6.3] - 2026-12-15
 

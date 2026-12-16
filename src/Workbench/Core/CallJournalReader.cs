@@ -164,7 +164,9 @@ namespace TiaOpenness.Core
                 string Text(string key) => value.TryGetProperty(key, out var field) && field.ValueKind == JsonValueKind.String ? field.GetString() ?? "" : "";
                 bool Flag(string key) => value.TryGetProperty(key, out var field) && field.ValueKind == JsonValueKind.True;
                 string outcome = Text("outcome"), execution = Text("execution"), completeness = Text("completeness");
-                string display = Text("phase") == "BEFORE" ? "executing" : "unknown";
+                // A worker row has no outcome: a returned call is neither a success nor an unknown result (ProblemReport uses the same rule).
+                string display = outcome.Length > 0 ? "unknown" : Text("errorCode").Length > 0 ? "failed" : Text("phase") switch
+                { "BEFORE" => "executing", "RETURNED" => "returned", _ => "unknown" };
                 if (outcome.Length > 0 && execution.Length > 0 && completeness.Length > 0)
                     display = HostToolResult.Classify(Flag("ok"), V4Json.Deserialize<Outcome>(JsonSerializer.Serialize(outcome)),
                         V4Json.Deserialize<Execution>(JsonSerializer.Serialize(execution)), V4Json

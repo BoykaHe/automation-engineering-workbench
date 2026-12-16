@@ -56,6 +56,7 @@
     <Compile Include="../../../src/Openness/Adapters.Contracts/Common/AdapterPreconditionException.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Vci/VersionControlContracts.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Vci/VciWorkspaceLayout.cs" />
+    <Compile Include="../../../src/Openness/Adapters.Contracts/Vci/VersionControlFilter.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Common/IWorkerOperationReply.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Legacy/LegacyResponseMetadata.cs" />
     <Compile Include="../../../src/Openness/Adapters.Contracts/Legacy/PortalErrorCode.cs" />

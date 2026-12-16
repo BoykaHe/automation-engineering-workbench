@@ -53,8 +53,8 @@ namespace TiaMcp.Adapters.Native.Plc
                 meta["dryRun"]=dryRun;meta["mayHaveChanged"]=false;meta["mayHaveWrittenFiles"]=false;
                 if(dryRun)return "ProDiag native exchange preview; no import/export performed.";
                 meta["mayHaveChanged"]=write;meta["mayHaveWrittenFiles"]=!write;
-                var result=write ? EngineeringGroupOperations.Call(service,method,signature,file,options) : EngineeringGroupOperations
-                    .Call(service,method,signature,file);
+                var result=write ? EngineeringGroupOperations.Call(service,method,signature,file,options) : ExportFolderRefusal
+                    .Run(file.FullName,()=>EngineeringGroupOperations.Call(service,method,signature,file));
                 AttachResult(meta,result);
                 var state=result?.GetType().GetProperty("State")?.GetValue(result)?.ToString();
                 meta["nativeLogFile"]=(result?.GetType().GetProperty("LogFilePath")?.GetValue(result) as FileInfo)?.FullName;

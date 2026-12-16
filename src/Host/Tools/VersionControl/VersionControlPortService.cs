@@ -72,10 +72,12 @@ internal sealed class VersionControlPortService
     public ResponseStringList GetVersionControlWorkspaces()
         => Invoke<ResponseStringList>(new VersionControlRequest { Operation = "ListVersionControlWorkspaces" });
 
-    public ResponseStringList GetVersionControlStatus(string workspaceName = "", bool changedOnly = true)
+    public ResponseStringList GetVersionControlStatus(string workspaceName = "", bool changedOnly = true,
+            string[]? objectPaths = null, string[]? workspacePaths = null)
         =>
             Invoke<ResponseStringList>(new VersionControlRequest {
-                Operation = "GetVersionControlStatus", WorkspaceName = workspaceName, ChangedOnly = changedOnly });
+                Operation = "GetVersionControlStatus", WorkspaceName = workspaceName, ChangedOnly = changedOnly,
+                ObjectPaths = objectPaths, WorkspacePaths = workspacePaths });
 
     public ResponseMessage CreateVersionControlWorkspace(string workspaceName, string folderPath, bool dryRun)
         =>
@@ -91,10 +93,10 @@ internal sealed class VersionControlPortService
             });
 
     public ResponseStringList SyncVersionControlWorkspace(string direction = "ProjectToWorkspace", string workspaceName = "", bool dryRun = true,
-            bool changedOnly = true)
+            bool changedOnly = true, string[]? objectPaths = null, string[]? workspacePaths = null)
         =>
             Invoke<ResponseStringList>(new VersionControlRequest {
                 Operation = "SynchronizeVersionControlWorkspace", Direction = direction, WorkspaceName = workspaceName, DryRun = dryRun, ChangedOnly =
-                    changedOnly
+                    changedOnly, ObjectPaths = objectPaths, WorkspacePaths = workspacePaths
             });
 }

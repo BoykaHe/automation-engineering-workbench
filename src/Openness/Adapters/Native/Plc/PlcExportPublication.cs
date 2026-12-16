@@ -102,6 +102,7 @@ namespace TiaMcp.Adapters
             catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) { throw; }
             catch(Exception cause)
             {
+                if(phase is "create-stage" or "native-export" && ExportFolderRefusal.ForStaged(output.FullName,stage,cause) is { } refusal) throw refusal;
                 // Native exception messages/XML may contain project data: wire only the
                 // fixed message and allowlisted recovery paths, phase and content hash.
                 var failure=new IOException("XML export was not published; inspect the retained staging evidence before retrying.",cause);

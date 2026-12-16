@@ -130,6 +130,7 @@ namespace TiaMcp.Logic.V4
         {
             if (!HostFailurePolicy.KnownNoMutation(error) || HostFailurePolicy.PriorMutation(error) || HostFailurePolicy.WorkerOutcomeUnknown(error)
                 || HostFailurePolicy.Precondition(error) is not { } refusal) return null;
+            if (FolderRefusal(error) is { } folder) return folder;
             return FailureError(refusal.IsArgument ? HostFailureKind.Argument : HostFailureKind.Precondition, refusal.ParamName,
                 FailureEvidence(refusal.GetType().Name), SafeDiagnostic(refusal.Message), condition: refusal.Condition,
                 reasonCategory: BeforeOperationFailure.Category(error));
@@ -139,7 +140,9 @@ namespace TiaMcp.Logic.V4
         internal static Error? FolderRefusal(Exception error)
             => !HostFailurePolicy.PriorMutation(error)
                 && HostFailurePolicy.Precondition(error) is { Condition: AdapterPreconditionException.FolderNotWritableCondition } refusal
-                ? new Error(refusal.Message, new AccessDeniedDetails("export-folder", null)) : null;
+                ? FolderError(refusal.Message) : null;
+
+        internal static Error FolderError(string message) => new Error(message, new AccessDeniedDetails("export-folder", null));
 
         internal static Error? DevicePathRefusal(Exception error, bool writes)
         {
@@ -738,6 +741,8 @@ namespace TiaMcp.Logic.V4
         {
             string? condition = evidence["precondition"]?.ToString();
             string? parameter = evidence["parameter"]?.ToString();
+            if (condition == AdapterPreconditionException.FolderNotWritableCondition && evidence["refusal"]?.ToString() is string folder)
+                return FolderError(folder);
             return new Error(SafeDiagnostic(evidence["refusal"]?.ToString()) ?? "TIA Portal refused the operation.",
                 new PreconditionFailedDetails(condition, null, parameter));
         }

@@ -139,9 +139,13 @@ internal static class Sbom
     }
 
     /// <summary>prepare, before the ZIP: the staged components agree with the third-party notices.</summary>
-    internal static void RequireNotices(string root, string stage, string? packages = null) => Components(root,
-        Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories)
-            .ToDictionary(path => Path.GetRelativePath(stage, path).Replace('\\', '/'), StringComparer.Ordinal), packages ?? Prepare.NuGetPackages);
+    internal static void RequireNotices(string root, string stage, string? packages = null)
+    {
+        var sources = Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories)
+            .ToDictionary(path => Path.GetRelativePath(stage, path).Replace('\\', '/'), StringComparer.Ordinal);
+        RequireDotnetLicense(sources);
+        Components(root, sources, packages ?? Prepare.NuGetPackages);
+    }
 
     /// <summary>check-notices: the same comparison over the Release outputs of a merge-check build, which needs no package.</summary>
     internal static int CheckNotices(string root, string? packages = null)
@@ -160,7 +164,7 @@ internal static class Sbom
             Add(ProjectOutputs.PlcWorker(release.Key), $"runtime/v{release.Key}/worker/");
         }
         foreach (var (project, packaged) in BuiltPrograms)
-            Add(ProjectOutputs.Directory(Path.GetFileNameWithoutExtension(project), "Release"), packaged);
+            Add(project == UpdaterProject ? UpdaterOutput : ProjectOutputs.Directory(Path.GetFileNameWithoutExtension(project), "Release"), packaged);
         Add(DecoderFolder.TrimEnd('/'), DecoderFolder);
         Console.WriteLine($"check-notices: passed; {Components(root, sources, packages ?? Prepare.NuGetPackages).Count} components agree with {NoticesPath}");
         return 0;
@@ -171,8 +175,13 @@ internal static class Sbom
     [
         (BundleLayoutChecks.GuiProject, "runtime/studio/"),
         ("src/Tooling/WriteGuard/TiaMcp.WriteGuard.csproj", "runtime/tools/"),
-        ("src/Tooling/PluginLauncher/TiaMcp.PluginLauncher.csproj", "runtime/tools/")
+        ("src/Tooling/PluginLauncher/TiaMcp.PluginLauncher.csproj", "runtime/tools/"),
+        (UpdaterProject, "runtime/tools/")
     ];
+
+    private const string UpdaterProject = "src/Tooling/Updater/TiaMcp.Updater.csproj";
+    // The updater project sets its own output folder.
+    internal const string UpdaterOutput = "bin-build/updater";
 
     // Every shipped component by purl. sources maps package paths to files on disk. Throws when the notices differ.
     private static SortedDictionary<string, Component> Components(string root, Dictionary<string, string> sources, string packages)
@@ -219,7 +228,7 @@ internal static class Sbom
         return json;
     }
 
-    // The .NET programs carry .deps.json. The net48 workers do not, so their packages come from the restore result of the same build.
+    // The .NET programs carry .deps.json. The net48 workers and updater do not, so their packages come from the restore result of the same build.
     private static void AddNuGetPackages(string root, Dictionary<string, string> files, string packages,
         IReadOnlyDictionary<string, string> notices, Func<Component, Component> add)
     {
@@ -245,12 +254,14 @@ internal static class Sbom
             var deps = ReadJson(files[path]);
             AddLibraries(deps, [deps["targets"]![(string)deps["runtimeTarget"]!["name"]!]], path[..(path.LastIndexOf('/') + 1)]);
         }
-        foreach (var release in TiaReleaseMatrix.Releases(root))
+        void AddRestored(string project, string folder)
         {
-            var assets = ReadJson(Path.Combine(root, ProjectOutputs.ArtifactsFolder, ProjectOutputs.IntermediateFolder,
-                ProjectOutputs.ReleaseProjectName("TiaMcp.PlcWorker", release.Key), "project.assets.json"));
-            AddLibraries(assets, assets["targets"]!.AsObject().Select(target => target.Value), $"runtime/v{release.Key}/worker/");
+            var assets = ReadJson(Path.Combine(root, ProjectOutputs.ArtifactsFolder, ProjectOutputs.IntermediateFolder, project, "project.assets.json"));
+            AddLibraries(assets, assets["targets"]!.AsObject().Select(target => target.Value), folder);
         }
+        foreach (var release in TiaReleaseMatrix.Releases(root))
+            AddRestored(ProjectOutputs.ReleaseProjectName("TiaMcp.PlcWorker", release.Key), $"runtime/v{release.Key}/worker/");
+        AddRestored("TiaMcp.Updater", "runtime/tools/");
     }
 
     private static IEnumerable<string> AssetPaths(JsonObject assets, string folder)

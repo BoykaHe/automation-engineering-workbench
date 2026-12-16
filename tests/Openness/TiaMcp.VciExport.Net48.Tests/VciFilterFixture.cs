@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Siemens.Engineering;
+using Siemens.Engineering.HW;
+using Siemens.Engineering.SW;
+using Siemens.Engineering.SW.Blocks;
+using Siemens.Engineering.VersionControl;
+using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Native.Vci;
+
+// Four mapped blocks of one PLC below a station with a slash in its name. Every reply carries the native calls of each mapping.
+internal static class VciFilterFixture
+{
+    internal static object Run(DirectoryInfo root, string release)
+    {
+        var project = new Project { Name = "Line" };
+        var workspace = new Workspace(root);
+        project.Vci.WorkspaceGroup.Workspaces.Add(workspace);
+        var adapter = new VersionControlAdapter(() => project) { ExportsXmlBeforeConnect = release == "20" };
+        var station = new Device { Name = "S7-1500/ET200MP station_1", Parent = project };
+        var cpu = new DeviceItem { Name = "PLC_1", Parent = station };
+        var plc = new PlcSoftware { Name = "PLC_1", Parent = cpu };
+        var blocks = new PlcBlockSystemGroup { Name = "Program blocks", Parent = plc };
+        var motors = new PlcBlockUserGroup { Name = "Motors", Parent = blocks };
+        var states = new Dictionary<string, IndividualObjectSynchronizationStatus>();
+        void Map(string name, IEngineeringObject? group, string file)
+        {
+            var block = group == null ? null : new PlcBlock { Name = name, Parent = group };
+            File.WriteAllText(Path.Combine(root.FullName, file + ".xml"), "<Document/>");
+#if OPENNESS_VCI_MODERN
+            var mapping = new MappedObject { Target = block!, DirectoryPath = root, FileNameWithoutExtension = file };
+            if (block == null) mapping.ReadTarget = () => throw new EngineeringTargetInvocationException("The mapped object is not available.");
+            workspace.MappedObjects.Add(mapping);
+#else
+            var mapping = new WorkspaceMapping(workspace, file + ".xml", block);
+            workspace.Mappings.Add(mapping);
+#endif
+            mapping.Status.State = CompareState.Unequal;
+            states.Add(name, mapping.Status);
+        }
+        Map("Main", blocks, "PLC_1_Program blocks_Main");
+        Map("FB_Motor", motors, "PLC_1_Motors_FB_Motor");
+        Map("FB_Pump", motors, "PLC_1_Motors_FB_Pump");
+        Map("Gone", null, "PLC_1_Gone");
+
+        var replies = new Dictionary<string, object>();
+        void Record(string scenario, VersionControlResult reply)
+        {
+            replies.Add(scenario, new { reply, calls = states.Where(s => s.Value.Calls.Count > 0).ToDictionary(s => s.Key, s => s.Value.Calls.ToArray()) });
+            foreach (var status in states.Values) status.Calls.Clear();
+        }
+        VersionControlResult Status(string[]? objects, string[]? files = null) => adapter.GetVersionControlStatus("", true, objects, files);
+        VersionControlResult Sync(bool dryRun, string[]? objects) => VersionControlAdapter.WithWriteOutcome(
+            new VersionControlRequest { Operation = "SynchronizeVersionControlWorkspace", DryRun = dryRun },
+            adapter.SyncVersionControlWorkspace("ProjectToWorkspace", "", dryRun, true, objects, null));
+
+        Record("all", Status(null));
+        Record("empty", Status(Array.Empty<string>(), Array.Empty<string>()));
+        Record("folder", Status(new[] { "plc_1/program blocks/motors", "Missing" }));
+        Record("station", Status(new[] { "S7-1500/ET200MP station_1/PLC_1/Program blocks/Main" }));
+        Record("name", Status(new[] { "FB_*" }));
+        Record("file", Status(null, new[] { "PLC_1_Gone.xml" }));
+        Record("both", Status(new[] { "Main" }, new[] { "PLC_1_Gone" }));
+        Record("partOfName", Status(new[] { "FB_Mot", "FB_Pump" }));
+        Record("none", Status(new[] { "PLC_1/Program blocks/Motor" }));
+        Record("tooMany", Status(Enumerable.Range(0, 101).Select(i => "Block" + i).ToArray()));
+        Record("blank", Status(new[] { " " }));
+        Record("syncNone", Sync(false, new[] { "Missing" }));
+        Record("preview", Sync(true, new[] { "PLC_1/Program blocks/Motors" }));
+        Record("previewOther", Sync(true, new[] { "Main" }));
+        Record("apply", Sync(false, new[] { "PLC_1/Program blocks/Motors" }));
+        return replies;
+    }
+}

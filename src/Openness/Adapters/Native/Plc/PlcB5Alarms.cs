@@ -110,6 +110,7 @@ namespace TiaMcp.Adapters.Native.Plc
             catch (Exception ex)
             {
                 _session.RecordExportFailure(ex);
+                if (FolderRefusal(exportPath, ex) is { } refused) return refused;
                 return new PlcB5Reply { Message = $"Export failed: {ex.Message}" };
             }
         }
@@ -152,6 +153,7 @@ namespace TiaMcp.Adapters.Native.Plc
             catch (Exception ex)
             {
                 _session.RecordExportFailure(ex);
+                if (FolderRefusal(exportPath, ex) is { } refused) return refused;
                 string reason = NativeReason(ex);
                 var meta = ResponseMeta.Unstamped(false,
                     ("operationSuccess", false), ("apiCallSuccess", false), ("mayHaveChanged", false),
@@ -213,6 +215,7 @@ namespace TiaMcp.Adapters.Native.Plc
             catch (Exception ex)
             {
                 _session.RecordExportFailure(ex);
+                if (FolderRefusal(exportPath, ex) is { } refused) return refused;
                 var meta = ResponseMeta.Unstamped(false, ("operationSuccess", false), ("apiCallSuccess", false), ("mayHaveChanged", false),
                     ("mayHaveWrittenFiles", File.Exists(exportPath)), ("nativeMessage", NativeReason(ex)));
                 if (meta["nativeMessage"] is string reason && PlcAlarmExportPolicy.NoAlarms(reason))
@@ -277,7 +280,11 @@ namespace TiaMcp.Adapters.Native.Plc
                     if (dryRun) return "Text list XLSX export preview; no file written.";
                     meta["mayHaveWrittenFiles"] = true;
                     TextListXlsxResult result;
-                    try { result = languages.Length == 0 ? provider.ExportToXlsx(file) : provider.ExportToXlsx(file, request.TextLists, languages); }
+                    try
+                    {
+                        result = ExportFolderRefusal.Run(file.FullName,
+                            () => languages.Length == 0 ? provider.ExportToXlsx(file) : provider.ExportToXlsx(file, request.TextLists, languages));
+                    }
                     catch (Exception ex) when (ex.GetBaseException().GetType().Name == "TextListNotFoundException")
                     {
                         throw AdapterPreconditionException.Failed(NativeReason(ex), "plc-text-lists", "softwarePath");

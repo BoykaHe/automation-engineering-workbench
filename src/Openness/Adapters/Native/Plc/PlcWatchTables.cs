@@ -71,7 +71,9 @@ namespace TiaMcp.Adapters.Native.Plc
             if (table == null) return false;
             if (table is global::Siemens.Engineering.SW.WatchAndForceTables.PlcWatchTable watch)
                 RequireWatchExport(watch);
-            return Equals(TechnologyExport(table, TiaMcp.Shared.NativeInputPolicy.FullPath(exportPath), false)["success"], true);
+            var evidence = TechnologyExport(table, TiaMcp.Shared.NativeInputPolicy.FullPath(exportPath), false);
+            ExportFolderRefusal.ThrowRecorded(evidence);
+            return Equals(evidence["success"], true);
         }
 
         public static void RequireWatchExport(PlcWatchTable watch)
@@ -119,6 +121,9 @@ namespace TiaMcp.Adapters.Native.Plc
 
                 return new PlcSeedHmiReply { Imported = exported, Failed = failed };
             }
+            // No table was written: the call is refused as a whole.
+            catch (AdapterPreconditionException error) when (exported.Count == 0 && failed.Count == 0
+                && error.Condition == AdapterPreconditionException.FolderNotWritableCondition) { throw; }
             catch (Exception ex)
             {
                 failed.Add(new PlcSeedImportFailure { Path = dir, Error = ex.ToString() });
@@ -180,6 +185,8 @@ namespace TiaMcp.Adapters.Native.Plc
                 }
                 catch (Exception error)
                 {
+                    if (exported.Count == 0 && row["temporaryPath"] is string unwritten
+                        && ExportFolderRefusal.For(unwritten, error) is { } refusal) throw refusal;
                     row["status"] = "failed"; meta["operationSuccess"] = false;
                     failed.Add(new PlcSeedImportFailure { Path = output, Error = error.Message });
                     foreach (var pending in plan.Skip(index + 1)) pending["status"] = "not-started";

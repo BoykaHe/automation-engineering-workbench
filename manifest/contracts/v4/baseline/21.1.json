@@ -24031,10 +24031,24 @@
             "description": "changedOnly: default true lists differing, unknown and refused-refresh Equal rows. false lists every mapped object.",
             "type": "boolean"
           },
+          "objectPaths": {
+            "description": "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, * stands for any characters, case is ignored. Objects outside the filter are not compared. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "workspaceName": {
             "default": "",
             "description": "workspaceName: which workspace. Empty = the first one in the project.",
             "type": "string"
+          },
+          "workspacePaths": {
+            "description": "workspacePaths: limit the call to these workspace files or folders, at most 100, relative to the workspace folder, with the same rules as objectPaths, e.g. 'PLC_1_Program blocks_FB_Motor.xml'. Empty = all mapped objects.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -42512,10 +42526,24 @@
             "description": "dryRun: DEFAULT true — only reports what would change. Pass false to actually synchronize.",
             "type": "boolean"
           },
+          "objectPaths": {
+            "description": "objectPaths: limit the call to these objects of the project, at most 100. Each entry is an object name or a path from the PLC, e.g. 'PLC_1/Program blocks/Motors' or 'FB_Motor*'. A folder includes everything below it, * stands for any characters, case is ignored. Objects outside the filter are not compared. Entries of objectPaths and workspacePaths add up. Empty = all mapped objects.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "workspaceName": {
             "default": "",
             "description": "workspaceName: which workspace. Empty = the first one in the project.",
             "type": "string"
+          },
+          "workspacePaths": {
+            "description": "workspacePaths: limit the call to these workspace files or folders, at most 100, relative to the workspace folder, with the same rules as objectPaths, e.g. 'PLC_1_Program blocks_FB_Motor.xml'. Empty = all mapped objects.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"

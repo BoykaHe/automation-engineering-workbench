@@ -266,12 +266,14 @@ namespace Siemens.Engineering
     public class EngineeringObjectDisposedException(string message) : EngineeringException(message) { }
     public class NonRecoverableException(string message) : Exception(message) { }
 #endif
-    public interface IEngineeringObject { public object GetAttribute(string name); }
+    public interface IEngineeringInstance { public IEngineeringObject? Parent { get; } }
+    public interface IEngineeringObject : IEngineeringInstance { public object GetAttribute(string name); }
     public interface IEngineeringServiceProvider { public T GetService<T>() where T : class; }
     public enum ExportOptions { None, WithDefaults }
     public class NamedObject : IEngineeringObject
     {
         public string Name { get; set; } = "";
+        public IEngineeringObject? Parent { get; set; }
         public object GetAttribute(string name) => Name;
     }
     public sealed class Project : ProjectBase { }

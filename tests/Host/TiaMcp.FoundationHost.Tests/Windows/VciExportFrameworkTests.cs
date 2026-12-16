@@ -71,6 +71,88 @@ public sealed class VciExportFrameworkTests
         Assert.Contains("Deleted | Unknown(" + error + ")", (string?)changed["data"]!["items"]![deleted]);
     }
 
+    [Theory, InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
+    public async Task A_filter_compares_and_synchronizes_only_the_selected_objects(string release)
+    {
+        using var selected = Host.HardwareContract.UseRelease(release);
+        var replies = await ExportReplies(release, "--filter-replies");
+        string[] Compared(string scenario) => replies[scenario]!["calls"]!.AsObject().Select(call => call.Key).ToArray();
+        JsonNode Status(string scenario) => Tools(replies[scenario]!).GetVersionControlStatusV4().Structured()!;
+        JsonNode Filter(string scenario) => Status(scenario)["data"]!["evidence"]!["filter"]!;
+
+        // No filter: every object is compared and the reply has no filter field.
+        Assert.Equal(new[] { "Main", "FB_Motor", "FB_Pump", "Gone" }, Compared("all"));
+        var all = Status("all")["data"]!;
+        Assert.Null(all["evidence"]!["filter"]);
+        Assert.DoesNotContain("Filter:", (string?)all["summary"]);
+        Assert.Equal(all["summary"]!.ToJsonString(), Status("empty")["data"]!["summary"]!.ToJsonString());
+        Assert.Equal(all["items"]!.ToJsonString(), Status("empty")["data"]!["items"]!.ToJsonString());
+
+        Assert.Equal(new[] { "FB_Motor", "FB_Pump" }, Compared("folder"));
+        var folder = Filter("folder");
+        Assert.Equal(2, (int?)folder["selected"]);
+        Assert.Equal(2, (int?)folder["leftOut"]);
+        Assert.Equal(new[] { "Missing" }, Strings(folder["unmatched"]));
+        Assert.EndsWith(" Filter: 2 mapped object(s) selected, 2 left out. No mapped object matches: Missing.", (string?)Status("folder")["data"]!["summary"]);
+        Assert.Equal(new[] { "Main" }, Compared("station"));
+        Assert.Equal(new[] { "FB_Motor", "FB_Pump" }, Compared("name"));
+        Assert.Equal(new[] { "Gone" }, Compared("file"));
+        Assert.Equal(new[] { "Main", "Gone" }, Compared("both"));
+        Assert.Equal(new[] { "FB_Pump" }, Compared("partOfName"));
+
+        // A filter without a match and an invalid filter stop before any comparison.
+        foreach (var (scenario, code) in new[] { ("none", "NOT_FOUND"), ("tooMany", "INVALID_ARGUMENT"), ("blank", "INVALID_ARGUMENT") })
+        {
+            Assert.Empty(Compared(scenario));
+            var refused = Status(scenario);
+            Assert.Equal("rejected-before-operation", (string?)refused["meta"]!["outcome"]);
+            Assert.Equal(code, (string?)refused["error"]!["code"]);
+        }
+        Assert.Contains("PLC_1/Program blocks/Motors/FB_Motor", (string?)Status("none")["error"]!["message"]);
+
+        JsonNode Sync(string scenario, bool dryRun) =>
+            Tools(replies[scenario]!).SynchronizeVersionControlWorkspaceV4(dryRun: dryRun).Structured()!;
+        Assert.Empty(Compared("syncNone"));
+        Assert.Equal("rejected-before-operation", (string?)Sync("syncNone", false)["meta"]!["outcome"]);
+        var preview = Sync("preview", true)["data"]!;
+        Assert.Equal(new[] { "FB_Motor", "FB_Pump" }, Compared("preview"));
+        Assert.Equal(Compared("preview"), Compared("apply"));
+        Assert.Equal(2, (int?)preview["evidence"]!["wouldSynchronize"]);
+        Assert.NotNull(preview["planHash"]);
+        Assert.NotEqual((string?)preview["planHash"], (string?)Sync("previewOther", true)["data"]!["planHash"]);
+        var applied = Sync("apply", false);
+        Assert.Equal("succeeded", (string?)applied["meta"]!["outcome"]);
+        Assert.Equal(2, (int?)applied["data"]!["evidence"]!["synchronized"]);
+        // The selected objects keep the native calls of a call without a filter.
+        string[] read = release is "20" or "21" ? ["GetStatus"] : ["UpdateStatus", "GetStatus"];
+        foreach (string name in new[] { "FB_Motor", "FB_Pump" })
+        {
+            Calls(replies["all"]!, name, read);
+            Calls(replies["folder"]!, name, read);
+            Calls(replies["preview"]!, name, read);
+            Calls(replies["apply"]!, name, [.. read, "Synchronize:ProjectToWorkspace"]);
+        }
+    }
+
+    [Fact]
+    public void Filter_parameters_reach_the_worker()
+    {
+        using var selected = Host.HardwareContract.UseRelease("21");
+        var requests = new List<JsonNode>();
+        var tools = new Host.VersionControlTools(new Services.VersionControlPortService((_, arguments) => {
+            requests.Add(arguments["request"]!.DeepClone());
+            return new JsonObject { ["Message"] = "ok", ["Items"] = new JsonArray(), ["Meta"] = new JsonObject { ["success"] = true } };
+        }, () => "Line.ap21"));
+        tools.GetVersionControlStatusV4(objectPaths: ["Main"], workspacePaths: ["Motors"]);
+        foreach (bool dryRun in new[] { true, false })
+            tools.SynchronizeVersionControlWorkspaceV4(dryRun: dryRun, objectPaths: ["Main"], workspacePaths: ["Motors"]);
+        Assert.Equal(3, requests.Count);
+        Assert.All(requests, request => {
+            Assert.Equal(new[] { "Main" }, Strings(request["ObjectPaths"]));
+            Assert.Equal(new[] { "Motors" }, Strings(request["WorkspacePaths"]));
+        });
+    }
+
     [Fact]
     public async Task Status_diagnostics_follow_the_mapping_path_when_two_rows_have_the_same_name()
     {

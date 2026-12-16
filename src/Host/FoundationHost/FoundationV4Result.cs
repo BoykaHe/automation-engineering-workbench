@@ -337,6 +337,9 @@ internal static class FoundationV4Result
         if ((!dispatched || worker?.KnownNoMutation == true) && condition == TiaMcp.Adapters.Contracts.PlcImportOptionPolicy.UnsupportedCondition)
             return Reject(release, name, id, new Error("The selected release or XML object does not support the requested import options.",
                 new UnsupportedCapabilityDetails(release, "PLC-Software", name)), true);
+        if ((!dispatched || worker?.KnownNoMutation == true)
+            && condition == TiaMcp.Adapters.Contracts.AdapterPreconditionException.FolderNotWritableCondition)
+            return Reject(release, name, id, HostBehavior.FolderError(exception.Message), true);
         var kind = TiaMcp.Shared.HostFailurePolicy.Classify(exception, dispatched, !mutation, worker?.Outcome, worker?.Code, exceptionType);
         string? parameter = worker?.Parameter ?? TiaMcp.Shared.HostFailurePolicy.Parameter(exception);
         bool nativeDiagnostic = !scriptRefusal && !TiaMcp.Shared.HostFailurePolicy.SuppressAdmissionDiagnostic(exception)

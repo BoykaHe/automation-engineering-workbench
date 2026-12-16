@@ -9,7 +9,7 @@
   "toolCount": 527,
   "note": "Full product roster. Lite advertises the unified proposal, shared Foundation tools, F00, discovery bridge and host-only tools intersected with this release. Withdrawn lifecycle tools are absent. Runtime tools/list is authoritative.",
   "callDiscipline": {
-    "parameters": 2960,
+    "parameters": 2964,
     "parametersUndocumented": 769,
     "parametersFromVocabulary": 769,
     "toolsWithUndocumentedParameters": 203,
@@ -3931,7 +3931,9 @@
         "direction",
         "workspaceName",
         "dryRun",
-        "changedOnly"
+        "changedOnly",
+        "objectPaths",
+        "workspacePaths"
       ],
       "description": "[L1][VersionControl][WRITE] Synchronize a VCI workspace. ProjectToWorkspace exports project objects as text files. This build refuses WorkspaceToProject, including previews; use TIA for reviewed file imports. DEFAULTS TO dryRun=true: reports what would be exported. Status initialization and child status are not exposed. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.",
       "example": "{\"dryRun\":true}"
@@ -8793,7 +8795,9 @@
       "returnType": "CallToolResult",
       "parameters": [
         "workspaceName",
-        "changedOnly"
+        "changedOnly",
+        "objectPaths",
+        "workspacePaths"
       ],
       "description": "[L1][VersionControl][READ] Per-object status of a VCI workspace: which mapped objects differ between the TIA project and the text files on disk. This is the input for a change log — it names exactly what changed before you commit. Read-only, changes nothing. Hierarchical child status and InitializeStatus are not exposed. Status values: Equal (TIA reports no difference), Unequal (project and file differ), WorkspaceFileMissing (never exported), Unknown. Examples: GetToolUsage(toolName). Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.",
       "example": "{}"

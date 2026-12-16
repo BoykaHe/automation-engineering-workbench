@@ -36,6 +36,8 @@ VCI 将受支持的工程对象与本地文本文件对应，Git 再管理这些
 
 同步结果中，`wouldVerify` 是待验证数，`unverifiedEqual` 是预览待定或执行后仍未证明的数目。此时 `dataComplete=false`。部分对象已写入而其他对象验证失败时返回 `PARTIAL_FAILURE`；若写入结果不确定，请先检查文件。断开的映射列入 `skippedDisconnected`，提示中列出文件和重新连接方法。仅有断开映射时同步成功，完整性仍为 false。批次中止时，已选中但尚未尝试的对象列入 `notAttemptedNames`，数量见 `notAttempted`。在 `ConnectProjectToWorkspace` 中，`notAttemptedKind=walk-nodes` 表示这两个字段记录中止时待遍历的节点名称和数量。节点可以是文件夹，其尚未展开的子对象不计入数量。
 
+对象很多时，用过滤条件只处理一部分。`GetVersionControlStatus` 和 `SynchronizeVersionControlWorkspace` 的 `objectPaths` 接受对象名，或从 PLC 开始的工程路径，例如 `PLC_1/Program blocks/Motors`；路径用 TIA 中显示的文件夹名。`workspacePaths` 接受相对工作区文件夹的文件或文件夹，例如 `PLC_1_Program blocks_FB_Motor.xml`。每个参数最多 100 项，两个参数选中的对象合并。文件夹包含其下全部对象，`*` 代表任意字符（可跨文件夹），不区分大小写。未选中的对象只读取名称和路径，不做比较。回复的 `filter` 写明选中数（`selected`）、排除数（`leftOut`）和没有匹配的条目（`unmatched`）；没有匹配任何对象时返回 `NOT_FOUND`，不做任何比较或写入。带过滤条件的状态查询不检查工作区中没有映射的文件。预览和执行须使用相同的过滤条件；预览的 `planHash` 包含过滤条件，工作台审批绑定全部参数。V16–V19 上每个对象的耗时须在真机上测量。
+
 默认设置跳过状态未知且没有可确认文件差异的对象；`changedOnly=false` 会尝试同步未知对象。经 MCP 同步（包括工作台的 MCP 会话）只开放 `ProjectToWorkspace`。请求 `WorkspaceToProject`（包括预览）会返回 `UNSUPPORTED_CAPABILITY`。使用 Studio 原生接口恢复时，V16–V19 在其他对象导入后重新比较刷新被拒的 Equal，未验证的行不会导入工程。V20/V21 在同步 SIMATIC SD 块前检查准入条件，返回每个拒绝、失败或结果未知的对象及原因。
 
 ## 支持范围和输出解释

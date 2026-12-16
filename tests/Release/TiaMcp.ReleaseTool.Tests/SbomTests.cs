@@ -99,6 +99,9 @@ public sealed class SbomTests
         WriteStage(tree, "runtime/dotnet/LICENSE.txt", "The MIT License (MIT)\n");
         WriteInventory(tree);
         Assert.Contains("not the Microsoft .NET Library licence", Assert.Throws<ReleaseException>(() => Sbom.Build(Input(tree))).Message);
+        // prepare finds it before the ZIP too.
+        Assert.Contains("not the Microsoft .NET Library licence", Assert.Throws<ReleaseException>(
+            () => Sbom.RequireNotices(tree.Root, Stage(tree), Input(tree).PackagesFolder)).Message);
     }
 
     [Theory]
@@ -141,10 +144,22 @@ public sealed class SbomTests
         foreach (var release in TiaReleaseMatrix.Releases(tree.Root)) Copy("runtime/v21/worker", ProjectOutputs.PlcWorker(release.Key));
         foreach (var project in new[] { "TiaOpenness.Gui", "TiaMcp.WriteGuard", "TiaMcp.PluginLauncher" })
             tree.Write(ProjectOutputs.Directory(project, "Release") + "/" + project + ".dll", project);
+        tree.Write(Sbom.UpdaterOutput + "/TiaMcp.Updater.exe", "updater");
         Copy("runtime/decoder-python", "runtime/decoder-python");
         Directory.Delete(Stage(tree), true);
         var packages = Path.Combine(tree.Root, "packages");
         Assert.Equal(0, Sbom.CheckNotices(tree.Root, packages));
+
+        // The net48 updater has no .deps.json: its restore result names the package.
+        var assets = $"{ProjectOutputs.ArtifactsFolder}/{ProjectOutputs.IntermediateFolder}/TiaMcp.Updater/project.assets.json";
+        tree.Write(assets, Hashes("""
+            {"targets":{"net48":{"Sharp7/1.1.86":{"type":"package","runtime":{"lib/net40/Sharp7.dll":{}}}}},
+             "libraries":{"Sharp7/1.1.86":{"sha512":"<Sharp7Sha>","type":"package"}}}
+            """));
+        tree.Write(Sbom.UpdaterOutput + "/Sharp7.dll", "updater package");
+        Package(tree, "Sharp7", "1.1.86", Sharp7PackageSha, "");
+        Assert.Contains("Sharp7 1.1.86: no licence", Assert.Throws<ReleaseException>(() => Sbom.CheckNotices(tree.Root, packages)).Message);
+        File.Delete(Path.Combine(tree.Root, Sbom.UpdaterOutput, "Sharp7.dll"));
 
         // A package only the Workbench ships, or a missing output, is found here and not first in prepare.
         var gui = ProjectOutputs.Directory("TiaOpenness.Gui", "Release");
@@ -285,6 +300,8 @@ public sealed class SbomTests
                  "libraries":{"Esprima/3.0.5":{"sha512":"<EsprimaSha>","type":"package","path":"esprima/3.0.5"},
                   "System.Runtime.CompilerServices.Unsafe/6.1.2":{"sha512":"<UnsafeSha>","type":"package","path":"system.runtime.compilerservices.unsafe/6.1.2"}}}
                 """));
+        tree.Write($"{ProjectOutputs.ArtifactsFolder}/{ProjectOutputs.IntermediateFolder}/TiaMcp.Updater/project.assets.json",
+            """{"targets":{"net48":{}},"libraries":{}}""");
         foreach (var path in new[] { "README.md", Folder + "TiaMcp.FoundationHost.dll", Folder + "Esprima.dll", Folder + "Sharp7.dll",
             Folder + "worker/Esprima.dll", "runtime/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Private.CoreLib.dll",
             "runtime/dotnet/shared/Microsoft.WindowsDesktop.App/10.0.16/WindowsBase.dll", "runtime/decoder-python/python.exe",

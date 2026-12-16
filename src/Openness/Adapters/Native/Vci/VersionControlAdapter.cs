@@ -19,6 +19,11 @@ using NativeVci = TiaOpenness.Openness.VersionControlPrimitives;
 #if !OPENNESS_VCI_MODERN
 using MappedObject = Siemens.Engineering.VersionControl.WorkspaceMapping;
 #endif
+#if PROJECT_BASE
+using EngineeringProject = Siemens.Engineering.ProjectBase;
+#else
+using EngineeringProject = Siemens.Engineering.Project;
+#endif
 #if OPENNESS_VCI_MODERN
 using PortVci = TiaOpenness.Openness.VersionControlPrimitives;
 #else
@@ -129,6 +134,52 @@ namespace TiaMcp.Adapters.Native.Vci
             foreach (var mapping in PortVci.Enumerate(Keep(PortVci.MappedObjects(workspace)))) yield return mapping;
         }
 
+        // Reads names and folders only. The comparison of an object starts after the whole selection is known.
+        private IEnumerable<MappedObject> SelectedMappings(Workspace workspace, VersionControlFilter filter)
+        {
+            if (filter.IsEmpty) return WorkspaceMappings(workspace);
+            string root = SafeRoot(workspace);
+            var selected = WorkspaceMappings(workspace)
+                .Where(mapping => filter.Select(() => ProjectNames(mapping), () => WorkspaceNames(root, mapping))).ToList();
+            filter.RequireSelection();
+            return selected;
+        }
+
+        private static string[] WorkspaceNames(string root, MappedObject mapping)
+        {
+            string path = SafeFile(mapping);
+            string folder = root.TrimEnd('\\', '/') + "\\";
+            if (path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) path = path.Substring(folder.Length);
+            return new[] { path + (VciExportPolicy.IsXml(SafeFormat(mapping)) ? ".xml" : ".s7dcl"), path };
+        }
+
+        // The object's name, its path from the PLC or HMI software, and its path from the station or device group.
+        private static string[] ProjectNames(MappedObject mapping)
+        {
+            try
+            {
+                var target = NativeVci.MappedTarget(mapping);
+                if (target == null) return Array.Empty<string>();
+                var parts = new List<string>();
+                string? softwarePath = null;
+                for (IEngineeringObject? current = target; current != null && current is not EngineeringProject;
+                    current = (current as IEngineeringInstance)?.Parent)
+                {
+                    // Services between two objects, such as the software container, have no name.
+                    string? name = current is DeviceSystemGroup ? VciWorkspaceLayout.UngroupedFolder : ReadName(current);
+                    if (name == null) continue;
+                    // A device, its CPU and its PLC software often have the same name: one folder is enough, as in the workspace.
+                    if (parts.Count == 0 || current is not HardwareObject || !string.Equals(parts[0], name, StringComparison.OrdinalIgnoreCase))
+                        parts.Insert(0, name);
+                    if (current is Software) softwarePath = string.Join("/", parts);
+                }
+                string path = string.Join("/", parts);
+                return new[] { ObjName(target), path, softwarePath ?? path };
+            }
+            catch (Exception error) when (NativeVci.Ordinary(error)) /* swallow(probe-optional): a mapping without a readable project object has no name to match. */
+            { return Array.Empty<string>(); }
+        }
+
         public VersionControlResult GetVersionControlWorkspaces()
         {
             try
@@ -178,10 +229,13 @@ namespace TiaMcp.Adapters.Native.Vci
 
         public VersionControlResult GetVersionControlStatus(
             string workspaceName = "",
-            bool changedOnly = true)
+            bool changedOnly = true,
+            string[]? objectPaths = null,
+            string[]? workspacePaths = null)
         {
             try
             {
+                var filter = new VersionControlFilter(objectPaths, workspacePaths);
                 var vci = RequireVci();
                 var ws = FindWorkspace(vci, workspaceName);
 
@@ -190,7 +244,7 @@ namespace TiaMcp.Adapters.Native.Vci
                 var mappingFiles = new MappingFiles();
                 var disconnected = new List<string>();
                 int total = 0, differing = 0, unknown = 0, unverifiedEqual = 0;
-                foreach (var mo in PortVci.Enumerate(Keep(PortVci.MappedObjects(ws))))
+                foreach (var mo in SelectedMappings(ws, filter))
                 {
                     total++;
                     CompareState state;
@@ -232,16 +286,19 @@ namespace TiaMcp.Adapters.Native.Vci
                 string summary = $"Workspace '{PortVci.Name(ws)}': {total} mapped object(s), {differing} differ from the workspace files.";
                 string selectedName = PortVci.Name(ws);
                 string root = SafeRoot(ws);
-                string unlisted = mappingFiles.UnmappedXmlSummary(root, out var unmappedFiles);
-                return new VersionControlResult
+                // Files of the objects that the filter left out are not "without a mapping", so a filtered call does not report such files.
+                string[]? unmappedFiles = null;
+                string unlisted = filter.IsEmpty ? mappingFiles.UnmappedXmlSummary(root, out unmappedFiles) : "";
+                var result = new VersionControlResult
                 {
                     Message = summary + (unknown > 0 ? " " + unknown + " comparison(s) are unknown. Inspect the individual status before export."
                         : total == 0 ? " Use ConnectProjectToWorkspace to map objects."
                         : differing == 0 && (unverifiedEqual > 0 || unlisted.Length > 0) ? ""
                         : differing == 0
-                            ? " Project and workspace are in sync — nothing to commit."
+                            ? filter.IsEmpty ? " Project and workspace are in sync — nothing to commit." : " The selected objects are in sync."
                             : " Call SynchronizeVersionControlWorkspace(direction='ProjectToWorkspace') to write the changes out, then commit.")
-                        + VersionControlResult.StoredEqualSummary(unverifiedEqual) + VersionControlResult.DisconnectedSummary(disconnected) + unlisted,
+                        + VersionControlResult.StoredEqualSummary(unverifiedEqual) + VersionControlResult.DisconnectedSummary(disconnected) + unlisted
+                        + (filter.IsEmpty ? "" : filter.Summary),
                     Items = lines,
                     // envelope: legacy-multiple-dynamic-fields
                     Meta = new HmiObject {
@@ -251,6 +308,12 @@ namespace TiaMcp.Adapters.Native.Vci
                             ["objects"] = entries, ["unmappedFiles"] = unmappedFiles
                     },
                 };
+                if (!filter.IsEmpty)
+                {
+                    result.Meta.Remove("unmappedFiles");
+                    result.Meta["filter"] = new HmiObject(filter.Evidence());
+                }
+                return result;
             }
             catch (Exception ex)
             {
@@ -351,7 +414,9 @@ namespace TiaMcp.Adapters.Native.Vci
             string direction = "ProjectToWorkspace",
             string workspaceName = "",
             bool dryRun = true,
-            bool changedOnly = true)
+            bool changedOnly = true,
+            string[]? objectPaths = null,
+            string[]? workspacePaths = null)
         {
             var attempts = new VciSyncAttempts(LegacyXmlExport);
             var selection = new VciSyncSelection();
@@ -393,8 +458,10 @@ namespace TiaMcp.Adapters.Native.Vci
                         Meta = HmiMeta.Basic(false, ("v4Rejection", "UNSUPPORTED_CAPABILITY")),
                     };
 
+                var filter = new VersionControlFilter(objectPaths, workspacePaths);
                 var vci = RequireVci();
                 var ws = FindWorkspace(vci, workspaceName);
+                string filterSummary = "";
 
                 string ReadStatus(MappedObject mo, out string? refreshMessage) => PortVci.State(PortVci.ReadStatus(mo, out refreshMessage)).ToString();
                 string ReadDirectory(MappedObject mo) => PortVci.Directory(mo)?.ToString() ?? "";
@@ -407,7 +474,9 @@ namespace TiaMcp.Adapters.Native.Vci
                 var stored = new List<VciStoredEqual>();
                 Func<Exception, bool> isDisconnected = NativeVci.DisposedStatus;
 #endif
-                foreach (var mo in WorkspaceMappings(ws))
+                var mappings = SelectedMappings(ws, filter);
+                if (!filter.IsEmpty) filterSummary = filter.Summary;
+                foreach (var mo in mappings)
                 {
                     string state = "Unknown";
                     string? refreshMessage = null;
@@ -447,6 +516,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     var meta = selection.Evidence(dryRun, attempts.Synchronized, failed);
                     meta["workspaceName"] = wsName;
                     meta["rootPath"] = wsRoot;
+                    if (!filter.IsEmpty) meta["filter"] = new HmiObject(filter.Evidence());
 #if OPENNESS_VCI_INITIAL
                     if (dryRun) meta["plannedFiles"] = plannedFiles;
 #endif
@@ -487,7 +557,8 @@ namespace TiaMcp.Adapters.Native.Vci
                 if (targets.Count == 0 && selection.UnverifiedEqual == 0)
                     return new VersionControlResult
                     {
-                        Message = selection.Summary("Workspace '" + wsName + "': nothing selected to synchronize.", noTargets: true) + " Folder: " + wsRoot,
+                        Message = selection.Summary("Workspace '" + wsName + "': nothing selected to synchronize.", noTargets: true)
+                            + filterSummary + " Folder: " + wsRoot,
                         Items = lines,
                         Meta = Evidence(),
                     };
@@ -516,7 +587,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     string message = string.Format(
                         "DRY RUN — nothing was written. {0} object(s) would be synchronized {1} in workspace '{2}'. Call again with dryRun=false to do it.",
                         targets.Count, mode, wsName);
-                    message = selection.Summary(message) + " Folder: " + wsRoot;
+                    message = selection.Summary(message) + filterSummary + " Folder: " + wsRoot;
                     var meta = Evidence();
                     meta["wouldSynchronize"] = targets.Count;
                     return new VersionControlResult { Message = message, Items = lines, Meta = meta };
@@ -625,7 +696,7 @@ namespace TiaMcp.Adapters.Native.Vci
                         : "Workspace '{0}' ({1}): {2} synchronized, {3} failed, {4} skipped with status Equal.",
                     wsName, mode, attempts.Synchronized, failed, selection.SkippedEqual);
                 if (failed == 0 && selection.Complete && !stopped) summary += " The text files are updated — `git add -A && git commit` from that folder.";
-                summary = selection.Summary(summary) + " Folder: " + wsRoot;
+                summary = selection.Summary(summary) + filterSummary + " Folder: " + wsRoot;
                 var resultMeta = Evidence();
                 summary += RecoveryAdvice(resultMeta);
                 resultMeta["failures"] = failures;

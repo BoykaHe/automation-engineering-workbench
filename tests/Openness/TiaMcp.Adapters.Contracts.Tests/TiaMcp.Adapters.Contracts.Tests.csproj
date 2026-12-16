@@ -49,6 +49,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/UnifiedRequestScalar.cs" Link="Native/Hmi/UnifiedRequestScalar.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/UnifiedRequestValues.cs" Link="Native/Hmi/UnifiedRequestValues.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/EngineeringFileExport.cs" Link="Hmi/EngineeringFileExport.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/ExportFolderRefusal.cs" Link="ExportFolderRefusal.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Hmi/HmiEngineeringSteps.cs" Link="Hmi/HmiEngineeringSteps.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringSteps.cs" Link="Engineering/EngineeringSteps.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringFailureDetail.cs" Link="Engineering/EngineeringFailureDetail.cs" />

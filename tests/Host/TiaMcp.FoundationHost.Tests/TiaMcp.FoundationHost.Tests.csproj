@@ -98,6 +98,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcSoftwareValues.cs" Link="Native/Plc/PlcSoftwareValues.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcReadPathPolicy.cs" Link="PlcReadPathPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcExportPublication.cs" Link="PlcExportPublication.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/ExportFolderRefusal.cs" Link="ExportFolderRefusal.cs" />
     <Compile Include="../../../src/Openness/Adapters/Policy/PlcBlockXmlPolicy.cs" Link="PlcBlockXmlPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcExchangePolicy.cs" Link="PlcExchangePolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcObjectPath.cs" Link="PlcObjectPath.cs" />

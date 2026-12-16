@@ -123,6 +123,34 @@ namespace TiaMcp.Adapters.Contracts.Tests
             finally { File.Delete(file); }
         }
 
+        [Theory, InlineData(false), InlineData(true)]
+        public void A_folder_that_TIA_cannot_write_is_a_documented_refusal_unless_a_file_was_written(bool partial)
+        {
+            string folder = Directory.CreateTempSubdirectory("export-folder-").FullName;
+            DataLocations.OverrideForTests.Value = DataLocations.Resolve(AppContext.BaseDirectory, Path.GetTempPath(), Path.GetTempPath(),
+                Path.GetTempPath(), path => !path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+            try
+            {
+                var evidence = EngineeringFileExport.Export(new RefusingTarget(partial), Path.Combine(folder, "Screen.xml"), false, _ => { });
+                Assert.Equal(false, evidence["success"]);
+                Assert.Equal(partial, evidence["partialArtifactExists"]);
+                Assert.Equal(!partial, evidence.ContainsKey("precondition"));
+                if (partial) return;
+                Assert.Equal(Contracts.AdapterPreconditionException.FolderNotWritableCondition, evidence["precondition"]);
+                Assert.Contains(folder, (string?)evidence["refusal"]);
+            }
+            finally { DataLocations.OverrideForTests.Value = null!; Directory.Delete(folder, true); }
+        }
+
+        public sealed class RefusingTarget(bool partial)
+        {
+            public void Export(FileInfo file)
+            {
+                if (partial) File.WriteAllText(file.FullName, "<Document>");
+                throw new InvalidOperationException("Localized refusal.");
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

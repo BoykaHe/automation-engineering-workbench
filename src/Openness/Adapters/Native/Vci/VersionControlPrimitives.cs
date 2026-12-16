@@ -59,6 +59,7 @@ namespace TiaOpenness.Openness
         }
 
 #if !OPENNESS_VCI_MODERN
+        internal static IEngineeringObject MappedTarget(MappedObject mapped) => mapped.LinkedProjectObject;
         internal static FileInfo MappingFile(string root, MappedObject mapped) =>
             TiaMcp.Adapters.Contracts.VciWorkspaceLayout.LegacyMappingFile(root, mapped.RelativeWorkspacePath);
 

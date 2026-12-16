@@ -68,6 +68,7 @@ namespace TiaMcp.Adapters.Native.Plc
                 recordFailure(ex);
                 result["error"] = ex.GetBaseException().Message;
                 result["partialArtifactExists"] = temporary != null && File.Exists(temporary);
+                if (temporary != null && ExportFolderRefusal.For(temporary, ex) is { } refusal) ExportFolderRefusal.Record(refusal, result);
                 // A failed artifact is retained at a unique path for inspection. Never
                 // overwrite the previous export to make a failed operation look successful.
             }

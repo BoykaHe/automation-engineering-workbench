@@ -47232,11 +47232,24 @@
             "changedOnly": {
               "exampleValue": true,
               "meaning": "True includes differences, unknowns and stored Equal after a refused refresh. False lists all mapped objects."
+            },
+            "objectPaths": {
+              "exampleValue": [
+                "PLC_1/Program blocks/Motors"
+              ],
+              "meaning": "Object names or project paths to compare, at most 100. A folder includes everything below it; * stands for any characters. Use the folder names that TIA shows. Empty = all mapped objects."
+            },
+            "workspacePaths": {
+              "exampleValue": [
+                "PLC_1_Program blocks_FB_Motor.xml"
+              ],
+              "meaning": "Workspace files or folders to compare, relative to the workspace folder, at most 100. Adds to objectPaths. Empty = all mapped objects."
             }
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
           "resultReading": [
+            "With objectPaths or workspacePaths, only the selected mappings are compared. evidence.filter reports selected, leftOut and unmatched. A filter that matches nothing is NOT_FOUND.",
             "V16–V19 list stored Equal after a refused refresh, including with changedOnly=true. verified=false and dataComplete=false identify the pending comparison.",
             "P6-35 behavior family P6-FALLBACK is current for release key(s) 20, 21; L5 is NOT RUN. This is the registered current behavior, not safe-v4. Treat meta.behaviorPolicy=current and UNVERIFIED_BEHAVIOR as an explicit warning; do not infer that offline/schema checks prove native acceptance."
           ],
@@ -47613,11 +47626,24 @@
             },
             "changedOnly": {
               "exampleValue": true
+            },
+            "objectPaths": {
+              "exampleValue": [
+                "PLC_1/Program blocks/Motors"
+              ],
+              "meaning": "Object names or project paths to synchronize, at most 100. A folder includes everything below it; * stands for any characters. Use the folder names that TIA shows. Empty = all mapped objects."
+            },
+            "workspacePaths": {
+              "exampleValue": [
+                "PLC_1_Program blocks_FB_Motor.xml"
+              ],
+              "meaning": "Workspace files or folders to synchronize, relative to the workspace folder, at most 100. Adds to objectPaths. Empty = all mapped objects."
             }
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
           "resultReading": [
+            "With objectPaths or workspacePaths, preview and apply need the same filter. evidence.filter reports selected, leftOut and unmatched; planHash covers the filter. A filter that matches nothing is NOT_FOUND and nothing is exported.",
             "V16–V19 preview lists verify-before-export files. planHash is informational. Apply rechecks the file hash. verifiedEqual counts content matches and notVerified counts failures. skippedDisconnected is a warning. Compare a separate export before recovery.",
             "P6-35 behavior family P6-FALLBACK is current for release key(s) 20, 21; L5 is NOT RUN. This is the registered current behavior, not safe-v4. Treat meta.behaviorPolicy=current and UNVERIFIED_BEHAVIOR as an explicit warning; do not infer that offline/schema checks prove native acceptance."
           ],
@@ -59614,11 +59640,24 @@
             "changedOnly": {
               "exampleValue": true,
               "meaning": "True includes differences, unknowns and stored Equal after a refused refresh. False lists all mapped objects."
+            },
+            "objectPaths": {
+              "exampleValue": [
+                "PLC_1/Program blocks/Motors"
+              ],
+              "meaning": "Object names or project paths to compare, at most 100. A folder includes everything below it; * stands for any characters. Use the folder names that TIA shows. Empty = all mapped objects."
+            },
+            "workspacePaths": {
+              "exampleValue": [
+                "PLC_1_Program blocks_FB_Motor.xml"
+              ],
+              "meaning": "Workspace files or folders to compare, relative to the workspace folder, at most 100. Adds to objectPaths. Empty = all mapped objects."
             }
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
           "resultReading": [
+            "With objectPaths or workspacePaths, only the selected mappings are compared. evidence.filter reports selected, leftOut and unmatched. A filter that matches nothing is NOT_FOUND.",
             "V16–V19 list stored Equal after a refused refresh, including with changedOnly=true. verified=false and dataComplete=false identify the pending comparison.",
             "P6-35 behavior family P6-FALLBACK is current for release key(s) 20, 21; L5 is NOT RUN. This is the registered current behavior, not safe-v4. Treat meta.behaviorPolicy=current and UNVERIFIED_BEHAVIOR as an explicit warning; do not infer that offline/schema checks prove native acceptance."
           ],
@@ -72276,11 +72315,24 @@
             },
             "changedOnly": {
               "exampleValue": true
+            },
+            "objectPaths": {
+              "exampleValue": [
+                "PLC_1/Program blocks/Motors"
+              ],
+              "meaning": "Object names or project paths to synchronize, at most 100. A folder includes everything below it; * stands for any characters. Use the folder names that TIA shows. Empty = all mapped objects."
+            },
+            "workspacePaths": {
+              "exampleValue": [
+                "PLC_1_Program blocks_FB_Motor.xml"
+              ],
+              "meaning": "Workspace files or folders to synchronize, relative to the workspace folder, at most 100. Adds to objectPaths. Empty = all mapped objects."
             }
           },
           "operations": {},
           "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
           "resultReading": [
+            "With objectPaths or workspacePaths, preview and apply need the same filter. evidence.filter reports selected, leftOut and unmatched; planHash covers the filter. A filter that matches nothing is NOT_FOUND and nothing is exported.",
             "V16–V19 preview lists verify-before-export files. planHash is informational. Apply rechecks the file hash. verifiedEqual counts content matches and notVerified counts failures. skippedDisconnected is a warning. Compare a separate export before recovery.",
             "P6-35 behavior family P6-FALLBACK is current for release key(s) 20, 21; L5 is NOT RUN. This is the registered current behavior, not safe-v4. Treat meta.behaviorPolicy=current and UNVERIFIED_BEHAVIOR as an explicit warning; do not infer that offline/schema checks prove native acceptance."
           ],

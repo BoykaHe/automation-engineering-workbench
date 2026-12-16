@@ -130,6 +130,7 @@ namespace TiaMcp.Adapters
             catch(TiaMcp.Adapters.Contracts.AdapterPreconditionException) when(!exportReturned) { throw; }
             catch(Exception error) /* swallow(native-fallback): export or publication failure returns failed status and the retained staging path */
             {
+                if(!exportReturned && ExportFolderRefusal.ForStaged(destination.FullName,stage,error) is { } refusal) throw refusal;
                 result.Status="failed";result.OutcomeUnknown=false;result.RecoveryDirectory=stage.FullName;
                 result.NativeResult = (error as TiaMcp.Adapters.Contracts.NativeResultException)?.Evidence;
                 if (exporting) result.NativeMessage = PlcDocumentExportPolicy.FailureDiagnostic(error, exportDiagnostic);

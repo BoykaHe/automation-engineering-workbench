@@ -9,6 +9,7 @@
     <ProjectReference Include="../../../src/Openness/Adapters.Contracts/TiaMcp.Adapters.Contracts.csproj" GlobalPropertiesToRemove="BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;BaseOutputPath;OutputPath;IntermediateOutputPath;ArtifactsPath;ArtifactsProjectName;AssemblyName;RuntimeIdentifier" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcWatchTables.cs" Link="PlcWatchTables.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcWatchPolicy.cs" Link="PlcWatchPolicy.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/ExportFolderRefusal.cs" Link="ExportFolderRefusal.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcIntegrityPolicy.cs" Link="PlcIntegrityPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcObjectPath.cs" Link="PlcObjectPath.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcGroupOperations.cs" Link="PlcGroupOperations.cs" />
