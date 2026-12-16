@@ -407,6 +407,8 @@ public sealed class PlcCommentTableTests
         Assert.True((bool?)capabilities["ok"], capabilities.ToJsonString());
         var inspected = capabilities["data"]!["evidence"]!["data"]!;
         Assert.Equal("FB_B2_Fbd", (string?)inspected["instanceOfName"]);
+        Assert.DoesNotContain("support comment edits", (string)inspected["scope"]!);
+        Assert.Contains("commentRoute", (string)inspected["scope"]!);
         Assert.Equal(["setBlockText", "setMemberStartValue"], inspected["supportedPatchActions"]!.AsArray().Select(a => (string)a!));
         foreach (object change in new object[] {
             new { action = "setMemberComment", section = "Static", memberPath = "SclInst", culture = "zh-CN", expectedValue = "", value = "实例" },
@@ -426,5 +428,187 @@ public sealed class PlcCommentTableTests
         var fb = Body(await fixture.Call("GetPlcBlockEditCapabilities", new { filePath = source }))["data"]!["evidence"]!["data"]!;
         Assert.False(fb.AsObject().ContainsKey("instanceOfName"));
         Assert.Contains("setMemberComment", fb["supportedPatchActions"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Rows_of_a_partly_sorted_table_are_refused_with_their_row_number()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture), output = Path.Combine(fixture.Root, "commented"), calc = Path.Combine(root, "blocks", "FC_B2_Calc.xml");
+        Edit(calc, document => document.Descendants("Name").First(e => e.Value == "FC_B2_Calc").Value = "FC_B2_Other",
+            Path.Combine(root, "blocks", "FC_B2_Other.xml"));
+        async Task<string> Refused(Action<TableData> edit)
+        {
+            var (_, table) = await ToTable(fixture, root);
+            Set(table, Row(table, "FC_B2_Calc", "Network", "1"), "Title[zh-CN]", "计算");
+            edit(table);
+            var body = await Convert(fixture, new { kind = "plcComments", direction = "fromTable", inputPath = Save(fixture, table),
+                templatePath = root, exportFile = output, dryRun = false });
+            Assert.False((bool?)body["ok"], body.ToJsonString());
+            Assert.False(Directory.Exists(output));
+            return (string)body["error"]!["message"]!;
+        }
+        // File and Fingerprint sorted without the other columns: every key still exists in the other FC.
+        int line = 0;
+        string swapped = await Refused(table =>
+        {
+            line = table.Rows.FindIndex(row => Cell(table, row, "Object") == "FC_B2_Calc") + 2;
+            string[] calcPrint = Row(table, "FC_B2_Calc", "Block"), otherPrint = Row(table, "FC_B2_Other", "Block");
+            string first = Cell(table, calcPrint, "Fingerprint"), second = Cell(table, otherPrint, "Fingerprint");
+            foreach (var row in table.Rows.Where(row => Cell(table, row, "Object") is "FC_B2_Calc" or "FC_B2_Other"))
+                Set(table, row, "File", Cell(table, row, "Object") == "FC_B2_Calc" ? "blocks/FC_B2_Other.xml" : "blocks/FC_B2_Calc.xml");
+            Set(table, calcPrint, "Fingerprint", second);
+            Set(table, otherPrint, "Fingerprint", first);
+        });
+        Assert.Contains("Object does not match blocks/FC_B2_Other.xml", swapped);
+        Assert.Contains("row " + line, swapped, StringComparison.OrdinalIgnoreCase);
+        foreach (string column in new[] { "Kind", "Object", "DataType", "LogicHint", "Fingerprint" })
+            Assert.Contains(column + " does not match blocks/FC_B2_Calc.xml", await Refused(table =>
+                Set(table, Row(table, "FC_B2_Calc", "Network", "1"), column, "FB")));
+    }
+
+    [Fact]
+    public async Task An_output_directory_inside_the_exports_is_refused_also_through_a_junction()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture), link = Path.Combine(fixture.Root, "linked");
+        var (_, table) = await ToTable(fixture, root);
+        Set(table, Row(table, "DB_B2_Io", "Block"), "Comment[zh-CN]", "输出");
+        string file = Save(fixture, table);
+        var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"))
+            { UseShellExecute = false, CreateNoWindow = true };
+        foreach (string argument in new[] { "/c", "mklink", "/J", link, root }) start.ArgumentList.Add(argument);
+        if (OperatingSystem.IsWindows())
+            using (var mklink = System.Diagnostics.Process.Start(start)!) Assert.True(mklink.WaitForExit(30000) && mklink.ExitCode == 0);
+        else Directory.CreateSymbolicLink(link, root);
+        try
+        {
+            foreach (var (source, output) in new[] { (root, Path.Combine(root, "new")),
+                (root + Path.DirectorySeparatorChar, Path.Combine(root, "blocks", "new")),
+                (root, Path.Combine(link, "new")), (link, Path.Combine(root, "new")), (root, fixture.Root) })
+            foreach (bool dryRun in new[] { true, false })
+            {
+                var body = await Convert(fixture, new { kind = "plcComments", direction = "fromTable", inputPath = file, templatePath = source,
+                    exportFile = output, dryRun });
+                Assert.False((bool?)body["ok"], output + " " + body.ToJsonString());
+                Assert.Contains(output == fixture.Root ? "already exists" : "outside the export directory", (string)body["error"]!["message"]!);
+                if (output == fixture.Root) continue;
+                Assert.Equal("not-started", (string?)body["meta"]!["execution"]);
+                Assert.False(Directory.Exists(output));
+            }
+            // A sibling whose name starts like the export directory is outside it.
+            var sibling = await Convert(fixture, new { kind = "plcComments", direction = "fromTable", inputPath = file, templatePath = root,
+                exportFile = root + "-commented" });
+            Assert.True((bool?)sibling["ok"], sibling.ToJsonString());
+        }
+        finally { Directory.Delete(link); }
+    }
+
+    [Fact]
+    public async Task Comments_of_array_elements_are_counted_and_named()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        static XElement Text(string value) => new(Interface + "Comment", new XElement(Interface + "MultiLanguageText",
+            new XAttribute("Lang", "zh-CN"), value));
+        static XElement Element(string path, params object[] content) => new(Interface + "Subelement", new XAttribute("Path", path), content);
+        Edit(Path.Combine(root, "blocks", "DB_B2_Std.xml"), document =>
+        {
+            foreach (var element in document.Descendants(Interface + "Subelement").Where(e => (string?)e.Attribute("Path") is "0" or "2"))
+                element.AddFirst(Text("元素"));
+            Section(document, "Static").Add(
+                Member("Axes", "Array[0..1] of \"UDT_B2_Point\"", Expansion("None", Member("X", "Real", Element("1", Text("轴")),
+                    Element("0", new XElement(Interface + "Comment", new XAttribute("Informative", "true"), "type"))))),
+                Member("Steps", "Array[0..1] of Struct", Member("Time", "Time", Element("0", Text("步")), Element("1"))));
+        });
+        var (body, table) = await ToTable(fixture, root);
+        var elements = body["data"]!["elementComments"]!;
+        Assert.Equal(4, (int)elements["count"]!);
+        Assert.Equal(["DB_B2_Std/Arr (2)", "DB_B2_Std/Axes (1)", "DB_B2_Std/Steps/Time (1)"],
+            elements["names"]!.AsArray().Select(name => (string)name!));
+        Assert.DoesNotContain(table.Rows, row => row.Contains("元素"));
+        Assert.Equal("complete", (string?)body["meta"]!["completeness"]);
+    }
+
+    [Fact]
+    public async Task Types_that_are_not_in_the_export_are_named_and_make_the_result_partial()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture);
+        var (full, _) = await ToTable(fixture, root);
+        Assert.Equal(0, (int)full["data"]!["missingTypes"]!["count"]!);
+        Assert.Equal("complete", (string?)full["meta"]!["completeness"]);
+        File.Delete(Path.Combine(root, "types", "UDT_B2_Point.xml"));
+        File.Delete(Path.Combine(root, "blocks", "FB_B2_Scl.xml"));
+        var (body, _) = await ToTable(fixture, root);
+        var missing = body["data"]!["missingTypes"]!;
+        Assert.Equal(["FB_B2_Scl", "UDT_B2_Point"], missing["names"]!.AsArray().Select(name => (string)name!));
+        Assert.Equal(2, (int)missing["count"]!);
+        Assert.Contains("Export them", (string)missing["reason"]!);
+        Assert.Equal("partial", (string?)body["meta"]!["completeness"]);
+    }
+
+    [Fact]
+    public async Task Line_breaks_from_excel_are_written_as_line_feeds()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture), output = Path.Combine(fixture.Root, "commented");
+        var (_, table) = await ToTable(fixture, root);
+        Set(table, Row(table, "FB_B2_Scl", "Member", "Cnt"), "Comment[zh-CN]", "一\r\n二\r三");
+        Set(table, Row(table, "FB_B2_Scl", "Network", "1"), "Title[zh-CN]", "一\r\n二");
+        var body = await Convert(fixture, new { kind = "plcComments", direction = "fromTable", inputPath = Save(fixture, table), templatePath = root,
+            exportFile = output, dryRun = false });
+        Assert.True((bool?)body["ok"], body.ToJsonString());
+        string xml = File.ReadAllText(Path.Combine(output, "blocks", "FB_B2_Scl.xml"));
+        Assert.DoesNotContain("&#xD;", xml);
+        Assert.Contains("一\n二\n三", xml.Replace("\r\n", "\n"));
+    }
+
+    [Fact]
+    public async Task Import_order_follows_dependencies_through_unchanged_objects()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        string root = Exports(fixture), point = Path.Combine(root, "types", "UDT_B2_Point.xml");
+        void Type(string name, string member) => Edit(point, document =>
+        {
+            document.Descendants("Name").Single().Value = name;
+            Section(document, "None").Add(Member("Inner", "\"" + member + "\""));
+        }, Path.Combine(root, "types", name + ".xml"));
+        Type("UDT_A", "UDT_M");
+        Type("UDT_M", "UDT_B2_Point");
+        var (_, table) = await ToTable(fixture, root);
+        Set(table, Row(table, "UDT_A", "Block"), "Comment[en-US]", "Outer");
+        Set(table, Row(table, "UDT_B2_Point", "Block"), "Comment[en-US]", "Inner");
+        var body = await Convert(fixture, new { kind = "plcComments", direction = "fromTable", inputPath = Save(fixture, table),
+            templatePath = root, exportFile = Path.Combine(fixture.Root, "commented") });
+        Assert.True((bool?)body["ok"], body.ToJsonString());
+        Assert.Equal(["UDT_B2_Point", "UDT_A", null], body["data"]!["nextSteps"]!.AsArray().Select(step => (string?)step!["object"]));
+        Assert.Contains("must already be in the project", (string)body["data"]!["execution"]!);
+    }
+
+    [Fact]
+    public async Task Batch_and_transaction_calls_refuse_a_comment_edit_of_an_instance_db()
+    {
+        using var fixture = new VersionControlAdmissionTests.FileToolFixture("21");
+        using var session = fixture.EnterSession();
+        string file = Path.Combine(Exports(fixture), "blocks", "FB_B2_Fbd_DB.xml"), output = Path.Combine(fixture.Root, "edited.xml");
+        var call = new { name = "PatchPlcBlockDocument", arguments = new { filePath = file, outputPath = output,
+            changes = new[] { new { action = "setMemberComment", section = "Static", memberPath = "SclInst", culture = "zh-CN", expectedValue = "",
+                value = "实例" } },
+            expectedDocumentHash = (string)PlcDocumentEditing.Inspect(File.ReadAllText(file))["documentFingerprint"]! } };
+        var batch = Body(await fixture.Call("PreviewToolBatch", new { operations = new[] { call }, expectedProject = "Fixture" }));
+        var transaction = Body(await fixture.Call("RunToolTransaction", new { calls = new[] { call }, text = "Comments", dryRun = true }));
+        var single = Body(await fixture.Call("CallTool", new { name = call.name, arguments = call.arguments }));
+        foreach (var body in new[] { batch, transaction, single })
+        {
+            Assert.False((bool?)body["ok"], body.ToJsonString());
+            Assert.Equal("INVALID_ARGUMENT", (string?)body["error"]!["code"]);
+            Assert.Equal("not-started", (string?)body["meta"]!["execution"]);
+        }
+        // Batches and transactions do not admit the patch tool at all; CallTool reaches its own refusal.
+        Assert.Equal("PatchPlcBlockDocument is not marked batch-writable.", (string?)batch["error"]!["message"]);
+        Assert.Equal("/calls", (string?)transaction["error"]!["details"]!["parameter"]);
+        Assert.Contains("FB 'FB_B2_Fbd'", (string)single["error"]!["message"]!);
+        Assert.False(File.Exists(output));
     }
 }

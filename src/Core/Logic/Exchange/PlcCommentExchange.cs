@@ -48,6 +48,8 @@ namespace TiaMcp.Logic.Exchange
             internal HashSet<string> Cultures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             internal List<Row> Rows = new List<Row>();
             internal int Folded, ReadOnly;
+            internal HashSet<string> Types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            internal List<(string Path, int Count)> Elements = new List<(string, int)>();
         }
 
         private sealed class Skips
@@ -138,6 +140,8 @@ namespace TiaMcp.Logic.Exchange
             foreach (var member in owner.Elements().Where(e => e.Name.LocalName == "Member"))
             {
                 string type = (string?)member.Attribute("Datatype") ?? "";
+                source.Types.UnionWith(QuotedTypes(type));
+                bool inline = InlineStruct.IsMatch(type.Trim());
                 var comment = member.Elements().SingleOrDefault(e => e.Name.LocalName == "Comment");
                 if (PlcDocumentEditing.ReadOnlyMember(member)
                     || string.Equals((string?)comment?.Attribute("Informative"), "true", StringComparison.OrdinalIgnoreCase)) source.ReadOnly++;
@@ -149,8 +153,14 @@ namespace TiaMcp.Logic.Exchange
                         row.Comments.Add((string?)text.Attribute("Lang") ?? "", text.Value);
                     source.Rows.Add(row);
                 }
+                // A comment of one array element belongs to this variable, but the patch tool addresses whole members only.
+                int elements = (inline ? member.Elements() : member.Descendants()).Where(e => e.Name.LocalName == "Subelement")
+                    .SelectMany(e => e.Elements().Where(text => text.Name.LocalName == "Comment"))
+                    .Count(text => !string.Equals((string?)text.Attribute("Informative"), "true", StringComparison.OrdinalIgnoreCase)
+                        && text.Value.Trim().Length != 0);
+                if (elements != 0) source.Elements.Add((PlcDocumentEditing.EncodedMemberPath(PlcDocumentEditing.MemberNames(member)), elements));
                 // TIA expands the pins of an instance and the members of a UDT under the variable; their comments belong to the type.
-                if (InlineStruct.IsMatch(type.Trim())) AddMembers(source, member, section);
+                if (inline) AddMembers(source, member, section);
                 else source.Folded += member.Descendants().Count(e => e.Name.LocalName == "Member");
             }
         }
@@ -176,6 +186,7 @@ namespace TiaMcp.Logic.Exchange
             }
             var sources = new List<(string File, Source Source)>();
             var exported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var textOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long bytes = 0; int rows = 0;
             foreach (string path in files.Where(path => Has(path, ".xml")).Concat(files.Where(path => Has(path, ".s7dcl"))))
             {
@@ -188,6 +199,7 @@ namespace TiaMcp.Logic.Exchange
                         // The reader of SIMATIC SD text does not separate the languages in .s7res, so these comments cannot be edited here.
                         var text = OfflineAnalysisLogic.ParseFile(path, null, readResources: false);
                         if (exported.Contains(text.BlockName)) continue;
+                        textOnly.Add(text.BlockName);
                         if (text.InstanceOf.Length != 0 || text.BlockType == "InstanceDB")
                             skips.Add("instance DB: TIA takes its comments from the FB or UDT", text.BlockName + " -> '" + text.InstanceOf.Trim('"') + "'");
                         else skips.Add("SIMATIC SD text only: export this object as SimaticML XML", text.BlockName + " (" + Relative(path) + ")");
@@ -215,7 +227,16 @@ namespace TiaMcp.Logic.Exchange
             data["skipped"] = skips.Json(); data["notRead"] = notRead;
             data["folded"] = sources.Sum(item => item.Source.Folded); data["readOnlyMembers"] = sources.Sum(item => item.Source.ReadOnly);
             data["objects"] = sources.Count;
-            if (limited || notRead.Count != 0) data["dataComplete"] = false;
+            data["elementComments"] = new JsonObject { ["count"] = sources.Sum(item => item.Source.Elements.Sum(element => element.Count)),
+                ["reason"] = "Comments of single array elements are not in the table; edit them in TIA Portal.",
+                ["names"] = new JsonArray(sources.SelectMany(item => item.Source.Elements.Select(element =>
+                    (JsonNode)JsonValue.Create(item.Source.Name + "/" + element.Path + " (" + element.Count + ")")!)).ToArray()) };
+            string[] missing = sources.SelectMany(item => item.Source.Types).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(name => !exported.Contains(name) && !textOnly.Contains(name)).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            data["missingTypes"] = new JsonObject { ["count"] = missing.Length,
+                ["reason"] = "The comments of these UDTs and FBs are not in the table. Export them to this directory too and run toTable again.",
+                ["names"] = new JsonArray(missing.Select(name => (JsonNode)JsonValue.Create(name)!).ToArray()) };
+            if (limited || notRead.Count != 0 || missing.Length != 0) data["dataComplete"] = false;
             if (sources.Count == 0) throw new ArgumentException("The directory contains no PLC export with comments to edit.", nameof(inputPath));
             string[] languages = SelectCultures(sources.Select(item => item.Source), columns);
             data["cultures"] = new JsonArray(languages.Select(culture => (JsonNode)JsonValue.Create(culture)!).ToArray());
@@ -261,6 +282,7 @@ namespace TiaMcp.Logic.Exchange
                 editable.Add((item.Value, match.Groups[1].Value, match.Groups[2].Value));
             }
             var notRead = new JsonArray(); var sample = new JsonArray(); var changed = new List<PlcCommentChange>();
+            var references = new List<(string Name, string[] References, PlcCommentChange? Change)>();
             int updated = 0, unchanged = 0;
             foreach (var file in Enumerable.Range(0, table.Rows.Count).GroupBy(r => table.Rows[r][column["File"]], StringComparer.OrdinalIgnoreCase))
             {
@@ -293,14 +315,20 @@ namespace TiaMcp.Logic.Exchange
                     var key = (cells[column["Target"]], cells[column["Section"]], cells[column["Path"]]);
                     if (!rows.TryGetValue(key, out var row)) throw At(r, "Path", "This row does not exist in the table of " + file.Key + ".");
                     if (!seen.Add(key)) throw At(r, "Path", "Duplicate row.");
+                    // Sorting only some columns in Excel would give the comments of one row to another object, member or network.
+                    foreach (var (name, expected) in new[] { ("Kind", source.Kind), ("Object", source.Name), ("DataType", row.DataType),
+                        ("LogicHint", row.LogicHint), ("Fingerprint", row.Target == "Block" ? source.Fingerprint : "") })
+                        if (cells[column[name]] != expected)
+                            throw At(r, name, name + " does not match " + file.Key
+                                + ". Change only the Title and Comment cells and sort whole rows only; nothing was written.");
                     int before = updated;
                     foreach (var (index, field, culture) in editable)
                     {
                         var texts = field == "Title" ? row.Titles : row.Comments;
                         bool present = texts.TryGetValue(culture, out var text);
-                        string old = text ?? "", value = cells[index];
                         // Excel and text editors may write CRLF inside a cell; XML always reads LF.
-                        if (value.Replace("\r\n", "\n") == old.Replace("\r\n", "\n")) continue;
+                        string old = text ?? "", value = LineFeeds(cells[index]);
+                        if (value == LineFeeds(old)) continue;
                         if (source.Cultures.Count != 0 && !source.Cultures.Contains(culture))
                             throw At(r, table.Columns[index], "culture " + culture + " does not occur in " + file.Key + ".");
                         if (row.Target == "Member" ? field == "Title" : !present)
@@ -312,16 +340,22 @@ namespace TiaMcp.Logic.Exchange
                     }
                     if (updated == before) unchanged++;
                 }
-                if (edits.Count == 0) continue;
-                PlcDocumentEditing.Patch(document, () => edits, source.Fingerprint, int.MaxValue);
-                changed.Add(new PlcCommentChange(file.Key, source.Kind, source.Name, document));
+                PlcCommentChange? change = null;
+                if (edits.Count != 0)
+                {
+                    PlcDocumentEditing.Patch(document, () => edits, source.Fingerprint, int.MaxValue);
+                    changed.Add(change = new PlcCommentChange(file.Key, source.Kind, source.Name, document));
+                }
+                references.Add((source.Name, References(document), change));
             }
             data["notRead"] = notRead;
             if (notRead.Count != 0) data["dataComplete"] = false;
             data["changes"] = new JsonObject { ["updated"] = updated, ["unchangedRows"] = unchanged, ["files"] = changed.Count, ["rows"] = sample };
             if (changed.Count == 0) throw new ArgumentException("The table changes no comment; nothing to write.");
-            return ImportOrder(changed);
+            return ImportOrder(changed, references);
         }
+
+        private static string LineFeeds(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
 
         private static bool RelativeXml(string file) => file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && file.IndexOf(':') < 0
             && file.Split('/', '\\').All(part => part.Length != 0 && part != "." && part != "..");
@@ -336,27 +370,30 @@ namespace TiaMcp.Logic.Exchange
             return edit;
         }
 
-        // Types before their users and called blocks before their callers, otherwise the usual order of kinds.
-        private static List<PlcCommentChange> ImportOrder(List<PlcCommentChange> changed)
+        // Types before their users and called blocks before their callers, otherwise the usual order of kinds. The path from one changed
+        // object to another may lead through objects of the table that did not change.
+        private static List<PlcCommentChange> ImportOrder(List<PlcCommentChange> changed,
+            List<(string Name, string[] References, PlcCommentChange? Change)> objects)
         {
-            var pending = changed.OrderBy(item => item.Kind == "UDT" ? -1 : PlcImportOrder.BlockRank(item.Kind))
-                .ThenBy(item => item.Name, StringComparer.Ordinal).ThenBy(item => item.File, StringComparer.Ordinal).ToList();
-            var byName = pending.ToLookup(item => item.Name, StringComparer.OrdinalIgnoreCase);
-            var ordered = new List<PlcCommentChange>(); var visited = new HashSet<PlcCommentChange>();
-            void Visit(PlcCommentChange item)
+            var byName = objects.ToLookup(item => item.Name, StringComparer.OrdinalIgnoreCase);
+            var ordered = new List<PlcCommentChange>(); var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Visit(string name)
             {
-                if (!visited.Add(item)) return;
-                foreach (string name in References(item.Document).OrderBy(name => name, StringComparer.Ordinal))
-                    foreach (var dependency in byName[name]) Visit(dependency);
-                ordered.Add(item);
+                if (!visited.Add(name)) return;
+                foreach (string reference in byName[name].SelectMany(item => item.References)) Visit(reference);
+                ordered.AddRange(byName[name].Where(item => item.Change != null).Select(item => item.Change!));
             }
-            foreach (var item in pending) Visit(item);
+            foreach (var item in changed.OrderBy(item => item.Kind == "UDT" ? -1 : PlcImportOrder.BlockRank(item.Kind))
+                .ThenBy(item => item.Name, StringComparer.Ordinal).ThenBy(item => item.File, StringComparer.Ordinal)) Visit(item.Name);
             return ordered;
         }
 
-        private static IEnumerable<string> References(XDocument document) => document.Descendants().Where(e => e.Name.LocalName == "Member")
-            .SelectMany(e => QuotedType.Matches((string?)e.Attribute("Datatype") ?? "").Cast<Match>().Select(m => m.Groups[1].Value.Replace("\"\"", "\"")))
+        private static IEnumerable<string> QuotedTypes(string type) => QuotedType.Matches(type).Cast<Match>()
+            .Select(match => match.Groups[1].Value.Replace("\"\"", "\""));
+
+        private static string[] References(XDocument document) => document.Descendants().Where(e => e.Name.LocalName == "Member")
+            .SelectMany(e => QuotedTypes((string?)e.Attribute("Datatype") ?? ""))
             .Concat(document.Descendants().Where(e => e.Name.LocalName == "CallInfo").Select(e => OfflineAnalysisLogic.ReadCall(e).Callee))
-            .Where(name => name.Length != 0).Distinct(StringComparer.OrdinalIgnoreCase);
+            .Where(name => name.Length != 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.Ordinal).ToArray();
     }
 }

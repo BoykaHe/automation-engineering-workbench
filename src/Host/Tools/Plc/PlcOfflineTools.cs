@@ -16,6 +16,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.Adapters.Contracts;
 using TiaMcp.Core.Protocol.V4;
+using TiaMcp.Core.Security;
 using TiaMcp.Logic.V4.Domain;
 using TiaMcp.Logic.V4.Inputs;
 using TiaMcp.Logic.Exchange;
@@ -319,7 +320,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         var changed = Checked(inputPath, nameof(inputPath),
                             () => PlcCommentExchange.FromTable(table, templatePath, HardwareContract.ReleaseKey, data));
                         data["rowCount"] = table.Rows.Count;
-                        return WriteComments(changed, exportFile, dryRun, meta, data);
+                        return WriteComments(changed, templatePath, exportFile, dryRun, meta, data);
                     }
                     if (kind == "rows") PreviewRows(table, data, offset, limit);
                     else
@@ -388,8 +389,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             return buffer.ToArray();
         }
 
+        private static string ResolvedDirectory(string path)
+        {
+            string full = Path.GetFullPath(path);
+            return full == Path.GetPathRoot(full) ? full
+                : ProjectFileCanonicalizer.Canonical(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        }
+
         // Only exports whose comments changed reach the new directory, under the same relative paths.
-        private static string WriteComments(IReadOnlyList<PlcCommentChange> changed, string exportFile, bool dryRun, JsonObject meta, JsonObject data)
+        private static string WriteComments(IReadOnlyList<PlcCommentChange> changed, string source, string exportFile, bool dryRun,
+            JsonObject meta, JsonObject data)
         {
             if (File.Exists(exportFile) || Directory.Exists(exportFile))
             {
@@ -397,6 +406,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 meta["nativeMessage"] = conflict; throw new IOException(conflict);
             }
             string root = NativeFileOutput.Plan(exportFile, nameof(exportFile)).FullName;
+            // A later toTable would read the edited copies as further exports. The output is new, so it cannot contain the source.
+            if (PathContainment.IsWithin(ResolvedDirectory(root), ResolvedDirectory(source), allowRoot: true, StringComparison.OrdinalIgnoreCase))
+                throw new AdapterPreconditionException("Choose an exportFile directory outside the export directory in templatePath.", nameof(exportFile));
             string Target(PlcCommentChange item) => Path.GetFullPath(Path.Combine(root, item.File.Replace('/', Path.DirectorySeparatorChar)));
             data["exportFile"] = root;
             const string software = "<original PLC software path>";
@@ -412,7 +424,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             data["nextSteps"] = steps;
             data["execution"] = "Run the steps in this order: review each preview, then execute it with the same bound arguments. If a preview reports "
                 + "block-inconsistent after an earlier import, run CompilePlcSoftware and preview that block again. The final compile updates the "
-                + "instance DBs; never import over an instance DB.";
+                + "instance DBs; never import over an instance DB. Objects that are not in the steps did not change and must already be in the project.";
             if (dryRun) return "Table conversion preview validated; no file written.";
             meta["mayHaveChanged"] = true; meta["mayHaveWrittenFiles"] = true; meta["filePath"] = root;
             Directory.CreateDirectory(root);

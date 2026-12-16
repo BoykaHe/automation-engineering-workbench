@@ -5285,7 +5285,7 @@
           "exportFile": "C:/Examples/generated/PLC_1-comments.xlsx",
           "dryRun": false
         },
-        "expect": "Check skipped and notRead before filling in the table: every skipped object has a reason, and notRead must be empty or explained."
+        "expect": "Check skipped, notRead and missingTypes before filling in the table: every skipped object has a reason, notRead must be empty or explained, and missing types must be exported to the same directory."
       },
       {
         "tool": "ConvertEngineeringTable",

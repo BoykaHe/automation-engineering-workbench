@@ -545,7 +545,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 ["documentFingerprint"] = HashText(Canonical(d)), ["networks"] = rows, ["members"] = members, ["blockTextTargets"] = TextTargets(Block(d)),
                 ["supportedPatchActions"] = actions,
                 ["nativeImportValidated"] = false, ["scope"] = libraryBound ? "Library-connected members are read-only. Use the library update workflow." :
-                    "setMemberStartValue requires a non-null startValue. Members with null startValue support comment edits only. " +
+                    "setMemberStartValue requires a non-null startValue. " + (instance ? "Member comments cannot be edited here; see commentRoute. "
+                        : "Members with null startValue support comment edits only. ") +
                     "Exported structure only; does not establish target CPU compatibility, consistency or native import safety." };
             if (instance)
             {

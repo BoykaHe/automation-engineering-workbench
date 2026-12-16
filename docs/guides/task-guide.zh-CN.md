@@ -200,6 +200,10 @@
 |---|---|---|
 | `skipped` 中有块 | 背景 DB、绑定库类型的块、受保护的块、安全程序，或只有 `.s7dcl` 的对象 | 按原因处理：库类型改库中的版本，`.s7dcl` 改为导出 SimaticML XML。 |
 | `notRead` 不为空 | 文件损坏、被占用，或目录超过上限 | 重新导出该文件，或分目录转换。其余对象仍在表中。 |
+| `missingTypes` 不为空 | 程序用到的 UDT 或 FB 没有导出，它们的注释不在表中 | 把列出的类型导出到同一目录，再生成表。 |
+| `elementComments` 不为 0 | 数组单个元素的注释不能用这张表修改 | 在 TIA Portal 中修改。 |
+| `fromTable` 提示某列与导出不符 | 只对部分列排序，或改了其他列 | 重新生成表；排序时选中整张表，只改 Title 和 Comment。 |
+| `fromTable` 要求输出目录在导出目录之外 | `exportFile` 位于导出目录内 | 换一个导出目录之外的新目录。 |
 | `fromTable` 提示导出文件已改变 | 生成表之后又导出过 | 用当前导出重新生成表，再填入注释。 |
 | 导入预览返回 `block-inconsistent` | 前一步导入的类型或 FB 使它不一致 | 先执行 `CompilePlcSoftware`，再预览这个块。 |
 | `PatchPlcBlockDocument` 拒绝修改背景 DB 的注释 | 注释归所属 FB 或 UDT | 按消息中的 FB 名称修改 FB，导入后编译。 |
