@@ -1,10 +1,8 @@
 using System;
-using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.ViewModels;
 
 namespace TiaOpenness.Gui.Views;
@@ -18,8 +16,7 @@ public partial class LibraryProgramView : UserControl
         LadderView = new LadderViewport(NetworkPanel, Networks);
         LadderView.Changed += (_, _) => ShowZoom();
         LadderView.BindCommands(this, () => DataContext is LibrariesViewModel { ShowProgram: true, HasProgramNetworks: true });
-        Loaded += (_, _) => { Loc.Current.PropertyChanged += OnLanguage; ShowZoom(); };
-        Unloaded += (_, _) => Loc.Current.PropertyChanged -= OnLanguage;
+        Loaded += (_, _) => ShowZoom();
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is LibrariesViewModel old) old.ProgramOpened -= OnProgramOpened;
@@ -48,8 +45,6 @@ public partial class LibraryProgramView : UserControl
         LadderView.FitToWidth();
         ShowZoom();
     }
-
-    private void OnLanguage(object? sender, PropertyChangedEventArgs e) => ShowZoom();
 
     // Fitted to the width, its own command already shows the state.
     private void ShowZoom() => ZoomLevel.Text = LadderView.FitWidth ? "" : LadderView.ZoomText;
