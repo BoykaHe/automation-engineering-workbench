@@ -22,7 +22,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
 
             internal static SymbolSites Readers(IEnumerable<Entry> entries) =>
-                new(entries.SelectMany(e => e.Symbols).Where(s => s.AccessKind is "Read" or "ReadWrite"));
+                new(entries.SelectMany(e => e.Symbols).Where(s => s.AccessKind is "Read" or "ReadWrite" or "Unknown")
+                    .OrderBy(IsUnknown));
 
             internal IEnumerable<Site> Overlapping(string path)
             {
@@ -42,6 +43,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     foreach (var site in sitesByName[names[i]]) yield return site;
             }
         }
+
+        // An access of unknown direction is followed as a possible reader or writer; its rows have kind Unknown.
+        private static bool IsUnknown(Site site) => site.AccessKind == "Unknown";
 
         private static bool IsWrite(Site site) => site.AccessKind is "Write" or "ReadWrite";
 
@@ -82,35 +86,37 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal void Trace(List<Entry> entries, string target)
             {
                 if (string.IsNullOrWhiteSpace(target)) throw new ArgumentException("Exact quoted component path required.", nameof(target));
-                var writes = entries.SelectMany(e => e.Symbols).Where(IsWrite).ToLookup(s => (s.Block, s.NetworkIndex));
+                var writes = entries.SelectMany(e => e.Symbols).Where(s => IsWrite(s) || IsUnknown(s)).OrderBy(IsUnknown)
+                    .ToLookup(s => (s.Block, s.NetworkIndex));
                 var readers = SymbolSites.Readers(entries);
-                var open = entries.SelectMany(e => e.Symbols).Where(s => s.AccessKind == "Unknown").ToArray();
-                var openSymbols = new SymbolSites(open);
-                var openNetworks = open.ToLookup(s => (s.Block, s.NetworkIndex));
                 var pending = new Queue<(string Symbol, int Depth)>();
                 pending.Enqueue((target, 0));
                 var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { target };
                 while (pending.Count > 0)
                 {
                     var (from, depth) = pending.Dequeue();
-                    unknown.UnionWith(openSymbols.Overlapping(from));
                     var reported = new Dictionary<(Entry Block, int Network, string? WriteKind), HashSet<string>>();
                     foreach (var read in readers.Overlapping(from))
                     {
                         if (!Take(ref visits, MaxGraphVisits)) return;
-                        unknown.UnionWith(openNetworks[(read.Block, read.NetworkIndex)]);
+                        if (IsUnknown(read)) unknown.Add(read);
                         foreach (var write in writes[(read.Block, read.NetworkIndex)])
                         {
                             if (!Take(ref visits, MaxGraphVisits)) return;
+                            if (IsUnknown(write)) unknown.Add(write);
                             if (read == write || !AddSymbol(reported, (write.Block, write.NetworkIndex, write.WriteKind), write.Name)) continue;
                             if (depth == maxDepth) { Truncated = true; break; }
                             if (!Take(ref rowCount, MaxGraphRows)) return;
                             if (OnPage)
-                                page.Add(WithLine(new JsonObject {
+                            {
+                                var hop = new JsonObject {
                                     ["depth"] = depth + 1, ["from"] = from, ["to"] = write.Name, ["block"] = write.Block.Id,
                                     ["blockName"] = write.Block.Name, ["network"] = write.NetworkIndex + 1, ["networkIndex"] = write.NetworkIndex,
                                     ["viaWriteKind"] = write.WriteKind
-                                }, write.Line));
+                                };
+                                if (IsUnknown(read) || IsUnknown(write)) hop["kind"] = "Unknown";
+                                page.Add(WithLine(hop, write.Line));
+                            }
                             AddSymbol(links, from, write.Name);
                             if (reached.Add(write.Name)) pending.Enqueue((write.Name, depth + 1));
                         }
@@ -131,19 +137,18 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (block != null) Follow(block.Id, null, 0);
                 var readers = SymbolSites.Readers(byId.Values.Where(entry => entry != block));
                 var symbols = block == null ? new[] { target } : block.Symbols.Where(IsWrite).Select(s => s.Name).Distinct(StringComparer.OrdinalIgnoreCase);
-                var open = new SymbolSites(byId.Values.Where(entry => entry != block).SelectMany(e => e.Symbols).Where(s => s.AccessKind == "Unknown"));
                 foreach (string symbol in symbols)
                 {
                     if (!Take(ref visits, MaxGraphVisits)) return;
-                    unknown.UnionWith(open.Overlapping(symbol));
                     var reported = new HashSet<(Entry Block, int Network)>();
                     foreach (var read in readers.Overlapping(symbol))
                     {
                         if (!Take(ref visits, MaxGraphVisits)) return;
+                        if (IsUnknown(read)) unknown.Add(read);
                         if (!reported.Add((read.Block, read.NetworkIndex))) continue;
                         if (!Take(ref rowCount, MaxGraphRows)) return;
                         if (OnPage)
-                            ImpactSite("reader", read.Block, read.NetworkIndex, read.Line, block == null
+                            ImpactSite(IsUnknown(read) ? "Unknown" : "reader", read.Block, read.NetworkIndex, read.Line, block == null
                                 ? new[] { symbol, read.Block.Id } : new[] { block.Id, symbol, read.Block.Id });
                         if (block == null) Follow(read.Block.Id, null, 1);
                     }

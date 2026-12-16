@@ -30,8 +30,8 @@
 
 ### Fixed
 
-- The reference analysis, the block coupling check and the sample project no longer take every operand that is not at a coil or a Move output as read. Outputs of timers, counters and other instructions, and memory bits of edges and flip-flops, are writes. Where the exports do not prove the direction, for example at a pin of a block that is not exported, `accessKind` is `Unknown`: it never counts as a writer, and such a tag is never reported as unwritten.
-- 引用分析、块耦合检查和示例项目不再把线圈和 Move 输出以外的操作数一律当作读取。定时器、计数器和其他指令的输出，以及边沿和触发器的存储位，现在都算写入。导出不能证明方向时（例如未导出块的引脚），`accessKind` 为 `Unknown`：它不算写入者，这样的变量也不会被报告为从未写入。
+- The reference analysis, the block coupling check and the sample project no longer take every operand that is not at a coil or a Move output as read. Outputs of timers, counters and other instructions, and memory bits of edges and flip-flops, are writes. Where the exports do not prove the direction, for example at a pin of a block that is not exported, `accessKind` is `Unknown`: it never counts as a writer, and such a tag is never reported as unwritten. A conflict between OBs is still reported when one access is a proven write, and impact and trace list such accesses with kind `Unknown`.
+- 引用分析、块耦合检查和示例项目不再把线圈和 Move 输出以外的操作数一律当作读取。定时器、计数器和其他指令的输出，以及边沿和触发器的存储位，现在都算写入。导出不能证明方向时（例如未导出块的引脚），`accessKind` 为 `Unknown`：它不算写入者，这样的变量也不会被报告为从未写入。只要一方确定写入，OB 之间的冲突仍会报告；影响分析和追踪用 `Unknown` 类别列出这类访问。
 
 ## [4.6.5] - 2026-12-16
 

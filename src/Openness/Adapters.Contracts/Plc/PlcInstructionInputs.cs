@@ -15,6 +15,11 @@ namespace TiaMcp.Adapters.Contracts
         private static readonly string[] Timer = { "IN", "PT", "R" }, Counter = { "CU", "CD", "R", "LD", "PV" };
         private static readonly string[] Compare = { "pre", "in1", "in2" }, Unary = { "in" };
 
+        // Sources. Contact to comparisons, O, Move, Add, Rs, PBox, PContact and TON: pin tables of
+        // third_party/simaticml-decoder/docs/SIMATICML_READING_GUIDE.md, "Complete Pin Reference", and their siblings. MoveBlockI, FillBlockI,
+        // Chars_TO_Strg, RCV_PTP, TONR and counters: PlcLadderDrawing.DefaultPins. The other names: PlcLadderDrawing.BoxInstructions
+        // and siemens-plc-tools call_extractor.py. These lists name no pins; their pins are the Input parameters of the STEP 7 instruction
+        // and no export in the repository confirms them. InOut parameters, such as Chars of Chars_TO_Strg, are left out on purpose.
         // LAD and FBD parts. "in" in Numbered parts also stands for in1, in2 and so on.
         private static readonly IReadOnlyDictionary<string, string[]> Parts = Table(
             (new[] { "Contact" }, new[] { "in", "operand" }),
@@ -24,9 +29,17 @@ namespace TiaMcp.Adapters.Contracts
             (new[] { "Rs" }, new[] { "s1", "r" }),
             (new[] { "Eq", "Ne", "Gt", "Ge", "Lt", "Le" }, Compare),
             (new[] { "InRange", "OutRange" }, new[] { "pre", "min", "in", "max" }),
-            (new[] { "A", "O", "X", "And", "Or", "Xor", "Add", "Sub", "Mul", "Div", "Mod", "Min", "Max" }, Numbered),
+            (new[] { "A", "O", "X", "And", "Or", "Xor", "Add", "Sub", "Mul", "Div", "Mod", "Min", "Max", "Calculate", "Calc",
+                "Expt" }, Numbered),
             (new[] { "Move", "Convert", "Conv", "Round", "Trunc", "Ceil", "Floor", "Neg", "Abs", "Sqr", "Sqrt", "Exp", "Ln", "Sin", "Cos", "Tan",
-                "Asin", "Acos", "Atan", "Invert" }, Unary),
+                "Asin", "Acos", "Atan", "Invert", "Swap" }, Unary),
+            (new[] { "Shl", "Shr", "Rol", "Ror" }, new[] { "in", "n" }),
+            (new[] { "Sel" }, new[] { "g", "in0", "in1" }),
+            (new[] { "Demux" }, new[] { "k", "in" }),
+            (new[] { "MoveBlockI", "MoveBlockU", "FillBlockI", "FillBlockU" }, new[] { "in", "count" }),
+            (new[] { "BLKMOV", "UBLKMOV" }, new[] { "srcblk" }),
+            (new[] { "Chars_TO_Strg" }, new[] { "pchars", "cnt" }),
+            (new[] { "RCV_PTP" }, new[] { "en_r", "port" }),
             (new[] { "Scale_X", "Norm_X" }, new[] { "min", "value", "max" }),
             (new[] { "Limit" }, new[] { "mn", "in", "mx" }),
             (new[] { "TON", "TOF", "TP", "TONR" }, Timer),
@@ -36,8 +49,11 @@ namespace TiaMcp.Adapters.Contracts
         private static readonly HashSet<string> Functions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "ABS", "SQR", "SQRT", "EXP", "LN", "SIN", "COS", "TAN", "ASIN", "ACOS", "ATAN", "MIN", "MAX", "LIMIT", "SEL", "MUX", "TRUNC", "ROUND", "CEIL",
-            "FLOOR", "FRAC", "NORM_X", "SCALE_X", "SHL", "SHR", "ROL", "ROR", "SWAP", "LEN", "CONCAT", "LEFT", "RIGHT", "MID", "FIND"
+            "FLOOR", "FRAC", "NORM_X", "SCALE_X", "SHL", "SHR", "ROL", "ROR", "SWAP", "LEN", "CONCAT", "LEFT", "RIGHT", "MID", "FIND", "INSERT", "DELETE",
+            "REPLACE", "EXPT"
         };
+        private static readonly HashSet<string> BlockMoves = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "MOVE_BLK", "UMOVE_BLK", "FILL_BLK", "UFILL_BLK" };
         // Conversions between elementary types have the one input IN. Others, such as Strg_TO_Chars, also write InOut or output pins.
         private const string Elementary = "(?:BOOL|[SDL]?WORD|BYTE|U?[SDL]?INT|L?REAL|L?TIME|DATE|L?TOD|L?DT|DTL|W?CHAR|W?STRING|BCD16|BCD32)";
         private static readonly Regex Conversion = new Regex(@"\A" + Elementary + "_TO_" + Elementary + @"\z",
@@ -50,6 +66,7 @@ namespace TiaMcp.Adapters.Contracts
         public static bool Part(string name, string pin)
         {
             if (pin.Equals("en", StringComparison.OrdinalIgnoreCase)) return true;
+            if (name.Equals("Mux", StringComparison.OrdinalIgnoreCase) && (Matches(pin, "k", "else") || Part("Calculate", pin))) return true;
             return Parts.TryGetValue(name, out var pins) && (pins.Contains(pin, StringComparer.OrdinalIgnoreCase)
                 || pins == Numbered && pin.StartsWith("in", StringComparison.OrdinalIgnoreCase) && pin.Skip(2).All(char.IsDigit));
         }
@@ -64,6 +81,7 @@ namespace TiaMcp.Adapters.Contracts
 
         /// <summary>An input of an SCL function. pin is empty for an argument without a name.</summary>
         public static bool Function(string name, string pin) => Functions.Contains(name)
+            || BlockMoves.Contains(name) && Matches(pin, "IN", "COUNT")
             || (pin.Length == 0 || pin.Equals("IN", StringComparison.OrdinalIgnoreCase)) && Conversion.IsMatch(name);
 
         private static readonly Regex SystemName = new Regex(

@@ -203,8 +203,7 @@ public sealed class SimaticSdReferenceTests : IDisposable
         string source = File.ReadAllText(Path.Combine(Sd, "FB_B2_Fbd.s7dcl"));
         Write("FB_B2_Fbd.s7dcl", source.Replace("Enable :=", "en :=").Replace("Busy =>", "ENO =>"));
         var result = Query(directory, "blocks");
-        // The called FB has an unresolved call of its own.
-        Assert.All(Gaps(result), g => Assert.Equal("FB_B2_Scl.s7dcl", (string?)g!["file"]));
+        Assert.Empty(Gaps(result));
         var caller = Rows(result).Single(b => (string?)b["name"] == "FB_B2_Fbd");
         Assert.Single(caller["callees"]!.AsArray());
         var pins = caller["referenceSites"]!.AsArray().Where(s => (int?)s!["network"] == 2).ToArray();
@@ -452,8 +451,7 @@ public sealed class SimaticSdReferenceTests : IDisposable
         var actual = Assert.Single(Rows(result));
         Assert.Equal(kind, (string?)actual["accessKind"]);
         Assert.Equal(write, (string?)actual["writeKind"]);
-        // The called FB has an unresolved call of its own.
-        Assert.All(Gaps(result), g => Assert.Equal("FB_B2_Scl.xml", (string?)g!["file"]));
+        Assert.Empty(Gaps(result));
     }
 
     [Fact]
@@ -466,12 +464,12 @@ public sealed class SimaticSdReferenceTests : IDisposable
         Copy(Xml, "FC_B2_Calc.xml");
         var known = Accesses();
         Assert.Empty(known["unresolvedCalls"]!.AsArray());
-        foreach (var (result, kind, gaps) in new[] { (unknown, "Unknown", 1), (known, "Read", 0) })
+        foreach (var (result, kind) in new[] { (unknown, "Unknown"), (known, "Read") })
         {
             var actual = Assert.Single(Rows(result));
             Assert.Equal(kind, (string?)actual["accessKind"]);
             Assert.Null(actual["writeKind"]);
-            Assert.Equal(gaps, Gaps(result).Count);
+            Assert.Empty(Gaps(result));
         }
     }
 

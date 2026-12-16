@@ -178,9 +178,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (var (actual, callIndex, pin) in sclActuals)
                 {
                     var callee = ResolveCall(actual.Block.Calls[callIndex], names, out _, out _);
-                    if (callee == null || !callee.Parameters.TryGetValue(pin, out var direction))
+                    // A call that is listed as unresolved needs no second gap.
+                    if (callee == null) continue;
+                    if (!callee.Parameters.TryGetValue(pin, out var direction))
                     {
-                        // The interface of the called block is not in the exports: the pin can be an InOut.
+                        // The exported block does not declare the pin as Input or InOut.
                         if (!NotRead.Any(g => (string?)g!["file"] == actual.Block.Id && (int?)g["network"] == actual.NetworkIndex + 1
                             && (string?)g["reason"] == UnknownAccess)) NotRead.Add(Gap(actual.Block.Id, actual.NetworkIndex, UnknownAccess));
                         continue;

@@ -190,7 +190,7 @@ public sealed class EngineeringQualityAuditCrossBlockTests : IDisposable
         if (ambiguous) File.Copy(Path.Combine(root, "FB_Main.xml"), Path.Combine(root, "Second_Main.xml"));
         else Edit("FB_Main", doc => doc.Root!.Element("SW.Blocks.FB")!.Element("AttributeList")!.Element("Name")!.Value = "DifferentFB");
         Edit("OB_Cyclic", doc => doc.Descendants("SecondaryType").Single().Value = "Startup");
-        var gap = Assert.Single(Gaps(Audit()), g => (string?)g!["block"] == "OB_Main.xml" && ((string)g["reason"]!).Contains("unresolved call"))!;
+        var gap = Assert.Single(Gaps(Audit()), g => (string?)g!["block"] == "OB_Main.xml")!;
         Assert.Equal("OB_S42_Cyclic", (string?)gap["blockName"]);
         Assert.Contains("FB_Main", (string)gap["reason"]!);
         Assert.Contains(reason, (string)gap["reason"]!);

@@ -129,7 +129,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             var unknown = new SymbolSites(sites.Where(s => s.AccessKind == "Unknown"));
             var tagKinds = index.TagKinds;
             int excluded = 0;
-            foreach (var reads in sites.Where(s => s.AccessKind == "Read").GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var reads in sites.Where(s => s.AccessKind is "Read" or "Unknown").GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var first = reads.First();
                 if (reads.Any(s => s.Scope == "GlobalConstant")) continue;

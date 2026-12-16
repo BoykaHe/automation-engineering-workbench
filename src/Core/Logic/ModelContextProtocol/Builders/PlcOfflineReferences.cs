@@ -221,8 +221,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 graphCount = graph.RowCount;
                 if (graph.UnknownCount != 0)
                     index.Warnings
-                        .Add(graph.UnknownCount + " accesses next to the followed symbols have an unknown direction (accessKind Unknown). They are not "
-                        + "followed and can be further readers or writers.");
+                        .Add(graph.UnknownCount + " accesses have an unknown direction. They can be further readers or "
+                        + "writers; the rows that depend on them have kind Unknown.");
                 cycles = graph.CountCycles();
                 truncated = graph.Truncated;
             }

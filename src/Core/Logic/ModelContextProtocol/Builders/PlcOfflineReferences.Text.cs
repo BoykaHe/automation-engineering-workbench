@@ -321,7 +321,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         {
                             return direction == "InOut" ? ("ReadWrite", "callInOut") : ("Read", null);
                         }
-                        gaps.Add(language == "SCL" ? UnknownAccess : "parameter direction not verified");
+                        // An SCL call without a callee is already listed as unresolved.
+                        if (language != "SCL") gaps.Add("parameter direction not verified");
+                        else if (callee != null) gaps.Add(UnknownAccess);
                         return ("Unknown", null);
                     }
                     if (PlcInstructionInputs.SdPart(part, pin)) return ("Read", null);
