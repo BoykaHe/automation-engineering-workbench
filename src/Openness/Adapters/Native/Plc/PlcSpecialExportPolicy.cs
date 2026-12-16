@@ -93,6 +93,7 @@ namespace TiaMcp.Adapters
             try { (createDirectory ?? (directory => { Directory.CreateDirectory(directory); }))(destination.DirectoryName!); }
             catch(Exception error)
             {
+                if(ExportFolderRefusal.For(destination.FullName,error) is { } refusal) throw refusal;
                 throw new TiaMcp.Adapters.Contracts.AdapterPreconditionException("Cannot create the export directory.","exportPath",false,error);
             }
             Output(destination.FullName,allowPlannedDirectories);

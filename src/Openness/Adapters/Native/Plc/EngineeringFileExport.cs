@@ -37,8 +37,8 @@ namespace TiaMcp.Adapters.Native.Plc
                 var destination = Path.GetFullPath(path);
                 result["path"] = destination;
                 result["format"] = Path.GetExtension(destination).TrimStart('.');
-                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 temporary = Path.Combine(Path.GetDirectoryName(destination)!, ".tia-export-" + Guid.NewGuid().ToString("N") + Path.GetExtension(destination));
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 result["temporaryPath"] = temporary;
                 var args = method.GetParameters().Length == 1 ? new object[] { new FileInfo(TiaMcp.Shared.NativeInputPolicy.FullPath(temporary)) }
                     : new object[] {

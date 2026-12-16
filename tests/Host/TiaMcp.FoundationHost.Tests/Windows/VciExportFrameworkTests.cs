@@ -91,9 +91,9 @@ public sealed class VciExportFrameworkTests
         Assert.Equal(new[] { "FB_Motor", "FB_Pump" }, Compared("folder"));
         var folder = Filter("folder");
         Assert.Equal(2, (int?)folder["selected"]);
-        Assert.Equal(2, (int?)folder["leftOut"]);
+        Assert.Equal(1, (int?)folder["leftOut"]);
         Assert.Equal(new[] { "Missing" }, Strings(folder["unmatched"]));
-        Assert.EndsWith(" Filter: 2 mapped object(s) selected, 2 left out. No mapped object matches: Missing.", (string?)Status("folder")["data"]!["summary"]);
+        Assert.EndsWith(" Filter: 2 mapped object(s) selected, 1 left out. No mapped object matches: Missing.", (string?)Status("folder")["data"]!["summary"]);
         Assert.Equal(new[] { "Main" }, Compared("station"));
         Assert.Equal(new[] { "FB_Motor", "FB_Pump" }, Compared("name"));
         Assert.Equal(new[] { "Gone" }, Compared("file"));
@@ -109,6 +109,9 @@ public sealed class VciExportFrameworkTests
             Assert.Equal(code, (string?)refused["error"]!["code"]);
         }
         Assert.Contains("PLC_1/Program blocks/Motors/FB_Motor", (string?)Status("none")["error"]!["message"]);
+
+        // The group, its parent and the PLC are read once for the call, not once for each mapping.
+        Assert.Equal(3, (int?)replies["folder"]!["folderReads"]);
 
         JsonNode Sync(string scenario, bool dryRun) =>
             Tools(replies[scenario]!).SynchronizeVersionControlWorkspaceV4(dryRun: dryRun).Structured()!;
@@ -132,6 +135,40 @@ public sealed class VciExportFrameworkTests
             Calls(replies["preview"]!, name, read);
             Calls(replies["apply"]!, name, [.. read, "Synchronize:ProjectToWorkspace"]);
         }
+    }
+
+    [Theory, InlineData("16"), InlineData("17"), InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
+    public async Task A_mapping_without_a_readable_name_is_named_and_the_result_is_not_complete(string release)
+    {
+        using var selected = Host.HardwareContract.UseRelease(release);
+        var replies = await ExportReplies(release, "--filter-replies");
+        JsonNode Status(string scenario) => Tools(replies[scenario]!).GetVersionControlStatusV4().Structured()!;
+        JsonNode Sync(string scenario, bool dryRun) =>
+            Tools(replies[scenario]!).SynchronizeVersionControlWorkspaceV4(dryRun: dryRun).Structured()!;
+        foreach (var body in new[] { Status("uncheckedStatus"), Sync("uncheckedPreview", true), Sync("uncheckedApply", false) })
+        {
+            Assert.True((bool?)body["ok"]);
+            Assert.Equal("partial", (string?)body["meta"]!["completeness"]);
+            var evidence = body["data"]!["evidence"]!;
+            Assert.Equal(false, (bool?)evidence["dataComplete"]);
+            Assert.Equal(2, (int?)evidence["filter"]!["selected"]);
+            Assert.Equal(new[] { "PLC_1_Gone", "PLC_1_Motors_Disposed", "PLC_1_Motors_Refused" }, Strings(evidence["filter"]!["unchecked"]));
+            string summary = (string)body["data"]!["summary"]!;
+            Assert.Contains("3 mapped object(s) could not be checked against the filter: PLC_1_Gone, ", summary);
+            Assert.DoesNotContain("git add", summary);
+        }
+        // The other list can still select such a mapping.
+        Assert.Equal(new[] { "Main", "Disposed" }, replies["uncheckedByFile"]!["calls"]!.AsObject().Select(call => call.Key));
+        var none = Status("uncheckedNone");
+        Assert.Equal("rejected-before-operation", (string?)none["meta"]!["outcome"]);
+        Assert.Equal("PRECONDITION_FAILED", (string?)none["error"]!["code"]);
+        Assert.Contains("could not be checked against the filter", (string?)none["error"]!["message"]);
+        Assert.Empty(replies["uncheckedNone"]!["calls"]!.AsObject());
+
+        // A lost connection is not an unreadable name: the call ends before a comparison, and its reply still carries the filter.
+        Assert.False((bool?)Sync("connectionLost", false)["ok"]);
+        Assert.Empty(replies["connectionLost"]!["calls"]!.AsObject());
+        Assert.NotNull(replies["connectionLost"]!["reply"]!["Meta"]!["filter"]);
     }
 
     [Fact]

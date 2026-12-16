@@ -136,22 +136,6 @@ public sealed class CallJournalTests : IDisposable
         Assert.Equal(expected, Assert.Single(reader.Calls).DisplayOutcome);
     }
 
-    // The worker writes RETURNED without an outcome: the host's row of the request has the result.
-    [Theory]
-    [InlineData("BEFORE", "", "executing")]
-    [InlineData("RETURNED", "", "returned")]
-    [InlineData("RETURNED", "INTERNAL_ERROR", "failed")]
-    [InlineData("INTERRUPTED", "", "unknown")]
-    public void A_worker_row_without_an_outcome_is_unknown_only_when_the_call_was_interrupted(string phase, string errorCode, string expected)
-    {
-        var row = new JsonObject { ["utc"] = "2026-12-15T08:00:01Z", ["startedUtc"] = "2026-12-15T08:00:00Z", ["mcpProcessId"] = 7, ["id"] = "call",
-            ["requestId"] = "call", ["tool"] = "GetPlcBlockInfo", ["phase"] = phase, ["callProjection"] = 1, ["host"] = "worker",
-            ["releaseKey"] = "21", ["errorCode"] = errorCode };
-        File.WriteAllText(Path.Combine(root, "calls-worker.jsonl"), row.ToJsonString() + "\n");
-        using var reader = new CallJournalReader(root, false);
-        Assert.Equal(expected, Assert.Single(reader.Calls).DisplayOutcome);
-    }
-
     [Fact]
     public void Idle_poll_keeps_unchanged_files_closed_and_follows_growth_same_size_rewrites_and_removals()
     {

@@ -8,7 +8,7 @@ namespace TiaOpenness.Gui.Services;
 
 public enum ApprovalState { Pending, Approved, Executing, Completed, Failed, Partial, Unknown, Rejected, TimedOut, Disconnected, TargetRefused }
 public enum ApprovalRisk { Write, Destructive }
-public enum CallResult { Success, Rejected, Failed, Partial, Unknown, Pending, Approved, Executing, LimitedSuccess, Returned }
+public enum CallResult { Success, Rejected, Failed, Partial, Unknown, Pending, Approved, Executing, LimitedSuccess }
 public enum AuditEventType { Request, Approve, Reject, Timeout, Start, End, Toggle }
 public enum CheckStatus { Pass, Warn, Fail, Checking, Unchecked }
 public enum DiagnosticState { Idle, Running, Done }

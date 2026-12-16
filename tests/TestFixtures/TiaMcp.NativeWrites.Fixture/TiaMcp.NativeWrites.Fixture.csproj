@@ -20,6 +20,7 @@
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcSdBlockSnapshot.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Vci/VciExportPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcB5Documents.cs" />
+    <Compile Include="../../../src/Openness/Adapters/Native/Engineering/ExportFolderRefusal.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Plc/PlcObjectPath.cs" />
     <Compile Include="../../../src/Core/Shared/NativeExportPolicy.cs" />
     <Compile Include="../../../src/Openness/Adapters/Native/Engineering/EngineeringWriteJournal.cs" />

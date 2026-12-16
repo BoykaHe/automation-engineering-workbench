@@ -90,7 +90,6 @@ public partial class MainWindow
         {
             CallResult.Success or CallResult.LimitedSuccess => ToastKind.Success,
             CallResult.Rejected => ToastKind.Warning,
-            CallResult.Returned => ToastKind.Info,
             _ => ToastKind.Error
         };
         var text = LocalizedText.Literal(call.Tool + " · " + row.Result + (row.HasError ? " · " + row.Error : ""));

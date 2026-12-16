@@ -273,8 +273,12 @@ namespace Siemens.Engineering
     public class NamedObject : IEngineeringObject
     {
         public string Name { get; set; } = "";
-        public IEngineeringObject? Parent { get; set; }
-        public object GetAttribute(string name) => Name;
+        internal Exception? NameError;
+        internal Func<IEngineeringObject?>? ReadParent;
+        internal int NameReads;
+        private IEngineeringObject? parent;
+        public IEngineeringObject? Parent { get => ReadParent is { } read ? read() : parent; set => parent = value; }
+        public object GetAttribute(string name) { NameReads++; return NameError == null ? Name : throw NameError; }
     }
     public sealed class Project : ProjectBase { }
     public abstract class Exportable : NamedObject
@@ -306,7 +310,17 @@ namespace Siemens.Engineering.HW
         public Features.SoftwareContainer Container { get; } = new();
         public T GetService<T>() where T : class => (Container as T)!;
     }
-    namespace Features { public class SoftwareContainer { public SW.Software Software { get; set; } = new SW.PlcSoftware(); } }
+    namespace Features
+    {
+        // Like the SDK service: no name, and the owner is in OwnedBy.
+        public class SoftwareContainer : IEngineeringObject
+        {
+            public SW.Software Software { get; set; } = new SW.PlcSoftware();
+            public IEngineeringObject? Parent => null;
+            public IEngineeringObject? OwnedBy { get; set; }
+            public object GetAttribute(string name) => throw new EngineeringTargetInvocationException("Attribute not supported: " + name);
+        }
+    }
 }
 namespace Siemens.Engineering.SW
 {

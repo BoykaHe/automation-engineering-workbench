@@ -139,45 +139,70 @@ namespace TiaMcp.Adapters.Native.Vci
         {
             if (filter.IsEmpty) return WorkspaceMappings(workspace);
             string root = SafeRoot(workspace);
-            var selected = WorkspaceMappings(workspace)
-                .Where(mapping => filter.Select(() => ProjectNames(mapping), () => WorkspaceNames(root, mapping))).ToList();
+            var folders = new Dictionary<object, ProjectFolder>();
+            var selected = WorkspaceMappings(workspace).Where(mapping => filter.Select(
+                () => FilterNames(() => ProjectNames(mapping, folders)), () => FilterNames(() => WorkspaceNames(root, mapping)),
+                () => SafeName(mapping))).ToList();
             filter.RequireSelection();
             return selected;
         }
 
+        // A disposed object (a disconnected mapping) and an ordinary refused read leave this mapping unchecked. A lost connection ends the call.
+        private static string[]? FilterNames(Func<string[]> read)
+        {
+            try { return read(); }
+            catch (Exception error) when (NativeRefusalProbe.AllowsRefusalProof(error) || HmiReadPolicy.DisposedObjectOnly(error))
+            { /* swallow(probe-optional): the reply names the mapping as not checked against the filter. */ return null; }
+        }
+
         private static string[] WorkspaceNames(string root, MappedObject mapping)
         {
-            string path = SafeFile(mapping);
+            string name = PortVci.FileName(mapping) ?? throw new InvalidOperationException("The mapping has no file name.");
+            string path = Path.Combine(PortVci.Directory(mapping).FullName, name);
             string folder = root.TrimEnd('\\', '/') + "\\";
             if (path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) path = path.Substring(folder.Length);
             return new[] { path + (VciExportPolicy.IsXml(SafeFormat(mapping)) ? ".xml" : ".s7dcl"), path };
         }
 
-        // The object's name, its path from the PLC or HMI software, and its path from the station or device group.
-        private static string[] ProjectNames(MappedObject mapping)
+        // The path of a project folder from the station or device group, and from the PLC or HMI software below it.
+        private sealed class ProjectFolder
         {
-            try
-            {
-                var target = NativeVci.MappedTarget(mapping);
-                if (target == null) return Array.Empty<string>();
-                var parts = new List<string>();
-                string? softwarePath = null;
-                for (IEngineeringObject? current = target; current != null && current is not EngineeringProject;
-                    current = (current as IEngineeringInstance)?.Parent)
-                {
-                    // Services between two objects, such as the software container, have no name.
-                    string? name = current is DeviceSystemGroup ? VciWorkspaceLayout.UngroupedFolder : ReadName(current);
-                    if (name == null) continue;
-                    // A device, its CPU and its PLC software often have the same name: one folder is enough, as in the workspace.
-                    if (parts.Count == 0 || current is not HardwareObject || !string.Equals(parts[0], name, StringComparison.OrdinalIgnoreCase))
-                        parts.Insert(0, name);
-                    if (current is Software) softwarePath = string.Join("/", parts);
-                }
-                string path = string.Join("/", parts);
-                return new[] { ObjName(target), path, softwarePath ?? path };
-            }
-            catch (Exception error) when (NativeVci.Ordinary(error)) /* swallow(probe-optional): a mapping without a readable project object has no name to match. */
-            { return Array.Empty<string>(); }
+            internal string Path = "", Name = "";
+            internal string? Software;
+            internal bool Hardware;
+        }
+
+        // The object's name, its path from the station or device group, and its path from the PLC or HMI software.
+        private static string[] ProjectNames(MappedObject mapping, Dictionary<object, ProjectFolder> folders)
+        {
+            var target = NativeVci.MappedTarget(mapping) ?? throw new InvalidOperationException("The mapping has no project object.");
+            var found = ReadFolder(target, folders);
+            return new[] { found.Name, found.Path, found.Software ?? found.Path };
+        }
+
+        // Reads a folder once for each call. A failed read is not kept.
+        private static ProjectFolder FolderAt(IEngineeringObject? current, Dictionary<object, ProjectFolder> folders)
+        {
+            if (current == null || current is EngineeringProject) return new ProjectFolder();
+            if (!folders.TryGetValue(current, out var found)) folders.Add(current, found = ReadFolder(current, folders));
+            return found;
+        }
+
+        private static ProjectFolder ReadFolder(IEngineeringObject current, Dictionary<object, ProjectFolder> folders)
+        {
+            var type = current.GetType();
+            // As HardwareAddressPrimitives.HardwareOwnerPath: a service, such as the software container, has no name and names its owner in OwnedBy.
+            var above = FolderAt(type.GetProperty("OwnedBy")?.GetValue(current) as IEngineeringObject ?? (current as IEngineeringInstance)?.Parent, folders);
+            if (type.GetProperty("Name") == null) return above;
+            string name = current is DeviceSystemGroup ? VciWorkspaceLayout.UngroupedFolder : PortVci.Attribute(current, "Name")?.ToString() ?? "";
+            if (string.IsNullOrWhiteSpace(name)) throw new InvalidOperationException("A project folder has no readable name.");
+            // A device, its CPU and its PLC software often have the same name: one folder is enough, as in the workspace.
+            bool same = above.Hardware && string.Equals(above.Name, name, StringComparison.OrdinalIgnoreCase);
+            return new ProjectFolder {
+                Name = name, Hardware = current is HardwareObject,
+                Path = same ? above.Path : above.Path.Length == 0 ? name : above.Path + "/" + name,
+                Software = current is Software ? name : above.Software == null ? null : above.Software + "/" + name
+            };
         }
 
         public VersionControlResult GetVersionControlWorkspaces()
@@ -304,7 +329,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     Meta = new HmiObject {
                         ["timestamp"] = TiaMcp.Logic.ModelContextProtocol.ResponseClock.Now, ["success"] = true, ["workspaceName"] = selectedName,
                             ["rootPath"] = root, ["total"] = total, ["differing"] = differing, ["unknown"] = unknown,
-                            ["dataComplete"] = unknown == 0 && unverifiedEqual == 0, ["unverifiedEqual"] = unverifiedEqual,
+                            ["dataComplete"] = unknown == 0 && unverifiedEqual == 0 && filter.Complete, ["unverifiedEqual"] = unverifiedEqual,
                             ["objects"] = entries, ["unmappedFiles"] = unmappedFiles
                     },
                 };
@@ -430,6 +455,8 @@ namespace TiaMcp.Adapters.Native.Vci
             bool reportRows = false;
             var notAttempted = new List<string>();
             int failed = 0;
+            VersionControlFilter? filter = null;
+            string filterSummary = "";
             try
             {
                 SynchronizationMode mode;
@@ -458,10 +485,9 @@ namespace TiaMcp.Adapters.Native.Vci
                         Meta = HmiMeta.Basic(false, ("v4Rejection", "UNSUPPORTED_CAPABILITY")),
                     };
 
-                var filter = new VersionControlFilter(objectPaths, workspacePaths);
+                filter = new VersionControlFilter(objectPaths, workspacePaths);
                 var vci = RequireVci();
                 var ws = FindWorkspace(vci, workspaceName);
-                string filterSummary = "";
 
                 string ReadStatus(MappedObject mo, out string? refreshMessage) => PortVci.State(PortVci.ReadStatus(mo, out refreshMessage)).ToString();
                 string ReadDirectory(MappedObject mo) => PortVci.Directory(mo)?.ToString() ?? "";
@@ -516,7 +542,7 @@ namespace TiaMcp.Adapters.Native.Vci
                     var meta = selection.Evidence(dryRun, attempts.Synchronized, failed);
                     meta["workspaceName"] = wsName;
                     meta["rootPath"] = wsRoot;
-                    if (!filter.IsEmpty) meta["filter"] = new HmiObject(filter.Evidence());
+                    AddFilter(meta);
 #if OPENNESS_VCI_INITIAL
                     if (dryRun) meta["plannedFiles"] = plannedFiles;
 #endif
@@ -695,7 +721,8 @@ namespace TiaMcp.Adapters.Native.Vci
                     selection.UnverifiedEqual == 0 ? "Workspace '{0}' ({1}): {2} synchronized, {3} failed, {4} already equal (skipped)."
                         : "Workspace '{0}' ({1}): {2} synchronized, {3} failed, {4} skipped with status Equal.",
                     wsName, mode, attempts.Synchronized, failed, selection.SkippedEqual);
-                if (failed == 0 && selection.Complete && !stopped) summary += " The text files are updated — `git add -A && git commit` from that folder.";
+                if (failed == 0 && selection.Complete && filter.Complete && !stopped)
+                    summary += " The text files are updated — `git add -A && git commit` from that folder.";
                 summary = selection.Summary(summary) + filterSummary + " Folder: " + wsRoot;
                 var resultMeta = Evidence();
                 summary += RecoveryAdvice(resultMeta);
@@ -709,6 +736,13 @@ namespace TiaMcp.Adapters.Native.Vci
                 string advice = VersionControlResult.NotVerifiedSummary(unverified);
                 if (advice.Length > 0) meta["notVerifiedAdvice"] = advice;
                 return advice;
+            }
+
+            void AddFilter(HmiObject meta)
+            {
+                if (filter == null || filter.IsEmpty) return;
+                meta["filter"] = new HmiObject(filter.Evidence());
+                if (!filter.Complete) meta["dataComplete"] = false;
             }
 
             void AddNotAttempted(HmiObject meta)
@@ -729,6 +763,7 @@ namespace TiaMcp.Adapters.Native.Vci
             VersionControlResult Interrupted(Exception ex)
             {
                 var meta = attempts.Interrupted(ex);
+                AddFilter(meta);
                 AddNotAttempted(meta);
                 if (unverified.Count > 0 && meta.TryGetValue("failed", out var previous) && previous is int count)
                     meta["failed"] = count + unverified.Count;
@@ -741,7 +776,7 @@ namespace TiaMcp.Adapters.Native.Vci
                 return new VersionControlResult
                 {
                     Message = selection.Summary("SynchronizeVersionControlWorkspace failed: " + EngineeringFailureDetail.Diagnostic(ex))
-                        + RecoveryAdvice(meta),
+                        + filterSummary + RecoveryAdvice(meta),
                     Items = lines,
                     Meta = meta,
                 };

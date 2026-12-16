@@ -101,7 +101,7 @@ public sealed class CallJournalService : ObservableObject, ICallJournalService, 
                 "succeeded" => CallResult.Success, HostToolResult.LimitedSuccess => CallResult.LimitedSuccess,
                 "rejected-before-operation" => CallResult.Rejected,
                 "read-failed" or "failed" => CallResult.Failed, "partial" => CallResult.Partial,
-                "executing" => CallResult.Executing, "returned" => CallResult.Returned, _ => CallResult.Unknown
+                "executing" => CallResult.Executing, _ => CallResult.Unknown
             }, c.DurationMs, c.Target, c.Arguments, LocalizedText.Key("Calls.JournalSummary", c.Outcome, c.Execution, c.Completeness),
             c.ErrorCode, LocalizedText.Empty, LocalizedText.Key("Calls.ApprovalUnavailable"))
         {

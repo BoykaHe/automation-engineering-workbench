@@ -109,7 +109,7 @@ namespace TiaMcp.Adapters.Native.Plc
                     Meta = new Dictionary<string, object?> { ["dryRun"] = true, ["operationSuccess"] = true, ["mayHaveWrittenFiles"] = false,
                         ["items"] = names.Where(name => regex == null || regex.IsMatch(name))
                             .Select(name => Path.Combine(dir, MakeSafeFileName(name) + ".xml")).ToArray() } };
-                Directory.CreateDirectory(dir);
+                ExportFolderRefusal.CreateDirectory(dir);
 
                 foreach (var name in names)
                 {
@@ -172,7 +172,7 @@ namespace TiaMcp.Adapters.Native.Plc
                 try
                 {
                     PlcSpecialExportPolicy.Output(output, true);
-                    Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+                    ExportFolderRefusal.CreateDirectory(Path.GetDirectoryName(output)!);
                     PlcSpecialExportPolicy.Output(output, true);
                     var temporary = new FileInfo(Path.Combine(Path.GetDirectoryName(output)!, ".tia-export-" + Guid.NewGuid().ToString("N") + ".xml"));
                     row["temporaryPath"] = temporary.FullName; meta["mayHaveWrittenFiles"] = true;
@@ -183,6 +183,8 @@ namespace TiaMcp.Adapters.Native.Plc
                     File.Move(temporary.FullName, output);
                     row["temporaryPath"] = null; row["status"] = "completed"; exported.Add(output);
                 }
+                catch (AdapterPreconditionException error) when (exported.Count == 0
+                    && error.Condition == AdapterPreconditionException.FolderNotWritableCondition) { throw; }
                 catch (Exception error)
                 {
                     if (exported.Count == 0 && row["temporaryPath"] is string unwritten

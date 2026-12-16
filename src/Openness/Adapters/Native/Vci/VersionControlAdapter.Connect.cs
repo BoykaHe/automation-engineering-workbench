@@ -72,9 +72,7 @@ namespace TiaMcp.Adapters.Native.Vci
             or Siemens.Engineering.Hmi.HmiTarget or Siemens.Engineering.HmiUnified.HmiSoftware;
 #endif
 
-        private static string ObjName(IEngineeringObject o) => ReadName(o) ?? o.GetType().Name;
-
-        private static string? ReadName(IEngineeringObject o)
+        private static string ObjName(IEngineeringObject o)
         {
             try
             {
@@ -83,7 +81,7 @@ namespace TiaMcp.Adapters.Native.Vci
                 if (!string.IsNullOrWhiteSpace(text)) return text!;
             }
             catch { /* swallow(probe-optional): Objects without a readable Name attribute fall back to their runtime type name. */ }
-            return null;
+            return o.GetType().Name;
         }
 
         private static string SanitizePathPart(string s)

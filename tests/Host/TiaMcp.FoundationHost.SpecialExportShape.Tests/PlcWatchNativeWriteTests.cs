@@ -264,20 +264,25 @@ public sealed class PlcWatchNativeWriteTests
     }
 
     [Theory]
-    [InlineData("watch")]
-    [InlineData("force")]
-    public void Directory_export_into_a_folder_that_TIA_cannot_write_is_refused_before_the_first_table(string kind)
+    [InlineData("watch", false)]
+    [InlineData("force", false)]
+    [InlineData("watch", true)]
+    [InlineData("force", true)]
+    public void Directory_export_into_a_folder_that_TIA_cannot_write_is_refused_before_the_first_table(string kind, bool missingFolder)
     {
         using var fixture = new Fixture();
         fixture.Root.WatchTables.Add(new PlcWatchTable { Name = "W", Exporting = _ => throw new InvalidOperationException("Localized refusal.") });
         fixture.Root.ForceTables.Add(new PlcForceTable { Name = "F", Exporting = _ => throw new InvalidOperationException("Localized refusal.") });
         var preview = fixture.Adapter.ExportPlcWatchTablesToDirectory("PLC", fixture.Output, tableKind: kind);
         TiaMcp.Core.Protocol.Locations.DataLocations.Protected.Value = fixture.Output;
+        // A file in its place stands for a parent folder in which the service cannot create the subfolder. A preview allows only a missing folder.
+        if (missingFolder) File.WriteAllText(fixture.Output, "");
         var refusal = Assert.Throws<AdapterPreconditionException>(() => fixture.Adapter.ExportPlcWatchTablesToDirectory("PLC", fixture.Output,
             tableKind: kind, dryRun: false, expectedPlanHash: kind == "force" ? (string)preview.Meta!["planHash"]! : ""));
         Assert.Equal(AdapterPreconditionException.FolderNotWritableCondition, refusal.Condition);
         Assert.Contains(fixture.Output, refusal.Message);
-        Assert.Empty(Directory.GetFiles(fixture.Output));
+        if (missingFolder) Assert.Equal(0, fixture.Root.WatchTables[0].ExportCalls + fixture.Root.ForceTables[0].ExportCalls);
+        else Assert.Empty(Directory.GetFiles(fixture.Output));
     }
 
     [Fact]

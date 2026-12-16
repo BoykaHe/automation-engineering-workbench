@@ -38,14 +38,14 @@ public sealed class CallRow(CallRecord record) : ObservableObject
     public FeatureTone Tone => Record.Result switch
     {
         CallResult.Success or CallResult.LimitedSuccess => FeatureTone.Success, CallResult.Failed or CallResult.Rejected => FeatureTone.Error,
-        CallResult.Approved or CallResult.Executing => FeatureTone.Accent, CallResult.Returned => FeatureTone.Muted, _ => FeatureTone.Warning,
+        CallResult.Approved or CallResult.Executing => FeatureTone.Accent, _ => FeatureTone.Warning,
     };
     public string Result => Loc.Current[Record.Result switch
     {
         CallResult.Success => "Calls.Success", CallResult.LimitedSuccess => "Calls.LimitedSuccess",
         CallResult.Rejected => "Calls.Rejected", CallResult.Pending => "Calls.Pending",
         CallResult.Failed => "Approval.Failed", CallResult.Partial => "Approval.Partial", CallResult.Unknown => "Approval.Unknown",
-        CallResult.Approved => "Approval.Approved", CallResult.Returned => "Calls.Returned", _ => "Approval.Executing",
+        CallResult.Approved => "Approval.Approved", _ => "Approval.Executing",
     }];
     public string Duration => Record.DurationMs is { } ms ? ms.ToString("N0") + " ms" : "—";
     public string Target => Record.Target;
@@ -54,8 +54,7 @@ public sealed class CallRow(CallRecord record) : ObservableObject
     public string ResultJson => _resultJson ??= Record.ResultTruncated ? TiaMcp.Shared.CallJournalPayload.Bound(Record.ResultJson) : FeatureJson
         .Redact(Record.ResultJson);
     public string PreviewNote => Loc.Current[Record.ParametersTruncated || Record.ResultTruncated ? "Calls.PreviewTruncated" : "Calls.PreviewRedacted"];
-    public string Summary => Record.Result == CallResult.Returned ? Loc.Current["Calls.ReturnedSummary"]
-        : Record.Outcome.Length == 0 ? Record.Summary.Resolve() : Loc.Current.T("Calls.JournalSummary", Result,
+    public string Summary => Record.Outcome.Length == 0 ? Record.Summary.Resolve() : Loc.Current.T("Calls.JournalSummary", Result,
         Loc.Current[Record.Execution switch
         {
             "not-started" => "Calls.Execution.NotStarted", "read-only" => "Calls.Execution.ReadOnly", "completed" => "Calls.Execution.Completed",

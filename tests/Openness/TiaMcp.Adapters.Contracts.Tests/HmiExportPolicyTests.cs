@@ -123,6 +123,30 @@ namespace TiaMcp.Adapters.Contracts.Tests
             finally { File.Delete(file); }
         }
 
+        [Fact]
+        public void A_missing_subfolder_that_cannot_be_created_is_the_same_refusal()
+        {
+            string folder = Directory.CreateTempSubdirectory("export-folder-").FullName, blocker = Path.Combine(folder, "blocked");
+            File.WriteAllText(blocker, "A file here makes CreateDirectory fail.");
+            DataLocations.OverrideForTests.Value = DataLocations.Resolve(AppContext.BaseDirectory, Path.GetTempPath(), Path.GetTempPath(),
+                Path.GetTempPath(), path => !path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+            try
+            {
+                var evidence = EngineeringFileExport.Export(new RefusingTarget(false), Path.Combine(blocker, "Screen.xml"), false, _ => { });
+                Assert.Equal(Contracts.AdapterPreconditionException.FolderNotWritableCondition, evidence["precondition"]);
+                Assert.False(evidence.ContainsKey("temporaryPath"));
+                var refusal = Assert.Throws<Contracts.AdapterPreconditionException>(() => ExportFolderRefusal.CreateDirectory(Path.Combine(blocker, "Sub")));
+                Assert.Equal(Contracts.AdapterPreconditionException.FolderNotWritableCondition, refusal.Condition);
+
+                // Documents go into an existing folder: a written file keeps the failure.
+                void Documents() => ExportFolderRefusal.RunDocuments<int>(new DirectoryInfo(folder), "Main", () => throw new IOException("Refused."));
+                Assert.Throws<Contracts.AdapterPreconditionException>(Documents);
+                File.WriteAllText(Path.Combine(folder, "Main.s7res"), "partial");
+                Assert.Throws<IOException>(Documents);
+            }
+            finally { DataLocations.OverrideForTests.Value = null!; Directory.Delete(folder, true); }
+        }
+
         [Theory, InlineData(false), InlineData(true)]
         public void A_folder_that_TIA_cannot_write_is_a_documented_refusal_unless_a_file_was_written(bool partial)
         {

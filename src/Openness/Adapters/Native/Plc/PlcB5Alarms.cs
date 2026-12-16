@@ -215,7 +215,6 @@ namespace TiaMcp.Adapters.Native.Plc
             catch (Exception ex)
             {
                 _session.RecordExportFailure(ex);
-                if (FolderRefusal(exportPath, ex) is { } refused) return refused;
                 var meta = ResponseMeta.Unstamped(false, ("operationSuccess", false), ("apiCallSuccess", false), ("mayHaveChanged", false),
                     ("mayHaveWrittenFiles", File.Exists(exportPath)), ("nativeMessage", NativeReason(ex)));
                 if (meta["nativeMessage"] is string reason && PlcAlarmExportPolicy.NoAlarms(reason))
@@ -224,6 +223,7 @@ namespace TiaMcp.Adapters.Native.Plc
                     meta["precondition"] = "plc-alarm-instances";
                     meta["refusal"] = reason;
                 }
+                else if (FolderRefusal(exportPath, ex) is { } refused) return refused;
                 return new PlcB5Reply { Message = $"Export failed: {NativeReason(ex)}", Meta = meta };
             }
         }

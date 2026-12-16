@@ -85,8 +85,8 @@ namespace TiaMcp.Adapters.Native.Plc
                                 .Join(", ", clash.Select(Path.GetFileName)));
                         if (dryRun) return "Document export preview; no files written.";
                         meta["mayHaveWrittenFiles"] = true;
-                        DocumentExportResult result = document ? ((PlcDocument)target).ExportAsDocuments(directory, name) : ((PlcType)target)
-                            .ExportAsDocuments(directory, name);
+                        DocumentExportResult result = ExportFolderRefusal.RunDocuments(directory, name, () => document
+                            ? ((PlcDocument)target).ExportAsDocuments(directory, name) : ((PlcType)target).ExportAsDocuments(directory, name));
                         meta["apiCallSuccess"] = true; meta["result"] = DocumentExportRow(result); meta["newFiles"] = NewFilesSince(directory.FullName, before);
                         NativeResultState.Record(meta, result.State, false, messages: DocumentMessages(result.Messages));
                         meta["targetFiles"] =

@@ -70,7 +70,8 @@ namespace TiaMcp.Adapters.Native.Plc
                     if (directory.GetFiles(name + ".*").Length != 0) throw new IOException("Export basename already exists; choose a fresh directory/name.");
                     if (dryRun) return "Export preview; no files written.";
                     meta["mayHaveWrittenFiles"] = true;
-                    var exported = InvocationJournal.Native("ScopedBlock.ExportAsDocuments", () => block!.ExportAsDocuments(directory, name));
+                    var exported = ExportFolderRefusal.RunDocuments(directory, name,
+                        () => InvocationJournal.Native("ScopedBlock.ExportAsDocuments", () => block!.ExportAsDocuments(directory, name)));
                     meta["result"] = DocumentExportRow(exported);
                     NativeResultState.Record(meta, exported.State, false, messages: DocumentMessages(exported.Messages));
                     meta["targetFiles"] =

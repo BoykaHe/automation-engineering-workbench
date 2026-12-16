@@ -39,6 +39,21 @@ namespace TiaMcp.Adapters
             { return null; }
         }
 
+        /// <summary>The service itself cannot create a folder below one without write access; that is the same refusal.</summary>
+        internal static void CreateDirectory(string directory) =>
+            Run(Path.Combine(directory, "export"), () => Directory.CreateDirectory(directory));
+
+        /// <summary>An export of SIMATIC SD documents into an existing folder that holds no file of this name.</summary>
+        internal static T RunDocuments<T>(DirectoryInfo directory, string name, Func<T> export)
+        {
+            try { return export(); }
+            catch (Exception error)
+            {
+                if (For(Path.Combine(directory.FullName, name + ".s7dcl"), error) is { } refusal && directory.GetFiles(name + ".*").Length == 0) throw refusal;
+                throw;
+            }
+        }
+
         internal static T Run<T>(string output, Func<T> export)
         {
             try { return export(); }
