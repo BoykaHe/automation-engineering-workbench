@@ -15,6 +15,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcp.Adapters.Contracts;
+using TiaMcp.Adapters.Contracts.Siemens;
 using TiaMcp.Core.Protocol.V4;
 using TiaMcp.Core.Security;
 using TiaMcp.Logic.V4.Domain;
@@ -141,10 +142,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             });
 
         [McpServerTool(Name = "ConvertEngineeringTable"),
-            Description("[L2][PLC-Builders][FILE] Offline conversion of plcTagTable, dataBlockStartValues, dataBlockLayout, plcComments or rows. " +
+            Description("[L2][PLC-Builders][FILE] Offline conversion of plcTagTable, dataBlockStartValues, dataBlockLayout, plcComments, " +
+                "hmiDiscreteAlarms or rows. " +
                 "plcComments toTable lists the missing and existing comments of a directory of PLC exports once: no instance DBs, library-bound or " +
                 "protected blocks, instance pins or UDT members outside their UDT; each network has a logicHint. fromTable writes only exports with " +
                 "changed comments to a new directory and returns the ordered import steps and one compile. " +
+                "hmiDiscreteAlarms (WinCC Unified, V19 and later; classic WinCC has no alarm API) toTable lists the Bool members and tags of PLC exports " +
+                "with their comments; fromTable returns one create call for each row that the user marked and writes no file. " +
                 "dataBlockLayout writes absolute S7 addresses for a standard global DB using its export and UDT declarations (toTable only). " +
                 "64-bit scalar types (including LInt, ULInt, LWord, LReal, LTime, LTOD, LDT and DT) return unsupportedType " +
                 "until the VM offset table confirms their alignment. " +
@@ -193,28 +197,31 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "overwrite=true after preview/approval, binding folderPath to the original table folder; then ListPlcTags readback and compile " +
                 "affected blocks. No TIA calls, imports or compilation.")]
         public CallToolResult ConvertEngineeringTableV4(
-            [Description("plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | rows.")] string kind,
+            [Description("plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | hmiDiscreteAlarms (V19 and later) | rows.")] string kind,
             [Description("toTable | fromTable. dataBlockLayout requires toTable; offset and limit page its preview.")] string direction,
             [Description("Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. " +
-                "plcComments toTable: the export directory, searched recursively.")]
+                "plcComments toTable: the export directory, searched recursively. hmiDiscreteAlarms toTable: such a directory, or the XML export of one " +
+                "global DB or PLC tag table.")]
                 string inputPath = "",
             [Description("Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory " +
                 "(default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. " +
-                "plcComments fromTable: the same export directory as toTable.")]
+                "plcComments fromTable: the same export directory as toTable. hmiDiscreteAlarms: the directory that holds inputPath and the PLC data " +
+                "types it uses (default: inputPath or its folder); for fromTable the templatePath that toTable returned.")]
                 string templatePath = "",
             [Description("1..1000 flat scalar objects for rows toTable; numbers use invariant text, booleans true/false, null empty.")]
                 JsonElement[]? rows = null,
-            [Description("Optional unique column order for rows toTable; must include every supplied property. plcComments toTable: the languages to " +
-                "list, such as zh-CN; default all languages in the exports.")] string[]? columns = null,
+            [Description("Optional unique column order for rows toTable; must include every supplied property. plcComments and hmiDiscreteAlarms " +
+                "toTable: the languages to list, such as zh-CN; default all languages in the exports.")] string[]? columns = null,
             [Description("xlsx | csv for toTable; default xlsx, text cells preserve addresses and leading zeros.")] string format = "xlsx",
             [Description("New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. "
                         +
-                "Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one.")]
+                "Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one. " +
+                "Not used by hmiDiscreteAlarms and rows fromTable, which write no file.")]
                 string exportFile = "",
-            [Description("Zero-based offset for rows fromTable.")] int offset = 0,
-            [Description("Page size 1..200 for rows fromTable; default 50 for PreviewToolBatch.")] int limit = 50,
+            [Description("Zero-based offset for rows and hmiDiscreteAlarms fromTable.")] int offset = 0,
+            [Description("Page size 1..200 for rows fromTable, 1..50 for hmiDiscreteAlarms fromTable; default 50 for PreviewToolBatch.")] int limit = 50,
             [Description("Validate and preview without writing by default; false creates a new file, never imports.")] bool dryRun = true)
-            => PlcToolContract.Run("ConvertEngineeringTable", !dryRun && !(kind == "rows" && direction == "fromTable"), false, () => {
+            => PlcToolContract.Run("ConvertEngineeringTable", !dryRun && !(kind is "rows" or HmiAlarmExchange.Kind && direction == "fromTable"), false, () => {
                 var response = ConvertEngineeringTable(kind, direction, inputPath, templatePath, rows, columns, format, exportFile, offset, limit, dryRun);
                 var data = response.Meta?["data"]?.DeepClone(); response.Meta?.Remove("data");
                 return new { response.Message, response.Meta, Data = data };
@@ -226,9 +233,16 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             => OfflineToolExecution.RunOfflineAnalysisTool("ConvertEngineeringTable", meta => {
                 meta["mayHaveChanged"] = false;
                 bool layout = kind == "dataBlockLayout";
-                bool comments = kind == "plcComments";
-                if (!layout && !comments && kind != "plcTagTable" && kind != "dataBlockStartValues" && kind != "rows")
-                    throw new ArgumentException("Expected plcTagTable, dataBlockStartValues, dataBlockLayout, plcComments or rows.", nameof(kind));
+                bool comments = kind == "plcComments", alarms = kind == HmiAlarmExchange.Kind;
+                string unavailable = ToolVersionPolicy.CallProblem(HardwareContract.ReleaseKey, "ConvertEngineeringTable", key => key == "kind" ? kind : null);
+                if (unavailable.Length != 0)
+                {
+                    meta["nativeMessage"] = unavailable;
+                    throw new TiaMcpServer.Siemens.PortalException(PortalErrorCode.NotSupportedOnVersion, unavailable);
+                }
+                if (!layout && !comments && !alarms && kind != "plcTagTable" && kind != "dataBlockStartValues" && kind != "rows")
+                    throw new ArgumentException("Expected plcTagTable, dataBlockStartValues, dataBlockLayout, plcComments, hmiDiscreteAlarms or rows.",
+                        nameof(kind));
                 if (layout && direction != "toTable")
                 {
                     const string reason = "dataBlockLayout requires direction toTable.";
@@ -276,7 +290,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         : PlcTagTableExchange.Parse(Encoding.UTF8.GetString(Read(path, parameter)).TrimStart('\ufeff'));
                 string sheet = kind switch {
                     "plcTagTable" => "PlcTagTable", "dataBlockStartValues" => "DataBlockStartValues", "dataBlockLayout" => "DataBlockLayout",
-                    "plcComments" => PlcCommentExchange.Sheet, _ => "Rows"
+                    "plcComments" => PlcCommentExchange.Sheet, HmiAlarmExchange.Kind => HmiAlarmExchange.Sheet, _ => "Rows"
                 };
                 TableData table;
                 byte[]? outputBytes = null;
@@ -288,6 +302,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     if (kind == "rows") table = Checked(exportFile, nameof(rows), () => ScalarTable(rows, columns));
                     else table = Checked(inputPath, nameof(inputPath), () => {
                         if (comments) return PlcCommentExchange.ToTable(inputPath, HardwareContract.ReleaseKey, columns, data);
+                        if (alarms) return HmiAlarmExchange.ToTable(inputPath, templatePath, columns, data);
                         if (layout)
                         {
                             if (!Path.GetExtension(inputPath).Equals(".xml", StringComparison.OrdinalIgnoreCase))
@@ -321,6 +336,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                             () => PlcCommentExchange.FromTable(table, templatePath, HardwareContract.ReleaseKey, data));
                         data["rowCount"] = table.Rows.Count;
                         return WriteComments(changed, templatePath, exportFile, dryRun, meta, data);
+                    }
+                    if (alarms)
+                    {
+                        var operations = Checked(inputPath, nameof(inputPath), () => HmiAlarmExchange.FromTable(table, templatePath, data));
+                        return AlarmOperations(operations, table, offset, limit, meta, data);
                     }
                     if (kind == "rows") PreviewRows(table, data, offset, limit);
                     else
@@ -439,6 +459,24 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             }
             data["outputs"] = outputs;
             return "Offline table conversion completed; native import unverified.";
+        }
+
+        private static string AlarmOperations(List<JsonObject> operations, TableData table, int offset, int limit, JsonObject meta,
+            JsonObject data)
+        {
+            ArgumentException Refused(string message, string parameter) { meta["nativeMessage"] = message; return new ArgumentException(message, parameter); }
+            if (offset < 0 || offset > operations.Count) throw Refused("Offset must be within the marked rows.", nameof(offset));
+            if (limit < 1 || limit > HmiAlarmExchange.MaximumPage)
+                throw Refused("Limit must be 1.." + HmiAlarmExchange.MaximumPage + " for " + HmiAlarmExchange.Kind + ".", nameof(limit));
+            data["rowCount"] = table.Rows.Count; data["offset"] = offset; data["limit"] = limit; data["total"] = operations.Count;
+            data["operations"] = new JsonArray(operations.Skip(offset).Take(limit).Select(operation => (JsonNode)operation).ToArray());
+            if (operations.Count == 0) return "No row is marked in Create, so there is no alarm to create. Nothing was written.";
+            data["nextStep"] = new JsonObject { ["tool"] = "PreviewToolBatch", ["requiresBinding"] = true,
+                ["arguments"] = new JsonObject { ["expectedProject"] = "<exact project name>", ["operations"] = "<data.operations of this page>" } };
+            data["execution"] = "Replace the softwarePath placeholder in every operation. Before the preview, read ListUnifiedTagDefinitions and "
+                + "GetUnifiedAlarmCommon to check what notChecked lists. Apply this page before the next one, then compile the HMI.";
+            return "Alarm calls prepared; no file was written and no project was changed. Tag bindings, alarm classes and existing alarm names are "
+                + "not checked.";
         }
 
         private static void PreviewRows(TableData table, JsonObject data, int offset, int limit)

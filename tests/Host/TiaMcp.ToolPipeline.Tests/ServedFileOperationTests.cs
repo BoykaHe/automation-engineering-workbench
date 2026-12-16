@@ -82,6 +82,19 @@ public sealed class ServedFileOperationTests : IDisposable
         var table = TableFile.ReadXlsx(File.ReadAllBytes(comments), "PlcComments");
         table.Rows.First(row => row[2] == "Member")[Array.IndexOf(table.Columns, "Comment[zh-CN]")] = "电机转速";
         File.WriteAllBytes(comments, TableFile.WriteXlsx(table, "PlcComments"));
+        // The alarm table gets one marked signal. Its examples are served only on the releases with WinCC Unified.
+        File.Copy(Path.Combine(fixtures, "tags-v21.xml"), Path.Combine(root, "PLC_1", "Tags.xml"));
+        var alarmRequests = requests.Where(row => row.Operation is "alarmsToTable" or "alarmsFromTable").ToArray();
+        Assert.Equal(release is "19" or "20" or "21" ? 2 : 0, alarmRequests.Length);
+        foreach (var (_, usage) in alarmRequests.Where(row => row.Operation == "alarmsToTable"))
+        {
+            Convert(usage, fixture: true);
+            string alarms = Path.Combine(root, "PLC_1-alarms.xlsx");
+            table = TableFile.ReadXlsx(File.ReadAllBytes(alarms), HmiAlarmExchange.Sheet);
+            foreach (var (column, value) in new[] { ("Create", "x"), ("TriggerTag", "HMI_Motor"), ("AlarmClass", "Errors") })
+                table.Rows[0][Array.IndexOf(table.Columns, column)] = value;
+            File.WriteAllBytes(alarms, TableFile.WriteXlsx(table, HmiAlarmExchange.Sheet));
+        }
         foreach (var (_, usage) in requests) Convert(usage, fixture: false);
 
         void Convert(JsonObject usage, bool fixture)

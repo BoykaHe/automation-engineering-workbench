@@ -142,7 +142,8 @@ namespace TiaMcp.Logic.V4
 
         public static bool NeedsDefault(string tool, JsonObject input, IEnumerable<string> required)
             => HasCanonicalOutput(tool) ? !input.ContainsKey("exportFile")
-                && !((string?)input["kind"] is "rows" or "dataBlockLayout" && (string?)input["direction"] == "fromTable")
+                && !((string?)input["kind"] is "rows" or "dataBlockLayout" or "hmiDiscreteAlarms"
+                    && (string?)input["direction"] == "fromTable")
                 : DefaultTargets(tool, input, required).Any();
 
         public static JsonObject WithDefaults(string tool, JsonObject input, IEnumerable<string> required, string directory)
@@ -184,9 +185,17 @@ namespace TiaMcp.Logic.V4
                         name = Path.GetFileName(((string?)input[reading ? "templatePath" : "inputPath"] ?? "").TrimEnd('/', '\\'));
                         if (name.Length == 0) name = "Exports";
                     }
+                    bool alarms = (string?)input["kind"] == "hmiDiscreteAlarms";
+                    if (alarms)
+                    {
+                        string source = ((string?)input["inputPath"] ?? "").TrimEnd('/', '\\');
+                        name = source.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? Path.GetFileNameWithoutExtension(source)
+                            : Path.GetFileName(source);
+                        if (name.Length == 0) name = "Exports";
+                    }
                     string extension = comments && reading ? "" : reading ? ".xml" : (string?)input["format"] == "csv" ? ".csv" : ".xlsx";
                     effective["exportFile"] = Path.Combine(directory, tool + "." + Adapters.Contracts.ObjectFileNameEncoding.Encode(name)
-                        + (layout ? ".Layout" : comments ? ".Comments" : "") + extension);
+                        + (layout ? ".Layout" : comments ? ".Comments" : alarms ? ".Alarms" : "") + extension);
                 }
                 return effective;
             }

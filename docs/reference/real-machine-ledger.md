@@ -35,6 +35,8 @@ VMFIX-15（2026-11-19）：V16 的 `rc-full-v16/results-B.jsonl` 第 102 行与 
 
 ISSUE-28（GitHub #28）：**NOT RUN**。在 V20 与 V21 的 WinCC Unified 工程副本上，用只启用 en-US 的工程调用 `ApplyUnifiedHmiScreenDesign`（`dryRun=false`），确认新建对象的 `Text.Items` 与工程的已启用语言完全一致；省略 `culture` 时文本写入编辑语言；`culture="zh-CN"` 在 `strict=true` 时于任何写入前被拒绝、画面不变，在 `strict=false` 时只跳过该对象、其余对象照常创建。
 
+HMI-ALARMS-FROM-PLC：**NOT RUN**。在 V19 与 V21 的 WinCC Unified 工程副本上：导出含 Bool 成员注释的全局 DB、PLC 数据类型和变量表，按 sequence/unified-alarms-from-plc 标记并创建三个报警；核对 Bool 变量的触发位是否为 0、默认触发模式、文本与表一致，HMI 编译无错误，报警在仿真运行系统中出现。经典 WinCC 不在范围内：没有报警接口，等待导出样本。
+
 TIA-BATCH-5a：**NOT RUN**。V21 工程副本上按 unified-alarms-excel 与 unified-tags-excel 各走一遍 60 行（两个批次），含一个故意失败的行，核对失败项回滚、其后为 NOT_EXECUTED、Excel 文件可读。另逐行对照当前 PLC 导出核对变量绑定的数据类型与读写权限，确认不匹配或证据缺失的行在批次预览前报告并排除；核对多语言报警文本与变更后的读回结果。
 
 TIA-BATCH-4：**NOT RUN**。在 V15.1 与 V21 工程副本上：导出含结构、数组、默认与非默认起始值的全局 DB，转 xlsx，修改 5 个起始值（含 1 个原为默认值的 Int 成员），转回 XML，ImportPlcBlockVerified 预览并执行，读回并编译；确认 TIA 接受新增的非默认 StartValue，并核对各基础类型字面量的导出规范形式；表格拒绝常量引用、批量值、清空单元格和新默认值。

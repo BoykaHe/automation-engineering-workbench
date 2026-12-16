@@ -22808,15 +22808,15 @@
         "parameters": {
           "inputPath": {
             "requiresBinding": true,
-            "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports."
+            "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports. For hmiDiscreteAlarms toTable, such a directory or the export of one global DB or PLC tag table."
           },
           "templatePath": {
             "requiresBinding": true,
-            "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable."
+            "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable. For hmiDiscreteAlarms fromTable, the templatePath that toTable returned."
           },
           "exportFile": {
             "requiresBinding": true,
-            "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory."
+            "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory; hmiDiscreteAlarms fromTable writes no file."
           }
         },
         "operations": {
@@ -22969,6 +22969,46 @@
               "dryRun": true
             },
             "argumentsMode": "complete"
+          },
+          "alarmsToTable": {
+            "namedExample": true,
+            "arguments": {
+              "kind": "hmiDiscreteAlarms",
+              "direction": "toTable",
+              "inputPath": "C:/Examples/exports/PLC_1",
+              "columns": [
+                "zh-CN"
+              ],
+              "format": "xlsx",
+              "exportFile": "C:/Examples/generated/PLC_1-alarms.xlsx",
+              "dryRun": true
+            },
+            "argumentsMode": "complete",
+            "releaseKeys": [
+              "19",
+              "20",
+              "21",
+              "21.1"
+            ]
+          },
+          "alarmsFromTable": {
+            "namedExample": true,
+            "arguments": {
+              "kind": "hmiDiscreteAlarms",
+              "direction": "fromTable",
+              "inputPath": "C:/Examples/generated/PLC_1-alarms.xlsx",
+              "templatePath": "C:/Examples/exports/PLC_1",
+              "offset": 0,
+              "limit": 50,
+              "dryRun": true
+            },
+            "argumentsMode": "complete",
+            "releaseKeys": [
+              "19",
+              "20",
+              "21",
+              "21.1"
+            ]
           }
         },
         "validation": "Offline managed fixtures; native import and Excel-saved workbook acceptance NOT RUN. Bind paths to supplied files.",
@@ -22991,7 +23031,9 @@
           "plcComments toTable reads a directory of SimaticML exports recursively (limits: 256 directories, 4096 entries, 2000 files, 64 MiB) and lists each comment once, where TIA keeps it. Order: UDTs, then FB/FC/OB, then global DBs. Columns: Kind, Object, Target (Block, Member or Network), Section, Path (memberPath, or the network number from 1), DataType, LogicHint (one line of the network's logic), Title[culture], Comment[culture], File, Fingerprint. columns selects the languages; default all languages in the exports. Read the file back in pages with kind=rows, direction=fromTable.",
           "plcComments leaves out instance DBs (TIA shows the comments of their FB), technology instance DBs, library-bound and protected blocks, Safety and other languages that ImportPlcBlockVerified refuses, and objects that exist only as .s7dcl. skipped gives the count, reason and names; folded counts the pins of instances and UDT members that have no row of their own; missingTypes names UDTs and FBs that are used but not exported: export them to the same directory too, or their comments are missing. elementComments counts and names comments of single array elements, which can be edited only in TIA Portal. notRead lists unreadable files and search limits. notRead and missingTypes give completeness partial.",
           "plcComments fromTable takes the edited table, templatePath=the same export directory and exportFile=a new directory. Edit only the Title[culture] and Comment[culture] cells and sort whole rows only; a row whose other cells do not match the export refuses the table. exportFile must be outside the export directory; an empty cell removes the text; deleted rows stay unchanged, but keep the Block row of each file, which holds the fingerprint. A source that changed after toTable, a culture that the export does not contain, or a row that toTable did not write refuses the table. Only exports with changed texts are written; code, wiring, start values and instance DBs never change.",
-          "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language."
+          "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language.",
+          "hmiDiscreteAlarms prepares WinCC Unified alarms on V19, V20, V21 and V21.1; earlier releases return UNSUPPORTED_CAPABILITY. Classic WinCC has no Openness API for HMI alarms on any release. toTable lists each Bool of the global DBs and PLC tag tables, including array elements and members of PLC data types. Columns: Create, AlarmName, PlcSymbol, DataType, TriggerTag, TriggerBit, AlarmClass, Priority, EventText[culture], Note, File, Fingerprint. EventText is the PLC comment, unchanged; a signal without a comment has an empty cell and a Note. Create is empty: a Bool may be a status bit, so the user decides. Program_Alarm and ProDiag are not converted; notConverted names the blocks. skipped, missingTypes, elementComments and notRead name what else was left out.",
+          "hmiDiscreteAlarms: in the rows that are alarms enter x in Create and fill in TriggerTag (the HMI tag bound to PlcSymbol), AlarmClass and a text; Priority is optional. AlarmName and the texts may be changed; further EventText[culture] columns may be added. Leave PlcSymbol, DataType, File and Fingerprint as they are and sort whole rows only. fromTable takes the table and the templatePath that toTable returned. One faulty row refuses the whole table and the message gives its row number. It returns operations for PreviewToolBatch, at most 50 for each page (meta.paging.nextOffset), and writes no file. notChecked lists what needs the project: the tag binding, the alarm classes, existing alarm names and the trigger mode. Complete steps: GetToolUsage(exampleId=\"sequence/unified-alarms-from-plc\")."
         ],
         "execution": {
           "arguments": {
@@ -46640,15 +46682,15 @@
         "parameters": {
           "inputPath": {
             "requiresBinding": true,
-            "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports."
+            "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports. For hmiDiscreteAlarms toTable, such a directory or the export of one global DB or PLC tag table."
           },
           "templatePath": {
             "requiresBinding": true,
-            "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable."
+            "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable. For hmiDiscreteAlarms fromTable, the templatePath that toTable returned."
           },
           "exportFile": {
             "requiresBinding": true,
-            "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory."
+            "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory; hmiDiscreteAlarms fromTable writes no file."
           }
         },
         "operations": {
@@ -46801,6 +46843,46 @@
               "dryRun": true
             },
             "argumentsMode": "complete"
+          },
+          "alarmsToTable": {
+            "namedExample": true,
+            "arguments": {
+              "kind": "hmiDiscreteAlarms",
+              "direction": "toTable",
+              "inputPath": "C:/Examples/exports/PLC_1",
+              "columns": [
+                "zh-CN"
+              ],
+              "format": "xlsx",
+              "exportFile": "C:/Examples/generated/PLC_1-alarms.xlsx",
+              "dryRun": true
+            },
+            "argumentsMode": "complete",
+            "releaseKeys": [
+              "19",
+              "20",
+              "21",
+              "21.1"
+            ]
+          },
+          "alarmsFromTable": {
+            "namedExample": true,
+            "arguments": {
+              "kind": "hmiDiscreteAlarms",
+              "direction": "fromTable",
+              "inputPath": "C:/Examples/generated/PLC_1-alarms.xlsx",
+              "templatePath": "C:/Examples/exports/PLC_1",
+              "offset": 0,
+              "limit": 50,
+              "dryRun": true
+            },
+            "argumentsMode": "complete",
+            "releaseKeys": [
+              "19",
+              "20",
+              "21",
+              "21.1"
+            ]
           }
         },
         "validation": "Offline managed fixtures; native import and Excel-saved workbook acceptance NOT RUN. Bind paths to supplied files.",
@@ -46823,7 +46905,9 @@
           "plcComments toTable reads a directory of SimaticML exports recursively (limits: 256 directories, 4096 entries, 2000 files, 64 MiB) and lists each comment once, where TIA keeps it. Order: UDTs, then FB/FC/OB, then global DBs. Columns: Kind, Object, Target (Block, Member or Network), Section, Path (memberPath, or the network number from 1), DataType, LogicHint (one line of the network's logic), Title[culture], Comment[culture], File, Fingerprint. columns selects the languages; default all languages in the exports. Read the file back in pages with kind=rows, direction=fromTable.",
           "plcComments leaves out instance DBs (TIA shows the comments of their FB), technology instance DBs, library-bound and protected blocks, Safety and other languages that ImportPlcBlockVerified refuses, and objects that exist only as .s7dcl. skipped gives the count, reason and names; folded counts the pins of instances and UDT members that have no row of their own; missingTypes names UDTs and FBs that are used but not exported: export them to the same directory too, or their comments are missing. elementComments counts and names comments of single array elements, which can be edited only in TIA Portal. notRead lists unreadable files and search limits. notRead and missingTypes give completeness partial.",
           "plcComments fromTable takes the edited table, templatePath=the same export directory and exportFile=a new directory. Edit only the Title[culture] and Comment[culture] cells and sort whole rows only; a row whose other cells do not match the export refuses the table. exportFile must be outside the export directory; an empty cell removes the text; deleted rows stay unchanged, but keep the Block row of each file, which holds the fingerprint. A source that changed after toTable, a culture that the export does not contain, or a row that toTable did not write refuses the table. Only exports with changed texts are written; code, wiring, start values and instance DBs never change.",
-          "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language."
+          "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language.",
+          "hmiDiscreteAlarms prepares WinCC Unified alarms on V19, V20, V21 and V21.1; earlier releases return UNSUPPORTED_CAPABILITY. Classic WinCC has no Openness API for HMI alarms on any release. toTable lists each Bool of the global DBs and PLC tag tables, including array elements and members of PLC data types. Columns: Create, AlarmName, PlcSymbol, DataType, TriggerTag, TriggerBit, AlarmClass, Priority, EventText[culture], Note, File, Fingerprint. EventText is the PLC comment, unchanged; a signal without a comment has an empty cell and a Note. Create is empty: a Bool may be a status bit, so the user decides. Program_Alarm and ProDiag are not converted; notConverted names the blocks. skipped, missingTypes, elementComments and notRead name what else was left out.",
+          "hmiDiscreteAlarms: in the rows that are alarms enter x in Create and fill in TriggerTag (the HMI tag bound to PlcSymbol), AlarmClass and a text; Priority is optional. AlarmName and the texts may be changed; further EventText[culture] columns may be added. Leave PlcSymbol, DataType, File and Fingerprint as they are and sort whole rows only. fromTable takes the table and the templatePath that toTable returned. One faulty row refuses the whole table and the message gives its row number. It returns operations for PreviewToolBatch, at most 50 for each page (meta.paging.nextOffset), and writes no file. notChecked lists what needs the project: the tag binding, the alarm classes, existing alarm names and the trigger mode. Complete steps: GetToolUsage(exampleId=\"sequence/unified-alarms-from-plc\")."
         ],
         "execution": {
           "arguments": {

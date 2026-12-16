@@ -236,7 +236,7 @@ namespace TiaMcp.Logic.V4
                 else if (layout && pair.Key == "inputPath") yield return (pair.Key, path, false);
                 else yield return (pair.Key, path,
                     pair.Key is "dir" or "directoryPath" or "directory" or "sourceDir" or "referenceDir" or "templateDirectory" or "schemaDirectory"
-                    || pair.Key == "templatePath" && (layout || TextArgument(arguments, "kind") == "plcComments")
+                    || pair.Key == "templatePath" && (layout || TextArgument(arguments, "kind") is "plcComments" or "hmiDiscreteAlarms")
                         && classifyDirectories && Directory.Exists(path)
                     || pair
                         .Key is "inputPath" or "path" or "libraryPath" or "plcXmlPath" or "referenceGlobalLibraryPath" or "referenceProjectPath" or "apiPath"

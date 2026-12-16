@@ -5827,12 +5827,12 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "17a7898ccaefc0f62217da717890d518b639353adaf4f3a0e85a39e89fc07e46",
+      "descriptionSha256": "ad2b7d72dce1187cfd123dda0234604c2f83b0d133a0e2401db88bc3e0647287",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "columns": {
-            "description": "Optional unique column order for rows toTable; must include every supplied property. plcComments toTable: the languages to list, such as zh-CN; default all languages in the exports.",
+            "description": "Optional unique column order for rows toTable; must include every supplied property. plcComments and hmiDiscreteAlarms toTable: the languages to list, such as zh-CN; default all languages in the exports.",
             "items": {
               "type": "string"
             },
@@ -5853,7 +5853,7 @@
           },
           "exportFile": {
             "default": "",
-            "description": "New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one.",
+            "description": "New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one. Not used by hmiDiscreteAlarms and rows fromTable, which write no file.",
             "type": "string"
           },
           "format": {
@@ -5867,29 +5867,30 @@
           },
           "inputPath": {
             "default": "",
-            "description": "Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. plcComments toTable: the export directory, searched recursively.",
+            "description": "Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. plcComments toTable: the export directory, searched recursively. hmiDiscreteAlarms toTable: such a directory, or the XML export of one global DB or PLC tag table.",
             "type": "string"
           },
           "kind": {
-            "description": "plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | rows.",
+            "description": "plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | hmiDiscreteAlarms (V19 and later) | rows.",
             "enum": [
               "plcTagTable",
               "dataBlockStartValues",
               "dataBlockLayout",
               "plcComments",
+              "hmiDiscreteAlarms",
               "rows"
             ],
             "type": "string"
           },
           "limit": {
             "default": 50,
-            "description": "Page size 1..200 for rows fromTable; default 50 for PreviewToolBatch.",
+            "description": "Page size 1..200 for rows fromTable, 1..50 for hmiDiscreteAlarms fromTable; default 50 for PreviewToolBatch.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "Zero-based offset for rows fromTable.",
+            "description": "Zero-based offset for rows and hmiDiscreteAlarms fromTable.",
             "minimum": 0,
             "type": "integer"
           },
@@ -5899,7 +5900,7 @@
           },
           "templatePath": {
             "default": "",
-            "description": "Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory (default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. plcComments fromTable: the same export directory as toTable.",
+            "description": "Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory (default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. plcComments fromTable: the same export directory as toTable. hmiDiscreteAlarms: the directory that holds inputPath and the PLC data types it uses (default: inputPath or its folder); for fromTable the templatePath that toTable returned.",
             "type": "string"
           }
         },
@@ -5909,7 +5910,7 @@
         ],
         "type": "object"
       },
-      "listedDescriptionSha256": "ee04e1b030f928aab892d8467041e1be55c75a6f10de8a84410830c992856269",
+      "listedDescriptionSha256": "56e17a0fec03837dcd9bb003f109c80ac05b765b228debb0273722f3018f6dfb",
       "name": "ConvertEngineeringTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },

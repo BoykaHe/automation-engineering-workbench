@@ -210,6 +210,38 @@
 | 导入预览返回 `block-inconsistent` | 前一步导入的类型或 FB 使它不一致 | 先执行 `CompilePlcSoftware`，再预览这个块。 |
 | `PatchPlcBlockDocument` 拒绝修改背景 DB 的注释 | 注释归所属 FB 或 UDT | 按消息中的 FB 名称修改 FB，导入后编译。 |
 
+## 从 PLC 报警位生成 HMI 报警
+
+适用于 V19、V20、V21 和 V21.1 的 WinCC Unified。经典 WinCC 在所有版本上都没有用于 HMI 报警的 Openness 接口，只能在 TIA Portal 中创建；V14 SP1 到 V18 上调用会被拒绝并说明原因。
+
+先把该 PLC 的全局 DB、数据类型和变量表导出到一个新目录。HMI 中要已有与报警位绑定的变量。
+
+```text
+先读当前工具定义，用 GetToolUsage(exampleId="sequence/unified-alarms-from-plc") 查看完整步骤。
+用 ConvertEngineeringTable kind=hmiDiscreteAlarms 把 [导出目录] 生成 [zh-CN] 的报警表，列出跳过的对象和原因，然后等我填表。
+我填完后用 fromTable 生成创建调用，对照 ListUnifiedTagDefinitions 逐行核对 TriggerTag 绑定的 PLC 变量，并核对报警类别和已有报警名称。
+每页最多 50 个，先预览，等我在工作台批准再执行，全部完成后编译 HMI。不保存、不下载，不修改 PLC 程序。
+```
+
+表中列出每个 Bool，不代表它是报警。由你在要生成报警的行填写：
+
+- `Create`：填 `x`。工具不会根据名称或注释替你标记。
+- `TriggerTag`：与该行 `PlcSymbol` 绑定的 HMI 变量。
+- `AlarmClass`：HMI 中已有的报警类别。
+- `EventText[语言]`：默认是 PLC 注释原文，为空时必须补写；可以增加其他语言的列。
+
+不要改动 `PlcSymbol`、`DataType`、`File` 和 `Fingerprint`。排序时选中整张表；只移动了文本列时，工具无法发现文本已经错位。信号为 0 时报警的，创建后把触发模式改为 `OnFallingEdge`。
+
+成功标志是 HMI 编译没有错误，报警的变量和文本与表中一致。
+
+| 现象 | 原因 | 怎么做 |
+|---|---|---|
+| `missingTypes` 不为空 | DB 用到的 PLC 数据类型没有导出，其中的 Bool 不在表中 | 把列出的类型导出到同一目录，再生成表。 |
+| `notConverted` 不为空 | 这些块使用 `Program_Alarm` 或 ProDiag | 工具不转换它们。 |
+| `skipped` 中有 DB | 背景 DB、重复导出的 DB，或只有 `.s7dcl` 的对象 | 按原因处理；只保留当前的 SimaticML XML 导出。 |
+| `fromTable` 指出某一行有误 | 缺少变量、类别或文本，名称或变量重复，或只排序了部分列 | 改正该行后重新运行；有一行错误时不返回任何调用。 |
+| `fromTable` 提示导出已改变 | 生成表之后又导出过 | 用当前导出重新生成表。 |
+
 ## 信号从哪里来
 
 先找离线程序中写这个信号的位置。要了解现场条件时，再对指定 CPU 做一次独立的 S7 只读采样。两种追踪都要导出块，TIA 工程必须离线。

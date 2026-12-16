@@ -109,7 +109,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["ManagePlcAlarmTextList.libraryName"] = new ParameterHint("\"\\u003ClibraryName\\u003E\""),
             ["ManagePlcAlarmTextList.masterCopyPath"] = new ParameterHint("\"\\u003CFolder/Name\\u003E\""),
             ["ManagePlcAlarmTextList.copyMode"] = new ParameterHint("\"ThrowIfExists\"", "ThrowIfExists", "Rename", "Replace"),
-            ["ConvertEngineeringTable.kind"] = new ParameterHint("\"plcTagTable\"", "plcTagTable", "dataBlockStartValues", "dataBlockLayout", "plcComments", "rows"),
+            ["ConvertEngineeringTable.kind"] = new ParameterHint("\"plcTagTable\"", "plcTagTable", "dataBlockStartValues", "dataBlockLayout", "plcComments", "hmiDiscreteAlarms", "rows"),
             ["ConvertEngineeringTable.direction"] = new ParameterHint("\"toTable\"", "toTable", "fromTable"),
             ["ConvertEngineeringTable.inputPath"] = new ParameterHint("\"C:/Exports/Tags.xml\""),
             ["ConvertEngineeringTable.templatePath"] = new ParameterHint("\"C:/Exports/Tags.xml\""),
