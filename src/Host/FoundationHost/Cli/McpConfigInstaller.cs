@@ -88,33 +88,33 @@ namespace TiaMcp.FoundationHost.Cli
             return TiaMcp.Core.Protocol.Locations.BundleLayout.RequireHost(tiaMajorVersion.ToString(), Path.GetDirectoryName(OwnExePath())!);
         }
 
-        public static JsonObject BuildServerEntry(string exePath, int tiaMajorVersion, HostStyle style, bool full = false)
-            => BuildServerEntry(exePath, tiaMajorVersion.ToString(), style, full);
+        public static JsonObject BuildServerEntry(string exePath, int tiaMajorVersion, HostStyle style, string profile = "lite")
+            => BuildServerEntry(exePath, tiaMajorVersion.ToString(), style, profile);
 
-        public static JsonObject BuildServerEntry(string exePath, string tiaMajorVersion, HostStyle style, bool full = false)
+        public static JsonObject BuildServerEntry(string exePath, string tiaMajorVersion, HostStyle style, string profile = "lite")
         {
             var entry = new JsonObject();
             if (style == HostStyle.VsCode) entry["type"] = "stdio";
             entry["command"] = exePath;
             entry["args"] = new JsonArray("--release-key", tiaMajorVersion.ToString());
             // The engine defaults to the ~48-tool lite roster on its own, so the normal config
-            // needs no env at all. Only the opt-out is worth writing — and it is an opt-out with
+            // needs no env at all. Only full and compact are written — and full is an opt-out with
             // consequences: the full roster exceeds what VS Code/Copilot (128) and Windsurf (100) load.
-            if (full) entry["env"] = new JsonObject { ["TIA_MCP_PROFILE"] = "full" };
+            if (profile != "lite") entry["env"] = new JsonObject { ["TIA_MCP_PROFILE"] = profile };
             return entry;
         }
 
         /// <summary>Pretty single-server snippet for hosts we don't write automatically.</summary>
-        public static string Snippet(string exePath, int tiaMajorVersion, HostStyle style = HostStyle.McpServers, bool full = false)
-            => Snippet(exePath, tiaMajorVersion.ToString(), style, full);
+        public static string Snippet(string exePath, int tiaMajorVersion, HostStyle style = HostStyle.McpServers, string profile = "lite")
+            => Snippet(exePath, tiaMajorVersion.ToString(), style, profile);
 
-        public static string Snippet(string exePath, string tiaMajorVersion, HostStyle style = HostStyle.McpServers, bool full = false)
+        public static string Snippet(string exePath, string tiaMajorVersion, HostStyle style = HostStyle.McpServers, string profile = "lite")
         {
-            if (style == HostStyle.CodexToml) return CodexTomlSection(exePath, tiaMajorVersion, full);
+            if (style == HostStyle.CodexToml) return CodexTomlSection(exePath, tiaMajorVersion, profile);
             string rootKey = style == HostStyle.VsCode ? "servers" : "mcpServers";
             var root = new JsonObject
             {
-                [rootKey] = new JsonObject { [ServerKey] = BuildServerEntry(exePath, tiaMajorVersion, style, full) }
+                [rootKey] = new JsonObject { [ServerKey] = BuildServerEntry(exePath, tiaMajorVersion, style, profile) }
             };
             return root.ToJsonString(JsonOpts);
         }
@@ -123,13 +123,13 @@ namespace TiaMcp.FoundationHost.Cli
         /// Upserts the tia-portal server into one host config. Returns a human-readable status line.
         /// Throws on hard I/O / parse failure so the caller can report it.
         /// </summary>
-        public static string Apply(string configPath, string exePath, int tiaMajorVersion, HostStyle style = HostStyle.McpServers, bool full = false)
-            => Apply(configPath, exePath, tiaMajorVersion.ToString(), style, full);
+        public static string Apply(string configPath, string exePath, int tiaMajorVersion, HostStyle style = HostStyle.McpServers, string profile = "lite")
+            => Apply(configPath, exePath, tiaMajorVersion.ToString(), style, profile);
 
-        public static string Apply(string configPath, string exePath, string tiaMajorVersion, HostStyle style = HostStyle.McpServers, bool full = false)
+        public static string Apply(string configPath, string exePath, string tiaMajorVersion, HostStyle style = HostStyle.McpServers, string profile = "lite")
         {
             Directory.CreateDirectory(Path.GetDirectoryName(configPath));
-            if (style == HostStyle.CodexToml) return ApplyCodexToml(configPath, exePath, tiaMajorVersion, full);
+            if (style == HostStyle.CodexToml) return ApplyCodexToml(configPath, exePath, tiaMajorVersion, profile);
 
             JsonObject root;
             if (File.Exists(configPath))
@@ -153,7 +153,7 @@ namespace TiaMcp.FoundationHost.Cli
             }
 
             bool existed = servers.ContainsKey(ServerKey);
-            servers[ServerKey] = BuildServerEntry(exePath, tiaMajorVersion, style, full);
+            servers[ServerKey] = BuildServerEntry(exePath, tiaMajorVersion, style, profile);
 
             AtomicWriteAllText(configPath, root.ToJsonString(JsonOpts));
             return (existed ? "updated" : "wrote") + " " + ServerKey + " -> " + configPath;
@@ -200,7 +200,7 @@ namespace TiaMcp.FoundationHost.Cli
         }
 
         /// <summary>The TOML section Codex needs; standalone so `config --print` can show it too.</summary>
-        private static string CodexTomlSection(string exePath, string tiaMajorVersion, bool full)
+        private static string CodexTomlSection(string exePath, string tiaMajorVersion, string profile)
         {
             var sb = new StringBuilder();
             sb.AppendLine("[mcp_servers." + ServerKey + "]");
@@ -209,11 +209,11 @@ namespace TiaMcp.FoundationHost.Cli
             // TIA needs far longer to come up than Codex's 10s default; without this Codex kills
             // the server mid-startup and reports it as a crash.
             sb.AppendLine("startup_timeout_sec = 120");
-            if (full)
+            if (profile != "lite")
             {
                 sb.AppendLine();
                 sb.AppendLine("[mcp_servers." + ServerKey + ".env]");
-                sb.AppendLine("TIA_MCP_PROFILE = \"full\"");
+                sb.AppendLine("TIA_MCP_PROFILE = \"" + profile + "\"");
             }
             return sb.ToString();
         }
@@ -224,7 +224,7 @@ namespace TiaMcp.FoundationHost.Cli
         /// one — a [a.b] section is legal anywhere in the file, so everything the user wrote for
         /// other servers survives untouched.
         /// </summary>
-        private static string ApplyCodexToml(string configPath, string exePath, string tiaMajorVersion, bool full)
+        private static string ApplyCodexToml(string configPath, string exePath, string tiaMajorVersion, string profile)
         {
             string text = "";
             bool existed = false;
@@ -249,7 +249,7 @@ namespace TiaMcp.FoundationHost.Cli
 
             var sb = new StringBuilder(text);
             if (sb.Length > 0) { sb.AppendLine(); sb.AppendLine(); }
-            sb.Append(CodexTomlSection(exePath, tiaMajorVersion, full));
+            sb.Append(CodexTomlSection(exePath, tiaMajorVersion, profile));
             AtomicWriteAllText(configPath, sb.ToString());
             return (existed ? "updated" : "wrote") + " " + ServerKey + " -> " + configPath;
         }

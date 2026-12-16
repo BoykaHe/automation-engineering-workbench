@@ -24,21 +24,19 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             "semanticScope.semanticNotCovered lists the remaining OB classes, including error OBs.";
         private const string SemanticRulesDescription =
             "true adds semantic hazard rules: stateful-on-temp (timers, counters, edge detectors or edge memory in Temp) and state-machine-deadend " +
-            "(CASE jumps to an undefined state, or a state without exit). Opt-in; default output is unchanged. " + CrossBlockRulesDescription;
+            "(CASE jumps to an undefined state, or a state without exit), multi-assign-coil and cross-ob-shared-write. " +
+            "Supply exports from one PLC per directory.";
         private const string PreflightDescription =
             "true runs the offline import preflight: SCL syntax lint, SimaticML XSD (with schemaDirectory), duplicate block names and numbers, " +
-            "and the semantic rules. Read data.preflight.passed, each check and notRun. Checks files only; the import preview still checks the project. " +
-            "A passing verdict with notRun entries covers only the checks that ran. With enabled component libraries it also checks calls to their " +
-            "blocks against the interface cards and call contracts.";
+            "the semantic rules and, with enabled component libraries, calls to their blocks. Read data.preflight.passed with each check's " +
+            "notRun. Checks files only; the import preview still checks the project.";
         private const string SchemaDirectoryDescription =
             "Absolute local PublicAPI Schemas folder of the target release, used by preflight for fragment XSD checks; empty skips them. " +
             "Siemens schemas are not shipped. Requires preflight=true; <=128 XSD files, no reparse paths.";
         private const string GuidelineProfileDescription =
-            "Optional comma-separated guideline profiles. plc-core adds offline hints after the Siemens S7-1200/1500 programming guideline and " +
-            "style guide (SIOS 81318674). wincc-unified also reads .js/.hmi.js script files and adds hints after the WinCC Unified engineering " +
-            "guideline (SIOS 109827603) and HMI style guide (SIOS 81318674). library-unit reports FB/FC blocks whose call or PLC data type " +
-            "closure needs a block or type missing from the directory, after the guideline on library handling (SIOS 109747503). Hints go to " +
-            "data.guideline and never change findings or qualityPassed. Empty (default) adds nothing.";
+            "Comma-separated guideline profiles: plc-core (programming and style guide hints), wincc-unified (also reads .js/.hmi.js scripts), " +
+            "library-unit (FB/FC blocks that need a block or type missing from the directory). Hints go to data.guideline and never change " +
+            "findings or qualityPassed. Empty adds nothing.";
 
         [McpServerTool(Name = "AuditEngineeringExports"),
                 Description("[L2][Validation][FILE] Independent offline engineering quality checks: block names (optional regex policy), duplicate names, " +
@@ -53,8 +51,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "preflight=true is the offline check before a directory batch import.")]
         public CallToolResult AuditEngineeringExportsV4(
             [Description("Existing absolute directory of exported XML/SCL/S7DCL/AML files.")] string directoryPath,
-            [Description("rules: XPathRule[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.")] XPathRule[]
-                ? rules = null,
+            [Description("XPath checks on the files: id and xpath, optionally files, minCount, maxCount, valuePattern and severity.")] XPathRule[]? rules =
+                null,
             [Description("Optional regex naming policy; empty disables naming-policy findings.")] string blockNamePattern = "",
             [Description("Maximum networks per block before a warning, 1..10000.")] int maxNetworks = 100,
             [Description("Optional new absolute .html/.pdf report path; empty returns JSON only.")] string reportPath = "",

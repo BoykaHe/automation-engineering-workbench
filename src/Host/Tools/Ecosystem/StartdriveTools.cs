@@ -30,7 +30,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "remain available, writes are refused pending VM evidence. Read-only, offline.")]
         public CallToolResult ReadDriveObjects(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             [Description("includeTelegrams: true also returns the telegrams.")] bool includeTelegrams=true,
             [Description("includeFunctions: true also returns the drive functions.")] bool includeFunctions=true,
             [Description("includeTechnologyExtensions: true also returns the technology extensions.")] bool includeTechnologyExtensions=true,
@@ -54,7 +54,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "connected drive]].")]
         public CallToolResult ReadDriveParameters(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("source: read | write.")] string source="read",
@@ -93,7 +93,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageStartdriveParameter(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber,
             [Description("parameter: exact parameter name.")] string parameter,
             [Description("action: the operation to perform - read | write.")] string action="read",
@@ -128,7 +128,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveTelegrams(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("action: the operation to perform - read | check | insert | erase | changeNumber | changeSize | " +
@@ -143,8 +143,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("direction: Input | Output.")] string direction="",
             [Description("size: size in words.")] int size=-1,
             [Description("keepOriginalAddress: true keeps the telegram's address after the change.")] bool keepOriginalAddress=true,
-            string softwarePath="",
-            string objectPath="",
+            [Description("connectTechnologyObject only: PLC software path from GetProjectTree.")] string softwarePath="",
+            [Description("connectTechnologyObject only: 'Group/Name' of the technology object; the bare name at the root.")] string objectPath="",
             [Description("interfaceKind: actor | sensor | torque | encoder.")] string interfaceKind="",
             int sensorIndex=0,
             [Description("connectOption: Default | AllowAllModules.")] string connectOption="",
@@ -179,7 +179,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveFunctions(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("action: the operation to perform - read | changeDriveObjectType | changeActivationState | activateFunction | deactivateFunction | " +
@@ -210,7 +210,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveSecurity(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("action: the operation to perform - read | activateUmac | deactivateUmac | activateEncryption | deactivateEncryption.")] string action=
@@ -240,7 +240,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "uninstall.")] string action=
                 "read",
             string[] devicePath = null!,
-            string[] itemPath = null!,
+            [Description("Drive actions: device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath = null!,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("identifier: exact identifier of the object as the read action lists it.")] string identifier="",
@@ -269,7 +269,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveHardwareModule(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             [Description("action: the operation to perform - read | changeType | setPositionNumber.")] string action="read",
             [Description("typeIdentifier: catalog type identifier of the form 'OrderNumber:6ES7 ...' or 'OrderNumber:.../V2.9' (SearchHardwareCatalog / " +
                 "ManageHardwareUtilities normalizeTypeIdentifier).")] string typeIdentifier=
@@ -295,7 +295,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDriveSafetyAcceptanceTest(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             [Description("action: the operation to perform - read | setActive | resetTestFunctions | createProtocol.")] string action="read",
             [Description("identifier: exact identifier of the object as the read action lists it.")] string identifier="",
             [Description("active: true activates, false deactivates.")] bool active=false,
@@ -320,7 +320,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Portal; nothing is written.")]
         public CallToolResult ReadOnlineDriveParameters(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("names: Array of exact parameter names.")] string[] names = null!,
@@ -357,7 +357,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "and the exact bound expectedProjectFile. Existing approval/native checks and read actions remain.")]
         public CallToolResult ManageOnlineDriveFunctions(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the drive unit (control unit); [] is refused.")] string[] itemPath,
             ushort driveObjectNumber=0,
             int driveObjectIndex=-1,
             [Description("action: the operation to perform - read | performFactoryReset | performRamToRomCopy | changeActivationState.")] string action="read",

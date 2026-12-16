@@ -30,7 +30,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             string screenPath,
             [Description("buttonName: exact button item name.")] string buttonName,
-            string eventType)
+            [Description("HmiButtonEventType value, e.g. Down (press), Up (release) or Tapped.")] string eventType)
             => HmiInspectionContract
                 .Run("GetUnifiedHmiButtonEvent", false, false, () => ReadUnifiedHmiButtonEvent(softwarePath, screenPath, buttonName, eventType));
 
@@ -49,7 +49,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             string screenPath,
             [Description("buttonName: exact button item name.")] string buttonName,
-            string eventType,
+            [Description("HmiButtonEventType value, e.g. Down (press), Up (release) or Tapped.")] string eventType,
             bool dryRun=true,
             string previewToken="",
             [Description("onlyIfEmpty: true deletes the event only when ScriptCode is empty and the definition area holds no code.")] bool onlyIfEmpty=true)
@@ -95,7 +95,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][WRITE]Delete an empty screen group by absolute /Group/Subgroup path. Default preview only. Nonempty, " +
                 "ambiguous or root targets are rejected; no recursive deletion or save. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
-        public CallToolResult DeleteEmptyUnifiedHmiScreenGroupV4(string softwarePath,string groupPath,bool dryRun=true)
+        public CallToolResult DeleteEmptyUnifiedHmiScreenGroupV4(string softwarePath,
+                [Description("Absolute /Group/Subgroup path of the empty screen group.")] string groupPath,bool dryRun=true)
             => HmiInspectionContract
                 .Run("DeleteEmptyUnifiedHmiScreenGroup", !dryRun, true, () => DeleteEmptyUnifiedHmiScreenGroup(softwarePath, groupPath, dryRun));
 

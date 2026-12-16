@@ -40,6 +40,16 @@ VCI 将受支持的工程对象与本地文本文件对应，Git 再管理这些
 
 默认设置跳过状态未知且没有可确认文件差异的对象；`changedOnly=false` 会尝试同步未知对象。经 MCP 同步（包括工作台的 MCP 会话）只开放 `ProjectToWorkspace`。请求 `WorkspaceToProject`（包括预览）会返回 `UNSUPPORTED_CAPABILITY`。使用 Studio 原生接口恢复时，V16–V19 在其他对象导入后重新比较刷新被拒的 Equal，未验证的行不会导入工程。V20/V21 在同步 SIMATIC SD 块前检查准入条件，返回每个拒绝、失败或结果未知的对象及原因。
 
+## 在本地编辑器中修改
+
+`SynchronizeVersionControlWorkspace` 只把工程写到工作区。要在本地编辑器中修改文件再写回工程，按以下顺序操作。完整调用见 `GetToolUsage(exampleId="sequence/version-control-local-edit")`，也可以使用 MCP 提示模板 `EditWithVersionControl`。
+
+1. 用 Git 确认目标文件没有未提交的修改，再用 `objectPaths` 只同步目标对象，取得 TIA 中的最新内容并提交。
+2. 用 `GetPlcBlockInfo` 记下块的修改时间，然后只修改本次任务的文件。
+3. 导入前再次读取修改时间。时间已变，说明有人在 TIA 中改过该块：停下，由人决定保留哪一份。`GetVersionControlStatus` 只说明两侧不同，不说明是哪一侧改动。
+4. 只预览并导入改动过的文件：`.xml` 块文件用 `ImportPlcBlock`，V20 及以上的 `.s7dcl` 文件用 `ImportPlcBlockDocuments`。在工作台审批后执行。
+5. 编译，有错误时修改文件后重新导入。最后再同步一次，使文件与 TIA 保存的内容一致。
+
 ## 支持范围和输出解释
 
 如果没有对象成功导出，但已保留映射或写入工作区 XML，工具仍会返回 `PARTIAL_FAILURE`。V4 校验器拒绝“0 项成功、N 项失败”（N 大于 0）的组合，因此 `error.details` 中的三项计数均为 0。实际失败数见 `data.evidence.failed`。

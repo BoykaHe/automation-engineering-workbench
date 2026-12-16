@@ -458,7 +458,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "parents; inspect errors. Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench " +
                     "write approval.")]
         public CallToolResult ManagePlcUserGroupV4(string softwarePath,
-                [Description("blocks | types | tags | technology | watchTables | externalSources. PLC user-group family.")] string family, string groupPath,
+                [Description("blocks | types | tags | technology | watchTables | externalSources. PLC user-group family.")] string family,
+                [Description("PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.")]
+                string groupPath,
                 [Description("create | rename | deleteEmpty. ")] string action, string newName = "", bool dryRun = true)
             => PlcToolContract.Run("ManagePlcUserGroup", !dryRun, true, () => ManagePlcUserGroup(softwarePath, family, groupPath, action, newName, dryRun));
 

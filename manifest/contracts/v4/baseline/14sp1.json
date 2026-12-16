@@ -1004,6 +1004,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "439ef656ea713a889f2211a5817dea9b67d38207a708e508485850b08d241a84",
       "name": "AnalyzeGlobalLibraryPackage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1038,6 +1039,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "90732361b0a54e086ca9c95edba4b4d5b38ef612e5cbbd668d5e1dbccd5bf4c1",
       "name": "AnalyzeHmiTemplateReference",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1054,7 +1056,7 @@
         "properties": {
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Block group to analyse, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxBlocks": {
@@ -1077,6 +1079,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a06a40f938ceb2a400ab245d0f89c857b2a3b2cddb67a9bc36e538f5531ac8f4",
       "name": "AnalyzePlcCrossReferences",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1148,6 +1151,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "11dff3cf8dbe4476c157af27790c4f7b04b7dd3de66c452ed6dd1cd91738b288",
       "name": "AnalyzePlcIoList",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1231,6 +1235,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "0f7927459c0d7f4291738979b06cfc3ef814e0241ab2ff84b138351cf7e8f71a",
       "name": "AnalyzePlcReferences",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1247,7 +1252,7 @@
         "properties": {
           "filePath": {
             "default": "",
-            "description": "filePath: See the operation description and its bounds.",
+            "description": "Absolute .scl or .txt file (UTF-8); give this or sourceText.",
             "type": "string"
           },
           "language": {
@@ -1262,13 +1267,13 @@
           },
           "limit": {
             "default": 500,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Most findings to return, 1 to 5000.",
             "minimum": 1,
             "type": "integer"
           },
           "rules": {
             "additionalProperties": false,
-            "description": "rules: LintRules. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Lint settings: disabled rule ids, maxLineLength (120), maxNesting (5) and markers.",
             "minProperties": 0,
             "properties": {
               "disabled": {
@@ -1309,6 +1314,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "25ab72e5dbe72a2784618ef8abc3cb3d0b95a4917e33a26cb085053bfc4fe12c",
       "name": "AnalyzePlcSclSource",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1355,6 +1361,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "eda3af74f65cb1aeac36997c5ee9821a7faf169480120a721465999cbfff72ae",
       "name": "ApplyGenerationPlan",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1379,6 +1386,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "30453a5c7eb70427db5ef8a5f69d80ca94ef646481adfaf5bdc83978a903ba21",
       "name": "ApplyToolBatch",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1433,6 +1441,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "c6b95df4d4ca07abd840a34f00094e5b1b96847ce41169f31ef67a428720bbe1",
       "name": "AttachDeviceNodeToSubnet",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1462,6 +1471,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ad2ded310bf93665bdea9bee70c9e35269c6096079d3859e5110c15e2b55e7e2",
       "name": "AttachOpenProject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1487,7 +1497,7 @@
           },
           "guidelineProfile": {
             "default": "",
-            "description": "Optional comma-separated guideline profiles. plc-core adds offline hints after the Siemens S7-1200/1500 programming guideline and style guide (SIOS 81318674). wincc-unified also reads .js/.hmi.js script files and adds hints after the WinCC Unified engineering guideline (SIOS 109827603) and HMI style guide (SIOS 81318674). library-unit reports FB/FC blocks whose call or PLC data type closure needs a block or type missing from the directory, after the guideline on library handling (SIOS 109747503). Hints go to data.guideline and never change findings or qualityPassed. Empty (default) adds nothing.",
+            "description": "Comma-separated guideline profiles: plc-core (programming and style guide hints), wincc-unified (also reads .js/.hmi.js scripts), library-unit (FB/FC blocks that need a block or type missing from the directory). Hints go to data.guideline and never change findings or qualityPassed. Empty adds nothing.",
             "type": "string"
           },
           "maxNetworks": {
@@ -1497,7 +1507,7 @@
           },
           "preflight": {
             "default": false,
-            "description": "true runs the offline import preflight: SCL syntax lint, SimaticML XSD (with schemaDirectory), duplicate block names and numbers, and the semantic rules. Read data.preflight.passed, each check and notRun. Checks files only; the import preview still checks the project. A passing verdict with notRun entries covers only the checks that ran. With enabled component libraries it also checks calls to their blocks against the interface cards and call contracts.",
+            "description": "true runs the offline import preflight: SCL syntax lint, SimaticML XSD (with schemaDirectory), duplicate block names and numbers, the semantic rules and, with enabled component libraries, calls to their blocks. Read data.preflight.passed with each check's notRun. Checks files only; the import preview still checks the project.",
             "type": "boolean"
           },
           "reportPath": {
@@ -1506,7 +1516,7 @@
             "type": "string"
           },
           "rules": {
-            "description": "rules: XPathRule[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "XPath checks on the files: id and xpath, optionally files, minCount, maxCount, valuePattern and severity.",
             "items": {
               "additionalProperties": false,
               "minProperties": 0,
@@ -1565,7 +1575,7 @@
           },
           "semanticRules": {
             "default": false,
-            "description": "true adds semantic hazard rules: stateful-on-temp (timers, counters, edge detectors or edge memory in Temp) and state-machine-deadend (CASE jumps to an undefined state, or a state without exit). Opt-in; default output is unchanged. Supply exports from one PLC per directory. multi-assign-coil checks global operands (DB members and PLC tags) only. It warns on repeated LAD/FBD assign coils on the same element or slice. It excludes variable or expression indices, set/reset coils, SCL assignments (statement nesting is not tracked), and call or part outputs. cross-ob-shared-write compares only ProgramCycle and CyclicInterrupt OB call trees. It warns when both access overlapping global operands and either writes. It excludes unknown access directions and interrupt-to-interrupt comparisons. Startup and PullOrPlugOfModules are excluded. semanticScope.semanticNotCovered lists the remaining OB classes, including error OBs.",
+            "description": "true adds semantic hazard rules: stateful-on-temp (timers, counters, edge detectors or edge memory in Temp) and state-machine-deadend (CASE jumps to an undefined state, or a state without exit), multi-assign-coil and cross-ob-shared-write. Supply exports from one PLC per directory.",
             "type": "boolean"
           }
         },
@@ -1574,6 +1584,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1cd87705cd8b1adafd6118574006abeed9754610033f6580432ee729b1ee601a",
       "name": "AuditEngineeringExports",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -1644,6 +1655,7 @@
                 "minProperties": 0,
                 "properties": {
                   "members": {
+                    "description": "udt: members of the data type.",
                     "items": {
                       "anyOf": [
                         {
@@ -1656,6 +1668,7 @@
                               "type": "string"
                             },
                             "datatype": {
+                              "description": "TIA data type, e.g. Bool.",
                               "maxLength": 4096,
                               "minLength": 0,
                               "pattern": "\\S",
@@ -1730,6 +1743,7 @@
                 "minProperties": 0,
                 "properties": {
                   "tableName": {
+                    "description": "tagtable: name of the tag table.",
                     "maxLength": 4096,
                     "minLength": 0,
                     "pattern": "\\S",
@@ -1747,6 +1761,7 @@
                           "type": "string"
                         },
                         "logicalAddress": {
+                          "description": "Absolute address, e.g. %I0.0.",
                           "maxLength": 4096,
                           "minLength": 0,
                           "pattern": "\\S",
@@ -1782,6 +1797,7 @@
                 "minProperties": 0,
                 "properties": {
                   "dbName": {
+                    "description": "globaldb: name of the data block.",
                     "maxLength": 4096,
                     "minLength": 0,
                     "pattern": "\\S",
@@ -1793,6 +1809,7 @@
                     "type": "integer"
                   },
                   "staticMembers": {
+                    "description": "Members of the data block.",
                     "items": {
                       "anyOf": [
                         {
@@ -1820,6 +1837,7 @@
                               "type": "string"
                             },
                             "startValue": {
+                              "description": "Start value as TIA writes it.",
                               "maxLength": 4096,
                               "minLength": 0,
                               "type": "string"
@@ -1886,6 +1904,7 @@
                 "minProperties": 0,
                 "properties": {
                   "blockName": {
+                    "description": "fc and fb: name of the block.",
                     "maxLength": 4096,
                     "minLength": 0,
                     "pattern": "\\S",
@@ -2043,6 +2062,7 @@
                   },
                   "structuredText": {
                     "additionalProperties": false,
+                    "description": "Body as ordered operations.",
                     "minProperties": 0,
                     "properties": {
                       "firstUid": {
@@ -2077,6 +2097,7 @@
                                       "type": "string"
                                     },
                                     "target": {
+                                      "description": "Variable that is assigned.",
                                       "maxLength": 4096,
                                       "minLength": 0,
                                       "pattern": "\\S",
@@ -2100,6 +2121,7 @@
                                       "type": "integer"
                                     },
                                     "literalValue": {
+                                      "description": "Literal to assign, instead of source.",
                                       "maxLength": 4096,
                                       "minLength": 0,
                                       "type": "string"
@@ -3175,7 +3197,7 @@
                 "type": "object"
               }
             ],
-            "description": "spec: PlcArtifactSpec(kind). Supply the structured value directly; exact camelCase fields, no null or JSON string encoding."
+            "description": "Content of the artifact in the shape of kind: the same object the matching BuildPlc tool takes."
           },
           "tagFolderPath": {
             "default": "",
@@ -3195,6 +3217,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ab60ca6a5f7caf8c1db11f72ad12047bc3d93b6f158967b076a4f54d139e6bd9",
       "name": "BuildAndImportPlcArtifact",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3341,7 +3364,7 @@
             "$comment": "Runtime enforces at most 5000 device items across all devices and item depth 0..8. JSON depth remains 64; current H parsers have no character/string-length cap.",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
-            "description": "spec: JSON object describing the document to build (see the tool description).",
+            "description": "Hardware to describe: projectName, devices[] with nested deviceItems[] (rack, modules, interfaces with nodes), and subnets[].",
             "properties": {
               "devices": {
                 "items": {
@@ -3408,6 +3431,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9ee4cad7b7791b9b5f018cc6a893ce4c0f65485ce2050423fa88afbae60795de",
       "name": "BuildDeviceAmlDocument",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3548,6 +3572,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "16566b8ebebaa11500d4df1caac5416f766e98216f72e4e8b9a2ef1330749796",
       "name": "BuildPlcGlobalDb",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3592,6 +3617,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "037ccb91dc8df551b1ccd32e561fdd008f181a768f04832238dc776ee793b207",
       "name": "BuildPlcSymbolManifestFromPath",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3714,6 +3740,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "de0453a32f9409590f03ead0c281fbe4f9893adcb3702129095892d5b7ec7ce5",
       "name": "BuildPlcUdt",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3737,7 +3764,7 @@
             "type": "boolean"
           },
           "spec": {
-            "description": "spec: JSON object describing the project to generate. See tool description for keys.",
+            "description": "JSON text of the project: projectName and plcMlfb are required; plcName, plcVersion, udt, globalDb, tagTable, sclSourceFiles and more are optional.",
             "examples": [
               "{\"projectName\":\"Demo\",\"directoryPath\":\"C:\\\\Projects\",\"plcName\":\"PLC_1\",\"plcFamily\":\"S7-1500\",\"plcMlfb\":\"6ES7 511-1AK01-0AB0\",\"plcVersion\":\"V2.1\"}"
             ],
@@ -3749,6 +3776,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "85b34f2cddedaf059ccdcc04893ca8281d228103f423941b2da6c5b4de66f422",
       "name": "BuildProjectScaffold",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3773,6 +3801,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9cde641e3e65121ca4eb73f9147a4451b36eae8d6579697d7f8ae12c70aff189",
       "name": "BuildReleaseDiagnosticReport",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3807,6 +3836,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e540854d96aa21b46b443199129bbd7377fca467461b4fc560ce7ac357b11a9b",
       "name": "BuildReleaseHandoffArtifacts",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3831,6 +3861,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "4a8fe23e3c84085aa0d679a8cb0ede5f7356a05029f8c6ca297067783d3ed8da",
       "name": "BuildReleaseManifest",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3855,6 +3886,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3027f63ce2196238ff8dc5d52733ad79fadf26e82df528e2dcf46e9f7d134814",
       "name": "BuildReleaseRunbook",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3886,6 +3918,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b46ad63c32c72daced95efd4a31a98486affe791b52925bca907e0d7df900558",
       "name": "CallTool",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3902,7 +3935,7 @@
         "properties": {
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "maxItems": {
@@ -3922,6 +3955,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "f40286eec1ea6647b54b59fd66e69d6722159d19fa68b4ba879a72d44a81681b",
       "name": "CheckLibraryUpdates",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3949,6 +3983,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "d6c4cac7a66b5210701ca8c0bcbe661b5b20151b805863cbc748101485efdc7f",
       "name": "CheckProductUpdate",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -3978,6 +4013,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9261f1656ccbca4eb32a814108acd392f4b932ec5074fc8c4c0e2d2ac115d191",
       "name": "CleanupStagedImportFiles",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4003,6 +4039,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "872cc9e482634d1c9f7802caa6a0f055525ef7b6480f7e94855addc22f74e3c8",
       "name": "ClearExportHandles",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4046,6 +4083,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "e6d772a1818ec7e656b58a6916bd7fc18985d4d29350cc7eaa8714180abcb959",
       "name": "CloseProject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4067,7 +4105,7 @@
           },
           "leftBlockPath": {
             "default": "",
-            "description": "leftBlockPath: block path inside the left document ('' = the whole file).",
+            "description": "Left block in the open project, instead of leftFilePath.",
             "type": "string"
           },
           "leftFilePath": {
@@ -4077,19 +4115,19 @@
           },
           "limit": {
             "default": 100,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Line hunks per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "offset: See the operation description and its bounds.",
+            "description": "Zero-based start of the page; continue with the returned nextOffset.",
             "minimum": 0,
             "type": "integer"
           },
           "rightBlockPath": {
             "default": "",
-            "description": "rightBlockPath: block path inside the right document ('' = the whole file).",
+            "description": "Right block in the open project, instead of rightFilePath.",
             "type": "string"
           },
           "rightFilePath": {
@@ -4099,12 +4137,13 @@
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: See the operation description and its bounds.",
+            "description": "PLC software path from GetProjectTree; needed with leftBlockPath or rightBlockPath.",
             "type": "string"
           }
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "1ed92dc0ee19294c807774732183d756c4cddce9ad63278a16ba4bec1d4a4c6f",
       "name": "ComparePlcBlockDocuments",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4161,6 +4200,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f00d76150ee7a61a0f993176849352f3f2ed1130a3c9ebb23df6c9d91e6644a2",
       "name": "ComparePlcBlockWithLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4188,14 +4228,14 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "kind": {
-            "description": "kind: the object kind - the tool description lists the accepted values (case-sensitive).",
+            "description": "software (two PLC programs) | softwareToLibrary | hardware (two devices).",
             "enum": [
               "software",
               "softwareToLibrary",
@@ -4241,7 +4281,7 @@
           },
           "targetLibraryName": {
             "default": "",
-            "description": "targetLibraryName: name of the target global library ('' = the project library).",
+            "description": "targetLibraryName: name of the open target library ('' = the project library).",
             "type": "string"
           },
           "targetProjectName": {
@@ -4260,6 +4300,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f0cdc13a225d1b7f81d21001ea3ab75bb77b4ade0e71e664c6f5e40ef8b9ff22",
       "name": "CompareProjects",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4300,6 +4341,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "6ce8cc73900855724e7d3efcc38c5da8b047119bae267cd4870ffa017bb3c99d",
       "name": "CompareSoftwareToOnline",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4357,6 +4399,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b1d9117f1e831851a2cfc4215fd9203df60da8bdfbfc4c267ca2e3b20cbf6e58",
       "name": "CompileDevice",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4384,6 +4427,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d93116d5b9d10eb2c4c2f28227d96a0a47d0742d59265bcc8f2ba3d06a86749f",
       "name": "CompileHmiDiagnostics",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4449,6 +4493,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "fc0f1bf3fa4794cb463efaadf4799e58f4db962ca0a7351963bf5e48eff80e9c",
       "name": "CompilePlcDiagnostics",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4514,6 +4559,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e60f6a5371542ffc589b7ece0798d655cd75ce74ad9070e44508d7cbe1592e58",
       "name": "CompilePlcSoftware",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4562,7 +4608,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "outputBitAddress": {
@@ -4588,6 +4634,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "062e52da49b0eb8943e54d97eeef1bfb2d319304353f5695293e8efc7be75173",
       "name": "ConfigureMotionHardwareConnection",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4649,6 +4696,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "68085ba5cdb32f35659170412c8d157b82e25921c117577f3925af8e6ee3cadf",
       "name": "ConnectDeviceNodesToProfinetSubnet",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4665,6 +4713,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "ac6c1050961c21ddc9f4c9818a19c0c1ad155dd67024e182836ba2f7d5958077",
       "name": "ConnectIsolatedPortal",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4694,6 +4743,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9e555d7e5d101883295d8878959c0e72f8a420010ac3f1614c6ec1dd0c3df623",
       "name": "ConnectPortal",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4786,6 +4836,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ee04e1b030f928aab892d8467041e1be55c75a6f10de8a84410830c992856269",
       "name": "ConvertEngineeringTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4857,6 +4908,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "82a5e721d778c5678090693cd9d37819e7abc5595acf5343035f709a681d1c65",
       "name": "CreateDevice",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4878,12 +4930,12 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Existing folder under Master copies that receives the copy ('' = its root).",
             "type": "string"
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "softwarePath": {
@@ -4912,6 +4964,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "5205a089595820406822b393f30b24cd09555d201f6a613ed1123e1c7eae178e",
       "name": "CreateLibraryMasterCopy",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -4932,7 +4985,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "softwarePath": {
@@ -4946,6 +4999,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e3cc5dcc5b83ac9c5cbffec4cf117ade75d76242d2efbbb065e9dcd66459a8b5",
       "name": "CreatePlcBlockGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5005,6 +5059,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "083e15fcb798d48feec987be444a798ff9e3474da5bf15a0507404ba8b81c0f0",
       "name": "CreatePlcTag",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5054,6 +5109,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a22d002047e71abb51fb8c02dd5abc1e3b2d5152c7e44569225ae0be4a8210bc",
       "name": "CreatePlcTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5074,7 +5130,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "softwarePath": {
@@ -5088,6 +5144,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "045de6626fd095e089a38fb159f977cf0306118849604f3dcc6830fff00fbf05",
       "name": "CreatePlcTypeGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5147,6 +5204,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "226879fe1987e8a1969f40d6a05eecc90a6a9b47c6cab4aacfe97154072fb75d",
       "name": "CreatePlcUserConstant",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5191,6 +5249,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0b7e6cde6f36193af6eca9456205277a51ddd7730b52c474e9248cdcdff53b84",
       "name": "CreateProject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5211,7 +5270,7 @@
             "type": "boolean"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "softwarePath": {
@@ -5225,6 +5284,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b0890746414841bf51ae06b2d69cd72b484146d2477c14cd335b7959a2603961",
       "name": "DeleteEmptyPlcBlockGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5252,6 +5312,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1728284d3c5cdf2996366dd3b28a18ad4ac57412444e8838d1af5b8c2e07961e",
       "name": "DeleteExportHandle",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5297,6 +5358,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0d899a4d5dd9e59f0ca097310c6fa8d2bc74f814134cbff6ed012344d587b0f7",
       "name": "DeleteHmiTag",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5346,6 +5408,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "20f3bb53d2b32dec112a4e5fd52d1f0921d33e9ded8234dade506c62a4efa967",
       "name": "DeletePlcBlock",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5400,6 +5463,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "be6517b1a38c5f0154527c8f7ac35c7524516177dff7842c1612b2f5dd3afe80",
       "name": "DeletePlcExternalSource",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5449,6 +5513,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "76c2264f918cd33d6b5aca40e735b4a6725150dbed29b97741a224857ddb1b2b",
       "name": "DeletePlcTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5498,6 +5563,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "dd567c9c563eccf77923bbe24c159d5c35135a36af3eb54fde974bf24997d557",
       "name": "DeletePlcType",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5532,6 +5598,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "6202178b87caf2a3b3300eaedbd5421212901a09b5fa37e6e030fb150e51adde",
       "name": "DescribeHmiScreen",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5561,6 +5628,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9fd3bd19716c674fa35cd3f262ef341b79fae798c744e88855a0968771f86a46",
       "name": "DescribeHmiSoftware",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5585,11 +5653,11 @@
             "type": "string"
           },
           "tagName": {
-            "description": "tagName: tag name",
+            "description": "Exact HMI tag name from ListHmiTags.",
             "type": "string"
           },
           "tagTableName": {
-            "description": "tagTableName: tag table name",
+            "description": "HMI tag table name or path from ListHmiTagTables.",
             "type": "string"
           }
         },
@@ -5600,6 +5668,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "c5ada4997159e5861eca79a1bbb4ae93bc0370020c9eda6f5df1101475f569d9",
       "name": "DescribeHmiTag",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5624,7 +5693,7 @@
             "type": "string"
           },
           "tagTableName": {
-            "description": "tagTableName: tag table name",
+            "description": "HMI tag table name or path from ListHmiTagTables.",
             "type": "string"
           }
         },
@@ -5634,6 +5703,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "6c9c7cb2c7e5d14faa4e2f6fdcefa0eb51c51190a83dcbbb1e12a508d4a0f3a1",
       "name": "DescribeHmiTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5688,6 +5758,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "243352d111472589814c86eafd06f7f88a2c508cb1c91d547303dbb3673cf849",
       "name": "DescribeObject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5721,7 +5792,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: object path",
+            "description": "Path in the project tree for Device, DeviceItem and Software; block or type path for Block and Type.",
             "type": "string"
           },
           "propertyPath": {
@@ -5741,6 +5812,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "50ca7b0616094e8225fc133daf31583eb3937bff347e64c9005ded3888e12580",
       "name": "DescribeObjectProperty",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5776,6 +5848,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "99d815c23cd8652e2f01ddc0f1c7d25c5fc86df95ce4336caa0c2d12ee2e15e9",
       "name": "DescribePlcBlockLogic",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5831,6 +5904,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9468b94db536c8ca2c5d1a28fef5a834963a1666df492ae431e13ee04c96c76d",
       "name": "DescribeService",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5860,6 +5934,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "631c2b10bab9bc3e8bb44b313ee9b92bb29417d8f70e92e60aa1617532733d78",
       "name": "DescribeStandardPackage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5887,6 +5962,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "453a606fe8115f2786c725d8a38768fe361e565be6181b8f3fbef7c0a99d077d",
       "name": "DisconnectOnlinePlc",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5903,6 +5979,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "a10f6cea96428fa21103ed4b0fd8245eed506999ed35ca437c642c8b4544c1f0",
       "name": "DisconnectOnlinePlcs",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5920,6 +5997,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "c2506e41d39e28f391f35be729c7fda8210712f3afba0284260dbb13824421f9",
       "name": "DisconnectPortal",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5936,6 +6014,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "199fdeed5073b2bdff9a898517e705245f67571d32a46492c5f71b9401048e6c",
       "name": "EnsureOpennessUserGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -5985,6 +6064,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f8983d0e5c00287fb2975ffcadcd57a432840a88ea1ef829b17d5322810d967f",
       "name": "EnsureSubnet",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6038,6 +6118,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a66b482fad114dabb1efa5f5585c62a14b8207aece08e28910beb8ce357ace45",
       "name": "ExportDeviceAml",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6087,6 +6168,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1c6ebf9b1c11e8d6b4885d8e42434444272ce21867b503f4142ee869d5d1a6c5",
       "name": "ExportHmiConnection",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6141,6 +6223,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "4fd369acae353a357a6df8b401bbdace3afb499cf1b5322556c5a535f585bff8",
       "name": "ExportHmiProgram",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6205,6 +6288,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "956a4649549f378a25218516c2f4c0de3d6ef57b02a7f00f7ceca9d98060d888",
       "name": "ExportHmiScreen",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6254,6 +6338,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a8b965d29bbf3333cb1c7210489907bb36dc584f6a7db0e43d84d8fbdcf20aad",
       "name": "ExportHmiTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6318,6 +6403,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "02c84545ac452d6c747a1b0355d822721aa7b0a29d60ae8f155ffee8cfc6caa6",
       "name": "ExportPlcBlock",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6363,7 +6449,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Block group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxItems": {
@@ -6392,6 +6478,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d2b4f8511e8de07f0aebb9bf26dd89775b6c945a03114e23d899912523cff8cb",
       "name": "ExportPlcBlocks",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6441,7 +6528,7 @@
             "type": "boolean"
           },
           "tagTableName": {
-            "description": "tagTableName: exact table name from ListPlcTagTables or ListHmiTagTables for the selected software.",
+            "description": "tagTableName: exact PLC tag table name from ListPlcTagTables.",
             "type": "string"
           }
         },
@@ -6451,6 +6538,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "268a512d756edc7f60a9f85168e9efae78c0f2b52574e1875f51fb273db50fe6",
       "name": "ExportPlcTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6496,7 +6584,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC tag table group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "maxItems": {
@@ -6525,6 +6613,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "c97e991f35385595d20767f96634f9e337759dc85f5f2e556815d62828751b34",
       "name": "ExportPlcTagTables",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6563,6 +6652,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "5b333b037874c295db4d6038f524c7fe9ce6f455ea1cf71979289cb14440b106",
       "name": "ExportPlcTestReport",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6617,7 +6707,7 @@
             "type": "boolean"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Group/Name' of the PLC data type, as GetSoftwareTree shows it.",
             "type": "string"
           }
         },
@@ -6627,6 +6717,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a06267821b6c9df1576f799ab81ddc93fa1f2406f5a700674650db37c091bb64",
       "name": "ExportPlcType",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6672,7 +6763,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC data type group to export, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "limit": {
@@ -6715,6 +6806,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "acc1d11ee640e17fd09b254db8b97606022480d12fddec96a9804ae72728c3af",
       "name": "ExportPlcTypes",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6754,6 +6846,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "796ac4ae2fa0446b5147216b25ecff886dc4500e8ae8c05f28904ff74b500615",
       "name": "ExportProjectTexts",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6813,6 +6906,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1ac48217dd89b75c5de412fbd9afb5ff4ccddf3bebc9e493ec409f687f0be24d",
       "name": "ExportTechnologyObject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6872,6 +6966,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b8cbd7ee5c4be5c517b085e1fdfcb266b50c5a1d3ce83dc8132e643460f04f63",
       "name": "ExportTechnologyObjectsToDirectory",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6923,6 +7018,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ffec3750b6ac980edf6d2c447cd45b339219663fa2cdd1b658d116bf7fdc5cf4",
       "name": "ExtractComponentLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -6938,7 +7034,7 @@
         "additionalProperties": false,
         "properties": {
           "extensions": {
-            "description": "extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "File extensions to read; default .xml, .s7dcl and .scl.",
             "items": {
               "type": "string"
             },
@@ -6946,13 +7042,13 @@
           },
           "limit": {
             "default": 100,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Rows per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "offset: See the operation description and its bounds.",
+            "description": "Zero-based start of the page; continue with the returned nextOffset.",
             "minimum": 0,
             "type": "integer"
           },
@@ -6971,6 +7067,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1f16c948bb9a9c91f6995a6eb74b2fecf415ef720e184e38d6a95160f90b07e6",
       "name": "ExtractPlcBlockMetrics",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7024,6 +7121,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "f4727bd5a5dbf3b807e59d099c36467ae94b6f01cea51cb7e4c69564594b21f9",
       "name": "FindTools",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7081,6 +7179,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "45f550f2826b0e228a9a96c957920150a94559e98020acb046e32a66604dc323",
       "name": "GenerateAcceptanceReport",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7130,6 +7229,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "fab3c8b5cf6dc36d7293d0fb685103474f1593042482e5236fff9ccfe03627f5",
       "name": "GenerateBlocksFromExternalSource",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7203,6 +7303,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0c513886e8eb92e739331579dadcf0556e7b22141793733c6949021b220cdde1",
       "name": "GenerateErrorReport",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7218,17 +7319,17 @@
         "additionalProperties": false,
         "properties": {
           "directory": {
-            "description": "directory: See the operation description and its bounds. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
+            "description": "Absolute folder of exported PLC documents. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
             "type": "string"
           },
           "exportFile": {
-            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. See the operation description and its bounds. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive. Omit the target to use the session output directory when available; otherwise supply it explicitly.",
+            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. New absolute .md file; an existing file is refused. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive. Omit the target to use the session output directory when available; otherwise supply it explicitly.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
           },
           "extensions": {
-            "description": "extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "File extensions to read; default .xml, .s7dcl and .scl.",
             "items": {
               "type": "string"
             },
@@ -7240,7 +7341,7 @@
             "type": "string"
           },
           "outputPath": {
-            "description": "outputPath: See the operation description and its bounds. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
+            "description": "New absolute .md file; an existing file is refused. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
             "type": "string"
           },
           "recursive": {
@@ -7249,7 +7350,7 @@
             "type": "boolean"
           },
           "sourceDirectory": {
-            "description": "Absolute input directory on the TIA host. See the operation description and its bounds. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
+            "description": "Absolute input directory on the TIA host. Absolute folder of exported PLC documents. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
@@ -7263,6 +7364,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "5beb238b244c96f886baddda03febcbf11c98cf7f70a89a2df149f89a126882e",
       "name": "GeneratePlcDocumentation",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7305,6 +7407,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "44a3e59192a34bd200c9f29dde4914c84c44101705a5be42cd75290af67f5221",
       "name": "GeneratePlcSourceFromBlocks",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7321,6 +7424,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "b7b9144ea9f36325dc27fbc8e5e08de8224ae38e0bb8224ba6146b11da6b1ef9",
       "name": "GetApprovalStatus",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7345,6 +7449,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "154ee9df823ed6744c2468997956d5787d8f43d271b6cff0062b658dc4e2d7d7",
       "name": "GetCallResult",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7372,7 +7477,7 @@
             "type": "integer"
           },
           "softwarePath": {
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "Kept for compatibility; graphics belong to the project, so this selects nothing.",
             "type": "string"
           }
         },
@@ -7381,6 +7486,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "939c09bbc734f60f08e94edca5b13798a9146fd0f76bada2bf388c77f0a76cee",
       "name": "GetClassicHmiGlobalization",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7397,7 +7503,7 @@
         "properties": {
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Screen, popup or template folder to start at, with that kind ('' = root).",
             "type": "string"
           },
           "kind": {
@@ -7427,6 +7533,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e507f5c097292d3dca0b7df6775f91468dd1d6abc00f60218644bc4b9e515706",
       "name": "GetClassicHmiScreenTree",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7449,7 +7556,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -7473,6 +7580,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8ad70dd9d4c9e5a38220208a9f3140603359de8a59df60c72045d7be2c367781",
       "name": "GetDeviceAddressing",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7514,6 +7622,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f24fb58adc685c9cd3c2fc6a2c88ace48aedd5774992313a5abc21b7b18c0f30",
       "name": "GetDeviceAttributes",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7551,6 +7660,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "aec6b42ffd7c8c0c8b580846e78d168d8e62fdef442bb8758a0b4ffbc8debfb8",
       "name": "GetDeviceInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7588,6 +7698,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "455e936be118c4e8914580765b525f250408e12db676dcd37e062cf71797267a",
       "name": "GetDeviceIpAddress",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7612,6 +7723,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "dc37c001d320972c32568e318dc5aac4c0fd2fddd13d6c01e7e77371546663ab",
       "name": "GetDeviceItemInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7636,6 +7748,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "34545eecffe4587349cd2ece5b9badcb56768a6fb9dd5b5456988338d3475a74",
       "name": "GetDeviceItemIoAddresses",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7660,6 +7773,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2d348be657d902b51168828bbde86f2d48f80609437abf6806c82f12c5f1a110",
       "name": "GetDeviceItemNetworkInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7689,6 +7803,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8f2d3fe975ce75bf9885ec5a810ad2a31c9a80df90dc98097cde35025680272d",
       "name": "GetDeviceItemTree",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7718,6 +7833,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "63ea4adf3f1d3053dfd3978ea3d6958f15bdcbb0c55eb093d2d8b6daabafca4e",
       "name": "GetDevicePlugLocations",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7746,7 +7862,7 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "examples": [
               0
             ],
@@ -7754,7 +7870,7 @@
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "examples": [
               0
             ],
@@ -7785,7 +7901,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "examples": [
               [
                 "<exact drive/control unit item>"
@@ -7865,6 +7981,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0b06355c7f8bf62fc9132c1a237f8f5a0988becc885b006ceef2bc2eb48b272f",
       "name": "GetDriveParameters",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7890,6 +8007,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "d9f1c9df31d04e486e16b5d1a4d758525863e7688a0a5a81201282a900ef20c9",
       "name": "GetEnvironmentDiagnostics",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7932,6 +8050,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "cc1f88622dbb02dd83a491be6503c9195f2451a1a38d06fa2cef5fd308040b68",
       "name": "GetExportContent",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7956,6 +8075,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3d42cc2575e5e2aee8f1c52bbdcc7ee1cf07ca9882b6b35b34a999f1a15c68c5",
       "name": "GetGenerationRun",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -7978,7 +8098,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -8002,6 +8122,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1db0cb8d681b9ce6815b36f0f525fe9daa1a91edd54bfbaadabe476b2b00e130",
       "name": "GetHardwareFeatures",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8026,6 +8147,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "65914211224049b8504bc4f14068099bc7ba63d50defa489a4f6d46b6ab2000f",
       "name": "GetHmiProgramInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8051,7 +8173,7 @@
             "type": "integer"
           },
           "screenPath": {
-            "description": "screenPath: screen path inside the HMI, e.g. '/Group/Main'.",
+            "description": "screenPath: /Group/Screen path from ListHmiScreenPaths.",
             "type": "string"
           },
           "softwarePath": {
@@ -8065,6 +8187,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d307db4e5fa90e2fd1ddab5a247ec1ee64888250b146f0937142e74adc99d721",
       "name": "GetHmiScreenSnapshot",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8091,7 +8214,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "maxDepth": {
@@ -8107,6 +8230,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "1633d3d96b921efdd3d602de7f01bd836c976058f77e716f6205eace8199c769",
       "name": "GetLibraryOverview",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8128,7 +8252,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "limit": {
@@ -8145,12 +8269,13 @@
           },
           "typePath": {
             "default": "",
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Folder/Type' of the library type, relative to the library's Types folder. Give this or guid.",
             "type": "string"
           }
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "8f4e46f9df72ecd3cb41f4a22af9ece47a72369286b614f2fbddaa6c9ab147d3",
       "name": "GetLibraryType",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8177,7 +8302,7 @@
             "type": "integer"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "offset": {
@@ -8197,6 +8322,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "c6a6995fb4cc6437c33401c3adad837756251542ab9e1f55ae296b05ba4901b6",
       "name": "GetMotionAxisConfiguration",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8243,6 +8369,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "b2222b071d52cc083976ae29005a4f9bc98c3b35e53c4d3b435678255b6cd1e6",
       "name": "GetNativeInvocationLog",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8297,6 +8424,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d8322612a1b3d7d4f504a47b459e0ba3597eceea906740acca0a835c584d69c8",
       "name": "GetObjectProperty",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8324,6 +8452,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3216fe43ac77814b6d11f68a6ff9c2338e69ddb4356ccd3954107f3898d353de",
       "name": "GetOnlineState",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8340,6 +8469,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "91fc107f916ca5d3188590adc84363eaa8fd616ff1d2a87fe9f0ae0a05958db2",
       "name": "GetOpennessCompatibility",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8361,7 +8491,7 @@
           },
           "limit": {
             "default": 100,
-            "description": "Maximum returned items; see tool limits.",
+            "description": "Guides or lines per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
@@ -8379,6 +8509,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "c170497261f28cdb5fc8910055e806bed145e1ea41256ab26ff4a690339840e0",
       "name": "GetOpennessGuidance",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8395,6 +8526,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "b0eb8dfb2bbc29dfcc47d9b16d332545d3b14c0a7aca86aee73447665f8ab7e5",
       "name": "GetOpennessWorkerStatus",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8430,6 +8562,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "4923d496e6b7bc153eb6dd5456d0a13362f9c3381fd49a850f42fced0035428d",
       "name": "GetPlcBlockEditCapabilities",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8454,6 +8587,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "18e85ce9190e9cdbd797284ba384437b44a23027d615dbef6fbcfa91dffd6898",
       "name": "GetPlcBlockHierarchy",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8483,6 +8617,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "af366f1ec1c3cc4c484c14c4aecbbc0c5013159ea6ba4a9670088a24e8847a57",
       "name": "GetPlcBlockInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8510,7 +8645,7 @@
             "type": "integer"
           },
           "softwarePath": {
-            "description": "Exact PLC software name/path; empty selects project only where documented.",
+            "description": "Exact PLC software path from GetProjectTree.",
             "type": "string"
           }
         },
@@ -8519,6 +8654,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "897de6daed15a095998f325c5e3988a2d43ac98b06f9e5341e50031556535562",
       "name": "GetPlcBlockScopes",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8538,7 +8674,7 @@
             "type": "string"
           },
           "nodeIds": {
-            "description": "nodeIds: structured string array input.",
+            "description": "OPC UA node IDs, e.g. 'ns=3;s=\"DB10\".\"X\"' or 'i=2258'.",
             "items": {
               "type": "string"
             },
@@ -8556,6 +8692,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "204a46068d044c2c0fff0ec587f0b11afe2fa315e9c8ec36335fc34153d10eba",
       "name": "GetPlcLiveValuesOpcUa",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8598,7 +8735,7 @@
             "type": "string"
           },
           "items": {
-            "description": "items: structured string array input.",
+            "description": "Absolute S7 addresses with optional type, e.g. 'DB10.DBD0:REAL' or 'M0.0'.",
             "items": {
               "type": "string"
             },
@@ -8621,6 +8758,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a09b2eab5a2da63db3ec5162279052d61d9108d0b0fbfd339a894342fa407d3c",
       "name": "GetPlcLiveValuesS7",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8665,6 +8803,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d63c07c56cb1edacaa796a5b41cc10277495bc03a9baaef9c5567bc9a71acbae",
       "name": "GetPlcRunStateS7",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8708,7 +8847,7 @@
             "type": "string"
           },
           "names": {
-            "description": "names: structured string array input.",
+            "description": "PLCSIM tag names to read, e.g. 'DB_Motor.Speed'; empty lists the instance's tags instead.",
             "examples": [
               [
                 "MCP_SimDB.Cycles",
@@ -8732,6 +8871,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "4dabe1e0baeee92d51168c689cd8c8c75fc13a7a14600537c47cb3134c474e37",
       "name": "GetPlcSimAdvancedTags",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8773,7 +8913,7 @@
             "type": "string"
           },
           "tablePath": {
-            "description": "tablePath: 'Group/Table' path of the table as the read tools show it.",
+            "description": "'Group/Table' of the PLC tag table, as ListPlcTagTables returns it.",
             "type": "string"
           },
           "unitKind": {
@@ -8797,6 +8937,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1a79cfea6e85ae1ca6351823593121ba3d0bffac6e83af7c5eb125ef25c5b6d2",
       "name": "GetPlcTagTableConstants",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8816,7 +8957,7 @@
             "type": "string"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Group/Name' of the PLC data type, as GetSoftwareTree shows it.",
             "type": "string"
           }
         },
@@ -8826,6 +8967,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a3b9e73d89a05b2f36d395e3dedc733c8d12f1b5d55fc8e4b3c47f46571c07db",
       "name": "GetPlcTypeInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8870,6 +9012,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9b9359ad40fbbb30ed91ed8b82954edf9fc47898aa1505644da12d9486ba8726",
       "name": "GetPlcWebDiagnostics",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8907,7 +9050,7 @@
             "type": "string"
           },
           "vars": {
-            "description": "vars: structured string array input.",
+            "description": "Symbolic variable names, e.g. '\"DB_Motor\".\"Speed\"'; no duplicates.",
             "items": {
               "type": "string"
             },
@@ -8922,6 +9065,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1696795203b9a1659791c1ae0f8036045052c0963c36176162c6a34fd9ae19c9",
       "name": "GetPlcWebVars",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8946,6 +9090,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "729f664c917a830d89680e78a0c05c48e0a9d9cc7ec7200f05371904c116d470",
       "name": "GetPortalConnectionReadiness",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -8987,6 +9132,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "02f2407b1cf80622a461e452c5fd13740989da7af9f163da6e849979e24b04e6",
       "name": "GetPortalInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9004,6 +9150,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "23b05c6795a7061b30d15c6b89f1c3e389b4c1b7fe2f7bfc50630d913eb1e73d",
       "name": "GetProjectInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9025,7 +9172,7 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "TIA Portal settings folder, segments separated by /; empty lists the root folders.",
             "type": "string"
           },
           "limit": {
@@ -9043,6 +9190,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "32e82887b937b4a3d266c8afef3f27bdf6927d247e9108fddd19945b142355ed",
       "name": "GetProjectSettings",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9059,6 +9207,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "ac7b5a130f6bca849fa436d7c042eed1b63d00bbd413e5d91827e9a2a03f76f9",
       "name": "GetProjectTopology",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9076,6 +9225,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "25a564b639b61f0bd9e9f11a46a758934f0ad8b2e832078077a0e4c517ec7bd4",
       "name": "GetProjectTree",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9093,6 +9243,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "84de0a934ba4eb80e68a8dbfc77dd3a522624375d4f92183eb65144fd5d4bfab",
       "name": "GetSessionState",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9117,6 +9268,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ef487346022f2e038ee120f91e3ddaa3f0b6f24d3940363151661b947923c739",
       "name": "GetSoftwareInfo",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9141,6 +9293,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2a92ba609a3a435907553cb51d683eba9fbc2beeb41ad1cd526412a21c8a8773",
       "name": "GetSoftwareTree",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9157,7 +9310,7 @@
         "properties": {
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Technology object group to start at, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "includeMotionView": {
@@ -9185,6 +9338,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9eb2159924e0b15ab8017cf96ebde12a33045eec0deae301b35e0482c059a450",
       "name": "GetTechnologyObjectTree",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9255,6 +9409,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "60c5bbff5af5a6ca260893e3949bb9c854ad615e534036e7fd2a9bfa17d6a5e7",
       "name": "GetToolUsage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9290,7 +9445,7 @@
             "type": "string"
           },
           "systemNames": {
-            "description": "systemNames: structured string array input.",
+            "description": "Unified Runtime system names; empty reads all systems.",
             "items": {
               "type": "string"
             },
@@ -9304,6 +9459,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "8252e315c04febd033b5f4a49fc871252f9d6b51434ab9c9a52796f2d36aa264",
       "name": "GetUnifiedRuntimeAlarms",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9324,7 +9480,7 @@
             "type": "string"
           },
           "tags": {
-            "description": "tags: structured string array input.",
+            "description": "Runtime tag names, e.g. 'Tag_1' or 'HMI_RT_1::Tag_1'; no duplicates.",
             "items": {
               "type": "string"
             },
@@ -9341,6 +9497,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e340e280d7b8b5afbc89afb3348fe38cd3a2d0c1c97308edd6853852785f1fce",
       "name": "GetUnifiedRuntimeTags",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9380,6 +9537,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "668cbc36f88c077f74dfb123c5eaf9569cc6ee5aea5b2984d6bff2608956fc85",
       "name": "GetV21EcosystemCatalog",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9412,6 +9570,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "58ae003051c4373e1f44efbe88714357caec33a5e43fb4aa2132811183bfa7e2",
       "name": "GetWorkbenchSelection",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9429,6 +9588,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "87e2fb128b31421ea89280f91fe47c5d6769da4349c69031ce426199959e704e",
       "name": "GetWorkbenchState",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9478,6 +9638,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "561ddac895d4abde830fd081a90556541428216fc015cc316381a730f28ef617",
       "name": "ImportDeviceAml",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9527,6 +9688,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "4006c6eded7ea907552e569f2f3e113a5f29b3111838555dfb41afa656257ae4",
       "name": "ImportHmiConnection",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9593,6 +9755,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "dde665243c3c1de80952554a9377b34481360a000cb837a84aa21768c7fa695f",
       "name": "ImportHmiScreen",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9657,6 +9820,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2139a86db6c5cd84d11f41b6571783130841abb773a2df67e62c8ca3b72f9327",
       "name": "ImportHmiScreensFromDirectory",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9723,6 +9887,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8038487a3f28299265af53ea12489476c267fdeb5781427f480e97d8f0811588",
       "name": "ImportHmiTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9787,6 +9952,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3dda89b52f993b41cf11762e5a102dfbc07da611c3156d1712e9031380e67d9a",
       "name": "ImportHmiTagTablesFromDirectory",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9822,7 +9988,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing block group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importPath": {
@@ -9846,6 +10012,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8b4296f1c250157e483b0b36b0362135bd59811a8c2b32353c606133579f7874",
       "name": "ImportPlcBlock",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9918,6 +10085,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a881386a80496f7e4396652b5fe27f25d70fcdf1ab4705d78b3be7196d35c50f",
       "name": "ImportPlcBlockVerified",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -9957,7 +10125,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing block group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importOrder": {
@@ -10000,6 +10168,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "860eea6479f2968fdedf9697bb9067a5281cc48f102481cfe0883767933d0fe0",
       "name": "ImportPlcBlocksFromDirectory",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10054,6 +10223,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ac607af92b1532a2f06c20f8301f2719ea93c95ada16fa894d51161328283f09",
       "name": "ImportPlcExternalSource",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10156,6 +10326,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "56b6de5c73f0da17a746468b15b339d0613c83026ab6813bda062c39cfd9fa22",
       "name": "ImportPlcProgramFromDirectory",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10191,7 +10362,7 @@
             "type": "string"
           },
           "folderPath": {
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Existing PLC tag table group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importPath": {
@@ -10215,6 +10386,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1ca9fc8c9cfed271e61ea1481321307c44e003b8bd3118d61de30387856c2a78",
       "name": "ImportPlcTagTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10284,6 +10456,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "34defdac6438f22802ba02ee9088705425907b8e332e5e825c0428660da7e271",
       "name": "ImportPlcTagTablesFromDirectory",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10319,7 +10492,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Existing PLC data type group that receives the import, e.g. 'Group/Subgroup' ('' = root).",
             "type": "string"
           },
           "importPath": {
@@ -10343,6 +10516,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "bd12a7fddde0534b03c47a46fb8ee58aaad9ad62bc1db9d951b87e3da30b76db",
       "name": "ImportPlcType",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10377,6 +10551,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b0b75013f4eff3768162f3d45caa74cbcf7530a380e63024acda511ac3e3f0dc",
       "name": "ImportProjectTexts",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10408,6 +10583,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "3cfe674a279caa94bb37024af6381c7287042454c996f5d6883428c384b8ac21",
       "name": "InitializeEnvironment",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10430,6 +10606,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "f608c6ecd9d12bafcc37d79b5fdb17731b95250fdd31ca427f57a74fecc24cbb",
       "name": "InitializeSimotionScripting",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10460,7 +10637,7 @@
             "type": "string"
           },
           "rows": {
-            "description": "rows: TemplateRow[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "1 to 100 files to write: fileName, and values with one entry per template token.",
             "items": {
               "additionalProperties": false,
               "minProperties": 0,
@@ -10499,6 +10676,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "461816746d675343c0101b873925bb43ed8130fd698b4e714fa4eecc0526ebbd",
       "name": "InstantiatePlcTemplates",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10647,6 +10825,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9d68f77ecd1dda5ff8d387d50021677745372ebdf7cd0e0c260dedd027b901a5",
       "name": "InvokeObject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -10796,6 +10975,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "fedb72591408191aa054d043a8c5143a1eeea577e52439de085ed6c1f4948c6f",
       "name": "InvokeService",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11201,6 +11381,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "7e183a47f18c5881a819e96a6266b54c41ab1d538b18fb44f4a9f4775787750f",
       "name": "InvokeUnifiedOpenPipe",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11217,7 +11398,7 @@
         "properties": {
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder under the library's Types to start at ('' = root).",
             "type": "string"
           },
           "kind": {
@@ -11233,7 +11414,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "limit": {
@@ -11251,6 +11432,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "aa61b2c406c0436be58d1e829295e2578ac7908f30e29c213ebe552f1ec329d0",
       "name": "ListClassicHmiFaceplates",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11267,7 +11449,7 @@
         "properties": {
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "VB script folder to start at ('' = root).",
             "type": "string"
           },
           "limit": {
@@ -11292,6 +11474,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1c5511b2a246dc3d939f3458f6b570c6a7f9608d4c37d16597a9a41c93e569bd",
       "name": "ListClassicHmiScripts",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11355,7 +11538,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the IO module; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -11380,6 +11563,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9464245347ca731504ab0d39586c93879138b9581da0071ebfc5a0e249ead3da",
       "name": "ListDeviceItemChannels",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11402,6 +11586,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "c8547c0f7b7861194ce3f0580dd2c21ebbb63565093c52e9fa2dc39549244361",
       "name": "ListDevices",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11461,7 +11646,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "examples": [
               [
                 "<exact drive/control unit item>"
@@ -11479,6 +11664,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b03a64cfa144ff7c006958d9e73bfbd89553ca0c99a1353fbb6dc7f1a6a4564f",
       "name": "ListDriveObjects",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11518,6 +11704,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "7bdd3d637c450980c20b15429ed9af4066c843809b16da64ea0a85d2826b1e11",
       "name": "ListExportHandles",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11542,6 +11729,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "5e4d7fe2ee11ed913712e5d8dab62813a8716054a7057c84b9e77e59a3fd8311",
       "name": "ListHmiConnections",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11578,6 +11766,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b7bcd1f3ddb6ddac3f9e82965c674619c44365974c333d2cd9a15ce017ef385b",
       "name": "ListHmiScreenPaths",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11602,6 +11791,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b36052c96a09cb7c6ebc0822addc5e4689e715311d019b1ea5fdd932d7d31f5a",
       "name": "ListHmiScreens",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11629,6 +11819,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "378f2b15b3b5764412becee96021432d89376d51bf23a0ff4e0e936babd8f315",
       "name": "ListHmiTagTables",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11658,6 +11849,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "61d0e1aad65a1a96268d92cd91d3b1d277b6e39095a63a769f3f1c34331506e0",
       "name": "ListHmiTags",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11680,7 +11872,7 @@
             "type": "array"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the network interface. Goes with devicePath, instead of subnetName.",
             "items": {
               "type": "string"
             },
@@ -11706,6 +11898,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "501de365981cdc2859c37e9c8a89a2d412f2e828215cffe41f15fa1963270dc9",
       "name": "ListIoSystems",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11766,6 +11959,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a95d0cb216e88bb0bbe25be00e7bcacfc53a9b5267e2a28c4dfdb5f91438a855",
       "name": "ListObjectChildren",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11805,6 +11999,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "86f82b440bb0f9fa72a98acabba33544e282e843d96e6972d3e90ffae362be2c",
       "name": "ListPlcBlocks",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11829,6 +12024,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2546f4c4e3f8902fad136326b54bfbf647224e62be09a40c1b186a02a8c0be4a",
       "name": "ListPlcExternalSources",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11864,6 +12060,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "9b750afc77790fad9127984258394f5a1f24f0c133de336d52581096ae77720d",
       "name": "ListPlcSimAdvancedInstances",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11893,6 +12090,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "7588a1990a84910133855e8e208073200ee3684f15285658eada8a273160984f",
       "name": "ListPlcSystemConstants",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11941,6 +12139,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "178d9b772494db03606b4f22fed1e5823353436780dfcb17fafba68e77c1eadc",
       "name": "ListPlcSystemGroups",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11965,6 +12164,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "fb6932dbe1b4372b3a571d11013099644a741779c008f3dbb1681966031da6a2",
       "name": "ListPlcTagTables",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -11994,6 +12194,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "386f190bd372c086490f5f4ed1f174ef6579e0a7fcb63c2fbebcb046168e683e",
       "name": "ListPlcTags",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12023,6 +12224,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "93ac9846d41a84edf009bb84f220679fbcab57ee18b1e16cdd289c2e0e24f3f9",
       "name": "ListPlcTypes",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12052,6 +12254,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f7a98517499d089da704152ea301b71969b31ad24de083b24a27d9c862e6fd6f",
       "name": "ListPlcUserConstants",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12069,6 +12272,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "ca982c7a1260f37e0b6e4a7deff4c478a0e481e651f8013ad665725ceb3786a0",
       "name": "ListPortalProcessProjects",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12086,6 +12290,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "e94a9aab3c39d15423ad19b00796ebcac54757561637ad851bc4e49c574748ad",
       "name": "ListStagedImportFiles",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12108,6 +12313,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "06dd03ecc434d56cf7e0092eba4a7596b5fc2d56fddb88c1bf7d0b1552c07d71",
       "name": "ListStandardPackages",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12132,6 +12338,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "cb1485bdfdff7253f6f80fef588f73c99cbf49e2bd5f89670107e55acf7ffe8d",
       "name": "ListTechnologyObjects",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12148,6 +12355,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "20de8a2164de1fe484fe8c2185d2164d18d26d875c75bf1029fc8683525b8a95",
       "name": "ListToolCategories",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12180,6 +12388,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "042d43725be58abc1bba527af98c3636c5bf708d2167f23ea3260699bd45fbd7",
       "name": "ListTransferRoutes",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12228,12 +12437,12 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "cycleName": {
             "default": "",
-            "description": "cycleName: exact cycle name.",
+            "description": "Exact cycle to read, export or change; read without it returns all cycles.",
             "type": "string"
           },
           "dryRun": {
@@ -12258,7 +12467,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) refuses existing objects | Override replaces them and needs confirmDelete=true.",
             "type": "string"
           },
           "limit": {
@@ -12284,6 +12493,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "eca4b6f5f1db15279a1482f722a852e81e05433c6f59aaa677e617c0898817fb",
       "name": "ManageClassicHmiCycle",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12331,7 +12541,7 @@
           },
           "folderPath": {
             "default": "",
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder to read or delete, or the parent for create ('' = the system folder).",
             "type": "string"
           },
           "newName": {
@@ -12350,6 +12560,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d048e92b455ea2ed5339ee77b0c6b8309adc7e9ecb5ff41e5c82f421a8a2dbb4",
       "name": "ManageClassicHmiFolder",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12378,7 +12589,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -12412,11 +12623,11 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Exact graphic to read, export or delete.",
             "type": "string"
           },
           "softwarePath": {
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "Kept for compatibility; graphics belong to the project, so this selects nothing.",
             "type": "string"
           }
         },
@@ -12425,6 +12636,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d2184cf32ef4ecd180463eb83079a6998d1fd7491007f38fefd92b979f9d43ab",
       "name": "ManageClassicHmiGraphic",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12452,7 +12664,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -12497,7 +12709,7 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Folder/Name' of the popup or template, or Top, Bottom, Left or Right for a slide-in; for import the target folder.",
             "type": "string"
           },
           "softwarePath": {
@@ -12511,6 +12723,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2ef0de19cb4800eb33d9a495ffbbee352ec698990a56f98a53c1455e02873dec",
       "name": "ManageClassicHmiScreenObject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12561,7 +12774,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -12586,7 +12799,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) refuses existing objects | Override replaces them and needs confirmDelete=true.",
             "type": "string"
           },
           "scriptPath": {
@@ -12605,6 +12818,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0320ab40b04613e6a77ec2ecfc8029f5cc2f36c7bc5a3b00c1f9481d2ce70ab8",
       "name": "ManageClassicHmiScript",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12661,7 +12875,7 @@
           },
           "confirmDelete": {
             "default": false,
-            "description": "confirmDelete: must be true together with dryRun=false to delete; keep false until the user agreed to that deletion.",
+            "description": "Required with dryRun=false for delete and for import with Override; keep false until the user agreed.",
             "type": "boolean"
           },
           "dryRun": {
@@ -12691,7 +12905,7 @@
           },
           "importOptions": {
             "default": "None",
-            "description": "importOptions: import option name (Override replaces objects of the same name; the tool description lists the values).",
+            "description": "import only: None (default) refuses existing objects | Override replaces them and needs confirmDelete=true.",
             "type": "string"
           },
           "limit": {
@@ -12710,7 +12924,7 @@
           },
           "listName": {
             "default": "",
-            "description": "listName: exact list name.",
+            "description": "Exact list to read, export or change; read without it returns all lists.",
             "type": "string"
           },
           "offset": {
@@ -12736,6 +12950,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "24d3acf17726ce594ecaeab9e4ca27e196244bf1c78774a8f1f71130922b781e",
       "name": "ManageClassicHmiTextGraphicList",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12768,7 +12983,7 @@
           },
           "groupPath": {
             "default": "",
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "Device group in the project tree, e.g. 'Line1/Cell2'; empty only for read, which lists the root.",
             "type": "string"
           },
           "newName": {
@@ -12779,6 +12994,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "22fad0bb051a93b9541a7458e4ae75a85086668b105ccd7b7e2c6583352d8859",
       "name": "ManageDeviceUserGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12836,12 +13052,12 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "type": "integer"
           },
           "driveObjectNumber": {
             "default": 0,
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "type": "integer"
           },
           "dryRun": {
@@ -12867,7 +13083,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "items": {
               "type": "string"
             },
@@ -12880,7 +13096,7 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "connectTechnologyObject only: 'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "outputSize": {
@@ -12900,7 +13116,7 @@
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "connectTechnologyObject only: PLC software path from GetProjectTree.",
             "type": "string"
           },
           "telegramNumber": {
@@ -12929,6 +13145,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "397c2b718c2123e487dbfaeb887b0849fdae23b519bb4eb0344342801fc22e7c",
       "name": "ManageDriveTelegrams",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -12972,6 +13189,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "259d85194b4110d8c688c8d1871382744150e85b8bbac27e40aa8b72a6c3f32e",
       "name": "ManageGenerationArtifacts",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13020,7 +13238,7 @@
           },
           "destinationDirectory": {
             "default": "",
-            "description": "destinationDirectory: folder on the TIA machine that receives the output.",
+            "description": "Absolute folder on the TIA machine: a new one for create, retrieve and saveAs, the target folder for archive.",
             "type": "string"
           },
           "dryRun": {
@@ -13035,7 +13253,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "Exact global library name, for every action except list and infos.",
             "type": "string"
           },
           "openMode": {
@@ -13054,6 +13272,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a02e8c9f733fce540100a07071b39f09f03187c72eedbb205a00aac2c8c569e3",
       "name": "ManageGlobalLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13156,6 +13375,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "436d6802f6c3a4905208406eb8016397ac1f814551c1afc34a1e785cf1a2237d",
       "name": "ManageHardwareObject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13201,7 +13421,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "exportOpcUa: device-item names down to the PLC; exportCardReaderPsc: leave [] to take the station.",
             "items": {
               "type": "string"
             },
@@ -13220,6 +13440,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "074869a9bb10b111d3de5c5def5f7973d74fa11d1f167f2f7b2e509b9202ab11",
       "name": "ManageHardwareUtilities",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13285,11 +13506,11 @@
           },
           "ioSystemName": {
             "default": "",
-            "description": "ioSystemName: exact IO system name.",
+            "description": "connect only: IO system on subnetName to join, from ListIoSystems.",
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the network interface.",
             "items": {
               "type": "string"
             },
@@ -13297,7 +13518,7 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "create only: name of the new IO system; empty takes the TIA default.",
             "type": "string"
           },
           "properties": {
@@ -13334,6 +13555,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "57a05b8d103baaad9079bb20310e696a714908b819b7956b2a9635802b83af18",
       "name": "ManageIoSystem",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13372,12 +13594,12 @@
             "type": "string"
           },
           "folderPath": {
-            "description": "folderPath: group / folder path inside the software ('' = root).",
+            "description": "Folder under Types or Master copies to act on; for create the new folder's full path.",
             "type": "string"
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "newName": {
@@ -13393,6 +13615,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "911f4758fdb1240e3613174df5bf605bf0b61ac0eee7da81e2783b339b589e28",
       "name": "ManageLibraryFolder",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13456,7 +13679,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "sourcePath": {
@@ -13485,7 +13708,7 @@
           },
           "targetSoftwarePath": {
             "default": "",
-            "description": "targetSoftwarePath: the target PLC software path from GetProjectTree (e.g. 'PLC_1').",
+            "description": "instantiate only: PLC or HMI software path from GetProjectTree; not needed for a device.",
             "type": "string"
           }
         },
@@ -13495,6 +13718,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e14467fdcf3be3e97b2b1c6702313196c34d622e5426202d4fc7d52595c8652d",
       "name": "ManageLibraryMasterCopy",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13550,7 +13774,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "properties": {
@@ -13593,11 +13817,11 @@
           },
           "targetLibraryName": {
             "default": "",
-            "description": "targetLibraryName: name of the target global library ('' = the project library).",
+            "description": "targetLibraryName: name of the open target library ('' = the project library).",
             "type": "string"
           },
           "typePath": {
-            "description": "typePath: 'Group/Name' of the PLC data type as GetSoftwareTree shows it.",
+            "description": "'Folder/Type' of the library type, relative to the library's Types folder.",
             "type": "string"
           }
         },
@@ -13607,6 +13831,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a45dd23f0d8a20b8a0506371ad87f1b50a6022cf5c3654b29abb43d4a26b267b",
       "name": "ManageLibraryType",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13668,7 +13893,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "newVersion": {
@@ -13683,7 +13908,7 @@
           },
           "targetSoftwarePath": {
             "default": "",
-            "description": "targetSoftwarePath: the target PLC software path from GetProjectTree (e.g. 'PLC_1').",
+            "description": "instantiate, updateInstances, findInstances and edit of STEP 7 types: PLC or HMI software path from GetProjectTree.",
             "type": "string"
           },
           "typePath": {
@@ -13713,6 +13938,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ba117afb96ad18565fa5700632cc9365d5e34e1dcc3dd774c0a1120176d4d3e6",
       "name": "ManageLibraryTypeVersion",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13798,6 +14024,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "7e3a03a0e99c629cd73bd7116a3c96b1f4928fe30649b4401484cad73cab0041",
       "name": "ManageMachineDescription",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13829,7 +14056,7 @@
           },
           "aspect": {
             "default": "",
-            "description": "aspect: which aspect of the axis to manage (see the tool description).",
+            "description": "Master values: synchronousSetPoint | synchronousActualValue | synchronousDelayed | conveyorSetPoint | conveyorActualValue | conveyorDelayed | superimposingSetPoint; mappings: toMapping | dbMemberMapping; hardware: actor | sensor | torque | encoder | measuringInput | outputCam.",
             "type": "string"
           },
           "confirmDelete": {
@@ -13844,11 +14071,11 @@
           },
           "name": {
             "default": "",
-            "description": "name: exact name of the object (case-sensitive).",
+            "description": "Master values: exact path of the master technology object; mappings: the alias.",
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "properties": {
@@ -13882,13 +14109,14 @@
             "type": "string"
           },
           "target": {
-            "description": "target: Object naming the target (see the tool description).",
+            "description": "Hardware to connect: devicePath with itemPath (and a channel), dbMemberPath, plcTagPath, address or encoder bit addresses.",
             "oneOf": [
               {
                 "additionalProperties": false,
                 "minProperties": 0,
                 "properties": {
                   "devicePath": {
+                    "description": "Station path from GetProjectTree.",
                     "items": {
                       "minLength": 1,
                       "type": "string"
@@ -13898,6 +14126,7 @@
                     "type": "array"
                   },
                   "itemPath": {
+                    "description": "Device-item names from the station down to the module.",
                     "items": {
                       "minLength": 1,
                       "type": "string"
@@ -13918,6 +14147,7 @@
                 "minProperties": 0,
                 "properties": {
                   "connectOption": {
+                    "description": "Default or AllowAllModules.",
                     "minLength": 1,
                     "type": "string"
                   },
@@ -13940,6 +14170,7 @@
                     "type": "array"
                   },
                   "secondItemPath": {
+                    "description": "Second device item in the same station.",
                     "items": {
                       "minLength": 1,
                       "type": "string"
@@ -13961,6 +14192,7 @@
                 "minProperties": 0,
                 "properties": {
                   "channelIndex": {
+                    "description": "Measuring input: channel index on the device item.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -13996,15 +14228,18 @@
                 "minProperties": 0,
                 "properties": {
                   "channelIoType": {
+                    "description": "Input, Output or Complex.",
                     "minLength": 1,
                     "type": "string"
                   },
                   "channelNumber": {
+                    "description": "Channel number from ListDeviceItemChannels.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "channelType": {
+                    "description": "Analog, Digital or Technology.",
                     "minLength": 1,
                     "type": "string"
                   },
@@ -14041,6 +14276,7 @@
                 "minProperties": 0,
                 "properties": {
                   "dbMemberPath": {
+                    "description": "Data block member that holds the telegram.",
                     "minLength": 1,
                     "type": "string"
                   }
@@ -14055,6 +14291,7 @@
                 "minProperties": 0,
                 "properties": {
                   "plcTagPath": {
+                    "description": "PLC tag as 'Group/Table/Tag'.",
                     "minLength": 1,
                     "type": "string"
                   }
@@ -14069,6 +14306,7 @@
                 "minProperties": 0,
                 "properties": {
                   "address": {
+                    "description": "Bit address.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -14088,11 +14326,13 @@
                     "type": "string"
                   },
                   "inputBitAddress": {
+                    "description": "Bit address of the input telegram.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "outputBitAddress": {
+                    "description": "Bit address of the output telegram.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -14114,6 +14354,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "055ac401e682f73fe191d6fb6e9f361e095432bf1cbae80a495319b92c7deda1",
       "name": "ManageMotionAxis",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -14266,6 +14507,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a2b52a1a79c7670147bfc531fe5aca9823426387f6c71aa2e33e12b862e040be",
       "name": "ManagePlcExternalSources",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -14299,7 +14541,7 @@
             "type": "boolean"
           },
           "files": {
-            "description": "files: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Repository-relative file paths; exactly one for show, required for stage and commit.",
             "items": {
               "type": "string"
             },
@@ -14307,7 +14549,7 @@
           },
           "limit": {
             "default": 30,
-            "description": "Maximum returned items; see tool limits.",
+            "description": "Commits returned by history, 1 to 200.",
             "minimum": 1,
             "type": "integer"
           },
@@ -14331,6 +14573,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "51aafaab94db269243d59d466b420c2ce1c131fdab72bddd50b3d18913973087",
       "name": "ManagePlcGitRepository",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -14368,7 +14611,7 @@
           },
           "communicationInterface": {
             "default": "",
-            "description": "communicationInterface: for register / powerOn only - TCPIP (reachable through the 'Siemens PLCSIM Virtual Ethernet Adapter' PG/PC interface at the instance IP, API default 192.168.0.1), Softbus, or an ENetworkMode name (TCPIPMultipleAdapter / TCPIPSingleAdapter / Softbus) for PLCSIM Advanced 6+ where the choice is the global network mode; empty = leave the current setting.",
+            "description": "register and powerOn only: TCPIP (reachable through the 'Siemens PLCSIM Virtual Ethernet Adapter' at the instance IP, default 192.168.0.1) or Softbus; PLCSIM Advanced 6+ also takes TCPIPMultipleAdapter or TCPIPSingleAdapter. Empty keeps the current setting.",
             "examples": [
               "Softbus"
             ],
@@ -14417,6 +14660,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "7abab03aceed391dfd238423bccf5d582d4e7df7e467804a10afc0fc6ef4e76f",
       "name": "ManagePlcSimAdvancedInstance",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -14546,6 +14790,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "476c3a30bf4e5c1bc340d40c9c8fd9715a1c173137cbf2a98839a010be8bb048",
       "name": "ManagePlcTagDefinition",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15217,6 +15462,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9fe57509625c2c2ce43b0e519885ea1167b585c505092d5fec2efb32e867982f",
       "name": "ManagePlcTestLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15258,7 +15504,7 @@
             "type": "string"
           },
           "groupPath": {
-            "description": "groupPath: group path inside the software, e.g. 'Group/Subgroup' ('' = root).",
+            "description": "PLC group path relative to its root, e.g. 'Group/Subgroup'; create adds missing parents, the root itself is refused.",
             "type": "string"
           },
           "newName": {
@@ -15279,6 +15525,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "01c22443964cf915fa2b1832f6b21c1f0e6b44f3841bbf11bc6495ea17a7f021",
       "name": "ManagePlcUserGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15316,7 +15563,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the port.",
             "items": {
               "type": "string"
             },
@@ -15343,6 +15590,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8c6faac4c43a81b551df53e0701ad98d04eee1635c8126feccb75b92c15b41ab",
       "name": "ManagePortInterconnection",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15382,6 +15630,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "98ecd09b71d2c708f9f329a996316ff944ddf162a73c3dbd5d4dbfa4bb99e0c6",
       "name": "ManageProjectLanguage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15461,6 +15710,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "9a2f3b421dc8385788566bf0a77644ca39d6a48fe7187c62b3a5a55c85f11f15",
       "name": "ManageStandardPackage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15536,14 +15786,14 @@
           },
           "driveObjectIndex": {
             "default": -1,
-            "description": "driveObjectIndex: 0-based index of the drive object inside the drive unit.",
+            "description": "driveObjectIndex: 0-based position of the drive object, instead of driveObjectNumber; -1 = unused (then the first).",
             "examples": [
               0
             ],
             "type": "integer"
           },
           "driveObjectNumber": {
-            "description": "driveObjectNumber: drive object number (DO) inside the drive unit.",
+            "description": "driveObjectNumber: drive object number (DO) in the drive unit; 0 selects by driveObjectIndex.",
             "examples": [
               0
             ],
@@ -15558,7 +15808,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the drive unit (control unit); [] is refused.",
             "examples": [
               [
                 "<exact drive/control unit item>"
@@ -15621,6 +15871,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "99cfa5b3f0d2464e556b0db37bdaf344fb09b015086cd23b81d22a6fd2206e80",
       "name": "ManageStartdriveParameter",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15696,7 +15947,7 @@
             "type": "string"
           },
           "objectPath": {
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "'Group/Name' of the technology object; the bare name at the root.",
             "type": "string"
           },
           "parameter": {
@@ -15751,7 +16002,7 @@
           },
           "version": {
             "default": "",
-            "description": "version: catalog / firmware version string, e.g. 'V2.9'.",
+            "description": "create only: technology object version as major.minor, e.g. 5.0.",
             "type": "string"
           }
         },
@@ -15762,6 +16013,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d172ea4cc2888a5e328800351221feb1cdbe58d984a0d54b845a99eac4712484",
       "name": "ManageTechnologyObject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15821,6 +16073,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "68ea129d7d054be529997a64703d583f75a5d8c9bf6d97c9577c94214cd664ac",
       "name": "MovePlcBlockToGroup",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15860,6 +16113,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a1bb152e0d570666ae0ae165f27dd99f379567987ca15761f0856e12600327e8",
       "name": "OpenProject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -15890,10 +16144,12 @@
                       "type": "string"
                     },
                     "culture": {
+                      "description": "Language tag, e.g. zh-CN.",
                       "minLength": 0,
                       "type": "string"
                     },
                     "expectedValue": {
+                      "description": "Current value; the change is refused when it differs.",
                       "minLength": 0,
                       "type": "string"
                     },
@@ -15906,6 +16162,7 @@
                       "type": "string"
                     },
                     "value": {
+                      "description": "New value.",
                       "minLength": 0,
                       "type": "string"
                     }
@@ -15947,6 +16204,7 @@
                       "type": "string"
                     },
                     "networkIndex": {
+                      "description": "0-based network.",
                       "maximum": 2147483647,
                       "minimum": 0,
                       "type": "integer"
@@ -15982,10 +16240,12 @@
                       "type": "string"
                     },
                     "memberPath": {
+                      "description": "Member path with slashes, e.g. Motor/Speed.",
                       "minLength": 0,
                       "type": "string"
                     },
                     "section": {
+                      "description": "Interface section, e.g. Static; None for a data type.",
                       "minLength": 0,
                       "type": "string"
                     },
@@ -16083,6 +16343,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f9671971bee3168ce0909778972a80b9f9c47df61dca8a722d288a0b584bdbf8",
       "name": "PatchPlcBlockDocument",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16142,6 +16403,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "dddbcb3438b8b6260e5462dd3ae6423645f120869619a5e0a622d8949e5513ca",
       "name": "PlanArtifactImportOrder",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16191,6 +16453,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "c0669b45fdefa3a01a237bee257ccb0366add4bb6a66b71680ecc8b12f3f6014",
       "name": "PlanGlobalLibraryTemplateReuse",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16218,6 +16481,7 @@
                       "minProperties": 0,
                       "properties": {
                         "anchorDeviceItemPath": {
+                          "description": "Device item whose PROFINET node creates or finds the subnet, from GetProjectTree.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -16226,6 +16490,7 @@
                           "type": "string"
                         },
                         "ip": {
+                          "description": "IPv4 address for the node.",
                           "minLength": 0,
                           "type": "string"
                         },
@@ -16238,6 +16503,7 @@
                           "type": "string"
                         },
                         "subnetType": {
+                          "description": "IndustrialEthernet, PROFINET or PN/IE.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -16266,6 +16532,7 @@
                           "type": "string"
                         },
                         "deviceItemPath": {
+                          "description": "Device item to attach, from GetProjectTree.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -16274,6 +16541,7 @@
                           "type": "string"
                         },
                         "interfaceIndex": {
+                          "description": "0-based position among its Ethernet nodes.",
                           "maximum": 2147483647,
                           "minimum": 0,
                           "type": "integer"
@@ -16311,6 +16579,7 @@
                       "minProperties": 0,
                       "properties": {
                         "cpuPath": {
+                          "description": "CPU device-item path from GetProjectTree.",
                           "minLength": 1,
                           "type": "string"
                         },
@@ -16336,6 +16605,7 @@
                                   }
                                 ]
                               },
+                              "description": "CPU attribute names read from the device, with their new values.",
                               "minProperties": 1,
                               "type": "object"
                             }
@@ -16377,6 +16647,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0ba1ae334f5460e3e7ef9b4a2ea2c305093377e8e3258c3b53e837e0507e5b9f",
       "name": "PlanHardwareNetworkConfiguration",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16432,6 +16703,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8a6734468d157067c40199b0476f46adb3f02e1393ade9754eb5a44feb5aaa63",
       "name": "PlanOnlineReadOnlyDataProvider",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16469,6 +16741,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "529b1b020f30e3a14fe614ae17e97654e3675a7bef63538f7d3ca7c4b8c8a56d",
       "name": "PlanOnlineReadOnlyMonitoring",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16528,6 +16801,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3caef61796768438a4db9775c31e914f6b55c11221fcb3ac4a05c0619f2674de",
       "name": "PlanPlcExternalSourceImport",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16571,6 +16845,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3b16366210dec63522cb87c442904d3d73a2b7c48e9b126bed75722868ab3cdc",
       "name": "PlanProjectGeneration",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16640,6 +16915,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "6edba66b1994ecee0616bf6583e3a396403053b545232ed198fbf304ae78db05",
       "name": "PlugDeviceItem",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16750,6 +17026,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "c06c7ea0b218186a4e7ae85fdc5d841849f2a4b0a991f6706223191e483da41c",
       "name": "PrefillWorkbenchForm",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16797,6 +17074,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "7583278cb67511bdbeacb422d883f0292053bbc5307c45a576c09530167568cb",
       "name": "PreviewToolBatch",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16828,6 +17106,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "dd97e2c10005c6c7834698d34c866f0b3d6e6a16c55c4bee27a0c93602883588",
       "name": "PreviewToolCall",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16857,6 +17136,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "bfde68c211a4048f6ac2f051cfe8ffdcf7e2dd844da46c01a945e3d8bf5843a1",
       "name": "ProbeGlobalLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16891,6 +17171,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "bbdb43df770f71a17182622ea62c68a3927a11d30575f7b9b2acf96cd4e08313",
       "name": "ProbeHardwareHmiConnectionOwnerCandidates",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16925,6 +17206,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "6f39e76389a586d43ce4f28101afb9c75d697082ecd27eee2d2c45cd83395b01",
       "name": "ProbeHardwareHmiConnectionWhitelistedServices",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -16959,6 +17241,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "3b5038ae2ce1e663035d4109d22363c002b8c8f891d7e0931b96b123e8265772",
       "name": "ProbeS7CpuIdentity",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17003,6 +17286,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "b0ac87d2c548bae28b58f62e893da5f6e530447b39afa7892c3804afd1c0fcbe",
       "name": "PublishGenerationRecord",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17037,6 +17321,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "d546ff5b51a3e183cce1d381623b5afdf78384f6e2fbdf1cefa4da10dd325f26",
       "name": "RenderPlcBlock",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17053,18 +17338,18 @@
         "properties": {
           "blockPath": {
             "default": "",
-            "description": "blockPath: See the operation description and its bounds.",
+            "description": "Block in the open project to export and render; give this or filePath.",
             "type": "string"
           },
           "exportFile": {
-            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. See the operation description and its bounds. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive.",
+            "description": "Absolute output file path on the TIA host. Supply a file, not a directory. New absolute .md file that also receives the full text; empty writes nothing. Supply at most one of outputPath or exportFile; these parameters are mutually exclusive.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
           },
           "filePath": {
             "default": "",
-            "description": "filePath: See the operation description and its bounds.",
+            "description": "Absolute path of an exported block document; give this or blockPath.",
             "type": "string"
           },
           "maxChars": {
@@ -17079,17 +17364,18 @@
           },
           "outputPath": {
             "default": "",
-            "description": "outputPath: See the operation description and its bounds. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
+            "description": "New absolute .md file that also receives the full text; empty writes nothing. Deprecated alias; use exportFile. Removed in 5.0. This alias is mutually exclusive with exportFile.",
             "type": "string"
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: See the operation description and its bounds.",
+            "description": "PLC software path from GetProjectTree; needed with blockPath.",
             "type": "string"
           }
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "fe601c437c6f84ddcc2a65dc39f647e3916d0dd557f86735db0850997f4648d1",
       "name": "RenderPlcBlockDocument",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17124,6 +17410,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "54fe54733708cb12de80e2d723caf76d58cd50012bcae170c429a04cc5304d44",
       "name": "RenderPlcProgramAtlas",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17163,6 +17450,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2bc61075cc0b927186643da88dce9d9406eec767347a03e5d00f2f20dec8cd92",
       "name": "RenderPlcVisualDiff",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17227,6 +17515,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "458d86171a39c64d985a7f98d6a9669c414b6fbce4063a6121555b4f181865ee",
       "name": "RepairAndReimportPlcBlock",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17249,6 +17538,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "bd7711c54f51c06b35f9a9fc1e5336071c9f64e44465695e6f1cf18fbbe9df67",
       "name": "RestartOpennessWorker",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17304,6 +17594,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "ef838b63ba57e00ba50e0dc991f846d3c372761e404403bf0b3ae1d21e60a51b",
       "name": "RunCapabilitySelfTest",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17333,6 +17624,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0b1908af31c24465d7b05ae6a88ac7eee25a53d3478e2975e2f8963ee763d8ba",
       "name": "RunOfflineReleaseValidationSuite",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17349,6 +17641,7 @@
         "properties": {},
         "type": "object"
       },
+      "listedDescriptionSha256": "da70af85fa61b6512824c8dda7ad0596ecf006d8acfcad09316e8aed629947be",
       "name": "RunOnlineMonitoringSafetySelfTest",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17364,7 +17657,7 @@
         "additionalProperties": false,
         "properties": {
           "arguments": {
-            "description": "arguments: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Command line of the companion, one entry per word, e.g. [\"code\",\"lint\",\"--help\"].",
             "items": {
               "type": "string"
             },
@@ -17395,6 +17688,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "4129c1b61069cd76d8229ca07be0f5355fb196d601a675047c41709c22956e2e",
       "name": "RunPlcCompanionTool",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17951,6 +18245,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "4e3ab980a191232a113b98af44f9d23da20bb0423a450d6d069e0cc5437423bf",
       "name": "RunPlcSimAdvancedTestScenario",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -17997,6 +18292,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "be01c122d18ca706905d9729c43a9590afa1c1041495c242d24a2136eb1cb68e",
       "name": "RunPlcTestLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18044,6 +18340,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "6982481affa688df61e55164023be060be7cc9fb1d15e1909e52afd63773a8d0",
       "name": "RunReadOnlyToolBatch",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18059,10 +18356,12 @@
         "additionalProperties": false,
         "properties": {
           "calls": {
-            "description": "calls: Array of {name, arguments:{...}} supported tool calls to run inside one transaction.",
+            "description": "1 to 20 tool calls in execution order, each with a supported tool name and its arguments object; nothing is committed if one fails.",
             "items": {
               "properties": {
-                "arguments": true,
+                "arguments": {
+                  "type": "object"
+                },
                 "name": {
                   "type": "string"
                 }
@@ -18073,6 +18372,8 @@
               ],
               "type": "object"
             },
+            "maxItems": 20,
+            "minItems": 1,
             "type": "array"
           },
           "confirmChange": {
@@ -18096,6 +18397,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a9f8802297933bd6d64c435f64b43d6c1510e6be1be359096b4835ee99b4609c",
       "name": "RunToolTransaction",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18130,7 +18432,7 @@
             "type": "string"
           },
           "items": {
-            "description": "items: structured string array input.",
+            "description": "Absolute S7 addresses with optional type, e.g. 'DB10.DBD0:REAL' or 'M0.0'.",
             "items": {
               "type": "string"
             },
@@ -18158,6 +18460,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "38474e1f9578ef8348e20c4503392d884db14c701944ee56147f8cfa612d210a",
       "name": "SamplePlcLiveValuesS7",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18211,6 +18514,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "dd4324d99a2a056c9f97d1597c08f11930f002058ca6f4731f182ad01550ff8e",
       "name": "SaveExportContent",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18244,6 +18548,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "dff9a9ca35c67e2cb63f980dd5a35e34a076c290439e6c241eee39dbeedbd5ff",
       "name": "SaveProject",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18264,11 +18569,11 @@
             "type": "string"
           },
           "directory": {
-            "description": "directory: See the operation description and its bounds. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
+            "description": "Absolute folder of exported PLC documents. Deprecated alias; use sourceDirectory. Removed in 5.0. This alias is mutually exclusive with sourceDirectory.",
             "type": "string"
           },
           "extensions": {
-            "description": "extensions: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "File extensions to read; default .xml, .s7dcl and .scl.",
             "items": {
               "type": "string"
             },
@@ -18276,12 +18581,12 @@
           },
           "limit": {
             "default": 200,
-            "description": "limit: See the operation description and its bounds.",
+            "description": "Rows per page, 1 to 500.",
             "minimum": 1,
             "type": "integer"
           },
           "markers": {
-            "description": "markers: string[]. Supply the structured value directly; exact camelCase fields, no null or JSON string encoding.",
+            "description": "Whole words to look for, case-sensitive; default TODO, FIXME, HACK, XXX, NOTE and BUG.",
             "items": {
               "type": "string"
             },
@@ -18289,7 +18594,7 @@
           },
           "offset": {
             "default": 0,
-            "description": "offset: See the operation description and its bounds.",
+            "description": "Zero-based start of the page; continue with the returned nextOffset.",
             "minimum": 0,
             "type": "integer"
           },
@@ -18299,7 +18604,7 @@
             "type": "boolean"
           },
           "sourceDirectory": {
-            "description": "Absolute input directory on the TIA host. See the operation description and its bounds. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
+            "description": "Absolute input directory on the TIA host. Absolute folder of exported PLC documents. Supply exactly one of directory or sourceDirectory; these parameters are mutually exclusive.",
             "minLength": 1,
             "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
             "type": "string"
@@ -18308,6 +18613,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "94a374ad7dfe6cfec2c173aaffc1b52fb207cb949865b792ffbbfa3dae6e4db7",
       "name": "ScanPlcSourceAnnotations",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18338,6 +18644,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "f077f49fd33ff1e84f5f547ca3790818a600a562dd1199af3320de4990b06d22",
       "name": "SearchInstalledGsdDevices",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18383,6 +18690,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "102a06fb95d67da3944f0afe66f4dade833a668a872bbac46ddef2807bc7fa33",
       "name": "SearchOfflineHelp",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18441,6 +18749,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2c245f30c8a6a1544c132c153c5be38184b39873daded1bdeb46f20a66e1bead",
       "name": "SeedProjectFromReference",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18500,7 +18809,7 @@
             "type": "string"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the module that owns the address; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -18550,6 +18859,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ed005359345c5efc2346ae6fa5ae635808b328543c183afb5eba7ca9a10bef7e",
       "name": "SetDeviceAddress",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18599,6 +18909,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e854a68d747d77c761c104af354f1d1194f15c24b2e24e64fc2ce1ac18871f58",
       "name": "SetDeviceItemAttribute",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18671,7 +18982,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Device-item names from the station down to the IO module; [] is refused.",
             "items": {
               "type": "string"
             },
@@ -18688,6 +18999,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "1c43e5c5e66f45a04c528152bc28718bdd6a74702d9fef7c8d479d25ad87ecf7",
       "name": "SetDeviceItemChannel",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18737,6 +19049,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "a8b98290bc3b1ddb721d5a32bbef9fe537d89d635c1964899c34dbced1d820dd",
       "name": "SetDeviceItemIoAddress",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18809,6 +19122,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "29b7ed6a7a37b40767bc39c6cfaa8578147d65efdf4a5ab5cdd9b3021ee9811c",
       "name": "SetPlcCpuSettings",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18868,6 +19182,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e56d37592d8a7ef33f22b2c8d05aff0108502ae43feb3690f8f9d34b837bcbbf",
       "name": "SetPlcWebOperatingMode",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18895,7 +19210,7 @@
             "type": "boolean"
           },
           "itemPath": {
-            "description": "Exact device-item names within the station, from parent to child; [] selects the station itself.",
+            "description": "Exact device-item names within the station, from parent to child; [] is the station itself.",
             "items": {
               "type": "string"
             },
@@ -18917,12 +19232,12 @@
           },
           "objectPath": {
             "default": "",
-            "description": "objectPath: path of the object inside the software ('Group/Name').",
+            "description": "PLC kinds only: 'Group/Name' of the block, type or table in the PLC.",
             "type": "string"
           },
           "softwarePath": {
             "default": "",
-            "description": "softwarePath: the PLC or HMI software path exactly as GetProjectTree shows it (e.g. 'PLC_1', 'HMI_RT_1'); the software name, not the station name.",
+            "description": "PLC software path from GetProjectTree; only for kinds that name a PLC object.",
             "type": "string"
           },
           "view": {
@@ -18939,6 +19254,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "e5a93da044bf3897a07bbde594f778cd48be4002d407e356848e1fff10282ebc",
       "name": "ShowObjectInEditor",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18962,6 +19278,7 @@
         "required": [],
         "type": "object"
       },
+      "listedDescriptionSha256": "8a3a61406c8f5e397cbdd83f018b4001afd542c782373d7f45c72313c1a74de2",
       "name": "ShowWorkbenchAtlas",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -18995,6 +19312,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "61bfbd19f16a84c40fb8cb3cad18717bdc222d8342f23fa748e3e409c6578bcd",
       "name": "ShowWorkbenchBlock",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19020,6 +19338,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "515c88fe2ee419bc89cdce3e47b3f0288e444b48f114a7fb20d84e763bdbd9f1",
       "name": "ShowWorkbenchCall",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19058,6 +19377,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "2b259bac2fd4dadd54ff820bb93812151ab28cfddcfdfc712a8f337fa9eb3674",
       "name": "ShowWorkbenchLadder",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19091,6 +19411,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "5fd80bfa9070e4c46cbbc704f8ce43c5470b119d961b76b400fed87f56e904d4",
       "name": "ShowWorkbenchPage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19154,6 +19475,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8540b6baf8147fdf9bbf9e77999b9e62db102d2371f15c4f06211f810496aa08",
       "name": "StageImportFiles",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19217,7 +19539,7 @@
             "type": "string"
           },
           "harmonizeOptions": {
-            "description": "harmonizeOptions: Array of harmonisation option names (see the tool description).",
+            "description": "harmonizeProject only: HarmonizeNames (renames) and HarmonizePaths (moves); omitted means both.",
             "items": {
               "type": "string"
             },
@@ -19225,7 +19547,7 @@
           },
           "libraryName": {
             "default": "",
-            "description": "libraryName: name of the global library ('' = the project library).",
+            "description": "libraryName: name of an open global library ('' = the project library).",
             "type": "string"
           },
           "scopeSoftwarePaths": {
@@ -19285,7 +19607,7 @@
           },
           "targetLibraryName": {
             "default": "",
-            "description": "targetLibraryName: name of the target global library ('' = the project library).",
+            "description": "targetLibraryName: name of the open target library ('' = the project library).",
             "type": "string"
           }
         },
@@ -19295,6 +19617,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ca4d9b40d31d8f0de6e41919588152ef4362ca7be5987f5bbcb6771abecfdec4",
       "name": "SynchronizeLibrary",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19329,6 +19652,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "8a3d2dd11fbd65f9147beb2a38bd8d2e3a7b4a2cfc0c87c89b9f3afa4d0f451a",
       "name": "TraceTagCause",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19397,6 +19721,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "33a38eb4b82f323e7891398b4e1f4aa294bc2613538ae48e605905e7050b4af1",
       "name": "TraceTagCauseLive",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19430,6 +19755,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "8e88ae3e718d70472411895524a06ef0834fc49390f11f819445b8d61e1b9d51",
       "name": "ValidateAutomationContext",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19459,6 +19785,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "e75886beb9eee48d4fbda74383a6d05883cb3a469537f26936cf84cffd311f02",
       "name": "ValidatePlcDocumentSchemas",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19491,6 +19818,7 @@
         },
         "type": "object"
       },
+      "listedDescriptionSha256": "d1608d544fe59fe33e29fe902860ee20ae3f348c8ea95317c2158adf24039512",
       "name": "ValidateStandardPackage",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19535,6 +19863,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "543a481edcfecdc7def5bdf55c60de9d14ae4cb45a8e8c9d004e7c96e6d7502d",
       "name": "WritePlcSclSourceFile",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19619,6 +19948,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "0b7702450db10d74190aefd2b480f239643f95041da265b8beb452cf517cb17a",
       "name": "WritePlcSimAdvancedTags",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19709,6 +20039,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "ad2c4535d42b51a6b52d9daa5c9a76084d52a5850e9daebdbc36fc443610dfe0",
       "name": "WritePlcWebVars",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -19784,6 +20115,7 @@
         ],
         "type": "object"
       },
+      "listedDescriptionSha256": "7fadd7b893b1a8f1858011431e2648a9dd9c5539f5ab7d7dc43f5ff3efa39212",
       "name": "WriteUnifiedRuntimeTags",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     }

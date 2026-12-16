@@ -223,7 +223,7 @@ public sealed class ReadOnlySourceContracts
             promptCount += Regex.Matches(source, @"\[McpServerPrompt\(").Count;
         }
         var registered = Regex.Matches(registration, @"WithPrompts\(new\[\] \{ typeof\((\w+)\)").Select(m => m.Groups[1].Value).ToArray();
-        Assert.Equal(containers.Order(), registered.Order()); Assert.Equal(registered.Length, registered.Distinct().Count()); Assert.Equal(30, promptCount);
+        Assert.Equal(containers.Order(), registered.Order()); Assert.Equal(registered.Length, registered.Distinct().Count()); Assert.Equal(35, promptCount);
     }
     [Fact]
     public void PromptRecipesUseV4AdmissionApprovalAndRegisteredToolNames()
@@ -231,7 +231,9 @@ public sealed class ReadOnlySourceContracts
         var entry = Sources.Sources.Single(p => Path.GetFileName(p.Key) == "McpPrompts.cs");
         Assert.Equal(Path.GetFullPath(Path.Combine(Root, "src/Host/Pipeline/ModelContextProtocol/McpPrompts.cs")), entry.Key);
         var source = entry.Value;
-        Contains(source, "private static string WithV4Rules", "ListPortalProcessProjects", "ConnectPortal with that row's processId, then AttachOpenProject", "schemaVersion 4 envelope", "OUTCOME_UNKNOWN", "D1 native behavior remains current", "L5 is NOT RUN", "Do not save or close a project unless the user explicitly requested that action", "Workbench approval before dispatch", "data/logs/audit", "tia audit verify");
+        Contains(source, "private static string WithV4Rules", "ListPortalProcessProjects", "ConnectPortal with that row's processId, then AttachOpenProject", "schemaVersion 4 envelope", "OUTCOME_UNKNOWN", "Do not save or close a project unless the user explicitly requested that action", "Workbench approval before dispatch", "data/logs/audit", "tia audit verify");
+        Contains(source, "Every registered tool can be called", "switches.approval.readOnly=true only means");
+        Excludes(source, "L5 is NOT RUN", "use candidate parameters");
         Excludes(source, "EnsureOpennessUserGroup", "fbBlockJson", "designJson", "ConnectPortal — attach to a running", "meta.success / meta.operationSuccess", "SaveProject — save any pending changes first", "ConnectProject");
         string[] tools = ["ListPortalProcessProjects", "ConnectPortal", "AttachOpenProject", "GetSessionState", "OpenProject", "GetProjectTree", "CloseProject", "SaveProject", "DisconnectPortal", "CreateProject", "SearchHardwareCatalog", "CreateHardwareDevice", "CreateHardwareCatalogDevice", "ConnectDeviceNodesToProfinetSubnet", "GetSoftwareTree", "ExportPlcBlocks", "ExportPlcTypes", "ExportPlcBlocksDocuments", "ImportPlcBlockDocuments", "ImportPlcBlocksDocuments", "BuildAndImportPlcArtifact", "CompilePlcDiagnostics", "EnsureUnifiedHmiConnection", "EnsureUnifiedHmiScreen", "EnsureUnifiedHmiTagTable", "EnsureUnifiedHmiTag", "EnsureUnifiedHmiScreenItem", "ApplyUnifiedHmiScreenDesign", "EnsureUnifiedHmiDynamization", "SetUnifiedHmiRuntimeState", "BuildUnifiedHmiLayoutDesign", "ApplyUnifiedHmiLayout", "BuildClassicHmiScreen", "WriteClassicHmiMinimalPackageFiles", "ValidateClassicHmiMinimalPackageFiles", "ImportHmiScreen", "ImportHmiTagTable", "PlanOnlineReadOnlyMonitoring", "ProbePlcMonitorOnlineCapabilities", "ListPlcWatchTables", "GetPlcWatchTableCurrentValuesReadOnly", "RunOfflineReleaseValidationSuite", "BuildReleaseDiagnosticReport", "BuildReleaseRunbook", "GetToolUsage"];
         var names = Directory.EnumerateFiles(Path.Combine(Root, "manifest/contracts/v4/baseline"), "*.json").SelectMany(p => JsonNode.Parse(Repository.ReadSource(p))!["tools"]!.AsArray().Select(t => t!["name"]!.GetValue<string>())).ToHashSet();

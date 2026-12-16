@@ -20,7 +20,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult GetClassicHmiScreenTree(
             string softwarePath,
             [Description("kind: all | screens | popups | templates | slideins.")] string kind="all",
-            string folderPath="",
+            [Description("Screen, popup or template folder to start at, with that kind ('' = root).")] string folderPath="",
             int maxDepth=4)
             => ClassicMotionToolContract.Invoke("GetClassicHmiScreenTree", true, false,
                 () => _classicHmiFolders.ReadClassicHmiScreenTree(softwarePath,kind,folderPath,maxDepth));
@@ -37,11 +37,13 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageClassicHmiScreenObject(
             string softwarePath,
             [Description("objectKind: popup | template | slidein | overview | globalElements.")] string objectKind,
-            string objectPath="",
+            [Description("'Folder/Name' of the popup or template, or Top, Bottom, Left or Right for a slide-in; for import the target " +
+                "folder.")] string objectPath=
+                "",
             [Description("action: the operation to perform - read | export | import | delete.")] string action="read",
             string filePath="",
             [Description("importOptions: import option - None | Override.")] string importOptions="None",
-            bool confirmDelete=false,
+            [Description("Required with dryRun=false for delete and for import with Override; keep false until the user agreed.")] bool confirmDelete=false,
             bool dryRun=true,
             [Description("exportOptions: None | WithDefaults (default) | WithReadOnly.")] string exportOptions = "WithDefaults")
             => ClassicMotionToolContract.Invoke("ManageClassicHmiScreenObject", dryRun, action,
@@ -57,7 +59,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ManageClassicHmiFolder(
             string softwarePath,
             [Description("folderKind: screens | popups | templates | tags | scripts.")] string folderKind,
-            string folderPath="",
+            [Description("Folder to read or delete, or the parent for create ('' = the system folder).")] string folderPath="",
             [Description("action: the operation to perform - read | create | delete.")] string action="read",
             [Description("Name of the child folder to create under folderPath. Used only for create.")] string newName="",
             bool confirmDelete=false,
@@ -73,12 +75,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "Default dryRun=true; no save. Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not " +
                     "change Workbench write approval.")]
         public CallToolResult ManageClassicHmiGraphic(
-            string softwarePath,
+            [Description("Kept for compatibility; graphics belong to the project, so this selects nothing.")] string softwarePath,
             [Description("action: the operation to perform - list | read | export | import | delete.")] string action="list",
-            string name="",
+            [Description("Exact graphic to read, export or delete.")] string name="",
             string filePath="",
             [Description("importOptions: import option - None | Override.")] string importOptions="None",
-            bool confirmDelete=false,
+            [Description("Required with dryRun=false for delete and for import with Override; keep false until the user agreed.")] bool confirmDelete=false,
             bool dryRun=true,
             [Description("exportOptions: None | WithDefaults (default) | WithReadOnly.")] string exportOptions = "WithDefaults")
             => ClassicMotionToolContract.Invoke("ManageClassicHmiGraphic", dryRun, action,

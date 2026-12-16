@@ -51,7 +51,14 @@ public sealed class DemoComponentPackageTests : IDisposable
 
         var cards = first["cards"]!.AsArray();
         Assert.Equal(Sources.Length, cards.Count);
-        Assert.All(cards, c => Assert.Equal("source", (string?)c!["interfaceSource"]));
+        Assert.All(cards, c => Assert.Equal("declared", (string?)c!["interfaceSource"]));
+        Assert.All(cards, c => Assert.Null(c!["warnings"]));
+        // Every pin of every card says what it is for in both languages.
+        var pins = cards.SelectMany(c => c!["interface"]!.AsObject().Where(section => section.Value is JsonArray)
+            .SelectMany(section => section.Value!.AsArray())).ToArray();
+        Assert.NotEmpty(pins);
+        Assert.All(pins, pin => Assert.Equal(new[] { "en-US", "zh-CN" },
+            pin!["comment"]!.AsObject().Select(text => text.Key).Order(StringComparer.Ordinal)));
         Assert.All(cards, c => Assert.Null(c!["unresolved"]));
         var analog = cards.Single(c => (string?)c!["name"] == "FB_AnalogIn")!;
         Assert.Contains("FC_BasicScaleLimit", analog["requires"]!.AsArray().Select(r => (string?)r));

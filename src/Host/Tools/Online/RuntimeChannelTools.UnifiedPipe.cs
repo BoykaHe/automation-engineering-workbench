@@ -52,7 +52,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "exist') are in items[].error. Tag names are the runtime names, e.g. 'Tag_1' or 'HMI_RT_1::Tag_1'. Read-only, opens no subscription. " +
                 "Requires: this MCP server runs ON the Runtime PC and its user is in the 'SIMATIC HMI' group.")]
         public CallToolResult ReadUnifiedRuntimeTagsV4(
-            [Description("tags: structured string array input.")] string[] tags,
+            [Description("Runtime tag names, e.g. 'Tag_1' or 'HMI_RT_1::Tag_1'; no duplicates.")] string[] tags,
             [Description("pipeName: named pipe of the Runtime; default \\\\.\\pipe\\HmiRuntime (bare 'HmiRuntime' also accepted). Remote machines are " +
                 "refused.")] string pipeName =
                 RuntimeChannelsLogic.DefaultOpenPipeName,
@@ -260,7 +260,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "'Warning'\"); empty systemNames means all systems. Read-only, no acknowledgement, no subscription. Local only; user must be in the 'SIMATIC " +
                 "HMI' group.")]
         public CallToolResult ReadUnifiedRuntimeAlarmsV4(
-            [Description("systemNames: structured string array input.")] string[] systemNames = null!,
+            [Description("Unified Runtime system names; empty reads all systems.")] string[] systemNames = null!,
             [Description("filter: optional alarm filter expression (Runtime syntax), e.g. \"Priority >= 10\". Empty = no filter.")] string filter = "",
             [Description("languageId: Windows LCID for alarm texts, e.g. 1033 (en-US), 1031 (de-DE), 2052 (zh-CN).")] int languageId = 1033,
             [Description("pipeName: named pipe of the Runtime; default \\\\.\\pipe\\HmiRuntime.")] string pipeName = RuntimeChannelsLogic.DefaultOpenPipeName,

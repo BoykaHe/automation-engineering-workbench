@@ -11,10 +11,6 @@ namespace TiaMcp.Logic
     // Reference content only. No Siemens types, filesystem targets or native callbacks.
     public static class ToolUsageCatalog
     {
-        public const string Instructions =
-            "GetToolUsage(toolName, operation) provides this release's call examples, input origins and result interpretation. GetToolUsage(language) lists " +
-            "programming examples; exampleId reads a complete example or call sequence. GetToolUsage(query/documentId) searches/reads the embedded Siemens " +
-            "references. Examples identify placeholders, version requirements and validation evidence.";
         private static readonly Lazy<JsonObject> Data = new Lazy<JsonObject>(() => {
             using (var stream = typeof(ToolUsageCatalog).Assembly.GetManifestResourceStream("TiaMcp.ToolUsage.json"))
             using (var reader = new StreamReader(stream!))
@@ -224,7 +220,7 @@ namespace TiaMcp.Logic
                 if (usage.ToJsonString().Length < UsageCharacterLimit) return;
             }
             usage.Remove("outputSchema");
-            usage["outputSchemaSource"] = "Read the complete outputSchema from this tool's tools/list entry.";
+            usage["outputSchemaSource"] = "Every tool returns the same V4 envelope. The full profile's tools/list entries carry its complete outputSchema.";
             if (usage.ToJsonString().Length < UsageCharacterLimit) return;
 
             KeepOnly(usage, "toolName", "description", "inputSchema", "outputSchemaSource", "example", "examples", "parameterSources",

@@ -48204,6 +48204,198 @@
           "identifier": "1c5163c1db9ad3fa531fef27e8374671b51ad445311dd46def5634b6a5b6e317-\u003Ec8b00f9fb0c7975d42801c8f2c7d3e1821eb8f302469500b5ab287fd86c08682"
         }
       ]
+    },
+    {
+      "task": "4.6.5",
+      "maintainerDate": "2026-12-16",
+      "reason": "Golden outputs (27) are regenerated: new server instructions, five more prompts, the shorter tool list and the parameter texts. Prompt checks (8): 35 instead of 30 prompts, and the wording that made clients refuse (L5 is NOT RUN, D1 native behavior) is now forbidden while the rules about callable tools and approval.readOnly are required. Demo components (2): the pins are declared by the package and must have comments in both languages. No test is skipped and no minimum is lowered.",
+      "items": [
+        {
+          "path": "tests/Core/TiaMcp.Generation.Tests/DemoComponentPackageTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Generation.Tests.DemoComponentPackageTests/Demo_package_is_deterministic_and_contains_only_allow_listed_MIT_sources( ):af863f1ee37fc809337486300430a779d353c7abb756b8e2fb3c4b0ac2100a7a:1"
+        },
+        {
+          "path": "tests/Core/TiaMcp.Generation.Tests/DemoComponentPackageTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.Generation.Tests.DemoComponentPackageTests/Demo_package_is_deterministic_and_contains_only_allow_listed_MIT_sources( ):eff3100e6566181cbd969602d4289b48ff27f2dd5bd5509331f1f5525b27cf7a:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Catalog/HostCatalogTests.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.FoundationHost.Tests.HostCatalogTests/Prompt_registration_is_exactly_the_dependency_complete_subset_of_one_inventory( string release ):016549fe094dfc4724a58e34daad226982eac260464048d895878b39c7d1cf93:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/discovery-http-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "e11cbfb8cba8ef8571c54f19240556baea49f1b8dda60985f694ee93a9edd205-\u003Edc0c3dd3855a52267fd895bfa8bdf900bc9b8159a339d9af8cdc2084f4c003e9"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/discovery-http-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "0be8c4bdd5c2dca9d8942bfa6d5efc6db87a10933a6d01c5752fe9b0e82b17da-\u003E736381bb87930c3146e5c69a9ec504d8f1d5c7e095ab0a93e4a3b55e9baffa7d"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/discovery-http-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "0be8c4bdd5c2dca9d8942bfa6d5efc6db87a10933a6d01c5752fe9b0e82b17da-\u003E736381bb87930c3146e5c69a9ec504d8f1d5c7e095ab0a93e4a3b55e9baffa7d"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/discovery-stdio-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "ef6b4f351e42424c7db4067166f830fff0d9c3e7d6ba61a36113c6aa8ae18d0e-\u003E239962009b853842f3127a2155b8d53bc466e691dabbb0911a37ade5aab125e8"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/discovery-stdio-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "5ec694baa63055fbc6ea36617d2a2f1b88596500a64d0bfd70c7e800d8655b96-\u003Ea2fe5a6fd59e8c0662031d9cf99e7cb5c8f7db0b5d6794b22fbde2c65c22efbb"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/discovery-stdio-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "5ec694baa63055fbc6ea36617d2a2f1b88596500a64d0bfd70c7e800d8655b96-\u003Ea2fe5a6fd59e8c0662031d9cf99e7cb5c8f7db0b5d6794b22fbde2c65c22efbb"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/http-content-type-accept.txt",
+          "kind": "fixture-changed",
+          "identifier": "a33b0a12b6b3ac1a8e57afe5493ae438eb21c0268c4da618050981e01fa3e7cb-\u003Ec4e3dce5ea9d428981abd93acd6ddc3daaae80145b4e4862070695f2c343d2a7"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/http-get-delete.txt",
+          "kind": "fixture-changed",
+          "identifier": "28c447aee74bbb84a13c26a8f7b1a28b1ced61f948895ddddbeaa4caa517c793-\u003E74c65b5decc0b7c5f7de57ea84cc9757736d433ccc2253d7c010b9ffb3e29148"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/http-session-errors.txt",
+          "kind": "fixture-changed",
+          "identifier": "b07990edb1793ab2c141033db1af894a333dfa9e6d154b73559e718ab5194c20-\u003E6de0d5779551e0ab56f75734cf0a035eb38afcd3be4c1d7400ebd4367c894a12"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-changing-http-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "7ee4793484f0c3677b6b584aa36a32b4aedb511ec066b731ad79b74daee85111-\u003E11439e72f1ce92b903b23a4525efc3299df2cb26097942b88b02e2238b657676"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-changing-http-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "7ee4793484f0c3677b6b584aa36a32b4aedb511ec066b731ad79b74daee85111-\u003E11439e72f1ce92b903b23a4525efc3299df2cb26097942b88b02e2238b657676"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-changing-http-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "7ee4793484f0c3677b6b584aa36a32b4aedb511ec066b731ad79b74daee85111-\u003E11439e72f1ce92b903b23a4525efc3299df2cb26097942b88b02e2238b657676"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-changing-stdio-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "1875fa84076f1df8b28a405707a0ec17f52eb21f7626af3f846fbfdae7e61d42-\u003Edb9c6f5bb804f58a46e24b0dd6fbafda76bbef14710956b3a60527bc1c96e2d7"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-changing-stdio-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "1875fa84076f1df8b28a405707a0ec17f52eb21f7626af3f846fbfdae7e61d42-\u003Edb9c6f5bb804f58a46e24b0dd6fbafda76bbef14710956b3a60527bc1c96e2d7"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-changing-stdio-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "1875fa84076f1df8b28a405707a0ec17f52eb21f7626af3f846fbfdae7e61d42-\u003Edb9c6f5bb804f58a46e24b0dd6fbafda76bbef14710956b3a60527bc1c96e2d7"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-http-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "4939504959c5def1da6fe14eaa929c06b79eb9955ae4604b42109627c84a81d8-\u003E0ba5b1457cbf94c10e76705889af59523976bcc3f4b969f9ddb64e77bd0d1919"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-http-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "4939504959c5def1da6fe14eaa929c06b79eb9955ae4604b42109627c84a81d8-\u003E0ba5b1457cbf94c10e76705889af59523976bcc3f4b969f9ddb64e77bd0d1919"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-http-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "4939504959c5def1da6fe14eaa929c06b79eb9955ae4604b42109627c84a81d8-\u003E0ba5b1457cbf94c10e76705889af59523976bcc3f4b969f9ddb64e77bd0d1919"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-stdio-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "0b8036930870a39dd3b89e7f6e0c005ca19983246757a46f31db6e9344e1cc18-\u003E8a2385dceacc20f3a3ee4fe2c05d36cab3b84696b1b32b0905204472e1d05097"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-stdio-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "0b8036930870a39dd3b89e7f6e0c005ca19983246757a46f31db6e9344e1cc18-\u003E8a2385dceacc20f3a3ee4fe2c05d36cab3b84696b1b32b0905204472e1d05097"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/initialize-stdio-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "0b8036930870a39dd3b89e7f6e0c005ca19983246757a46f31db6e9344e1cc18-\u003E8a2385dceacc20f3a3ee4fe2c05d36cab3b84696b1b32b0905204472e1d05097"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/modern-stdio-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "9ad9a54d86baa1425b63c6e8e3a42b1c996abc162550f71a8fa876b92b94a577-\u003E0716a3caed7c209abbc5efc16ca5af10e4bced0dbe33f26f77d99b38d7e1ae8f"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/modern-stdio-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "66bcc03c3893a142a9372c4367019fd78e8cb0602637d7694f39e412ca7d5b92-\u003E9d77321ad60ba9047795587d0527480f9824baf789e8020118282486c31ffbb7"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/modern-stdio-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "d276ee4fdb049a95c3e8b2d719bac5db4e08532286f1a5d7ff17cd0396e28c4c-\u003Eb361504810b221d6717603b9efefe11f0a961baa68829cdca91660c174c1ddd4"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v17.txt",
+          "kind": "fixture-changed",
+          "identifier": "cad2b22a4284be499d7857e5ab0ef4ae5d195d9cdb4c8fc8d66d5099c1049b33-\u003Ee0c7975b0a30f146528b4e69e65252676033cf52201b1df9b6e5b851c8f24a06"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v20.txt",
+          "kind": "fixture-changed",
+          "identifier": "52ca29757da3c0c141f0bf8cb6c6edf62b5c75da4337ca864f188e87656b5203-\u003E0d6bb975885eba305fbff7fb84c66fe75a7e942469b1bee5661bb921c3db4a63"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Fixtures/WireGolden/tools-list-content-v21.txt",
+          "kind": "fixture-changed",
+          "identifier": "c8b00f9fb0c7975d42801c8f2c7d3e1821eb8f302469500b5ab287fd86c08682-\u003Eeaa4122075c46ffc1667558ec58694dec6d4b03b46d808020b6bd16371d73d4e"
+        },
+        {
+          "path": "tests/Host/TiaMcp.PromptRegistration.Tests/PromptRegistrationChecks.cs",
+          "kind": "assertion-removed",
+          "identifier": "PromptRegistrationChecks/VerifyCurrentPromptText( Action \u003C bool , string \u003E Check ):2f4c158a98022dedd78814bd53e463f1853440da19dd74c7486478eff21e74a8:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.PromptRegistration.Tests/PromptRegistrationChecks.cs",
+          "kind": "assertion-removed",
+          "identifier": "PromptRegistrationChecks/VerifyCurrentPromptText( Action \u003C bool , string \u003E Check ):e45039631c8cb77e962d3663b7026f0d0a0f31840c8d1d38de3f781d12d919ea:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.PromptRegistration.Tests/PromptRegistrationChecks.cs",
+          "kind": "helper-changed",
+          "identifier": "PromptRegistrationChecks/VerifyCurrentPromptText( Action \u003C bool , string \u003E Check ):094c909abdfb1d938efee4157a2e56c70d7646796db9565a16ae33734a2cbdaf-\u003Eddd8f47d098d74e82812e5365c72edff02a1d469e2338b9eead0b331ffa336d8"
+        },
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/ReadOnlySourceContracts.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.ReadOnlySourceContracts/PromptContainersAreExplicitCompleteAndFatalOnLoadFailure( ):39fed787c338afca84ff336908db0495f6ed8fc7c8870f66bd475209a0a3981f:1"
+        },
+        {
+          "path": "tests/Repository/TiaMcp.SourceContracts.Tests/ReadOnlySourceContracts.cs",
+          "kind": "assertion-removed",
+          "identifier": "TiaMcp.SourceContracts.Tests.ReadOnlySourceContracts/PromptRecipesUseV4AdmissionApprovalAndRegisteredToolNames( ):289fedf86efcae212a54a818701e8be01aa6596c6167d08ce6519dafa2972e30:1"
+        },
+        {
+          "path": "tests/TestFixtures/PromptRegistration/Fixture/PromptRegistrationFixture.cs",
+          "kind": "assertion-removed",
+          "identifier": "PromptRegistrationFixture/Run( bool optionalPresent , Action \u003C bool , string \u003E Check ):b6fccaf6cc1c03e6a72883fa9301901a974b4cb6b6a0adce98548fd18dfcac1d:1"
+        },
+        {
+          "path": "tests/TestFixtures/PromptRegistration/Fixture/PromptRegistrationFixture.cs",
+          "kind": "helper-changed",
+          "identifier": "PromptRegistrationFixture/Run( bool optionalPresent , Action \u003C bool , string \u003E Check ):8fcb35386068864b77d35321806ee18f38a18a4c0334aef6d266fcf760cc37a5-\u003Ea8f160c956b1bf01e4f35a567d4d188c8ca68275ac20668631fa01c7c108eeef"
+        }
+      ]
     }
   ]
 }

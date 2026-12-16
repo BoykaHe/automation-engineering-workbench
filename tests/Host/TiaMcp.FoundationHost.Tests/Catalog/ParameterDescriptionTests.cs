@@ -12,7 +12,7 @@ public sealed class ParameterDescriptionTests : IDisposable
     public void Dispose() => Configuration.ReleaseKey = previousRelease;
 
     [Theory, InlineData("14sp1"), InlineData("15.1"), InlineData("16"), InlineData("17"),
-        InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
+        InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21"), InlineData("21.1")]
     public void Served_parameters_have_meaningful_descriptions(string release)
     {
         Configuration.ReleaseKey = release;

@@ -302,7 +302,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "tags. Default dryRun=true; no save/compile/download.")]
         public CallToolResult SetDeviceAddressV4(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the module that owns the address; [] is refused.")] string[] itemPath,
             [Description("ioType: None | Input | Output | Substitute | Diagnosis.")] string ioType,
             [Description("startAddress: current byte offset of the address to edit. Set properties.StartAddress to the new offset.")] int startAddress,
             [Description("New StartAddress or Length for the address selected by ioType and its current startAddress.")]

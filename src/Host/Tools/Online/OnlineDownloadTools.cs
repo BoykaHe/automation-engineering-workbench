@@ -350,7 +350,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "updateKeepPassword (updates data but keeps online passwords), resetToProject (downloads all user management data and resets to " +
                 "project).")] string userManagementMode =
                 "keep",
-            [Description("promptAnswers: structured AttributeMap<string> input.")] AttributeMap<string> promptAnswers = null!,
+            [Description("Answers by TIA prompt type, e.g. {\"WaitOnReboot\":\"Wait\"}: a selection name, or 'true'/'false' for a " +
+                "checkbox.")] AttributeMap<string> promptAnswers =
+                null!,
             [Description("moduleAccessPassword: optional password for ModuleReadAccessPassword / ModuleWriteAccessPassword prompts; defaults to 'password' " +
                 "when empty. Never logged.")] string moduleAccessPassword =
                 "",
@@ -515,7 +517,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "one).")] string pgPcInterface =
                 "",
             [Description("password: CPU access password when the CPU is protected; never logged.")] string password = "",
-            [Description("promptAnswers: structured AttributeMap<string> input.")] AttributeMap<string> promptAnswers = null!,
+            [Description("Answers by TIA prompt type: a selection name, or 'true'/'false' for a checkbox.")] AttributeMap<string> promptAnswers = null!,
             [Description("confirmUpload: must be true together with dryRun=false to upload (takes exclusive access, creates a new " +
                 "device).")] bool confirmUpload =
                 false,
@@ -549,12 +551,12 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "returns before/after scalar properties. No save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult UploadDeviceParametersV4(
-            [Description("devicePath: structured string array input.")] string[] devicePath,
-            [Description("itemPath: structured string array input.")] string[] itemPath,
+            [Description("Drive station path from GetProjectTree, e.g. [\"Drive_1\"].")] string[] devicePath,
+            [Description("Device-item names from the station down to the drive's head module.")] string[] itemPath,
             [Description("targetIpAddress: required explicit IPv4 address of the drive as ScanAccessibleDevices lists it.")] string targetIpAddress,
             string pgPcInterface = "",
             string password = "",
-            [Description("promptAnswers: structured AttributeMap<string> input.")] AttributeMap<string> promptAnswers = null!,
+            [Description("Answers by TIA prompt type: a selection name, or 'true'/'false' for a checkbox.")] AttributeMap<string> promptAnswers = null!,
             bool confirmUpload = false,
             bool dryRun = true,
             [Description("trustDeviceCertificate: false (default) leaves an untrusted certificate of FW >= 2.9 CPUs untrusted and TIA refuses the " +
@@ -588,7 +590,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult DownloadPlcToFolderV4(
             string softwarePath,
-            string destinationDirectory,
+            [Description("New or empty absolute folder on the TIA machine for the memory-card image.")] string destinationDirectory,
             [Description("targetForSoftware: the TargetForSoftware prompt answer (TargetForSoftwareSelections, V19+): CPU (default, a real CPU's memory " +
                 "card) or PlcSimulationAdvanced. The folder itself is destinationDirectory.")] string targetForSoftware =
                 "CPU",
@@ -599,7 +601,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("userManagementMode: how the UserManagementDownload prompt is answered: keep (default), updateKeepPassword or " +
                 "resetToProject.")] string userManagementMode =
                 "keep",
-            [Description("promptAnswers: structured AttributeMap<string> input.")] AttributeMap<string> promptAnswers = null!,
+            [Description("Answers by TIA prompt type: a selection name, or 'true'/'false' for a checkbox.")] AttributeMap<string> promptAnswers = null!,
             [Description("confirmDownload: must be true together with dryRun=false to write the download files.")] bool confirmDownload = false,
             bool dryRun = true,
             [Description("allowSafetyProgramDownload: true answers the SafetyProgram prompt (F-program) with ConsistentDownload; false (default) refuses it " +

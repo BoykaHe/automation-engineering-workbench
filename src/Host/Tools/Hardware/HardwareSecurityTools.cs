@@ -40,9 +40,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("family: webserver | simpleWebserver | opcUa.")] string family,
             [Description("action: the operation to perform - read | create | delete | setPassword | setPermissions | setActive | rename.")] string action=
                 "read",
-            [Description("userName: user name.")] string userName="",
+            [Description("Exact user name, new for create; read without it returns all users.")] string userName="",
             string password="",
-            [Description("permissions: array of permission names (see the tool description).")] string[] permissions = null!,
+            [Description("webserver: flags such as ReadTag and DoDiagnosis; simpleWebserver: None, ReadOnly or ReadWrite; unused for " +
+                "opcUa.")] string[] permissions =
+                null!,
             [Description("active: true activates, false deactivates.")] bool active=true,
             string newName="",
             bool confirmDelete=false,

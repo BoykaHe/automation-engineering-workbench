@@ -9,6 +9,39 @@
 - In LAD call boxes with EN and ENO, wrapped operands now expand only their own row. Each value is centred on its pin, including the last row when the two sides have different pin counts (#39).
 - LAD 调用框带有 EN 和 ENO 时，长实参换行只增加所在行的高度。实参文字与对应引脚垂直居中，左右引脚数量不同时，末行文字也能保持在方框底边上方（#39）。
 
+## [4.6.5] - 2026-12-16
+
+[版本说明](docs/releases/v4.6.5.md) · [Release notes](docs/releases/v4.6.5.md#english).
+
+### Added
+
+- After a preview with a plan or inventory hash, `data.nextStep` names the apply call and holds `dryRun=false`, the hash and the project file. It lists the `confirm*` flags that the action needs but does not set them; if a flag is part of the plan hash, it asks for a new preview instead. It also leads from `InitializeEnvironment` and `ListPortalProcessProjects` to the running project. Workbench approval is unchanged.
+- 预览返回计划哈希或清单哈希时，`data.nextStep` 给出执行调用，带有 `dryRun=false`、哈希和工程文件。只列出该操作需要的 `confirm*` 参数，不代为设置；参数计入计划哈希时，改为提示重新预览。`InitializeEnvironment` 和 `ListPortalProcessProjects` 的回复也会引导到正在运行的工程。工作台审批不变。
+- Five MCP prompts for common tasks: `UnderstandProject`, `ChangeBlock`, `CompareVersions`, `FillInComments` and `EditWithVersionControl`. `GetToolUsage(exampleId="sequence/version-control-local-edit")` shows the calls for editing workspace files locally (V16 and later).
+- 新增五个常用任务的 MCP 提示模板：`UnderstandProject`、`ChangeBlock`、`CompareVersions`、`FillInComments` 和 `EditWithVersionControl`。`GetToolUsage(exampleId="sequence/version-control-local-edit")` 给出在本地编辑工作区文件的调用顺序（V16 及以上）。
+- The host option `--profile compact` (or `TIA_MCP_PROFILE=compact`, `config --compact`) lists only 27 core tools, below 40 KB, for small local models and clients with a tool limit. `FindTools` and `CallTool` reach all others. The default stays lite.
+- 宿主参数 `--profile compact`（或 `TIA_MCP_PROFILE=compact`、`config --compact`）只列 27 个核心工具，小于 40 KB，适合本地小模型和限制工具数量的客户端；其余工具用 `FindTools` 和 `CallTool` 调用。默认仍为 lite。
+- The pins of the built-in demo components have comments in English and Chinese.
+- 内置演示组件的引脚带有中英文注释。
+
+### Changed
+
+- Every tool parameter has a description that says what it means, where its value comes from and which values are allowed. Parameters that mean something different in some tools have their own text there.
+- 每个工具参数都有说明：含义、取值来源和允许的值。同名参数在某些工具中含义不同时，那里有单独的说明。
+- The schema of `calls` in `RunToolTransaction` names what the tool accepts: 1 to 20 items, each with an object in `arguments`. Calls that were valid before stay valid.
+- `RunToolTransaction` 的 `calls` 参数结构写明了可接受的内容：1 到 20 项，每项的 `arguments` 为对象。以前有效的调用仍然有效。
+- The server instructions are now a short list of rules and the three shortest call chains. They and the MCP prompts state that `approval.readOnly=true` does not make the project read-only and that a `NOT RUN` note does not forbid a call.
+- 服务器开场说明改为简短的规则清单和三条最短调用链。开场说明和 MCP 提示模板都写明：`approval.readOnly=true` 不表示工程只读，`NOT RUN` 说明也不禁止调用。
+- The default tool list is about 70 % smaller (V21: 520 KB to 170 KB), so the AI has more room for the project. It no longer repeats the output schema, which is the same for every tool, and side notes and verification remarks are now only in `GetToolUsage(toolName)` and `FindTools`. What a call writes, deletes or needs approval for is still in the list. `--profile full` keeps the output schema.
+- 默认工具列表缩小约 70%（V21 从 520 KB 降到 170 KB），给 AI 留出更多上下文。列表不再重复每个工具都相同的输出 schema；边注和验证说明只在 `GetToolUsage(toolName)` 和 `FindTools` 中给出。写入、删除和需要审批的说明仍在列表中。`--profile full` 保留输出 schema。
+- An unknown value of `--profile` or `TIA_MCP_PROFILE` is refused with the list of valid values. Before, the host used lite without saying so.
+- `--profile` 或 `TIA_MCP_PROFILE` 的值无法识别时，宿主拒绝启动并列出可用的值；此前会不加说明地使用 lite。
+
+### Fixed
+
+- A preview of `MovePlcBlockToGroup` into the group that already holds the block no longer suggests an apply call.
+- `MovePlcBlockToGroup` 的目标就是程序块当前所在的组时，预览不再建议执行。
+
 ## [4.6.4] - 2026-12-15
 
 [版本说明](docs/releases/v4.6.4.md) · [Release notes](docs/releases/v4.6.4.md#english).

@@ -21,7 +21,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("action: the operation to perform - export | import | importSettings.")] string action,
             [Description("filePath: absolute XLSX file for native ProDiag supervision exchange; new output or existing import file.")] string filePath,
-            string importOptions="None",
+            [Description("import and importSettings only: None (default) | Override.")] string importOptions="None",
             bool dryRun=true)
             => OptionalPackageContract
                 .Run("ExchangePlcSupervisions", !dryRun, () => _specializedExchange.ExchangePlcSupervisions(softwarePath,action,filePath,importOptions,dryRun));

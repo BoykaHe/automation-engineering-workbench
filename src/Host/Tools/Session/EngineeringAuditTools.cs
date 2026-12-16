@@ -25,7 +25,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "empty scope. offset/limit paginate the complete inventory; no compilation or cross-reference query. Native behaviorPolicy remains current; " +
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ReadPlcBlockScopesV4(
-            [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath,
+            [Description("Exact PLC software path from GetProjectTree.")] string softwarePath,
             [Description("Zero-based page offset, at least 0.")] int offset = 0,
             [Description("Page size 1..1000.")] int limit = 100)
             => OfflineContracts
@@ -46,8 +46,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "can still be lost. No automatic save, compile or download. Native behaviorPolicy remains current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePlcBlockDocumentsV4(
-            [Description("Exact PLC software name/path; empty selects project only where documented.")] string softwarePath,
-            [Description("list | read | export | import. Operation name from the supported actions in the tool description.")] string action,
+            [Description("Exact PLC software path from GetProjectTree.")] string softwarePath,
+            [Description("list | read | export | import of SIMATIC SD block documents.")] string action,
             [Description("One exact block name or SIMATIC SD basename without extension.")] string name = "",
             [Description("Exact relative user group path; empty selects the scope root.")] string groupPath = "",
             [Description("Exact software/safety unit name; empty selects PLC root.")] string unitName = "",

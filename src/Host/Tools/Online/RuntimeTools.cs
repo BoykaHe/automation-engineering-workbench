@@ -151,7 +151,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "When the online-target list is configured, the target host must be a listed IPv4 literal (no DNS lookup).")]
         public CallToolResult ReadPlcLiveValuesS7V4(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
-            [Description("items: structured string array input.")] string[] items,
+            [Description("Absolute S7 addresses with optional type, e.g. 'DB10.DBD0:REAL' or 'M0.0'.")] string[] items,
             [Description("rack: hardware rack. S7-1200/1500 = 0.")] int rack = 0,
             [Description("slot: hardware slot. S7-1200/1500 = 1.")] int slot = 1,
             [Description("expectModuleContains: optional identity guard. If set (e.g. '1211C'), the read aborts unless the CPU module type contains this " +
@@ -289,7 +289,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "lookup).")]
         public CallToolResult SamplePlcLiveValuesS7V4(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
-            [Description("items: structured string array input.")] string[] items,
+            [Description("Absolute S7 addresses with optional type, e.g. 'DB10.DBD0:REAL' or 'M0.0'.")] string[] items,
             [Description("intervalMs: sampling period in ms (clamped to >= 20).")] int intervalMs = 100,
             [Description("durationMs: total sampling window in ms (clamped to <= 120000).")] int durationMs = 5000,
             [Description("maxSamples: hard cap on sample count (default 600, max 5000).")] int maxSamples = 600,
@@ -369,7 +369,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "the online-target list is configured, the target host must be a listed IPv4 literal (no DNS lookup).")]
         public CallToolResult ReadPlcLiveValuesOpcUaV4(
             [Description("endpointUrl: OPC UA endpoint, e.g. 'opc.tcp://192.168.0.10:4840'.")] string endpointUrl,
-            [Description("nodeIds: structured string array input.")] string[] nodeIds,
+            [Description("OPC UA node IDs, e.g. 'ns=3;s=\"DB10\".\"X\"' or 'i=2258'.")] string[] nodeIds,
             [Description("timeoutMs: overall read timeout in milliseconds.")] int timeoutMs = 5000)
             => RuntimeToolContract.Run("GetPlcLiveValuesOpcUa", true, false, () =>
             {

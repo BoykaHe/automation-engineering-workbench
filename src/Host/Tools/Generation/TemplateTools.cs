@@ -27,8 +27,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         public CallToolResult ComposePlcAliasAlarmLadV4(
             [Description("Name of the generated LAD FC.")] string blockName,
             [Description("Positive FC number.")] int blockNumber,
-            [Description("rows: PlcAliasRow[]. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] PlcAliasRow[] rows)
+            [Description("1 to 500 bit copies, e.g. {\"source\":[\"InputTag\"],\"destination\":[\"DB\",\"Alarm\"]}; one list entry per symbol " +
+                "part.")] PlcAliasRow[] rows)
             => OfflineContracts
                 .Run("BuildPlcAliasAlarmLad", () => ComposePlcAliasAlarmLad(blockName, blockNumber, OfflineContracts.Domain(rows)), writes: false, current
                     : false);
@@ -52,8 +52,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "fails.")]
         public CallToolResult InstantiatePlcXmlTemplatesV4(
             [Description("Existing absolute XML template path with {{token}} placeholders in values.")] string templatePath,
-            [Description("rows: TemplateRow[]. Supply the structured value directly; exact camelCase fields, no null or JSON string " +
-                "encoding.")] TemplateRow[] rows,
+            [Description("1 to 100 files to write: fileName, and values with one entry per template token.")] TemplateRow[] rows,
             [Description("Existing absolute directory where new expanded XML files will be written.")] string outputDirectory,
             [Description("true previews without executing the requested write/action; false executes.")] bool dryRun = true)
             => OfflineContracts

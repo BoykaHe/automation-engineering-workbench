@@ -27,7 +27,8 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "parents created, root/nonempty deletion refused. No save/compile/download. Unified script folders are not exposed by the supported API. " +
                 "Current native policy; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedHmiGroupV4(string softwarePath, [Description("screens | tags. Unified HMI user-folder family.")] string family,
-                string groupPath, [Description("create | rename | deleteEmpty. ")] string action, string newName = "", bool dryRun = true)
+                [Description("Absolute /Group/Subgroup path of the folder to create, rename or delete.")] string groupPath,
+                    [Description("create | rename | deleteEmpty. ")] string action, string newName = "", bool dryRun = true)
             => UnifiedHmiContract
                 .Run("ManageUnifiedHmiGroup", !dryRun, true, () => ManageUnifiedHmiGroup(softwarePath, family, groupPath, action, newName, dryRun));
 

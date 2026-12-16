@@ -53,6 +53,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             "WritePlcSclSourceFile" => "mojibake/乱码",
             "GetOpennessGuidance" => "help manual",
             "ListStandardPackages" => "component library",
+            "ImportPlcBlocksFromDirectory" or "ImportPlcProgramFromDirectory" => "batch import",
             _ => ""
         };
     }

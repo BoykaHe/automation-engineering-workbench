@@ -69,7 +69,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             [Description("partnerDevicePath: array naming the partner station.")] string[] partnerDevicePath = null!,
             [Description("partnerItemPath: array of device-item names on the partner.")] string[] partnerItemPath = null!,
             [Description("partnerInterfaceItemPath: array path of the partner's interface item.")] string[] partnerInterfaceItemPath = null!,
-            [Description("partnerNodeName: name of the partner node.")] string partnerNodeName="",
+            [Description("Node of the partner interface; required when it has several.")] string partnerNodeName="",
             [Description("confirmDelete: must be true together with dryRun=false to delete.")] bool confirmDelete=false,
             [Description("dryRun: true (default) previews; false executes.")] bool dryRun=true)
             => HardwareToolContract.Invoke("ManageCommunicationConnection", dryRun, true, () =>
@@ -153,7 +153,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string[] itemPath,
             [Description("family: webApplications | telecontrolDataPoints | certificateServices.")] string family,
             [Description("read | setDefault | update | delete | export | import | setServiceGroupName | createService | deleteService. ")] string action="read",
-            string name="",
+            [Description("Object to change: web application or data point name; for setServiceGroupName the service Id or Guid.")] string name="",
             [Description("Service-specific fields such as DataPointIndex on a telecontrol point or ServiceGroupName on a certificate service.")]
             AttributeMap<Scalar> properties = null!,
             string filePath="",
@@ -186,7 +186,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "[[SearchHardwareCatalog|SearchHardwareCatalog or ]]normalizeTypeIdentifier).")] string typeIdentifier=
                 "",
             string[] devicePath = null!,
-            string[] itemPath = null!,
+            [Description("exportOpcUa: device-item names down to the PLC; exportCardReaderPsc: leave [] to take the station.")] string[] itemPath = null!,
             string filePath="",
             string password="",
             bool dryRun=true)

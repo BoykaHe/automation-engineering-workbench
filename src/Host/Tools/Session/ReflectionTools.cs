@@ -35,7 +35,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Reflection]Describe an object's nested property via reflection (members list). propertyPath supports dotted path.")]
         public CallToolResult DescribeObjectPropertyV4(
             [Description("objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
-            [Description("objectPath: object path")] string objectPath,
+            [Description("Path in the project tree for Device, DeviceItem and Software; block or type path for Block and Type.")] string objectPath,
             [Description("propertyPath: dotted property path, e.g. 'Connections' or 'PressedStateTags'")] string propertyPath,
             [Description("softwarePath: required for Block/Type")] string softwarePath = "",
             [Description("maxMembers: max member count")] int maxMembers = 200)

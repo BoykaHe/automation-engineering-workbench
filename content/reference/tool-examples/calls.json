@@ -333,9 +333,6 @@
             "meaning": "Copy the firmware version from the same SearchHardwareCatalog row as preferredMlfb. The sample pair comes from repository catalog data. Confirm its availability in the attached portal.",
             "requiresBinding": true
           },
-          "deviceName": {
-            "meaning": "Supply deviceName according to this tool description; values below refer to the example project."
-          },
           "family": {
             "meaning": "Descriptive label only; no CPU/family whitelist. Select exactly one installed OrderNumber catalog row, including ET 200SP, other PLCs or HMI panels. Native device/subtype support still requires readback and VM confirmation."
           },
@@ -433,14 +430,7 @@
           "offset": 0,
           "limit": 50
         },
-        "parameters": {
-          "limit": {
-            "meaning": "Registered-tool rows per page, 1 through 50. Follow meta.paging.nextOffset; a page may contain fewer rows to keep the report bounded."
-          },
-          "offset": {
-            "meaning": "First registered-tool row to return, in ordinal name order."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Reviewer VM evidence: V14 SP1, V15.1, V16; 2026-10-06/07. Read/session call exercised successfully; project-dependent values here are bindings, not copied VM identities. V17, V18 and V19 native execution NOT RUN. These examples do not change the current behavior policy or certify safe-v4.",
         "resultContract": {
@@ -693,7 +683,6 @@
           },
           "password": {
             "exampleValue": "workbench:safety-admin",
-            "meaning": "Supply password according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "expectedProjectFile": {
@@ -826,7 +815,6 @@
           },
           "password": {
             "exampleValue": "workbench:safety-admin",
-            "meaning": "Supply password according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "expectedProjectFile": {
@@ -1020,9 +1008,6 @@
             ],
             "exampleValue": "<fresh PLC-wide tag name>"
           },
-          "dataType": {
-            "meaning": "Supply dataType according to this tool description; values below refer to the example project."
-          },
           "address": {
             "meaning": "VM-tested Bool address is %M100.0; review availability for the intended PLC before applying.",
             "requiresBinding": true,
@@ -1179,9 +1164,6 @@
               "ListPlcUserConstants"
             ],
             "exampleValue": "<fresh PLC-wide constant name>"
-          },
-          "dataType": {
-            "meaning": "Supply dataType according to this tool description; values below refer to the example project."
           },
           "value": {
             "meaning": "VM-tested Int constant value is the string \"5\".",
@@ -1425,8 +1407,7 @@
             "exampleValue": "C:\\TIA_MCP\\exports"
           },
           "preservePath": {
-            "exampleValue": false,
-            "meaning": "Supply preservePath according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -1518,12 +1499,10 @@
             "exampleValue": "C:\\TIA_MCP\\exports"
           },
           "recursive": {
-            "exampleValue": false,
-            "meaning": "Supply recursive according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedInventoryHash": {
             "exampleValue": "<expectedInventoryHash from this same preview>",
@@ -1695,9 +1674,6 @@
             ],
             "exampleValue": "<exact softwarePath from GetProjectTree>"
           },
-          "watchTableName": {
-            "meaning": "Supply watchTableName according to this tool description; values below refer to the example project."
-          },
           "exportFile": {
             "meaning": "Absolute path for a new output file in an existing directory; existing files are never overwritten."
           },
@@ -1763,9 +1739,6 @@
               "GetProjectTree"
             ],
             "exampleValue": "<exact softwarePath from GetProjectTree>"
-          },
-          "toName": {
-            "meaning": "Supply toName according to this tool description; values below refer to the example project."
           },
           "exportFile": {
             "meaning": "Absolute path for a new output file in an existing directory; existing files are never overwritten."
@@ -1845,8 +1818,7 @@
             "meaning": "Use paths.objectPath from GetSoftwareTree where selectorParameter=typePath."
           },
           "preservePath": {
-            "exampleValue": false,
-            "meaning": "Supply preservePath according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -1934,12 +1906,10 @@
             "exampleValue": "C:\\TIA_MCP\\exports"
           },
           "recursive": {
-            "exampleValue": false,
-            "meaning": "Supply recursive according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedInventoryHash": {
             "exampleValue": "<expectedInventoryHash from this same preview>",
@@ -2053,11 +2023,7 @@
           },
           "regexName": {
             "exampleValue": "<regexName from this operation's target or user input>",
-            "meaning": "Supply regexName according to this tool description; values below refer to the example project.",
             "requiresBinding": true
-          },
-          "cursor": {
-            "meaning": "Opaque meta.paging.nextCursor from the previous page; empty starts a listing."
           }
         },
         "operations": {},
@@ -2367,27 +2333,20 @@
           "toolName": "ListPlcBlocks"
         },
         "parameters": {
-          "toolName": {
-            "meaning": "Exact available tool name. Do not combine with query or documentId."
-          },
           "query": {
             "exampleValue": "<query from this operation's target or user input>",
-            "meaning": "Words to search in official source text.",
             "requiresBinding": true
           },
           "documentId": {
             "exampleValue": "<documentId from this operation's target or user input>",
-            "meaning": "Exact reference ID from a tool's officialReference.documents or search.",
             "requiresBinding": true
           },
           "language": {
             "exampleValue": "<language from this operation's target or user input>",
-            "meaning": "Programming language/format from the library, e.g. scl or udt.",
             "requiresBinding": true
           },
           "exampleId": {
             "exampleValue": "<exampleId from this operation's target or user input>",
-            "meaning": "Exact example ID; reads complete files or steps with release requirements.",
             "requiresBinding": true
           },
           "offset": {
@@ -2466,7 +2425,6 @@
           },
           "regexName": {
             "exampleValue": "<regexName from this operation's target or user input>",
-            "meaning": "Supply regexName according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           }
         },
@@ -2631,8 +2589,7 @@
             "requiresBinding": true
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -2716,12 +2673,10 @@
           },
           "typeGroupPath": {
             "exampleValue": "<typeGroupPath from this operation's target or user input>",
-            "meaning": "Supply typeGroupPath according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "tagFolderPath": {
             "exampleValue": "<tagFolderPath from this operation's target or user input>",
-            "meaning": "Supply tagFolderPath according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "technologyFolderPath": {
@@ -2730,7 +2685,6 @@
           },
           "blockGroupPath": {
             "exampleValue": "<blockGroupPath from this operation's target or user input>",
-            "meaning": "Supply blockGroupPath according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "regexName": {
@@ -2760,8 +2714,7 @@
             "meaning": "true previews create/replace per logical object. All replacements are exported before any import. Review recoveryDirectory, restored and remainingChanged after failures; unknown native outcomes remain OUTCOME_UNKNOWN and must not be replayed."
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -3340,17 +3293,7 @@
           "includeProjectTree": false,
           "inspectPortalProcesses": false
         },
-        "parameters": {
-          "connectIfNeeded": {
-            "meaning": "Only false is supported. Native checks/attach are unavailable in this passive host contract."
-          },
-          "includeProjectTree": {
-            "meaning": "Only false is supported. Native checks/attach are unavailable in this passive host contract."
-          },
-          "inspectPortalProcesses": {
-            "meaning": "Only false is supported. Native checks/attach are unavailable in this passive host contract."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Reviewer VM evidence: V14 SP1, V15.1, V16; 2026-10-06/07. Read/session call exercised successfully; project-dependent values here are bindings, not copied VM identities. V17, V18 and V19 native execution NOT RUN. These examples do not change the current behavior policy or certify safe-v4.",
         "resultContract": {
@@ -3412,12 +3355,8 @@
           "keyword": "1513"
         },
         "parameters": {
-          "keyword": {
-            "meaning": "Supply keyword according to this tool description; values below refer to the example project."
-          },
           "limit": {
-            "exampleValue": 50,
-            "meaning": "Supply limit according to this tool description; values below refer to the example project."
+            "exampleValue": 50
           },
           "offset": {
             "meaning": "Select the first matching hardware catalog entry by its zero-based index. Keep the same catalog filters on the next page."
@@ -3970,11 +3909,7 @@
           "deviceName": "PLC_2",
           "dryRun": true
         },
-        "parameters": {
-          "family": {
-            "meaning": "descriptive device family label (default S7-1500); does not select the device."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "verified": {
           "18": "Real-machine verified V18 (2026-11-24), preview and creation of 6ES7 515-2AM02-0AB0/V2.9. rc4-verify-v18, rows 19, 20.",
@@ -4031,9 +3966,6 @@
           "preferredText": {
             "exampleValue": "<preferredText from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "family": {
-            "meaning": "descriptive device family label (default S7-1500); does not select the device."
           }
         },
         "operations": {},
@@ -4057,8 +3989,7 @@
         },
         "parameters": {
           "includePlcSoftware": {
-            "exampleValue": false,
-            "meaning": "include a structured PLC software name inventory for desktop browsing."
+            "exampleValue": false
           }
         },
         "operations": {},
@@ -5819,12 +5750,10 @@
         "arguments": {},
         "parameters": {
           "repository": {
-            "exampleValue": "asckye/automation-engineering-workbench",
-            "meaning": "GitHub owner/name to query (default the project's repository)."
+            "exampleValue": "asckye/automation-engineering-workbench"
           },
           "timeoutSeconds": {
-            "exampleValue": 15,
-            "meaning": "HTTP timeout for the GitHub API call (default 15)."
+            "exampleValue": 15
           }
         },
         "operations": {},
@@ -6035,21 +5964,17 @@
         "parameters": {
           "query": {
             "exampleValue": "<query from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "Case-insensitive text to search; empty lists all guides."
+            "requiresBinding": true
           },
           "document": {
             "exampleValue": "<document from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "Exact document ID returned by listing; empty lists documents."
+            "requiresBinding": true
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "Zero-based item/line offset."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "Maximum returned items; see tool limits."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -6095,20 +6020,16 @@
         "parameters": {
           "query": {
             "exampleValue": "<query from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "Case-insensitive text across catalog fields."
+            "requiresBinding": true
           },
           "source": {
-            "exampleValue": "all",
-            "meaning": "all, official or thirdParty."
+            "exampleValue": "all"
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "Zero-based entry offset."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 50,
-            "meaning": "Page size 1..100."
+            "exampleValue": 50
           }
         },
         "operations": {},
@@ -10300,11 +10221,7 @@
         "resultReading": [
           "Read ok/error and meta.outcome/execution. Planning returns data.plan.planId/planHash and expectedProject. Apply returns runId and retained step evidence. GetGenerationRun survives host restarts; NOT_EXECUTED and unknown steps must not be replayed."
         ],
-        "parameters": {
-          "adopt": {
-            "meaning": "Exact existing unknown-outcome object keys personally verified for adoption; never permits overwriting."
-          }
-        },
+        "parameters": {},
         "verified": {
           "20": "Real-machine verified V20 (2026-11-24), default call. rc4-verify-v20, row 101."
         }
@@ -10322,11 +10239,7 @@
         "resultReading": [
           "Read ok/error and meta.outcome/execution. Planning returns data.plan.planId/planHash and expectedProject. Apply returns runId and retained step evidence. GetGenerationRun survives host restarts; NOT_EXECUTED and unknown steps must not be replayed."
         ],
-        "parameters": {
-          "phases": {
-            "meaning": "Optional phase names; dependencies must be selected too."
-          }
-        }
+        "parameters": {}
       },
       "GetGenerationRun": {
         "arguments": {
@@ -11127,11 +11040,7 @@
           "expectedProjectFile": "C:/Examples/Project.ap{extension}",
           "expectedPlanHash": "<planHash from this tool's preview for these arguments and bound project>"
         },
-        "parameters": {
-          "overwrite": {
-            "meaning": "Allow replacement of an existing technology object with the same name."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
         "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained."
@@ -11346,16 +11255,13 @@
         "arguments": {},
         "parameters": {
           "libraryName": {
-            "exampleValue": "",
-            "meaning": "name of the global library ('' = the project library)."
+            "exampleValue": ""
           },
           "updateCheckMode": {
-            "exampleValue": "ReportOutOfDateOnly",
-            "meaning": "ReportOutOfDateOnly | ReportOutOfDateAndUpToDate."
+            "exampleValue": "ReportOutOfDateOnly"
           },
           "maxItems": {
-            "exampleValue": 2000,
-            "meaning": "cap on items returned."
+            "exampleValue": 2000
           }
         },
         "operations": {},
@@ -11817,24 +11723,19 @@
         },
         "parameters": {
           "libraryName": {
-            "exampleValue": "",
-            "meaning": "name of the global library ('' = the project library)."
+            "exampleValue": ""
           },
           "includeTypes": {
-            "exampleValue": true,
-            "meaning": "true also lists the types."
+            "exampleValue": true
           },
           "includeMasterCopies": {
-            "exampleValue": true,
-            "meaning": "true also lists the master copies."
+            "exampleValue": true
           },
           "maxDepth": {
-            "exampleValue": 6,
-            "meaning": "how deep to walk the tree."
+            "exampleValue": 6
           },
           "maxItems": {
-            "exampleValue": 500,
-            "meaning": "cap on items returned."
+            "exampleValue": 500
           }
         },
         "operations": {},
@@ -11988,21 +11889,17 @@
         "arguments": {},
         "parameters": {
           "folderPath": {
-            "exampleValue": "",
-            "meaning": "group / folder path inside the software ('' = root)."
+            "exampleValue": ""
           },
           "customIdentityKey": {
             "exampleValue": "<customIdentityKey from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "key of the custom identity to read ('' = all)."
+            "requiresBinding": true
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -13762,14 +13659,7 @@
         "resultReading": [
           "Inspect data.previousRecordHash, data.recordHash, data.planHash and data.record.objects. recordHash verifies canonical ownership. Missing post-write witnesses remain unknown-outcome conflicts."
         ],
-        "parameters": {
-          "dryRun": {
-            "meaning": "true previews; false publishes after approval."
-          },
-          "planId": {
-            "meaning": "Generation planId; supply this or runId, exclusively."
-          }
-        }
+        "parameters": {}
       },
       "ManageGenerationArtifacts": {
         "arguments": {
@@ -14611,24 +14501,19 @@
         },
         "parameters": {
           "kind": {
-            "exampleValue": "faceplate",
-            "meaning": "faceplate | vbScript | cScript | all."
+            "exampleValue": "faceplate"
           },
           "libraryName": {
-            "exampleValue": "",
-            "meaning": "name of the global library ('' = the project library)."
+            "exampleValue": ""
           },
           "folderPath": {
-            "exampleValue": "",
-            "meaning": "group / folder path inside the software ('' = root)."
+            "exampleValue": ""
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -15258,8 +15143,7 @@
             "meaning": "Explicit V21 candidate SimaticML output, independent of the selected Foundation host. The VM-tested builder calls use 21; this example does not produce importable V14-V19 XML."
           },
           "innerOnly": {
-            "exampleValue": false,
-            "meaning": "Return inner XML in StructuredText/v4 namespace context instead of the enclosing StructuredText element."
+            "exampleValue": false
           }
         },
         "operations": {},
@@ -15581,11 +15465,7 @@
             "PLC_1"
           ]
         },
-        "parameters": {
-          "itemPath": {
-            "meaning": "Exact device-item path segments within the station. Omit to prefer the CPU owner."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN."
       },
@@ -15602,9 +15482,6 @@
           },
           "dryRun": {
             "exampleValue": true
-          },
-          "itemPath": {
-            "meaning": "Exact device-item path segments within the station. Omit to prefer the CPU owner."
           }
         },
         "operations": {},
@@ -15807,12 +15684,10 @@
         },
         "parameters": {
           "category": {
-            "exampleValue": "users",
-            "meaning": "the category - the tool description lists the accepted values."
+            "exampleValue": "users"
           },
           "name": {
-            "exampleValue": "Example_1",
-            "meaning": "exact name of the object (case-sensitive)."
+            "exampleValue": "Example_1"
           },
           "devicePath": {
             "exampleValue": [
@@ -15829,12 +15704,10 @@
             "meaning": "Read the item hierarchy under the selected device from GetProjectTree and pass its exact name segments."
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -16473,8 +16346,7 @@
         "arguments": {},
         "parameters": {
           "workspaceName": {
-            "exampleValue": "Engineering",
-            "meaning": "which workspace. Empty = the first one in the project."
+            "exampleValue": "Engineering"
           },
           "changedOnly": {
             "exampleValue": true,
@@ -17132,12 +17004,10 @@
         },
         "parameters": {
           "itemType": {
-            "exampleValue": "HmiButton",
-            "meaning": "the item type - the tool description lists the accepted values."
+            "exampleValue": "HmiButton"
           },
           "depth": {
-            "exampleValue": 2,
-            "meaning": "how deep to describe nested items (0 = the item itself)."
+            "exampleValue": 2
           }
         },
         "operations": {},
@@ -17494,12 +17364,10 @@
         "parameters": {
           "nameContains": {
             "exampleValue": "<nameContains from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "case-insensitive substring filter, e.g. Dynamization or EventType"
+            "requiresBinding": true
           },
           "limit": {
-            "exampleValue": 500,
-            "meaning": "max returned type lines"
+            "exampleValue": 500
           }
         },
         "operations": {},
@@ -17983,29 +17851,23 @@
         "parameters": {
           "systemNames": {
             "exampleValue": [],
-            "requiresBinding": true,
-            "meaning": "structured string array input."
+            "requiresBinding": true
           },
           "filter": {
             "exampleValue": "<filter from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "optional alarm filter expression (Runtime syntax), e.g. \"Priority >= 10\". Empty = no filter."
+            "requiresBinding": true
           },
           "languageId": {
-            "exampleValue": 1033,
-            "meaning": "Windows LCID for alarm texts, e.g. 1033 (en-US), 1031 (de-DE), 2052 (zh-CN)."
+            "exampleValue": 1033
           },
           "pipeName": {
-            "exampleValue": "\\\\.\\pipe\\HmiRuntime",
-            "meaning": "named pipe of the Runtime; default \\\\.\\pipe\\HmiRuntime."
+            "exampleValue": "\\\\.\\pipe\\HmiRuntime"
           },
           "timeoutMs": {
-            "exampleValue": 5000,
-            "meaning": "connect + response timeout in ms (500..120000)."
+            "exampleValue": 5000
           },
           "maxAlarms": {
-            "exampleValue": 200,
-            "meaning": "cap on returned alarms (1..500); the total count is always reported."
+            "exampleValue": 200
           }
         },
         "operations": {},
@@ -18296,9 +18158,6 @@
             "tools": [
               "ListTransferRoutes"
             ]
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
           }
         },
         "operations": {},
@@ -18411,30 +18270,6 @@
             "tools": [
               "ListTransferRoutes"
             ]
-          },
-          "allowActiveTestCancel": {
-            "meaning": "true answers ActiveTestCanBeAborted / ActiveTestCanPreventDownload (active test and commissioning functions are cancelled) with AcceptAll; false (default) refuses them and the download stops there."
-          },
-          "allowExpandedDownload": {
-            "meaning": "true answers ExpandDownload (the download must be expanded beyond the selection) with Download; false (default) refuses it and the download stops there."
-          },
-          "allowHardwareDifferences": {
-            "meaning": "true answers DifferentTargetConfiguration (differences between configured and target modules) with AcceptAll; false (default) refuses it and the download stops there."
-          },
-          "allowIdentificationDataLoad": {
-            "meaning": "true answers LoadIdentificationData (write I&M identification data to the PROFINET IO devices) with LoadData; false (default) refuses it and the download stops there."
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "allowSafetyProgramDownload": {
-            "meaning": "true answers the SafetyProgram prompt (F-program download) with ConsistentDownload; false (default) refuses it and the download stops there."
-          },
-          "confirmPhysicalTarget": {
-            "meaning": "true explicitly acknowledges downloading to a real PLC. Required unless destination IP, PG/PC interface and all local adapter subnets establish a PLCSIM target under the rule above. Include true in the reviewed preview as well. Workbench approval is still required."
-          },
-          "downloadScope": {
-            "meaning": "software (default; the Openness download option Software, download software all) or softwareOnlyChanges (the option SoftwareOnlyChanges, download only the changes; V17+)."
           }
         },
         "operations": {},
@@ -18501,12 +18336,6 @@
           "promptAnswers": {
             "exampleValue": "<promptAnswersJson from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "trustDeviceCertificate": {
-            "meaning": "false (default) leaves an untrusted certificate of FW >= 2.9 CPUs untrusted and TIA refuses the connection; true answers the TLS certificate prompt with Trusted for this call. Meta.tlsVerification reports the decision and, on V21, the certificates the device presented."
           }
         },
         "operations": {},
@@ -18537,12 +18366,6 @@
           "promptAnswers": {
             "exampleValue": "<promptAnswersJson from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "allowExpandedDownload": {
-            "meaning": "true answers ExpandDownload (the download must be expanded beyond the selection) with Download; false (default) refuses it and the folder download stops there."
-          },
-          "allowSafetyProgramDownload": {
-            "meaning": "true answers the SafetyProgram prompt (F-program) with ConsistentDownload; false (default) refuses it and the folder download stops there."
           }
         },
         "operations": {},
@@ -18600,12 +18423,6 @@
           },
           "limit": {
             "exampleValue": 100
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends the password only where the prompt reports IsSecureCommunication=true or the release cannot report it (OnlinePasswordConfiguration reports it on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "trustDeviceCertificate": {
-            "meaning": "false (default) leaves an untrusted certificate of FW >= 2.9 CPUs untrusted and TIA refuses the connection; true answers the TLS certificate prompt with Trusted for this call. Meta.tlsVerification reports the decision and, on V21, the certificates the device presented."
           }
         },
         "operations": {},
@@ -22819,11 +22636,7 @@
           "runId": "latest",
           "format": "fat"
         },
-        "parameters": {
-          "exportDirectory": {
-            "meaning": "Absolute output directory. Empty uses <OutputRoot>/<session>; targets outside the output root need approval."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Managed fixture checks only; native acceptance NOT RUN.",
         "inline": true,
@@ -22833,14 +22646,7 @@
         "arguments": {
           "action": "list"
         },
-        "parameters": {
-          "overwrite": {
-            "meaning": "Allow save to replace an existing case, returning its previous SHA-256."
-          },
-          "tags": {
-            "meaning": "Optional tags for list; any case-insensitive match selects a case. Invalid files remain visible."
-          }
-        },
+        "parameters": {},
         "operations": {
           "list": {
             "arguments": {
@@ -23206,11 +23012,7 @@
           ],
           "dryRun": true
         },
-        "parameters": {
-          "ids": {
-            "meaning": "Optional exact case ids, at most 100; case-insensitive. Combined with the tags filter."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "note": "Not yet verified on a real PLCSIM Advanced / Test Suite installation."
       },
@@ -23235,11 +23037,7 @@
           "deviceName": "PLC_2",
           "dryRun": true
         },
-        "parameters": {
-          "family": {
-            "meaning": "descriptive device family label (default S7-1500); does not select the device."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "verified": {
           "18": "Real-machine verified V18 (2026-11-24), preview and creation of 6ES7 515-2AM02-0AB0/V2.9. rc4-verify-v18, rows 19, 20.",
@@ -23271,9 +23069,6 @@
           "preferredVersion": {
             "meaning": "Copy the firmware version from the same SearchHardwareCatalog row as preferredMlfb. The sample pair comes from repository catalog data. Confirm its availability in the attached portal.",
             "requiresBinding": true
-          },
-          "deviceName": {
-            "meaning": "Supply deviceName according to this tool description; values below refer to the example project."
           },
           "family": {
             "meaning": "Descriptive label only; no CPU/family whitelist. Select exactly one installed OrderNumber catalog row, including ET 200SP, other PLCs or HMI panels. Native device/subtype support still requires readback and VM confirmation."
@@ -23364,9 +23159,6 @@
           "preferredText": {
             "exampleValue": "<preferredText from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "family": {
-            "meaning": "descriptive device family label (default S7-1500); does not select the device."
           }
         },
         "operations": {},
@@ -23922,14 +23714,7 @@
           "offset": 0,
           "limit": 50
         },
-        "parameters": {
-          "limit": {
-            "meaning": "Registered-tool rows per page, 1 through 50. Follow meta.paging.nextOffset; a page may contain fewer rows to keep the report bounded."
-          },
-          "offset": {
-            "meaning": "First registered-tool row to return, in ordinal name order."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Reviewer VM evidence: V14 SP1, V15.1, V16; 2026-10-06/07. Read/session call exercised successfully; project-dependent values here are bindings, not copied VM identities. V17, V18 and V19 native execution NOT RUN. These examples do not change the current behavior policy or certify safe-v4.",
         "resultContract": {
@@ -24180,12 +23965,10 @@
         "arguments": {},
         "parameters": {
           "repository": {
-            "exampleValue": "asckye/automation-engineering-workbench",
-            "meaning": "GitHub owner/name to query (default the project's repository)."
+            "exampleValue": "asckye/automation-engineering-workbench"
           },
           "timeoutSeconds": {
-            "exampleValue": 15,
-            "meaning": "HTTP timeout for the GitHub API call (default 15)."
+            "exampleValue": 15
           }
         },
         "operations": {},
@@ -24200,16 +23983,13 @@
         "arguments": {},
         "parameters": {
           "libraryName": {
-            "exampleValue": "",
-            "meaning": "name of the global library ('' = the project library)."
+            "exampleValue": ""
           },
           "updateCheckMode": {
-            "exampleValue": "ReportOutOfDateOnly",
-            "meaning": "ReportOutOfDateOnly | ReportOutOfDateAndUpToDate."
+            "exampleValue": "ReportOutOfDateOnly"
           },
           "maxItems": {
-            "exampleValue": 2000,
-            "meaning": "cap on items returned."
+            "exampleValue": 2000
           }
         },
         "operations": {},
@@ -24771,7 +24551,6 @@
           },
           "password": {
             "exampleValue": "workbench:safety-admin",
-            "meaning": "Supply password according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "expectedProjectFile": {
@@ -24904,7 +24683,6 @@
           },
           "password": {
             "exampleValue": "workbench:safety-admin",
-            "meaning": "Supply password according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "expectedProjectFile": {
@@ -25940,12 +25718,10 @@
         },
         "parameters": {
           "itemType": {
-            "exampleValue": "HmiButton",
-            "meaning": "the item type - the tool description lists the accepted values."
+            "exampleValue": "HmiButton"
           },
           "depth": {
-            "exampleValue": 2,
-            "meaning": "how deep to describe nested items (0 = the item itself)."
+            "exampleValue": 2
           }
         },
         "operations": {},
@@ -26003,12 +25779,6 @@
           "promptAnswers": {
             "exampleValue": "<promptAnswersJson from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "allowExpandedDownload": {
-            "meaning": "true answers ExpandDownload (the download must be expanded beyond the selection) with Download; false (default) refuses it and the folder download stops there."
-          },
-          "allowSafetyProgramDownload": {
-            "meaning": "true answers the SafetyProgram prompt (F-program) with ConsistentDownload; false (default) refuses it and the folder download stops there."
           }
         },
         "operations": {},
@@ -26081,30 +25851,6 @@
             "tools": [
               "ListTransferRoutes"
             ]
-          },
-          "allowActiveTestCancel": {
-            "meaning": "true answers ActiveTestCanBeAborted / ActiveTestCanPreventDownload (active test and commissioning functions are cancelled) with AcceptAll; false (default) refuses them and the download stops there."
-          },
-          "allowExpandedDownload": {
-            "meaning": "true answers ExpandDownload (the download must be expanded beyond the selection) with Download; false (default) refuses it and the download stops there."
-          },
-          "allowHardwareDifferences": {
-            "meaning": "true answers DifferentTargetConfiguration (differences between configured and target modules) with AcceptAll; false (default) refuses it and the download stops there."
-          },
-          "allowIdentificationDataLoad": {
-            "meaning": "true answers LoadIdentificationData (write I&M identification data to the PROFINET IO devices) with LoadData; false (default) refuses it and the download stops there."
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "allowSafetyProgramDownload": {
-            "meaning": "true answers the SafetyProgram prompt (F-program download) with ConsistentDownload; false (default) refuses it and the download stops there."
-          },
-          "confirmPhysicalTarget": {
-            "meaning": "true explicitly acknowledges downloading to a real PLC. Required unless destination IP, PG/PC interface and all local adapter subnets establish a PLCSIM target under the rule above. Include true in the reviewed preview as well. Workbench approval is still required."
-          },
-          "downloadScope": {
-            "meaning": "software (default; the Openness download option Software, download software all) or softwareOnlyChanges (the option SoftwareOnlyChanges, download only the changes; V17+)."
           }
         },
         "operations": {},
@@ -27090,8 +26836,7 @@
             "exampleValue": "C:\\TIA_MCP\\exports"
           },
           "preservePath": {
-            "exampleValue": false,
-            "meaning": "Supply preservePath according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -27183,12 +26928,10 @@
             "exampleValue": "C:\\TIA_MCP\\exports"
           },
           "recursive": {
-            "exampleValue": false,
-            "meaning": "Supply recursive according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedInventoryHash": {
             "exampleValue": "<expectedInventoryHash from this same preview>",
@@ -27386,8 +27129,7 @@
             "meaning": "Use paths.objectPath from GetSoftwareTree where selectorParameter=typePath."
           },
           "preservePath": {
-            "exampleValue": false,
-            "meaning": "Supply preservePath according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -27475,12 +27217,10 @@
             "exampleValue": "C:\\TIA_MCP\\exports"
           },
           "recursive": {
-            "exampleValue": false,
-            "meaning": "Supply recursive according to this tool description; values below refer to the example project."
+            "exampleValue": false
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedInventoryHash": {
             "exampleValue": "<expectedInventoryHash from this same preview>",
@@ -27563,9 +27303,6 @@
               "GetProjectTree"
             ],
             "exampleValue": "<exact softwarePath from GetProjectTree>"
-          },
-          "watchTableName": {
-            "meaning": "Supply watchTableName according to this tool description; values below refer to the example project."
           },
           "exportFile": {
             "meaning": "Absolute path for a new output file in an existing directory; existing files are never overwritten."
@@ -27747,9 +27484,6 @@
               "GetProjectTree"
             ],
             "exampleValue": "<exact softwarePath from GetProjectTree>"
-          },
-          "toName": {
-            "meaning": "Supply toName according to this tool description; values below refer to the example project."
           },
           "exportFile": {
             "meaning": "Absolute path for a new output file in an existing directory; existing files are never overwritten."
@@ -28243,8 +27977,7 @@
         },
         "parameters": {
           "includePlcSoftware": {
-            "exampleValue": false,
-            "meaning": "include a structured PLC software name inventory for desktop browsing."
+            "exampleValue": false
           }
         },
         "operations": {},
@@ -28477,12 +28210,6 @@
           },
           "limit": {
             "exampleValue": 100
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends the password only where the prompt reports IsSecureCommunication=true or the release cannot report it (OnlinePasswordConfiguration reports it on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "trustDeviceCertificate": {
-            "meaning": "false (default) leaves an untrusted certificate of FW >= 2.9 CPUs untrusted and TIA refuses the connection; true answers the TLS certificate prompt with Trusted for this call. Meta.tlsVerification reports the decision and, on V21, the certificates the device presented."
           }
         },
         "operations": {},
@@ -28700,11 +28427,7 @@
             "PLC_1"
           ]
         },
-        "parameters": {
-          "itemPath": {
-            "meaning": "Exact device-item path segments within the station. Omit to prefer the CPU owner."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN."
       },
@@ -28833,27 +28556,20 @@
           "toolName": "ListPlcBlocks"
         },
         "parameters": {
-          "toolName": {
-            "meaning": "Exact available tool name. Do not combine with query or documentId."
-          },
           "query": {
             "exampleValue": "<query from this operation's target or user input>",
-            "meaning": "Words to search in official source text.",
             "requiresBinding": true
           },
           "documentId": {
             "exampleValue": "<documentId from this operation's target or user input>",
-            "meaning": "Exact reference ID from a tool's officialReference.documents or search.",
             "requiresBinding": true
           },
           "language": {
             "exampleValue": "<language from this operation's target or user input>",
-            "meaning": "Programming language/format from the library, e.g. scl or udt.",
             "requiresBinding": true
           },
           "exampleId": {
             "exampleValue": "<exampleId from this operation's target or user input>",
-            "meaning": "Exact example ID; reads complete files or steps with release requirements.",
             "requiresBinding": true
           },
           "offset": {
@@ -28912,8 +28628,7 @@
         "arguments": {},
         "parameters": {
           "workspaceName": {
-            "exampleValue": "Engineering",
-            "meaning": "which workspace. Empty = the first one in the project."
+            "exampleValue": "Engineering"
           },
           "changedOnly": {
             "exampleValue": true,
@@ -29008,9 +28723,6 @@
             "tools": [
               "ListTransferRoutes"
             ]
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
           }
         },
         "operations": {},
@@ -29442,8 +29154,7 @@
             "requiresBinding": true
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -29603,12 +29314,10 @@
           },
           "typeGroupPath": {
             "exampleValue": "<typeGroupPath from this operation's target or user input>",
-            "meaning": "Supply typeGroupPath according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "tagFolderPath": {
             "exampleValue": "<tagFolderPath from this operation's target or user input>",
-            "meaning": "Supply tagFolderPath according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "technologyFolderPath": {
@@ -29617,7 +29326,6 @@
           },
           "blockGroupPath": {
             "exampleValue": "<blockGroupPath from this operation's target or user input>",
-            "meaning": "Supply blockGroupPath according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           },
           "regexName": {
@@ -29647,8 +29355,7 @@
             "meaning": "true previews create/replace per logical object. All replacements are exported before any import. Review recoveryDirectory, restored and remainingChanged after failures; unknown native outcomes remain OUTCOME_UNKNOWN and must not be replayed."
           },
           "maxItems": {
-            "exampleValue": 128,
-            "meaning": "Supply maxItems according to this tool description; values below refer to the example project."
+            "exampleValue": 128
           },
           "expectedProjectFile": {
             "exampleValue": "<exact projectPath from selected ListPortalProcessProjects row; verify GetSessionState data.projectFile>",
@@ -30030,11 +29737,7 @@
           "expectedProjectFile": "C:/Examples/Project.ap{extension}",
           "expectedPlanHash": "<planHash from this tool's preview for these arguments and bound project>"
         },
-        "parameters": {
-          "overwrite": {
-            "meaning": "Allow replacement of an existing technology object with the same name."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Parameterized project call example; checked against this engine input schema. Bind target-dependent values before calling. Native execution NOT RUN.",
         "note": "For MCP calls classified WRITE or ONLINE-WRITE, Workbench approval is enabled by default and happens before dispatch; read-only calls do not queue. Denial, timeout (120 seconds by default; configurable) or unavailable Workbench returns CONFIRMATION_REQUIRED with rejected-before-operation/not-started. Approval is one-time for the pending request and its plan hash or argument summary. Audit events are written to data/logs/audit and can be checked with the Workbench audit view or `tia audit verify`; the hash chain detects changes within retained records but cannot prove that the complete log was retained."
@@ -30581,11 +30284,7 @@
           },
           "regexName": {
             "exampleValue": "<regexName from this operation's target or user input>",
-            "meaning": "Supply regexName according to this tool description; values below refer to the example project.",
             "requiresBinding": true
-          },
-          "cursor": {
-            "meaning": "Opaque meta.paging.nextCursor from the previous page; empty starts a listing."
           }
         },
         "operations": {},
@@ -30666,7 +30365,6 @@
           },
           "regexName": {
             "exampleValue": "<regexName from this operation's target or user input>",
-            "meaning": "Supply regexName according to this tool description; values below refer to the example project.",
             "requiresBinding": true
           }
         },
@@ -30774,12 +30472,10 @@
         "parameters": {
           "nameContains": {
             "exampleValue": "<nameContains from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "case-insensitive substring filter, e.g. Dynamization or EventType"
+            "requiresBinding": true
           },
           "limit": {
-            "exampleValue": 500,
-            "meaning": "max returned type lines"
+            "exampleValue": 500
           }
         },
         "operations": {},
@@ -38936,24 +38632,19 @@
         },
         "parameters": {
           "kind": {
-            "exampleValue": "faceplate",
-            "meaning": "faceplate | vbScript | cScript | all."
+            "exampleValue": "faceplate"
           },
           "libraryName": {
-            "exampleValue": "",
-            "meaning": "name of the global library ('' = the project library)."
+            "exampleValue": ""
           },
           "folderPath": {
-            "exampleValue": "",
-            "meaning": "group / folder path inside the software ('' = root)."
+            "exampleValue": ""
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -39360,24 +39051,19 @@
         },
         "parameters": {
           "libraryName": {
-            "exampleValue": "",
-            "meaning": "name of the global library ('' = the project library)."
+            "exampleValue": ""
           },
           "includeTypes": {
-            "exampleValue": true,
-            "meaning": "true also lists the types."
+            "exampleValue": true
           },
           "includeMasterCopies": {
-            "exampleValue": true,
-            "meaning": "true also lists the master copies."
+            "exampleValue": true
           },
           "maxDepth": {
-            "exampleValue": 6,
-            "meaning": "how deep to walk the tree."
+            "exampleValue": 6
           },
           "maxItems": {
-            "exampleValue": 500,
-            "meaning": "cap on items returned."
+            "exampleValue": 500
           }
         },
         "operations": {},
@@ -39827,21 +39513,17 @@
         "arguments": {},
         "parameters": {
           "folderPath": {
-            "exampleValue": "",
-            "meaning": "group / folder path inside the software ('' = root)."
+            "exampleValue": ""
           },
           "customIdentityKey": {
             "exampleValue": "<customIdentityKey from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "key of the custom identity to read ('' = all)."
+            "requiresBinding": true
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -39854,12 +39536,10 @@
         },
         "parameters": {
           "category": {
-            "exampleValue": "users",
-            "meaning": "the category - the tool description lists the accepted values."
+            "exampleValue": "users"
           },
           "name": {
-            "exampleValue": "Example_1",
-            "meaning": "exact name of the object (case-sensitive)."
+            "exampleValue": "Example_1"
           },
           "devicePath": {
             "exampleValue": [
@@ -39876,12 +39556,10 @@
             "meaning": "Read the item hierarchy under the selected device from GetProjectTree and pass its exact name segments."
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -39893,28 +39571,22 @@
         },
         "parameters": {
           "groupPath": {
-            "exampleValue": [],
-            "meaning": "group path inside the software, e.g. 'Group/Subgroup' ('' = root)."
+            "exampleValue": []
           },
           "name": {
-            "exampleValue": "Example_1",
-            "meaning": "exact name of the object (case-sensitive)."
+            "exampleValue": "Example_1"
           },
           "includeSafetyFunctions": {
-            "exampleValue": false,
-            "meaning": "true also returns the safety functions."
+            "exampleValue": false
           },
           "includeConditions": {
-            "exampleValue": false,
-            "meaning": "true also returns the conditions."
+            "exampleValue": false
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "index of the first item to return (paging), 0 = beginning."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "items per page."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -40434,29 +40106,23 @@
         "parameters": {
           "systemNames": {
             "exampleValue": [],
-            "requiresBinding": true,
-            "meaning": "structured string array input."
+            "requiresBinding": true
           },
           "filter": {
             "exampleValue": "<filter from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "optional alarm filter expression (Runtime syntax), e.g. \"Priority >= 10\". Empty = no filter."
+            "requiresBinding": true
           },
           "languageId": {
-            "exampleValue": 1033,
-            "meaning": "Windows LCID for alarm texts, e.g. 1033 (en-US), 1031 (de-DE), 2052 (zh-CN)."
+            "exampleValue": 1033
           },
           "pipeName": {
-            "exampleValue": "\\\\.\\pipe\\HmiRuntime",
-            "meaning": "named pipe of the Runtime; default \\\\.\\pipe\\HmiRuntime."
+            "exampleValue": "\\\\.\\pipe\\HmiRuntime"
           },
           "timeoutMs": {
-            "exampleValue": 5000,
-            "meaning": "connect + response timeout in ms (500..120000)."
+            "exampleValue": 5000
           },
           "maxAlarms": {
-            "exampleValue": 200,
-            "meaning": "cap on returned alarms (1..500); the total count is always reported."
+            "exampleValue": 200
           }
         },
         "operations": {},
@@ -40682,17 +40348,7 @@
           "includeProjectTree": false,
           "inspectPortalProcesses": false
         },
-        "parameters": {
-          "connectIfNeeded": {
-            "meaning": "Only false is supported. Native checks/attach are unavailable in this passive host contract."
-          },
-          "includeProjectTree": {
-            "meaning": "Only false is supported. Native checks/attach are unavailable in this passive host contract."
-          },
-          "inspectPortalProcesses": {
-            "meaning": "Only false is supported. Native checks/attach are unavailable in this passive host contract."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Reviewer VM evidence: V14 SP1, V15.1, V16; 2026-10-06/07. Read/session call exercised successfully; project-dependent values here are bindings, not copied VM identities. V17, V18 and V19 native execution NOT RUN. These examples do not change the current behavior policy or certify safe-v4.",
         "resultContract": {
@@ -41192,12 +40848,8 @@
           "keyword": "1513"
         },
         "parameters": {
-          "keyword": {
-            "meaning": "Supply keyword according to this tool description; values below refer to the example project."
-          },
           "limit": {
-            "exampleValue": 50,
-            "meaning": "Supply limit according to this tool description; values below refer to the example project."
+            "exampleValue": 50
           },
           "offset": {
             "meaning": "Select the first matching hardware catalog entry by its zero-based index. Keep the same catalog filters on the next page."
@@ -41467,9 +41119,6 @@
           },
           "dryRun": {
             "exampleValue": true
-          },
-          "itemPath": {
-            "meaning": "Exact device-item path segments within the station. Omit to prefer the CPU owner."
           }
         },
         "operations": {},
@@ -42147,12 +41796,6 @@
           "promptAnswers": {
             "exampleValue": "<promptAnswersJson from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "trustDeviceCertificate": {
-            "meaning": "false (default) leaves an untrusted certificate of FW >= 2.9 CPUs untrusted and TIA refuses the connection; true answers the TLS certificate prompt with Trusted for this call. Meta.tlsVerification reports the decision and, on V21, the certificates the device presented."
           }
         },
         "operations": {},
@@ -42174,12 +41817,6 @@
           "promptAnswers": {
             "exampleValue": "<promptAnswersJson from this operation's target or user input>",
             "requiresBinding": true
-          },
-          "allowNonTlsLogin": {
-            "meaning": "false (default) sends a password only where the prompt reports IsSecureCommunication=true or the release cannot report it (the download and upload password prompts from V17, OnlineAuthenticationConfiguration from V19, OnlinePasswordConfiguration on V21); true also sends it over a connection that is not TLS-secured."
-          },
-          "trustDeviceCertificate": {
-            "meaning": "false (default) leaves an untrusted certificate of FW >= 2.9 CPUs untrusted and TIA refuses the connection; true answers the TLS certificate prompt with Trusted for this call. Meta.tlsVerification reports the decision and, on V21, the certificates the device presented."
           }
         },
         "operations": {},
@@ -42961,8 +42598,7 @@
             "meaning": "Explicit V21 candidate SimaticML output, independent of the selected Foundation host. The VM-tested builder calls use 21; this example does not produce importable V14-V19 XML."
           },
           "innerOnly": {
-            "exampleValue": false,
-            "meaning": "Return inner XML in StructuredText/v4 namespace context instead of the enclosing StructuredText element."
+            "exampleValue": false
           }
         },
         "operations": {},
@@ -43758,21 +43394,17 @@
         "parameters": {
           "query": {
             "exampleValue": "<query from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "Case-insensitive text to search; empty lists all guides."
+            "requiresBinding": true
           },
           "document": {
             "exampleValue": "<document from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "Exact document ID returned by listing; empty lists documents."
+            "requiresBinding": true
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "Zero-based item/line offset."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 100,
-            "meaning": "Maximum returned items; see tool limits."
+            "exampleValue": 100
           }
         },
         "operations": {},
@@ -43801,20 +43433,16 @@
         "parameters": {
           "query": {
             "exampleValue": "<query from this operation's target or user input>",
-            "requiresBinding": true,
-            "meaning": "Case-insensitive text across catalog fields."
+            "requiresBinding": true
           },
           "source": {
-            "exampleValue": "all",
-            "meaning": "all, official or thirdParty."
+            "exampleValue": "all"
           },
           "offset": {
-            "exampleValue": 0,
-            "meaning": "Zero-based entry offset."
+            "exampleValue": 0
           },
           "limit": {
-            "exampleValue": 50,
-            "meaning": "Page size 1..100."
+            "exampleValue": 50
           }
         },
         "operations": {},
@@ -44077,9 +43705,6 @@
             ],
             "exampleValue": "<fresh PLC-wide tag name>"
           },
-          "dataType": {
-            "meaning": "Supply dataType according to this tool description; values below refer to the example project."
-          },
           "address": {
             "meaning": "VM-tested Bool address is %M100.0; review availability for the intended PLC before applying.",
             "requiresBinding": true,
@@ -44236,9 +43861,6 @@
               "ListPlcUserConstants"
             ],
             "exampleValue": "<fresh PLC-wide constant name>"
-          },
-          "dataType": {
-            "meaning": "Supply dataType according to this tool description; values below refer to the example project."
           },
           "value": {
             "meaning": "VM-tested Int constant value is the string \"5\".",
@@ -46669,11 +46291,7 @@
         "resultReading": [
           "Read ok/error and meta.outcome/execution. Planning returns data.plan.planId/planHash and expectedProject. Apply returns runId and retained step evidence. GetGenerationRun survives host restarts; NOT_EXECUTED and unknown steps must not be replayed."
         ],
-        "parameters": {
-          "adopt": {
-            "meaning": "Exact existing unknown-outcome object keys personally verified for adoption; never permits overwriting."
-          }
-        },
+        "parameters": {},
         "verified": {
           "20": "Real-machine verified V20 (2026-11-24), default call. rc4-verify-v20, row 101."
         }
@@ -46691,11 +46309,7 @@
         "resultReading": [
           "Read ok/error and meta.outcome/execution. Planning returns data.plan.planId/planHash and expectedProject. Apply returns runId and retained step evidence. GetGenerationRun survives host restarts; NOT_EXECUTED and unknown steps must not be replayed."
         ],
-        "parameters": {
-          "phases": {
-            "meaning": "Optional phase names; dependencies must be selected too."
-          }
-        }
+        "parameters": {}
       },
       "GetGenerationRun": {
         "arguments": {
@@ -46719,14 +46333,7 @@
         "resultReading": [
           "Inspect data.previousRecordHash, data.recordHash, data.planHash and data.record.objects. recordHash verifies canonical ownership. Missing post-write witnesses remain unknown-outcome conflicts."
         ],
-        "parameters": {
-          "dryRun": {
-            "meaning": "true previews; false publishes after approval."
-          },
-          "planId": {
-            "meaning": "Generation planId; supply this or runId, exclusively."
-          }
-        }
+        "parameters": {}
       },
       "ManageGenerationArtifacts": {
         "arguments": {
@@ -46861,11 +46468,7 @@
           "runId": "latest",
           "format": "fat"
         },
-        "parameters": {
-          "exportDirectory": {
-            "meaning": "Absolute output directory. Empty uses <OutputRoot>/<session>; targets outside the output root need approval."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "validation": "Managed fixture checks only; native acceptance NOT RUN.",
         "inline": true,
@@ -46875,14 +46478,7 @@
         "arguments": {
           "action": "list"
         },
-        "parameters": {
-          "overwrite": {
-            "meaning": "Allow save to replace an existing case, returning its previous SHA-256."
-          },
-          "tags": {
-            "meaning": "Optional tags for list; any case-insensitive match selects a case. Invalid files remain visible."
-          }
-        },
+        "parameters": {},
         "operations": {
           "list": {
             "arguments": {
@@ -47248,11 +46844,7 @@
           ],
           "dryRun": true
         },
-        "parameters": {
-          "ids": {
-            "meaning": "Optional exact case ids, at most 100; case-insensitive. Combined with the tags filter."
-          }
-        },
+        "parameters": {},
         "operations": {},
         "note": "Not yet verified on a real PLCSIM Advanced / Test Suite installation."
       },

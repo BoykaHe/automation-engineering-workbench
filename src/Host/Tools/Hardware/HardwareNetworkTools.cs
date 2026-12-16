@@ -31,7 +31,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
 
         [McpServerTool(Name="ListIoSystems"),
                 Description("[L2][Hardware][READ] Official IoSystem rows (Name, Number, Subnet, ConnectedIoDevices owner paths, HwIdentifiers, dynamic MultipleUseIoSystem/UseIoSystemNameAsDeviceNameExtension/MaxNumberIWlanLinksPerSegment/IsochronousTiTo*) scoped by exact subnetName (Subnet.IoSystems) or by the interface device item (devicePath + itemPath: NetworkInterface.IoControllers[].IoSystem and IoConnectors[].ConnectedToIoSystem, with IoController SyncRole/PnDeviceNumber/Addresses and IoConnector PnUpdateTime*/PnWatchdog*/RtClass/SyncRole rows). Attribute failures are listed per name. Paginated, no modification.")]
-        public CallToolResult ListIoSystems(string subnetName="", string[] devicePath = null!, string[] itemPath = null!, int offset=0, int limit=100)
+        public CallToolResult ListIoSystems(string subnetName="", string[] devicePath = null!,
+                [Description("Device-item names from the station down to the network interface. Goes with devicePath, instead of subnetName.")]
+                string[] itemPath =
+                null!, int offset=0, int limit=100)
             => HardwareToolContract.Invoke("ListIoSystems", true, false, () =>
             {
                 string devicePathJson = HardwareToolContract.Path(devicePath, "devicePath", rootAllowed: true, optional: true);
@@ -56,11 +59,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageIoSystem(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the network interface.")] string[] itemPath,
             [Description("action: the operation to perform - create | delete | update | connect | disconnect.")] string action,
-            string name="",
+            [Description("create only: name of the new IO system; empty takes the TIA default.")] string name="",
             string subnetName="",
-            [Description("ioSystemName: exact IO system name.")] string ioSystemName="",
+            [Description("connect only: IO system on subnetName to join, from ListIoSystems.")] string ioSystemName="",
             [Description("New Name or Number for the IO system on the selected interface.")] AttributeMap<Scalar> properties = null!,
             [Description("Dynamic attribute names and new scalar values for the IO system selected on the interface.")] AttributeMap<Scalar> attributes = null!,
             bool confirmDelete=false,
@@ -105,7 +108,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string subnetName,
             [Description("kind: sync | mrp.")] string kind,
             [Description("action: the operation to perform - create | delete | update | addParticipant.")] string action,
-            string name,
+            [Description("Exact sync or MRP domain name on the subnet, new for create.")] string name,
             [Description("New Name for the domain, or IsDefault on a sync domain; on an MRP domain set IsDefault through attributes.")]
             AttributeMap<Scalar> properties = null!,
             [Description("Dynamic attribute names and new scalar values for the sync or MRP domain selected by subnet and name.")]
@@ -136,7 +139,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Hardware][READ] NetworkInterface.TransferAreas (I-device / DP slave / CP 16xx / PN/PN coupler: Name, Type, Direction, PositionNumber, ExtendedPositionNumber, LocalToPartnerLength, PartnerToLocalLength, LocalAddresses/PartnerAddresses rows, TransferAreaMappingRules, dynamic Comment/TransferUpdateTime/SharedDeviceAccessConfigured/UpdateAlarm/RecordIndex) and MulticastableTransferAreas (CCDX: DataLength, Comment, PartnerTransferAreas) of the exact interface device item; positionNumber[/extendedPositionNumber] uses native Find. Paginated, no modification.")]
         public CallToolResult ListTransferAreas(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the network interface.")] string[] itemPath,
             [Description("positionNumber: slot / position number of the module or item (-1 = not given).")] int positionNumber=-1,
             [Description("extendedPositionNumber: extended position number within the slot (-1 = not given).")] int extendedPositionNumber=-1,
             int offset=0,
@@ -166,10 +169,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageTransferArea(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the network interface.")] string[] itemPath,
             [Description("create | delete | update | createMappingRule | updateMappingRule | deleteMappingRule | createReceiver. ")] string action,
             [Description("kind: standard | multicast.")] string kind="standard",
-            string name="",
+            [Description("Exact transfer area, new for create; positionNumber can select it instead.")] string name="",
             [Description("type: None | MS | CD | F_PS | TM | IN | OUT | MSI | MSO | MSO_LOCAL | RECORD_WRITE_STO | RECORD_WRITE_PUB | RECORD_READ_STO | RECORD_READ_PUB | MSI_MSO | IN_OUT | LOCAL_RECORD_STO | LOCAL_RECORD_PUB | SUB_MSI | SUB_MSO | SUB_LOCAL_RECORD_STO_READ | SUB_LOCAL_RECORD_PUB_READ | PROFISAFE_IN12_OUT6 | PROFISAFE_IN6_OUT12 | F_Proxy_CD | DDX | ISOC_STATUS_CONTROL | ISOCHRON_IN | ISOCHRON_OUT | F_CD.")] string type=
                 "",
             [Description("positionNumber: slot / position number of the module or item (-1 = not given).")] int positionNumber=-1,
@@ -211,7 +214,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Hardware][READ] DeviceItem.Channels of the exact module: Number, Type (Analog/Digital/Technology), IoType (Input/Output/Complex), the attribute names from GetAttributeInfos and the values of ChannelAddress/ChannelWidth plus any attributeNames (failures listed per name). channelType+channelIoType+channelNumber together select one channel through native ChannelComposition.Find. Paginated, no modification. includeLinkedTags=true adds linkedTags per channel (PlcTagProvider.GetLinkedTags, V21: tag name, data type, logical address, tag table; V20 answers null with a note).")]
         public CallToolResult ListDeviceItemChannels(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the IO module; [] is refused.")] string[] itemPath,
             [Description("channelType: None | Analog | Digital | Technology.")] string channelType="",
             [Description("channelIoType: None | Input | Output | Complex.")] string channelIoType="",
             [Description("channelNumber: 0-based channel number.")] int channelNumber=-1,
@@ -241,7 +244,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult SetDeviceItemChannel(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the IO module; [] is refused.")] string[] itemPath,
             [Description("channelType: None | Analog | Digital | Technology.")] string channelType,
             [Description("channelIoType: None | Input | Output | Complex.")] string channelIoType,
             [Description("channelNumber: 0-based channel number.")] int channelNumber,
@@ -270,7 +273,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "dryRun=true; no save/compile/download. Native behaviorPolicy=current; " +
                     "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageDeviceUserGroup(
-            string groupPath="",
+            [Description("Device group in the project tree, e.g. 'Line1/Cell2'; empty only for read, which lists the root.")] string groupPath="",
             [Description("action: the operation to perform - read | create | rename | deleteEmpty.")] string action="read",
             string newName="",
             bool dryRun=true)
@@ -293,7 +296,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManagePortInterconnection(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the port.")] string[] itemPath,
             [Description("action: the operation to perform - read | connect | disconnect.")] string action="read",
             string[] partnerDevicePath = null!,
             string[] partnerItemPath = null!,

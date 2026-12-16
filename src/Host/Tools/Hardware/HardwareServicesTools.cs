@@ -41,11 +41,11 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                     "Workbench write approval.")]
         public CallToolResult ManageWatchForceTableWebAccess(
             string[] devicePath,
-            string[] itemPath,
+            [Description("Device-item names from the station down to the CPU; [] is refused.")] string[] itemPath,
             [Description("action: the operation to perform - read | assign | unassign.")] string action="read",
-            string softwarePath="",
+            [Description("assign and unassign: PLC software path from GetProjectTree.")] string softwarePath="",
             [Description("tableKind: watch | force.")] string tableKind="watch",
-            string tablePath="",
+            [Description("assign and unassign: 'Group/Table' of the watch or force table.")] string tablePath="",
             [Description("access: None | Read | Write.")] string access="Read",
             bool confirmChange=false,
             bool dryRun=true)

@@ -44,6 +44,16 @@ public sealed class ServedSizeBudgetTests(ITestOutputHelper output)
         Assert.True(length <= 600000, $"{release} lite tools/list: {length}");
     }
 
+    // The list an AI client receives. Before 4.6.5 it was 430 to 518 KB, two thirds of it the repeated output schema.
+    [Theory, MemberData(nameof(Releases))]
+    public async Task Served_lite_list_fits_its_budget(string release)
+    {
+        var (lite, length) = await ToolListTextTests.Served(release, "lite");
+        Assert.NotEmpty(lite);
+        output.WriteLine($"{release} served lite ({lite.Length} tools): {length}");
+        Assert.True(length <= 180000, $"{release} served lite tools/list: {length}");
+    }
+
     [Theory, MemberData(nameof(Releases))]
     public async Task Empty_selector_returns_a_short_retrievable_index(string release)
     {

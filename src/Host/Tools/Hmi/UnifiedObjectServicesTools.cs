@@ -185,7 +185,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][HMI-Unified][FILE] Export exactly named textLists/graphicLists/systemTextLists through native Export when available. New " +
                 "destination directory only; output files nonempty and hashed. Default preview; no project modification; entries not independently verified. " +
                 "Native behaviorPolicy=current; real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
-        public CallToolResult ExportUnifiedEngineeringListV4(string softwarePath, string category, string name, string destinationDirectory, bool dryRun=true)
+        public CallToolResult ExportUnifiedEngineeringListV4(string softwarePath,
+                [Description("Kind of list to export; graphicLists needs V21.")] string category,
+                [Description("Exact list to export, from ListUnifiedEngineeringObjects.")] string name,
+                [Description("New absolute folder on the TIA machine for the exported files.")] string destinationDirectory, bool dryRun=true)
             => HmiInspectionContract
                 .Run("ExportUnifiedEngineeringList", !dryRun, true, () =>
                     ExportUnifiedEngineeringList(softwarePath, category, name, destinationDirectory, dryRun));
@@ -201,7 +204,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
             string softwarePath,
             [Description("tagPath: up to 24 {property,name?} steps identifying the logging tag.")] PropertyStep[] tagPath,
             [Description("action: the operation to perform - read | create | update | delete.")] string action="read",
-            string name="",
+            [Description("Exact logging tag below the tag, new for create; read without it lists all.")] string name="",
             [Description("Writable fields on the logging tag, keyed by property name. DataLog takes the exact name of an existing Unified data log.")]
             AttributeMap<Scalar> properties = null!,
             bool dryRun=true)
@@ -253,7 +256,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "real-machine verification status: see behaviorCapabilities; this does not change Workbench write approval.")]
         public CallToolResult ManageUnifiedOpcUaAlarmTypeV4(
             string softwarePath,
-            string name,
+            [Description("Exact alarm type name, new for create.")] string name,
             [Description("nodeId: OPC UA node id.")] string nodeId,
             [Description("connection: exact HMI connection name.")] string connection,
             [Description("create | update. ")] string action="create",

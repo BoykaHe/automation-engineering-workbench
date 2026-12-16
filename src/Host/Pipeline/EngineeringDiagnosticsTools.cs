@@ -23,8 +23,7 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 Description("[L2][Diagnostics][READ] Offline SIMATIC SD format/patch preflight of one .s7dcl on the server (maximum 20 MiB). Reports V20 " +
                 "Update 4 language requirements, block declarations, header pragmas and format loss warnings. installedUpdate=-1 means unknown; a " +
                 "supplied value is a caller assertion, never derived from SDK versions. Does not parse/compile or modify a project; not a syntax validator.")]
-        public CallToolResult InspectSimaticSdCompatibilityV4([Description("Absolute input/output path on the MCP server, with the documented " +
-            "extension.")] string filePath,
+        public CallToolResult InspectSimaticSdCompatibilityV4([Description("Absolute path of the .s7dcl file to inspect, on the MCP server.")] string filePath,
                 [Description("20 or 21; 0 selects the current engine.")] int tiaMajor = 0,
                 [Description("Caller-known installed Update number; -1 means unknown.")] int installedUpdate = -1)
             => SessionToolContract.Run("InspectSimaticSdCompatibility", false, false, () => InspectSimaticSdCompatibility(filePath, tiaMajor, installedUpdate));
