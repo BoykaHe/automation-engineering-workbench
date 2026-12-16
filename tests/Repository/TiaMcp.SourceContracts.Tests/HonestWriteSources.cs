@@ -208,6 +208,23 @@ public sealed class HonestWriteSources
         Assert.Contains("if (canProveUnchanged && before == after)", source, StringComparison.Ordinal);
     }
 
+    // Issue 38: releasing 0.0.0 or a number not above the other versions ends TIA Portal. The text-only overload checks neither.
+    [Fact]
+    public void Library_release_checks_the_number_against_the_existing_versions_before_the_native_call()
+    {
+        string source = Read("src/Openness/Adapters/Native/Libraries/LibraryService.cs");
+        int start = source.IndexOf("HardwareAddressingReply ManageLibraryTypeVersion(", StringComparison.Ordinal);
+        string method = source[start..source.IndexOf("public HardwareAddressingReply ", start, StringComparison.Ordinal)];
+        const string check = "if (action == \"release\") releaseVersion = ReleaseVersion(newVersion, type, selected);";
+        Assert.Equal(method.IndexOf(check, StringComparison.Ordinal) + check.IndexOf("ReleaseVersion(", StringComparison.Ordinal),
+            method.IndexOf("ReleaseVersion(", StringComparison.Ordinal));
+        Assert.Equal(2, method.Split("ReleaseVersion(", StringSplitOptions.None).Length);
+        int preview = method.IndexOf("if (!writing) return", StringComparison.Ordinal);
+        int release = method.IndexOf("selected.Release(mode, releaseVersion!, author, comment)", StringComparison.Ordinal);
+        Assert.InRange(method.IndexOf(check, StringComparison.Ordinal), 0, preview);
+        Assert.InRange(preview, 0, release);
+    }
+
     [Fact]
     public void Write_protection_marks_mutation_only_after_password_admission()
     {
