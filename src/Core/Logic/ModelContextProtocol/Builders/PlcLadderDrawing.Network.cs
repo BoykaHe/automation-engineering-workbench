@@ -130,7 +130,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     {
                         pin.Open |= wire.Elements().Any(e => e.Name.LocalName == "OpenCon" || e.Name.LocalName == "Openbranch");
                         pin.Connected |= wire.Elements()
-                            .Any(e => e.Name.LocalName == "Powerrail" || e.Name.LocalName == "NameCon" && (string?)e.Attribute("UId") != id);
+                            .Any(e => e.Name.LocalName == "Powerrail" || e.Name.LocalName == "NameCon" && ((string?)e.Attribute("UId") != id
+                                || !string.Equals((string?)e.Attribute("Name"), name, StringComparison.OrdinalIgnoreCase)));
                         var access = wire.Elements().FirstOrDefault(e => e.Name.LocalName == "IdentCon");
                         pin.Assigned |= access != null;
                         if (access == null || !accesses.TryGetValue((string?)access.Attribute("UId") ?? "", out var value)) continue;
@@ -184,12 +185,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             // Contract pure routing before applying the shared layout, so routing names cannot become false roots.
             var layout = NetworkLayout(nodes, joinedWires);
             var positions = layout.Elements.ToDictionary(e => e.UId, StringComparer.Ordinal);
+            var cells = new HashSet<(int column, int row)>();
             int nextRow = layout.Elements.Select(e => e.Row).DefaultIfEmpty(-1).Max() + 1;
             foreach (var node in nodes)
             {
                 positions.TryGetValue(node.Id, out var position);
                 node.Column = position?.Column ?? 1;
                 node.Row = position?.Row ?? nextRow++;
+                // With feedback or a merge at the rail the layout can give two instructions one cell; the second takes a row of its own.
+                if (!cells.Add((node.Column, node.Row))) cells.Add((node.Column, node.Row = nextRow++));
                 wiring.Cells[node.Id] = (node.Column, node.Row);
             }
             var byId = nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);

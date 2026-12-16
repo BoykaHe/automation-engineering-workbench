@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 using TiaMcp.Logic.ModelContextProtocol;
 using Xunit;
@@ -128,6 +129,130 @@ namespace TiaMcp.Offline.Tests
                 }
                 AssertWires(parts.ToArray(), wires.Concat(nets.Values.Where(n => n.Count > 1).Select(n => Wire(n.ToArray()))).ToArray(), "seed " + seed);
             }
+        }
+
+        // Draws within the time limit and compares the drawn nets with the wires of the export; an O joins the wires it merges.
+        private static void AssertMergedWires(XElement network, string where)
+        {
+            XElement? svg = null;
+            Assert.True(Task.Run(() => svg = Draw(network)).Wait(TimeSpan.FromSeconds(10)), where + ": the drawing does not end");
+            Assert.False(PlcProgramRenderer.MayOverlap(svg!), where);
+            var ors = network.Descendants("Part").Where(e => (string?)e.Attribute("Name") == "O").Select(e => (string)e.Attribute("UId")!).ToHashSet();
+            var nets = new List<HashSet<string>>();
+            foreach (var wire in network.Descendants("Wire").Where(w => !w.Elements("IdentCon").Any()))
+            {
+                var ends = wire.Elements().Select(e => e.Name.LocalName == "Powerrail" ? "left rail" : ors.Contains((string)e.Attribute("UId")!)
+                    ? "O" + (string)e.Attribute("UId")! : (string)e.Attribute("UId")! + "." + ((string)e.Attribute("Name")!).ToLowerInvariant()).ToHashSet();
+                foreach (var net in nets.Where(n => n.Overlaps(ends)).ToArray()) { ends.UnionWith(net); nets.Remove(net); }
+                nets.Add(ends);
+            }
+            foreach (var net in nets) net.RemoveWhere(e => e[0] == 'O');
+            var drawn = Nets(svg!, where).Select(n => n.Replace(" (?)", "")).ToArray();
+            foreach (string pin in drawn.Where(n => n.EndsWith("|right rail", StringComparison.Ordinal)).Select(n => n.Split('|')[0]))
+                if (!nets.Any(n => n.Contains(pin))) nets.Add(new HashSet<string> { pin, "right rail" });
+            Assert.True(Sorted(nets.Where(n => n.Count > 1).Select(n => n.ToList())).SequenceEqual(drawn.OrderBy(n => n, StringComparer.Ordinal)),
+                $"{where}\nexported {string.Join("  ", Sorted(nets.Select(n => n.ToList())))}\ndrawn    {string.Join("  ", drawn)}");
+            AssertClear(svg!, where);
+            AssertLabels(svg!, where, network.Descendants("Call").Select(p => (string)p.Attribute("UId")!).ToArray());
+            AssertJunctions(svg!, where);
+        }
+
+        private static XElement MixedNetwork(int seed)
+        {
+            var random = new Random(seed);
+            bool fbd = random.Next(3) == 0, feedback = random.Next(3) == 0;
+            var parts = new List<XElement>();
+            var sinks = new List<(int layer, string pin)>();
+            var sources = new List<(int layer, string pin)>();
+            int id = 0, layers = random.Next(1, 6);
+            for (int layer = 0; layer < layers; layer++)
+                for (int n = random.Next(1, 5); n > 0; n--)
+                {
+                    int part = ++id, kind = random.Next(fbd ? 2 : 0, 6);
+                    if (kind < 2) { parts.Add(Part(part, "Contact")); sinks.Add((layer, part + ".in")); sources.Add((layer, part + ".out")); }
+                    else if (kind == 2) {
+                        parts.Add(Part(part, "Coil")); sinks.Add((layer, part + ".in")); if (random.Next(3) == 0) sources.Add((layer, part + ".out")); }
+                    else if (kind == 3 && fbd)
+                    {
+                        // A gate of the function block diagram: a box without EN.
+                        parts.Add(Part(part, random.Next(2) == 0 ? "A" : "X"));
+                        for (int i = random.Next(2, 5); i > 0; i--) sinks.Add((layer, part + ".in" + i));
+                        sources.Add((layer, part + ".out"));
+                    }
+                    else
+                    {
+                        int inputs = random.Next(0, 6), outputs = random.Next(0, 5);
+                        parts.Add(Block(part, inputs, outputs));
+                        sinks.Add((layer, part + ".en"));
+                        if (random.Next(2) == 0) sources.Add((layer, part + ".eno"));
+                        for (int i = 1; i <= inputs; i++) sinks.Add((layer, part + ".I" + i));
+                        for (int i = 1; i <= outputs; i++) sources.Add((layer, part + ".Q" + i));
+                    }
+                }
+            // Each net joins one source, or several through an O, to its inputs. The O may also take the rail.
+            var free = sources.Select(s => s.pin).OrderBy(_ => random.Next()).ToList();
+            var layerOf = sources.ToDictionary(s => s.pin, s => s.layer);
+            var nets = new List<(List<string> from, List<string> to)> { (new List<string> { "rail" }, new List<string>()) };
+            foreach (var (layer, pin) in sinks.OrderBy(_ => random.Next()))
+            {
+                if (random.Next(8) == 0) continue;
+                bool Fits(string source) => source == "rail" || feedback || layerOf[source] < layer;
+                var known = nets.Where(n => n.from.All(Fits)).ToArray();
+                string? next = free.FirstOrDefault(Fits);
+                if (next != null && random.Next(3) > 0)
+                {
+                    free.Remove(next);
+                    var from = new List<string> { next };
+                    while (random.Next(3) == 0 && free.FirstOrDefault(Fits) is { } more) { free.Remove(more); from.Add(more); }
+                    nets.Add((from, new List<string> { pin }));
+                }
+                else known[random.Next(known.Length)].to.Add(pin);
+            }
+            var wires = new List<XElement>();
+            var rail = new List<string> { "rail" };
+            rail.AddRange(nets[0].to);
+            foreach (var (from, to) in nets.Skip(1))
+            {
+                bool joinsRail = random.Next(8) == 0;
+                if (from.Count == 1 && !joinsRail) { wires.Add(Wire(from.Concat(to).ToArray())); continue; }
+                int or = ++id, input = 0;
+                parts.Insert(random.Next(parts.Count + 1), Part(or, "O"));
+                // Some inputs branch off before the O.
+                int before = random.Next(to.Count);
+                foreach (string source in from)
+                    wires.Add(Wire(new[] { source }.Concat(input == 0 ? to.Take(before) : Array.Empty<string>()).Append(or + ".in" + ++input).ToArray()));
+                if (joinsRail) rail.Add(or + ".in" + ++input);
+                wires.Add(Wire(new[] { or + ".out" }.Concat(to.Skip(before)).ToArray()));
+            }
+            if (rail.Count > 1) wires.Insert(random.Next(wires.Count + 1), Wire(rail.ToArray()));
+            return Network(parts.ToArray(), wires.ToArray());
+        }
+
+        [Fact]
+        public void A_rail_joined_with_the_output_of_a_call_is_drawn()
+        {
+            // The layout gave two contacts one cell, and the order of the lines between the columns was never found.
+            var network = XDocument.Load(Absolute(Fixtures + "RailJoin.xml")).Descendants("FlgNet").Single();
+            AssertMergedWires(network, "rail join");
+        }
+
+        [Fact]
+        public void A_routing_that_fails_is_reported_and_its_drawing_says_that_lines_may_overlap()
+        {
+            var network = XDocument.Load(Absolute(Fixtures + "RailJoin.xml")).Descendants("FlgNet").Single();
+            var drawing = XElement.Parse(PlcLadderDrawing.NetworkSvg(network, _ => null, null, out _, out var wiring));
+            // A pin that the drawing does not have stands for any failure of the routing.
+            wiring.Nets[0].Pins.Add(("missing", 5, true));
+            Assert.False(PlcLadderDrawing.TryRouteWires(new XElement(drawing), wiring));
+            Assert.False(PlcProgramRenderer.MayOverlap(drawing));
+            drawing.SetAttributeValue(PlcLadderDrawing.OverlapAttribute, "overlap");
+            Assert.True(PlcProgramRenderer.MayOverlap(drawing));
+        }
+
+        [Fact]
+        public void Generated_networks_with_merges_feedback_and_gates_are_drawn_as_exported()
+        {
+            for (int seed = 0; seed < 600; seed++) AssertMergedWires(MixedNetwork(seed), "seed " + seed);
         }
     }
 }

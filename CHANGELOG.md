@@ -15,8 +15,8 @@
 
 ### Fixed
 
-- In drawn ladder networks, wires of different signals could lie on top of each other, for example contacts at two inputs of the same call, and looked connected. Each signal now has its own vertical line, and a wire no longer runs through an instruction or a text; such networks are drawn wider.
-- 梯形图中，不同信号的连线可能重叠（例如接到同一个块两个输入的触点），看起来像短接。现在每个信号有自己的竖线，连线也不再穿过指令或文字；这类网络会画得更宽。
+- In drawn ladder networks, wires of different signals could lie on top of each other, for example contacts at two inputs of the same call, and looked connected. Each signal now has its own vertical line, and a wire no longer runs through an instruction or a text; such networks are drawn wider. Instructions no longer lie on top of each other in networks with feedback. If a network cannot be drawn this way, a note says that its lines may overlap.
+- 梯形图中，不同信号的连线可能重叠（例如接到同一个块两个输入的触点），看起来像短接。现在每个信号有自己的竖线，连线也不再穿过指令或文字；这类网络会画得更宽。带反馈的网络中，指令不再互相重叠。无法这样绘制的网络会注明连线可能重叠。
 - The Workbench could stop with an error when a list was refreshed while a screen reader or another accessibility tool was active.
 - 屏幕阅读器等辅助工具运行时，工作台刷新列表偶尔会报错；现已修复。
 

@@ -312,6 +312,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         openPins |= HasPinMark(drawing, unresolved: false);
                         unresolvedPins |= HasPinMark(drawing, unresolved: true);
                         b.Append("<div class=\"diagram\">").Append(drawing.ToString(SaveOptions.DisableFormatting).Replace("\r\n", "\n")).Append("</div>");
+                        if (MayOverlap(drawing)) b.Append("<p class=\"scope\">Lines of this network may overlap.</p>");
                         foreach (string finding in findings) b.Append("<aside class=\"inspection-note\"><strong aria-label=\"Inspection\">!</strong><span>")
                             .Append(E(finding)).Append("</span></aside>");
                     }
@@ -339,6 +340,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return drawing.Descendants().Any(e => (string?)e.Attribute("class") == kind);
         }
 
+        /// <summary>Whether lines of different wires may overlap in a drawing.</summary>
+        public static bool MayOverlap(XElement drawing) => drawing.Attribute(PlcLadderDrawing.OverlapAttribute) != null;
+
         /// <summary>Draw one exported FlgNet with the same pin placement and routing as the static atlas.</summary>
         public static XElement RenderLadderNetwork(XElement flgNet, ISet<string> unknownParts)
             => RenderLadderNetwork(flgNet, _ => null, unknownParts, out _);
@@ -347,11 +351,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
         {
             string drawing = PlcLadderDrawing.NetworkSvg(network, link, unknownParts, out bool compact, out var wiring);
             var svg = PrimerSvg(drawing, compact, out findings);
-            if (PlcLadderDrawing.NeedsRouting(svg))
+            if (PlcLadderDrawing.NeedsRouting(svg, wiring))
             {
                 // The squeezed canvas has no room for separate lines; every column keeps its own width here.
-                if (compact) svg = PrimerSvg(drawing, false, out findings);
-                PlcLadderDrawing.RouteWires(svg, wiring);
+                var routed = PrimerSvg(drawing, false, out _);
+                if (PlcLadderDrawing.TryRouteWires(routed, wiring)) svg = routed;
+                else svg.SetAttributeValue(PlcLadderDrawing.OverlapAttribute, "overlap");
             }
             foreach (var element in svg.Elements()) element.SetAttributeValue(PlcLadderDrawing.NetAttribute, null);
             return svg;

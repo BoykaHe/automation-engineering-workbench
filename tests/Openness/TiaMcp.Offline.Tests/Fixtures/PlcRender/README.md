@@ -118,6 +118,8 @@ pitch of the whole box), and centres operands of several lines on their pin.
 Wires are routed again, each net with its own vertical line, where the former
 lines lay on each other, on an instruction or on a text. Single-line calls,
 instruction boxes and all other wires are unchanged, so no golden changes.
+`RailJoin.xml` is a **synthetic** network whose O joins the rail with a call
+output, so that the layout gave two contacts one cell.
 `CallRows.xml` is a **synthetic** V16-form
 fixture (two FB calls in series with 53 data pins and operands of one to six
 lines, three coil branches), with no native export provenance.

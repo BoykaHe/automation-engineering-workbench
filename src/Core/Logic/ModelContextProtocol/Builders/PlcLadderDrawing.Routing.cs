@@ -12,6 +12,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         /// <summary>Marks the wire an element was drawn for; removed before the drawing is returned.</summary>
         internal const string NetAttribute = "data-net";
         internal const string RightRailNet = "right:";
+        /// <summary>Attribute of a drawing whose wires may overlap, because the checked routing did not succeed.</summary>
+        internal const string OverlapAttribute = "data-wires";
         private const int LaneStep = 10;
 
         /// <summary>The grid cell of every instruction and the pins every drawn wire joins.</summary>
@@ -19,6 +21,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         {
             internal Dictionary<string, (int column, int row)> Cells = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
             internal List<Net> Nets = new List<Net>();
+            /// <summary>How far the routing moved the instructions down.</summary>
+            internal Dictionary<string, int> Moved = new Dictionary<string, int>(StringComparer.Ordinal);
         }
 
         internal sealed class Net
@@ -30,7 +34,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private sealed class Cell
         {
             internal XElement Xml = null!;
-            internal int Column, Row, Left, Right, Top, Bottom, TextLeft, TextRight;
+            internal string Id = "";
+            internal int Column, Row, Left, Right, Top, Bottom, TextLeft, TextRight, MovedDown;
         }
 
         // One height at which wires may run: a pin height, or a track in the free band above a row.
@@ -102,10 +107,57 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }).Where(s => s.Item4 < s.Item5).ToArray();
 
         /// <summary>
-        /// Whether lines of different wires run along or touch each other, or a wire runs through an instruction, so that the
-        /// drawing shows a connection the program does not have; or a wire hides a text. Wires that merely cross are clear.
+        /// Routes the wires of a drawing that shows a false connection. False leaves the caller with its former drawing: the routing
+        /// gave up, or its result did not pass the same check.
         /// </summary>
-        internal static bool NeedsRouting(XElement svg)
+        internal static bool TryRouteWires(XElement svg, Wiring wiring)
+        {
+            try { return RouteWires(svg, wiring) && !NeedsRouting(svg, wiring); }
+            catch (Exception error) when (error is not OutOfMemoryException) { return false; }
+        }
+
+        // Whether the lines drawn for every net join all of its pins.
+        private static bool JoinsAllPins((string net, bool vertical, int at, int from, int to)[] segments, Wiring wiring,
+            Dictionary<string, Cell> cells, int rightRail)
+        {
+            var byNet = segments.ToLookup(s => s.net, StringComparer.Ordinal);
+            static bool On((string net, bool vertical, int at, int from, int to) s, int x, int y)
+                => s.vertical ? s.at == x && s.from <= y && y <= s.to : s.at == y && s.from <= x && x <= s.to;
+            for (int index = 0; index < wiring.Nets.Count; index++)
+            {
+                var net = wiring.Nets[index];
+                var lines = byNet[index.ToString(CultureInfo.InvariantCulture)].ToArray();
+                var pins = net.Pins.Select(p => (x: p.output ? cells[p.node].Right : cells[p.node].Left, y: p.y + cells[p.node].MovedDown)).Distinct()
+                    .ToArray();
+                // Spread from the rail, or from the first pin, over every line that shares an end with a reached one.
+                var reached =
+                    new HashSet<int>(Enumerable.Range(0, lines.Length).Where(i => net.Rail ? On(lines[i], 24, lines[i].vertical ? lines[i].from : lines[i].at)
+                    : On(lines[i], pins[0].x, pins[0].y)));
+                var next = new Queue<int>(reached);
+                while (next.Count > 0)
+                {
+                    var line = lines[next.Dequeue()];
+                    for (int i = 0; i < lines.Length; i++)
+                        if (!reached.Contains(i) && (Ends(line).Any(p => On(lines[i], p.x, p.y)) || Ends(lines[i]).Any(p => On(line, p.x, p.y))))
+                        {
+                            reached.Add(i);
+                            next.Enqueue(i);
+                        }
+                }
+                if (!pins.All(p => reached.Any(i => On(lines[i], p.x, p.y)))) return false;
+            }
+            return segments.Where(s => s.net.StartsWith(RightRailNet, StringComparison.Ordinal)).GroupBy(s => s.net)
+                .All(net => net.Any(s => s.to == rightRail));
+
+            static (int x, int y)[] Ends((string net, bool vertical, int at, int from, int to) s)
+                => s.vertical ? new[] { (s.at, s.from), (s.at, s.to) } : new[] { (s.from, s.at), (s.to, s.at) };
+        }
+
+        /// <summary>
+        /// Whether lines of different wires run along or touch each other, or a wire runs through an instruction, so that the
+        /// drawing shows a connection the program does not have; or a wire hides a text or misses a pin. Wires that merely cross are clear.
+        /// </summary>
+        internal static bool NeedsRouting(XElement svg, Wiring wiring)
         {
             var segments = Segments(svg);
             foreach (var line in segments.GroupBy(s => (s.vertical, s.at)))
@@ -119,9 +171,19 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (var v in segments
                         .Where(s => s.vertical && s.net != h.net && s.at != 24 && s.at >= h.from && s.at <= h.to && h.at >= s.from && h.at <= s.to))
                     if (v.at == h.from || v.at == h.to || h.at == v.from || h.at == v.to) return true;
+            foreach (var dot in svg.Elements().Where(e => (string?)e.Attribute("class") == "junction"))
+            {
+                int x = (int)dot.Attribute("cx")!, y = (int)dot.Attribute("cy")!;
+                string? net = (string?)dot.Attribute(NetAttribute);
+                var under = segments.Where(s => s.vertical ? s.at == x && s.from <= y && y <= s.to : s.at == y && s.from <= x && x <= s.to).ToArray();
+                if (x != 24 && (under.Length == 0 || under.Any(s => s.net != net))) return true;
+            }
+            var cells = Cells(svg, null);
+            foreach (var cell in cells) cell.MovedDown = wiring.Moved.TryGetValue(cell.Id, out int down) ? down : 0;
+            if (!JoinsAllPins(segments, wiring, cells.ToDictionary(c => c.Id, StringComparer.Ordinal), (int)svg.Attribute("width")!)) return true;
             bool Through(int left, int top, int right, int bottom) => segments.Any(s => s.vertical
                 ? s.at > left && s.at < right && s.from < bottom && s.to > top : s.at > top && s.at < bottom && s.from < right && s.to > left);
-            return Cells(svg, null).Any(c => Through(c.Left, c.Top, c.Right, c.Bottom)) || svg.Descendants(svg.Name.Namespace + "text").Any(text =>
+            return cells.Any(c => Through(c.Left, c.Top, c.Right, c.Bottom)) || svg.Descendants(svg.Name.Namespace + "text").Any(text =>
             {
                 var lines = text.HasElements ? text.Elements().Select(e => e.Value).ToArray() : new[] { text.Value };
                 int x = (int)text.Attribute("x")!, y = (int)text.Attribute("y")!;
@@ -136,7 +198,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         // Without wiring the box or symbol alone; with it the cell of the grid and the room its texts and pins take as well.
         private static Cell[] Cells(XElement svg, Wiring? wiring) => svg.Descendants().Where(e => e.Attribute("data-uid") != null).Select(node =>
         {
-            var cell = new Cell { Xml = node };
+            var cell = new Cell { Xml = node, Id = (string)node.Attribute("data-uid")! };
             var box = node.Elements().FirstOrDefault(e => (string?)e.Attribute("class") == "box");
             if (box != null)
             {
@@ -159,9 +221,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             {
                 int lines = Math.Max(1, text.Elements().Count()), y = (int)text.Attribute("y")!;
                 cell.Top = Math.Min(cell.Top, y - 10); cell.Bottom = Math.Max(cell.Bottom, y + (lines - 1) * 16 + 4);
-                var (left, right) = PlcProgramRenderer.LabelExtent(node, cell.TextLeft, cell.TextRight);
-                cell.TextLeft = left; cell.TextRight = right;
             }
+            (cell.TextLeft, cell.TextRight) = PlcProgramRenderer.LabelExtent(node, cell.TextLeft, cell.TextRight);
             (cell.Column, cell.Row) = wiring.Cells[(string)node.Attribute("data-uid")!];
             return cell;
         }).ToArray();
@@ -170,7 +231,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         /// Draws the wires again with one vertical line for each net between two columns. A wire that would run through an
         /// instruction or along another wire takes a free band between the rows. Columns and rows move apart where the lines need room.
         /// </summary>
-        internal static void RouteWires(XElement svg, Wiring wiring)
+        private static bool RouteWires(XElement svg, Wiring wiring)
         {
             var cells = Cells(svg, wiring);
             var columns = cells.Select(c => c.Column).Distinct().OrderBy(c => c).ToList();
@@ -250,6 +311,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
 
             var lanes = Enumerable.Range(0, last + 1).Select(channel => OrderLanes(channel, routes, Track)).ToArray();
+            if (lanes.Any(ordered => ordered == null)) return false;
             // Rows first: their distance does not depend on the columns.
             int[] rowShift = new int[rows.Count];
             int down = 0;
@@ -262,22 +324,26 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (gap < rows.Count) rowShift[gap] = down;
             }
             foreach (var level in levels.Values) level.Y += rowShift[level.Row];
-            SortLanes(lanes, routes);
+            SortLanes(lanes!, routes);
             int[] columnShift = new int[columns.Count + 1];
             int across = 0, width = (int)svg.Attribute("width")!;
             for (int channel = 0; channel <= last; channel++)
             {
                 int start = (channel == 0 ? 24 : cells.Where(c => c.Column == channel - 1).Max(c => c.TextRight)) + across;
                 int end = (channel == last ? width : cells.Where(c => c.Column == channel).Min(c => c.TextLeft)) + across;
-                int need = lanes[channel].Count == 0 ? 0 : (lanes[channel].Count + 1) * LaneStep;
+                int need = lanes[channel]!.Count == 0 ? 0 : (lanes[channel]!.Count + 1) * LaneStep;
                 if (need > end - start) { across += need - (end - start); end = start + need; }
                 columnShift[channel] = across;
-                int first = channel == last ? start + LaneStep : (start + end - (lanes[channel].Count - 1) * LaneStep) / 2;
-                for (int i = 0; i < lanes[channel].Count; i++) lanes[channel][i].X = first + i * LaneStep;
+                int first = channel == last ? start + LaneStep : (start + end - (lanes[channel]!.Count - 1) * LaneStep) / 2;
+                for (int i = 0; i < lanes[channel]!.Count; i++) lanes[channel]![i].X = first + i * LaneStep;
             }
             width += across;
             int height = (int)svg.Attribute("height")! + down;
-            foreach (var cell in cells) Move(cell.Xml, columnShift[cell.Column], rowShift[cell.Row]);
+            foreach (var cell in cells)
+            {
+                Move(cell.Xml, columnShift[cell.Column], rowShift[cell.Row]);
+                wiring.Moved[cell.Id] = rowShift[cell.Row];
+            }
             foreach (var pair in routes)
                 foreach (var point in pair.Value.Runs.SelectMany(run => run.Points))
                     if (point.Lane != null) point.X = point.Lane.X;
@@ -285,34 +351,57 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     else if (point.X != 24) point.X += columnShift[point.Side < 0 ? point.Channel - 1 : point.Channel];
             foreach (var old in svg.Elements().Where(e => e.Attribute(NetAttribute) != null).ToArray()) old.Remove();
             var rails = svg.Elements().Where(e => (string?)e.Attribute("class") == "power-rail").ToArray();
-            rails[0].AddAfterSelf(nets.SelectMany(net => Draw(svg.Name.Namespace, net, routes[net])).ToArray());
+            rails[0].AddAfterSelf(nets.SelectMany((net, i) => Draw(svg.Name.Namespace, net, routes[net], i < wiring.Nets.Count
+                ? i.ToString(CultureInfo.InvariantCulture) : RightRailNet + net.Pins[0].node)).ToArray());
             for (int i = 0; i < rails.Length; i++) rails[i].SetAttributeValue("d", $"M {(i == 0 ? 24 : width)} 16 V {height - 16}");
             svg.SetAttributeValue("width", width); svg.SetAttributeValue("height", height);
             svg.SetAttributeValue("viewBox", $"0 0 {width} {height}");
             if (width > 640) svg.SetAttributeValue("style", $"width:{width}px;max-width:none");
+            return true;
         }
 
         // Two nets that meet at one pin height need their lines in the order of the pins. Where nets ask for both orders, one of
         // them changes the height between two lines.
-        private static List<Lane> OrderLanes(int channel, Dictionary<Net, Route> routes, Func<IEnumerable<Run>, Level> track)
+        // Every round places one line or divides one, and a line is divided once at most. Null when the pins allow no order.
+        private static List<Lane>? OrderLanes(int channel, Dictionary<Net, Route> routes, Func<IEnumerable<Run>, Level> track)
         {
             var open = routes.Values.SelectMany(r => r.Lanes.Where(l => l.Channel == channel).Select(lane => (route: r, lane))).ToList();
             var ordered = new List<Lane>();
+            int divisions = open.Count;
             while (open.Count > 0)
             {
-                var next = open.FirstOrDefault(a => !open.Any(b => b.route != a.route && MustPrecede(b.lane, a.lane)));
-                if (next.lane != null) { open.Remove(next); ordered.Add(next.lane); continue; }
-                var (route, lane) = open.First(a => open.Any(b => b.route != a.route && MustPrecede(a.lane, b.lane)));
-                var both = lane.Runs.FirstOrDefault(run => Route.Reaches(lane, run, -1) && Route.Reaches(lane, run, 1))
-                    ?? route.Add(track(lane.Runs), Array.Empty<Point>());
-                var moved = lane.Runs.Where(run => Route.Reaches(lane, run, 1) && !Route.Reaches(lane, run, -1)).ToArray();
+                // At each height at most one line has its pin on the left and one on the right.
+                var sides = new[] { new Dictionary<Level, Lane>(), new Dictionary<Level, Lane>() };
+                foreach (var (_, lane) in open)
+                    foreach (var run in lane.Runs)
+                        for (int side = 0; side < 2; side++)
+                            if (Route.Reaches(lane, run, side * 2 - 1))
+                            {
+                                if (sides[side].TryGetValue(run.Level, out var other) && other != lane) return null;
+                                sides[side][run.Level] = lane;
+                            }
+                bool Meets(Lane lane, int side) => lane.Runs.Any(run => Route.Reaches(lane, run, side * 2 - 1)
+                    && sides[1 - side].TryGetValue(run.Level, out var other) && other != lane);
+                var free = open.Where(a => !Meets(a.lane, 1)).ToArray();
+                if (free.Length > 0)
+                {
+                    foreach (var next in free) { open.Remove(next); ordered.Add(next.lane); }
+                    continue;
+                }
+                if (divisions-- == 0) return null;
+                var divided = open.First(a => Meets(a.lane, 0));
+                var (route, left) = divided;
+                var both = left.Runs.FirstOrDefault(run => Route.Reaches(left, run, -1) && Route.Reaches(left, run, 1))
+                    ?? route.Add(track(left.Runs), Array.Empty<Point>());
+                var moved = left.Runs.Where(run => Route.Reaches(left, run, 1) && !Route.Reaches(left, run, -1)).ToArray();
+                if (moved.Length == 0) return null;
                 foreach (var run in moved)
                 {
-                    lane.Runs.Remove(run);
-                    run.Points.RemoveAll(p => p.Lane == lane);
+                    left.Runs.Remove(run);
+                    run.Points.RemoveAll(p => p.Lane == left);
                 }
-                Route.Join(lane, both);
-                open.Remove((route, lane)); ordered.Insert(0, lane);
+                Route.Join(left, both);
+                open.Remove(divided); ordered.Insert(0, left);
                 open.Add((route, route.Join(channel, moved.Append(both).ToArray())));
             }
             return ordered;
@@ -332,11 +421,13 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 int top = over.Runs.Min(r => r.Level.Y), bottom = over.Runs.Max(r => r.Level.Y);
                 return to.Runs.Count(r => r.Level.Y > top && r.Level.Y < bottom && Route.Reaches(to, r, side));
             }
+            // The order only saves crossings, so the search may stop early in a very large network.
+            int steps = 1_000_000;
             foreach (var lanes in channels)
                 for (int pass = 0, changed = 1; changed != 0 && pass < lanes.Count; pass++)
                 {
                     changed = 0;
-                    for (int i = 1; i < lanes.Count; i++)
+                    for (int i = 1; i < lanes.Count && steps > 0; i++, steps--)
                     {
                         Lane a = lanes[i - 1], b = lanes[i];
                         if (owner[a] == owner[b] || MustPrecede(a, b) || Crossings(b, a) >= Crossings(a, b)) continue;
@@ -345,16 +436,17 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 }
         }
 
-        private static IEnumerable<XElement> Draw(XNamespace ns, Net net, Route route)
+        private static IEnumerable<XElement> Draw(XNamespace ns, Net net, Route route, string tag)
         {
-            XElement Line(string kind, string path) => new XElement(ns + "path", new XAttribute("class", kind), new XAttribute("d", path));
+            XElement Line(string kind, string path) =>
+                new XElement(ns + "path", new XAttribute("class", kind), new XAttribute("d", path), new XAttribute(NetAttribute, tag));
             if (net.Open)
             {
                 var (level, points) = (route.Runs[0].Level, route.Runs[0].Points);
                 int x = points[0].X - points[0].Side * 18;
                 yield return Line("wire", $"M {points[0].X} {level.Y} H {x}");
                 yield return new XElement(ns + "circle", new XAttribute("class", "open-pin"), new XAttribute("cx", x), new XAttribute("cy", level.Y),
-                        new XAttribute("r", "3"));
+                        new XAttribute("r", "3"), new XAttribute(NetAttribute, tag));
                 yield break;
             }
             foreach (var run in route.Runs)
@@ -372,7 +464,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     int ways = (run.Points.Any(p => p.X < lane.X) ? 1 : 0) + (run.Points.Any(p => p.X > lane.X) ? 1 : 0)
                         + (run.Level.Y > top ? 1 : 0) + (run.Level.Y < bottom ? 1 : 0);
                     if (ways > 2) yield return new XElement(ns + "circle", new XAttribute("class", "junction"), new XAttribute("cx", lane.X),
-                        new XAttribute("cy", run.Level.Y), new XAttribute("r", "2.5"));
+                        new XAttribute("cy", run.Level.Y), new XAttribute("r", "2.5"), new XAttribute(NetAttribute, tag));
                 }
             }
         }
