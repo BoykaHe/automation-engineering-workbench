@@ -39,6 +39,8 @@
           <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <views:ProjectLadderDiagram HorizontalAlignment="Left"/>
           </ScrollViewer>
+          <TextBlock Text="{l:Tr Project.LadderMayOverlap}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
+            Visibility="{Binding MayOverlap,Converter={StaticResource BoolToVisibility}}"/>
           <TextBlock Style="{StaticResource Primer.Muted}" TextWrapping="Wrap"
             Visibility="{Binding HasGenericParts,Converter={StaticResource BoolToVisibility}}">
             <Run Text="{l:Tr Project.GenericLadderParts}"/> <Run Text="{Binding GenericParts,Mode=OneWay}"/>

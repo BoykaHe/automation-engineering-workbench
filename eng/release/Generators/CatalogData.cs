@@ -139,6 +139,10 @@ internal sealed class CatalogData
         CatalogJson.Require(metadata.Contains("[\"ComparePlcBlockWithLibrary\"] = new Classification(\"L2\", \"Validation\", \"READ\",",
             StringComparison.Ordinal) && CatalogJson.Source(root, "src/Host/Tools/Plc/OfflineAnalysisTools.LibraryCompare.cs")
                 .Contains("McpServerTool(Name = \"ComparePlcBlockWithLibrary\")", StringComparison.Ordinal), "Library block comparison registration differs");
+        HostOnly.Add("BuildPlcPlantModel", "OFFLINE");
+        CatalogJson.Require(metadata.Contains("[\"BuildPlcPlantModel\"] = new Classification(\"L2\", \"Simulation\", \"OFFLINE\",",
+            StringComparison.Ordinal) && CatalogJson.Source(root, "src/Host/Tools/Plc/OfflineAnalysisTools.PlantModel.cs")
+                .Contains("McpServerTool(Name = \"BuildPlcPlantModel\")", StringComparison.Ordinal), "Plant model registration differs");
         foreach (var (name, row) in HostSource["registrations"]!.AsObject())
             Registrations.Add(name, (CatalogJson.Text(row!["path"]), CatalogJson.Text(row["method"]), CatalogJson.Text(row["domain"])));
         var full = CatalogJson.Set(Registrations.Keys.Except(HostOnly.Keys));
@@ -230,6 +234,7 @@ internal sealed class CatalogData
             ["AnalyzePlcCrossReferences"] = ("XREF", "READ"),
             ["AnalyzePlcIoList"] = ("IOLIST", "READ"),
             ["ComparePlcBlockWithLibrary"] = ("FEAT-LIB-b2", "READ"),
+            ["BuildPlcPlantModel"] = ("FEAT-MECH-a", "OFFLINE"),
             ["ExtractComponentLibrary"] = ("FEAT-LIB-d", "FILE"),
             ["SearchOfflineHelp"] = ("FEAT-PROD-d", "READ")
         };

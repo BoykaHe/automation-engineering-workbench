@@ -39,9 +39,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
     public sealed class SignalTraceResult
     {
-        public SignalTraceResult(IReadOnlyList<SignalHop> path, IReadOnlyList<SignalWriter> writers) { Path = path; Writers = writers; }
+        public SignalTraceResult(IReadOnlyList<SignalHop> path, IReadOnlyList<SignalWriter> writers, IReadOnlyList<SignalWriter>? possibleWriters = null)
+        {
+            Path = path;
+            Writers = writers;
+            PossibleWriters = possibleWriters ?? Array.Empty<SignalWriter>();
+        }
         public IReadOnlyList<SignalHop> Path { get; }
         public IReadOnlyList<SignalWriter> Writers { get; }
+        /// <summary>Accesses of unknown direction: none of them is a proven writer, and without them "no writer" is not proven.</summary>
+        public IReadOnlyList<SignalWriter> PossibleWriters { get; }
     }
 
     /// <summary>Offline trace from a PLC symbol to the networks that write it, over a directory of SimaticML exports.</summary>
@@ -64,29 +71,36 @@ namespace TiaMcp.Logic.ModelContextProtocol
         {
             string target = Quote(symbol);
             var writers = new List<SignalWriter>();
+            var possible = new List<SignalWriter>();
             for (int offset = 0; ; offset += PageSize)
             {
                 var result = PlcOfflineReferences.Analyze(directory, "accesses", target, 10, offset, PageSize);
                 foreach (var row in result["rows"]!.AsArray().OfType<JsonObject>())
                 {
                     string kind = (string?)row["accessKind"] ?? "";
-                    if (kind is not ("Write" or "ReadWrite")) continue;
-                    writers.Add(new SignalWriter((string)row["block"]!, (string)row["blockName"]!, (int)row["network"]!,
+                    if (kind is not ("Write" or "ReadWrite" or "Unknown")) continue;
+                    (kind == "Unknown" ? possible : writers).Add(new SignalWriter((string)row["block"]!, (string)row["blockName"]!, (int)row["network"]!,
                         (string?)row["networkTitle"] ?? "", (string?)row["language"] ?? "", (string)row["symbol"]!, kind, (string?)row["writeKind"]));
                 }
                 if (result["hasMore"]?.GetValue<bool>() != true) break;
             }
-            return new SignalTraceResult(new[] { new SignalHop(PlcSymbol, target) }, writers);
+            return new SignalTraceResult(new[] { new SignalHop(PlcSymbol, target) }, writers, possible);
         }
 
-        public static JsonObject ToJson(SignalTraceResult trace) => new JsonObject
+        public static JsonObject ToJson(SignalTraceResult trace)
         {
-            ["path"] = new JsonArray(trace.Path.Select(hop => (JsonNode)new JsonObject { ["kind"] = hop.Kind, ["name"] = hop.Name }).ToArray()),
-            ["writers"] = new JsonArray(trace.Writers.Select(writer => (JsonNode)new JsonObject
+            static JsonArray Rows(IEnumerable<SignalWriter> writers) => new JsonArray(writers.Select(writer => (JsonNode)new JsonObject
             {
                 ["file"] = writer.File, ["block"] = writer.Block, ["network"] = writer.Network, ["networkTitle"] = writer.NetworkTitle,
                 ["language"] = writer.Language, ["symbol"] = writer.Symbol, ["accessKind"] = writer.AccessKind, ["element"] = writer.Element
-            }).ToArray())
-        };
+            }).ToArray());
+            var result = new JsonObject
+            {
+                ["path"] = new JsonArray(trace.Path.Select(hop => (JsonNode)new JsonObject { ["kind"] = hop.Kind, ["name"] = hop.Name }).ToArray()),
+                ["writers"] = Rows(trace.Writers)
+            };
+            if (trace.PossibleWriters.Count != 0) result["possibleWriters"] = Rows(trace.PossibleWriters);
+            return result;
+        }
     }
 }

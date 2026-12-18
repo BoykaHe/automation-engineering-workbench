@@ -1,11 +1,12 @@
 using System;
+using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
 using TiaOpenness.Gui.Services.Stubs;
 
 namespace TiaOpenness.Gui.ViewModels;
 
-public sealed record AuditRow(AuditEvent Record, bool Selected)
+public sealed record AuditRow(AuditEvent Record, bool Selected) : ListRow
 {
     public string PreviousHash { get; init; } = "—";
     public string RecordedLink => string.IsNullOrEmpty(Record.RecordedPreviousHash) ? PreviousHash : Record.RecordedPreviousHash;

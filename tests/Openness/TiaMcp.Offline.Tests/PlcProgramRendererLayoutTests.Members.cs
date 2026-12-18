@@ -32,6 +32,16 @@ namespace TiaMcp.Offline.Tests
         }
 
         [Fact]
+        public void Moving_a_leading_dot_does_not_add_a_line_to_a_full_pin_operand()
+        {
+            var pins = Kind(DrawCallRows(false), "pin-value").ToArray();
+            Assert.Equal(new[] { "\"DB_EventHistory\"", ".Stations[2]", ".LatestMessage.Code" },
+                Lines(Assert.Single(pins, p => p.Value == "\"DB_EventHistory\".Stations[2].LatestMessage.Code")));
+            Assert.Equal(new[] { "\"DB_Interlocks\"", ".Zone[5].BufferFull" },
+                Lines(Assert.Single(pins, p => p.Value == "\"DB_Interlocks\".Zone[5].BufferFull")));
+        }
+
+        [Fact]
         public void A_short_DB_path_fits_on_one_line()
         {
             var tag = XElement.Parse("<Access Scope='GlobalVariable' UId='1'><Symbol><Component Name='DB'/><Component Name='Run'/></Symbol></Access>");

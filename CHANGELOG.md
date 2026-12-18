@@ -4,10 +4,34 @@
 
 ## [Unreleased]
 
+## [4.6.6] - 2026-12-17
+
+[版本说明](docs/releases/v4.6.6.md) · [Release notes](docs/releases/v4.6.6.md#english).
+
+### Added
+
+- `ConvertEngineeringTable` has the kind `hmiDiscreteAlarms` for WinCC Unified on V19, V20, V21 and V21.1. `toTable` lists every Bool of the exported global DBs and PLC tag tables with its PLC comment; nothing is marked as an alarm. You mark the alarms and enter the HMI tag and the alarm class, and `fromTable` returns the create calls for `PreviewToolBatch`, at most 50 for each page. It refuses a table with a faulty row, partly sorted rows, swapped PLC comments or a changed export and names the row. If signals had to be left out, for example those inside FB instances, the result is partial and says so. Tag bindings, alarm classes and existing alarm names are not checked. Classic WinCC is refused: it has no Openness API for HMI alarms on any release. Not yet tested on a real TIA Portal.
+- `ConvertEngineeringTable` 新增 `hmiDiscreteAlarms`，用于 V19、V20、V21 和 V21.1 的 WinCC Unified。`toTable` 列出导出的全局 DB 和 PLC 变量表中的每个 Bool 及其 PLC 注释，不预先标记任何报警。由你标记报警并填写 HMI 变量和报警类别，`fromTable` 再返回供 `PreviewToolBatch` 使用的创建调用，每页最多 50 个。某行有误、只排序了部分列、两行或多行互换了 PLC 注释或导出已改变时，拒绝整张表并指出行号。有信号未能列出（例如位于 FB 背景数据块内的信号）时，结果标为不完整并说明。变量绑定、报警类别和已有报警名称不做检查。经典 WinCC 会被拒绝：所有版本都没有用于 HMI 报警的 Openness 接口。尚未在真实 TIA Portal 上测试。
+- New offline tool `BuildPlcPlantModel` (all nine releases, through `FindTools`): it builds a PLCSIM Advanced scenario with a plant model from the component-library blocks called in a directory of exports. A library card can describe the actuator behind a block (`simulation`); the operands wired in the program supply the tags. Every call that cannot be modelled is listed with the reason. The built-in demo components, now version 1.1.0, have templates for the motor and the valve. The **Libraries** page offers to update an older demo package and keeps its AI switch and the picked blocks. If you edited the old one, it stays as a separate library. The model drives a tag only when the exports prove that the program just reads it. A passed run checks the program against the model, not the machine.
+- 新增离线工具 `BuildPlcPlantModel`（九个版本，经 `FindTools` 调用）：从导出目录中的组件库块调用生成带被控对象模型的 PLCSIM Advanced 场景。库卡片可用 `simulation` 描述块所控制的执行机构，变量取自程序中的实际接线；无法建模的调用逐个给出原因。内置演示组件升为 1.1.0，电机和两位阀带有模板；**组件库** 页会提示更新旧的演示包，并保留 AI 开关和待用清单；改过的旧包留作单独的组件库。只有导出能证明程序仅读取某个变量时，模型才驱动它。仿真通过只说明程序与模型配合正确，不能证明设备正确。
+- A library card can name the hardware it is meant for (`hardwareMatch`: order number, GSD type identifier, telegram number). `AnalyzePlcIoList` then returns `libraryMatches` for the modules of the project, and `ListStandardPackages` accepts `orderNumber`, `typeIdentifier` and `telegramNumber`. The reply shows the rule and the conditions that were not checked. It is the recommendation of the library author; no rules for Siemens drive libraries are included.
+- 库卡片可用 `hardwareMatch` 写明适用的硬件（订货号、GSD 类型标识、报文号）。此时 `AnalyzePlcIoList` 为工程中的模块返回 `libraryMatches`，`ListStandardPackages` 新增 `orderNumber`、`typeIdentifier` 和 `telegramNumber` 参数。回复给出匹配的规则和未核对的条件。这是库作者的推荐；产品不附带西门子驱动库的规则。
+
 ### Changed
 
-- The Workbench and HTML atlas wrap long LAD data block paths at member boundaries. The DB name stays on the first line, and adjacent members such as `.InfeedStable.Q` share a line when they fit. Quoted names and array indices stay intact.
-- 工作台和 HTML 图册中的长 LAD 数据块路径按成员边界换行。DB 名保留在首行，宽度允许时将相邻两级成员（如 `.InfeedStable.Q`）放在同一行，保留带引号的名称和数组下标。
+- In drawn ladder networks, each pin row of a block call is only as high as its own longest operand needs, at most the former distance that applied to the whole box, and an operand of several lines is centred on its pin. One long operand no longer spreads all pins of the box. The Project page, the **Libraries** page and the HTML atlas use the same drawing ([#39](https://github.com/asckye/automation-engineering-workbench/issues/39); the idea is from BoykaHe).
+- 梯形图中，块调用的每一行引脚只按本行最长的实参计算高度，不超过原来整个方框共用的间距；多行实参以引脚为中心对齐；一个较长的实参不再拉开整个方框的引脚。项目页、**组件库** 页和 HTML 图册使用同一画法（[#39](https://github.com/asckye/automation-engineering-workbench/issues/39)，想法来自 BoykaHe）。
+- The reference analysis, the block coupling check and the sample project no longer take every operand that is not at a coil or a Move output as read. Outputs of timers, counters and other instructions, and memory bits of edges and flip-flops, are writes. Where the exports do not prove the direction, for example at a pin of a block that is not exported, `accessKind` is `Unknown`: it never counts as a writer, and such a tag is never reported as unwritten. A conflict between OBs is still reported when one access is a proven write. Impact and trace list such accesses with kind `Unknown`; a trace lists an access of unknown direction once and does not follow it, and the impact of a block warns about the block's own unknown accesses.
+- 引用分析、块耦合检查和示例项目不再把线圈和 Move 输出以外的操作数一律当作读取。定时器、计数器和其他指令的输出，以及边沿和触发器的存储位，现在都算写入。导出不能证明方向时（例如未导出块的引脚），`accessKind` 为 `Unknown`：它不算写入者，这样的变量也不会被报告为从未写入。只要一方确定写入，OB 之间的冲突仍会报告。影响分析和追踪用 `Unknown` 类别列出这类访问；追踪把方向不明的访问列出一次但不继续追下去，块的影响分析会就该块自己的方向不明的访问给出警告。
+- A call that is refused because of an argument now names the field that is wrong, also inside nested arguments and for the open pipe tool ([#32](https://github.com/asckye/automation-engineering-workbench/issues/32)).
+- 因参数而被拒绝的调用现在会指出出错的字段，嵌套参数和开放管道工具也一样（[#32](https://github.com/asckye/automation-engineering-workbench/issues/32)）。
+
+### Fixed
+
+- In drawn ladder networks, wires of different signals could lie on top of each other, for example contacts at two inputs of the same call, and looked connected. Each signal now has its own vertical line, and a wire no longer runs through an instruction or a text; such networks are drawn wider. Instructions no longer lie on top of each other in networks with feedback. If a network cannot be drawn this way, a note says that its lines may overlap.
+- 梯形图中，不同信号的连线可能重叠（例如接到同一个块两个输入的触点），看起来像短接。现在每个信号有自己的竖线，连线也不再穿过指令或文字；这类网络会画得更宽。带反馈的网络中，指令不再互相重叠。无法这样绘制的网络会注明连线可能重叠。
+- The Workbench could stop with an error when a list was refreshed while a screen reader or another accessibility tool was active.
+- 屏幕阅读器等辅助工具运行时，工作台刷新列表偶尔会报错；现已修复。
 
 ## [4.6.5] - 2026-12-16
 

@@ -72,7 +72,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
         private static readonly Regex NestOpenRegex = new Regex(@"\b(IF|CASE|FOR|WHILE|REPEAT)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RegionLineRegex = new Regex(@"^\s*REGION(?![\w.])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex NestCloseRegex = new Regex(@"\bEND_(IF|CASE|FOR|WHILE|REPEAT)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly HashSet<string> SclKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        internal static readonly HashSet<string> SclKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "IF", "ELSIF", "ELSE", "THEN", "CASE", "OF", "FOR", "TO", "BY", "DO", "WHILE", "REPEAT", "UNTIL", "RETURN", "EXIT", "CONTINUE",
             "NOT", "AND", "OR", "XOR", "MOD", "TRUE", "FALSE", "GOTO", "REGION", "END_REGION", "RUNG", "END_RUNG", "NETWORK", "END_NETWORK",

@@ -234,7 +234,7 @@ internal static class RealMachineStatusGenerator
 
     internal static bool Verified(string release) => TiaRelease.Find(release)?.RealMachineVerified != false;
 
-    // "V21.1 (not verified on a real machine): not run, 509 registered tools."
+    // "V21.1 (not verified on a real machine): not run, 510 registered tools."
     internal static string Pending(Summary s, bool zh) => ToolCountGenerator.ReleaseLabel(s.Release, zh) + (zh
         ? (s.Recorded == 0 ? $"：未运行，{s.Registered} 个注册工具。" : $"：{s.Recorded}/{s.Registered} 个注册工具有真机记录。")
         : s.Recorded == 0 ? $": not run, {s.Registered} registered tools." : $": {s.Recorded} of {s.Registered} registered tools have records.");

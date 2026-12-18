@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows.Data;
 using TiaOpenness.Contracts.Models;
+using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.ViewModels;
 using TiaOpenness.Gui.Services;
@@ -115,7 +116,7 @@ public sealed class ResultPresentation : INotifyPropertyChanged, IDisposable
     public double WorkspaceOpacity => HasWorkspace ? 1 : .45;
     public string CompileBadge => HasCompile ? CompileState : Loc.Current["Pages.NotCompiled"];
     public string InspectionDisplay => HasInspection ? InspectionSummary : Loc.Current["Pages.NotInspected"];
-    public sealed record LogRow(string Time, string Message, LogLevel Level = LogLevel.Default)
+    public sealed record LogRow(string Time, string Message, LogLevel Level = LogLevel.Default) : ListRow
     {
         public string DisplayText => Time + " " + (Level switch
         {

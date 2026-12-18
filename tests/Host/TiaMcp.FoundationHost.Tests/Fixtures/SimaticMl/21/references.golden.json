@@ -41,7 +41,7 @@
               "symbol": "\u0022MCP_RC_DB\u0022.\u0022Count\u0022",
               "networkIndex": 0,
               "scope": "GlobalVariable",
-              "accessKind": "Read",
+              "accessKind": "Unknown",
               "block": "MCP_RC_FB.xml",
               "writeKind": null,
               "blockName": "MCP_RC_FB",
@@ -79,7 +79,13 @@
         "tagTables": 0,
         "globalDbs": 0,
         "classifiedNetworks": 1,
-        "notRead": [],
+        "notRead": [
+          {
+            "file": "MCP_RC_FB.xml",
+            "network": 1,
+            "reason": "One or more operand accesses could not be classified"
+          }
+        ],
         "notCovered": [
           "indirect/dynamic calls",
           "HMI",
@@ -116,6 +122,11 @@
         "globalDbs": 0,
         "classifiedNetworks": 1,
         "notRead": [
+          {
+            "file": "MCP_RC_FB.xml",
+            "network": 1,
+            "reason": "One or more operand accesses could not be classified"
+          },
           {
             "file": "",
             "reason": "No tag table export in the directory"

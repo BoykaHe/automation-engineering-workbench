@@ -153,6 +153,7 @@ internal static partial class Strings
         ("Project.LadText", "Logic summary", "逻辑摘要"),
         ("Project.GenericLadderParts", "Instructions shown as labelled boxes:", "使用通用方框的指令："),
         ("Project.LadderLayoutUnavailable", "Network layout unavailable. Showing the logic summary.", "无法绘制此网络，以下显示逻辑摘要。"),
+        ("Project.LadderMayOverlap", "Lines of this network may overlap.", "此网络的连线可能重叠。"),
         ("Project.LadderPinNotConnected", "{0}: not connected", "{0}：未外接变量"),
         ("Project.LadderPinUnresolved", "{0}: operand could not be resolved", "{0}：无法解析操作数"),
         ("Project.LadderLegendNotConnected", "× pin not connected", "× 引脚未外接变量"),

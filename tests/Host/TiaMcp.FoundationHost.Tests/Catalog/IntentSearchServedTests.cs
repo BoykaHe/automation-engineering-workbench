@@ -10,6 +10,7 @@ public sealed class IntentSearchServedTests
     {
         new object[] { release, "组件库 检索", "ListStandardPackages" },
         new object[] { release, "对标 库块", "ComparePlcBlockWithLibrary" },
+        new object[] { release, "被控对象 模型", "BuildPlcPlantModel" },
         new object[] { release, "状态机 图", "AnalyzePlcReferences" },
         new object[] { release, "梯形图 双线圈", "AuditEngineeringExports" },
         new object[] { release, "compare library block nonexistent-capability", "ComparePlcBlockWithLibrary" },

@@ -57,7 +57,7 @@ namespace TiaMcp.Offline.Tests
             Assert.IsType<TokenStatement>(V4Json.Deserialize<IndentedStatement>(json));
             var contract = new ConstructionInput<IndentedStatement>();
             Assert.IsType<TokenStatement>(contract.Read(json, Parameter).Value);
-            Invalid(contract.Read("{\"op\":\"newline\"}", Parameter).Error!);
+            Invalid(contract.Read("{\"op\":\"newline\"}", Parameter).Error!, "/spec/op");
         }
 
         [Fact]

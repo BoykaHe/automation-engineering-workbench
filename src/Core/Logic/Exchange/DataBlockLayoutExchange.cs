@@ -15,8 +15,8 @@ namespace TiaMcp.Logic.Exchange
         private static readonly Regex Identifier = new Regex(@"\A[A-Za-z_][A-Za-z_0-9]*\z", RegexOptions.CultureInvariant);
         private const RegexOptions TypeOptions = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
         private static readonly Regex StringType = new Regex(@"\A(W?String)(?:\s*\[\s*([+-]?\d+)\s*\])?\z", TypeOptions);
-        private static readonly Regex ArrayType = new Regex(@"\AArray\s*\[([^\]]+)\]\s+of\s+(.+)\z", TypeOptions);
-        private static readonly Regex Range = new Regex(@"\A\s*([+-]?[0-9]+)\s*\.\.\s*([+-]?[0-9]+)\s*\z", RegexOptions.CultureInvariant);
+        internal static readonly Regex ArrayType = new Regex(@"\AArray\s*\[([^\]]+)\]\s+of\s+(.+)\z", TypeOptions);
+        internal static readonly Regex Range = new Regex(@"\A\s*([+-]?[0-9]+)\s*\.\.\s*([+-]?[0-9]+)\s*\z", RegexOptions.CultureInvariant);
         private const string RowLimit = "layout has more than 10000 rows; export the DB in parts";
 
         public static XDocument Parse(string xml) => PlcDocumentEditing.LoadDocument(xml, LoadOptions.PreserveWhitespace);
@@ -45,7 +45,8 @@ namespace TiaMcp.Logic.Exchange
             return sections.Elements().Single(e => e.Name.LocalName == "Section" && (string?)e.Attribute("Name") == name);
         }
 
-        private static string Quote(string name) => "\"" + name.Replace("\"", "\"\"") + "\"";
+        internal static string Quote(string name) => "\"" + name.Replace("\"", "\"\"") + "\"";
+        internal static string SymbolSegment(string name) => Identifier.IsMatch(name) ? name : Quote(name);
         private static string Number(long n) => n.ToString(CultureInfo.InvariantCulture);
 
         // Elementary widths in a standard S7 DB, in bits. DTL occupies twelve bytes.
@@ -160,7 +161,7 @@ namespace TiaMcp.Logic.Exchange
                         throw Unsupported(precedingOddString, "Padding before the following Bool or byte-sized member is unconfirmed.");
                     XElement? values = null;
                     byName?.TryGetValue(name, out values);
-                    var field = new Field(path + "." + (Identifier.IsMatch(name) ? name : Quote(name)), type, member, values, index,
+                    var field = new Field(path + "." + SymbolSegment(name), type, member, values, index,
                         nestedArrayElement: nestedArrayElement);
                     StringBytes(field, type, out bool oddString);
                     precedingOddString = oddString ? field : null;

@@ -96,7 +96,9 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                         ? d : 1.0);
             }
             if (spec.Kind == "array") return new JsonArray("<" + name + ">");
-            if (spec.Kind == "object") return new JsonObject { ["<" + name + ">"] = "<value>" };
+            if (spec.Kind == "object")
+                return ToolMetadata.Parameter(tool, name) is { } shape && JsonNode.Parse(shape.ExampleJson) is JsonObject { Count: > 0 } example
+                    ? example : new JsonObject { ["<" + name + ">"] = "<value>" };
             if (spec.Kind != "string") return JsonValue.Create("<" + name + ">");
             if (spec.ExampleJson != null) return JsonNode.Parse(spec.ExampleJson)!;
             var hint = ToolMetadata.Parameter(tool, name);

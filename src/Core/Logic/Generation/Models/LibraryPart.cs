@@ -21,6 +21,8 @@ namespace TiaMcp.Logic.Generation
         public string? ReturnType { get; set; }
         public List<string>? Requires { get; set; }
         public LibraryPartCallContract? CallContract { get; set; }
+        public LibraryPartSimulation? Simulation { get; set; }
+        public List<LibraryPartHardwareRule>? HardwareMatch { get; set; }
     }
 
     // Component-library call contract; never part of the plan fingerprints.
@@ -36,6 +38,24 @@ namespace TiaMcp.Logic.Generation
     {
         public string Pin { get; set; } = "";
         public string Kind { get; set; } = "";
+    }
+
+    // Component-library plant model: tag fields hold {"pin":"Name"}. Never part of the plan fingerprints.
+    public sealed class LibraryPartSimulation
+    {
+        public List<JsonElement> Components { get; set; } = new List<JsonElement>();
+        public List<JsonElement>? Smoke { get; set; }
+        public string? Note { get; set; }
+    }
+
+    // The library author's own pairing rule; all given conditions must hold. Never part of the plan fingerprints.
+    public sealed class LibraryPartHardwareRule
+    {
+        public string? OrderNumberPrefix { get; set; }
+        public string? GsdTypeIdentifierPrefix { get; set; }
+        public int? TelegramNumber { get; set; }
+        public string? TelegramType { get; set; }
+        public string? Note { get; set; }
     }
 
     public sealed class LibraryPartTypesItemInterface
