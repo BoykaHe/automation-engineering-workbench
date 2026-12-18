@@ -83,9 +83,11 @@ namespace TiaMcp.Offline.Tests
             try
             {
                 var exports = Path.Combine(folder, "exports"); Directory.CreateDirectory(exports);
-                File.WriteAllText(Path.Combine(exports, "Main.xml"), Xml.Replace("SW.Blocks.FC", "SW.Blocks.OB"));
-                File.WriteAllText(Path.Combine(exports, "Helper.xml"), Xml.Replace("<Name>Main", "<Name>Helper").Replace("Name='Helper' BlockType", "Name='Main' BlockType"));
-                File.WriteAllText(Path.Combine(exports, "Unreachable.xml"), Xml.Replace("<Name>Main", "<Name>Unreachable"));
+                // As in a real export, each call declares its pin in as an input, so the wired access is a proven read.
+                string Wired(string xml) => xml.Replace("BlockType='FC'/></Call>", "BlockType='FC'><Parameter Name='in' Section='Input' Type='Bool'/></CallInfo></Call>");
+                File.WriteAllText(Path.Combine(exports, "Main.xml"), Wired(Xml.Replace("SW.Blocks.FC", "SW.Blocks.OB")));
+                File.WriteAllText(Path.Combine(exports, "Helper.xml"), Wired(Xml.Replace("<Name>Main", "<Name>Helper").Replace("Name='Helper' BlockType", "Name='Main' BlockType")));
+                File.WriteAllText(Path.Combine(exports, "Unreachable.xml"), Wired(Xml.Replace("<Name>Main", "<Name>Unreachable")));
                 JsonObject Query(string action, string target = "", int depth = 10, int offset = 0, int limit = 100) => PlcOfflineReferences.Analyze(exports, action, target, depth, offset, limit);
                 check(Query("callers", "Helper")["rowCount"]!.GetValue<int>() == 2, "Offline reference query returns explicit callers");
                 check(Query("callees", "Main")["rows"]![0]!["callee"]!.GetValue<string>() == "Helper.xml", "Offline reference resolves names to file identities");
@@ -98,7 +100,7 @@ namespace TiaMcp.Offline.Tests
                 check(Fails(() => Query("callers", "Missing")), "Absent target is not an empty success");
                 File.WriteAllText(Path.Combine(exports, "Partial.scl"), "FUNCTION X");
                 check(!Query("summary")["inputParsedCompletely"]!.GetValue<bool>(), "Unsupported source is explicit partial coverage");
-                File.WriteAllText(Path.Combine(exports, "Duplicate.xml"), Xml.Replace("<Name>Main", "<Name>Helper"));
+                File.WriteAllText(Path.Combine(exports, "Duplicate.xml"), Wired(Xml.Replace("<Name>Main", "<Name>Helper")));
                 check(Fails(() => Query("callers", "Helper")), "Duplicate name requires exact file ID");
                 check(Query("summary")["unresolvedCalls"]!.AsArray().Count > 0, "Ambiguous call edges are unresolved, not arbitrarily selected");
 
