@@ -48658,6 +48658,23 @@
           "identifier": "TiaOpenness.Gui.Tests.LibrariesPageTests/Demo_library_installs_once_and_stays_off_for_the_AI( ):d0af443c2a5d107c4df11cd880401fbacb607f9139dad846eb876098e62fecf0:1"
         }
       ]
+    },
+    {
+      "task": "4.6.6",
+      "maintainerDate": "2026-12-17",
+      "reason": "Clearer argument errors: the approval safety baseline now expects the precise refusal for the SetDeviceItemChannel example (/attributes: a member name is not allowed.) instead of the generic contract message. The example is still refused before any card and nothing is written.",
+      "items": [
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Approval/CatalogApprovalBaselines.cs",
+          "kind": "assertion-removed",
+          "identifier": "CatalogApprovalBaselines/PreCardRefusals( string release ):00eda0b3ac6123d962a9cdb478cfe9dee762a4b59b2ad4b320ef1acc27e0b01f:1"
+        },
+        {
+          "path": "tests/Host/TiaMcp.FoundationHost.Tests/Approval/CatalogApprovalBaselines.cs",
+          "kind": "helper-changed",
+          "identifier": "CatalogApprovalBaselines/PreCardRefusals( string release ):e6444a796dbf0b7a594eae2f13ea0b44820ed4792f9c09f7acd5d11487eb0802-\u003E9bf7d7489f813d153cc9ac75ec5cedbe99af0bfa3559cd103482b57a62eda329"
+        }
+      ]
     }
   ]
 }
