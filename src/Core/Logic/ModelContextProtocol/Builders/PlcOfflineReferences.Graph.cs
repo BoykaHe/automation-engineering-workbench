@@ -44,7 +44,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
         }
 
-        // An access of unknown direction is followed as a possible reader or writer; its rows have kind Unknown.
+        // An access of unknown direction is a possible reader or writer; its rows have kind Unknown. Only proven writes are followed.
         private static bool IsUnknown(Site site) => site.AccessKind == "Unknown";
 
         private static bool IsWrite(Site site) => site.AccessKind is "Write" or "ReadWrite";
@@ -92,6 +92,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var pending = new Queue<(string Symbol, int Depth)>();
                 pending.Enqueue((target, 0));
                 var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { target };
+                var listed = new HashSet<Site>();
                 while (pending.Count > 0)
                 {
                     var (from, depth) = pending.Dequeue();
@@ -104,6 +105,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         {
                             if (!Take(ref visits, MaxGraphVisits)) return;
                             if (IsUnknown(write)) unknown.Add(write);
+                            // Two unknown accesses, such as two arguments of one call, prove no hop. An unknown one after a read is listed once.
+                            if (IsUnknown(write) && (IsUnknown(read) || listed.Contains(write))) continue;
                             if (read == write || !AddSymbol(reported, (write.Block, write.NetworkIndex, write.WriteKind), write.Name)) continue;
                             if (depth == maxDepth) { Truncated = true; break; }
                             if (!Take(ref rowCount, MaxGraphRows)) return;
@@ -117,6 +120,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                                 if (IsUnknown(read) || IsUnknown(write)) hop["kind"] = "Unknown";
                                 page.Add(WithLine(hop, write.Line));
                             }
+                            if (IsUnknown(write)) { listed.Add(write); continue; }
                             AddSymbol(links, from, write.Name);
                             if (reached.Add(write.Name)) pending.Enqueue((write.Name, depth + 1));
                         }
@@ -134,7 +138,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     parents.Add(id, parent);
                     pending.Enqueue((id, depth));
                 }
-                if (block != null) Follow(block.Id, null, 0);
+                if (block != null)
+                {
+                    Follow(block.Id, null, 0);
+                    // Possible writes of the block itself: their readers are not listed, only counted in the warning.
+                    unknown.UnionWith(block.Symbols.Where(IsUnknown));
+                }
                 var readers = SymbolSites.Readers(byId.Values.Where(entry => entry != block));
                 var symbols = block == null ? new[] { target } : block.Symbols.Where(IsWrite).Select(s => s.Name).Distinct(StringComparer.OrdinalIgnoreCase);
                 foreach (string symbol in symbols)
