@@ -70,7 +70,7 @@ public partial class SettingsView
             if (safety.TargetsProblem == null)
             {
                 targets.Clear();
-                if (list != null) foreach (string entry in list.Entries) targets.Add(entry);
+                if (list != null) foreach (string entry in list.Entries) targets.Add(string.Intern(entry));
                 SaveTargetChanges.Visibility = targets.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 SafetyStatus.SetBinding(TextBlock.TextProperty, TrExtension.CreateBinding(list == null ? "Settings.TargetsUnconfigured"
                     : list.Entries.Count == 0 ? "Settings.TargetsEmpty" : "Settings.TargetsConfigured"));
@@ -120,7 +120,7 @@ public partial class SettingsView
             string entry = SafetySettingsService.ValidateTarget(OnlineTargetInput.Text.Trim());
             bool add = !targets.Contains(entry);
             if (!ConfirmTargets(add ? targets.Append(entry) : targets, out _)) return;
-            if (add) targets.Add(entry);
+            if (add) targets.Add(string.Intern(entry));
             SaveTargetChanges.Visibility = Visibility.Visible;
             if (await SaveTargetsAsync())
             {

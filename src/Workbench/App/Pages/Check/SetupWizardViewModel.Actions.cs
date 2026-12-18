@@ -6,6 +6,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using TiaOpenness.Core.Environment;
+using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Configuration;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
@@ -26,6 +27,7 @@ public sealed partial class SetupWizardViewModel
     private (string Address, int Port)? _tested;
     private SetupWizardAddress? _address;
     private IReadOnlyList<SetupWizardAddress> _addresses = [];
+    private readonly RowPool<SetupWizardAddress> _addressRows = new();
 
     /// <summary>Whether a TIA Portal process runs at all, to tell "not running" from "running but not reachable".</summary>
     internal Func<bool> PortalRunning { get; set; } = () => WindowsEnvironmentSources.Create().PortalOwners().Processes.Count > 0;
@@ -394,6 +396,7 @@ public sealed partial class SetupWizardViewModel
                 || a.Address.ToString() == Shell?.SavedService?.Address);
         if (_oneClick && _addresses.Count > 1)
             _addresses = _addresses.Select(a => a.Address == likely?.Address.ToString() ? a with { Suggested = true } : a).ToArray();
+        _addresses = _addresses.Select(_addressRows.Keep).ToArray();
         var kept = _addresses.FirstOrDefault(a => a.Address == (_address?.Address ?? LostAddress));
         if (kept != null) LostAddress = "";
         if (kept == null) _setup = null;

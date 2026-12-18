@@ -298,9 +298,11 @@ namespace TiaMcp.Logic.Generation
                 if (type.TryGetProperty("requires", out var required))
                     foreach (var id in required.EnumerateArray())
                         if (!types.Contains(id.GetString()!)) Error(location + "/requires", "reference", "Unknown library type: " + id.GetString() + ".");
+                var declared = type.GetProperty("interface");
+                HardwareRules(type, location);
+                Simulation(type, location);
                 if (!type.TryGetProperty("callContract", out var contract)) return;
                 if (!component) { Error(location + "/callContract", "kind", "Only component libraries declare a call contract."); return; }
-                var declared = type.GetProperty("interface");
                 string[] Pins(params string[] sections) => sections.SelectMany(section => declared.TryGetProperty(section, out var members)
                     ? members.EnumerateArray().Select(m => m.GetProperty("name").GetString()!) : Array.Empty<string>()).ToArray();
                 // Source-derived interfaces are checked by the library indexer instead.
@@ -317,6 +319,34 @@ namespace TiaMcp.Logic.Generation
                     foreach (var pin in defaults.EnumerateObject())
                         if (!settable.Contains(pin.Name))
                             Error(location + "/callContract/recommendedDefaults", "reference", "Unknown in or inOut pin: " + pin.Name + ".");
+            }
+            void HardwareRules(JsonElement type, string location)
+            {
+                if (!type.TryGetProperty("hardwareMatch", out var rules)) return;
+                location += "/hardwareMatch";
+                if (!component) { Error(location, "kind", "Only component libraries declare hardware rules."); return; }
+                foreach (var rule in rules.EnumerateArray())
+                {
+                    if (rule.TryGetProperty("orderNumberPrefix", out var prefix) && !LibraryHardwareMatch.Usable(prefix.GetString()!))
+                        Error(location + "/orderNumberPrefix", "value", "The order number prefix is empty.");
+                    if (rule.TryGetProperty("telegramType", out var telegram) && !Entries("library", "types").Any(t =>
+                            t.GetProperty("id").GetString() == telegram.GetString() && t.GetProperty("kind").GetString() == "UDT"))
+                        Error(location + "/telegramType", "reference", "Unknown UDT of this package: " + telegram.GetString() + ".");
+                }
+            }
+            void Simulation(JsonElement type, string location)
+            {
+                if (!type.TryGetProperty("simulation", out var simulation)) return;
+                location += "/simulation";
+                if (!component) { Error(location, "kind", "Only component libraries declare a simulation."); return; }
+                if (type.GetProperty("kind").GetString() == "UDT") { Error(location, "kind", "Only FB and FC types declare a simulation."); return; }
+                var declared = type.GetProperty("interface");
+                string[] Pins(string section) => declared.TryGetProperty(section, out var members)
+                    ? members.EnumerateArray().Select(m => m.GetProperty("name").GetString()!).ToArray() : Array.Empty<string>();
+                string[] inputs = Pins("in"), outputs = Pins("out"), inOuts = Pins("inOut");
+                // The library indexer checks every simulation again with the pins of the source.
+                if (inputs.Length + outputs.Length + inOuts.Length == 0) return;
+                if (LibrarySimulation.Check(simulation, inputs, outputs, inOuts) is { } reason) Error(location, "reference", reason);
             }
             void FileReference(string path, string location)
             {

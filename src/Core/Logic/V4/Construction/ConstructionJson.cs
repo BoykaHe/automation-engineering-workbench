@@ -48,10 +48,10 @@ namespace TiaMcp.Logic.V4.Construction
             throw error;
         }
 
-        internal static void Require(bool condition, string message)
+        // The messages are fixed texts; "at" is the JSON pointer of the failing field inside the construction input.
+        internal static void Require(bool condition, string message, string at = "", string? expected = null, string[]? allowed = null)
         {
-            try { InputGuard.Require(condition); }
-            catch (InputRejectionException rejection) { throw new ArgumentException(message, rejection); }
+            if (!condition) throw new ArgumentException(message, new InputRejectionException(allowed, diagnostic: message).At(at, expected));
         }
 
         internal static void Limit(int actual, int limit)

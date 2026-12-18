@@ -220,15 +220,15 @@ runtime/v<发布键>/        （九个发布键相同）
 
 | TIA 版本 | 注册工具数 | lite 档 |
 |---|---:|---:|
-| V14 SP1 | 291 | 95 |
-| V15.1 | 332 | 98 |
-| V16 | 358 | 98 |
-| V17 | 381 | 98 |
-| V18 | 406 | 100 |
-| V19 | 482 | 100 |
-| V20 | 503 | 103 |
-| V21 | 522 | 106 |
-| V21.1（未经真机验证） | 509 | 106 |
+| V14 SP1 | 292 | 95 |
+| V15.1 | 333 | 98 |
+| V16 | 359 | 98 |
+| V17 | 382 | 98 |
+| V18 | 407 | 100 |
+| V19 | 483 | 100 |
+| V20 | 504 | 103 |
+| V21 | 523 | 106 |
+| V21.1（未经真机验证） | 510 | 106 |
 <!-- generated:tool-counts:end -->
 
 交付包由 `prepare` 按 [`delivery-files.json`](../../content/scripts/operations/delivery-files.json) 过滤 Git 文件集，再加入清单中的运行文件，排除 `runtime/verification/`；开发源码、检查脚本和开发文档不分发，不能只复制 EXE。文件清单 `manifest/multi-version-build.json` 只在暂存目录生成，不入 Git；工具范围见[版本工具矩阵](../reference/version-tools.md)。已发布的归档保留各自记录的范围。

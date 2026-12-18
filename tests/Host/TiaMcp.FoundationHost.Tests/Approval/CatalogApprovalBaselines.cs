@@ -305,7 +305,7 @@ internal static class CatalogApprovalBaselines
             "PRECONDITION_FAILED: Provide manifest.json or at least one XML file directly under plc/types, plc/blocks, hmi/tags or hmi/screens.",
             "SeedProjectFromReference/(default)");
         Expect(All,
-            "INVALID_ARGUMENT: Input does not satisfy the declared contract.",
+            "INVALID_ARGUMENT: /attributes: a member name is not allowed.",
             "SetDeviceItemChannel/(default)");
         Expect(All,
             "PRECONDITION_FAILED: The target must use an IPv4 literal in the online-target list; edit the list in the Workbench.",

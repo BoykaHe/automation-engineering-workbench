@@ -24,12 +24,25 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
         [McpServerTool(Name = "ListStandardPackages"),
                 Description("[L1][Project][READ] List validated repository and user standard packages with exact id/version, canonical content hash, " +
                 "inventory and release targets. Repository templates/standards is read-only; user packages live under bundle data/standards. query " +
-                "searches enabled component libraries and returns interface cards (pins, defaults, dependencies, call contract) for reuse. Offline on all " +
-                "nine releases; no Openness calls.")]
+                "searches enabled component libraries and returns interface cards (pins, defaults, dependencies, call contract) for reuse. " +
+                "orderNumber, typeIdentifier and telegramNumber list the blocks whose library author recommends them for that drive or module. Offline on " +
+                "all nine releases; no Openness calls.")]
         public CallToolResult ListStandardPackages(
             [Description("Optional search over enabled component libraries (1-200 characters; every whitespace-separated term must match a "
-                + "block name, type id, title, description or pin). Empty lists packages.")] string query = "")
-            => Run("ListStandardPackages", false, s => query.Length == 0 ? s.List() : s.Search(query));
+                + "block name, type id, title, description or pin). Empty lists packages.")] string query = "",
+            [Description("Order number of a module or drive, for example 6SL3210-5HB10-1xFx, from the hardware tools. Lists only library blocks "
+                + "whose own rule names it.")] string orderNumber = "",
+            [Description("Type identifier of the module, OrderNumber:... or GSD:..., from the hardware tools.")] string typeIdentifier = "",
+            [Description("Telegram number of the drive from ListDriveObjects. 0 means not known: such rules are then reported as not checked.")]
+                int telegramNumber = 0)
+            => Run("ListStandardPackages", false, s =>
+            {
+                if (orderNumber.Length > 512) throw new ArgumentException("orderNumber must contain at most 512 characters.", nameof(orderNumber));
+                if (typeIdentifier.Length > 512) throw new ArgumentException("typeIdentifier must contain at most 512 characters.", nameof(typeIdentifier));
+                if (telegramNumber < 0 || telegramNumber > 65535) throw new ArgumentException("telegramNumber must be 0..65535.", nameof(telegramNumber));
+                var module = new LibraryHardwareMatch.Module(orderNumber, typeIdentifier, telegramNumber);
+                return !module.Empty ? s.Search(query, module) : query.Length == 0 ? s.List() : s.Search(query);
+            });
 
         [McpServerTool(Name = "ManageStandardPackage"),
                 Description("[L1][Project][FILE] Offline standard package import (directory or bounded zip), export (new canonical zip), copy/fork (new id " +

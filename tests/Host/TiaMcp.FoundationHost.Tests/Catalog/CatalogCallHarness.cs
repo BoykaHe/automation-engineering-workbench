@@ -145,6 +145,9 @@ internal sealed class CatalogCallHarness : IDisposable
             case "ComparePlcBlockWithLibrary":
                 TiaMcp.Generation.Tests.ComponentLibraryFixture.Install(StandardPackageStore.Create().UserRoot);
                 break;
+            case "BuildPlcPlantModel":
+                TiaMcp.Generation.Tests.ComponentLibraryFixture.InstallDemo(StandardPackageStore.Create().UserRoot);
+                break;
             case "SearchOfflineHelp":
                 string manuals = Directory.CreateDirectory(Path.Combine(DataLocations.Current.Root, "manuals")).FullName;
                 File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Manuals", "line-notes.md"), Path.Combine(manuals, "line-notes.md"), true);

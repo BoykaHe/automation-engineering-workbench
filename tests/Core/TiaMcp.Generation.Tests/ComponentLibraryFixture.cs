@@ -17,6 +17,18 @@ internal static class ComponentLibraryFixture
 
     internal static void Install(string userRoot) => Write(Path.Combine(userRoot, Id, PackageVersion));
 
+    // The built-in demo components, enabled for the AI.
+    internal static void InstallDemo(string userRoot)
+    {
+        var demo = new StandardPackageStore(Path.GetDirectoryName(Basic)!, userRoot).DemoPackage();
+        foreach (string name in demo.FileNames)
+        {
+            string path = Path.Combine(userRoot, demo.Manifest.Id, demo.Manifest.Version, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, demo.ReadFile(name));
+        }
+    }
+
     internal static void Write(string directory, Action<JsonObject, JsonObject>? edit = null)
     {
         Directory.CreateDirectory(directory);

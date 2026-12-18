@@ -176,7 +176,7 @@ public sealed partial class PlcNetworkAccessTests : IDisposable
         var unit = XDocument.Load(Path.Combine(directory, "Branches.xml")).Descendants("SW.Blocks.CompileUnit").Single();
         var globals = PlcNetworkAccess.Read(unit).Where(a => a.Scope == "GlobalVariable");
         Assert.Equal(new (string, string, string?)[] {
-            ("Sensor", "read", null), ("X", "write", "stAssign"), ("c", "read", null), ("Y", "write", "stAssign")
+            ("Sensor", "unknown", null), ("X", "write", "stAssign"), ("c", "read", null), ("Y", "write", "stAssign")
         }, globals.Select(a => (a.Operand, a.Kind, a.WriteKind)));
     }
 
@@ -256,7 +256,7 @@ public sealed partial class PlcNetworkAccessTests : IDisposable
             """);
         var missing = Query("accesses", "\"SharedState\"");
         var missingActual = Assert.Single(missing["rows"]!.AsArray())!;
-        Assert.Equal("Read", (string?)missingActual["accessKind"]);
+        Assert.Equal("Unknown", (string?)missingActual["accessKind"]);
         Assert.Null(missingActual["writeKind"]);
         Assert.Contains("Not in supplied exports", (string?)Assert.Single(missing["unresolvedCalls"]!.AsArray())!["reason"]);
         File.WriteAllText(Path.Combine(directory, "FB_X.xml"), """
@@ -282,7 +282,7 @@ public sealed partial class PlcNetworkAccessTests : IDisposable
         Assert.Equal("callInOut", (string?)Assert.Single(Query("accesses", "\"Values\"")["rows"]!.AsArray())!["writeKind"]);
         File.Copy(Path.Combine(directory, "FB_X.xml"), Path.Combine(directory, "OtherScope.xml"));
         var ambiguous = Query("accesses", "\"SharedState\"");
-        Assert.Equal("Read", (string?)Assert.Single(ambiguous["rows"]!.AsArray())!["accessKind"]);
+        Assert.Equal("Unknown", (string?)Assert.Single(ambiguous["rows"]!.AsArray())!["accessKind"]);
         Assert.Contains("Ambiguous", (string?)Assert.Single(ambiguous["unresolvedCalls"]!.AsArray())!["reason"]);
     }
 

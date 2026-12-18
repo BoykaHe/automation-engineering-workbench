@@ -1,6 +1,8 @@
-# 路线图与待办（v4.6.4 已发布，v4.6.5 发布准备中）
+# 路线图与待办（v4.6.5 已发布，v4.6.6 发布准备中，之后进入维护模式）
 
-状态：现行 · 最后核对：2026-12-16。[v4.6.4](../releases/v4.6.4.md) 是最新发布（2026-12-15，`6028df529`，GitHub latest）。[v4.6.5](../releases/v4.6.5.md) 计划于 2026-12-16 公开，版本文件和双语说明已写好。V20、V21 的最终真机测试尚未完成。
+状态：现行 · 最后核对：2026-12-17。[v4.6.5](../releases/v4.6.5.md) 是最新发布（2026-12-16，`f3b85dc74`，GitHub latest）。[v4.6.6](../releases/v4.6.6.md) 在准备中，版本文件和双语说明已写好。V20、V21 的最终真机测试尚未完成。
+
+**维护模式（维护者 2026-12-17 决定）：** 4.6.6 之后项目进入维护模式，只处理打开的拉取请求和 issue，不排新的计划工作。原计划的 4.6.7（贡献的梯形图绘制改动，拉取请求 40 至 44；TRACE-WRITES）、FEAT-XREF-hmi、AI-DX 余项和 4.7 插件版全部推迟，等维护者恢复开发时再排期；下文各节中的这些排期不再有效。
 
 本页是开发计划，只记录未完成和将来的工作：放行门槛、各版范围、待办与候选、长期有效的决定和待维护者决定。版本发布后，它在本页的章节和[开发进度](progress.md)中的条目随即删除；已完成的工作见 Git 历史、[发布说明](../releases/v4.5.0.md)、[CHANGELOG](../../CHANGELOG.md) 和 [ADR](../standards/decisions/README.md)。
 
@@ -82,7 +84,7 @@
 |---|---|---|---|
 | 4.6-C 首次使用与离线阅读（优先） | LADDER-1：梯形图第一阶段，包括缩放、适应宽度、恢复原始大小和折叠网络，只改工作台，方案见[梯形图渲染优化方案](ladder-rendering.md)。SAMPLE-1：内置只读的脱敏示例工程，没有 TIA、没有 AI 也能从 HMI 指示灯追到 PLC 写入网络。FIRST-CONNECT 与配置向导（见下）。TRUST-DOC-1、SBOM-1（issue #33）。DIAG-FEEDBACK。README 首屏放演示，并写明不装 TIA 的试用方法 | 单块与图册的 SVG/HTML 逐字节不变。记录新用户独立找到写入点的用时和卡点。连接状态以客户端的真实查询为准 | 除 SAMPLE-1c 和 README 首屏演示外已合并（`552985a12`）：LADDER-1、SAMPLE-1（PLC 部分）、WIZ-1 至 WIZ-3、诊断修复 NATIVE-DIAG-1、TRUST-DOC-1、SBOM-1、小修复批、USAGE-STATS、README 改版；客户端页已按 [ADR 0061](../standards/decisions/0061-workbench-address-only.md) 取消。DIAG-FEEDBACK 已随 4.6.3 发布（`bd083dad3`）。待做：SAMPLE-1c（HMI 与自洽重导，需 VM）。README 首屏的演示视频由他人制作，收到成品后只负责嵌入 |
 | 4.6-A 版本接入 | 以独立版本键 21.1 接入 V21.1。前置的 REL-TABLE-1（`4ab9520d5`）、WRITE-RULE-1（`c104310e5`）和 PATH-CONTAIN-1（`4bcc92952`）已在 4.5 合入 | 八版回归、九版发布表、检索与契约检查。V21.1 的进程附着、兼容 API 和原生 API 分别留证，不能用 V21 的记录代替 | 按 [ADR 0060](../standards/decisions/0060-native-v21-1-release-key.md) 分三步：V211-A 精确版本键与 V211-B 第九个版本已合并（2026-12-15），随 4.6.0 发布；V211-C 真机验证进行中：4.6.0 已在两台 V21.1 电脑上测过一部分，缺口见[真机台账](../reference/real-machine-ledger.md) |
-| 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 组件库浏览页和演示包入口已随 4.6.3 发布；组件库余项、CMT-2、CMT-3 和 CAND-VCI-FILTER 已随 4.6.4 发布；AI-DX-2..4 已合并到 `rel/4.6.5`；其余未开始，顺序见下 |
+| 4.6-B 存量功能 | AI-DX-2..4，CMT-1..3 与 FEAT-PROD-c，HMI-NAV-1，UI-LIB 余项，FEAT-XREF-hmi，FEAT-MECH-a，CAND-VCI-FILTER，CAND-HMI-ALARMS-FROM-PLC。按样本到位的先后逐项交付 | 沿用各条目的契约捕获、样本与审批要求。缺样本的能力单列待验 | 组件库浏览页和演示包入口已随 4.6.3 发布；组件库余项、CMT-2、CMT-3 和 CAND-VCI-FILTER 已随 4.6.4 发布；AI-DX-2..4 已随 4.6.5 发布；FEAT-MECH-a 和 CAND-HMI-ALARMS-FROM-PLC 的 Unified 部分已合并到 `rel/4.6.6`；其余推迟，见上文维护模式 |
 
 ARCH-LAYER-2 等架构尾项随相关改动处理，不单开批次。
 
@@ -91,8 +93,9 @@ ARCH-LAYER-2 等架构尾项随相关改动处理，不单开批次。
 
   | 版本 | 内容 | 状态 |
   |---|---|---|
-  | 4.6.5 | AI-DX-2、AI-DX-3、AI-DX-4、RunToolTransaction.calls，合并为一次契约重抓；演示组件包的引脚注释 | 已合并到 `rel/4.6.5`，发布准备中 |
-  | 4.6.6 | FEAT-XREF-hmi、FEAT-MECH-a、CAND-HMI-ALARMS-FROM-PLC（先调研九版差异） | 未开始 |
+  | 4.6.5 | AI-DX-2、AI-DX-3、AI-DX-4、RunToolTransaction.calls，合并为一次契约重抓；演示组件包的引脚注释 | 已发布（2026-12-16，`f3b85dc74`） |
+  | 4.6.6 | FEAT-MECH-a、CAND-HMI-ALARMS-FROM-PLC（Unified 部分；经典 WinCC 没有 Openness 接口，样本 S3 未到）；FEAT-XREF-hmi 等样本 S1、S2（见 `FEAT-XREF-HMI.md`）而未做 | 已合并到 `rel/4.6.6`，发布准备中 |
+  | 推迟（维护模式） | 原 4.6.7：贡献的梯形图绘制改动（拉取请求 40 至 44）、TRACE-WRITES；FEAT-XREF-hmi；AI-DX 余项；4.7 插件版 | 维护者恢复开发前不排期 |
   | 等样本或虚拟机 | HMI-NAV-1（含切换画面按钮的经典和 Unified 画面 XML）、FEAT-PROD-c 与 CMT-1（导出的工程文本 XLSX）、SAMPLE-1c、LAD-SYMBOLS-1（#34 的截图和 XML） | 等样本，一次向维护者要齐 |
 
 - **FIRST-CONNECT 与配置向导（维护者 2026-12-14 批准，原话：“按你的推荐决定，继续做；另外我想加入一键配置和引导式向导来教新手这么配置Openness环境”）：**
@@ -173,20 +176,20 @@ MCP-BINDING-HANDLE 为候选，有用户需要时再立项，不并入 NODE-1。
 
 | 编号 | 一句话内容 | 状态/前提 |
 |---|---|---|
-| AI-DX-2 | 参数含义、取值来源与允许值写进 `inputSchema` 描述，清零占位与空描述并加静态检查；先按领域拆分参数元数据文件（收编 U3） | 已合并到 `rel/4.6.5`（`1f1dbb215`、`9c21185c7`） |
-| AI-DX-3 | 边注下沉到 `GetToolUsage`，lite `tools/list` 不增反降；可选 `compact` 网关档；省略重复的通用 `outputSchema`；移除描述中的历史免责噪音；会话中途绝不增删工具列表（收编 U2） | 已合并到 `rel/4.6.5`（`afc8138b2`、`48286946f`），见 [ADR 0062](../standards/decisions/0062-shorter-tool-list.md) |
-| AI-DX-4 | 精简服务器开场说明为硬闸门短清单，标准 MCP Prompts 模板，响应内嵌下一步路标，VCI 增量开发序列，修正易诱导拒调的措辞（收编 U6、Issue #20） | 已合并到 `rel/4.6.5`（`0c4b7b79d`、`289586cb5`） |
-| RunToolTransaction.calls | 收紧 `calls` 参数结构 | 已合并到 `rel/4.6.5`（`1f1dbb215`），与 AI-DX-2..4 同批重抓契约 |
+| AI-DX-2 | 参数含义、取值来源与允许值写进 `inputSchema` 描述，清零占位与空描述并加静态检查；先按领域拆分参数元数据文件（收编 U3） | 已随 4.6.5 发布（`1f1dbb215`、`9c21185c7`） |
+| AI-DX-3 | 边注下沉到 `GetToolUsage`，lite `tools/list` 不增反降；可选 `compact` 网关档；省略重复的通用 `outputSchema`；移除描述中的历史免责噪音；会话中途绝不增删工具列表（收编 U2） | 已随 4.6.5 发布（`afc8138b2`、`48286946f`），见 [ADR 0062](../standards/decisions/0062-shorter-tool-list.md) |
+| AI-DX-4 | 精简服务器开场说明为硬闸门短清单，标准 MCP Prompts 模板，响应内嵌下一步路标，VCI 增量开发序列，修正易诱导拒调的措辞（收编 U6、Issue #20） | 已随 4.6.5 发布（`0c4b7b79d`、`289586cb5`） |
+| RunToolTransaction.calls | 收紧 `calls` 参数结构 | 已随 4.6.5 发布（`1f1dbb215`），与 AI-DX-2..4 同批重抓契约 |
 | CMT-1 | 项目文本零导块互译：待译分片去重，默认剥离实例 DB 派生行与系统指令引脚行（并入 FEAT-PROD-c） | 已批准（2026-12-08），与 FEAT-PROD-c 一起等真实 XLSX |
 | FEAT-PROD-c | 项目文本翻译：待译分片、术语锁、占位符校验与回填；方案与工具名已批准（2026-12-05） | 4.6-B，等 VM 上的真实 XLSX 列布局 |
 | HMI-NAV-1 | 经典 HMI 与 Unified 的切换画面按钮和导航栏生成器；原始 XML 导入前拒绝导出中未出现过的事件、函数和参数名 | 4.6-B，等博途导出的样例 XML |
-| FEAT-XREF-hmi | `AnalyzePlcReferences` 的 `hmiBindings`：PLC 与 HMI 绑定断链和孤儿变量离线对账，按防误报三原则 | 4.6.6，已批准（2026-12-05），未开始 |
-| FEAT-MECH-a | 库块伴随的 `plantModel` 模板和硬件特征到库驱动块的推荐配对 | 4.6.6，已批准，未开始 |
+| FEAT-XREF-hmi | `AnalyzePlcReferences` 的 `hmiBindings`：PLC 与 HMI 绑定断链和孤儿变量离线对账，按防误报三原则 | 已批准（2026-12-05）；等样本 S1、S2，推迟（维护模式，2026-12-17） |
+| FEAT-MECH-a | 库块伴随的 `plantModel` 模板和硬件特征到库驱动块的推荐配对 | 已合并到 `rel/4.6.6`，发布准备中 |
 | FEAT-LIB-b 增强 | `ComparePlcBlockWithLibrary` 省略库块时按名称与接口自动匹配 Top-3 候选（覆盖“新建前查复用”） | 已批准（2026-12-08），未开始 |
 | FEAT-PROD-d 扩展 | `data/manuals/` 下 PDF 手册的章节与页码索引 | 引入 PDF 库前按第三方依赖规范单独评估 |
 | FEAT-GUIDE-a 余档 | `guidelineProfile` 预留档 `safety-f`、`s7-migration`、`cybersecurity-diag`；软件单元规则 | 未开始；软件单元规则推迟（2026-12-07 决定不做 VM 取样） |
 | CAND-VCI-FILTER | 版本控制状态与同步按块名或工作区路径过滤 | 已随 4.6.4 发布（`ca5764ff0`）；V16–V19 按对象耗时须真机测量 |
-| CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（离线） | 4.6.6，维护者同意（2026-12-11）；先调研九版 Openness 差异 |
+| CAND-HMI-ALARMS-FROM-PLC | 根据 PLC 报警生成 HMI 离散报警（离线） | 维护者同意（2026-12-11）；Unified 部分已合并到 `rel/4.6.6`（V19 至 V21.1）；经典 WinCC 没有 Openness 接口，样本 S3 未到，保持阻塞 |
 | CAND-VCI-BASELINE | 版本控制本地基线，跳过全量比较 | 暂缓，CAND-VCI-FILTER 真机测量后再定 |
 | CAND-SM-TEXTLIST | 状态机步号与步注释转 HMI 文本列表 | 候选 |
 | CAND-ECO-QOCFICK | 生态目录下次刷新时核实并补录 qocfick-dotcom/siemens-tia-portal-mcp 等仓库 | 随下次生态目录刷新 |
@@ -219,4 +222,4 @@ MCP-BINDING-HANDLE 为候选，有用户需要时再立项，不并入 NODE-1。
 - 组件库页列出的 LBC 编号 109792175 没有查证到，请维护者打开西门子在线支持核对；其余五个已查证。
 - D-D6：是否合并工具矩阵（2026-12-03 延后再定）。
 - REL-BRANCH-1：CI 工作流是否监听 `release/**`。
-- 4.7 插件版按 ADR 0059 拆分任务；4.8 及以后各方向逐项立项（见上文路线）。
+- 何时恢复开发：项目自 2026-12-17 起为维护模式，4.7 插件版按 ADR 0059 拆分任务的工作推迟到维护者恢复开发；4.8 及以后各方向逐项立项（见上文路线）。

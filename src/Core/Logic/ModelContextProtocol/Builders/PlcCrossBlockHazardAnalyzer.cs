@@ -50,8 +50,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (var (symbol, other) in cycle.Overlaps(site))
                 {
                     if ((!Writes(site) && !Writes(other)) || !reported.Add(symbol)) continue;
-                    string detail = $"Interrupt OB {ob.Name} ({ob.Id}): {site.Block.Name} ({site.AccessKind}) accesses {site.Name}; " +
-                        $"cycle block {other.Block.Name} ({other.AccessKind}) accesses {other.Name}.";
+                    string detail = $"Interrupt OB {ob.Name} ({ob.Id}): {site.Block.Name} ({Direction(site)}) accesses {site.Name}; " +
+                        $"cycle block {other.Block.Name} ({Direction(other)}) accesses {other.Name}.";
                     yield return Finding(Writes(site) ? site : other, "cross-ob-shared-write", symbol, detail);
                 }
             }
@@ -60,7 +60,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             AddUnread(index, reached, notCovered);
 
             IEnumerable<Site> GlobalSites(HashSet<string> reached) => index.Entries.Where(e => reached.Contains(e.Id))
-                .SelectMany(e => e.Symbols).Where(s => s.Scope == "GlobalVariable" && s.AccessKind != "Unknown");
+                .SelectMany(e => e.Symbols).Where(s => s.Scope == "GlobalVariable");
         }
 
         private static JsonObject Gap(Entry block, string reason) => new JsonObject { ["block"] = block.Id, ["blockName"] = block.Name, ["reason"] = reason };
@@ -101,6 +101,9 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 foreach (var site in group.Skip(1)) yield return Finding(site, "multi-assign-coil", group.Key, message);
             }
         }
+
+        // Against a proven write an access of unknown direction is a conflict either way.
+        private static string Direction(Site s) => s.AccessKind == "Unknown" ? "read or write" : s.AccessKind;
 
         private static bool Writes(Site s) => s.AccessKind is "Write" or "ReadWrite";
 

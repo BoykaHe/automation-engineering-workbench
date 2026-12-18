@@ -35,7 +35,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             "ConvertEngineeringTable",
             "BuildClassicHmiMinimalPackage", "BuildClassicHmiScreen", "BuildClassicHmiTagTable", "BuildFlgNetCall",
             "BuildPlcAliasAlarmLad", "BuildPlcFbBlock", "BuildPlcFcBlock", "BuildPlcGlobalDb",
-            "BuildPlcLadFcBlock", "BuildPlcSymbolManifestFromPath", "BuildPlcTagTable", "BuildPlcUdt",
+            "BuildPlcLadFcBlock", "BuildPlcPlantModel", "BuildPlcSymbolManifestFromPath", "BuildPlcTagTable", "BuildPlcUdt",
             "BuildReleaseDiagnosticReport", "BuildReleaseManifest", "BuildReleaseRunbook", "BuildStructuredText",
             "DecodePlcSimaticMl", "ValidatePlcDocumentSchemas", "RenderPlcBlock", "RenderPlcProgramAtlas", "RenderPlcVisualDiff",
             "ScanPlcSourceAnnotations", "GetExportContent", "ListExportHandles", "SaveExportContent", "DeleteExportHandle", "ClearExportHandles",

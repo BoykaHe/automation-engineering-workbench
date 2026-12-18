@@ -17166,13 +17166,31 @@
       "path": "src/Shared/Host/GenerationTools.cs",
       "owner": "GenerationTools",
       "domain": "Project",
-      "signature": "public CallToolResult ListStandardPackages(\n            [Description(\"Optional search over enabled component libraries (1-200 characters; every whitespace-separated term must match a \"\n                + \"block name, type id, title, description or pin). Empty lists packages.\")] string query = \"\")",
+      "signature": "public CallToolResult ListStandardPackages(\n            [Description(\"Optional search over enabled component libraries (1-200 characters; every whitespace-separated term must match a \"\n                + \"block name, type id, title, description or pin). Empty lists packages.\")] string query = \"\",\n            [Description(\"Order number of a module or drive, for example 6SL3210-5HB10-1xFx, from the hardware tools. Lists only library blocks \"\n                + \"whose own rule names it.\")] string orderNumber = \"\",\n            [Description(\"Type identifier of the module, OrderNumber:... or GSD:..., from the hardware tools.\")] string typeIdentifier = \"\",\n            [Description(\"Telegram number of the drive from ListDriveObjects. 0 means not known: such rules are then reported as not checked.\")]\n                int telegramNumber = 0)",
       "parameters": {
         "query": {
           "type": "string",
           "default": "\"\"",
           "description": "Optional search over enabled component libraries (1-200 characters; every whitespace-separated term must match a block name, type id, title, description or pin). Empty lists packages.",
           "value": ""
+        },
+        "orderNumber": {
+          "type": "string",
+          "default": "\"\"",
+          "description": "Order number of a module or drive, for example 6SL3210-5HB10-1xFx, from the hardware tools. Lists only library blocks whose own rule names it.",
+          "value": ""
+        },
+        "typeIdentifier": {
+          "type": "string",
+          "default": "\"\"",
+          "description": "Type identifier of the module, OrderNumber:... or GSD:..., from the hardware tools.",
+          "value": ""
+        },
+        "telegramNumber": {
+          "type": "int",
+          "default": "0",
+          "description": "Telegram number of the drive from ListDriveObjects. 0 means not known: such rules are then reported as not checked.",
+          "value": 0
         }
       }
     },
@@ -17735,6 +17753,36 @@
           "default": "2",
           "description": "contextLines: lines of context around each difference.",
           "value": 2
+        }
+      }
+    },
+    "BuildPlcPlantModel": {
+      "method": "BuildPlcPlantModelV4",
+      "path": "src/Host/Tools/Plc/OfflineAnalysisTools.PlantModel.cs",
+      "owner": "OfflineAnalysisTools",
+      "domain": "Simulation",
+      "signature": "public CallToolResult BuildPlcPlantModelV4(\n            [Description(\"Absolute directory with the block exports of one PLC (.xml, .s7dcl or .scl), read recursively. Include the global DBs, \" +\n                \"instance DBs and PLC tag tables.\")] string directory,\n            [Description(\"Cycle time of the PLC in ms, 1..10000. The model advances by this time in every cycle.\")] int cycleMs,\n            [Description(\"Name of the PLCSIM Advanced instance to write into the scenario.\")] string instance,\n            [Description(\"Names of the calling blocks to model, for example one station FB. Omit to model every call.\")] string[]? blocks = null)",
+      "parameters": {
+        "directory": {
+          "type": "string",
+          "default": null,
+          "description": "Absolute directory with the block exports of one PLC (.xml, .s7dcl or .scl), read recursively. Include the global DBs, instance DBs and PLC tag tables."
+        },
+        "cycleMs": {
+          "type": "int",
+          "default": null,
+          "description": "Cycle time of the PLC in ms, 1..10000. The model advances by this time in every cycle."
+        },
+        "instance": {
+          "type": "string",
+          "default": null,
+          "description": "Name of the PLCSIM Advanced instance to write into the scenario."
+        },
+        "blocks": {
+          "type": "string[]?",
+          "default": "null",
+          "description": "Names of the calling blocks to model, for example one station FB. Omit to model every call.",
+          "value": null
         }
       }
     },

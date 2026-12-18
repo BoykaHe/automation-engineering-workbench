@@ -387,9 +387,9 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         Assert.False(model.HasFailure, model.Failure);
         var demo = Assert.Single(model.Libraries);
         Assert.Equal("演示组件", demo.Title);
-        Assert.Equal("1.0.0 · MIT · 5 个块，9 个类型", demo.Summary);
+        Assert.Equal("1.1.0 · MIT · 5 个块，9 个类型", demo.Summary);
         Assert.False(demo.EnabledForAi);
-        Assert.Contains("tiamcp.demo-components@1.0.0", File.ReadAllText(Path.Combine(user, "library-state.json")));
+        Assert.Contains("tiamcp.demo-components@1.1.0", File.ReadAllText(Path.Combine(user, "library-state.json")));
         Assert.Contains(Loc.Current["Libraries.DemoInstalled"], activity.Log);
         Execute(model, model.InstallDemo);
         Assert.Equal("没有生成演示组件包：The demo component package is already installed.", model.Failure);
@@ -400,6 +400,28 @@ public sealed class LibrariesPageTests(WpfContext wpf)
         var motor = model.SelectedBlock!;
         Assert.Equal(["Permit", "Feedback", "Overload", "CycleMs", "FeedbackTimeoutMs", "Run"], motor.Pins.Select(pin => pin.Name));
         Assert.Equal(("输出", "Bool"), (motor.Pins[^1].Direction, motor.Pins[^1].Type));
+    }));
+
+    [Fact]
+    public void An_older_demo_library_offers_its_update() => WithStore((user, catalog) => WithModel(catalog, null, (model, activity) =>
+    {
+        Show(model);
+        Assert.False(model.DemoOutdated);
+        Execute(model, model.InstallDemo);
+        Assert.False(model.DemoOutdated);
+        // The same package under an older version number.
+        string folder = Path.Combine(user, "tiamcp.demo-components"), manifest = Path.Combine(folder, "1.0.0", "package.json");
+        Directory.Move(Path.Combine(folder, "1.1.0"), Path.Combine(folder, "1.0.0"));
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"version\":\"1.1.0\"", "\"version\":\"1.0.0\"", StringComparison.Ordinal));
+        Execute(model, model.Refresh);
+        Assert.True(model.DemoOutdated);
+        Assert.Contains("1.1.0", model.DemoNote, StringComparison.Ordinal);
+        Execute(model, model.InstallDemo);
+        Assert.False(model.HasFailure, model.Failure);
+        Assert.False(model.DemoOutdated);
+        // The changed version number makes it an edited package, which is kept next to the new one.
+        Assert.Equal(["1.0.0", "1.1.0"], model.Libraries.Select(library => library.Summary[..5]).Order(StringComparer.Ordinal));
+        Assert.Contains(Loc.Current["Libraries.DemoUpdated"], activity.Log);
     }));
 
     [Fact]
@@ -559,6 +581,8 @@ public sealed class LibrariesPageTests(WpfContext wpf)
                  "inOut":[{"name":"Drive","type":"UDT_Missing","role":"Drive"}]},
                "callContract":{"trigger":{"pin":"Start","kind":"risingEdge"},"requiredObClasses":["ProgramCycle"],
                  "mutuallyExclusivePins":[["Start","Speed"]],"recommendedDefaults":{"Speed":"5"} },
+               "simulation":{"components":[{"kind":"feedback","command":{"pin":"Busy"},"feedback":{"pin":"Start"} }]},
+               "hardwareMatch":[{"orderNumberPrefix":"6SL3210"}],
                "implementations":[{"releases":{{releases}},"kind":"sclSource","files":["FB_Lift.scl"]}]},
               {"id":"fc.sum","kind":"FC","version":"1.0.0","interface":{"in":[{"name":"Other","type":"Int","role":"Other"}]},
                "implementations":[{"releases":{{releases}},"kind":"sclSource","files":["FC_Sum.scl"]}]}],

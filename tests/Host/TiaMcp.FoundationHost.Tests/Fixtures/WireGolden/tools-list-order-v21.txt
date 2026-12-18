@@ -28,6 +28,7 @@
 0 BuildPlcFcBlock
 0 BuildPlcGlobalDb
 0 BuildPlcLadFcBlock
+0 BuildPlcPlantModel
 0 BuildPlcSymbolManifestFromPath
 0 BuildPlcTagTable
 0 BuildPlcUdt

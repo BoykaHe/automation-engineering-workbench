@@ -27,6 +27,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["BuildDeviceAmlDocumentV4"] = "OFFLINE",
             ["BuildFlgNetCallXmlV4"] = "OFFLINE",
             ["BuildPlcGlobalDbXmlV4"] = "OFFLINE",
+            ["BuildPlcPlantModelV4"] = "OFFLINE",
             ["BuildPlcSymbolManifestFromXmlPathV4"] = "OFFLINE",
             ["BuildPlcTagTableXmlV4"] = "OFFLINE",
             ["BuildPlcUdtXmlV4"] = "OFFLINE",

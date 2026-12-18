@@ -96,6 +96,11 @@ internal static partial class Strings
             "组件库是一组现成的程序块，连同引脚说明存在这台电脑上。AI 写程序时可以直接选用，不必重写。"),
         ("Libraries.InstallDemo", "Create the built-in demo library", "生成内置演示组件包"),
         ("Libraries.DemoHelp", "Five sample blocks. AI does not use them until you switch the library on.", "含 5 个示例块。打开开关前，AI 不会使用。"),
+        ("Libraries.DemoOutdated", "A newer version of the demo library is available: {0}. The AI switch and the picked blocks are kept. "
+                + "If you edited the installed one, it stays as a separate library that is off for AI.",
+            "演示组件包有新版本 {0}。更新后保留 AI 开关和待用清单；改过的旧演示包会留作单独的组件库，对 AI 停用。"),
+        ("Libraries.DemoUpdate", "Update the demo library", "更新演示组件包"),
+        ("Libraries.DemoUpdated", "Demo library updated", "已更新演示组件包"),
         ("Libraries.DemoInstalling", "Creating the demo library", "生成演示组件包"),
         ("Libraries.DemoInstalled", "Demo library created; AI does not use it yet", "已生成演示组件包，AI 暂不使用"),
         ("Libraries.DemoFailed", "The demo library was not created: {0}", "没有生成演示组件包：{0}"),

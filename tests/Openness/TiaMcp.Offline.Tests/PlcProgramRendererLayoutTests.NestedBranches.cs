@@ -20,6 +20,19 @@ namespace TiaMcp.Offline.Tests
                 Wire("6.out", "7.in"), Wire("7.out", "8.in"), operand);
         }
 
+        [Fact]
+        public void Nested_legs_with_a_shared_join_keep_two_crossed_call_outputs_distinct()
+        {
+            var network = Network(new[] { Part(1, "Contact"), Part(2, "Contact"), Part(3, "Contact"), Part(4, "Contact"),
+                    Part(5, "Contact"), Part(6, "Contact"), Part(7, "Contact"), Part(8, "O"), Part(9, "Contact"),
+                    Block(10, 0, 2), Block(11, 2, 0), Part(12, "Coil") },
+                Wire("rail", "1.in"), Wire("1.out", "2.in", "3.in"), Wire("2.out", "4.in", "5.in"), Wire("3.out", "7.in", "6.in"),
+                Wire("4.out", "8.in1"), Wire("5.out", "8.in2"), Wire("7.out", "8.in3"), Wire("6.out", "8.in4"),
+                Wire("8.out", "9.in"), Wire("9.out", "10.en"), Wire("10.eno", "11.en"),
+                Wire("10.Q1", "11.I2"), Wire("10.Q2", "11.I1"), Wire("11.eno", "12.in"));
+            AssertMergedWires(network, "nested contacts and crossed call pins");
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

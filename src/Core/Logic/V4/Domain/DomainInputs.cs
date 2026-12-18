@@ -32,6 +32,28 @@ namespace TiaMcp.Logic.V4.Domain
             if (type == typeof(OpenPipeRequest) && input.ValueKind == JsonValueKind.Object
                 && input.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
                 ValidateValue(type, input);
+            if (type.IsArray && typeof(DomainDto).IsAssignableFrom(type.GetElementType()) && input.ValueKind == JsonValueKind.Array)
+                ValidateRows(type.GetElementType()!, input);
+        }
+
+        // Reading a list fails without its place; check each row first so the refusal names the row.
+        private static void ValidateRows(Type element, JsonElement rows)
+        {
+            int index = 0;
+            foreach (var row in rows.EnumerateArray())
+            {
+                string place = "/" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                try { ValidateValue(element, row); }
+                catch (ArgumentException error)
+                {
+                    throw error.InnerException is InputRejectionException { IsLimit: false } located ? located.Inside(place)
+                        : new InputRejectionException(diagnostic: "The row does not meet the rules of its kind.")
+                            .At(place, "row that meets the rules of its kind");
+                }
+                catch (InputRejectionException rejection) when (!rejection.IsLimit) { throw rejection.Inside(place); }
+                catch (Exception error) when (error is not InputRejectionException)
+                { /* swallow(parse-fallback): reading the list below reports this failure with its present code */ }
+            }
         }
 
         internal static void Check(Type type, JsonElement input)

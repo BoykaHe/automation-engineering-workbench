@@ -30,7 +30,7 @@ namespace TiaMcp.Logic.Exchange
         private static readonly string[] FixedColumns =
             { "Kind", "Object", "Target", "Section", "Path", "DataType", "LogicHint", "File", "Fingerprint" };
         private static readonly string[] CodeLanguages = { "LAD", "FBD", "SCL", "STL" };
-        private static readonly Regex CultureName = new Regex(@"^[a-zA-Z]{2}(-[a-zA-Z]{4})?-[a-zA-Z]{2}$", RegexOptions.CultureInvariant);
+        internal static readonly Regex CultureName = new Regex(@"^[a-zA-Z]{2}(-[a-zA-Z]{4})?-[a-zA-Z]{2}$", RegexOptions.CultureInvariant);
         private static readonly Regex InlineStruct = new Regex(@"^(Array\s*\[.+\]\s*of\s+)?Struct$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex QuotedType = new Regex("\"((?:[^\"]|\"\")+)\"", RegexOptions.CultureInvariant);
 
@@ -52,7 +52,7 @@ namespace TiaMcp.Logic.Exchange
             internal List<(string Path, int Count)> Elements = new List<(string, int)>();
         }
 
-        private sealed class Skips
+        internal sealed class Skips
         {
             private readonly SortedDictionary<string, List<string>> reasons = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             internal void Add(string reason, string name)
@@ -67,7 +67,7 @@ namespace TiaMcp.Logic.Exchange
 
         internal static XDocument Load(string path) => PlcDocumentEditing.LoadDocument(PlcDocumentEditing.Read(path), LoadOptions.PreserveWhitespace);
 
-        private static bool UnreadableFile(Exception error) => error is IOException or UnauthorizedAccessException or System.Xml.XmlException
+        internal static bool UnreadableFile(Exception error) => error is IOException or UnauthorizedAccessException or System.Xml.XmlException
             or ArgumentException or InvalidOperationException;
 
         private static string KindOf(XElement block) => block.Name.LocalName == "SW.Types.PlcStruct" ? "UDT"
@@ -103,7 +103,7 @@ namespace TiaMcp.Logic.Exchange
                 : ("SCL export without a complete program for this release", name);
         }
 
-        private static Dictionary<string, string> Texts(XElement owner, string field)
+        internal static Dictionary<string, string> Texts(XElement owner, string field)
         {
             var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in owner.Elements().Where(e => e.Name.LocalName == "ObjectList").Elements()
@@ -165,6 +165,22 @@ namespace TiaMcp.Logic.Exchange
             }
         }
 
+        internal static bool SdText(string path) => path.EndsWith(".s7dcl", StringComparison.OrdinalIgnoreCase);
+
+        // The XML exports first: an object that also exists as SIMATIC SD text is read from its XML.
+        internal static IEnumerable<string> ExportFiles(DirectoryInfo root, Action limit, Action<string, string> notRead)
+        {
+            var files = DataBlockLayoutFiles.Files(root, true, name => SdText(name) || name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase), limit,
+                (path, error) => notRead(path, error.Message)).ToList();
+            files.Sort(StringComparer.Ordinal);
+            if (files.Count > DataBlockLayoutFiles.MaximumFiles)
+            {
+                files.RemoveRange(DataBlockLayoutFiles.MaximumFiles, files.Count - DataBlockLayoutFiles.MaximumFiles);
+                limit();
+            }
+            return files.OrderBy(SdText);
+        }
+
         internal static TableData ToTable(string inputPath, string release, string[]? columns, JsonObject data)
         {
             if (!Path.IsPathRooted(inputPath) || !Directory.Exists(inputPath))
@@ -175,26 +191,17 @@ namespace TiaMcp.Logic.Exchange
             var skips = new Skips(); var notRead = new JsonArray(); bool limited = false;
             void NotRead(string path, string reason) => notRead.Add(new JsonObject { ["name"] = Relative(path), ["reason"] = reason });
             void Limit() { limited = true; NotRead(root.FullName, "search limit"); }
-            bool Has(string path, string extension) => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase);
-            var files = DataBlockLayoutFiles.Files(root, true, name => Has(name, ".xml") || Has(name, ".s7dcl"), Limit,
-                (path, error) => NotRead(path, error.Message)).ToList();
-            files.Sort(StringComparer.Ordinal);
-            if (files.Count > DataBlockLayoutFiles.MaximumFiles)
-            {
-                files.RemoveRange(DataBlockLayoutFiles.MaximumFiles, files.Count - DataBlockLayoutFiles.MaximumFiles);
-                Limit();
-            }
             var sources = new List<(string File, Source Source)>();
             var exported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var textOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long bytes = 0; int rows = 0;
-            foreach (string path in files.Where(path => Has(path, ".xml")).Concat(files.Where(path => Has(path, ".s7dcl"))))
+            foreach (string path in ExportFiles(root, Limit, NotRead))
             {
                 try
                 {
                     bytes += new FileInfo(path).Length;
                     if (bytes > DataBlockLayoutFiles.MaximumBytes) { if (!limited) Limit(); break; }
-                    if (Has(path, ".s7dcl"))
+                    if (SdText(path))
                     {
                         // The reader of SIMATIC SD text does not separate the languages in .s7res, so these comments cannot be edited here.
                         var text = OfflineAnalysisLogic.ParseFile(path, null, readResources: false);
@@ -238,7 +245,7 @@ namespace TiaMcp.Logic.Exchange
                 ["names"] = new JsonArray(missing.Select(name => (JsonNode)JsonValue.Create(name)!).ToArray()) };
             if (limited || notRead.Count != 0 || missing.Length != 0) data["dataComplete"] = false;
             if (sources.Count == 0) throw new ArgumentException("The directory contains no PLC export with comments to edit.", nameof(inputPath));
-            string[] languages = SelectCultures(sources.Select(item => item.Source), columns);
+            string[] languages = SelectCultures(sources.SelectMany(item => item.Source.Cultures), columns);
             data["cultures"] = new JsonArray(languages.Select(culture => (JsonNode)JsonValue.Create(culture)!).ToArray());
             string Text(Dictionary<string, string> texts, string culture) => texts.TryGetValue(culture, out var text) ? text : "";
             var headers = FixedColumns.Take(7).Concat(languages.Select(c => "Title[" + c + "]")).Concat(languages.Select(c => "Comment[" + c + "]"))
@@ -251,9 +258,9 @@ namespace TiaMcp.Logic.Exchange
                         .Concat(new[] { item.File, row.Target == "Block" ? item.Source.Fingerprint : "" }).ToArray())));
         }
 
-        private static string[] SelectCultures(IEnumerable<Source> sources, string[]? columns)
+        internal static string[] SelectCultures(IEnumerable<string> cultures, string[]? columns)
         {
-            var found = new SortedSet<string>(sources.SelectMany(source => source.Cultures), StringComparer.OrdinalIgnoreCase);
+            var found = new SortedSet<string>(cultures, StringComparer.OrdinalIgnoreCase);
             if (columns == null || columns.Length == 0)
                 return found.Count != 0 ? found.ToArray()
                     : throw new ArgumentException("The exports contain no culture. Name the project language in columns, for example [\"zh-CN\"].",
@@ -355,9 +362,9 @@ namespace TiaMcp.Logic.Exchange
             return ImportOrder(changed, references);
         }
 
-        private static string LineFeeds(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+        internal static string LineFeeds(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
 
-        private static bool RelativeXml(string file) => file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && file.IndexOf(':') < 0
+        internal static bool RelativeXml(string file) => file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && file.IndexOf(':') < 0
             && file.Split('/', '\\').All(part => part.Length != 0 && part != "." && part != "..");
 
         private static JsonObject Edit(Row row, string field, string culture, string old, string value)
@@ -388,7 +395,7 @@ namespace TiaMcp.Logic.Exchange
             return ordered;
         }
 
-        private static IEnumerable<string> QuotedTypes(string type) => QuotedType.Matches(type).Cast<Match>()
+        internal static IEnumerable<string> QuotedTypes(string type) => QuotedType.Matches(type).Cast<Match>()
             .Select(match => match.Groups[1].Value.Replace("\"\"", "\""));
 
         private static string[] References(XDocument document) => document.Descendants().Where(e => e.Name.LocalName == "Member")

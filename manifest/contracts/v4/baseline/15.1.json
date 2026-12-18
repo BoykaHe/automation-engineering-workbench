@@ -251,6 +251,7 @@
         "AnalyzePlcReferences",
         "AnalyzePlcSclSource",
         "AuditEngineeringExports",
+        "BuildPlcPlantModel",
         "ComparePlcBlockDocuments",
         "ComparePlcBlockWithLibrary",
         "ConvertEngineeringTable",
@@ -1154,7 +1155,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "e4f2c7f6fa2090d5d5caf963d1747732096dba9488158e4a21db9b441a0639fe",
+      "descriptionSha256": "a73f717d2fa8453008d381f89e301845726427d1a17d51e1de3ec74e1b01c3ac",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3677,6 +3678,48 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "descriptionSha256": "1a85be7e3a6b4b2a0c8cc2b0002258f999b8fb51f64159ae901191bf4e7c0316",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "description": "Names of the calling blocks to model, for example one station FB. Omit to model every call.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cycleMs": {
+            "description": "Cycle time of the PLC in ms, 1..10000. The model advances by this time in every cycle.",
+            "type": "integer"
+          },
+          "directory": {
+            "description": "Absolute directory with the block exports of one PLC (.xml, .s7dcl or .scl), read recursively. Include the global DBs, instance DBs and PLC tag tables.",
+            "type": "string"
+          },
+          "instance": {
+            "description": "Name of the PLCSIM Advanced instance to write into the scenario.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "directory",
+          "cycleMs",
+          "instance"
+        ],
+        "type": "object"
+      },
+      "listedDescriptionSha256": "e17e8a7c3e3c1c88fdac56973cf3c58c65d6dbd9d79d9a8aff31cc1e77df5ff3",
+      "name": "BuildPlcPlantModel",
+      "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "descriptionSha256": "e0079491366ed344cc1abe21af20b25bcdb9c7abb34917735e866e7fbb25a218",
       "inputSchema": {
         "additionalProperties": false,
@@ -4955,12 +4998,12 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "descriptionSha256": "17a7898ccaefc0f62217da717890d518b639353adaf4f3a0e85a39e89fc07e46",
+      "descriptionSha256": "ad2b7d72dce1187cfd123dda0234604c2f83b0d133a0e2401db88bc3e0647287",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "columns": {
-            "description": "Optional unique column order for rows toTable; must include every supplied property. plcComments toTable: the languages to list, such as zh-CN; default all languages in the exports.",
+            "description": "Optional unique column order for rows toTable; must include every supplied property. plcComments and hmiDiscreteAlarms toTable: the languages to list, such as zh-CN; default all languages in the exports.",
             "items": {
               "type": "string"
             },
@@ -4981,7 +5024,7 @@
           },
           "exportFile": {
             "default": "",
-            "description": "New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one.",
+            "description": "New absolute .xlsx/.csv output, or .xml for XML fromTable; omitted uses the session directory and stable encoded table name. Pass a new exportFile if the default exists. plcComments fromTable: a new directory in an existing one. Not used by hmiDiscreteAlarms and rows fromTable, which write no file.",
             "type": "string"
           },
           "format": {
@@ -4995,29 +5038,30 @@
           },
           "inputPath": {
             "default": "",
-            "description": "Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. plcComments toTable: the export directory, searched recursively.",
+            "description": "Exported XML for toTable (standard-access global DB for dataBlockLayout), or .csv/.xlsx for fromTable. Use an absolute path. plcComments toTable: the export directory, searched recursively. hmiDiscreteAlarms toTable: such a directory, or the XML export of one global DB or PLC tag table.",
             "type": "string"
           },
           "kind": {
-            "description": "plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | rows.",
+            "description": "plcTagTable | dataBlockStartValues | dataBlockLayout | plcComments | hmiDiscreteAlarms (V19 and later) | rows.",
             "enum": [
               "plcTagTable",
               "dataBlockStartValues",
               "dataBlockLayout",
               "plcComments",
+              "hmiDiscreteAlarms",
               "rows"
             ],
             "type": "string"
           },
           "limit": {
             "default": 50,
-            "description": "Page size 1..200 for rows fromTable; default 50 for PreviewToolBatch.",
+            "description": "Page size 1..200 for rows fromTable, 1..50 for hmiDiscreteAlarms fromTable; default 50 for PreviewToolBatch.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "Zero-based offset for rows fromTable.",
+            "description": "Zero-based offset for rows and hmiDiscreteAlarms fromTable.",
             "minimum": 0,
             "type": "integer"
           },
@@ -5027,7 +5071,7 @@
           },
           "templatePath": {
             "default": "",
-            "description": "Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory (default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. plcComments fromTable: the same export directory as toTable.",
+            "description": "Original exported XML for fromTable. dataBlockLayout: optional UDT XML file or recursive export directory (default: inputPath folder, top level; max. 256 folders, 4096 entries, 2000 XML files, 64 MiB). plcComments fromTable: the toTable export directory. hmiDiscreteAlarms: folder with inputPath and its PLC data types (default: its folder); fromTable: the templatePath toTable returned.",
             "type": "string"
           }
         },
@@ -5037,7 +5081,7 @@
         ],
         "type": "object"
       },
-      "listedDescriptionSha256": "ee04e1b030f928aab892d8467041e1be55c75a6f10de8a84410830c992856269",
+      "listedDescriptionSha256": "56e17a0fec03837dcd9bb003f109c80ac05b765b228debb0273722f3018f6dfb",
       "name": "ConvertEngineeringTable",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },
@@ -13741,19 +13785,34 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "descriptionSha256": "6edf81822504fed24f3c88b007b44a1f5d0b3175ecc3cd213c57bfaa1c8d5c3c",
+      "descriptionSha256": "46b567971e202f1fa11b4a4f3b231c05667c5aadf5b80fa5807081b6ba05fb8a",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "orderNumber": {
+            "default": "",
+            "description": "Order number of a module or drive, for example 6SL3210-5HB10-1xFx, from the hardware tools. Lists only library blocks whose own rule names it.",
+            "type": "string"
+          },
           "query": {
             "default": "",
             "description": "Optional search over enabled component libraries (1-200 characters; every whitespace-separated term must match a block name, type id, title, description or pin). Empty lists packages.",
+            "type": "string"
+          },
+          "telegramNumber": {
+            "default": 0,
+            "description": "Telegram number of the drive from ListDriveObjects. 0 means not known: such rules are then reported as not checked.",
+            "type": "integer"
+          },
+          "typeIdentifier": {
+            "default": "",
+            "description": "Type identifier of the module, OrderNumber:... or GSD:..., from the hardware tools.",
             "type": "string"
           }
         },
         "type": "object"
       },
-      "listedDescriptionSha256": "06dd03ecc434d56cf7e0092eba4a7596b5fc2d56fddb88c1bf7d0b1552c07d71",
+      "listedDescriptionSha256": "e0ae69d054cea7ed01973c3fed85ca494a3913f2e92bf37f0a41ffb82e5d1668",
       "name": "ListStandardPackages",
       "outputSchemaSha256": "ad7dbb0cd0995f75c79c80524e10f48dbc51236beb673e58fd1514003bb7dda1"
     },

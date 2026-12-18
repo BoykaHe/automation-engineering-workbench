@@ -219,6 +219,10 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (action == "trace") graph.Trace(entries, target);
                 else graph.Impact(byId, edges, target, target.StartsWith("\"", StringComparison.Ordinal) ? null : byId[Resolve()]);
                 graphCount = graph.RowCount;
+                if (graph.UnknownCount != 0)
+                    index.Warnings
+                        .Add(graph.UnknownCount + " accesses have an unknown direction. They can be further readers or "
+                        + "writers; the rows that depend on them have kind Unknown.");
                 cycles = graph.CountCycles();
                 truncated = graph.Truncated;
             }
