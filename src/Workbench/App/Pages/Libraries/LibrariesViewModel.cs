@@ -312,7 +312,8 @@ public sealed partial class LibrariesViewModel : ObservableObject, IDisposable
             try
             {
                 await Task.Run(_catalog.InstallDemo);
-                _activity.SetStatus(update ? "Libraries.DemoUpdated" : "Libraries.DemoInstalled", ToastKind.Success);
+                if (update) _activity.SetStatus("Libraries.DemoUpdated", ToastKind.Success);
+                else _activity.SetStatus("Libraries.DemoInstalled", ToastKind.Success);
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
