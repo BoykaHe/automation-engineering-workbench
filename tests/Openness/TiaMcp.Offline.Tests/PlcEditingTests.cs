@@ -86,7 +86,8 @@ namespace TiaMcp.Offline.Tests
                 // As in a real export, each call declares its pin in as an input, so the wired access is a proven read.
                 string Wired(string xml) => xml.Replace("BlockType='FC'/></Call>", "BlockType='FC'><Parameter Name='in' Section='Input' Type='Bool'/></CallInfo></Call>");
                 File.WriteAllText(Path.Combine(exports, "Main.xml"), Wired(Xml.Replace("SW.Blocks.FC", "SW.Blocks.OB")));
-                File.WriteAllText(Path.Combine(exports, "Helper.xml"), Wired(Xml.Replace("<Name>Main", "<Name>Helper").Replace("Name='Helper' BlockType", "Name='Main' BlockType")));
+                File.WriteAllText(Path.Combine(exports, "Helper.xml"),
+                    Wired(Xml.Replace("<Name>Main", "<Name>Helper").Replace("Name='Helper' BlockType", "Name='Main' BlockType")));
                 File.WriteAllText(Path.Combine(exports, "Unreachable.xml"), Wired(Xml.Replace("<Name>Main", "<Name>Unreachable")));
                 JsonObject Query(string action, string target = "", int depth = 10, int offset = 0, int limit = 100) => PlcOfflineReferences.Analyze(exports, action, target, depth, offset, limit);
                 check(Query("callers", "Helper")["rowCount"]!.GetValue<int>() == 2, "Offline reference query returns explicit callers");

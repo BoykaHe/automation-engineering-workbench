@@ -121,7 +121,8 @@ public sealed class PlcAccessDirectionTests : IDisposable
             $"<Wire UId=\"{access + 10}\"><IdentCon UId=\"{access}\"/><NameCon UId=\"{part}\" Name=\"{pin}\"/></Wire>";
         File.WriteAllText(Path.Combine(directory, "FC_Part.xml"), Block("Contact", "operand", false)
             .Replace("</Parts>", Access("Next", 31) + "<Part Name=\"VendorBox\" UId=\"32\"/></Parts>").Replace("</Wires>", Wire(31, 32, "data") + "</Wires>"));
-        File.WriteAllText(Path.Combine(directory, "FC_Next.xml"), Block("Contact", "operand", false).Replace("FC_Part", "FC_Next").Replace("\"Tag\"", "\"Next\"")
+        File.WriteAllText(Path.Combine(directory, "FC_Next.xml"), Block("Contact", "operand", false)
+            .Replace("FC_Part", "FC_Next").Replace("\"Tag\"", "\"Next\"")
             .Replace("</Parts>", Access("Last", 31) + "<Part Name=\"Coil\" UId=\"32\"/></Parts>").Replace("</Wires>", Wire(31, 32, "operand") + "</Wires>"));
         var hop = Assert.Single(PlcOfflineReferences.Analyze(directory, "trace", "\"Tag\"", 10, 0, 500)["rows"]!.AsArray())!;
         Assert.Equal(("\"Next\"", "Unknown"), ((string?)hop["to"], (string?)hop["kind"]));
