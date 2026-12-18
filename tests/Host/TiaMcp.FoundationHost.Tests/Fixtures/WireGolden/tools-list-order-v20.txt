@@ -21,6 +21,7 @@
 0 BuildDeviceAmlDocument
 0 BuildFlgNetCall
 0 BuildPlcGlobalDb
+0 BuildPlcPlantModel
 0 BuildPlcSymbolManifestFromPath
 0 BuildPlcTagTable
 0 BuildPlcUdt

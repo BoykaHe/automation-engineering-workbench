@@ -27,6 +27,7 @@ internal sealed class CatalogExampleFiles(string release, string fixtureRoot, st
         var outputs = ApprovalOutputTargets.Arguments(tool, args).Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
         BindObject(tool, args, root, outputs);
         BindCommentExports(tool, args, root);
+        BindAlarmExports(tool, args, root);
         if (tool == "PatchPlcBlockDocument" && ((string?)args["expectedDocumentHash"])?.StartsWith('<') == true)
         {
             string xml = PlcDocumentEditing.Read((string)args["filePath"]!);
@@ -194,6 +195,18 @@ internal sealed class CatalogExampleFiles(string release, string fixtureRoot, st
                         .WriteAllText(Path.Combine(path, "Main.xml"),
                             $"<Document><Engineering version='{Version}'/><SW.Blocks.OB ID='0'><AttributeList><Name>Main</Name><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList></SW.Blocks.OB></Document>");
                     break;
+                case ("BuildPlcPlantModel", "directory"):
+                    File.WriteAllText(Path.Combine(path, "FB_Station1.scl"), """
+                        FUNCTION_BLOCK "FB_Station1"
+                        VERSION : 0.1
+                        VAR
+                            Valve : "FB_Valve2Pos";
+                        END_VAR
+                        BEGIN
+                            #Valve(OpenFeedback := "B_Open", ClosedFeedback := "B_Closed", OpenCommand => "Y_Open", CloseCommand => "Y_Close");
+                        END_FUNCTION_BLOCK
+                        """);
+                    break;
                 case ("ValidateClassicHmiMinimalPackageFiles" or "ValidateClassicHmiMinimalPackagePlcSync", "path"):
                     TiaMcp.Logic.ModelContextProtocol.ClassicHmiMinimalPackageBuilder.WriteFiles("""
                         {"name":"Fixture","screenDesign":{"screen":{"name":"Overview","width":800,"height":480},
@@ -301,6 +314,23 @@ internal sealed class CatalogExampleFiles(string release, string fixtureRoot, st
         var table = PlcCommentExchange.ToTable(exports, release, ["zh-CN"], []);
         table.Rows.First(row => row[2] == "Member")[Array.IndexOf(table.Columns, "Comment[zh-CN]")] = "电机转速";
         File.WriteAllBytes(edited, TableFile.WriteXlsx(table, "PlcComments"));
+        args["inputPath"] = edited;
+    }
+
+    // hmiDiscreteAlarms reads a directory of exports; fromTable also reads the table made from it, here with one marked signal.
+    private static void BindAlarmExports(string tool, JsonObject args, string root)
+    {
+        if (tool != "ConvertEngineeringTable" || (string?)args["kind"] != HmiAlarmExchange.Kind) return;
+        bool reading = (string?)args["direction"] == "fromTable";
+        string exports = Path.Combine(root, "alarm-exports"), edited = Path.Combine(root, "alarms.xlsx");
+        Directory.CreateDirectory(exports);
+        File.Copy(Path.Combine(Tables, "tags-v21.xml"), Path.Combine(exports, "tags-v21.xml"), true);
+        args[reading ? "templatePath" : "inputPath"] = exports;
+        if (!reading) return;
+        var table = HmiAlarmExchange.ToTable(exports, "", ["zh-CN"], []);
+        foreach (var (column, value) in new[] { ("Create", "x"), ("TriggerTag", "HMI_Motor"), ("AlarmClass", "Errors") })
+            table.Rows[0][Array.IndexOf(table.Columns, column)] = value;
+        File.WriteAllBytes(edited, TableFile.WriteXlsx(table, HmiAlarmExchange.Sheet));
         args["inputPath"] = edited;
     }
 

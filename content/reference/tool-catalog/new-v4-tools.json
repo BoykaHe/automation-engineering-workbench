@@ -403,5 +403,20 @@
       "21",
       "21.1"
     ]
+  },
+  "BuildPlcPlantModel": {
+    "owner": "FEAT-MECH-a",
+    "operation": "OFFLINE",
+    "releases": [
+      "14sp1",
+      "15.1",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "21.1"
+    ]
   }
 }

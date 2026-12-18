@@ -56,6 +56,10 @@ namespace TiaMcp.Logic.Siemens
                 return "Safety compilation with a password requires V17 or later.";
             if (name == "ManageSafetyGlobalSettings" && versionKey == "16" && argument("action") is null or "" or "read")
                 return "GlobalSettings getters require V17 or later. V16 exposes setters for SafetyModificationsPossible and UsernameForFChangeHistory.";
+            if (name == "ConvertEngineeringTable" && argument("kind") == Exchange.HmiAlarmExchange.Kind
+                && !ReleaseToolFamilies.Available(versionKey, Exchange.HmiAlarmExchange.AlarmTool))
+                return Exchange.HmiAlarmExchange.Kind + " prepares WinCC Unified alarms and requires V19 or later. Classic WinCC has no Openness API for "
+                    + "HMI alarms on any release; create those alarms in TIA Portal.";
             if (name.Equals("ImportLibraryTypeDocuments", StringComparison.OrdinalIgnoreCase))
             {
                 if (!string.IsNullOrEmpty(argument("libraryName"))) return name + " supports only the project library (leave libraryName empty).";

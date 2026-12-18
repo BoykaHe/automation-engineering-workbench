@@ -5,6 +5,9 @@ using TiaOpenness.Gui.Localization;
 
 namespace TiaOpenness.Gui.ViewModels;
 
+/// <summary>One line of the interface table.</summary>
+public sealed record BlockMemberRow(string Section, string Name, string Datatype, string Comment) : ListRow;
+
 /// <summary>A block row with the selection state the export list needs.</summary>
 public sealed class BlockRow(BlockInfo info) : ObservableObject
 {

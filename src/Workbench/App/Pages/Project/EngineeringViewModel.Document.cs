@@ -69,8 +69,8 @@ public sealed partial class EngineeringViewModel
     }
 
     private BlockRow? _interfaceBlock;
-    private IReadOnlyList<BlockMember> _members = [];
-    public IReadOnlyList<BlockMember> Members
+    private IReadOnlyList<BlockMemberRow> _members = [];
+    public IReadOnlyList<BlockMemberRow> Members
     {
         get => _members;
         private set { if (Set(ref _members, value)) Raise(nameof(HasMembers)); }
@@ -109,7 +109,7 @@ public sealed partial class EngineeringViewModel
         {
             var members = await Client.ReadInterfaceAsync(SelectedDevice.Id ?? "", row.Path, token);
             if (_sourceRequest != request) return;
-            Members = members; _interfaceBlock = row;
+            Members = members.Select(m => new BlockMemberRow(m.Section, m.Name, m.Datatype, m.Comment)).ToArray(); _interfaceBlock = row;
             _activity.SetStatus("Project.InterfaceRead", kind: null, members.Count);
         });
     }
@@ -139,7 +139,7 @@ public sealed partial class EngineeringViewModel
             if (networks != null) Networks = networks;
             Raise(nameof(Networks)); Raise(nameof(SourcePath)); Raise(nameof(LineCountLabel)); Raise(nameof(SourceStatus));
             DocumentComment = document.Comment;
-            Members = document.Members.Select(m => new BlockMember(m.Section, m.Path, m.Datatype, "")).ToArray();
+            Members = document.Members.Select(m => new BlockMemberRow(m.Section, m.Path, m.Datatype, "")).ToArray();
             _interfaceBlock = row;
             Raise(nameof(Xml)); Raise(nameof(LogicModeLabel)); Raise(nameof(TextLines)); Raise(nameof(HasTextLines)); Raise(nameof(DocumentComment));
         });

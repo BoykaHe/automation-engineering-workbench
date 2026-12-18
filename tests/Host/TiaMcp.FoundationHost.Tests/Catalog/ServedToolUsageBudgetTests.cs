@@ -98,7 +98,7 @@ public sealed class ServedToolUsageBudgetTests
         var root = TiaMcp.Tests.Shared.TestPaths.RepositoryRoot(AppContext.BaseDirectory);
         var matrix = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "manifest", "version-tools.json")))!["tools"]!.AsArray();
         using var fixture = new DiscoveryFixture(release);
-        Assert.Equal(527, matrix.Count);
+        Assert.Equal(528, matrix.Count);
         foreach (var (name, operation) in ToolUsageTests.ReviewedExamples)
         {
             if (name == "ManageCfcChartProtection")

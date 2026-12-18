@@ -11,8 +11,8 @@ using static TiaMcp.Logic.ModelContextProtocol.OfflineAnalysisLogic;
 namespace TiaMcp.Logic.ModelContextProtocol
 {
     // Import preflight: checks calls to enabled component-library blocks against their interface cards and call contracts.
-    // Reads cards and exports only; values other than constant TRUE are not evaluated.
-    internal sealed class PlcLibraryContractAnalyzer
+    // Reads cards and exports only; values other than constant TRUE are not evaluated. Calls lists the same calls with their wired operands.
+    internal sealed partial class PlcLibraryContractAnalyzer
     {
         private const string Pin = "library-contract-pin", Type = "library-contract-type", Trigger = "library-contract-trigger",
             Exclusive = "library-contract-exclusive", ObClass = "library-contract-ob";
@@ -22,11 +22,22 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal string Name = "", Direction = "", Section = "", Type = "";
             internal bool ConstTrue;
             internal int? Line;
+            internal Operand Wired = Operand.Failed("notWired");
         }
 
         private sealed class CallSite
         {
             internal string File = "", Caller = "", Callee = "", PendingDb = "", Form = "";
+            // The instance DB or the path of a multi-instance; empty for an FC.
+            internal string InstanceName = "";
+            internal bool LocalInstance;
+            // Why the call cannot be used although it was found. Unnamed: nothing shows which block it calls.
+            internal string Problem = "";
+            internal bool Unnamed;
+            // Under IF, CASE or a loop, or with a wired EN.
+            internal bool Conditional;
+            // The member of a global DB that holds the instance.
+            internal string InstanceMember = "";
             internal int? Network, Line;
             internal bool Instance;
             internal List<CallPin> Pins = new List<CallPin>();
@@ -83,7 +94,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
 
         internal void Collect(string file, BlockDocument doc, XDocument? xml)
         {
-            if (!blockTypes.ContainsKey(doc.BlockName)) blockTypes[doc.BlockName] = doc.BlockType;
+            if (!blockTypes.ContainsKey(doc.BlockName)) { blockTypes[doc.BlockName] = doc.BlockType; members[doc.BlockName] = doc.Members; }
             string instanceOf = doc.BlockType == "InstanceDB" && doc.Attributes.TryGetValue("InstanceOfName", out var fb) ? fb
                 : doc.BlockType == "GlobalDB" ? doc.InstanceOf : "";
             instanceOf = TypeName(instanceOf);
@@ -104,6 +115,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             var block = SimaticBlock(xml.Root!);
             if (block == null) return;
             int network = 0;
+            var conditional = ConditionalCalls(block);
+            int before = handled;
             foreach (var unit in block.Descendants().Where(e => e.Name.LocalName == "SW.Blocks.CompileUnit"))
             {
                 network++;
@@ -111,22 +124,33 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 {
                     bool scl = info.Ancestors().Any(e => e.Name.LocalName == "StructuredText");
                     bool graphical = !scl && info.Ancestors().Any(e => e.Name.LocalName == "FlgNet");
-                    if (!scl && !graphical) continue;
+                    handled++;
                     var call = ReadCall(info);
                     var site = new CallSite { File = doc.SourcePath, Caller = doc.BlockName, Network = network, Form = scl ? "sclXml" : "graphical" };
-                    if (call.Callee.Length != 0) site.Callee = call.Callee;
+                    var instance = Child(info, "Instance");
+                    var instancePath = instance == null ? Array.Empty<PathPart>() : PathPart.Of(instance);
+                    site.InstanceName = PathPart.Text(instancePath);
+                    if (instancePath.Any(part => part.Index == PathPart.Any)) site.Problem = "variableInstance";
+                    if (!scl && !graphical) site.Problem = "unreadLanguage";
+                    site.Conditional = conditional.Contains(info) || graphical && EnabledBySignal(info);
+                    site.LocalInstance = instance != null && (string?)instance.Attribute("Scope") != "GlobalVariable";
+                    if (call.Callee.Length != 0) { site.Callee = call.Callee; called.Add(call.Callee); }
                     else if (call.InstancePath?.Length > 0 && !call.LocalInstance) { site.PendingDb = call.InstancePath!; site.Instance = true; }
                     else
                     {
                         // Only an FB call through #inst with no type is an instance miss; other unnamed calls cannot reach a card.
-                        if (call.LocalInstance) unresolved++;
+                        if (call.LocalInstance && (scl || graphical)) unresolved++;
+                        site.Unnamed = true;
+                        site.Problem = "unresolvedInstance";
+                        sites.Add(site);
                         continue;
                     }
                     if (scl) SclPins(info, site);
-                    else GraphicalPins(info, site);
+                    else if (graphical) GraphicalPins(info, site);
                     sites.Add(site);
                 }
             }
+            CompareCalls(doc, block.Descendants().Count(e => e.Name.LocalName == "CallInfo"), handled - before);
         }
 
         private static void SclPins(XElement info, CallSite site)
@@ -141,7 +165,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 var value = tokenElement?.ElementsAfterSelf()
                     .Where(e => e.Name.LocalName is not ("Blank" or "NewLine" or "LineComment" or "Comment")).ToArray();
                 site.Pins.Add(new CallPin { Name = name, Direction = token == ":=" ? "in" : token == "=>" ? "out" : "",
-                    ConstTrue = value?.Length == 1 && value[0].Name.LocalName == "Access" && IsTrue(value[0]) });
+                    ConstTrue = value?.Length == 1 && value[0].Name.LocalName == "Access" && IsTrue(value[0]), Wired = SclOperand(value) });
             }
         }
 
@@ -168,6 +192,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         else if (source.Name.LocalName == "IdentCon" && parts != null)
                             pin.ConstTrue |= IsTrue(parts.Elements().FirstOrDefault(a => a.Name.LocalName == "Access"
                                 && (string?)a.Attribute("UId") == (string?)source.Attribute("UId")));
+                pin.Wired = negated ? Operand.Failed("negated") : GraphicalOperand(uid, name, parts, wires);
                 site.Pins.Add(pin);
             }
         }
@@ -190,35 +215,26 @@ namespace TiaMcp.Logic.ModelContextProtocol
             if (doc.Format == "S7DCL" && doc.Networks.Any(n => !n.Language.Equals("SCL", StringComparison.OrdinalIgnoreCase)
                     && n.Language.Length != 0 && HasCallToken(PlcSemanticHazardAnalyzer.Tokens(n, out _, new HashSet<string>()))))
                 sdGraphicalCalls = true;
-            foreach (var network in PlcSemanticHazardAnalyzer.SclNetworks(doc, false))
+            int before = handled, depth = 0;
+            foreach (var network in doc.Networks)
             {
+                bool scl = network.Language.Equals("SCL", StringComparison.OrdinalIgnoreCase);
                 var tokens = PlcSemanticHazardAnalyzer.Tokens(network, out _, new HashSet<string>());
-                for (int i = 0; i + 1 < tokens.Count; i++)
+                for (int i = 0; i < tokens.Count; i++)
                 {
-                    var token = tokens[i];
-                    if (!token.Name || !tokens[i + 1].Is("(") || (i > 0 && tokens[i - 1].Is("."))) continue;
-                    var site = new CallSite { File = doc.SourcePath, Caller = doc.BlockName, Line = token.Line, Form = "text" };
-                    if (token.Text[0] == '#')
-                    {
-                        if (token.Text.Contains('.')) continue;
-                        string path = token.Text.Substring(1);
-                        var member = doc.Members.FirstOrDefault(m => m.Section is "Static" or "InOut"
-                            && m.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
-                        if (member == null) { unresolved++; continue; }
-                        site.Callee = TypeName(member.Datatype);
-                        if (!cards.ContainsKey(site.Callee) && !ambiguous.Contains(site.Callee)) continue;
-                    }
-                    else if (token.Text[0] == '"' && token.Text[token.Text.Length - 1] == '"' && token.Text.Length > 1)
-                    {
-                        string name = token.Text.Substring(1, token.Text.Length - 2);
-                        if (cards.TryGetValue(name, out var card) && (string?)card.Json["kind"] == "FC") site.Callee = name;
-                        else site.PendingDb = name;
-                    }
-                    else continue;
-                    TextPins(tokens, i + 1, site);
+                    if (tokens[i].Name && (ControlStart.Contains(tokens[i].Text) || JumpStatement.Contains(tokens[i].Text)
+                        || !scl && JumpPart.IsMatch(tokens[i].Text))) depth++;
+                    else if (tokens[i].Name && ControlEnd.Contains(tokens[i].Text)) depth--;
+                    if (!tokens[i].Is("(") || PathPart.Before(tokens, i) is not { } found) continue;
+                    var site = TextSite(doc, tokens[found.Start], found.Path, scl);
+                    if (site == null) continue;
+                    site.Conditional = depth > 0;
+                    if (scl) TextPins(tokens, i, site);
+                    else if (site.Problem.Length == 0) { site.Form = "sdGraphical"; site.Problem = "sdGraphicalCall"; }
                     sites.Add(site);
                 }
             }
+            CompareCalls(doc, CallLikePlaces(doc), handled - before);
         }
 
         private static bool HasCallToken(List<PlcSemanticHazardAnalyzer.Token> tokens)
@@ -243,7 +259,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 bool constTrue = direction == "in" && value + 1 < tokens.Count && tokens[value].Is("TRUE")
                     && (tokens[value + 1].Is(",") || tokens[value + 1].Is(")"));
                 string name = tokens[i].Text.Trim('"');
-                if (!Ignored(name)) site.Pins.Add(new CallPin { Name = name, Direction = direction, ConstTrue = constTrue, Line = tokens[i].Line });
+                if (!Ignored(name)) site.Pins.Add(new CallPin { Name = name, Direction = direction, ConstTrue = constTrue, Line = tokens[i].Line,
+                    Wired = TextOperand(tokens, value) });
             }
         }
 
@@ -254,13 +271,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
             var obPairs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var site in sites)
             {
-                if (site.Callee.Length == 0)
-                {
-                    if (instanceDbs.TryGetValue(site.PendingDb, out var fb)) site.Callee = fb;
-                    else if (blockTypes.TryGetValue(site.PendingDb, out var type) && type is not ("GlobalDB" or "InstanceDB")) continue;
-                    else if (type != null || site.Instance || DbShaped(site.PendingDb)) { unresolved++; continue; }
-                    else { outside++; continue; }
-                }
+                // Calls without a name were counted when they were read; the pins of .s7dcl LAD and FBD calls are not read.
+                if (site.Unnamed || site.Form == "sdGraphical" || !ResolveCallee(site, out _) || site.Problem == "unreadLanguage") continue;
                 if (!cards.TryGetValue(site.Callee, out var card)) continue;
                 if (site.Form != "graphical") untypedCalls = true;
                 var contract = card.Json["callContract"] as JsonObject;
@@ -270,6 +282,43 @@ namespace TiaMcp.Logic.ModelContextProtocol
             }
             if (obCalls.Count > 0) rows.AddRange(ObClasses(index, obCalls));
             return rows;
+        }
+
+        // Names the called block of a call through an instance DB. reason: why it is not known; empty when it is no call of a block.
+        private bool ResolveCallee(CallSite site, out string reason)
+        {
+            reason = "";
+            if (site.Callee.Length != 0) return true;
+            blockTypes.TryGetValue(site.PendingDb, out var type);
+            if (site.InstanceMember.Length != 0) return ResolveMember(site, type, out reason);
+            if (instanceDbs.TryGetValue(site.PendingDb, out var fb)) { site.Callee = fb; return true; }
+            if (type == null && (cards.TryGetValue(site.PendingDb, out var card) && (string?)card.Json["kind"] == "FC" || ambiguous.Contains(site.PendingDb)))
+            {
+                site.Callee = site.PendingDb;
+                site.InstanceName = "";
+                return true;
+            }
+            if (type is not (null or "GlobalDB" or "InstanceDB")) return false;
+            bool missing = type != null || site.Instance || DbShaped(site.PendingDb);
+            if (missing) unresolved++;
+            else if (site.Form == "bare") return false;
+            else outside++;
+            reason = missing ? "missingExport" : "unknownCallee";
+            return false;
+        }
+
+        // "Io".Motor(...): the instance is a member of a global DB, or of the FB of an instance DB.
+        private bool ResolveMember(CallSite site, string? type, out string reason)
+        {
+            string owner = instanceDbs.TryGetValue(site.PendingDb, out var fb) ? fb : site.PendingDb;
+            unresolved++;
+            reason = type == null || !members.ContainsKey(owner) ? "missingExport" : "unresolvedInstance";
+            string datatype = members.TryGetValue(owner, out var list) ? TypeName(MemberType(list, site.InstanceMember)) : "";
+            if (datatype.Length == 0) return false;
+            unresolved--;
+            reason = "";
+            site.Callee = datatype;
+            return true;
         }
 
         // Instance DB naming: DB_x, DB12, IDB_x, x_DB, x_IDB.
@@ -386,6 +435,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             notRun.AddRange(noInterface.Select(r => "card " + r + " has no interface"));
             if (unresolved > 0) notRun.Add(unresolved + " calls with an unresolved instance");
             if (outside > 0) notRun.Add(outside + " text calls to blocks not in the directory");
+            notRun.AddRange(callDifferences);
             if (sdGraphicalCalls) notRun.Add("calls in .s7dcl LAD/FBD networks");
             if (untypedCalls) notRun.Add("pin types of SCL and text calls");
             if (pinsWithoutSection) notRun.Add("graphical pins without Section");

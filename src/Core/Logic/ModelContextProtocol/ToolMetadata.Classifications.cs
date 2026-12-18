@@ -54,6 +54,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
             ["BuildPlcFcBlock"] = new Classification("L2", "PLC-Builders", "OFFLINE", false, false, false),
             ["BuildPlcGlobalDb"] = new Classification("L2", "PLC-Builders", "OFFLINE", false, false, false),
             ["BuildPlcLadFcBlock"] = new Classification("L2", "PLC-Builders", "OFFLINE", false, false, false),
+            ["BuildPlcPlantModel"] = new Classification("L2", "Simulation", "OFFLINE", false, false, false),
             ["BuildPlcSymbolManifestFromPath"] = new Classification("L2", "PLC-Builders", "OFFLINE", false, false, false, true, false, true, false),
             ["BuildPlcTagTable"] = new Classification("L2", "PLC-Builders", "OFFLINE", false, false, false),
             ["BuildPlcUdt"] = new Classification("L2", "PLC-Builders", "OFFLINE", false, false, false),

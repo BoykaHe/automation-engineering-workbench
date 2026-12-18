@@ -3098,6 +3098,13 @@
       "sourceReleaseEvidence": "Pinned snippet source fixtures use .zap21; upstream README still says V20. Guides are reference patterns with no per-release acceptance. V14 SP1-V19 require the selected foundation contract; no newer-API compatibility claim.",
       "manualReferences": []
     },
+    "BuildPlcPlantModel": {
+      "relationship": "no-direct-official-example",
+      "explanation": "This project-defined/composed or uncovered API tool has no matching direct example in the pinned official sources. Use the project contract/template; do not invent an official equivalent.",
+      "documents": [],
+      "sourceReleaseEvidence": "Pinned snippet source fixtures use .zap21; upstream README still says V20. Guides are reference patterns with no per-release acceptance. V14 SP1-V19 require the selected foundation contract; no newer-API compatibility claim.",
+      "manualReferences": []
+    },
     "BuildPlcSymbolManifestFromPath": {
       "relationship": "no-direct-official-example",
       "explanation": "This project-defined/composed or uncovered API tool has no matching direct example in the pinned official sources. Use the project contract/template; do not invent an official equivalent.",
@@ -31216,7 +31223,7 @@
           },
           "parameters": {
             "globalDb": {
-              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema. staticMembers needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -31303,7 +31310,7 @@
           },
           "parameters": {
             "udt": {
-              "meaning": "Typed udt value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed udt value with exact camelCase fields; see inputSchema. members needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -37351,7 +37358,7 @@
             "stateMachines lists SCL CASE states, observed assignments and a Mermaid diagram per block and variable. Text sources use file lines and SimaticML uses network lines. Inspect skipped, failures and notCovered.",
             "For unresolved, kind distinguishes call and symbol rows. Without a tag-table export, symbolCheck is notRead and only calls are checked.",
             "In data.evidence.data, trace depth counts network hops from the quoted symbol. Reads of a whole parent or a member overlap on component boundaries. A hop needs separate read and write occurrences in the same network. Rows group repeated writes by from, to, block, network and viaWriteKind, so distinct write kinds retain separate rows. cyclesStopped counts cycle-closing symbol pairs.",
-            "For impact, kind=reader identifies a network reading the symbol, a parent or a member. A block target lists readers of its writes in other blocks. kind=caller identifies a calling network. Follow path from the target to the site. Direct readers and direct callers of a block are at depth 1. For trace and impact, truncated marks omitted traversal at maxDepth, 2000 rows or 10000 visits. hasMore refers to paging the reported rows. Inspect coverage.notRead for missing exports or networks.",
+            "For impact, kind=reader identifies a network reading the symbol, a parent or a member. A block target lists readers of its writes in other blocks. kind=caller identifies a calling network. kind=Unknown marks trace and impact rows whose access can be a read or a write. Follow path from the target to the site. Direct readers and direct callers of a block are at depth 1. For trace and impact, truncated marks omitted traversal at maxDepth, 2000 rows or 10000 visits. hasMore refers to paging the reported rows. Inspect coverage.notRead for missing exports or networks.",
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ]
         },
@@ -37530,6 +37537,50 @@
             "This release retains its full catalog. Discovery and CallTool reach only this exact release's registered tools. Native block-path analysis is unsupported before V20; supply exported file paths. Unified offline artifacts require V19 or later and do not establish native import compatibility."
           ],
           "note": "Bind leftFilePath and rightFilePath to the two XML revisions. ExportPlcBlock returns the exact path in data.outputFile. V18 planned and readback XML comparisons passed in rows 57 and 58 and returned INVALID_ARGUMENT in row 59. V14 SP1 (rows 26–27), V19 (row 150), V20 (rows 59, 66, 73) and V21 (rows 80, 84, 92) recorded refusals involving DBs with UDT members or before/after recovery files."
+        },
+        "BuildPlcPlantModel": {
+          "arguments": {
+            "directory": "C:\\Examples\\exports\\PLC_1",
+            "cycleMs": 10,
+            "instance": "PLC_1"
+          },
+          "parameters": {
+            "directory": {
+              "meaning": "Directory with the exports of one PLC: the calling blocks, global DBs, instance DBs and PLC tag tables.",
+              "tools": [
+                "ExportPlcBlocks",
+                "ExportPlcTagTables"
+              ],
+              "requiresBinding": true
+            },
+            "cycleMs": {
+              "meaning": "Cycle time of the PLC in ms. Read it from the CPU properties or the diagnostics; a wrong value makes the model too fast or too slow."
+            },
+            "instance": {
+              "meaning": "Name of the PLCSIM Advanced instance that runs the program.",
+              "tools": [
+                "ListPlcSimAdvancedInstances"
+              ],
+              "requiresBinding": true
+            },
+            "blocks": {
+              "exampleValue": [
+                "FB_Station1"
+              ],
+              "meaning": "Calling blocks to model. Use it when the whole PLC has more than 32 components or 64 tags.",
+              "requiresBinding": true
+            }
+          },
+          "operations": {},
+          "validation": "Offline checks with exports and PlcPlantModel; a run on PLCSIM Advanced is NOT RUN.",
+          "note": "Enable a component library whose blocks have a simulation template first; the demo components have one for the motor and the valve. Pass data.scenario unchanged to RunPlcSimAdvancedTestScenario with dryRun=true, or save it with ManagePlcTestLibrary.",
+          "resultReading": [
+            "components lists each model with its calling block, instance, library block and operands. fromCard holds the times of the library card: change them in data.scenario when the real device differs.",
+            "Read notModelled before the run: each call there has a reason, explained under reasons, and the pin. These actuators get no simulated feedback.",
+            "smoke.source says whether the steps come from the cards. With none the scenario asserts nothing: add write, waitUntil and assert steps.",
+            "The model never drives a tag that the read exports write: such a call is listed as writtenByProgram, or as mayBeWritten when the exports do not prove that the access is a read, with the place in writtenBy. Two tags at one address count as one when their tag tables are exported. writesNotSeen names places whose writes the exports cannot show, such as a called block that is not exported; check them before the run.",
+            "notRead names exports that were left out, notChecked what the call search did not cover. A passed run checks the program against the model, not the machine."
+          ]
         },
         "ComparePlcBlockWithLibrary": {
           "arguments": {
@@ -38116,6 +38167,29 @@
               "meaning": "Words from the block name, title, description or pin names; empty lists packages.",
               "exampleValue": "valve",
               "requiresBinding": false
+            },
+            "orderNumber": {
+              "meaning": "Order number of one module or drive. Copy slotOrderNumber from GetDeviceAddressing or OrderNumber from AnalyzePlcIoList.",
+              "exampleValue": "6SL3210-5HB10-1xFx",
+              "tools": [
+                "GetDeviceAddressing",
+                "AnalyzePlcIoList"
+              ]
+            },
+            "typeIdentifier": {
+              "meaning": "Type identifier of the module; a GSD device has one that starts with GSD:.",
+              "exampleValue": "OrderNumber:6SL3210-5HB10-1xFx/V5.2.3/S210",
+              "tools": [
+                "GetDeviceAddressing",
+                "AnalyzePlcIoList"
+              ]
+            },
+            "telegramNumber": {
+              "meaning": "Telegram number of the drive object from ListDriveObjects(includeTelegrams=true). Leave it at 0 when it is not known.",
+              "exampleValue": 105,
+              "tools": [
+                "ListDriveObjects"
+              ]
             }
           },
           "operations": {
@@ -38125,13 +38199,22 @@
                 "query": "valve"
               },
               "meaning": "Search enabled component libraries for reusable blocks; returns interface cards."
+            },
+            "hardware": {
+              "argumentsMode": "complete",
+              "arguments": {
+                "orderNumber": "6SL3210-5HB10-1xFx",
+                "telegramNumber": 105
+              },
+              "meaning": "List the library blocks whose own hardware rule names this drive."
             }
           },
           "note": "Call with no arguments to list the validated standard packages, or with query to search enabled component libraries. Offline inventory. Repository packages are read-only; exact installed id/version and canonical hashes are returned.",
           "validation": "Offline contract and regression checks; native acceptance NOT RUN. No Openness calls.",
           "resultReading": [
             "Read ok/error and meta.outcome/execution. data.contentHash binds every package resource; data.machineHash binds the complete canonical machine. A preview has executed=false. Inputs/target changes invalidate data.planHash; re-preview before execution.",
-            "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source."
+            "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source. simulation is the plant-model template for BuildPlcPlantModel.",
+            "With orderNumber, typeIdentifier or telegramNumber, data.matches holds only blocks whose own hardware rule matches, most conditions first. matchedRule shows the rule, the matched conditions and those not checked because no value was given; telegramTypeRef names the data type of the telegram. It is the recommendation of the library author, not proof that the block fits the drive."
           ]
         },
         "SearchOfflineHelp": {
@@ -45760,7 +45843,7 @@
           },
           "parameters": {
             "fcBlock": {
-              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -45809,7 +45892,7 @@
           },
           "parameters": {
             "fbBlock": {
-              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -45890,7 +45973,7 @@
           },
           "parameters": {
             "structuredText": {
-              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema. operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -45931,7 +46014,7 @@
           },
           "parameters": {
             "tagTable": {
-              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema. tags needs at least one entry."
             },
             "outputReleaseKey": {
               "meaning": "Omit to use the serving release. Explicit tag-table output remains limited to the existing V21 format."
@@ -53354,6 +53437,7 @@
           "validation": "Read-only composition on all nine releases. Native acceptance NOT RUN.",
           "note": "Bind the PLC software and CPU paths to the intended project before calling. Report files use a fresh session directory. On V16–V21 unitName defaults to the PLC root. To select a standard unit, bind its exact name from GetSoftwareTree, for example Unit1.",
           "resultReading": [
+            "data.libraryMatches is present only when an enabled component library has hardware rules. It lists the library blocks that its author recommends for a module, the rule that matched and the conditions that were not checked, for example the telegram number.",
             "Open the four paths in data.files. io-list.xlsx contains every row, while data.rows contains the first 500. Check rowsTruncated, counts and commentCulture.",
             "Inspect addressConflicts for overlapping tags or modules, tagsWithoutHardware for unmatched I/Q tags, and hardwareWithoutTags for uncovered ranges. Review aliases against the design.",
             "On a partial outcome inspect notRead for each failed export, unreadable attribute or address. Scope covers this controller and selected tag-table group. An empty list is not proof that wiring is complete."
@@ -53562,15 +53646,15 @@
           "parameters": {
             "inputPath": {
               "requiresBinding": true,
-              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports."
+              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports. For hmiDiscreteAlarms toTable, such a directory or the export of one global DB or PLC tag table."
             },
             "templatePath": {
               "requiresBinding": true,
-              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable."
+              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable. For hmiDiscreteAlarms fromTable, the templatePath that toTable returned."
             },
             "exportFile": {
               "requiresBinding": true,
-              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory."
+              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory; hmiDiscreteAlarms fromTable writes no file."
             }
           },
           "operations": {
@@ -53723,6 +53807,46 @@
                 "dryRun": true
               },
               "argumentsMode": "complete"
+            },
+            "alarmsToTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "hmiDiscreteAlarms",
+                "direction": "toTable",
+                "inputPath": "C:/Examples/exports/PLC_1",
+                "columns": [
+                  "zh-CN"
+                ],
+                "format": "xlsx",
+                "exportFile": "C:/Examples/generated/PLC_1-alarms.xlsx",
+                "dryRun": true
+              },
+              "argumentsMode": "complete",
+              "releaseKeys": [
+                "19",
+                "20",
+                "21",
+                "21.1"
+              ]
+            },
+            "alarmsFromTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "hmiDiscreteAlarms",
+                "direction": "fromTable",
+                "inputPath": "C:/Examples/generated/PLC_1-alarms.xlsx",
+                "templatePath": "C:/Examples/exports/PLC_1",
+                "offset": 0,
+                "limit": 50,
+                "dryRun": true
+              },
+              "argumentsMode": "complete",
+              "releaseKeys": [
+                "19",
+                "20",
+                "21",
+                "21.1"
+              ]
             }
           },
           "validation": "Offline managed fixtures; native import and Excel-saved workbook acceptance NOT RUN. Bind paths to supplied files.",
@@ -53745,7 +53869,9 @@
             "plcComments toTable reads a directory of SimaticML exports recursively (limits: 256 directories, 4096 entries, 2000 files, 64 MiB) and lists each comment once, where TIA keeps it. Order: UDTs, then FB/FC/OB, then global DBs. Columns: Kind, Object, Target (Block, Member or Network), Section, Path (memberPath, or the network number from 1), DataType, LogicHint (one line of the network's logic), Title[culture], Comment[culture], File, Fingerprint. columns selects the languages; default all languages in the exports. Read the file back in pages with kind=rows, direction=fromTable.",
             "plcComments leaves out instance DBs (TIA shows the comments of their FB), technology instance DBs, library-bound and protected blocks, Safety and other languages that ImportPlcBlockVerified refuses, and objects that exist only as .s7dcl. skipped gives the count, reason and names; folded counts the pins of instances and UDT members that have no row of their own; missingTypes names UDTs and FBs that are used but not exported: export them to the same directory too, or their comments are missing. elementComments counts and names comments of single array elements, which can be edited only in TIA Portal. notRead lists unreadable files and search limits. notRead and missingTypes give completeness partial.",
             "plcComments fromTable takes the edited table, templatePath=the same export directory and exportFile=a new directory. Edit only the Title[culture] and Comment[culture] cells and sort whole rows only; a row whose other cells do not match the export refuses the table. exportFile must be outside the export directory; an empty cell removes the text; deleted rows stay unchanged, but keep the Block row of each file, which holds the fingerprint. A source that changed after toTable, a culture that the export does not contain, or a row that toTable did not write refuses the table. Only exports with changed texts are written; code, wiring, start values and instance DBs never change.",
-            "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language."
+            "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language.",
+            "hmiDiscreteAlarms prepares WinCC Unified alarms on V19, V20, V21 and V21.1; earlier releases return UNSUPPORTED_CAPABILITY. Classic WinCC has no Openness API for HMI alarms on any release. toTable lists each Bool of the global DBs and PLC tag tables, including array elements and members of PLC data types. Columns: Create, AlarmName, PlcSymbol, DataType, TriggerTag, TriggerBit, AlarmClass, Priority, EventText[culture], Note, File, Fingerprint. EventText is the PLC comment, unchanged; a signal without a comment has an empty cell and a Note. Create is empty: a Bool may be a status bit, so the user decides. Program_Alarm and ProDiag are not converted; notConverted names the blocks. skipped, missingTypes, elementComments and notRead name what else was left out; if leftOut.count is not 0, the result is partial and alarms can be missing. A comment written at the use of a PLC data type replaces the comment of the type, and Note gives both. Note also marks signals that the HMI cannot access and safety data.",
+            "hmiDiscreteAlarms: in the rows that are alarms enter x in Create and fill in TriggerTag (the HMI tag bound to PlcSymbol), AlarmClass and a text; Priority is optional. AlarmName and the texts may be changed; further EventText[culture] columns may be added. Leave PlcSymbol, DataType, File and Fingerprint as they are and sort whole rows only. fromTable takes the table and the templatePath that toTable returned. One faulty row refuses the whole table and the message gives its row number. It returns operations for PreviewToolBatch, at most 50 for each page (meta.paging.nextOffset), and writes no file. A table in which two or more rows hold each other's PLC comment is refused; rowWarnings names other rows whose text is the comment of another signal, and texts with @. notChecked lists what needs the project, such as the tag binding and its PLC, the alarm classes, existing alarm names and the trigger mode. Multi-line texts, format fields (@...@) and length limits are not verified in TIA Portal. Complete steps: GetToolUsage(exampleId=\"sequence/unified-alarms-from-plc\")."
           ],
           "execution": {
             "arguments": {
@@ -54066,7 +54192,7 @@
             "stateMachines lists SCL CASE states, observed assignments and a Mermaid diagram per block and variable. Text sources use file lines and SimaticML uses network lines. Inspect skipped, failures and notCovered.",
             "For unresolved, kind distinguishes call and symbol rows. Without a tag-table export, symbolCheck is notRead and only calls are checked.",
             "In data.evidence.data, trace depth counts network hops from the quoted symbol. Reads of a whole parent or a member overlap on component boundaries. A hop needs separate read and write occurrences in the same network. Rows group repeated writes by from, to, block, network and viaWriteKind, so distinct write kinds retain separate rows. cyclesStopped counts cycle-closing symbol pairs.",
-            "For impact, kind=reader identifies a network reading the symbol, a parent or a member. A block target lists readers of its writes in other blocks. kind=caller identifies a calling network. Follow path from the target to the site. Direct readers and direct callers of a block are at depth 1. For trace and impact, truncated marks omitted traversal at maxDepth, 2000 rows or 10000 visits. hasMore refers to paging the reported rows. Inspect coverage.notRead for missing exports or networks."
+            "For impact, kind=reader identifies a network reading the symbol, a parent or a member. A block target lists readers of its writes in other blocks. kind=caller identifies a calling network. kind=Unknown marks trace and impact rows whose access can be a read or a write. Follow path from the target to the site. Direct readers and direct callers of a block are at depth 1. For trace and impact, truncated marks omitted traversal at maxDepth, 2000 rows or 10000 visits. hasMore refers to paging the reported rows. Inspect coverage.notRead for missing exports or networks."
           ]
         },
         "AnalyzeUnifiedHmiTemplateLayout": {
@@ -54957,6 +55083,50 @@
           "note": "Bind leftFilePath and rightFilePath to the two XML revisions. ExportPlcBlock returns the exact path in data.outputFile. V18 planned and readback XML comparisons passed in rows 57 and 58 and returned INVALID_ARGUMENT in row 59. V14 SP1 (rows 26–27), V19 (row 150), V20 (rows 59, 66, 73) and V21 (rows 80, 84, 92) recorded refusals involving DBs with UDT members or before/after recovery files.",
           "resultReading": [
             "An .awl side adds signature. Inspect added, removed, typeChanged, sectionChanged and orderChanged for top-level Input, Output, InOut and Return members."
+          ]
+        },
+        "BuildPlcPlantModel": {
+          "arguments": {
+            "directory": "C:\\Examples\\exports\\PLC_1",
+            "cycleMs": 10,
+            "instance": "PLC_1"
+          },
+          "parameters": {
+            "directory": {
+              "meaning": "Directory with the exports of one PLC: the calling blocks, global DBs, instance DBs and PLC tag tables.",
+              "tools": [
+                "ExportPlcBlocks",
+                "ExportPlcTagTables"
+              ],
+              "requiresBinding": true
+            },
+            "cycleMs": {
+              "meaning": "Cycle time of the PLC in ms. Read it from the CPU properties or the diagnostics; a wrong value makes the model too fast or too slow."
+            },
+            "instance": {
+              "meaning": "Name of the PLCSIM Advanced instance that runs the program.",
+              "tools": [
+                "ListPlcSimAdvancedInstances"
+              ],
+              "requiresBinding": true
+            },
+            "blocks": {
+              "exampleValue": [
+                "FB_Station1"
+              ],
+              "meaning": "Calling blocks to model. Use it when the whole PLC has more than 32 components or 64 tags.",
+              "requiresBinding": true
+            }
+          },
+          "operations": {},
+          "validation": "Offline checks with exports and PlcPlantModel; a run on PLCSIM Advanced is NOT RUN.",
+          "note": "Enable a component library whose blocks have a simulation template first; the demo components have one for the motor and the valve. Pass data.scenario unchanged to RunPlcSimAdvancedTestScenario with dryRun=true, or save it with ManagePlcTestLibrary.",
+          "resultReading": [
+            "components lists each model with its calling block, instance, library block and operands. fromCard holds the times of the library card: change them in data.scenario when the real device differs.",
+            "Read notModelled before the run: each call there has a reason, explained under reasons, and the pin. These actuators get no simulated feedback.",
+            "smoke.source says whether the steps come from the cards. With none the scenario asserts nothing: add write, waitUntil and assert steps.",
+            "The model never drives a tag that the read exports write: such a call is listed as writtenByProgram, or as mayBeWritten when the exports do not prove that the access is a read, with the place in writtenBy. Two tags at one address count as one when their tag tables are exported. writesNotSeen names places whose writes the exports cannot show, such as a called block that is not exported; check them before the run.",
+            "notRead names exports that were left out, notChecked what the call search did not cover. A passed run checks the program against the model, not the machine."
           ]
         },
         "ComparePlcBlockWithLibrary": {
@@ -73183,7 +73353,7 @@
           },
           "parameters": {
             "globalDb": {
-              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed globalDb value with exact camelCase fields; see inputSchema. staticMembers needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -73269,7 +73439,7 @@
           },
           "parameters": {
             "tagTable": {
-              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed tagTable value with exact camelCase fields; see inputSchema. tags needs at least one entry."
             },
             "outputReleaseKey": {
               "meaning": "Omit to use the serving release. Explicit tag-table output remains limited to the existing V21 format."
@@ -73307,7 +73477,7 @@
           },
           "parameters": {
             "udt": {
-              "meaning": "Typed udt value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed udt value with exact camelCase fields; see inputSchema. members needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "{release}",
@@ -73345,7 +73515,7 @@
           },
           "parameters": {
             "structuredText": {
-              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed structuredText value with exact camelCase fields; see inputSchema. operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -73432,7 +73602,7 @@
           },
           "parameters": {
             "fbBlock": {
-              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fbBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -73481,7 +73651,7 @@
           },
           "parameters": {
             "fcBlock": {
-              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema."
+              "meaning": "Typed fcBlock value with exact camelCase fields; see inputSchema. structuredText.operations needs at least one entry."
             },
             "outputReleaseKey": {
               "exampleValue": "21",
@@ -75094,6 +75264,29 @@
               "meaning": "Words from the block name, title, description or pin names; empty lists packages.",
               "exampleValue": "valve",
               "requiresBinding": false
+            },
+            "orderNumber": {
+              "meaning": "Order number of one module or drive. Copy slotOrderNumber from GetDeviceAddressing or OrderNumber from AnalyzePlcIoList.",
+              "exampleValue": "6SL3210-5HB10-1xFx",
+              "tools": [
+                "GetDeviceAddressing",
+                "AnalyzePlcIoList"
+              ]
+            },
+            "typeIdentifier": {
+              "meaning": "Type identifier of the module; a GSD device has one that starts with GSD:.",
+              "exampleValue": "OrderNumber:6SL3210-5HB10-1xFx/V5.2.3/S210",
+              "tools": [
+                "GetDeviceAddressing",
+                "AnalyzePlcIoList"
+              ]
+            },
+            "telegramNumber": {
+              "meaning": "Telegram number of the drive object from ListDriveObjects(includeTelegrams=true). Leave it at 0 when it is not known.",
+              "exampleValue": 105,
+              "tools": [
+                "ListDriveObjects"
+              ]
             }
           },
           "operations": {
@@ -75103,13 +75296,22 @@
                 "query": "valve"
               },
               "meaning": "Search enabled component libraries for reusable blocks; returns interface cards."
+            },
+            "hardware": {
+              "argumentsMode": "complete",
+              "arguments": {
+                "orderNumber": "6SL3210-5HB10-1xFx",
+                "telegramNumber": 105
+              },
+              "meaning": "List the library blocks whose own hardware rule names this drive."
             }
           },
           "note": "Call with no arguments to list the validated standard packages, or with query to search enabled component libraries. Offline inventory. Repository packages are read-only; exact installed id/version and canonical hashes are returned.",
           "validation": "Offline contract and regression checks; native acceptance NOT RUN. No Openness calls.",
           "resultReading": [
             "Read ok/error and meta.outcome/execution. data.contentHash binds every package resource; data.machineHash binds the complete canonical machine. A preview has executed=false. Inputs/target changes invalidate data.planHash; re-preview before execution.",
-            "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source."
+            "With query, data.matches are interface cards: interface.in/out/inOut pins with type, optional default and comment; interfaceSource is declared, source or none; requires lists package blocks to import first and unresolved names outside the package; callContract states trigger, OB classes, exclusive pins and recommended defaults. Empty matches with an empty store is normal. issues lists packages that could not be indexed. Cards also list interface.static pins; warnings names pins where the declared interface differs from the source. simulation is the plant-model template for BuildPlcPlantModel.",
+            "With orderNumber, typeIdentifier or telegramNumber, data.matches holds only blocks whose own hardware rule matches, most conditions first. matchedRule shows the rule, the matched conditions and those not checked because no value was given; telegramTypeRef names the data type of the telegram. It is the recommendation of the library author, not proof that the block fits the drive."
           ]
         },
         "SearchOfflineHelp": {
@@ -77186,6 +77388,7 @@
           "validation": "Read-only composition on all nine releases. Native acceptance NOT RUN.",
           "note": "Bind the PLC software and CPU paths to the intended project before calling. Report files use a fresh session directory. On V16–V21 unitName defaults to the PLC root. To select a standard unit, bind its exact name from GetSoftwareTree, for example Unit1.",
           "resultReading": [
+            "data.libraryMatches is present only when an enabled component library has hardware rules. It lists the library blocks that its author recommends for a module, the rule that matched and the conditions that were not checked, for example the telegram number.",
             "Open the four paths in data.files. io-list.xlsx contains every row, while data.rows contains the first 500. Check rowsTruncated, counts and commentCulture.",
             "Inspect addressConflicts for overlapping tags or modules, tagsWithoutHardware for unmatched I/Q tags, and hardwareWithoutTags for uncovered ranges. Review aliases against the design.",
             "On a partial outcome inspect notRead for each failed export, unreadable attribute or address. Scope covers this controller and selected tag-table group. An empty list is not proof that wiring is complete."
@@ -77394,15 +77597,15 @@
           "parameters": {
             "inputPath": {
               "requiresBinding": true,
-              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports."
+              "meaning": "Use the exact local XML export for toTable, or the edited CSV/XLSX for fromTable. For plcComments toTable, the directory with the exports. For hmiDiscreteAlarms toTable, such a directory or the export of one global DB or PLC tag table."
             },
             "templatePath": {
               "requiresBinding": true,
-              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable."
+              "meaning": "Use the original exported XML for plcTagTable/dataBlockStartValues fromTable. For dataBlockLayout, select a UDT XML export or its directory (default: the DB export directory). For plcComments fromTable, the export directory given to toTable. For hmiDiscreteAlarms fromTable, the templatePath that toTable returned."
             },
             "exportFile": {
               "requiresBinding": true,
-              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory."
+              "meaning": "Use a new absolute filename matching xlsx/csv for toTable or xml for XML fromTable; omit for session output. plcComments fromTable writes a new directory; hmiDiscreteAlarms fromTable writes no file."
             }
           },
           "operations": {
@@ -77555,6 +77758,46 @@
                 "dryRun": true
               },
               "argumentsMode": "complete"
+            },
+            "alarmsToTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "hmiDiscreteAlarms",
+                "direction": "toTable",
+                "inputPath": "C:/Examples/exports/PLC_1",
+                "columns": [
+                  "zh-CN"
+                ],
+                "format": "xlsx",
+                "exportFile": "C:/Examples/generated/PLC_1-alarms.xlsx",
+                "dryRun": true
+              },
+              "argumentsMode": "complete",
+              "releaseKeys": [
+                "19",
+                "20",
+                "21",
+                "21.1"
+              ]
+            },
+            "alarmsFromTable": {
+              "namedExample": true,
+              "arguments": {
+                "kind": "hmiDiscreteAlarms",
+                "direction": "fromTable",
+                "inputPath": "C:/Examples/generated/PLC_1-alarms.xlsx",
+                "templatePath": "C:/Examples/exports/PLC_1",
+                "offset": 0,
+                "limit": 50,
+                "dryRun": true
+              },
+              "argumentsMode": "complete",
+              "releaseKeys": [
+                "19",
+                "20",
+                "21",
+                "21.1"
+              ]
             }
           },
           "validation": "Offline managed fixtures; native import and Excel-saved workbook acceptance NOT RUN. Bind paths to supplied files.",
@@ -77577,7 +77820,9 @@
             "plcComments toTable reads a directory of SimaticML exports recursively (limits: 256 directories, 4096 entries, 2000 files, 64 MiB) and lists each comment once, where TIA keeps it. Order: UDTs, then FB/FC/OB, then global DBs. Columns: Kind, Object, Target (Block, Member or Network), Section, Path (memberPath, or the network number from 1), DataType, LogicHint (one line of the network's logic), Title[culture], Comment[culture], File, Fingerprint. columns selects the languages; default all languages in the exports. Read the file back in pages with kind=rows, direction=fromTable.",
             "plcComments leaves out instance DBs (TIA shows the comments of their FB), technology instance DBs, library-bound and protected blocks, Safety and other languages that ImportPlcBlockVerified refuses, and objects that exist only as .s7dcl. skipped gives the count, reason and names; folded counts the pins of instances and UDT members that have no row of their own; missingTypes names UDTs and FBs that are used but not exported: export them to the same directory too, or their comments are missing. elementComments counts and names comments of single array elements, which can be edited only in TIA Portal. notRead lists unreadable files and search limits. notRead and missingTypes give completeness partial.",
             "plcComments fromTable takes the edited table, templatePath=the same export directory and exportFile=a new directory. Edit only the Title[culture] and Comment[culture] cells and sort whole rows only; a row whose other cells do not match the export refuses the table. exportFile must be outside the export directory; an empty cell removes the text; deleted rows stay unchanged, but keep the Block row of each file, which holds the fingerprint. A source that changed after toTable, a culture that the export does not contain, or a row that toTable did not write refuses the table. Only exports with changed texts are written; code, wiring, start values and instance DBs never change.",
-            "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language."
+            "plcComments fromTable returns nextSteps in import order (UDTs, FB/FC, global DBs, OBs; dependencies first) and one final CompilePlcSoftware that updates the instance DBs. Unchanged objects have no step and must already be in the project. If an import preview reports block-inconsistent after an earlier import, compile and preview that block again. Never import over an instance DB. Use ExportProjectTexts/ImportProjectTexts for texts that already exist in another language.",
+            "hmiDiscreteAlarms prepares WinCC Unified alarms on V19, V20, V21 and V21.1; earlier releases return UNSUPPORTED_CAPABILITY. Classic WinCC has no Openness API for HMI alarms on any release. toTable lists each Bool of the global DBs and PLC tag tables, including array elements and members of PLC data types. Columns: Create, AlarmName, PlcSymbol, DataType, TriggerTag, TriggerBit, AlarmClass, Priority, EventText[culture], Note, File, Fingerprint. EventText is the PLC comment, unchanged; a signal without a comment has an empty cell and a Note. Create is empty: a Bool may be a status bit, so the user decides. Program_Alarm and ProDiag are not converted; notConverted names the blocks. skipped, missingTypes, elementComments and notRead name what else was left out; if leftOut.count is not 0, the result is partial and alarms can be missing. A comment written at the use of a PLC data type replaces the comment of the type, and Note gives both. Note also marks signals that the HMI cannot access and safety data.",
+            "hmiDiscreteAlarms: in the rows that are alarms enter x in Create and fill in TriggerTag (the HMI tag bound to PlcSymbol), AlarmClass and a text; Priority is optional. AlarmName and the texts may be changed; further EventText[culture] columns may be added. Leave PlcSymbol, DataType, File and Fingerprint as they are and sort whole rows only. fromTable takes the table and the templatePath that toTable returned. One faulty row refuses the whole table and the message gives its row number. It returns operations for PreviewToolBatch, at most 50 for each page (meta.paging.nextOffset), and writes no file. A table in which two or more rows hold each other's PLC comment is refused; rowWarnings names other rows whose text is the comment of another signal, and texts with @. notChecked lists what needs the project, such as the tag binding and its PLC, the alarm classes, existing alarm names and the trigger mode. Multi-line texts, format fields (@...@) and length limits are not verified in TIA Portal. Complete steps: GetToolUsage(exampleId=\"sequence/unified-alarms-from-plc\")."
           ],
           "execution": {
             "arguments": {
@@ -80606,6 +80851,238 @@
             "dryRun": false
           },
           "expect": "After a successful write and compile/readback, show the result to the engineer watching TIA Portal. Skip this UI-only step when TIA runs without user interface. No approval or project change; use the exact written object path from readback (MIN-ESCAPE). Do not open an old object after a preview-only, refused or unknown write."
+        }
+      ]
+    },
+    {
+      "id": "sequence/library-plant-model-plc-foundation",
+      "topic": "library-plant-model",
+      "purpose": "Turn the library blocks called in a station into a PLCSIM Advanced plant model, preview it and save it as a test.",
+      "preconditions": "A component library whose blocks have a simulation template is enabled. The blocks, instance DBs, global DBs and PLC tag tables of one PLC are exported to one directory.",
+      "notes": "The model is the library author's simplification. A passed run checks the program against the model; it proves nothing about the machine and is no evidence for a safety function. Operands that go through block parameters are not traced: such calls are listed in notModelled.",
+      "releaseKeys": [
+        "14sp1",
+        "15.1",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "21.1"
+      ],
+      "profile": "plc-foundation",
+      "kind": "call-sequence",
+      "validation": "Offline checks only; PLCSIM Advanced run NOT RUN.",
+      "steps": [
+        {
+          "tool": "ListStandardPackages",
+          "arguments": {
+            "query": "valve"
+          },
+          "expect": "The card of a block that can be modelled has a simulation field."
+        },
+        {
+          "tool": "BuildPlcPlantModel",
+          "arguments": {
+            "directory": "C:\\Examples\\exports\\PLC_1",
+            "cycleMs": 10,
+            "instance": "PLC_1"
+          },
+          "expect": "Check operands and fromCard of every component, then notModelled, notRead and smoke.source."
+        },
+        {
+          "tool": "RunPlcSimAdvancedTestScenario",
+          "arguments": {
+            "scenario": {
+              "instance": "PLC_1",
+              "mode": "singleStep",
+              "plantModel": {
+                "cycleMs": 10,
+                "components": [
+                  {
+                    "id": "DB_Valve1",
+                    "kind": "cylinder",
+                    "extend": "Y_Open",
+                    "retract": "Y_Close",
+                    "extendedSensor": "B_Open",
+                    "retractedSensor": "B_Closed",
+                    "travelMs": 1000
+                  }
+                ]
+              },
+              "steps": [
+                {
+                  "cycles": 2
+                },
+                {
+                  "assert": {
+                    "B_Open": false,
+                    "B_Closed": true
+                  },
+                  "note": "Without an open command the valve stays closed."
+                }
+              ]
+            },
+            "dryRun": true
+          },
+          "expect": "Pass data.scenario of the previous step. The plan shows the number of components and bound tags."
+        },
+        {
+          "tool": "ManagePlcTestLibrary",
+          "arguments": {
+            "action": "save",
+            "testCase": {
+              "schemaVersion": 1,
+              "id": "station-plant-model",
+              "title": "Station actuators follow their commands",
+              "kind": "plcsimScenario",
+              "scenario": {
+                "instance": "PLC_1",
+                "mode": "singleStep",
+                "plantModel": {
+                  "cycleMs": 10,
+                  "components": [
+                    {
+                      "id": "DB_Valve1",
+                      "kind": "cylinder",
+                      "extend": "Y_Open",
+                      "retract": "Y_Close",
+                      "extendedSensor": "B_Open",
+                      "retractedSensor": "B_Closed",
+                      "travelMs": 1000
+                    }
+                  ]
+                },
+                "steps": [
+                  {
+                    "cycles": 2
+                  },
+                  {
+                    "assert": {
+                      "B_Open": false,
+                      "B_Closed": true
+                    },
+                    "note": "Without an open command the valve stays closed."
+                  }
+                ]
+              }
+            }
+          },
+          "expect": "The case is stored; RunPlcTestLibrary runs it later with approval."
+        }
+      ]
+    },
+    {
+      "id": "sequence/library-plant-model",
+      "topic": "library-plant-model",
+      "purpose": "Turn the library blocks called in a station into a PLCSIM Advanced plant model, preview it and save it as a test.",
+      "preconditions": "A component library whose blocks have a simulation template is enabled. The blocks, instance DBs, global DBs and PLC tag tables of one PLC are exported to one directory.",
+      "notes": "The model is the library author's simplification. A passed run checks the program against the model; it proves nothing about the machine and is no evidence for a safety function. Operands that go through block parameters are not traced: such calls are listed in notModelled.",
+      "releaseKeys": [
+        "20",
+        "21",
+        "21.1"
+      ],
+      "profile": "full-engine",
+      "kind": "call-sequence",
+      "validation": "Offline checks only; PLCSIM Advanced run NOT RUN.",
+      "steps": [
+        {
+          "tool": "ListStandardPackages",
+          "arguments": {
+            "query": "valve"
+          },
+          "expect": "The card of a block that can be modelled has a simulation field."
+        },
+        {
+          "tool": "BuildPlcPlantModel",
+          "arguments": {
+            "directory": "C:\\Examples\\exports\\PLC_1",
+            "cycleMs": 10,
+            "instance": "PLC_1"
+          },
+          "expect": "Check operands and fromCard of every component, then notModelled, notRead and smoke.source."
+        },
+        {
+          "tool": "RunPlcSimAdvancedTestScenario",
+          "arguments": {
+            "scenario": {
+              "instance": "PLC_1",
+              "mode": "singleStep",
+              "plantModel": {
+                "cycleMs": 10,
+                "components": [
+                  {
+                    "id": "DB_Valve1",
+                    "kind": "cylinder",
+                    "extend": "Y_Open",
+                    "retract": "Y_Close",
+                    "extendedSensor": "B_Open",
+                    "retractedSensor": "B_Closed",
+                    "travelMs": 1000
+                  }
+                ]
+              },
+              "steps": [
+                {
+                  "cycles": 2
+                },
+                {
+                  "assert": {
+                    "B_Open": false,
+                    "B_Closed": true
+                  },
+                  "note": "Without an open command the valve stays closed."
+                }
+              ]
+            },
+            "dryRun": true
+          },
+          "expect": "Pass data.scenario of the previous step. The plan shows the number of components and bound tags."
+        },
+        {
+          "tool": "ManagePlcTestLibrary",
+          "arguments": {
+            "action": "save",
+            "testCase": {
+              "schemaVersion": 1,
+              "id": "station-plant-model",
+              "title": "Station actuators follow their commands",
+              "kind": "plcsimScenario",
+              "scenario": {
+                "instance": "PLC_1",
+                "mode": "singleStep",
+                "plantModel": {
+                  "cycleMs": 10,
+                  "components": [
+                    {
+                      "id": "DB_Valve1",
+                      "kind": "cylinder",
+                      "extend": "Y_Open",
+                      "retract": "Y_Close",
+                      "extendedSensor": "B_Open",
+                      "retractedSensor": "B_Closed",
+                      "travelMs": 1000
+                    }
+                  ]
+                },
+                "steps": [
+                  {
+                    "cycles": 2
+                  },
+                  {
+                    "assert": {
+                      "B_Open": false,
+                      "B_Closed": true
+                    },
+                    "note": "Without an open command the valve stays closed."
+                  }
+                ]
+              }
+            }
+          },
+          "expect": "The case is stored; RunPlcTestLibrary runs it later with approval."
         }
       ]
     },
@@ -84174,7 +84651,7 @@
       "topic": "unified-alarms-excel",
       "purpose": "Review Unified discrete alarms in Excel, then create/update one alarm per batch item with multilingual texts.",
       "preconditions": "Bind the intended V19-V21 project and exact Unified softwarePath. Discover existing alarm names, AlarmClass and trigger tags. Errors and AlarmTrigger must exist; Alarm_1 is absent and Alarm_2 exists in this sample. Bind cultures to active project languages. Substitute all sample values from project reads and the approved edit.",
-      "notes": "The table is the review artefact; ApplyToolBatch is the write. ConvertEngineeringTable kind=rows only converts flat scalar rows; it does not validate PLC bindings or turn rows into calls automatically. Read all source pages from an unchanged project. Flatten only reviewed editable fields; keep object paths and identities exact. Split path segments before decoding and encode reserved characters within names. fromTable returns strings: parse integer and boolean cells to the tool schema types, reject invalid values and unknown columns, and map each approved row to one single-object call. Use offset=0, limit=50, then the returned nextOffset (V4 meta.paging); 60 rows require two separately reviewed batches of 50 and 10. Preview and apply the current page before proceeding to the next. Review every child preview and target identity; ApplyToolBatch fills missing expectedPlanHash/expectedProjectFile from each stored child preview, never replacing explicit values. Obtain Workbench approval for the stored batch. A failed item is rolled back by its own journal; inspect cleanupRequired/rollback evidence. Earlier items stay and later items are NOT_EXECUTED. Inspect unknown outcomes before any replay. Read back the affected objects after every batch, including a failed one; never automatically replay a whole page. No implicit save, compile or download. Classic HMI alarms have no Openness API on any release. Native acceptance NOT RUN. ListUnifiedEngineeringObjects returns public scalars, not a complete alarm/text export. Use GetUnifiedAlarmCommon for existing multilingual texts; flatten its exact culture values alongside the scalar inventory, then add intended edits. Omit unedited cultures/properties; an explicit empty text clears that culture. Map EventText[culture] to texts.EventText[culture]; EventText1..9 and InfoText use the same mapping when needed. TriggerBitAddress/TriggerAddress are read-only; never write them. Reject actions other than create/update for this workflow. Alarm preview validates the existing AlarmClass/trigger binding; inspect per-field failures and incomplete evidence.",
+      "notes": "The table is the review artefact; ApplyToolBatch is the write. ConvertEngineeringTable kind=rows only converts flat scalar rows; it does not validate PLC bindings or turn rows into calls automatically. Read all source pages from an unchanged project. Flatten only reviewed editable fields; keep object paths and identities exact. Split path segments before decoding and encode reserved characters within names. fromTable returns strings: parse integer and boolean cells to the tool schema types, reject invalid values and unknown columns, and map each approved row to one single-object call. Use offset=0, limit=50, then the returned nextOffset (V4 meta.paging); 60 rows require two separately reviewed batches of 50 and 10. Preview and apply the current page before proceeding to the next. Review every child preview and target identity; ApplyToolBatch fills missing expectedPlanHash/expectedProjectFile from each stored child preview, never replacing explicit values. Obtain Workbench approval for the stored batch. A failed item is rolled back by its own journal; inspect cleanupRequired/rollback evidence. Earlier items stay and later items are NOT_EXECUTED. Inspect unknown outcomes before any replay. Read back the affected objects after every batch, including a failed one; never automatically replay a whole page. No implicit save, compile or download. Classic HMI alarms have no Openness API on any release. Native acceptance NOT RUN. ListUnifiedEngineeringObjects returns public scalars, not a complete alarm/text export. Use GetUnifiedAlarmCommon for existing multilingual texts; flatten its exact culture values alongside the scalar inventory, then add intended edits. Omit unedited cultures/properties; an explicit empty text clears that culture. Map EventText[culture] to texts.EventText[culture]; EventText1..9 and InfoText use the same mapping when needed. TriggerBitAddress/TriggerAddress are read-only; never write them. Reject actions other than create/update for this workflow. To create alarms from PLC alarm bits and their comments, let ConvertEngineeringTable kind=hmiDiscreteAlarms make the table and the calls: sequence/unified-alarms-from-plc. Alarm preview validates the existing AlarmClass/trigger binding; inspect per-field failures and incomplete evidence.",
       "releaseKeys": [
         "19",
         "20",
@@ -84340,6 +84817,114 @@
             "limit": 50
           },
           "expect": "Read all affected alarm pages after each batch; compare scalar values with approved rows. Then read the next table page, rebuild and review its own batch."
+        }
+      ]
+    },
+    {
+      "id": "sequence/unified-alarms-from-plc",
+      "topic": "unified-alarms-from-plc",
+      "purpose": "Create WinCC Unified discrete alarms from the Bool signals and comments of the PLC program, after a person has chosen the alarms.",
+      "preconditions": "Export the global DBs, PLC data types and PLC tag tables of this PLC into one new directory. The HMI tags for the alarm signals exist (sequence/unified-tags-excel creates them). Bind the project and the exact Unified softwarePath.",
+      "notes": "A Bool is not an alarm because it has a comment: the user marks the rows in Create. Never mark rows from names such as Fault. The calls cannot check the binding between TriggerTag and PlcSymbol; compare it with ListUnifiedTagDefinitions row by row. The alarm is raised by the trigger mode that TIA Portal sets; a signal that is 0 in the alarm state needs TriggerMode OnFallingEdge, which the user decides. BuildPlcAliasAlarmLad can create alarm bits in the PLC first. Program_Alarm and ProDiag are not converted. Classic WinCC has no Openness API for HMI alarms on any release. To change alarms that exist, use sequence/unified-alarms-excel. Nothing is written to the PLC. No implicit save, compile or download. Native acceptance NOT RUN.",
+      "releaseKeys": [
+        "19",
+        "20",
+        "21",
+        "21.1"
+      ],
+      "profile": "plc-foundation",
+      "kind": "call-sequence",
+      "requiresBinding": true,
+      "validation": "Schema and offline fixtures; native acceptance NOT RUN.",
+      "steps": [
+        {
+          "tool": "ConvertEngineeringTable",
+          "arguments": {
+            "kind": "hmiDiscreteAlarms",
+            "direction": "toTable",
+            "inputPath": "C:/Examples/exports/PLC_1",
+            "columns": [
+              "zh-CN"
+            ],
+            "format": "xlsx",
+            "exportFile": "C:/Examples/generated/PLC_1-alarms.xlsx",
+            "dryRun": false
+          },
+          "expect": "Check skipped, missingTypes, elementComments, notConverted and notRead. The user enters x in Create for the alarms and fills in TriggerTag, AlarmClass and missing texts."
+        },
+        {
+          "tool": "ConvertEngineeringTable",
+          "arguments": {
+            "kind": "hmiDiscreteAlarms",
+            "direction": "fromTable",
+            "inputPath": "C:/Examples/generated/PLC_1-alarms.xlsx",
+            "templatePath": "C:/Examples/exports/PLC_1",
+            "offset": 0,
+            "limit": 50
+          },
+          "expect": "Returns up to 50 create calls in data.operations. A refusal names the row: correct the table and repeat. Follow meta.paging.nextOffset after this page has been applied."
+        },
+        {
+          "tool": "ListUnifiedTagDefinitions",
+          "arguments": {
+            "softwarePath": "HMI_RT_1",
+            "expectedProject": "Example",
+            "limit": 50
+          },
+          "expect": "Follow nextCursor. Each TriggerTag must exist and be bound to the PlcSymbol in its row."
+        },
+        {
+          "tool": "GetUnifiedAlarmCommon",
+          "arguments": {
+            "softwarePath": "HMI_RT_1",
+            "category": "discreteAlarms",
+            "offset": 0,
+            "limit": 50
+          },
+          "expect": "No existing alarm has a name from the table. Read category=alarmClasses too: each AlarmClass must exist."
+        },
+        {
+          "tool": "PreviewToolBatch",
+          "arguments": {
+            "expectedProject": "Example",
+            "operations": [
+              {
+                "name": "ManageUnifiedEngineeringObject",
+                "arguments": {
+                  "softwarePath": "HMI_RT_1",
+                  "category": "discreteAlarms",
+                  "name": "DB_Alarms_MotorFault",
+                  "action": "create",
+                  "properties": {
+                    "RaisedStateTag": "DB_Alarms_MotorFault",
+                    "RaisedStateTagBitNumber": 0,
+                    "AlarmClass": "Errors"
+                  },
+                  "texts": {
+                    "EventText": {
+                      "zh-CN": "电机故障"
+                    }
+                  },
+                  "dryRun": true
+                }
+              }
+            ]
+          },
+          "expect": "Use data.operations of this page with the exact softwarePath (one operation shown). Review every child preview."
+        },
+        {
+          "tool": "ApplyToolBatch",
+          "arguments": {
+            "previewToken": "<previewToken from PreviewToolBatch>"
+          },
+          "expect": "Approve and execute this page. After a failure, earlier alarms stay: read them back before another call."
+        },
+        {
+          "tool": "CompileHmiDiagnostics",
+          "arguments": {
+            "softwarePath": "HMI_RT_1"
+          },
+          "expect": "ErrorCount 0 after the last page. A missing tag or a tag and bit used twice is reported here."
         }
       ]
     },
@@ -85254,6 +85839,9 @@
     },
     "AnalyzePlcCrossReferences": {
       "input": "READ; existing XML export plus offline reference engine. Retained session exports, bounded ordinary software/group scope. No native CrossReferenceService, compile or save. Always partial; inspect export and indexing failures. Blocks not exported are not analysed."
+    },
+    "BuildPlcPlantModel": {
+      "input": "OFFLINE; one directory of PLC exports and the enabled component-library cards. No TIA, PLCSIM or network calls; writes nothing."
     }
   }
 }

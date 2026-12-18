@@ -5,7 +5,7 @@
   "releases": {
     "14sp1": {
       "profile": "plc-foundation",
-      "toolCount": 291,
+      "toolCount": 292,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -21,6 +21,7 @@
         "BuildAndImportPlcArtifact",
         "BuildDeviceAmlDocument",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcUdt",
         "BuildProjectScaffold",
@@ -302,7 +303,7 @@
     },
     "15.1": {
       "profile": "plc-foundation",
-      "toolCount": 332,
+      "toolCount": 333,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -319,6 +320,7 @@
         "BuildAndImportPlcArtifact",
         "BuildDeviceAmlDocument",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcUdt",
         "BuildProjectScaffold",
@@ -640,7 +642,7 @@
     },
     "16": {
       "profile": "plc-foundation",
-      "toolCount": 358,
+      "toolCount": 359,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -657,6 +659,7 @@
         "BuildAndImportPlcArtifact",
         "BuildDeviceAmlDocument",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcUdt",
         "BuildProjectScaffold",
@@ -1004,7 +1007,7 @@
     },
     "17": {
       "profile": "plc-foundation",
-      "toolCount": 381,
+      "toolCount": 382,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -1021,6 +1024,7 @@
         "BuildAndImportPlcArtifact",
         "BuildDeviceAmlDocument",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcUdt",
         "BuildProjectScaffold",
@@ -1391,7 +1395,7 @@
     },
     "18": {
       "profile": "plc-foundation",
-      "toolCount": 406,
+      "toolCount": 407,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -1409,6 +1413,7 @@
         "BuildClassicHmiScreen",
         "BuildDeviceAmlDocument",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcUdt",
         "BuildProjectScaffold",
@@ -1803,7 +1808,7 @@
     },
     "19": {
       "profile": "plc-foundation",
-      "toolCount": 482,
+      "toolCount": 483,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -1826,6 +1831,7 @@
         "BuildClassicHmiScreen",
         "BuildDeviceAmlDocument",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcUdt",
         "BuildProjectScaffold",
@@ -2291,7 +2297,7 @@
     },
     "20": {
       "profile": "plc-foundation",
-      "toolCount": 503,
+      "toolCount": 504,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -2315,6 +2321,7 @@
         "BuildDeviceAmlDocument",
         "BuildFlgNetCall",
         "BuildPlcGlobalDb",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcTagTable",
         "BuildPlcUdt",
@@ -2800,7 +2807,7 @@
     },
     "21": {
       "profile": "plc-foundation",
-      "toolCount": 522,
+      "toolCount": 523,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -2831,6 +2838,7 @@
         "BuildPlcFcBlock",
         "BuildPlcGlobalDb",
         "BuildPlcLadFcBlock",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcTagTable",
         "BuildPlcUdt",
@@ -3328,7 +3336,7 @@
     },
     "21.1": {
       "profile": "plc-foundation",
-      "toolCount": 509,
+      "toolCount": 510,
       "tools": [
         "AnalyzeGlobalLibraryPackage",
         "AnalyzeHmiTemplateReference",
@@ -3359,6 +3367,7 @@
         "BuildPlcFcBlock",
         "BuildPlcGlobalDb",
         "BuildPlcLadFcBlock",
+        "BuildPlcPlantModel",
         "BuildPlcSymbolManifestFromPath",
         "BuildPlcTagTable",
         "BuildPlcUdt",
@@ -3843,7 +3852,7 @@
     }
   },
   "groupCounts": {
-    "all-releases": 290,
+    "all-releases": 291,
     "shared-subset": 237
   },
   "tools": [
@@ -4224,6 +4233,22 @@
         "21.1"
       ],
       "group": "shared-subset",
+      "contract": "consult selected host schema; equal names do not guarantee equal contracts"
+    },
+    {
+      "name": "BuildPlcPlantModel",
+      "releases": [
+        "14sp1",
+        "15.1",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "21.1"
+      ],
+      "group": "all-releases",
       "contract": "consult selected host schema; equal names do not guarantee equal contracts"
     },
     {

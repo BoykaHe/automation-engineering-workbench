@@ -54,7 +54,8 @@ public sealed partial class EngineeringViewModel
             var routes = await DownloadHost!.DownloadAdaptersAsync(device.Id ?? "");
             if (SelectedDevice != device) return;
             ClearDownloadPlan();
-            DownloadAdapters = routes; Raise(nameof(DownloadAdapters));
+            // An interned text is one instance for good, as the rows of the other lists are.
+            DownloadAdapters = routes.Select(string.Intern).ToArray(); Raise(nameof(DownloadAdapters));
             if (!routes.Contains(DownloadAdapter, StringComparer.Ordinal)) DownloadAdapter = "";
             Raise(nameof(CanPreviewDownload));
         });

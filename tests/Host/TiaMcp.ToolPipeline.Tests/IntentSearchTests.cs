@@ -46,6 +46,7 @@ public sealed partial class PipelineTests
     [InlineData("21", "梯形图 双线圈", "AuditEngineeringExports")]
     [InlineData("21", "组件库 检索", "ListStandardPackages")]
     [InlineData("21", "对标 库块", "ComparePlcBlockWithLibrary")]
+    [InlineData("21", "plant model library", "BuildPlcPlantModel")]
     [InlineData("21", "触摸屏 脚本 检查", "ManageClassicHmiScript")]
     [InlineData("21", "关系图集", "RenderPlcProgramAtlas")]
     [InlineData("21", "点表", "AnalyzePlcIoList")]

@@ -8056,6 +8056,16 @@
     },
     {
       "releaseKey": "14sp1",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
+      }
+    },
+    {
+      "releaseKey": "14sp1",
       "entry": "ComparePlcBlockDocuments",
       "family": "F02",
       "example": {
@@ -10538,6 +10548,16 @@
       "family": "F02",
       "example": {
         "directoryPath": "C:\\Examples"
+      }
+    },
+    {
+      "releaseKey": "15.1",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -13438,6 +13458,16 @@
       "family": "F02",
       "example": {
         "directoryPath": "C:\\Examples"
+      }
+    },
+    {
+      "releaseKey": "16",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -16592,6 +16622,16 @@
       "family": "F02",
       "example": {
         "directoryPath": "C:\\Examples"
+      }
+    },
+    {
+      "releaseKey": "17",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -20069,6 +20109,16 @@
       "family": "F02",
       "example": {
         "directoryPath": "C:\\Examples"
+      }
+    },
+    {
+      "releaseKey": "18",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -23720,6 +23770,16 @@
       "family": "F02",
       "example": {
         "directoryPath": "C:\\Examples"
+      }
+    },
+    {
+      "releaseKey": "19",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -28449,6 +28509,16 @@
       "family": "F02",
       "example": {
         "directoryPath": "C:\\Examples"
+      }
+    },
+    {
+      "releaseKey": "20",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -33508,6 +33578,16 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "releaseKey": "21",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -38522,6 +38602,16 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "releaseKey": "21.1",
+      "entry": "BuildPlcPlantModel",
+      "family": "F02",
+      "example": {
+        "directory": "C:\\Examples\\exports\\PLC_1",
+        "cycleMs": 10,
+        "instance": "PLC_1"
       }
     },
     {
@@ -47631,6 +47721,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",
@@ -57387,6 +57493,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",
@@ -67375,6 +67497,22 @@
         "exampleSource": "plc-foundation"
       },
       {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
+      },
+      {
         "name": "BuildPlcSymbolManifestFromPath",
         "currentName": "BuildPlcSymbolManifestFromPath",
         "sourceName": "BuildPlcSymbolManifestFromXmlPath",
@@ -76684,6 +76822,22 @@
         "exampleSource": "plc-foundation"
       },
       {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
+      },
+      {
         "name": "BuildPlcSymbolManifestFromPath",
         "currentName": "BuildPlcSymbolManifestFromPath",
         "sourceName": "BuildPlcSymbolManifestFromXmlPath",
@@ -82199,6 +82353,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",
@@ -88412,6 +88582,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",
@@ -95089,6 +95275,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",
@@ -102172,6 +102374,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",
@@ -109827,6 +110045,22 @@
         },
         "envelopeVersion": 4,
         "exampleSource": "plc-foundation"
+      },
+      {
+        "name": "BuildPlcPlantModel",
+        "currentName": "BuildPlcPlantModel",
+        "sourceName": "BuildPlcPlantModel",
+        "profiles": [
+          "full",
+          "plc-foundation"
+        ],
+        "arguments": {
+          "directory": "C:\\Examples\\exports\\PLC_1",
+          "cycleMs": 10,
+          "instance": "PLC_1"
+        },
+        "envelopeVersion": 4,
+        "exampleSource": "full-engine"
       },
       {
         "name": "BuildPlcSymbolManifestFromPath",

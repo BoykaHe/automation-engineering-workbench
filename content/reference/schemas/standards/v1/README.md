@@ -23,6 +23,29 @@ into an interface card with pins, start values, dependencies and the call contra
 `lib:<packageId>/<name>` is a search handle, not a type reference, and is never written into package
 documents.
 
+Two more optional fields are allowed in component libraries only. Neither is part of a plan fingerprint.
+
+- `simulation` (FB and FC) describes the actuator behind the block for `BuildPlcPlantModel`. `components`
+  holds 1 to 8 plant-model components of `RunPlcSimAdvancedTestScenario` without `id`; every tag field is
+  `{"pin":"Name"}` and every number is a literal. The model reads `out` pins and drives `in` pins. `smoke`
+  holds up to 12 scenario steps (`write`, `cycles`, `waitUntil`, `assert`) whose tag names are pin names.
+- `hardwareMatch` holds 1 to 32 rules of the library author that say for which module the block is meant:
+  `orderNumberPrefix`, `gsdTypeIdentifierPrefix` (starts with `GSD:`) and `telegramNumber`. All conditions
+  of a rule must hold. Prefixes are compared literally, without spaces and case; there are no wildcards,
+  and the firmware after the slash counts only when the prefix contains a slash; without a given firmware
+  it is reported as not checked. `telegramType` names a
+  UDT type id of the same package.
+
+```json
+"simulation": {
+  "components": [{ "kind": "feedback", "command": { "pin": "Run" }, "feedback": { "pin": "Feedback" }, "onDelayMs": 100 }],
+  "smoke": [{ "cycles": 2 }, { "assert": { "Run": false, "Feedback": false } }]
+},
+"hardwareMatch": [{ "orderNumberPrefix": "6SL3210-5HB10", "telegramNumber": 105, "telegramType": "udt.telegram105" }]
+```
+
+A package with an unknown pin, a pin used in the wrong direction or an invalid component or step is refused.
+
 | Schema | Document |
 |---|---|
 | [package](package.schema.json) | Standard package manifest, SemVer, targets, dependencies, languages and file inventory |

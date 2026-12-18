@@ -28,9 +28,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             internal string Id = "", Name = "", Title = "", Symbol = "", Operand = "", LowerOperand = "", Instance = "", Comment = "", Finding = "", Preset =
                 "";
             internal List<DiagramPin> Pins = new List<DiagramPin>();
-            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Pitch, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
+            internal int Column, Row, X, Y, Left, Right, Top, Bottom, BoxWidth, Above, Below, CellWidth, LeftExtent, RightExtent, Resize;
+            // Distance of each pin row from the first one, and the room a centred operand needs beyond the outer rows.
+            internal int[] PinRows = Array.Empty<int>();
+            internal int PinSpan, RowsAbove, RowsBelow;
             internal bool IsBox => Symbol.Length == 0;
             internal bool IsCall => Xml.Name.LocalName == "Call";
+            /// <summary>A block call on the enable line spaces its pin rows by their own text and centres the operands on their pins.</summary>
+            internal bool HasOwnRowHeights => IsCall && Pins.Any(p => p.Name.Equals("en", StringComparison.OrdinalIgnoreCase)
+                || p.Name.Equals("eno", StringComparison.OrdinalIgnoreCase));
             internal int SymbolHalfWidth => Symbol == "compare" ? 42 : Symbol == "not" ? 36 : 30;
             internal IEnumerable<DiagramPin> Side(bool output) => Pins.Where(p => p.Output == output);
         }
@@ -59,10 +65,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
         internal const int TimerWidth = 150;
 
         internal static string NetworkSvg(NetworkSourceDefinition network, Func<string, string?> callLink, ISet<string>? unknownParts = null)
-            => NetworkSvg(SafeXml.ParseElement(network.RawXml!), callLink, unknownParts, out _);
+            => NetworkSvg(SafeXml.ParseElement(network.RawXml!), callLink, unknownParts, out _, out _);
 
-        internal static string NetworkSvg(XElement xml, Func<string, string?> callLink, ISet<string>? unknownParts, out bool compact)
+        internal static string NetworkSvg(XElement xml, Func<string, string?> callLink, ISet<string>? unknownParts, out bool compact,
+            out Wiring wiring)
         {
+            wiring = new Wiring();
             if (xml.Name.LocalName != "FlgNet") throw new ArgumentException("Expected one FlgNet network.");
             var elements = xml.Elements().Where(e => e.Name.LocalName == "Parts").Elements()
                 .Where(e => e.Name.LocalName is "Call" or "Part").ToArray();
@@ -122,7 +130,8 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     {
                         pin.Open |= wire.Elements().Any(e => e.Name.LocalName == "OpenCon" || e.Name.LocalName == "Openbranch");
                         pin.Connected |= wire.Elements()
-                            .Any(e => e.Name.LocalName == "Powerrail" || e.Name.LocalName == "NameCon" && (string?)e.Attribute("UId") != id);
+                            .Any(e => e.Name.LocalName == "Powerrail" || e.Name.LocalName == "NameCon" && ((string?)e.Attribute("UId") != id
+                                || !string.Equals((string?)e.Attribute("Name"), name, StringComparison.OrdinalIgnoreCase)));
                         var access = wire.Elements().FirstOrDefault(e => e.Name.LocalName == "IdentCon");
                         pin.Assigned |= access != null;
                         if (access == null || !accesses.TryGetValue((string?)access.Attribute("UId") ?? "", out var value)) continue;
@@ -176,12 +185,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
             // Contract pure routing before applying the shared layout, so routing names cannot become false roots.
             var layout = NetworkLayout(nodes, joinedWires);
             var positions = layout.Elements.ToDictionary(e => e.UId, StringComparer.Ordinal);
+            var cells = new HashSet<(int column, int row)>();
             int nextRow = layout.Elements.Select(e => e.Row).DefaultIfEmpty(-1).Max() + 1;
             foreach (var node in nodes)
             {
                 positions.TryGetValue(node.Id, out var position);
                 node.Column = position?.Column ?? 1;
                 node.Row = position?.Row ?? nextRow++;
+                // With feedback or a merge at the rail the layout can give two instructions one cell; the second takes a row of its own.
+                if (!cells.Add((node.Column, node.Row))) cells.Add((node.Column, node.Row = nextRow++));
             }
             var byId = nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);
             int width = 52;
@@ -214,12 +226,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     node.Y = y;
                     node.Left = node.X - (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
                     node.Right = node.X + (node.IsBox ? node.BoxWidth / 2 : node.SymbolHalfWidth);
-                    node.Top = node.Y - HeaderHeight(node) - 16;
-                    node.Bottom = node.Y + (Math.Max(node.Side(false).Count(), node.Side(true).Count()) - 1) * node.Pitch + 18;
+                    node.Top = node.Y - node.RowsAbove - HeaderHeight(node) - 16;
+                    node.Bottom = node.Y + node.PinSpan + node.RowsBelow + 18;
                     foreach (bool output in new[] { false, true })
                     {
                         int index = 0;
-                        foreach (var pin in node.Side(output)) pin.Y = node.Y + index++ * node.Pitch;
+                        foreach (var pin in node.Side(output)) pin.Y = node.Y + node.PinRows[index++];
                     }
                 }
                 height = Math.Max(height, nextTop);
@@ -229,7 +241,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
             b.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Static ladder network\" width=\"").Append(width)
                 .Append("\" height=\"").Append(height).Append("\" viewBox=\"0 0 ").Append(width).Append(' ').Append(height).Append("\">");
             Path(b, "power-rail", "M 24 16 V " + (height - 16));
-            foreach (var wire in joinedWires) DrawWire(b, wire, byId);
+            // A routing track needs an empty horizontal band. Rows that overlap vertically
+            // in separate sections must move together when the router makes space for it.
+            int band = -1, bandBottom = int.MinValue;
+            foreach (var node in nodes.OrderBy(n => n.Y - n.Above))
+            {
+                if (node.Y - node.Above >= bandBottom) band++;
+                bandBottom = Math.Max(bandBottom, node.Y + node.Below);
+                wiring.Cells[node.Id] = (node.Column, band);
+            }
+            foreach (var wire in joinedWires) DrawWire(b, wire, byId, wiring.Nets);
             foreach (var node in nodes)
             {
                 string? target = node.Xml.Name.LocalName == "Call" ? callLink(node.Name) : null;
@@ -296,10 +317,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 .Max(132, Math.Min(200, Math.Max(node.Title.Length, node.Pins.Select(p => p.Label.Length * 2).DefaultIfEmpty(0).Max()) * 7 + 28));
             int operandLines = Wrap(node.Operand, 22).Count(), commentLines = Wrap(node.Comment, 24).Count();
             int instanceLines = Wrap(node.Instance, 24).Count();
-            node.Pitch = Math.Max(28, node.Pins.Select(p => Wrap(p.Value, 18).Count() * 15 + 8).DefaultIfEmpty(28).Max());
+            MeasurePinRows(node);
             int lowerLines = Wrap(node.LowerOperand, 22).Count();
-            node.Above = node.IsBox ? HeaderHeight(node) + 28 + instanceLines * 16 : Math.Max(42, operandLines * 16 + (node.Symbol == "compare" ? 36 : 22));
-            node.Below = node.IsBox ? Math.Max(0, Math.Max(node.Side(false).Count(), node.Side(true).Count()) - 1) * node.Pitch + 30
+            node.Above = node.IsBox ? HeaderHeight(node) + 28 + node.RowsAbove + instanceLines * 16
+                : Math.Max(42, operandLines * 16 + (node.Symbol == "compare" ? 36 : 22));
+            node.Below = node.IsBox ? Math.Max(0, node.PinSpan) + node.RowsBelow + 30
                 + (commentLines + lowerLines) * 16
                 : Math.Max(34, (commentLines + lowerLines) * 16 + (node.Symbol == "compare" ? 46 : 26));
             int left = node.Side(false).Select(p => LabelWidth(p.Value, 18) + 22).DefaultIfEmpty(28).Max();
@@ -317,6 +339,25 @@ namespace TiaMcp.Logic.ModelContextProtocol
             node.LeftExtent = node.IsBox ? Math.Max(half + left, (boxText + 1) / 2) : Math.Max(node.SymbolHalfWidth, (symbolText + 1) / 2);
             node.RightExtent = node.IsBox ? Math.Max(half + right, (boxText + 1) / 2) : node.LeftExtent;
             node.CellWidth = node.IsBox ? Math.Max(node.BoxWidth + 2 * Math.Max(left, right), boxText) + 24 : Math.Max(140, symbolText + 24);
+        }
+
+        // Left and right pins share a row in their order. The pin lies in the middle of a row as high as its longest operand.
+        private static void MeasurePinRows(DiagramNode node)
+        {
+            var sides = new[] { false, true }.Select(output => node.Side(output).Select(p => Wrap(p.Value, 18).Count()).ToArray()).ToArray();
+            node.PinRows = new int[sides.Max(side => side.Length)];
+            if (!node.HasOwnRowHeights)
+            {
+                int pitch = Math.Max(28, node.Pins.Select(p => Wrap(p.Value, 18).Count() * 15 + 8).DefaultIfEmpty(28).Max());
+                for (int i = 0; i < node.PinRows.Length; i++) node.PinRows[i] = i * pitch;
+                node.PinSpan = (node.PinRows.Length - 1) * pitch;
+                return;
+            }
+            int[] heights = node.PinRows.Select((_, i) => Math.Max(28, sides.Max(side => i < side.Length ? side[i] : 0) * 15 + 8)).ToArray();
+            for (int i = 1; i < heights.Length; i++) node.PinRows[i] = node.PinRows[i - 1] + heights[i - 1] - heights[i - 1] / 2 + heights[i] / 2;
+            node.PinSpan = node.PinRows[heights.Length - 1];
+            node.RowsAbove = heights[0] / 2 - 14;
+            node.RowsBelow = heights[heights.Length - 1] - heights[heights.Length - 1] / 2 - 14;
         }
 
         private static string SymbolKind(XElement node)
@@ -465,10 +506,11 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 || new[] { "out", "eno", "q", "qu", "qd", "et", "cv", "ret_val", "output" }.Any(p => name.Equals(p, StringComparison.OrdinalIgnoreCase))
                 || NumberedPin(name, "out");
 
-        private static void DrawWire(StringBuilder b, XElement wire, Dictionary<string, DiagramNode> nodes)
+        private static void DrawWire(StringBuilder b, XElement wire, Dictionary<string, DiagramNode> nodes, List<Net> nets)
         {
             if (wire.Elements().Any(e => e.Name.LocalName == "IdentCon")) return;
             var ends = new List<(int x, int y, bool output)>();
+            var net = new Net();
             bool marked = false;
             foreach (var connection in wire.Elements().Where(e => e.Name.LocalName == "NameCon"))
             {
@@ -479,26 +521,30 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 bool output = pin?.Output ?? IsOutputPin(node.Name, name);
                 marked |= node.IsBox ? pin?.Mark == OpenPinClass : output && !IsFlowOutput(name);
                 ends.Add((output ? node.Right : node.Left, node.IsBox ? pin?.Y ?? node.Y : node.Y, output));
+                net.Pins.Add((node.Id, ends[ends.Count - 1].y, output));
             }
-            bool rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
+            string tag = " " + NetAttribute + "=\"" + nets.Count.ToString(CultureInfo.InvariantCulture) + "\"";
+            bool rail = net.Rail = wire.Elements().Any(e => e.Name.LocalName == "Powerrail");
             if (rail && ends.Count > 0) ends.Insert(0, (24, ends[0].y, true));
             if (ends.Count == 1 && wire.Elements().Any(e => e.Name.LocalName == "OpenCon" || e.Name.LocalName == "Openbranch"))
             {
                 if (marked) return; // Unconnected data pins carry the mark beside the pin instead of an open wire end.
+                net.Open = true; nets.Add(net);
                 var end = ends[0]; int x = end.x + (end.output ? 18 : -18);
-                Path(b, "wire", $"M {end.x} {end.y} H {x}");
-                b.Append("<circle class=\"open-pin\" cx=\"").Append(x).Append("\" cy=\"").Append(end.y).Append("\" r=\"3\"/>");
+                Path(b, "wire", $"M {end.x} {end.y} H {x}", tag);
+                b.Append("<circle class=\"open-pin\" cx=\"").Append(x).Append("\" cy=\"").Append(end.y).Append("\" r=\"3\"").Append(tag).Append("/>");
                 return;
             }
             if (ends.Count < 2) return;
+            nets.Add(net);
             var sources = ends.Where(e => e.output).ToArray(); var targets = ends.Where(e => !e.output).ToArray();
             int bus = rail ? 24 : sources.Length > 0 && targets.Length > 0 ? (sources.Max(e => e.x) + targets.Min(e => e.x)) / 2 : ends.Min(e => e.x) - 20;
-            foreach (var end in ends) Path(b, "wire", $"M {end.x} {end.y} H {bus}");
+            foreach (var end in ends) Path(b, "wire", $"M {end.x} {end.y} H {bus}", tag);
             int top = ends.Min(e => e.y), bottom = ends.Max(e => e.y);
-            if (top != bottom) Path(b, "branch", $"M {bus} {top} V {bottom}");
+            if (top != bottom) Path(b, "branch", $"M {bus} {top} V {bottom}", tag);
             if (ends.Count > 2)
                 foreach (int y in ends.Select(e => e.y).Distinct()) b.Append("<circle class=\"junction\" cx=\"").Append(bus).Append("\" cy=\"").Append(y)
-                    .Append("\" r=\"2.5\"/>");
+                    .Append("\" r=\"2.5\"").Append(tag).Append("/>");
         }
 
         private static void DrawSymbol(StringBuilder b, DiagramNode node)
@@ -555,15 +601,16 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 string label = pin.Label.Length > 0 ? pin.Label : pin.Name;
                 if (pin.Mark.Length > 0) b.Append("<g data-pin=\"").Append(E(label)).Append("\"><title>").Append(E(label))
                     .Append(pin.Mark == OpenPinClass ? ": not connected" : ": operand could not be resolved").Append("</title>");
-                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), pin.Y + 4, pin.Value, pin.Output ? "start" : "end", 18);
+                int first = pin.Y + 4 - (node.HasOwnRowHeights ? Math.Max(0, Wrap(pin.Value, 18).Count() - 1) * 8 : 0);
+                Text(b, pin.Mark.Length > 0 ? pin.Mark : "pin-value", outer + (pin.Output ? 5 : -5), first, pin.Value, pin.Output ? "start" : "end", 18);
                 if (pin.Mark.Length > 0) b.Append("</g>");
             }
             Text(b, "edge-memory", node.X, bottom + 20, node.LowerOperand, "middle", 22);
             Text(b, "symbol-comment", node.X, bottom + 20 + Wrap(node.LowerOperand, 22).Count() * 16, node.Comment, "middle", 24);
         }
 
-        private static void Path(StringBuilder b, string kind, string path)
-            => b.Append("<path class=\"").Append(kind).Append("\" d=\"").Append(path).Append("\"/>");
+        private static void Path(StringBuilder b, string kind, string path, string attributes = "")
+            => b.Append("<path class=\"").Append(kind).Append("\" d=\"").Append(path).Append('"').Append(attributes).Append("/>");
 
         private static void Text(StringBuilder b, string kind, int x, int y, string value, string anchor, int wrap = 100)
         {

@@ -199,6 +199,12 @@ namespace TiaMcp.Logic.Generation
                 string? missing = ContractPin(type.CallContract, draft.Interface);
                 if (missing != null) return "call contract pin " + missing + " is not an in or inOut pin of the source.";
             }
+            if (draft.Raw.TryGetProperty("simulation", out var simulation))
+            {
+                if (draft.InterfaceSource == "none") return "its simulation needs a declared interface or a source.";
+                return LibrarySimulation.Check(simulation, PinNames(draft.Interface, "in"), PinNames(draft.Interface, "out"),
+                    PinNames(draft.Interface, "inOut"));
+            }
             return null;
         }
 
@@ -309,10 +315,12 @@ namespace TiaMcp.Logic.Generation
             return differences.ToList();
         }
 
+        private static IEnumerable<string> PinNames(JsonObject card, string section) => card[section] is JsonArray pins
+            ? pins.Select(p => (string)p!["name"]!) : Enumerable.Empty<string>();
+
         private static string? ContractPin(LibraryPartCallContract contract, JsonObject card)
         {
-            IEnumerable<string> Names(params string[] sections) => sections.SelectMany(s => card[s] is JsonArray pins
-                ? pins.Select(p => (string)p!["name"]!) : Enumerable.Empty<string>());
+            IEnumerable<string> Names(params string[] sections) => sections.SelectMany(s => PinNames(card, s));
             var inputs = new HashSet<string>(Names("in"), StringComparer.OrdinalIgnoreCase);
             var settable = new HashSet<string>(Names("in", "inOut"), StringComparer.OrdinalIgnoreCase);
             if (contract.Trigger != null && !inputs.Contains(contract.Trigger.Pin)) return contract.Trigger.Pin;
@@ -349,6 +357,8 @@ namespace TiaMcp.Logic.Generation
             if (closure.Count != 0) card["requires"] = new JsonArray(closure.Select(n => (JsonNode)JsonValue.Create(n)!).ToArray());
             if (unresolved.Count != 0) card["unresolved"] = new JsonArray(unresolved.Select(n => (JsonNode)JsonValue.Create(n)!).ToArray());
             if (draft.Raw.TryGetProperty("callContract", out var contract)) card["callContract"] = JsonNode.Parse(contract.GetRawText());
+            foreach (var field in new[] { "simulation", "hardwareMatch" })
+                if (draft.Raw.TryGetProperty(field, out var value)) card[field] = JsonNode.Parse(value.GetRawText());
             if (draft.Warnings.Count != 0) card["warnings"] = new JsonArray(draft.Warnings.Select(w => (JsonNode)JsonValue.Create(w)!).ToArray());
             return card;
         }

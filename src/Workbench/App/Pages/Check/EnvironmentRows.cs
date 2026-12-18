@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Localization;
 using TiaOpenness.Gui.Services;
 using TiaOpenness.Gui.Services.Stubs;
@@ -16,12 +17,14 @@ public sealed record EnvironmentGroupRow(EnvironmentGroup Group)
     public string Name => Group.Name.Resolve();
     public string Summary => CheckViewModel.CheckSummary(Needed);
     public FeatureTone Tone => CheckViewModel.CheckTone(Needed);
-    public IReadOnlyList<EnvironmentRow> Rows => Group.Rows.Select(r => new EnvironmentRow(r) { Category = Name, NotNeeded = NotNeeded.Contains(r.Id),
+    private EnvironmentRow[]? _rows;
+    /// <summary>The same rows on every read, so the selected check is one of the rows in the lists.</summary>
+    public IReadOnlyList<EnvironmentRow> Rows => _rows ??= Group.Rows.Select(r => new EnvironmentRow(r) { Category = Name, NotNeeded = NotNeeded.Contains(r.Id),
         InHand = InHand.Contains(r.Id) && r.Status is (CheckStatus.Warn or CheckStatus.Fail) })
         .ToArray();
 }
 
-public sealed record EnvironmentRow(EnvironmentCheck Check)
+public sealed record EnvironmentRow(EnvironmentCheck Check) : ListRow
 {
     public string Category { get; init; } = "";
     /// <summary>Shown for reading only: not counted, no repair offered.</summary>

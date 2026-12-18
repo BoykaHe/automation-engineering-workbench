@@ -283,6 +283,203 @@
             "required": [],
             "additionalProperties": false,
             "minProperties": 1
+          },
+          "simulation": {
+            "type": "object",
+            "properties": {
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "boolean",
+                          "number",
+                          "string"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "pin": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                          }
+                        },
+                        "required": [
+                          "pin"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "minItems": 1,
+                "maxItems": 8
+              },
+              "smoke": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "write": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                      },
+                      "additionalProperties": {
+                        "type": [
+                          "boolean",
+                          "number",
+                          "string"
+                        ]
+                      },
+                      "minProperties": 1,
+                      "maxProperties": 32
+                    },
+                    "cycles": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "waitUntil": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                      },
+                      "additionalProperties": {
+                        "type": [
+                          "boolean",
+                          "number",
+                          "string"
+                        ]
+                      },
+                      "minProperties": 1,
+                      "maxProperties": 32
+                    },
+                    "assert": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                      },
+                      "additionalProperties": {
+                        "type": [
+                          "boolean",
+                          "number",
+                          "string"
+                        ]
+                      },
+                      "minProperties": 1,
+                      "maxProperties": 32
+                    },
+                    "maxCycles": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "tolerance": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false,
+                  "minProperties": 1
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            },
+            "required": [
+              "components"
+            ],
+            "additionalProperties": false
+          },
+          "hardwareMatch": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderNumberPrefix": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 128
+                },
+                "gsdTypeIdentifierPrefix": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 512,
+                  "pattern": "^GSD:"
+                },
+                "telegramNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "telegramType": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                }
+              },
+              "required": [],
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "required": [
+                    "orderNumberPrefix"
+                  ]
+                },
+                {
+                  "required": [
+                    "gsdTypeIdentifierPrefix"
+                  ]
+                },
+                {
+                  "required": [
+                    "telegramNumber"
+                  ]
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 32
           }
         },
         "required": [

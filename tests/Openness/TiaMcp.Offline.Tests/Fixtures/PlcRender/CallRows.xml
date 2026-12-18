@@ -1,0 +1,205 @@
+<Document>
+  <Engineering version="V16" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList><Name>FB_CallRows</Name><Number>1</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList>
+    <ObjectList>
+      <SW.Blocks.CompileUnit ID="1"><AttributeList><ProgrammingLanguage>LAD</ProgrammingLanguage><NetworkSource>
+        <FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v3">
+          <Parts>
+            <Access UId="20" Scope="LocalVariable"><Symbol><Component Name="Start" /></Symbol></Access>
+            <Access UId="21" Scope="LocalVariable"><Symbol><Component Name="Reset" /></Symbol></Access>
+            <Access UId="22" Scope="LiteralConstant"><Constant><ConstantType>Bool</ConstantType><ConstantValue>TRUE</ConstantValue></Constant></Access>
+            <Access UId="23" Scope="GlobalVariable"><Symbol><Component Name="DB_LineStations" /><Component Name="Inlet" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="LightBarriers" /><Component Name="EntrySide" /><Component Name="BeamInterrupted" /></Symbol></Access>
+            <Access UId="24" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#80ms</ConstantValue></Constant></Access>
+            <Access UId="25" Scope="GlobalVariable"><Symbol><Component Name="DB_LineStations" /><Component Name="Inlet" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="DriveUnit" /><Component Name="Blocked" /></Symbol></Access>
+            <Access UId="26" Scope="LocalVariable"><Symbol><Component Name="Speed" /></Symbol></Access>
+            <Access UId="27" Scope="LiteralConstant"><Constant><ConstantType>Int</ConstantType><ConstantValue>1500</ConstantValue></Constant></Access>
+            <Access UId="28" Scope="GlobalVariable"><Symbol><Component Name="DB_Interlocks" /><Component Name="Zone" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>4</ConstantValue></Constant></Access></Component><Component Name="DownstreamNotReady" /></Symbol></Access>
+            <Access UId="29" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#5s</ConstantValue></Constant></Access>
+            <Access UId="30" Scope="LocalVariable"><Symbol><Component Name="ManualMode" /></Symbol></Access>
+            <Access UId="31" Scope="GlobalVariable"><Symbol><Component Name="DB_Recipes" /><Component Name="Active" /></Symbol></Access>
+            <Access UId="32" Scope="LocalVariable"><Symbol><Component Name="PartLength" /></Symbol></Access>
+            <Access UId="33" Scope="LiteralConstant"><Constant><ConstantType>Int</ConstantType><ConstantValue>2</ConstantValue></Constant></Access>
+            <Access UId="34" Scope="LocalVariable"><Symbol><Component Name="InletReady" /></Symbol></Access>
+            <Access UId="35" Scope="LocalVariable"><Symbol><Component Name="InletRunning" /></Symbol></Access>
+            <Access UId="36" Scope="LocalVariable"><Symbol><Component Name="InletFault" /></Symbol></Access>
+            <Access UId="37" Scope="GlobalVariable"><Symbol><Component Name="DB_LineStations" /><Component Name="Inlet" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="Counters" /><Component Name="PartsTotal" /></Symbol></Access>
+            <Access UId="38" Scope="LocalVariable"><Symbol><Component Name="InletRate" /></Symbol></Access>
+            <Access UId="39" Scope="LocalVariable"><Symbol><Component Name="InletState" /></Symbol></Access>
+            <Access UId="40" Scope="LocalVariable"><Symbol><Component Name="InletWarning" /></Symbol></Access>
+            <Access UId="41" Scope="GlobalVariable"><Symbol><Component Name="DB_Outputs" /><Component Name="InletDrive" /></Symbol></Access>
+            <Access UId="42" Scope="LocalVariable"><Symbol><Component Name="InletLamp" /></Symbol></Access>
+            <Access UId="43" Scope="LocalVariable"><Symbol><Component Name="InletElapsed" /></Symbol></Access>
+            <Access UId="44" Scope="GlobalVariable"><Symbol><Component Name="DB_EventHistory" /><Component Name="Stations" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>2</ConstantValue></Constant></Access></Component><Component Name="LatestMessage" /><Component Name="Code" /></Symbol></Access>
+            <Access UId="45" Scope="LocalVariable"><Symbol><Component Name="InletReady" /></Symbol></Access>
+            <Access UId="46" Scope="LocalVariable"><Symbol><Component Name="Reset" /></Symbol></Access>
+            <Access UId="47" Scope="LiteralConstant"><Constant><ConstantType>Bool</ConstantType><ConstantValue>TRUE</ConstantValue></Constant></Access>
+            <Access UId="48" Scope="GlobalVariable"><Symbol><Component Name="DB_LineStations" /><Component Name="Outlet" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>1</ConstantValue></Constant></Access></Component><Component Name="BeamInterrupted" /></Symbol></Access>
+            <Access UId="49" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#80ms</ConstantValue></Constant></Access>
+            <Access UId="50" Scope="LocalVariable"><Symbol><Component Name="Speed" /></Symbol></Access>
+            <Access UId="51" Scope="LiteralConstant"><Constant><ConstantType>Int</ConstantType><ConstantValue>1500</ConstantValue></Constant></Access>
+            <Access UId="52" Scope="GlobalVariable"><Symbol><Component Name="DB_Interlocks" /><Component Name="Zone" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>5</ConstantValue></Constant></Access></Component><Component Name="PackingNotReady" /></Symbol></Access>
+            <Access UId="53" Scope="LiteralConstant"><Constant><ConstantType>Time</ConstantType><ConstantValue>T#5s</ConstantValue></Constant></Access>
+            <Access UId="54" Scope="LocalVariable"><Symbol><Component Name="ManualMode" /></Symbol></Access>
+            <Access UId="55" Scope="GlobalVariable"><Symbol><Component Name="DB_Recipes" /><Component Name="PartLength" /></Symbol></Access>
+            <Access UId="56" Scope="GlobalVariable"><Symbol><Component Name="DB_Orders" /><Component Name="Current" /><Component Name="Quantity" /></Symbol></Access>
+            <Access UId="57" Scope="LocalVariable"><Symbol><Component Name="OutletReady" /></Symbol></Access>
+            <Access UId="58" Scope="LocalVariable"><Symbol><Component Name="OutletRunning" /></Symbol></Access>
+            <Access UId="59" Scope="LocalVariable"><Symbol><Component Name="OutletFault" /></Symbol></Access>
+            <Access UId="60" Scope="GlobalVariable"><Symbol><Component Name="DB_LineStations" /><Component Name="Outlet" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>1</ConstantValue></Constant></Access></Component><Component Name="Counters" /><Component Name="PartsTotal" /></Symbol></Access>
+            <Access UId="61" Scope="LocalVariable"><Symbol><Component Name="OutletRate" /></Symbol></Access>
+            <Access UId="62" Scope="LocalVariable"><Symbol><Component Name="OutletState" /></Symbol></Access>
+            <Access UId="63" Scope="LocalVariable"><Symbol><Component Name="OutletWarning" /></Symbol></Access>
+            <Access UId="64" Scope="GlobalVariable"><Symbol><Component Name="DB_Outputs" /><Component Name="OutletDrive" /></Symbol></Access>
+            <Access UId="65" Scope="LocalVariable"><Symbol><Component Name="OutletLamp" /></Symbol></Access>
+            <Access UId="66" Scope="LocalVariable"><Symbol><Component Name="OutletElapsed" /></Symbol></Access>
+            <Access UId="67" Scope="GlobalVariable"><Symbol><Component Name="DB_LineStations" /><Component Name="Outlet" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>1</ConstantValue></Constant></Access></Component><Component Name="StatusWord" /></Symbol></Access>
+            <Access UId="68" Scope="LocalVariable"><Symbol><Component Name="OutletEmpty" /></Symbol></Access>
+            <Access UId="69" Scope="GlobalVariable"><Symbol><Component Name="DB_Interlocks" /><Component Name="Zone" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>5</ConstantValue></Constant></Access></Component><Component Name="BufferFull" /></Symbol></Access>
+            <Access UId="70" Scope="LocalVariable"><Symbol><Component Name="OutletBusy" /></Symbol></Access>
+            <Access UId="71" Scope="GlobalVariable"><Symbol><Component Name="DB_Orders" /><Component Name="Current" /><Component Name="Completed" /></Symbol></Access>
+            <Access UId="72" Scope="GlobalVariable"><Symbol><Component Name="DB_EventHistory" /><Component Name="Stations" AccessModifier="Array"><Access Scope="LiteralConstant"><Constant><ConstantType>DInt</ConstantType><ConstantValue>1</ConstantValue></Constant></Access></Component><Component Name="LatestMessage" /><Component Name="AcknowledgedBy" /><Component Name="OperatorNumber" /><Component Name="Detail" /></Symbol></Access>
+            <Access UId="73" Scope="LocalVariable"><Symbol><Component Name="InletReady" /></Symbol></Access>
+            <Access UId="74" Scope="LocalVariable"><Symbol><Component Name="LineReady" /></Symbol></Access>
+            <Access UId="75" Scope="LocalVariable"><Symbol><Component Name="OutletFault" /></Symbol></Access>
+            <Access UId="76" Scope="LocalVariable"><Symbol><Component Name="LineFault" /></Symbol></Access>
+            <Access UId="77" Scope="LocalVariable"><Symbol><Component Name="LineChecked" /></Symbol></Access>
+            <Call UId="10">
+              <CallInfo Name="FB_LineCheck" BlockType="FB">
+                <Instance Scope="LocalVariable"><Component Name="InletCheck" /></Instance>
+                <Parameter Name="Start" Section="Input" Type="Bool" />
+                <Parameter Name="Reset" Section="Input" Type="Bool" />
+                <Parameter Name="Enable" Section="Input" Type="Bool" />
+                <Parameter Name="Occupied" Section="Input" Type="Bool" />
+                <Parameter Name="Debounce" Section="Input" Type="Time" />
+                <Parameter Name="Blocked" Section="Input" Type="Bool" />
+                <Parameter Name="Speed" Section="Input" Type="Int" />
+                <Parameter Name="MaxSpeed" Section="Input" Type="Int" />
+                <Parameter Name="Inhibit" Section="Input" Type="Bool" />
+                <Parameter Name="Timeout" Section="Input" Type="Time" />
+                <Parameter Name="Manual" Section="Input" Type="Bool" />
+                <Parameter Name="Recipe" Section="Input" Type="Int" />
+                <Parameter Name="Length" Section="Input" Type="Int" />
+                <Parameter Name="Index" Section="Input" Type="Int" />
+                <Parameter Name="Ready" Section="Output" Type="Bool" />
+                <Parameter Name="Running" Section="Output" Type="Bool" />
+                <Parameter Name="Fault" Section="Output" Type="Bool" />
+                <Parameter Name="Count" Section="Output" Type="DInt" />
+                <Parameter Name="Rate" Section="Output" Type="Real" />
+                <Parameter Name="State" Section="Output" Type="Int" />
+                <Parameter Name="Warning" Section="Output" Type="Bool" />
+                <Parameter Name="Drive" Section="Output" Type="Bool" />
+                <Parameter Name="Lamp" Section="Output" Type="Bool" />
+                <Parameter Name="Elapsed" Section="Output" Type="Time" />
+                <Parameter Name="LogEvent" Section="Output" Type="Int" />
+              </CallInfo>
+            </Call>
+            <Call UId="11">
+              <CallInfo Name="FB_LineCheck2" BlockType="FB">
+                <Instance Scope="LocalVariable"><Component Name="OutletCheck" /></Instance>
+                <Parameter Name="Start" Section="Input" Type="Bool" />
+                <Parameter Name="Reset" Section="Input" Type="Bool" />
+                <Parameter Name="Enable" Section="Input" Type="Bool" />
+                <Parameter Name="Occupied" Section="Input" Type="Bool" />
+                <Parameter Name="Debounce" Section="Input" Type="Time" />
+                <Parameter Name="Speed" Section="Input" Type="Int" />
+                <Parameter Name="MaxSpeed" Section="Input" Type="Int" />
+                <Parameter Name="Inhibit" Section="Input" Type="Bool" />
+                <Parameter Name="Timeout" Section="Input" Type="Time" />
+                <Parameter Name="Manual" Section="Input" Type="Bool" />
+                <Parameter Name="Length" Section="Input" Type="Int" />
+                <Parameter Name="Target" Section="Input" Type="DInt" />
+                <Parameter Name="Ready" Section="Output" Type="Bool" />
+                <Parameter Name="Running" Section="Output" Type="Bool" />
+                <Parameter Name="Fault" Section="Output" Type="Bool" />
+                <Parameter Name="Count" Section="Output" Type="DInt" />
+                <Parameter Name="Rate" Section="Output" Type="Real" />
+                <Parameter Name="State" Section="Output" Type="Int" />
+                <Parameter Name="Warning" Section="Output" Type="Bool" />
+                <Parameter Name="Drive" Section="Output" Type="Bool" />
+                <Parameter Name="Lamp" Section="Output" Type="Bool" />
+                <Parameter Name="Elapsed" Section="Output" Type="Time" />
+                <Parameter Name="Status" Section="Output" Type="Word" />
+                <Parameter Name="Empty" Section="Output" Type="Bool" />
+                <Parameter Name="Full" Section="Output" Type="Bool" />
+                <Parameter Name="Busy" Section="Output" Type="Bool" />
+                <Parameter Name="Done" Section="Output" Type="Bool" />
+                <Parameter Name="LastEvent" Section="Output" Type="Int" />
+              </CallInfo>
+            </Call>
+            <Part UId="12" Name="Contact" />
+            <Part UId="13" Name="Coil" />
+            <Part UId="14" Name="Contact" />
+            <Part UId="15" Name="Coil" />
+            <Part UId="16" Name="Coil" />
+          </Parts>
+          <Wires>
+            <Wire UId="100"><Powerrail /><NameCon UId="10" Name="en" /></Wire>
+            <Wire UId="101"><NameCon UId="10" Name="eno" /><NameCon UId="11" Name="en" /></Wire>
+            <Wire UId="102"><NameCon UId="11" Name="eno" /><NameCon UId="12" Name="in" /><NameCon UId="14" Name="in" /><NameCon UId="16" Name="in" /></Wire>
+            <Wire UId="103"><NameCon UId="12" Name="out" /><NameCon UId="13" Name="in" /></Wire>
+            <Wire UId="104"><NameCon UId="14" Name="out" /><NameCon UId="15" Name="in" /></Wire>
+            <Wire UId="105"><IdentCon UId="20" /><NameCon UId="10" Name="Start" /></Wire>
+            <Wire UId="106"><IdentCon UId="21" /><NameCon UId="10" Name="Reset" /></Wire>
+            <Wire UId="107"><IdentCon UId="22" /><NameCon UId="10" Name="Enable" /></Wire>
+            <Wire UId="108"><IdentCon UId="23" /><NameCon UId="10" Name="Occupied" /></Wire>
+            <Wire UId="109"><IdentCon UId="24" /><NameCon UId="10" Name="Debounce" /></Wire>
+            <Wire UId="110"><IdentCon UId="25" /><NameCon UId="10" Name="Blocked" /></Wire>
+            <Wire UId="111"><IdentCon UId="26" /><NameCon UId="10" Name="Speed" /></Wire>
+            <Wire UId="112"><IdentCon UId="27" /><NameCon UId="10" Name="MaxSpeed" /></Wire>
+            <Wire UId="113"><IdentCon UId="28" /><NameCon UId="10" Name="Inhibit" /></Wire>
+            <Wire UId="114"><IdentCon UId="29" /><NameCon UId="10" Name="Timeout" /></Wire>
+            <Wire UId="115"><IdentCon UId="30" /><NameCon UId="10" Name="Manual" /></Wire>
+            <Wire UId="116"><IdentCon UId="31" /><NameCon UId="10" Name="Recipe" /></Wire>
+            <Wire UId="117"><IdentCon UId="32" /><NameCon UId="10" Name="Length" /></Wire>
+            <Wire UId="118"><IdentCon UId="33" /><NameCon UId="10" Name="Index" /></Wire>
+            <Wire UId="119"><NameCon UId="10" Name="Ready" /><IdentCon UId="34" /></Wire>
+            <Wire UId="120"><NameCon UId="10" Name="Running" /><IdentCon UId="35" /></Wire>
+            <Wire UId="121"><NameCon UId="10" Name="Fault" /><IdentCon UId="36" /></Wire>
+            <Wire UId="122"><NameCon UId="10" Name="Count" /><IdentCon UId="37" /></Wire>
+            <Wire UId="123"><NameCon UId="10" Name="Rate" /><IdentCon UId="38" /></Wire>
+            <Wire UId="124"><NameCon UId="10" Name="State" /><IdentCon UId="39" /></Wire>
+            <Wire UId="125"><NameCon UId="10" Name="Warning" /><IdentCon UId="40" /></Wire>
+            <Wire UId="126"><NameCon UId="10" Name="Drive" /><IdentCon UId="41" /></Wire>
+            <Wire UId="127"><NameCon UId="10" Name="Lamp" /><IdentCon UId="42" /></Wire>
+            <Wire UId="128"><NameCon UId="10" Name="Elapsed" /><IdentCon UId="43" /></Wire>
+            <Wire UId="129"><NameCon UId="10" Name="LogEvent" /><IdentCon UId="44" /></Wire>
+            <Wire UId="130"><IdentCon UId="45" /><NameCon UId="11" Name="Start" /></Wire>
+            <Wire UId="131"><IdentCon UId="46" /><NameCon UId="11" Name="Reset" /></Wire>
+            <Wire UId="132"><IdentCon UId="47" /><NameCon UId="11" Name="Enable" /></Wire>
+            <Wire UId="133"><IdentCon UId="48" /><NameCon UId="11" Name="Occupied" /></Wire>
+            <Wire UId="134"><IdentCon UId="49" /><NameCon UId="11" Name="Debounce" /></Wire>
+            <Wire UId="135"><IdentCon UId="50" /><NameCon UId="11" Name="Speed" /></Wire>
+            <Wire UId="136"><IdentCon UId="51" /><NameCon UId="11" Name="MaxSpeed" /></Wire>
+            <Wire UId="137"><IdentCon UId="52" /><NameCon UId="11" Name="Inhibit" /></Wire>
+            <Wire UId="138"><IdentCon UId="53" /><NameCon UId="11" Name="Timeout" /></Wire>
+            <Wire UId="139"><IdentCon UId="54" /><NameCon UId="11" Name="Manual" /></Wire>
+            <Wire UId="140"><IdentCon UId="55" /><NameCon UId="11" Name="Length" /></Wire>
+            <Wire UId="141"><IdentCon UId="56" /><NameCon UId="11" Name="Target" /></Wire>
+            <Wire UId="142"><NameCon UId="11" Name="Ready" /><IdentCon UId="57" /></Wire>
+            <Wire UId="143"><NameCon UId="11" Name="Running" /><IdentCon UId="58" /></Wire>
+            <Wire UId="144"><NameCon UId="11" Name="Fault" /><IdentCon UId="59" /></Wire>
+            <Wire UId="145"><NameCon UId="11" Name="Count" /><IdentCon UId="60" /></Wire>
+            <Wire UId="146"><NameCon UId="11" Name="Rate" /><IdentCon UId="61" /></Wire>
+            <Wire UId="147"><NameCon UId="11" Name="State" /><IdentCon UId="62" /></Wire>
+            <Wire UId="148"><NameCon UId="11" Name="Warning" /><IdentCon UId="63" /></Wire>
+            <Wire UId="149"><NameCon UId="11" Name="Drive" /><IdentCon UId="64" /></Wire>
+            <Wire UId="150"><NameCon UId="11" Name="Lamp" /><IdentCon UId="65" /></Wire>
+            <Wire UId="151"><NameCon UId="11" Name="Elapsed" /><IdentCon UId="66" /></Wire>
+            <Wire UId="152"><NameCon UId="11" Name="Status" /><IdentCon UId="67" /></Wire>
+            <Wire UId="153"><NameCon UId="11" Name="Empty" /><IdentCon UId="68" /></Wire>
+            <Wire UId="154"><NameCon UId="11" Name="Full" /><IdentCon UId="69" /></Wire>
+            <Wire UId="155"><NameCon UId="11" Name="Busy" /><IdentCon UId="70" /></Wire>
+            <Wire UId="156"><NameCon UId="11" Name="Done" /><IdentCon UId="71" /></Wire>
+            <Wire UId="157"><NameCon UId="11" Name="LastEvent" /><IdentCon UId="72" /></Wire>
+            <Wire UId="158"><IdentCon UId="73" /><NameCon UId="12" Name="operand" /></Wire>
+            <Wire UId="159"><IdentCon UId="74" /><NameCon UId="13" Name="operand" /></Wire>
+            <Wire UId="160"><IdentCon UId="75" /><NameCon UId="14" Name="operand" /></Wire>
+            <Wire UId="161"><IdentCon UId="76" /><NameCon UId="15" Name="operand" /></Wire>
+            <Wire UId="162"><IdentCon UId="77" /><NameCon UId="16" Name="operand" /></Wire>
+          </Wires>
+        </FlgNet>
+      </NetworkSource></AttributeList></SW.Blocks.CompileUnit>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

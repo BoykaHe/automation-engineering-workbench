@@ -5,6 +5,7 @@ using TiaMcp.Logic.Exchange;
 using TiaMcp.Logic.Generation;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.ToolPipeline.ModelContextProtocol;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -56,6 +57,8 @@ public sealed class ServedFileOperationTests : IDisposable
     [InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
     public void Published_table_conversions_accept_the_corresponding_xml_and_workbooks(string release)
     {
+        // The tool reads the host release, so the examples of each release run under that release.
+        using var selected = HardwareContract.UseRelease(release);
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TableExchange");
         File.Copy(Path.Combine(fixtures, "tags-v21.xml"), Path.Combine(root, "Tags.xml"));
         File.Copy(Path.Combine(fixtures, "db-v21.xml"), Path.Combine(root, "DB_HMI_Interface.xml"));
@@ -82,6 +85,19 @@ public sealed class ServedFileOperationTests : IDisposable
         var table = TableFile.ReadXlsx(File.ReadAllBytes(comments), "PlcComments");
         table.Rows.First(row => row[2] == "Member")[Array.IndexOf(table.Columns, "Comment[zh-CN]")] = "电机转速";
         File.WriteAllBytes(comments, TableFile.WriteXlsx(table, "PlcComments"));
+        // The alarm table gets one marked signal. Its examples are served only on the releases with WinCC Unified.
+        File.Copy(Path.Combine(fixtures, "tags-v21.xml"), Path.Combine(root, "PLC_1", "Tags.xml"));
+        var alarmRequests = requests.Where(row => row.Operation is "alarmsToTable" or "alarmsFromTable").ToArray();
+        Assert.Equal(release is "19" or "20" or "21" ? 2 : 0, alarmRequests.Length);
+        foreach (var (_, usage) in alarmRequests.Where(row => row.Operation == "alarmsToTable"))
+        {
+            Convert(usage, fixture: true);
+            string alarms = Path.Combine(root, "PLC_1-alarms.xlsx");
+            table = TableFile.ReadXlsx(File.ReadAllBytes(alarms), HmiAlarmExchange.Sheet);
+            foreach (var (column, value) in new[] { ("Create", "x"), ("TriggerTag", "HMI_Motor"), ("AlarmClass", "Errors") })
+                table.Rows[0][Array.IndexOf(table.Columns, column)] = value;
+            File.WriteAllBytes(alarms, TableFile.WriteXlsx(table, HmiAlarmExchange.Sheet));
+        }
         foreach (var (_, usage) in requests) Convert(usage, fixture: false);
 
         void Convert(JsonObject usage, bool fixture)

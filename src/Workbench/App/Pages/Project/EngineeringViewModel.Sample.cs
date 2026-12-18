@@ -35,7 +35,8 @@ public sealed partial class EngineeringViewModel
         {
             if (!Set(ref _traceSymbol, value)) return;
             TraceWriters = _sample == null || string.IsNullOrWhiteSpace(value) ? []
-                : _sample.Trace(value).Writers.Select(writer => new SampleWriterRow(writer)).ToArray();
+                // Accesses of unknown direction follow the proven writers; their label names the direction.
+                : _sample.Trace(value) is var trace ? trace.Writers.Concat(trace.PossibleWriters).Select(writer => new SampleWriterRow(writer)).ToArray() : [];
             Raise(nameof(TraceEmpty));
         }
     }

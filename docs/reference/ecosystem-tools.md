@@ -43,6 +43,7 @@ MCP 的 `WRITE` / `ONLINE-WRITE` 调用默认先由 工作台 审批再派发；
 | `AnalyzePlcReferences` | 离线索引 SimaticML 与 V20/V21 `.s7dcl` 导出；`unusedDefinitions`、`readOnlyUnwritten` 和 `stateMachines` 见下节。生态目录中的交叉引用导出和 SIMATIC SD 条目只部分对应。 |
 | `AnalyzePlcSclSource` | `language=stl` 分析 STL/AWL 的块、网络、标号、跳转和迁移风险；`language=unifiedJs` 只提示 Unified JavaScript 中遗留的 Classic VBScript 和浏览器代码。 |
 | `RunPlcSimAdvancedTestScenario` / `ManagePlcTestLibrary` | PLCSIM Advanced 场景支持 `cycles`、`waitUntil`、单步 `plantModel` 和 `fault` 步骤；目录中的 PLCSIM 测试项目只作为部分对应，未接入其测试框架。 |
+| `BuildPlcPlantModel` | 从导出目录中找出带仿真模板的组件库块调用，按实际接线拼出 PLCSIM Advanced 场景（`plantModel` 和库作者给出的步骤）；未能建模的调用逐个给出原因。只读文件；模型是库作者的简化，不能证明设备或安全功能正确。 |
 | `GetV21EcosystemCatalog` | 九个发布版本都可查询嵌入的 V21 生态快照，包含版本证据、许可元数据、集成状态和各条目的核对日期 `checkedAt`；不是在线搜索。 |
 
 V14 SP1–V21.1 的全部九个发布版本都提供 `RunReadOnlyToolBatch`、`PreviewToolBatch` 和 `ApplyToolBatch`。九版使用相同的审核分类：只读批次要求目标的 `BatchRead: true`，预览批次要求 `BatchWrite: true` 且带布尔 `dryRun` 参数。`READ` 类别本身不保证批次准入。准入标准见[设计规范第 4.12 节](https://github.com/asckye/automation-engineering-workbench/blob/master/docs/standards/design.md#412-批次与桥接)，工具的版本可用性见[版本工具目录](version-tool-catalog.md)。

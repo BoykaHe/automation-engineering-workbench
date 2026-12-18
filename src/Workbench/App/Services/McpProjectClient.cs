@@ -12,6 +12,7 @@ using TiaOpenness.Contracts.Models;
 using TiaOpenness.Contracts.Models.Errors;
 using TiaOpenness.Core.Abstractions;
 using TiaOpenness.Core.Inspection;
+using TiaOpenness.Gui.Common;
 using TiaOpenness.Gui.Localization;
 using TiaMcp.Core.Security;
 
@@ -46,7 +47,7 @@ internal sealed record ImportBatch(ExportResult Result, IReadOnlyList<ItemOutcom
 
 public sealed partial class McpProjectClient : IProjectClient
 {
-    public sealed record Receipt(string Tool, string Phase, string Json)
+    public sealed record Receipt(string Tool, string Phase, string Json) : ListRow
     { public string Label => Tool + " · " + Phase; }
     public ObservableCollection<Receipt> Receipts { get; } = [];
     public IMcpSessionClient Session { get; }

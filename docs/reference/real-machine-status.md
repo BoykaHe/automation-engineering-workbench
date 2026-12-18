@@ -17,16 +17,16 @@ Candidate order uses the first run of each commit. A superscript ᵒ marks evide
 
 | TIA release | Registered | Calling the Siemens API | With records | All succeeded | With failures | Last candidate | Run date (UTC) |
 |---|---:|---:|---:|---:|---:|---|---|
-| V14 SP1 | 291 | 194 | 286 | 170 | 3 | 039436e3 | 2026-11-26 |
-| V15.1 | 332 | 235 | 326 | 197 | 4 | 039436e3 | 2026-11-26 |
-| V16 | 358 | 261 | 350 | 206 | 37 | 039436e3 | 2026-11-26 |
-| V17 | 381 | 283 | 374 | 221 | 26 | 039436e3 | 2026-11-26 |
-| V18 | 406 | 307 | 398 | 227 | 32 | 039436e3 | 2026-11-26 |
-| V19 | 482 | 375 | 476 | 293 | 35 | 039436e3 | 2026-11-26 |
-| V20 | 503 | 386 | 497 | 295 | 58 | 039436e3 | 2026-11-26 |
-| V21 | 522 | 399 | 519 | 316 | 67 | 5fbf8d0c | 2026-12-04 |
+| V14 SP1 | 292 | 194 | 286 | 170 | 3 | 039436e3 | 2026-11-26 |
+| V15.1 | 333 | 235 | 326 | 197 | 4 | 039436e3 | 2026-11-26 |
+| V16 | 359 | 261 | 350 | 206 | 37 | 039436e3 | 2026-11-26 |
+| V17 | 382 | 283 | 374 | 221 | 26 | 039436e3 | 2026-11-26 |
+| V18 | 407 | 307 | 398 | 227 | 32 | 039436e3 | 2026-11-26 |
+| V19 | 483 | 375 | 476 | 293 | 35 | 039436e3 | 2026-11-26 |
+| V20 | 504 | 386 | 497 | 295 | 58 | 039436e3 | 2026-11-26 |
+| V21 | 523 | 399 | 519 | 316 | 67 | 5fbf8d0c | 2026-12-04 |
 
-V21.1 (not verified on a real machine): not run, 509 registered tools.
+V21.1 (not verified on a real machine): not run, 510 registered tools.
 
 The API count includes only explicit foundation and worker entries in ToolExecution. Tools without an entry are excluded from that count.
 With records counts tools with an executed call.
@@ -65,6 +65,7 @@ All succeeded counts clean passes. With failures counts failed and known issues,
 | BuildPlcFcBlock | OFFLINE | — | — | — | — | — | — | — | ✅ᵒ | · | ✅ |
 | BuildPlcGlobalDb | OFFLINE | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | · | ✅ |
 | BuildPlcLadFcBlock | OFFLINE | — | — | — | — | — | — | — | ✅ᵒ | · | ✅ |
+| BuildPlcPlantModel | OFFLINE | · | · | · | · | · | · | · | · | · | · |
 | BuildPlcSymbolManifestFromPath | OFFLINE | ✅ᵒ | ⛔ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ | ✅ | ✅ᵒ | · | ⛔ |
 | BuildPlcTagTable | OFFLINE | — | — | — | — | — | — | ✅ᵒ | ✅ᵒ | · | ✅ |
 | BuildPlcUdt | OFFLINE | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | ✅ᵒ | · | ✅ |

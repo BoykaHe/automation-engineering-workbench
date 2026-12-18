@@ -51,6 +51,7 @@ namespace TiaMcp.Logic.V4.Construction
         private static void ValidateFoundationUnion(JsonElement json)
         {
             InputRejectionException? budgetFailure = null;
+            InputRejectionException? ruleFailure = null;
             foreach (var member in PlcArtifactSpec.MemberTypes)
             {
                 try
@@ -60,10 +61,11 @@ namespace TiaMcp.Logic.V4.Construction
                     return;
                 }
                 catch (InputRejectionException rejection) { if (rejection.IsLimit) budgetFailure = rejection; }
+                // Only a kind whose shape fits gets this far; its own rule is the reason to report.
                 catch (ArgumentException error) when (error.InnerException is InputRejectionException rejection)
-                { if (rejection.IsLimit) budgetFailure = rejection; }
+                { if (rejection.IsLimit) budgetFailure = rejection; else ruleFailure ??= rejection; }
             }
-            throw budgetFailure ?? new InputRejectionException();
+            throw budgetFailure ?? ruleFailure ?? new InputRejectionException();
         }
 
         private static InputResult<T> Map(InputResult<JsonElement> result) => new InputResult<T>(result.Presence,
