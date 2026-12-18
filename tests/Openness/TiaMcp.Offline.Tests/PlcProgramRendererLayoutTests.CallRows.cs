@@ -131,7 +131,7 @@ namespace TiaMcp.Offline.Tests
         public void No_call_is_higher_than_with_the_former_common_pitch()
         {
             string[] words = { "\"DB_LineStations\".", "EntryLightBarrier.", "BeamInterrupted.", "FilteredSignal.", "UpperSensorPair." };
-            var random = new Random(39);
+            var random = new SeededSequence(39);
             for (int round = 0; round < 300; round++)
             {
                 int inputs = random.Next(0, 13), outputs = random.Next(inputs == 0 ? 1 : 0, 13), most = random.Next(1, 9), access = 100;

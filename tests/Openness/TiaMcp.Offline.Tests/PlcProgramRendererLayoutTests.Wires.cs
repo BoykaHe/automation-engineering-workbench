@@ -88,7 +88,7 @@ namespace TiaMcp.Offline.Tests
         {
             for (int seed = 0; seed < 500; seed++)
             {
-                var random = new Random(seed);
+                var random = new SeededSequence(seed);
                 var parts = new List<XElement>();
                 var sinks = new List<(int layer, string pin)>();
                 var sources = new List<(int layer, string pin)>();
@@ -159,7 +159,7 @@ namespace TiaMcp.Offline.Tests
 
         private static XElement MixedNetwork(int seed)
         {
-            var random = new Random(seed);
+            var random = new SeededSequence(seed);
             bool fbd = random.Next(3) == 0, feedback = random.Next(3) == 0;
             var parts = new List<XElement>();
             var sinks = new List<(int layer, string pin)>();
