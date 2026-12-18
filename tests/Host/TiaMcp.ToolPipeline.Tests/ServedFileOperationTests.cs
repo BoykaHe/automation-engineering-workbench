@@ -5,6 +5,7 @@ using TiaMcp.Logic.Exchange;
 using TiaMcp.Logic.Generation;
 using Xunit;
 using TiaMcp.Logic.ModelContextProtocol;
+using TiaMcp.ToolPipeline.ModelContextProtocol;
 
 namespace TiaMcp.ToolPipeline.Tests;
 
@@ -56,6 +57,8 @@ public sealed class ServedFileOperationTests : IDisposable
     [InlineData("18"), InlineData("19"), InlineData("20"), InlineData("21")]
     public void Published_table_conversions_accept_the_corresponding_xml_and_workbooks(string release)
     {
+        // The tool reads the host release, so the examples of each release run under that release.
+        using var selected = HardwareContract.UseRelease(release);
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TableExchange");
         File.Copy(Path.Combine(fixtures, "tags-v21.xml"), Path.Combine(root, "Tags.xml"));
         File.Copy(Path.Combine(fixtures, "db-v21.xml"), Path.Combine(root, "DB_HMI_Interface.xml"));
