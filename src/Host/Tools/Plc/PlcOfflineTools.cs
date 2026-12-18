@@ -203,10 +203,10 @@ namespace TiaMcp.ToolPipeline.ModelContextProtocol
                 "plcComments toTable: the export directory, searched recursively. hmiDiscreteAlarms toTable: such a directory, or the XML export of one " +
                 "global DB or PLC tag table.")]
                 string inputPath = "",
-            [Description("Original exported XML for fromTable. For dataBlockLayout, optional UDT XML file or recursive export directory " +
-                "(default: top level of the inputPath folder only). Limits: 256 directories, 4096 entries, 2000 XML files and 64 MiB. " +
-                "plcComments fromTable: the same export directory as toTable. hmiDiscreteAlarms: the directory that holds inputPath and the PLC data " +
-                "types it uses (default: inputPath or its folder); for fromTable the templatePath that toTable returned.")]
+            [Description("Original exported XML for fromTable. dataBlockLayout: optional UDT XML file or recursive export directory " +
+                "(default: inputPath folder, top level; max. 256 folders, 4096 entries, 2000 XML files, 64 MiB). " +
+                "plcComments fromTable: the toTable export directory. hmiDiscreteAlarms: folder with inputPath and its PLC data types " +
+                "(default: its folder); fromTable: the templatePath toTable returned.")]
                 string templatePath = "",
             [Description("1..1000 flat scalar objects for rows toTable; numbers use invariant text, booleans true/false, null empty.")]
                 JsonElement[]? rows = null,
