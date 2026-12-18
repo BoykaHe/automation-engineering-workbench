@@ -177,7 +177,7 @@ namespace TiaMcp.Offline.Tests
         {
             var outer = new InputSchema(Json(HmiSchemas.InputSchema<UnifiedScreenSpec>("design").ToJsonString()));
             Assert.Null(outer.Validate(Json("""{"design":{"items":[{"type":"Text","name":"A"}]}}"""), "design"));
-            Invalid(outer.Validate(Json("""{"design":{"items":[{"type":"Lamp","name":"A"}]}}"""), "design"), "/design/design/items/0");
+            Invalid(outer.Validate(Json("""{"design":{"items":[{"type":"Lamp","name":"A"}]}}"""), "design"), "/design/design/items/0/type");
             var theme = HmiInputs.Contract<UnifiedThemeSpec>();
             Assert.True(theme.Read("""{"palette":{"Text":"0xFF000000","text":"shadowed"}}""", "design").IsValid);
             Invalid(theme.Read("""{"palette":{"text":"shadowed"}}""", "design").Error, "/design/palette/text");
@@ -238,13 +238,13 @@ namespace TiaMcp.Offline.Tests
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"name\":\"A\",\"type\":\"Text\",\"height\":-1}]}")] = "/design/items/0/height",
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"name\":\"A\",\"type\":\"Text\",\"left\":-1}]}")] = "/design/items/0/left",
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"name\":\"A\",\"type\":\"Text\",\"width\":0}]}")] = "/design/items/0/width",
-                [(typeof(ClassicScreenSpec), "{\"items\":[{\"name\":\"A\"}]}")] = "/design/items/0",
+                [(typeof(ClassicScreenSpec), "{\"items\":[{\"name\":\"A\"}]}")] = "/design/items/0/type",
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"Button\",\"name\":\"A\",\"actions\":[null]}]}")] = "/design/items/0/actions/0",
                 [(typeof(ClassicScreenSpec),
                     "{\"items\":[{\"type\":\"Button\",\"name\":\"A\",\"actions\":[{\"event\":\"Press\""
                     + ",\"actionKind\":\"SetBit\",\"targetTag\":\"T\",\"other\":1}]}]}")] = "/design/items/0/actions/0",
-                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"Gauge\",\"name\":\"A\"}]}")] = "/design/items/0",
-                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"HmiText\",\"name\":\"A\"}]}")] = "/design/items/0",
+                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"Gauge\",\"name\":\"A\"}]}")] = "/design/items/0/type",
+                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"HmiText\",\"name\":\"A\"}]}")] = "/design/items/0/type",
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"IOField\",\"name\":\"A\",\"text\":\"unused\"}]}")] = "/design/items/0",
                 [(typeof(ClassicScreenSpec),
                     "{\"items\":[{\"type\":\"Rectangle\",\"name\":\"A\",\"properties\":{\"foreColor"
@@ -258,8 +258,8 @@ namespace TiaMcp.Offline.Tests
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"text\":{\"en-US\":null}}]}")] = "/design/items/0/text",
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"width\":1.5}]}")] = "/design/items/0/width",
                 [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"width\":2147483648}]}")] = "/design/items/0/width",
-                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"TextField\",\"name\":\"A\"}]}")] = "/design/items/0",
-                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"text\",\"name\":\"A\"}]}")] = "/design/items/0",
+                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"TextField\",\"name\":\"A\"}]}")] = "/design/items/0/type",
+                [(typeof(ClassicScreenSpec), "{\"items\":[{\"type\":\"text\",\"name\":\"A\"}]}")] = "/design/items/0/type",
                 [(typeof(ClassicScreenSpec), "{\"items\":null}")] = "/design/items",
                 [(typeof(ClassicScreenSpec), "{\"screen\":{\"name\":\"S\",\"height\":239},\"items\":[]}")] = "/design/screen/height",
                 [(typeof(ClassicScreenSpec), "{\"screen\":{\"name\":\"S\",\"width\":319},\"items\":[]}")] = "/design/screen/width",
@@ -309,7 +309,7 @@ namespace TiaMcp.Offline.Tests
                 [(typeof(UnifiedScreenSpec),
                     "{\"items\":[{\"type\":\"Rectangle\",\"name\":\"A\",\"properties\":{\"ForeColor\":\"0xFF000000\"}}]}")] = "/design/items/0/properties",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"properties\":{\" \":1}}]}")] = "/design/items/0/properties",
-                [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Lamp\",\"name\":\"A\"}]}")] = "/design/items/0",
+                [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Lamp\",\"name\":\"A\"}]}")] = "/design/items/0/type",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Rectangle\",\"name\":\"A\",\"text\":\"A\"}]}")] = "/design/items/0",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"Properties\":{}}]}")] = "/design/items/0",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"actions\":[]}]}")] = "/design/items/0",
@@ -317,7 +317,7 @@ namespace TiaMcp.Offline.Tests
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"properties\":{\"Name\":{}}}]}")] = "/design/items/0/properties",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"text\":null}]}")] = "/design/items/0/text",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"text\":{\"en-US\":\"A\"}}]}")] = "/design/items/0/text",
-                [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"textProperty\":\"text\"}]}")] = "/design/items/0",
+                [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"textProperty\":\"text\"}]}")] = "/design/items/0/textProperty",
                 [(typeof(UnifiedScreenSpec), "{\"items\":[{\"type\":\"Text\",\"name\":\"A\",\"width\":\"120\"}]}")] = "/design/items/0/width",
                 [(typeof(UnifiedScreenSpec), "{\"items\":null}")] = "/design/items",
                 [(typeof(UnifiedScreenSpec), "{}")] = "/design/items",

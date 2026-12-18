@@ -132,6 +132,9 @@ namespace TiaMcp.Logic.V4.Inputs
             }
             catch (InputRejectionException rejection)
             { return Failure(presence, rejection.ToError(rejection.IsLimit ? parameter : argument, schema.Expected)); }
+            // A family rule that knows its field keeps it; a limit inside an argument error stays an argument error.
+            catch (ArgumentException error) when (error.InnerException is InputRejectionException { IsLimit: false, HasLocation: true } located)
+            { return Failure(presence, located.ToError(argument, schema.Expected)); }
             catch (Exception ex) when (ex is JsonException || ex is ArgumentException || ex is InvalidOperationException || ex is OverflowException
                     || ex is FormatException || ex is System.Text.RegularExpressions.RegexMatchTimeoutException)
             { return Failure(presence, InputGuard.Invalid(argument, expected: schema.Expected)); }
@@ -156,12 +159,15 @@ namespace TiaMcp.Logic.V4.Inputs
     {
         private readonly int? limit;
         private readonly int? actual;
-        private readonly string[] allowed;
+        private string[] allowed;
         private readonly string? diagnostic;
         private string[]? pointers;
         private string? expected;
         internal bool IsLimit => limit.HasValue;
         internal bool HasLocation => pointers != null;
+        internal bool HasReason => diagnostic != null || allowed.Length > 0;
+        internal bool HasAllowed => allowed.Length > 0;
+        internal string? Pointer => pointers?[0];
         internal InputRejectionException(string[]? allowed = null, int? limit = null, int? actual = null, string? diagnostic = null)
         { this.diagnostic = diagnostic; this.allowed = allowed ?? Array.Empty<string>(); this.limit = limit; this.actual = actual; }
         internal InputRejectionException(InvalidArgumentDetails details, string prefix)
@@ -173,7 +179,18 @@ namespace TiaMcp.Logic.V4.Inputs
         internal InputRejectionException At(string pointer, string? form)
         {
             pointers ??= new[] { pointer };
-            expected ??= form;
+            // An outer container knows its own form only; it must not describe the field inside it.
+            if (pointers[0] == pointer) expected ??= form;
+            return this;
+        }
+        internal InputRejectionException WithAllowed(IEnumerable<string> values)
+        {
+            allowed = values.Concat(allowed).Distinct(StringComparer.Ordinal).ToArray();
+            return this;
+        }
+        internal InputRejectionException Inside(string place)
+        {
+            pointers = (pointers ?? new[] { "" }).Select(p => place + p).ToArray();
             return this;
         }
         internal bool IsInvalidAt(string pointer) => !IsLimit && pointers?[0] == pointer;
@@ -187,12 +204,16 @@ namespace TiaMcp.Logic.V4.Inputs
         internal Error ToError(string parameter, string? form = null) => limit.HasValue
             ? new Error("Input exceeds its declared budget.", new LimitExceededDetails(parameter, limit, actual))
             : new Error(diagnostic ?? InputGuard.ContractMessage, new InvalidArgumentDetails(parameter, allowed,
-                pointers?.Select(p => InvalidArgumentDetails.Pointer(parameter) + p).ToArray(), expected ?? form));
+                pointers?.Select(p => InvalidArgumentDetails.Pointer(parameter) + p).ToArray(),
+                expected ?? (pointers == null || pointers[0].Length == 0 ? form : null)));
     }
 
     internal static class InputGuard
     {
         internal const string ContractMessage = "Input does not satisfy the declared contract.";
+        // Fixed forms: their words never come from the caller, and the allowed values next to them are declared names.
+        internal const string DeclaredParameter = "declared parameter name";
+        internal const string DeclaredMember = "declared member name";
         internal static Error Invalid(string parameter, string[]? allowed = null, string? expected = null) =>
             new Error(ContractMessage,
                 new InvalidArgumentDetails(parameter, allowed ?? Array.Empty<string>(), expected: expected));

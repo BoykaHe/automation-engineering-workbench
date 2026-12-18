@@ -82,7 +82,7 @@ namespace TiaMcp.Offline.Tests
                 : new Box("branch", "", x, Math.Min(y, to), x, Math.Max(y, to));
         }).ToArray();
 
-        private static void AssertLabels(XElement svg, string where)
+        private static void AssertLabels(XElement svg, string where, params string[] calls)
         {
             var (left, right) = Rails(svg);
             var view = ((string)svg.Attribute("viewBox")!).Split(' ').Select(int.Parse).ToArray();
@@ -102,6 +102,8 @@ namespace TiaMcp.Offline.Tests
                 .Select(d => (x: int.Parse(d[4]), y: int.Parse(d[2]))).ToArray();
             foreach (var text in Kind(svg, "pin-value").Concat(Kind(svg, "pin-open")))
             {
+                // The rows of the named block calls centre several lines on the pin; CallPins checks them.
+                if (text.HasElements && text.Ancestors().Any(e => calls.Contains((string?)e.Attribute("data-uid")))) continue;
                 int side = (string?)text.Attribute("text-anchor") == "end" ? -5 : 5;
                 Assert.Contains(((int)text.Attribute("x")! - side, (int)text.Attribute("y")! - 4), ends);
             }

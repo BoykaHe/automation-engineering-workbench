@@ -398,6 +398,12 @@ public sealed class OneClickSetupTests(WpfContext wpf) : IDisposable
         // The card is back, so its address is no longer gone.
         computer.Cards.Insert(0, "192.168.56.10"); guide.ScanAddresses();
         Assert.Equal(("192.168.56.10", true, ""), (guide.SelectedAddress!.Address, setup.CanStart, setup.StartHint));
+        // An address is always the same row of the list, also after it was gone.
+        var rows = guide.Addresses.ToArray();
+        string[] cards = [.. computer.Cards];
+        computer.Cards.RemoveAt(1); guide.ScanAddresses(); Assert.Single(guide.Addresses);
+        computer.Cards.Clear(); computer.Cards.AddRange(cards); guide.ScanAddresses();
+        Assert.All(rows.Zip(guide.Addresses), pair => Assert.Same(pair.First, pair.Second));
         guide.SelectedAddress = guide.Addresses.Single(address => address.Address == "10.0.0.5");
         Assert.Equal((true, ""), (setup.CanStart, setup.StartHint));
     });

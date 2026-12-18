@@ -330,5 +330,5 @@ public sealed class ApprovalRow(ApprovalRequest request, CollaborationViewModel 
 
 public sealed record ApprovalDiffLine(int Number, string Sign, string Text);
 
-public sealed record GenerationDifferenceRow(string Text, IReadOnlyList<GenerationDifferenceRow> Children);
-public sealed record GenerationStepRow(string Id, string Phase, string Key, string Tool);
+public sealed record GenerationDifferenceRow(string Text, IReadOnlyList<GenerationDifferenceRow> Children) : ListRow;
+public sealed record GenerationStepRow(string Id, string Phase, string Key, string Tool) : ListRow;

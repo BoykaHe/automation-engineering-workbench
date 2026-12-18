@@ -161,6 +161,29 @@
 | 边沿触发的引脚恒为 TRUE | 库块只在该引脚的上升沿或下降沿动作，恒为 TRUE 时上升沿最多在首次扫描动作一次，下降沿永不动作 | 改接实际的命令信号。 |
 | 预检通过，但导入预览报冲突 | 预检只检查文件，不读工程 | 以导入预览为准：处理同名对象或依赖后重新预览。 |
 
+## 用库块生成仿真模型
+
+组件库的块带有仿真模板时，AI 能按程序里的接线拼出 PLCSIM Advanced 场景：阀门收到打开命令后，开到位信号在设定时间后才出现。内置演示组件的电机和两位阀带有模板。生成时只读导出文件，不需要 TIA 或 PLCSIM。
+
+```text
+把 [PLC 软件路径] 的程序块、全局 DB、背景 DB 和变量表导出到 [已建好的空目录]。用 BuildPlcPlantModel 生成仿真场景，PLC 循环时间 [10] ms，PLCSIM Advanced 实例名 [PLC_1]。
+列出每个模型所接的变量和库卡片给出的时间，再列出没有建模的调用及原因。然后用 RunPlcSimAdvancedTestScenario 预览（dryRun=true），并用 ManagePlcTestLibrary 保存为测试用例。不执行仿真，不修改工程。
+```
+
+成功标志是回复里有 `data.scenario`，预览通过，且 `notModelled` 中的每个调用都有原因。
+
+| 现象 | 原因 | 怎么做 |
+|---|---|---|
+| 原因是 `noTemplate` | 库卡片没有仿真模板 | 在组件库中为该块补 `simulation`，或自己把组件写进场景。 |
+| 原因是 `localVariable` | 引脚接的是调用块的局部变量或参数 | 工具不跨参数追踪；手工在场景中加入该组件和实际变量。 |
+| 原因是 `missingExport` | 目录中缺少背景 DB、全局 DB 或变量表 | 把缺少的对象导出到同一目录后重试。 |
+| 原因是 `writtenByProgram` | 程序自己写入这个传感器变量，例如输入映射块；`writtenBy` 给出位置 | 模型不驱动这样的变量。把库块引脚接到最先读取的变量，或在场景中手工写入。 |
+| 原因是 `mayBeWritten` | 导出不能证明程序只读取这个变量，例如它接在未知指令或未导出块的引脚上 | 补齐被调用块的导出；确认只读时在场景中手工加入该组件。 |
+| `writesNotSeen` 不为空 | 有些写入从导出中看不到，例如未导出的块、`POKE` 和引用，或缺少变量表因而无法比较地址 | 补齐导出后重试，或人工确认这些位置不写传感器变量。 |
+| 提示超过 32 个组件或 64 个变量 | 一个场景放不下整台 PLC | 用 `blocks` 只选一个工位的调用块。 |
+
+模型是库作者的简化。仿真通过只说明程序与模型配合正确，不能证明设备动作正确，也不能用作安全功能的证据。
+
 ## 导出程序与比较
 
 要核对某个块前后改了什么，把两次导出保存在不同目录。导出只读工程，会在 TIA/MCP 所在电脑写文件。目标目录不在输出目录下时，工作台会弹出审批卡，核对路径后批准。
@@ -209,6 +232,43 @@
 | `fromTable` 提示导出文件已改变 | 生成表之后又导出过 | 用当前导出重新生成表，再填入注释。 |
 | 导入预览返回 `block-inconsistent` | 前一步导入的类型或 FB 使它不一致 | 先执行 `CompilePlcSoftware`，再预览这个块。 |
 | `PatchPlcBlockDocument` 拒绝修改背景 DB 的注释 | 注释归所属 FB 或 UDT | 按消息中的 FB 名称修改 FB，导入后编译。 |
+
+## 从 PLC 报警位生成 HMI 报警
+
+适用于 V19、V20、V21 和 V21.1 的 WinCC Unified。经典 WinCC 在所有版本上都没有用于 HMI 报警的 Openness 接口，只能在 TIA Portal 中创建；V14 SP1 到 V18 上调用会被拒绝并说明原因。
+
+先把该 PLC 的全局 DB、数据类型和变量表导出到一个新目录。HMI 中要已有与报警位绑定的变量。
+
+```text
+先读当前工具定义，用 GetToolUsage(exampleId="sequence/unified-alarms-from-plc") 查看完整步骤。
+用 ConvertEngineeringTable kind=hmiDiscreteAlarms 把 [导出目录] 生成 [zh-CN] 的报警表，列出跳过的对象和原因，然后等我填表。
+我填完后用 fromTable 生成创建调用，对照 ListUnifiedTagDefinitions 逐行核对 TriggerTag 绑定的 PLC 变量，并核对报警类别和已有报警名称。
+每页最多 50 个，先预览，等我在工作台批准再执行，全部完成后编译 HMI。不保存、不下载，不修改 PLC 程序。
+```
+
+表中列出每个 Bool，不代表它是报警。由你在要生成报警的行填写：
+
+- `Create`：填 `x`。工具不会根据名称或注释替你标记。
+- `TriggerTag`：与该行 `PlcSymbol` 绑定的 HMI 变量。
+- `AlarmClass`：HMI 中已有的报警类别。
+- `EventText[语言]`：默认是 PLC 注释原文，为空时必须补写；可以增加其他语言的列。
+
+不要改动 `PlcSymbol`、`DataType`、`File` 和 `Fingerprint`。排序时选中整张表：两行或多行互换了 PLC 注释时，工具拒绝整张表；某行文本是其他信号的注释时，`rowWarnings` 给出行号。你自己写的文本，以及单独移动的 `Create`、`AlarmClass`、`Priority` 单元格，工具无法发现错位。
+
+有多台 PLC 时，核对 HMI 变量的连接：两台 PLC 可以有同名的 DB。多行文本、格式字段（`@...@`）和文本长度上限尚未在 TIA Portal 中验证；文本含 `@` 的行会有警告，请在 TIA Portal 中核对。`Note` 标明“Not accessible from the HMI”的信号要先在 PLC 中开放访问；安全数据只用于显示，报警不具有安全功能。
+
+信号为 0 时报警的，创建后把触发模式改为 `OnFallingEdge`。
+
+成功标志是 HMI 编译没有错误，报警的变量和文本与表中一致。
+
+| 现象 | 原因 | 怎么做 |
+|---|---|---|
+| `leftOut` 的数量不为 0 | 有些对象或成员的 Bool 不在表中，可能缺少报警 | 查看 `skipped`、`missingTypes` 和 `notRead`，补全导出后重新生成表。 |
+| `missingTypes` 不为空 | DB 用到的 PLC 数据类型没有导出，其中的 Bool 不在表中 | 把列出的类型导出到同一目录，再生成表。 |
+| `notConverted` 不为空 | 这些块使用 `Program_Alarm` 或 ProDiag | 工具不转换它们。 |
+| `skipped` 中有 DB | 背景 DB、数组 DB、工艺对象 DB、重复导出的 DB，或只有 `.s7dcl` 的对象 | 按原因处理；只保留当前的 SimaticML XML 导出。其中有 Bool 的背景 DB 等不能生成报警行，结果标为不完整；需要时把信号复制到全局 DB，或在 TIA Portal 中创建报警。 |
+| `fromTable` 指出某一行有误 | 缺少变量、类别或文本，名称或变量重复，或只排序了部分列 | 改正该行后重新运行；有一行错误时不返回任何调用。 |
+| `fromTable` 提示导出已改变 | 生成表之后又导出过 | 用当前导出重新生成表。 |
 
 ## 信号从哪里来
 

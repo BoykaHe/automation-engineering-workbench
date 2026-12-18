@@ -2,6 +2,7 @@ extern alias adaptertests;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using TiaMcp.Generation.Tests;
 using TiaMcp.Tests.Shared;
 using TiaMcp.FoundationHost;
 using TiaMcp.Logic.Exchange;
@@ -176,6 +177,54 @@ public sealed class PlcIoListAnalysisTests
         var sheet = TableFile.ReadXlsx(File.ReadAllBytes((string)data["files"]!["io-list.xlsx"]!), "IO");
         Assert.Equal("3", sheet.Rows[0][1]);
         Assert.Equal("succeeded", (string?)body["meta"]?["outcome"]);
+    }
+
+    [Fact]
+    public async Task Modules_list_the_blocks_that_an_enabled_library_recommends()
+    {
+        string root = Directory.CreateTempSubdirectory("io-library-").FullName;
+        string package = Path.Combine(root, "standards", ComponentLibraryFixture.Id, ComponentLibraryFixture.PackageVersion);
+        void Library(string? rules) => ComponentLibraryFixture.Write(package, (_, library) =>
+        {
+            if (rules != null)
+                library["types"]!.AsArray().Single(t => (string?)t!["id"] == "fb.rc")!["hardwareMatch"] = JsonNode.Parse(rules);
+        });
+        async Task<JsonObject> Data()
+        {
+            using var worker = new Worker { RegisteredAddress = SlotFixture.ReadUnsupportedSubmoduleAddress(3) };
+            return (await Invoke(worker))["data"]!.AsObject();
+        }
+        var previous = DataLocations.OverrideForTests.Value;
+        try
+        {
+            DataLocations.OverrideForTests.Value = DataLocations.Resolve(root, root, root, root);
+            var without = await Data();
+            Assert.False(without.ContainsKey("libraryMatches"));
+            Library(null);
+            Assert.Equal(without.Select(p => p.Key), (await Data()).Select(p => p.Key));
+
+            Library("""[{"orderNumberPrefix":"6ES7131-6BF01","telegramNumber":1}]""");
+            var data = await Data();
+            Assert.Equal(without.Select(p => p.Key).Append("libraryMatches"), data.Select(p => p.Key));
+            var module = Assert.Single(data["libraryMatches"]!.AsArray())!;
+            Assert.Equal(("Remote/DI", "6ES7 131-6BF01-0BA0"), ((string?)module["module"], (string?)module["orderNumber"]));
+            var match = Assert.Single(module["recommendations"]!.AsArray())!;
+            Assert.Equal("lib:example.components/MCP_RC_FB", (string?)match["libraryBlock"]);
+            Assert.Equal("6ES7131-6BF01", (string?)match["rule"]!["orderNumberPrefix"]);
+            Assert.Equal(("orderNumberPrefix", "telegramNumber"),
+                ((string?)Assert.Single(match["matched"]!.AsArray()), (string?)Assert.Single(match["notChecked"]!.AsArray())));
+
+            Library("""[{"orderNumberPrefix":"6SL3210"}]""");
+            Assert.Empty((await Data())["libraryMatches"]!.AsArray());
+            File.WriteAllText(Path.Combine(root, "standards", "library-state.json"),
+                "{\"disabled\":[\"" + ComponentLibraryFixture.Id + "@" + ComponentLibraryFixture.PackageVersion + "\"],\"schemaVersion\":1}");
+            Assert.False((await Data()).ContainsKey("libraryMatches"));
+        }
+        finally
+        {
+            DataLocations.OverrideForTests.Value = previous;
+            Directory.Delete(root, true);
+        }
     }
 
     [Fact]

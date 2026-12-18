@@ -135,6 +135,7 @@ public sealed class OneClickSetupViewModel : ObservableObject
 
     /// <summary>The checks have not answered yet, so nothing can be promised.</summary>
     public bool Checking => _guide.Checking || !_guide.HasChecks;
+    private readonly RowPool<SetupReleaseChoice> _releaseRows = new();
     public IReadOnlyList<SetupReleaseChoice> Releases { get; private set; } = [];
     public bool SeveralReleases => !Checking && Releases.Count > 1;
     // The MCP page can have a release selected that only another computer has. A single installed one needs no choice.
@@ -588,7 +589,8 @@ public sealed class OneClickSetupViewModel : ObservableObject
         // The service ended after the setup: there is no address to show, so the first page offers to start it again.
         if (IsDone && Address.Length == 0) Reset();
         var releases = _guide.InstalledKeys
-            .Select(key => new SetupReleaseChoice(key, TiaMcp.Versioning.TiaVersionCatalog.Get(key).Label(Loc.Current.IsChinese))).ToArray();
+            .Select(key => new SetupReleaseChoice(key, TiaMcp.Versioning.TiaVersionCatalog.Get(key).Label(Loc.Current.IsChinese)))
+            .Select(_releaseRows.Keep).ToArray();
         // The same list instance keeps the selection of the list on screen.
         if (!releases.SequenceEqual(Releases)) Releases = releases;
         foreach (var row in Rows) row.Refresh();

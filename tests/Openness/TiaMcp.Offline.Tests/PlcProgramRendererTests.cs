@@ -332,6 +332,13 @@ namespace TiaMcp.Offline.Tests
             Assert.Contains("class=\"coil-set\"", html);
         }
 
+        [Fact]
+        public void Routing_moves_fractional_coil_arcs_in_both_directions()
+        {
+            const string arc = "M 42.5 18 Q 40 24 40 30 Q 40 36 42.5 42";
+            Assert.Equal("M 52.5 25 Q 50 31 50 37 Q 50 43 52.5 49", PlcProgramRenderer.ShiftPath(arc, 10, 7));
+        }
+
         [Theory]
         [InlineData("Coil", false, "", 18)]
         [InlineData("Coil", true, "", 18)]

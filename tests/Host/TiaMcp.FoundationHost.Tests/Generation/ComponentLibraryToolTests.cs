@@ -49,6 +49,22 @@ public sealed class ComponentLibraryToolTests : IDisposable
     }
 
     [Fact]
+    public async Task ListStandardPackages_finds_blocks_by_the_hardware_rule_of_their_library()
+    {
+        const string name = "ListStandardPackages";
+        ComponentLibraryFixture.Write(Path.Combine(Store.UserRoot, ComponentLibraryFixture.Id, ComponentLibraryFixture.PackageVersion), (_, library) =>
+            library["types"]!.AsArray().Single(t => (string?)t!["id"] == "fb.rc")!["hardwareMatch"] =
+                JsonNode.Parse("""[{"orderNumberPrefix":"6SL3210","telegramNumber":105}]"""));
+        var tool = new FoundationV4Tool(new GenerationTool(name, "21", () => Store), "21");
+        async Task<JsonNode> Call(object args) => (await tool.InvokeAsync(Request(name, args))).Structured()!;
+        var match = Assert.Single((await Call(new { typeIdentifier = "OrderNumber:6SL3210-5HB10-1xFx/V5.2.3/S210" }))["data"]!["matches"]!.AsArray())!;
+        Assert.Equal("MCP_RC_FB", (string?)match["name"]);
+        Assert.Equal("telegramNumber", (string?)Assert.Single(match["matchedRule"]!["notChecked"]!.AsArray()));
+        Assert.Empty((await Call(new { orderNumber = "6SL3210-5HB10", telegramNumber = 20 }))["data"]!["matches"]!.AsArray());
+        Assert.Equal("/telegramNumber", (string?)(await Call(new { telegramNumber = -1 }))["error"]!["details"]!["parameter"]);
+    }
+
+    [Fact]
     public async Task PlanProjectGeneration_refuses_a_component_library_before_project_reads()
     {
         const string name = "PlanProjectGeneration";

@@ -145,6 +145,7 @@ public sealed class OfflineReadinessTests
     private sealed class Files : IDisposable
     {
         private const string BundleSelection = "TiaOpenness.Shared.BundleLayout.v4";
+        private readonly DataLocations? previousData = DataLocations.OverrideForTests.Value;
         private readonly object? previousBundle = AppDomain.CurrentDomain.GetData(BundleSelection);
         // BundleLayout.Initialize also sets this process-wide variable; restore it with the selection.
         private readonly string? previousRootVariable = Environment.GetEnvironmentVariable("TIA_MCP_BUNDLE_ROOT");
@@ -216,6 +217,12 @@ public sealed class OfflineReadinessTests
                 required: name == "BuildDeviceAmlDocument");
             if (name == "AnalyzePlcReferences")
             { SetPath("directory", Path.Combine(root, "exports"), required: true); args["action"] = "summary"; args.Remove("target"); }
+            if (name == "BuildPlcPlantModel")
+            {
+                string data = Path.Combine(root, "data");
+                TiaMcp.Generation.Tests.ComponentLibraryFixture.InstallDemo(Path.Combine(data, "standards"));
+                DataLocations.OverrideForTests.Value = DataLocations.Resolve(data, data, data, data);
+            }
             if (name == "BuildPlcSymbolManifestFromPath")
             { SetPath("inputRoot", root, required: true); args["files"] = new JsonArray("tags.xml"); }
             if (name == "ValidatePlcDocumentSchemas")
@@ -248,6 +255,7 @@ public sealed class OfflineReadinessTests
         }
         public void Dispose()
         {
+            DataLocations.OverrideForTests.Value = previousData!;
             AppDomain.CurrentDomain.SetData(BundleSelection, previousBundle);
             Environment.SetEnvironmentVariable("TIA_MCP_BUNDLE_ROOT", previousRootVariable);
             if (Directory.Exists(root)) Directory.Delete(root, true);

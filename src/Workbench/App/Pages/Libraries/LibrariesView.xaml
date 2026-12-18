@@ -90,6 +90,11 @@
                     IsChecked="{Binding EnabledForAi, Mode=OneWay}" Command="{Binding Switch}"/>
                   <TextBlock x:Name="SwitchHint" Text="{Binding SwitchHint}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"
                     Margin="0,6,0,0"/>
+                  <StackPanel x:Name="DemoUpdatePane" Margin="0,10,0,0" Visibility="{Binding DemoOutdated, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding DemoNote}" Style="{StaticResource Primer.Muted}" TextWrapping="Wrap" TextTrimming="None"/>
+                    <Button x:Name="DemoUpdateButton" Content="{l:Tr Libraries.DemoUpdate}" AutomationProperties.Name="{l:Tr Libraries.DemoUpdate}"
+                      Command="{Binding InstallDemo}" Style="{StaticResource Primer.IdeToolButton}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                  </StackPanel>
                 </StackPanel>
               </Border>
               <ListBox x:Name="LibraryList" ItemsSource="{Binding Libraries}" SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}"

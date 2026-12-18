@@ -362,11 +362,11 @@ public sealed class EngineeringGuidelineAuditTests : IDisposable
             "    IF #tempFlag THEN\n        \"Line_DB\".run := #i;\n    END_IF;\nEND_FUNCTION\n");
         var rows = Rows(Guideline(), "FC_Use");
         var row = Assert.Single(rows);
-        Assert.Equal("FC FC_Use reads global data block \"Line_DB\" directly (\"Line_DB\"). " + Reusable, (string?)row["message"]);
+        Assert.Equal("FC FC_Use accesses global data block \"Line_DB\" directly (\"Line_DB\"). " + Reusable, (string?)row["message"]);
     }
 
     [Fact]
-    public void Named_actual_is_read_even_when_the_parameter_is_named_out()
+    public void Named_actual_of_an_unknown_block_is_no_output_even_when_the_parameter_is_named_out()
     {
         Copy("Guideline", "DB_Line.scl");
         string file = Path.Combine(root, "FC_Use.scl");
@@ -380,7 +380,7 @@ public sealed class EngineeringGuidelineAuditTests : IDisposable
         Assert.Equal("#tempFlag is read before it is assigned in this call. Assign every temporary variable before its first use.",
             (string?)rows[0]["message"]);
         AssertRow(rows[1], Global, "RU", "info", null, 10, "\"Line_DB\"");
-        Assert.Equal("FC FC_Use reads global data block \"Line_DB\" directly (\"Line_DB\"). " + Reusable, (string?)rows[1]["message"]);
+        Assert.Equal("FC FC_Use accesses global data block \"Line_DB\" directly (\"Line_DB\"). " + Reusable, (string?)rows[1]["message"]);
     }
 
     [Fact]

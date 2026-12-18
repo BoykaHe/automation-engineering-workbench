@@ -81,7 +81,8 @@ public sealed class PlcBlockCouplingAnalyzerTests : IDisposable
             "    %Q0.1 := \"Flag\";\n    #w := %IW4;\n    #arr[1].\"x\".y := 1;\n    #w := \"DB\".arr[1].\"x\";");
         Assert.Equal(new[] { "\"Tag\".%X0", "\"DB\".a[1].b", "\"Out\".y", "\"In\".v", "%DB1.DBW2", "%Q0.1", "\"Flag\"", "%IW4",
             "\"DB\".arr[1].\"x\"" }, records.Select(r => r.Operand));
-        Assert.Equal(new[] { "write", "write", "write", "read", "read", "write", "read", "read", "read" }, records.Select(r => r.Access));
+        // z can be an InOut of FC: its interface is not read here.
+        Assert.Equal(new[] { "write", "write", "write", "unknown", "read", "write", "read", "read", "read" }, records.Select(r => r.Access));
         Assert.Equal(new[] { true, false, false, false, false, false, true, false, false }, records.Select(r => r.SingleComponent));
         Assert.Equal(new[] { "Tag", "DB", "Out", "In", "", "", "Flag", "", "DB" }, records.Select(r => r.Root));
         Assert.DoesNotContain(records, r => r.Kind == CouplingKind.GlobalData && r.Root == "x");

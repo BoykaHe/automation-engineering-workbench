@@ -312,6 +312,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         openPins |= HasPinMark(drawing, unresolved: false);
                         unresolvedPins |= HasPinMark(drawing, unresolved: true);
                         b.Append("<div class=\"diagram\">").Append(drawing.ToString(SaveOptions.DisableFormatting).Replace("\r\n", "\n")).Append("</div>");
+                        if (MayOverlap(drawing)) b.Append("<p class=\"scope\">Lines of this network may overlap.</p>");
                         foreach (string finding in findings) b.Append("<aside class=\"inspection-note\"><strong aria-label=\"Inspection\">!</strong><span>")
                             .Append(E(finding)).Append("</span></aside>");
                     }
@@ -339,14 +340,26 @@ namespace TiaMcp.Logic.ModelContextProtocol
             return drawing.Descendants().Any(e => (string?)e.Attribute("class") == kind);
         }
 
+        /// <summary>Whether lines of different wires may overlap in a drawing.</summary>
+        public static bool MayOverlap(XElement drawing) => drawing.Attribute(PlcLadderDrawing.OverlapAttribute) != null;
+
         /// <summary>Draw one exported FlgNet with the same pin placement and routing as the static atlas.</summary>
         public static XElement RenderLadderNetwork(XElement flgNet, ISet<string> unknownParts)
             => RenderLadderNetwork(flgNet, _ => null, unknownParts, out _);
 
         private static XElement RenderLadderNetwork(XElement network, Func<string, string?> link, ISet<string> unknownParts, out string[] findings)
         {
-            string drawing = PlcLadderDrawing.NetworkSvg(network, link, unknownParts, out bool compact);
-            return PrimerSvg(drawing, compact, out findings);
+            string drawing = PlcLadderDrawing.NetworkSvg(network, link, unknownParts, out bool compact, out var wiring);
+            var svg = PrimerSvg(drawing, compact, out findings);
+            if (PlcLadderDrawing.NeedsRouting(svg, wiring))
+            {
+                // The squeezed canvas has no room for separate lines; every column keeps its own width here.
+                var routed = PrimerSvg(drawing, false, out _);
+                if (PlcLadderDrawing.TryRouteWires(routed, wiring)) svg = routed;
+                else svg.SetAttributeValue(PlcLadderDrawing.OverlapAttribute, "overlap");
+            }
+            foreach (var element in svg.Elements()) element.SetAttributeValue(PlcLadderDrawing.NetAttribute, null);
+            return svg;
         }
 
         // Presentation only: retain the shared routing, node identities, labels and inspection findings.
@@ -453,8 +466,15 @@ namespace TiaMcp.Logic.ModelContextProtocol
         // Text beside a pin: its operand, or the mark of a pin without one.
         private static bool IsPinText(string kind) => kind is "pin-value" or PlcLadderDrawing.OpenPinClass or PlcLadderDrawing.UnresolvedPinClass;
 
+        // An operand of several lines starts at its pin, or above it when a block call centres it.
+        private static bool CoversPin(XElement text, int pinY)
+        {
+            int first = (int)text.Attribute("y")! - 4, last = first + Math.Max(0, text.Elements().Count() - 1) * 16;
+            return first <= pinY && pinY <= last;
+        }
+
         // The horizontal extent of a node including all of its labels.
-        private static (int left, int right) LabelExtent(XElement node, int left, int right)
+        internal static (int left, int right) LabelExtent(XElement node, int left, int right)
         {
             foreach (var text in node.Descendants(node.Name.Namespace + "text"))
             {
@@ -477,7 +497,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     y: int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture), bus: int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture));
             }).ToArray();
             var endpoints = new Dictionary<(int x, int y), (int x, int y)>();
-            var outputs = new List<(int x, int y)>();
+            var outputs = new List<(int x, int y, string id)>();
             var nodes = new List<(XElement node, bool box, int left, int right, int y, int? outputY, bool terminal, int clearance,
                 (int left, int right) extent)>();
             var extents = new Dictionary<(int x, int y), int>();
@@ -505,7 +525,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                     terminal = !wires.Any(w => w.x == right && pins.Contains(w.y));
                     if (terminal && flow != null
                         && !node.Descendants().Any(e => (string?)e.Attribute("class") is "pin-value" or PlcLadderDrawing.UnresolvedPinClass
-                        && (int)e.Attribute("x")! > right && (int)e.Attribute("y")! == y + 4)) outputY = y;
+                        && (int)e.Attribute("x")! > right && CoversPin(e, y))) outputY = y;
                 }
                 else if (symbol != null)
                 {
@@ -553,7 +573,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                         if (element.Attribute(coordinate) != null) element.SetAttributeValue(coordinate, (int)element.Attribute(coordinate)! + shift);
                     if (element.Attribute("d") != null) element.SetAttributeValue("d", ShiftPath((string)element.Attribute("d")!, shift));
                 }
-                if (outputY.HasValue) outputs.Add((right + shift, outputY.Value));
+                if (outputY.HasValue) outputs.Add((right + shift, outputY.Value, (string)node.Attribute("data-uid")!));
             }
             // Move each shared bus between its relocated sources and targets, including every branch/junction.
             foreach (var group in wires.GroupBy(w => w.bus))
@@ -586,11 +606,12 @@ namespace TiaMcp.Logic.ModelContextProtocol
             foreach (var output in outputs)
                 svg
                     .Add(new XElement(svg.Name.Namespace + "path", new XAttribute("class", "wire"),
-                            new XAttribute("d", $"M {output.x} {output.y} H {rail}")));
+                            new XAttribute("d", $"M {output.x} {output.y} H {rail}"),
+                            new XAttribute(PlcLadderDrawing.NetAttribute, PlcLadderDrawing.RightRailNet + output.id)));
             return rail;
         }
 
-        private static string ShiftPath(string path, int shift)
+        internal static string ShiftPath(string path, int shift, int down = 0)
         {
             string command = ""; int coordinate = 0;
             return System.Text.RegularExpressions.Regex.Replace(path, @"[A-Z]|-?\d+(?:\.\d+)?", m =>
@@ -598,7 +619,7 @@ namespace TiaMcp.Logic.ModelContextProtocol
                 if (char.IsLetter(m.Value[0])) { command = m.Value; coordinate = 0; return m.Value; }
                 bool horizontal = command == "H" || (command != "V" && coordinate % 2 == 0);
                 coordinate++;
-                return horizontal ? (decimal.Parse(m.Value, CultureInfo.InvariantCulture) + shift).ToString(CultureInfo.InvariantCulture) : m.Value;
+                return (decimal.Parse(m.Value, CultureInfo.InvariantCulture) + (horizontal ? shift : down)).ToString(CultureInfo.InvariantCulture);
             });
         }
 

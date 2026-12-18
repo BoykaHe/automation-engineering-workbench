@@ -60,15 +60,19 @@ namespace TiaMcp.Logic.Generation
         internal static JsonArray IndexErrors(IEnumerable<GenerationValidationError> errors) => new JsonArray(errors
             .Select(e => (JsonNode)new JsonObject { ["path"] = e.Path, ["rule"] = e.Rule, ["message"] = e.Message }).ToArray());
 
-        public JsonObject Search(string query)
+        public JsonObject Search(string query) => Search(query, null);
+
+        // With a module only cards whose own hardware rule matches are listed, best rule first; query narrows them further.
+        internal JsonObject Search(string query, LibraryHardwareMatch.Module? module)
         {
             string text = (query ?? "").Trim();
-            if (text.Length == 0 || text.Length > 200)
+            if (text.Length > 200 || text.Length == 0 && (module == null || !string.IsNullOrEmpty(query)))
                 throw new ArgumentException("query must contain 1-200 characters that are not all whitespace.", nameof(query));
             var terms = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             var index = EnabledIndex();
             var ranked = new List<(int Rank, LibraryCard Card)>();
-            foreach (var card in index.Cards)
+            var rules = module == null ? null : LibraryHardwareMatch.Find(index.Cards, module).ToDictionary(r => r.Card);
+            foreach (var card in rules?.Keys.ToArray() ?? index.Cards)
             {
                 var fields = SearchFields(card);
                 if (!terms.All(term => fields.Any(field => field.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0))) continue;
@@ -76,10 +80,17 @@ namespace TiaMcp.Logic.Generation
                     : terms.All(term => card.Name.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ? 1 : 2;
                 ranked.Add((rank, card));
             }
-            var ordered = ranked.OrderBy(r => r.Rank).ThenBy(r => r.Card.PackageId, StringComparer.Ordinal).ThenBy(r => r.Card.Name, StringComparer.Ordinal)
+            var ordered = ranked.OrderByDescending(r => rules?[r.Card].Matched.Count ?? 0).ThenBy(r => r.Rank)
+                .ThenBy(r => r.Card.PackageId, StringComparer.Ordinal).ThenBy(r => r.Card.Name, StringComparer.Ordinal)
                 .ThenByDescending(r => r.Card.Version, SemVerComparer).ToArray();
+            JsonNode Match(LibraryCard card)
+            {
+                var json = card.Json.DeepClone();
+                if (rules != null) json["matchedRule"] = rules[card].Json();
+                return json;
+            }
             var result = new JsonObject { ["query"] = text,
-                ["matches"] = new JsonArray(ordered.Take(MaximumMatches).Select(r => r.Card.Json.DeepClone()).ToArray()),
+                ["matches"] = new JsonArray(ordered.Take(MaximumMatches).Select(r => Match(r.Card)).ToArray()),
                 ["total"] = ordered.Length, ["truncated"] = ordered.Length > MaximumMatches, ["issues"] = index.Issues };
             if (index.StateError != null) result["stateError"] = index.StateError;
             return result;

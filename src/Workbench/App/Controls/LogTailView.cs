@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using TiaOpenness.Gui.Common;
 
 namespace TiaOpenness.Gui.Controls;
 
@@ -72,5 +73,5 @@ public sealed class LogTailView : ListBox
         }));
     }
 
-    private sealed record TailRow(string Time, string Message);
+    private sealed record TailRow(string Time, string Message) : ListRow;
 }

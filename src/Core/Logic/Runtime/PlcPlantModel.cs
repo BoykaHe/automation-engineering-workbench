@@ -20,6 +20,7 @@ namespace TiaMcp.Logic.Runtime
             private readonly List<Component> components = new List<Component>();
             public IReadOnlyList<string> BoundTags { get; }
             public IReadOnlyList<string> InputTags { get; }
+            public IReadOnlyList<string> OutputTags { get; }
             public int BoundTagCount { get; }
             public IEnumerable<string> Ids => components.Select(c => c.Id);
             public int ComponentCount => components.Count;
@@ -50,7 +51,8 @@ namespace TiaMcp.Logic.Runtime
                     components.Add(component);
                 }
                 InputTags = components.SelectMany(c => c.Fields.Inputs).Distinct(StringComparer.Ordinal).ToArray();
-                BoundTags = InputTags.Concat(components.SelectMany(c => c.Fields.Outputs)).Distinct(StringComparer.Ordinal).ToArray();
+                OutputTags = outputs.ToArray();
+                BoundTags = InputTags.Concat(OutputTags).Distinct(StringComparer.Ordinal).ToArray();
                 // Shared readers need a single sample. A symbol both sampled and driven consumes a read and a write.
                 BoundTagCount = InputTags.Count + outputs.Count;
                 if (BoundTagCount > 64) throw Invalid("plantModel exceeds 64 bound tags.");

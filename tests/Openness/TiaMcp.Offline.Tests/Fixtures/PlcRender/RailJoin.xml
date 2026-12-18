@@ -1,0 +1,57 @@
+<Document>
+  <Engineering version="V16" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList><Name>RailJoin</Name><Number>1</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList>
+    <ObjectList>
+      <SW.Blocks.CompileUnit ID="1"><AttributeList><ProgrammingLanguage>LAD</ProgrammingLanguage><NetworkSource>
+<FlgNet>
+  <Parts>
+    <Part Name="Contact" UId="1">
+      <TemplateValue Name="Card" Type="Cardinality">2</TemplateValue>
+    </Part>
+    <Part Name="Contact" UId="2">
+      <TemplateValue Name="Card" Type="Cardinality">3</TemplateValue>
+    </Part>
+    <Call UId="3">
+      <CallInfo Name="FB_3" BlockType="FB">
+        <Parameter Name="Q2" Section="Output" Type="Bool" />
+      </CallInfo>
+    </Call>
+    <Call UId="6">
+      <CallInfo Name="FB_6" BlockType="FB" />
+    </Call>
+    <Call UId="9">
+      <CallInfo Name="FB_9" BlockType="FB" />
+    </Call>
+    <Part Name="Coil" UId="11"/><Part Name="O" UId="10">
+      <TemplateValue Name="Card" Type="Cardinality">3</TemplateValue>
+    </Part>
+  </Parts>
+  <Wires>
+    <Wire>
+      <Powerrail />
+      <NameCon UId="1" Name="in" />
+      <NameCon UId="2" Name="in" />
+      <NameCon UId="3" Name="I4" />
+      <NameCon UId="10" Name="in1" />
+    </Wire>
+    <Wire>
+      <NameCon UId="1" Name="out" />
+      <NameCon UId="3" Name="en" />
+      <NameCon UId="9" Name="en" />
+    </Wire>
+    <Wire>
+      <NameCon UId="2" Name="out" />
+      <NameCon UId="3" Name="I3" />
+      <NameCon UId="6" Name="I1" />
+    </Wire>
+    <Wire>
+      <NameCon UId="3" Name="Q2" />
+      <NameCon UId="10" Name="in3" /></Wire><Wire><NameCon UId="10" Name="out"/><NameCon UId="11" Name="in"/>
+    </Wire>
+  </Wires>
+</FlgNet>
+      </NetworkSource></AttributeList></SW.Blocks.CompileUnit>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>
